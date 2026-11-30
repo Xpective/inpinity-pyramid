@@ -1,0 +1,29 @@
+{
+  "N": 1000000,
+  "pi_int": "3",
+  "phi_int": "1",
+  "pi_dec_first_10": "1415926535",
+  "phi_dec_first_10": "6180339887",
+  "pi_dec_sha256": "7806ee47461b49ef1f578e14461b2c83c09c6d7a9a914275da1d71e9cbbf7069",
+  "phi_dec_sha256": "b3a8d00d8384e1eeda6f906db0132d39c2cbd38447a0fa6eda9f5a06773d72d7",
+  "pi_dec_size_gz": 470460,
+  "phi_dec_size_gz": 470457,
+  "genesis_slot": {
+    "n": 1,
+    "p": 1,
+    "pi_digit": 3,
+    "phi_digit": 1
+  },
+  "row2": {
+    "pi": [
+      1,
+      4,
+      1
+    ],
+    "phi": [
+      6,
+      1,
+      8
+    ]
+  }
+}

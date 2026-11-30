@@ -1,0 +1,13 @@
+*.key
+*.pem
+.env
+.env.*
+!.env.example
+inpinity/data/
+inpinity/*.log
+inpinity/vue/
+inpinity/ts-client/
+__pycache__/
+*.pyc
+.DS_Store
+artifacts/genesis/*.bin.gz
