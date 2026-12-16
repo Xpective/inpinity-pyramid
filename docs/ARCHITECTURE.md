@@ -1,5 +1,18 @@
 # Architektur und technische Leitlinien
 
+## Implementierungsstand — 16.12.2026
+
+Der lokale Cosmos-SDK-Scaffold verwendet SDK v0.55.2 und CometBFT v0.40.1.
+Sein Modul `x/chain` ist derzeit ein einfaches Params-Beispielmodul und nicht
+das geplante Pyramiden-Protokoll. Lokaler Build und Go-Tests wurden erfolgreich
+ausgeführt. Der Scaffold liegt noch untracked in `chain/` und ist noch nicht
+Teil des GitHub-Branches. Ein sauberer Checkout, reproduzierbare Protobuf-
+Generierung, lokale Genesis-Validierung und Blockproduktion sind noch offen.
+
+Die aktuelle Scaffold-Konfiguration nutzt noch `stake` als Bond-Denomination
+und Ignite-Demo-Werte `stake`/`token`. Die Umstellung auf `uinpi` ist ein
+eigenständiges, zusammenhängendes Konfigurations- und Genesis-Gate.
+
 ## Zielbild
 
 Inpinity Pyramid ist eine Cosmos-SDK-Anwendung mit einem deterministischen Pyramiden-Zustandsraum. Die Architektur soll klein und überprüfbar starten. Zusätzliche Module werden erst hinzugefügt, wenn ihre Zustandsübergänge und Sicherheitsgrenzen spezifiziert sind.
