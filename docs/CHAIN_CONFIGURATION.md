@@ -19,16 +19,25 @@ Dieses Dokument trennt bestätigte Designentscheidungen, den aktuellen Scaffold-
 
 ## Tatsächlich beobachteter lokaler Scaffold-Stand
 
-Die zuletzt vom Entwickler geprüfte lokale Ausgabe zeigte:
+Lokaler Scaffold-Snapshot vom 16.12.2026 (noch nicht in GitHub eingecheckt):
 
 - Cosmos SDK v0.55.2 und CometBFT v0.40.1.
-- `app/config.go` setzte `sdk.DefaultBondDenom = "stake"`.
-- `chain/config.yml` enthielt Ignite-Demo-Konten Alice/Bob, die Denominationen `stake` und `token` sowie Demo-Validatoren.
-- Das App-Präfix war bereits `inpi`; Coin Type war 118.
-- Es wurden keine lokale `genesis.json`, `app.toml` oder `config.toml` im untersuchten Verzeichnis gefunden.
-- Das Modul `x/chain` besaß eine einfache Params-Genesis, aber noch keine INPI-Emissionslogik.
+- `chain/go.mod` deklariert Go 1.26.11; auf dem Entwickler-Mac ist Go 1.27.4 installiert.
+- `app/config.go` setzt weiterhin `sdk.DefaultBondDenom = "stake"`.
+- `chain/config.yml` enthält Ignite-Demo-Konten Alice/Bob, die Denominationen
+  `stake` und `token`, Faucet-Demo-Werte und Demo-Validatoren.
+- Das App-Präfix ist `inpi`; Coin Type ist 118.
+- Im untersuchten Scaffold wurden keine lokale `genesis.json`, `app.toml` oder
+  `config.toml` gefunden.
+- `x/chain` ist ein einfaches Scaffold-/Params-Modul; es enthält noch keine
+  Pyramidenlogik und keine INPI-Emissionslogik.
+- Lokaler `go build ./...` und `go test ./...` waren erfolgreich.
+- Der lokale Scaffold-Quellbaum liegt im untracked Verzeichnis `chain/`; der
+  GitHub-Branch enthält ihn noch nicht. Clean-Checkout- und CI-Nachweise fehlen.
 
-Diese Werte sind ein Entwicklungs-Snapshot, keine Garantie für den aktuellen Zustand nach späteren Änderungen.
+Dies ist ein zeitgebundener Entwicklungs-Snapshot. Vor einer Änderung an der
+Denomination müssen alle Bank-, Staking-, Mint-, Gebühren- und Genesis-Pfade
+gemeinsam geprüft und getestet werden.
 
 ## Sicherheitsregel für die Umstellung auf uinpi
 
