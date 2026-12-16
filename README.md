@@ -1,131 +1,88 @@
 # Inpinity Pyramid Chain
 
-## Erste ausführbare Protokollprimitive
+INPinity Pyramid ist eine geplante, eigenständige BFT-Blockchain auf Basis von CometBFT und Cosmos SDK. Ihr grundlegendes Identitäts- und Zustandsmodell ist eine deterministische Pi-/Phi-Pyramide mit einem kanonischen Genesis-Merkle-Commitment.
 
-Der Branch enthält jetzt `chain/x/pyramid/geometry`: eine reine Go-Bibliothek für Reihenbreite, Koordinatenvalidierung, row-major Slotindex, Pi/Phi-Dezimalindex und Spiegelposition. Dazu gehören Tests für die mathematischen Invarianten und uint64-Überläufe. Das ist der erste ausführbare Teil der Pyramiden-Vision, aber noch **kein** registriertes Cosmos-SDK-Modul: Keeper, Store, Msg/Query-Services, Slotbelegung und Proof-Verankerung fehlen weiterhin. Der vollständige SDK-Scaffold einschließlich `chain/go.mod` liegt weiterhin nur lokal.
+## Verbindliche Architektur
 
-Inpinity Pyramid ist eine geplante, eigenständige BFT-Blockchain auf Basis von CometBFT und Cosmos SDK. Ihr Kernkonzept verbindet eine Pi-/Phi-basierte Pyramiden-Geometrie mit einer deterministischen, on-chain verifizierbaren Zustandsmaschine. INPI ist als natives Asset vorgesehen.
+**PYRAMID-FIRST — bestätigt am 16.12.2026.**
 
-**Leitprinzip:** Erst formal spezifizieren, dann deterministisch implementieren, anschließend testen und unabhängig verifizieren. Eine Idee in einem Dokument ist keine aktive Chain-Funktion.
+Die Pyramide ist das Fundament der Chain, keine optionale Anwendung. x/pyramid wird das erste Custom-Modul. Tokenökonomie, Claims, Creator-Funktionen und Recovery-Erweiterungen bauen erst darauf auf, wenn x/pyramid implementiert, getestet und in einer lokalen Chain ausgeführt wurde.
 
-## Aktueller Arbeitsstand — 16.12.2026
+- [ADR-0001: PYRAMID-FIRST](docs/ADR-0001-PYRAMID-FIRST.md)
+- [Architektur und technische Leitlinien](docs/ARCHITECTURE.md)
+- [Pyramiden- und Genesis-Spezifikation](docs/02_SPEC_PYRAMID.md)
+- [Recovery Protocol](docs/RECOVERY_PROTOCOL.md)
+- [Slot Claim Specification](docs/SLOT_CLAIM_SPEC.md)
 
-Der lokale Checkout soll vor jeder Arbeit mit dem aktuellen GitHub-Stand von
-work/testchain-bootstrap synchronisiert werden. Der vollständige Cosmos-SDK-Scaffold
-liegt weiterhin lokal im untracked Verzeichnis chain/ und ist noch nicht Bestandteil
-des GitHub-Branches. Der vollständige Cosmos-SDK-Scaffold liegt weiterhin ausschließlich lokal im
-untracked Verzeichnis `chain/`; er ist noch nicht Teil des GitHub-Branches. Der
-Branch enthält inzwischen nur die isolierte Go-Geometriebibliothek unter
-`chain/x/pyramid/geometry/`, noch ohne SDK-App-Integration oder eigenes
-`chain/go.mod`.
+## Genesis und Geometrie
 
-Auf dem lokalen Scaffold wurden laut Entwicklerbericht erfolgreich ausgeführt:
+- 1.000.000 Genesis-Slots in den vollständigen Reihen 1 bis 1.000.
+- Reihe n enthält 2n−1 Positionen.
+- Reihe 1 verwendet Pi=3 und Phi=1.
+- Reihen 2 bis 1.000 verwenden die fraktionalen Pi-/Phi-Ziffern.
+- Globaler Leaf-Index: (row−1)² + (position−1).
+- Dezimalziffernindex ab Reihe 2: (row−1)² + position−2.
+- Ein einziger kanonischer Genesis-Merkle-Root; keine zweite Spiegel- oder Recovery-Wahrheit.
 
-- `GOMAXPROCS=2 go build ./...`
-- `GOMAXPROCS=2 go test ./...`
-- `python3 -m unittest discover -s tests -v` — 13 Tests bestanden.
-- `python3 scripts/verify_genesis.py` — 12 Integritätsprüfungen bestanden.
-- Protobuf-Ausgaben wurden lokal normalisiert.
+Die Genesis-Artefakte liegen unter **artifacts/genesis/**. Der Explorer unter **explorer/** ist derzeit eine statische, read-only Visualisierung und keine Live-RPC-Anbindung.
 
-Diese Ergebnisse sind lokale Prüfungen, kein Clean-Checkout- oder CI-Nachweis.
-Das lokale Go ist 1.27.4; `chain/go.mod` deklariert `go 1.26.11`.
-Die Generator-Toolchain ist noch nicht vollständig reproduzierbar festgeschrieben.
-Die aktive Scaffold-Konfiguration verwendet weiterhin `stake`; `chain/config.yml`
-enthält Ignite-Demo-Konten und `stake`/`token`. Noch keine lokale Genesis und
-keine Blockproduktion nachgewiesen.
+## Technischer Ist-Stand — 16.12.2026
 
-## Entwicklungsstatus
+### Im Git-Branch versioniert
 
-| Bereich | Status |
-|---|---|
-| Pi-/Phi-Genesis-Datensatz und Generator | Generator vorhanden; 12 Integritätsprüfungen lokal bestanden |
-| Cosmos-SDK-Basis | Lokaler Scaffold baut und Go-Tests bestehen; Scaffold noch nicht eingecheckt, Clean-Checkout/CI und Genesis/Blockproduktion offen |
-| Pyramiden-Geometrie | Spezifiziert; On-chain-Modul noch nicht implementiert |
-| Slot-Zuweisung und Rarität | Konzept/Spezifikationsentwurf; Konsensregeln offen |
-| INPI-Tokenomics | Im Master-Konzept beschrieben; nicht implementiert; Scaffold nutzt noch `stake`/Demo-`token` |
-| Creator-/Guardian-System | Konzept; nicht implementiert |
-| Recovery-Anker | Konzept; nicht implementiert |
-| IBC und öffentliches Testnet | Geplant |
-| Audit und Mainnet | Nicht begonnen |
+- Python-Genesis-Generator und Integritätsprüfung.
+- Genesis-Artefakte und Manifest.
+- Statischer read-only Explorer.
+- Reine Go-Geometriebibliothek unter **chain/x/pyramid/geometry/** mit Unit-Tests.
+- Recovery- und Slot-Claim-Drafts.
 
-Statusangaben müssen in Code, Tests, CI und reproduzierbaren Netzwerknachweisen begründet sein. Ein erfolgreicher Build beweist weder Genesis-Validität noch Blockproduktion oder wirtschaftliche Sicherheit.
+### Lokal vorhanden, aber noch nicht im Git-Branch versioniert
 
-## Visueller Pyramid Explorer
+Der lokale, untracked Cosmos-SDK-Scaffold verwendet laut lokaler Bestandsaufnahme:
 
-Der statische, read-only Explorer liegt unter explorer/. Er visualisiert
-Pi und Phi getrennt, markiert Mittelachse und Spiegelrelation, zeigt Slot-Indizes
-und prüft beim Laden die Längen und SHA-256-Hashes der Genesis-Datensätze.
+- Cosmos SDK v0.55.2
+- CometBFT v0.40.1
+- IBC-Go v11.2.0
+- Go-Direktive 1.26.11; lokal Go 1.27.4 darwin/amd64
+- generisches x/chain-Beispielmodul und CLI chaind
 
-Lokal starten (aus dem Repository-Root):
+Laut den im Projektverlauf gezeigten Terminalausgaben bestanden:
 
-    python3 -m http.server 8000
+- go test -count=1 -mod=readonly ./...
+- go build -mod=readonly -o /tmp/inpinity-chaind-check ./cmd/chaind
 
-Danach http://localhost:8000/explorer/ öffnen. Der Explorer lädt die
-Genesis-Artefakte relativ aus artifacts/genesis/. Bei fehlenden Browser-
-Funktionen oder nicht verfügbaren Dateien zeigt er nur die im Manifest
-dokumentierte Referenzvorschau und kennzeichnet diese als nicht verifiziert.
+Eine isolierte lokale Genesis mit Chain-ID **inpinity-local-1** wurde unter **/tmp/inpinity-local-testnet-20261216** initialisiert.
 
-Die sieben Gestaltungsentscheidungen und Grenzen stehen in
-docs/EXPLORER_DESIGN.md. Der Explorer ist keine Blockchain-RPC-Verbindung
-und zeigt keine Live-Chain-Daten.
+Noch nicht nachgewiesen:
 
-## Architektur
+- Start eines lokalen Nodes;
+- Produktion des ersten Blocks;
+- registriertes Cosmos-SDK-Modul x/pyramid;
+- Pyramid-Genesis im App-State und AppHash-Bindung;
+- Python-/Go-Cross-Verification des vollständigen Merkle-Roots;
+- reproduzierbare Protobuf-Generierung;
+- Clean-Checkout-Build und CI für den vollständigen Scaffold.
 
-- **CometBFT:** Konsens und Blockreihenfolge.
-- **Cosmos SDK:** Konten, Bank, Staking, Governance, Gebühren und Upgrades.
-- **x/chain (aktueller Scaffold):** derzeitiges Beispiel-/Modulgerüst; kein bereits fertiges Pyramiden-Protokoll.
-- **Geplantes x/pyramid:** kanonische Slot-Zuweisung, Pi/Phi-Referenzen, Spiegelrelationen und Proof-Metadaten.
-- **Geplantes x/emission:** begrenzte INPI-Emission, Halving und Verteilungsregeln.
-- **Geplantes x/creator und x/guardian:** Creator-Registrierung, Risikoindikatoren, Einspruch und Governance.
-- **Off-chain Indexer/UI:** Suche, Visualisierung und Analytics; niemals Quelle von Konsenswahrheit.
+Die erfolgreichen lokalen Tests und der Build sind kein Nachweis für Blockproduktion oder Produktionsreife. Der lokale Scaffold muss vor gemeinsamer Weiterentwicklung geprüft und gezielt versioniert werden.
 
-Details: [Architektur](docs/ARCHITECTURE.md), [Pyramiden-Spezifikation](docs/02_SPEC_PYRAMID.md), [Chain-Konfiguration](docs/CHAIN_CONFIGURATION.md), [Sicherheitsleitlinien](docs/04_SECURITY.md), [Protokoll-Roadmap](docs/PROTOCOL_ROADMAP.md).
+## Entwicklungsreihenfolge
 
-## Pyramiden-Geometrie
+1. x/pyramid als erstes Custom-Modul spezifizieren und implementieren.
+2. Genesis-Artefakte, Merkle-Root und Proofs zwischen Python und Go cross-verifizieren.
+3. x/pyramid in die Cosmos-App integrieren; Export/Import und AppHash-Bindung testen.
+4. Lokale Chain mit x/pyramid starten und Blockproduktion nachweisen.
+5. Erst danach separate Module wie x/creator und x/emission nach eigener Spezifikation entwickeln.
+6. Recovery, externe Witnesses, öffentliche Testnetze und Audits später ergänzen.
 
-Reihe n enthält 2n-1 Positionen; die Mittelposition ist p=n. Die Spiegelposition lautet 2n-p. Die erste Reihe verwendet die Ganzzahlziffern Pi=3 und Phi=1; spätere Reihen referenzieren die festgelegten Dezimalfolgen.
+## Sicherheitsleitlinien
 
-Die Spiegelung ist eine mathematische Beziehung, keine doppelte Speicherung. Nur tatsächlich aktivierte Zustände sollen On-chain-Speicher belegen. Die vollständige Slot- und Hash-Spezifikation muss vor Konsensintegration eingefroren und versioniert werden.
-
-## INPI-Einheit und Ökonomie
-
-Das Design sieht 100.000.000.000 INPI maximalen Supply und 18 Dezimalstellen vor: 1 INPI = 10^18 uinpi. Alle Geldbeträge und Konsensberechnungen müssen ganzzahlig in uinpi erfolgen.
-
-Die aktuelle lokale SDK-Konfiguration ist noch nicht auf uinpi umgestellt. Ignite-Demo-Werte wie stake/token und Alice/Bob sind keine INPI-Ökonomie. Sie dürfen nicht als produktionsfähige Genesis übernommen werden. Siehe [Chain-Konfiguration](docs/CHAIN_CONFIGURATION.md).
+- Keine privaten Schlüssel, Mnemonics, API-Tokens oder echten Secrets committen.
+- Lokale Validator-Daten, Schlüssel, Datenbanken und Testnet-Homes nicht ins Git-Repository aufnehmen.
+- Öffentlich gewordene Secrets als kompromittiert behandeln.
+- Keine externen Netzwerkaufrufe, Systemzeit oder Zufallsquellen in Konsenspfaden.
+- Keine automatische Änderung der ursprünglichen Genesis-Identität durch Governance oder Recovery.
+- Keine Behauptung über Build, Tests, CI, Testnet oder Mainnet ohne reproduzierbaren Nachweis.
 
 ## Lokale Entwicklung
 
-Voraussetzungen: Git, Python 3, Go und Ignite CLI. Die Scaffold-Installation kann wegen der Go-/Buf-Tool-Aufrufkette zusätzliche Umgebungsschritte benötigen.
-
-```bash
-python3 -m pip install -r requirements.txt
-bash setup.sh
-python3 scripts/test_pyramid_spec.py
-python3 -m unittest discover -s tests -v
-bash scripts/scaffold_chain.sh
-```
-
-Das Scaffold-Skript verweigert das Überschreiben eines vorhandenen chain/-Verzeichnisses. Vor einem lokalen Start müssen die Genesis-Konfiguration, Chain-ID, Denomination und Validator-Beträge ausdrücklich geprüft werden. Ein Reset darf ausschließlich für entbehrliche lokale Testdaten erfolgen.
-
-## Genesis-Artefakte
-
-Die vorhandenen Pi-/Phi-Artefakte bleiben erhalten. Der Generator überschreibt bestehende Ausgaben standardmäßig nicht. Eine bewusste Neuberechnung erfolgt beispielsweise mit:
-
-```bash
-python3 scripts/gen_genesis.py --digits 1000000 --force
-```
-
-Nach jeder Neuberechnung sind Manifest-Hashes und Integritätsprüfungen zu verifizieren. Für den bestehenden Scaffold ist keine Neuberechnung erforderlich.
-
-## Sicherheitsgrundsätze
-
-- Niemals private Schlüssel, Mnemonics, API-Tokens oder echte Secrets committen.
-- Bereits öffentlich gewordene Secrets gelten dauerhaft als kompromittiert und dürfen nicht wiederverwendet werden.
-- Lokale Validator-Daten, Schlüssel, Datenbanken und `.local-testnet/` gehören nicht ins Git-Repository.
-- Governance und Recovery dürfen keine beliebige rückwirkende Änderung finalisierter Konsenshistorie erlauben.
-- Legacy Base Contracts unter `contracts-legacy/` sind Referenzmaterial und nicht zum Deployen bestimmt.
-- Ein öffentliches Testnet benötigt getrennte Schlüssel, Firewall-Regeln, RPC-Limits, Backups, Monitoring und Incident-Response.
-
-## Lizenz
-
-Vor einer Weiterverteilung ist die im Repository vorhandene Lizenzdatei maßgeblich zu prüfen.
+Die vollständige Cosmos-SDK-Anwendung liegt derzeit nur im lokalen, untracked **chain/**-Verzeichnis. Vor dem Versionieren müssen Dateien, Secrets, generierte Artefakte, Toolchain und Lizenz geprüft werden. Keine pauschalen Git-Add- oder Löschoperationen verwenden.
