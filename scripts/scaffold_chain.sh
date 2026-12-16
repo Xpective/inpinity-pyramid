@@ -79,6 +79,9 @@ cd "$CHAIN_DIR"
 echo "Generating Cosmos SDK protobuf Go sources..."
 PATH="$WRAPPER_DIR:$PATH" REAL_GO="$REAL_GO" ignite cosmos generate proto-go --path "$CHAIN_DIR"
 
+echo "Normalizing generated protobuf Go sources..."
+python3 "$ROOT/scripts/normalize_proto_outputs.py" --root "$CHAIN_DIR"
+
 echo "Resolving dependencies and compiling all packages..."
 PATH="$WRAPPER_DIR:$PATH" REAL_GO="$REAL_GO" go mod tidy
 PATH="$WRAPPER_DIR:$PATH" REAL_GO="$REAL_GO" go build ./...
