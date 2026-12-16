@@ -10,8 +10,10 @@ Inpinity Pyramid ist eine geplante, eigenständige BFT-Blockchain auf Basis von 
 
 ## Aktueller Arbeitsstand — 16.12.2026
 
-Der Repository-Branch `work/testchain-bootstrap` ist lokal mit GitHub synchronisiert
-(Commit `24eb0ef`). Der vollständige Cosmos-SDK-Scaffold liegt weiterhin ausschließlich lokal im
+Der lokale Checkout soll vor jeder Arbeit mit dem aktuellen GitHub-Stand von
+work/testchain-bootstrap synchronisiert werden. Der vollständige Cosmos-SDK-Scaffold
+liegt weiterhin lokal im untracked Verzeichnis chain/ und ist noch nicht Bestandteil
+des GitHub-Branches. Der vollständige Cosmos-SDK-Scaffold liegt weiterhin ausschließlich lokal im
 untracked Verzeichnis `chain/`; er ist noch nicht Teil des GitHub-Branches. Der
 Branch enthält inzwischen nur die isolierte Go-Geometriebibliothek unter
 `chain/x/pyramid/geometry/`, noch ohne SDK-App-Integration oder eigenes
@@ -47,6 +49,25 @@ keine Blockproduktion nachgewiesen.
 | Audit und Mainnet | Nicht begonnen |
 
 Statusangaben müssen in Code, Tests, CI und reproduzierbaren Netzwerknachweisen begründet sein. Ein erfolgreicher Build beweist weder Genesis-Validität noch Blockproduktion oder wirtschaftliche Sicherheit.
+
+## Visueller Pyramid Explorer
+
+Der statische, read-only Explorer liegt unter explorer/. Er visualisiert
+Pi und Phi getrennt, markiert Mittelachse und Spiegelrelation, zeigt Slot-Indizes
+und prüft beim Laden die Längen und SHA-256-Hashes der Genesis-Datensätze.
+
+Lokal starten (aus dem Repository-Root):
+
+    python3 -m http.server 8000
+
+Danach http://localhost:8000/explorer/ öffnen. Der Explorer lädt die
+Genesis-Artefakte relativ aus artifacts/genesis/. Bei fehlenden Browser-
+Funktionen oder nicht verfügbaren Dateien zeigt er nur die im Manifest
+dokumentierte Referenzvorschau und kennzeichnet diese als nicht verifiziert.
+
+Die sieben Gestaltungsentscheidungen und Grenzen stehen in
+docs/EXPLORER_DESIGN.md. Der Explorer ist keine Blockchain-RPC-Verbindung
+und zeigt keine Live-Chain-Daten.
 
 ## Architektur
 
