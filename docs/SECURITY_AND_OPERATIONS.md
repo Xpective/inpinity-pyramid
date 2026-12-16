@@ -1,0 +1,113 @@
+# INPinity Pyramid Chain — Sicherheits- und Betriebsgrundlagen
+
+- **Status:** Betriebsentwurf
+- **Geltung:** Repository, lokale Entwicklung, Testnet-Vorbereitung
+- **Priorität:** Secrets-Schutz und sichere Reproduzierbarkeit
+
+## 1. Umgang mit historischen Schlüsseln und Secrets
+
+Historische Deployer-Adressen, Contract-Keys, Treasury-Keys, Token-Keys und API-Secrets wurden in früheren Projektgesprächen erwähnt. Einige Werte können bereits offengelegt worden sein.
+
+**Regel: kein historischer Schlüssel und kein früheres Secret wird erneut verwendet.** Ein öffentlich sichtbarer Wert wird als kompromittiert behandelt, bis eine unabhängige Prüfung das Gegenteil belegt. Private Schlüssel, Seed-Phrasen, Passphrases, API-Tokens oder vollständige Secret-Werte gehören weder in dieses Dokument noch in Git.
+
+Wenn ein Secret möglicherweise veröffentlicht wurde:
+
+1. betroffenen Dienst/Key identifizieren;
+2. Berechtigungen und Assets prüfen;
+3. Key widerrufen oder ersetzen;
+4. Assets kontrolliert migrieren, falls erforderlich;
+5. Logs und Zugriffshistorie prüfen;
+6. Vorfall dokumentieren, ohne das Secret erneut zu kopieren.
+
+Eine Adresse ist nicht automatisch ein privater Schlüssel; trotzdem werden hier keine historischen sensiblen Werte wiederholt.
+
+## 2. Repository-Schutz
+
+- `.env`, `.env.*` mit Ausnahme sicherer Beispielvorlagen ignorieren.
+- Keine Mnemonics, Keystores, Validator-Privkeys, RPC-Schlüssel, API-Tokens oder Wallet-Backups committen.
+- Keine lokalen Node-Homes, Datenbanken, Snapshots oder Testnet-Privatdaten versionieren.
+- `.env.example` enthält ausschließlich leere Platzhalter.
+- GitHub 2FA und dedizierte SSH-Schlüssel verwenden.
+- Branch-Schutz und Review vor Merge aktivieren.
+- `main` bleibt geschützt; Entwicklung über Feature-Branch und PR.
+
+Ein vorgeschlagener grep-Pre-Commit-Check ist nur ein einfacher Zusatz. Er erkennt nicht alle Secrets und kann harmlose Treffer liefern. Ein dedizierter Secret-Scanner und serverseitige Secret-Scanning-Regeln sind vorzuziehen.
+
+## 3. Wallet- und Signaturhierarchie
+
+Zielbild für spätere Produktionsphasen:
+
+- getrennte Identitäten für Validator, Governance, Treasury, Deployment und Betrieb;
+- Hardware-Wallets für kritische administrative Schlüssel;
+- 2-of-3 Multisig als zu prüfendes Ziel für Treasury-/Admin-Aktionen;
+- BIP-39-Passphrase nur als zusätzliche Schutzschicht, nicht als Ersatz für sichere Backups;
+- Offline-Backups an getrennten, kontrollierten Orten;
+- dokumentierter Wiederherstellungs- und Rotationsprozess.
+
+Diese Zielarchitektur ist kein Bestandteil der ersten lokalen Testchain. Testvalidator-Schlüssel müssen eigens für Testzwecke erzeugt werden.
+
+## 4. Cosmos-SDK-/CometBFT-Konsenssicherheit
+
+- Alle konsensrelevanten Berechnungen müssen deterministisch sein.
+- Keine Netzwerkaufrufe, Systemzeit, Zufallsquelle oder externe Oracle-Abfrage im Konsenspfad.
+- Keine Float-Arithmetik für Token, Scores oder Reward-Buchungen.
+- Alle Eingaben begrenzen und kanonisch serialisieren.
+- Integer-Überläufe und ungültige Koordinaten explizit testen.
+- PrepareProposal und ProcessProposal müssen deterministisch zusammenpassen.
+- Upgrade- und Genesis-Parameter versionieren.
+- AppHash-Abweichungen zwischen Nodes sind ein Stop-Signal.
+
+CometBFTs BFT-Sicherheitsannahmen dürfen nicht durch externe Reputation, GitHub-Commits oder Guardian-Verfügbarkeit ersetzt werden.
+
+## 5. Anti-Scam und Oracles
+
+Preisverlust, Liquidität, Holder-Verteilung und Wallet-Funding sind externe oder aus Marktdaten abgeleitete Signale. Sie sind manipulierbar.
+
+Daher:
+
+- keine dauerhafte Sperre aufgrund eines einzelnen Preis-Oracles;
+- Datenquellen, Zeitfenster und Manipulationsschutz spezifizieren;
+- Schutzmaßnahmen von Strafen trennen;
+- betroffenen Accounts Einspruch und unabhängige Prüfung ermöglichen;
+- Oracle-Ausfall darf den normalen Konsens nicht stoppen;
+- Creator-Sanktionen gehören später in x/creator, nicht in x/guardian.
+
+## 6. Backups und Recovery
+
+- regelmäßige verschlüsselte Backups;
+- mindestens zwei unabhängige Archivbetreiber als Ziel;
+- getrennte administrative Konten und Storage-Provider;
+- Snapshots mit Manifest, Versionskennung und SHA-256-Prüfsumme;
+- Restore-Tests in isolierter Umgebung;
+- kein automatisches Löschen alter Snapshots während eines Vorfalls;
+- Recovery darf den ursprünglichen genesis_slot_root nicht ersetzen.
+
+Externe Witnesses sind zusätzliche Belege, keine alleinige Quelle für die Chain-Wahrheit.
+
+## 7. Infrastruktur
+
+Die ursprünglichen Minimalwerte (4–6 CPU-Kerne, 16–32 GB RAM, 250–500 GB NVMe, 10+ Mbit/s, Ubuntu 22.04) sind Planungswerte, keine validierten Produktionsanforderungen.
+
+Vor Providerwahl und Mainnet:
+
+- Lasttests mit realistischer Transaktionsrate;
+- Disk-Wachstum und State-Bloat messen;
+- Netzwerk- und Peer-Anforderungen dokumentieren;
+- Monitoring für CPU, RAM, Disk, Peer-Zahl, Height, AppHash und Validator-Signierstatus;
+- Alarmierung und Incident-Runbooks;
+- Betriebssystem- und Paketupdates kontrolliert einspielen.
+
+Docker-Images müssen auf eine konkrete Go-/SDK-kompatible Toolchain und möglichst auf Image-Digests festgelegt werden. Der bewegliche Tag `golang:1.25-bookworm` ist nicht automatisch kompatibel mit dem lokal beschriebenen Scaffold.
+
+## 8. Produktionsfreigabe
+
+Kein Mainnet vor:
+
+- reproduzierbarem Clean-Checkout-Build;
+- mehreren unabhängigen Nodes;
+- längerem Testnet-Betrieb;
+- Snapshot-/Restore-Proben;
+- externer Sicherheitsprüfung;
+- dokumentiertem Incident- und Key-Rotation-Verfahren;
+- Governance- und Upgrade-Prozess;
+- ausdrücklicher Freigabe.
