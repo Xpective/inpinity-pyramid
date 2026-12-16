@@ -1,63 +1,52 @@
 # Inpinity Pyramid Chain
 
-BFT-Blockchain auf Basis von CometBFT und Cosmos SDK mit einer Pi-/Phi-basierten
-Pyramiden-Zustandsstruktur als deterministischem, on-chain verifizierbarem
-Overlay. Die Chain ist als langfristig erweiterbare Infrastruktur konzipiert;
-die Vision ist von bereits implementierten Funktionen klar getrennt.
+Inpinity Pyramid ist eine geplante, eigenständige BFT-Blockchain auf Basis von CometBFT und Cosmos SDK. Ihr Kernkonzept verbindet eine Pi-/Phi-basierte Pyramiden-Geometrie mit einer deterministischen, on-chain verifizierbaren Zustandsmaschine. INPI ist als natives Asset vorgesehen.
+
+**Leitprinzip:** Erst formal spezifizieren, dann deterministisch implementieren, anschließend testen und unabhängig verifizieren. Eine Idee in einem Dokument ist keine aktive Chain-Funktion.
 
 ## Entwicklungsstatus
 
-| Phase | Komponente | Status |
-|---|---|---|
-| 0 | Vision, Spezifikation und Repository | Dokumentiert |
-| 1 | Pi-/Phi-Genesis-Datensatz und Generator | Vorhanden; Integritätsprüfung separat ausführen |
-| 2 | Cosmos-SDK-Basis | Lokaler Build und Go-Tests erfolgreich; lokaler Start/Genesis noch offen |
-| 3 | x/pyramid | Spezifiziert, noch nicht implementiert |
-| 4 | Rarität, Spiegelung und Recovery-Indizes | Spezifiziert, noch nicht implementiert |
-| 5 | Native INPI-Tokenomics | Im Master-Konzept spezifiziert, noch nicht implementiert |
-| 6 | Token Factory und Guardian-Regeln | Geplant |
-| 7 | IBC, öffentliches Testnet und Multisig | Geplant |
+| Bereich | Status |
+|---|---|
+| Pi-/Phi-Genesis-Datensatz und Generator | Generator vorhanden; Integritätsprüfungen separat ausführen |
+| Cosmos-SDK-Basis | Lokaler Build und Go-Tests wurden ausgeführt; lokale Genesis/Blockproduktion noch nicht nachgewiesen |
+| Pyramiden-Geometrie | Spezifiziert; On-chain-Modul noch nicht implementiert |
+| Slot-Zuweisung und Rarität | Konzept/Spezifikationsentwurf; Konsensregeln offen |
+| INPI-Tokenomics | Im Master-Konzept beschrieben; nicht implementiert |
+| Creator-/Guardian-System | Konzept; nicht implementiert |
+| Recovery-Anker | Konzept; nicht implementiert |
+| IBC und öffentliches Testnet | Geplant |
+| Audit und Mainnet | Nicht begonnen |
 
-Statusangaben unterscheiden ausdrücklich zwischen Konzept, vorhandenem Code,
-lokal ausgeführten Tests und nachweislich aktivierter Chain-Funktionalität.
-Ein erfolgreicher Go-Build bedeutet noch nicht, dass die Chain initialisiert
-wurde oder Blöcke produziert.
+Statusangaben müssen in Code, Tests, CI und reproduzierbaren Netzwerknachweisen begründet sein. Ein erfolgreicher Build beweist weder Genesis-Validität noch Blockproduktion oder wirtschaftliche Sicherheit.
 
-## Architektur und Pyramiden-Geometrie
+## Architektur
 
-Die Pi-/Phi-Ziffern bilden den deterministischen Pyramiden-Zustandsraum.
-Reihe n besitzt 2n-1 Positionen; die Mittelposition ist p=n.
-Die Spiegelposition lautet 2n-p. Dezimalindizes und die Sonderbehandlung
-der ersten Reihe sind in docs/02_SPEC_PYRAMID.md definiert.
+- **CometBFT:** Konsens und Blockreihenfolge.
+- **Cosmos SDK:** Konten, Bank, Staking, Governance, Gebühren und Upgrades.
+- **x/chain (aktueller Scaffold):** derzeitiges Beispiel-/Modulgerüst; kein bereits fertiges Pyramiden-Protokoll.
+- **Geplantes x/pyramid:** kanonische Slot-Zuweisung, Pi/Phi-Referenzen, Spiegelrelationen und Proof-Metadaten.
+- **Geplantes x/emission:** begrenzte INPI-Emission, Halving und Verteilungsregeln.
+- **Geplantes x/creator und x/guardian:** Creator-Registrierung, Risikoindikatoren, Einspruch und Governance.
+- **Off-chain Indexer/UI:** Suche, Visualisierung und Analytics; niemals Quelle von Konsenswahrheit.
 
-Die drei vorgesehenen Rollen:
-1. **Navigation:** Die Mittelachse dient als Orientierung im Zustandsraum.
-2. **Rarität:** Intra-Konstanten-Symmetrie, Pi/Phi-Matches und versionierte Muster.
-3. **Recovery:** Spiegelindizes unterstützen Proofs; sie bedeuten nicht, dass
-   jeder Slot physisch doppelt gespeichert wird.
+Details: [Architektur](docs/ARCHITECTURE.md), [Pyramiden-Spezifikation](docs/02_SPEC_PYRAMID.md), [Chain-Konfiguration](docs/CHAIN_CONFIGURATION.md), [Sicherheitsleitlinien](docs/04_SECURITY.md).
 
-Nur aktivierte Slots sollen On-chain-State belegen. Erweiterungen über die
-vorhandenen Genesis-Daten hinaus benötigen später definierte Datenquellen,
-kanonische Berechnungen und kryptografisch prüfbare Proofs.
+## Pyramiden-Geometrie
 
-## Native INPI-Einheit und Chain-Konfiguration
+Reihe n enthält 2n-1 Positionen; die Mittelposition ist p=n. Die Spiegelposition lautet 2n-p. Die erste Reihe verwendet die Ganzzahlziffern Pi=3 und Phi=1; spätere Reihen referenzieren die festgelegten Dezimalfolgen.
 
-Die Master-Spezifikation legt INPI als natives Asset fest. Für die Cosmos-SDK-
-Konfiguration ist uinpi als technische Basiseinheit mit 18 Dezimalstellen festgelegt:
-1 INPI = 10^18 uinpi. Alle monetären Konsensberechnungen müssen Integer-
-basiert erfolgen. Die Regeln für Rundungsreste und Reward-Verteilung müssen
-vor der Implementierung noch verbindlich festgelegt werden.
+Die Spiegelung ist eine mathematische Beziehung, keine doppelte Speicherung. Nur tatsächlich aktivierte Zustände sollen On-chain-Speicher belegen. Die vollständige Slot- und Hash-Spezifikation muss vor Konsensintegration eingefroren und versioniert werden.
 
-Die aktuelle Konfigurationsentscheidung und offene Parameter stehen in
-docs/CHAIN_CONFIGURATION.md. Ignite-Beispielwerte wie stake und token sind
-keine Bestandteile der INPI-Ökonomie und müssen aus der Chain-Konfiguration
-entfernt werden.
+## INPI-Einheit und Ökonomie
 
-## Lokaler Entwicklungsstart
+Das Design sieht 100.000.000.000 INPI maximalen Supply und 18 Dezimalstellen vor: 1 INPI = 10^18 uinpi. Alle Geldbeträge und Konsensberechnungen müssen ganzzahlig in uinpi erfolgen.
 
-Voraussetzungen: Git, Python 3, Go und Ignite CLI v30. Die lokale
-Scaffold-Installation kann wegen der Go-/Buf-Tool-Aufrufkette zusätzliche
-Umgebungsschritte benötigen.
+Die aktuelle lokale SDK-Konfiguration ist noch nicht auf uinpi umgestellt. Ignite-Demo-Werte wie stake/token und Alice/Bob sind keine INPI-Ökonomie. Sie dürfen nicht als produktionsfähige Genesis übernommen werden. Siehe [Chain-Konfiguration](docs/CHAIN_CONFIGURATION.md).
+
+## Lokale Entwicklung
+
+Voraussetzungen: Git, Python 3, Go und Ignite CLI. Die Scaffold-Installation kann wegen der Go-/Buf-Tool-Aufrufkette zusätzliche Umgebungsschritte benötigen.
 
 ```bash
 python3 -m pip install -r requirements.txt
@@ -65,41 +54,29 @@ bash setup.sh
 python3 scripts/test_pyramid_spec.py
 python3 -m unittest discover -s tests -v
 bash scripts/scaffold_chain.sh
-bash scripts/deploy_testnet.sh
 ```
 
-Das Scaffold-Skript legt eine neue Cosmos-SDK-Anwendung unter chain/ an und
-verweigert das Überschreiben eines vorhandenen Verzeichnisses. Der lokale
-Startbefehl setzt vorhandene Chain-Daten nicht zurück. Ein Reset ist nur
-explizit mit bash scripts/deploy_testnet.sh --reset möglich und darf nur
-für einen entbehrlichen lokalen Entwicklungszustand verwendet werden.
+Das Scaffold-Skript verweigert das Überschreiben eines vorhandenen chain/-Verzeichnisses. Vor einem lokalen Start müssen die Genesis-Konfiguration, Chain-ID, Denomination und Validator-Beträge ausdrücklich geprüft werden. Ein Reset darf ausschließlich für entbehrliche lokale Testdaten erfolgen.
 
-## Genesis-Daten
+## Genesis-Artefakte
 
-Die vorhandenen Pi-/Phi-Artefakte bleiben erhalten. Der Generator verweigert
-standardmäßig das Überschreiben vorhandener Ausgaben. Eine bewusste
-Neuberechnung erfolgt beispielsweise mit:
+Die vorhandenen Pi-/Phi-Artefakte bleiben erhalten. Der Generator überschreibt bestehende Ausgaben standardmäßig nicht. Eine bewusste Neuberechnung erfolgt beispielsweise mit:
 
 ```bash
 python3 scripts/gen_genesis.py --digits 1000000 --force
 ```
 
-Vor einer Neuberechnung sind die resultierenden Manifest-Hashes zu prüfen.
-Für den ersten Chain-Scaffold ist keine Neuberechnung erforderlich.
+Nach jeder Neuberechnung sind Manifest-Hashes und Integritätsprüfungen zu verifizieren. Für den bestehenden Scaffold ist keine Neuberechnung erforderlich.
 
-## Sicherheit und Betrieb
+## Sicherheitsgrundsätze
 
-- Niemals private Schlüssel, Mnemonics oder echte Secrets committen.
-- Lokale Validator-Daten, Schlüssel, Datenbanken und .local-testnet/ gehören
-  nicht ins Git-Repository.
-- Legacy Base Contracts unter contracts-legacy/ sind Referenzmaterial und
-  ausdrücklich nicht zum Deployen bestimmt.
-- Cloudflare ist für DNS, Schutz und öffentliche API-Proxys vorgesehen; ein
-  dauerhaft laufender CometBFT-Validator benötigt einen Server/VPS.
-- Vor einem öffentlichen Testnet sind Validator-Key-Management, Firewall,
-  RPC-Zugriff, Snapshots, Monitoring und Wiederherstellung zu testen.
+- Niemals private Schlüssel, Mnemonics, API-Tokens oder echte Secrets committen.
+- Bereits öffentlich gewordene Secrets gelten dauerhaft als kompromittiert und dürfen nicht wiederverwendet werden.
+- Lokale Validator-Daten, Schlüssel, Datenbanken und `.local-testnet/` gehören nicht ins Git-Repository.
+- Governance und Recovery dürfen keine beliebige rückwirkende Änderung finalisierter Konsenshistorie erlauben.
+- Legacy Base Contracts unter `contracts-legacy/` sind Referenzmaterial und nicht zum Deployen bestimmt.
+- Ein öffentliches Testnet benötigt getrennte Schlüssel, Firewall-Regeln, RPC-Limits, Backups, Monitoring und Incident-Response.
 
 ## Lizenz
 
-Apache 2.0 (Lizenzdatei im Repository prüfen/ergänzen, bevor Code veröffentlicht
-oder weiterverteilt wird).
+Vor einer Weiterverteilung ist die im Repository vorhandene Lizenzdatei maßgeblich zu prüfen.
