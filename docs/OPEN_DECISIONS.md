@@ -8,13 +8,19 @@
 
 ### DEC-001 — Pi-/Phi-Datenhaltung
 
-**Status:** OPEN — Blocker
+**Status:** ACCEPTED — vom Projektinhaber am 2026-12-16 bestätigt; Architekturentscheidung dokumentiert in [ADR-0002](ADR-0002-GENESIS-DATA-AVAILABILITY.md).
 
-Möglichkeiten:
-1. Zifferndaten vollständig im App-State speichern.
-2. Zifferndaten als separate Genesis-Artefakte verteilen, aber ihre Hashes und den kanonischen Root im State verankern.
+**Verbindliche Entscheidung:**
+1. Genesis transportiert die Pi-/Phi-Ziffernfolgen komprimiert.
+2. x/pyramid begrenzt die Dekompression und validiert Länge, ASCII-Ziffern, SHA-256, Geometrie, Genesis-Slot und den vollständig berechneten Merkle-Root.
+3. Der initiale App-State speichert die kanonischen, unkomprimierten Pi-/Phi-Ziffernbytes, den unveränderlichen `genesis_slot_root` und die notwendigen Metadaten.
+4. Gzip-Bytes sind Transportformat und nicht Teil der kanonischen Slot-Identität.
+5. ExportGenesis liest die kanonischen Bytes aus dem State und erzeugt einen vollständigen, deterministischen Genesis-Export. Import/InitGenesis validiert erneut.
+6. Snapshot/Restore muss Ziffernbytes, Root und Metadaten erhalten.
 
-Zu bewerten: Datenverfügbarkeit, Query-Fähigkeit, State-Größe, AppHash-Kanonizität, Snapshot/Restore und Upgrade-Verhalten. Gzip-Bytes dürfen nicht unbemerkt unterschiedliche Genesis-State-Repräsentationen erzeugen.
+**Begründung:** vollständige Datenverfügbarkeit, eigenständiger Genesis-Export, überprüfbare Restore-Pfade und Unabhängigkeit von externen Archiven. Der reale State-/Snapshot-Overhead wird gemessen; die Größenannahme allein gilt nicht als Performance-Nachweis.
+
+**Abnahmekriterien:** begrenzte Dekompression; Negativtests für Länge, Ziffern, Hash und Root; Export/Import-Round-Trip; Snapshot/Restore; identische Genesis-Identität und AppHash bei identischen Eingaben.
 
 ### DEC-002 — Block-zu-Slot-Zuordnung
 
