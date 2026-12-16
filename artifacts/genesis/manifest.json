@@ -1,5 +1,8 @@
 {
+  "schema_version": 1,
   "N": 1000000,
+  "genesis_complete_rows": 1000,
+  "genesis_slot_count": 1000000,
   "pi_int": "3",
   "phi_int": "1",
   "pi_dec_first_10": "1415926535",
