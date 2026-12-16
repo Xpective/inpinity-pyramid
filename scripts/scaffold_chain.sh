@@ -5,10 +5,11 @@ CHAIN_DIR="$ROOT/chain"
 
 if [[ -e "$CHAIN_DIR" ]]; then
   echo "ERROR: $CHAIN_DIR already exists. Refusing to overwrite it." >&2
+  echo "If this is an incomplete scaffold from a failed run, inspect it and remove it manually before retrying." >&2
   exit 1
 fi
-if ! command -v ignite >/dev/null 2>&1; then
-  echo "ERROR: Install Ignite CLI v30 before scaffolding." >&2
+if ! command -v ignite >/dev/null 2>&1 || ! command -v go >/dev/null 2>&1; then
+  echo "ERROR: Go and Ignite CLI v30 are required." >&2
   exit 1
 fi
 
@@ -18,61 +19,57 @@ if ! printf '%s' "$VERSION" | grep -Eq '(^|[^0-9])v?30\.'; then
   exit 1
 fi
 
+REAL_GO="$(command -v go)"
+WRAPPER_DIR="$(mktemp -d)"
+cleanup() { rm -rf "$WRAPPER_DIR"; }
+trap cleanup EXIT
+
+# Ignite runs "go mod tidy" internally before returning from scaffold.
+# Intercept that exact command so its generated optional tool directive is
+# removed and the patched SDK/CometBFT pair is selected BEFORE tidy executes.
+cat > "$WRAPPER_DIR/go" <<'GO_WRAPPER'
+#!/usr/bin/env bash
+set -euo pipefail
+if [[ "${1:-}" == "mod" && "${2:-}" == "tidy" && -f go.mod ]]; then
+  python3 - <<'PY'
+from pathlib import Path
+import re
+p = Path("go.mod")
+s = p.read_text()
+s, n = re.subn(r'\n?tool\s*\(\n.*?\n\)\s*(?=\n|$)', '\n', s, count=1, flags=re.S)
+if n > 1:
+    raise SystemExit("Multiple tool blocks found; refusing to edit go.mod.")
+if n:
+    p.write_text(s)
+PY
+  "$REAL_GO" mod edit -require=github.com/cosmos/cosmos-sdk@v0.55.2
+  "$REAL_GO" mod edit -require=github.com/cometbft/cometbft@v0.40.1
+fi
+exec "$REAL_GO" "$@"
+GO_WRAPPER
+chmod +x "$WRAPPER_DIR/go"
+
 cd "$ROOT"
 echo "Scaffolding Cosmos SDK chain into ./chain (existing files are not overwritten)."
-# Keep the SDK's temporary default denom until INPI base-unit precision is
-# explicitly specified in tokenomics. Do not silently assume 6 or 9 decimals.
-ignite cosmos scaffold chain github.com/xpective/inpinity-pyramid/chain \
+echo "Ignite's internal go mod tidy will be compatibility-adjusted before it runs."
+PATH="$WRAPPER_DIR:$PATH" REAL_GO="$REAL_GO" ignite cosmos scaffold chain github.com/xpective/inpinity-pyramid/chain \
   --path "$CHAIN_DIR" \
   --address-prefix inpi \
-  --skip-git
+  --skip-git \
+  --skip-proto
 
 if [[ ! -f "$CHAIN_DIR/go.mod" ]]; then
   echo "ERROR: Ignite did not create $CHAIN_DIR/go.mod" >&2
   exit 1
 fi
 
-# Ignite v30's scaffold currently declares optional Go tools in a tool block.
-# Their transitive test dependencies can make tidy fail on upstream packages
-# that are no longer shipped. They are developer tools, not node build inputs.
-# Remove only that optional block; keep all runtime dependencies and replaces.
-python3 - "$CHAIN_DIR/go.mod" <<'PY'
-from pathlib import Path
-import re
-import sys
-
-path = Path(sys.argv[1])
-source = path.read_text()
-updated, count = re.subn(
-    r'\n?tool\s*\(\n.*?\n\)\s*(?=\n|$)',
-    '\n',
-    source,
-    count=1,
-    flags=re.S,
-)
-if count > 1:
-    raise SystemExit("ERROR: Multiple Go tool blocks found; refusing to edit go.mod.")
-if count == 0:
-    print("No optional Go tool block found; continuing.")
-else:
-    path.write_text(updated)
-    print("Removed optional Go tool block from generated go.mod.")
-PY
-
 cd "$CHAIN_DIR"
-# Use patched releases in the Ignite v30 compatibility family.
-go mod edit -require=github.com/cosmos/cosmos-sdk@v0.55.2
-go mod edit -require=github.com/cometbft/cometbft@v0.40.1
-
-echo "Resolving runtime dependencies..."
-go mod tidy
-
 echo "Generating Cosmos SDK protobuf Go sources..."
-ignite cosmos generate proto-go --path "$CHAIN_DIR"
+PATH="$WRAPPER_DIR:$PATH" REAL_GO="$REAL_GO" ignite cosmos generate proto-go --path "$CHAIN_DIR"
 
-echo "Rechecking dependencies and compiling all packages..."
-go mod tidy
-go build ./...
+echo "Resolving dependencies and compiling all packages..."
+PATH="$WRAPPER_DIR:$PATH" REAL_GO="$REAL_GO" go mod tidy
+PATH="$WRAPPER_DIR:$PATH" REAL_GO="$REAL_GO" go build ./...
 
 echo
 echo "Scaffold, protobuf generation, dependency resolution, and build succeeded."
