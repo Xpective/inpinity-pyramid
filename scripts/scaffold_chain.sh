@@ -37,6 +37,11 @@ if [[ "${1:-}" == "tool" && "${2:-}" == "golang.org/x/tools/cmd/goimports" ]]; t
   shift 2
   exec "$REAL_GO" run golang.org/x/tools/cmd/goimports@v0.36.0 "$@"
 fi
+# Ignite also invokes Buf through `go tool`; run a pinned Buf v1 CLI directly.
+if [[ "${1:-}" == "tool" && "${2:-}" == "github.com/bufbuild/buf/cmd/buf" ]]; then
+  shift 2
+  exec "$REAL_GO" run github.com/bufbuild/buf/cmd/buf@v1.50.0 "$@"
+fi
 if [[ "${1:-}" == "mod" && "${2:-}" == "tidy" && -f go.mod ]]; then
   python3 - <<'PY'
 from pathlib import Path
