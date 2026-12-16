@@ -43,13 +43,32 @@ Voraussetzungen: Git, Python 3, Go und Ignite CLI v30.
 ```bash
 python3 -m pip install -r requirements.txt
 bash setup.sh
+python3 -m unittest discover -s tests -v
 bash scripts/scaffold_chain.sh
 bash scripts/deploy_testnet.sh
 ```
 
 Das Scaffold-Skript legt eine neue Cosmos-SDK-Anwendung unter `chain/` an und
 verweigert das Überschreiben eines vorhandenen Verzeichnisses. Der lokale
-Startbefehl setzt vorhandene Chain-Daten nicht zurück.
+Startbefehl setzt vorhandene Chain-Daten nicht zurück. Ein Reset ist nur
+explizit mit `bash scripts/deploy_testnet.sh --reset` möglich und darf nur
+für einen entbehrlichen lokalen Entwicklungszustand verwendet werden.
+
+Der Scaffold-Standarddenom bleibt vorläufig, bis INPI-Basiseinheit und
+Dezimalpräzision verbindlich festgelegt sind.
+
+## Genesis-Daten
+
+Die vorhandenen Pi-/Phi-Artefakte bleiben erhalten. Der Generator verweigert
+standardmäßig das Überschreiben vorhandener Ausgaben. Eine bewusste
+Neuberechnung erfolgt beispielsweise mit:
+
+```bash
+python3 scripts/gen_genesis.py --digits 1000000 --force
+```
+
+Prüfe vor einer Neuberechnung die resultierenden Manifest-Hashes. Für den
+ersten Chain-Scaffold ist keine Neuberechnung erforderlich.
 
 ## Sicherheit und Betrieb
 
@@ -61,16 +80,6 @@ Startbefehl setzt vorhandene Chain-Daten nicht zurück.
   ein dauerhaft laufender CometBFT-Validator benötigt einen Server/VPS.
 - Vor einem öffentlichen Testnet sind Validator-Key-Management, Firewall,
   RPC-Zugriff, Snapshots, Monitoring und Wiederherstellung zu testen.
-
-## Qualitätssicherung
-
-Die Python-Geometrie-Tests laufen mit:
-
-```bash
-python3 -m unittest discover -s tests -v
-```
-
-GitHub Actions führt diese Tests und Syntaxprüfungen für die Shell-Skripte aus.
 
 ## Lizenz
 
