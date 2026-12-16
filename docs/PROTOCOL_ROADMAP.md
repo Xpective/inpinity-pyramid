@@ -35,9 +35,12 @@ Die lokalen Testergebnisse sind kein CI-, Clean-Checkout-, Genesis- oder Testnet
    `go.mod` deklariert Go 1.26.11; verbindliche CI-Version noch offen.
 2. [~] Cosmos SDK v0.55.2 und CometBFT v0.40.1 im lokalen Scaffold erfasst;
    Kompatibilitäts- und Versionsmatrix einschließlich Ignite/Go noch verbindlich prüfen.
-3. [ ] Protobuf-Compiler, Buf-Version, Plugins und Plugin-Versionen reproduzierbar festlegen.
-4. [~] Lokale Generator-Konfiguration geprüft und Protobuf-Ausgaben normalisiert;
-   reproduzierbare Neu-Generierung noch offen.
+3. [~] Lokales protoc 29.3 und Buf-v2-Konfiguration erfasst; der wiederverwendbare
+   Wrapper pinnt Buf v1.50.0 und goimports v0.36.0. Die Version des lokalen
+   protoc-gen-gocosmos-Plugins und die vollständige Toolchain-Matrix sind noch offen.
+4. [~] `scripts/proto_gen.sh` ergänzt den wiederholbaren Generator-Aufruf für
+   vorhandene Scaffolds; Lauf auf dem lokalen Scaffold und byte-identische
+   Neu-Generierung auf einem Clean Checkout sind noch nicht nachgewiesen.
 5. [~] Bekannte doppelte Ausgabe wurde lokal entfernt; vollständige Prüfung nach sauberer Neu-Generierung noch offen.
 6. [~] Lokaler Build und Go-Tests bestehen; Clean-Checkout und Protobuf-Generierung auf frischem Checkout noch offen.
 
