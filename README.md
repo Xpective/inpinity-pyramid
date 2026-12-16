@@ -43,10 +43,10 @@ kanonische Berechnungen und kryptografisch prüfbare Proofs.
 ## Native INPI-Einheit und Chain-Konfiguration
 
 Die Master-Spezifikation legt INPI als natives Asset fest. Für die Cosmos-SDK-
-Konfiguration ist uinpi als technische Basiseinheit vorgesehen; die Anzahl
-der Basiseinheiten pro INPI (Dezimalpräzision) ist noch nicht verbindlich
-festgelegt. Daher dürfen Tokenbeträge noch nicht als fertige atomare
-Emissionswerte implementiert werden.
+Konfiguration ist uinpi als technische Basiseinheit mit 18 Dezimalstellen festgelegt:
+1 INPI = 10^18 uinpi. Alle monetären Konsensberechnungen müssen Integer-
+basiert erfolgen. Die Regeln für Rundungsreste und Reward-Verteilung müssen
+vor der Implementierung noch verbindlich festgelegt werden.
 
 Die aktuelle Konfigurationsentscheidung und offene Parameter stehen in
 docs/CHAIN_CONFIGURATION.md. Ignite-Beispielwerte wie stake und token sind
