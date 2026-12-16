@@ -97,3 +97,5 @@ Der Konfigurationsentwurf dokumentiert `uinpi` als vorgesehene Basiseinheit mit 
 ## Lokale Entwicklung
 
 Die vollständige Cosmos-SDK-Anwendung liegt derzeit nur im lokalen, untracked **chain/**-Verzeichnis. Vor dem Versionieren müssen Dateien, Secrets, generierte Artefakte, Toolchain und Lizenz geprüft werden. Keine pauschalen Git-Add- oder Löschoperationen verwenden.
+
+Für spätere Änderungen an Protobuf-Quellen in einem bereits vorhandenen Scaffold ist `bash scripts/proto_gen.sh` vom Repository-Hauptverzeichnis aus vorgesehen. Das Skript kapselt Ignite's `go tool`-Aufrufe mit temporär bereitgestellten, gepinnten Buf-/goimports-Versionen. Details und Grenzen stehen in [Local Testchain Bootstrap](docs/01_TESTCHAIN_BOOTSTRAP.md). Die reproduzierbare Neu-Generierung ist noch nicht durch einen Clean-Checkout-Test bestätigt.
