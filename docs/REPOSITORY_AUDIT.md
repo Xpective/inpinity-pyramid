@@ -9,6 +9,10 @@ contain a complete Cosmos SDK application (`chain/go.mod`, `app/`, `cmd/`,
 SDK module wiring or an executable node). Therefore there is not yet an
 executable Inpinity blockchain in a clean checkout.
 
+The branch also contains a static read-only Explorer under explorer/. It visualizes
+committed Pi/Phi genesis data and geometry, but is not connected to a Cosmos SDK
+node and does not provide consensus state or proof verification.
+
 ## Repairs in this branch
 
 - `setup.sh` is now a non-destructive environment checker. It does not rewrite
