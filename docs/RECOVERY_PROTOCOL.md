@@ -109,6 +109,14 @@ sum_{n=1}^{1000}(2n-1)=1,000,000,
 
 the committed set consists of rows 1 through 1,000, in row-major order. No slot beyond row 1,000 is part of the v1.0 Genesis commitment.
 
+The zero-based global Merkle-leaf index for a valid slot is:
+
+```text
+leaf_index = (row - 1)^2 + (position - 1)
+```
+
+This is the slot's position in the complete row-major Genesis leaf array. It is distinct from the zero-based fractional digit index used for Pi / Phi in rows 2 and later.
+
 ### 1.2 Canonical leaf encoding
 
 For a valid slot, the draft leaf preimage is:
