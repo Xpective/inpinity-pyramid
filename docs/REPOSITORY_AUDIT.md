@@ -3,9 +3,11 @@
 ## Current state at audit
 
 The repository contains the vision/specification, the Pi/Phi genesis artifacts,
-and the Python genesis generator. It did not contain a Cosmos SDK application
-(`go.mod`, `app/`, `cmd/`, or `x/`) at the time of this audit. Therefore
-there was no executable Inpinity blockchain yet.
+and the Python genesis generator. The branch now also contains an isolated pure-Go
+pyramid geometry package under `chain/x/pyramid/geometry/`. It still does not
+contain a complete Cosmos SDK application (`chain/go.mod`, `app/`, `cmd/`,
+SDK module wiring or an executable node). Therefore there is not yet an
+executable Inpinity blockchain in a clean checkout.
 
 ## Repairs in this branch
 
@@ -22,6 +24,12 @@ there was no executable Inpinity blockchain yet.
   mapping. CI runs these checks.
 
 ## Important implementation boundary
+
+The new Go geometry package implements only mathematical coordinate helpers and
+test vectors. It is not a Cosmos SDK module and does not allocate or persist
+on-chain slots. Its tests must be run from the local scaffold's `chain/` module
+until that scaffold is versioned in the repository.
+
 
 Ignite scaffolding is an explicit local developer operation because it creates
 a large generated Cosmos SDK application and resolves Go dependencies. The
