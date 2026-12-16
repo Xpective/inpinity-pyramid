@@ -1,0 +1,575 @@
+# INPINITY RECOVERY PROTOCOL
+
+Version: 1.0.0-draft3
+Status: **Draft — NOT FROZEN**
+Branch: `work/testchain-bootstrap`
+Date: 2026-12
+
+> This document specifies the technical recovery and checkpoint layer only. It does not define economic claim rules. No production implementation or protocol freeze is implied by this draft.
+
+## 0. Meta and scope
+
+### 0.1 Normative language
+
+The terms MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used in their RFC 2119 sense.
+
+### 0.2 Included in v1.0
+
+- Commitment to exactly 1,000,000 Genesis slots.
+- Canonical slot-leaf encoding and one canonical Merkle tree.
+- Mathematical mirror relation; no second mirror tree.
+- Checkpoint data and height H / H+1 semantics.
+- CometBFT commit verification references.
+- Independent, off-chain Guardian attestations.
+- Bitcoin and Ethereum external witnesses.
+- Voluntary archive and snapshot guidance.
+- Recovery verification principles that do not authorize rewriting finalized history.
+
+### 0.3 Explicitly excluded from v1.0
+
+- On-demand activation of slots beyond row 1,000.
+- Wallet migration or transfer of claims.
+- Claim fees, citizen eligibility, creator rights, vesting and axis auctions.
+- Quadratic citizen voting.
+- On-chain archive slashing.
+- Guardian-controlled halting, censorship, account freezing or state changes.
+- Taproot-specific Bitcoin anchoring.
+- Automatic replacement of the running chain after a catastrophic failure.
+
+Economic and claim rules are specified separately in `docs/SLOT_CLAIM_SPEC.md`. The citizen-lock rule is a claim-eligibility rule and therefore belongs there, not in this technical recovery specification.
+
+### 0.4 Protocol parameters
+
+| Parameter | Draft value |
+|---|---:|
+| Chain ID | `inpinity-pyramid-1` |
+| Hash function | SHA-256 |
+| Integer byte order | Big-endian |
+| Target block interval | 6 seconds (operational target, not a consensus guarantee) |
+| Checkpoint interval | 1,000 blocks |
+| Target blocks per 365-day year at 6 seconds | 5,256,000 |
+| Target checkpoints per 365-day year | 5,256 |
+| Regular Guardian rotation | 4 years; exact activation height must be fixed in genesis |
+| Genesis slots | 1,000,000 |
+| Genesis rows | 1 through 1,000 |
+
+### 0.5 Freeze criteria
+
+This document remains a draft until all of the following are complete:
+
+1. Canonical byte encodings and tree construction rules are fully specified.
+2. Published test vectors cover normal, boundary and invalid cases.
+3. Independent Python and Go implementations produce identical results.
+4. CometBFT commit verification is tested against real CometBFT data structures and fixtures.
+5. The specification receives independent review.
+6. The chain owner explicitly approves the freeze.
+
+A Git tag `v1.0.0` MUST NOT be created before these conditions are met.
+
+---
+
+## 1. Genesis commitment
+
+### 1.1 Slot definition and digit indexing
+
+A slot is identified by `(row, position)`:
+
+- `row` is a positive, 1-indexed integer.
+- Row `n` contains `2n - 1` positions.
+- `position` is in the inclusive range `[1, 2n - 1]`.
+- Each digit is an integer from 0 through 9, encoded as one byte.
+
+The first slot is the integer-part special case:
+
+- `(row=1, position=1)`: Pi digit = 3; Phi digit = 1.
+
+For every row `n >= 2`, the zero-based decimal digit index is:
+
+```text
+digit_index = (row - 1)^2 + position - 2
+```
+
+The index addresses the fractional decimal digits, with the first digit after the decimal point at index zero.
+
+Required boundary example:
+
+| Row | Position | Zero-based digit index | Pi | Phi |
+|---:|---:|---:|---:|---:|
+| 2 | 1 | 0 | 1 | 6 |
+| 2 | 2 | 1 | 4 | 1 |
+| 2 | 3 | 2 | 1 | 8 |
+
+Thus row 2 is Pi `[1, 4, 1]` and Phi `[6, 1, 8]`.
+
+The Genesis set contains exactly 1,000,000 slots. Since
+
+[
+sum_{n=1}^{1000}(2n-1)=1,000,000,
+]
+
+the committed set consists of rows 1 through 1,000, in row-major order. No slot beyond row 1,000 is part of the v1.0 Genesis commitment.
+
+### 1.2 Canonical leaf encoding
+
+For a valid slot, the draft leaf preimage is:
+
+```text
+ASCII("inpinity.slot.v1")
+|| uint64_be(row)
+|| uint64_be(position)
+|| byte(pi_digit)
+|| byte(phi_digit)
+```
+
+The leaf hash is:
+
+```text
+LeafHash = SHA256(preimage)
+```
+
+Encoding requirements:
+
+- The domain separator is exactly the 16 ASCII bytes shown; no NUL terminator is appended.
+- `row` and `position` are unsigned 64-bit integers in big-endian order.
+- Digits are single bytes with values 0x00 through 0x09, not ASCII characters `'0'` through `'9'`.
+- Invalid coordinates, out-of-range digits, truncated inputs and non-canonical encodings MUST be rejected.
+- Rarity flags, scores, claims, owners and other mutable metadata MUST NOT be included in the Genesis leaf.
+
+This encoding is a draft until test vectors confirm every byte and resulting hash.
+
+### 1.3 Canonical Genesis Merkle tree
+
+The draft tree is a complete binary tree with (2^{20}=1,048,576) leaves:
+
+- Leaves 0 through 999,999 are the real Genesis slots in row-major order.
+- Leaves 1,000,000 through 1,048,575 are padding leaves.
+- There are 48,576 padding leaves.
+- The tree has 20 hashing levels above the leaves and one 32-byte root.
+
+Padding leaf:
+
+```text
+PaddingHash = SHA256(ASCII("inpinity.padding.v1"))
+```
+
+All padding leaves use the same 32-byte padding hash. The exact ASCII domain is 19 bytes, without a NUL terminator.
+
+Internal node:
+
+```text
+InternalHash = SHA256(
+    ASCII("inpinity.internal.v1")
+    || left_hash_32_bytes
+    || right_hash_32_bytes
+)
+```
+
+The internal-node domain is exactly 20 ASCII bytes. Left and right order is significant. The tree is built pairwise from the ordered leaf array until one root remains.
+
+There is exactly one canonical `genesis_slot_root`. A different root represents a different Genesis commitment and MUST NOT be treated as an equivalent representation.
+
+### 1.4 Mirror relation
+
+The mirror relation is mathematical and does not create a second Merkle tree.
+
+For row `n` and position `p`:
+
+```text
+mirror(n, p) = (n, 2*n - p)
+```
+
+The axis position `p=n` mirrors to itself.
+
+To verify a mirror pair, a verifier obtains and validates two inclusion proofs against the same canonical Genesis root, then compares the relevant digit values:
+
+- Equal Pi digits establish the Pi mirror property.
+- Equal Phi digits establish the Phi mirror property.
+
+A mirror relation is not independent storage and MUST NOT be described as a backup.
+
+### 1.5 Physical replication
+
+Availability requires independent physical copies, not a second deterministic tree.
+
+The project SHOULD maintain at least two independent archive operators. Operators SHOULD use separate administrative control, storage providers and credentials. Archive requirements in v1.0 are voluntary and are not a consensus condition.
+
+---
+
+## 2. Genesis root binding
+
+### 2.1 Genesis state
+
+The Genesis document MUST contain the canonical root and the associated schema parameters in the Pyramid module's initial state. Draft shape:
+
+```json
+{
+  "app_state": {
+    "pyramid": {
+      "params": {
+        "genesis_slot_root": "<64 lowercase hex characters>",
+        "genesis_rows": 1000,
+        "genesis_slots": 1000000,
+        "manifest_version": "1"
+      }
+    }
+  }
+}
+```
+
+The example is illustrative; the final JSON structure MUST match the actual Cosmos SDK module genesis schema.
+
+### 2.2 InitChain and AppHash
+
+The application initializes module state from the agreed Genesis document. The application hash is computed by the application / CometBFT integration according to the exact Cosmos SDK and CometBFT versions used by the chain.
+
+The `genesis_slot_root` MUST be present in the initialized Pyramid state so that it is committed by the application's state commitment. The exact block-zero and first-header semantics MUST be verified against the pinned SDK / CometBFT versions before implementation.
+
+Chain ID alone does not cryptographically commit to the Genesis root. Nodes MUST compare the configured Genesis commitment and the resulting application state commitment when joining the network.
+
+---
+
+## 3. Claims and non-transferability reference
+
+Claims, citizen eligibility, creator rights, fees, vesting and axis auctions are outside this document and are specified in `docs/SLOT_CLAIM_SPEC.md`.
+
+Claims are non-transferable in v1.0. Wallet migration is not supported in v1.0. No recovery procedure in this document can reassign a claim to another address.
+
+---
+
+## 4. Block events and checkpoints
+
+### 4.1 Recovery anchor event
+
+The application MAY emit a `recovery_anchor` event for indexing. The event MUST NOT claim to contain the final AppHash of the block currently executing.
+
+Draft event attributes:
+
+```text
+event_type: recovery_anchor
+attributes:
+  genesis_slot_root: hex(32 bytes)
+  block_height:      uint64
+  block_time:        int64 Unix seconds
+  chain_id:          string
+  protocol_version:  string
+```
+
+There is no activated-slot root in v1.0 because on-demand activation is excluded. Events are indexing aids; they are not a substitute for block headers, commits or application-state verification.
+
+### 4.2 Checkpoint height semantics
+
+A checkpoint references a block at height `H`, where `H mod 1000 == 0`.
+
+The checkpoint record is submitted / stored in block `H+1`. The AppHash after execution of block `H` is read from the CometBFT header at height `H+1` (`Header.AppHash` under the applicable CometBFT version). This value is named `app_hash_after_H`.
+
+The checkpoint MUST NOT be written into block H as a state object that includes the final AppHash of H; doing so would create a circular commitment.
+
+### 4.3 Draft checkpoint record
+
+The following is a logical field inventory, not yet a frozen wire encoding:
+
+```text
+checkpoint {
+    checkpoint_height:          uint64   // H
+    stored_at_height:           uint64   // H+1
+    block_time_H:                int64
+    genesis_slot_root:           bytes32
+    app_hash_after_H:            bytes32 // Header.AppHash at H+1
+    commit_round_H:              int32
+    commit_block_id_hash_H:      bytes32
+    validator_set_hash_H:        bytes32
+    commit_signatures_hash_H:    bytes32
+    commit_voting_power_sum:     uint64
+    commit_total_voting_power:   uint64
+    checkpoint_hash:             bytes32
+}
+```
+
+The checkpoint does NOT contain a Guardian URI, Guardian signatures or any Guardian-controlled state.
+
+The final canonical serialization, integer widths, field ordering, optional-field rules and checkpoint hash preimage remain OPEN. They MUST be fixed before checkpoint test vectors are generated.
+
+### 4.4 CometBFT commit verification
+
+A verifier MUST validate the actual CometBFT commit for height H against the validator set applicable to that commit. It is not sufficient to trust a claimed voting-power sum or a block ID hash.
+
+The verifier MUST:
+
+1. Obtain the complete block, commit and relevant validator-set data from an archive or trusted CometBFT RPC / archive source.
+2. Validate the commit signatures and block ID using the exact CometBFT verification rules for the pinned version.
+3. Recompute the applicable validator-set hash using the canonical CometBFT representation.
+4. Recompute the commit-signature commitment from the actual commit data.
+5. Recompute signed voting power and total voting power from the verified validator set.
+6. Confirm that the commit satisfies CometBFT's greater-than-two-thirds voting-power requirement.
+7. Compare all recomputed values with the checkpoint fields.
+
+The checkpoint MUST NOT invent a custom signature ordering that conflicts with CometBFT's canonical commit representation. The exact hash preimages for `validator_set_hash_H` and `commit_signatures_hash_H` are OPEN until tied to the pinned CometBFT types and verified fixtures.
+
+A `commit_signatures_hash_H` is a compact commitment to retrieved commit data; it is not itself a substitute for the signatures or their cryptographic verification.
+
+### 4.5 Checkpoint frequency
+
+A checkpoint is targeted every 1,000 blocks. At a constant six-second block interval this corresponds to approximately 1 hour 40 minutes per checkpoint, 5,256 checkpoints per 365-day year, and 21,024 checkpoints per four years. Actual elapsed time depends on observed block production.
+
+---
+
+## 5. Guardian attestation — off-chain only
+
+### 5.1 Guardian set and threshold
+
+The proposed Guardian set consists of 12 members arranged as three groups of four:
+
+- 3-of-4 signatures within each group.
+- At least 2-of-3 groups for a valid group-level attestation.
+
+The final key registration, key rotation, signature scheme, message encoding and revocation rules require separate security review and MUST be specified before the Guardian attestation format is frozen.
+
+### 5.2 Exclusive role
+
+Guardians provide an independent, optional attestation or warning about a checkpoint. Guardians:
+
+- MUST NOT propose or vote on CometBFT blocks.
+- MUST NOT halt or censor the chain.
+- MUST NOT rewrite finalized history.
+- MUST NOT freeze accounts or control token creation.
+- MUST NOT alter application state.
+- MUST NOT be required for block production, transaction inclusion or state transitions.
+
+The chain MUST continue operating if all Guardians are offline indefinitely.
+
+### 5.3 Off-chain publication
+
+Guardian signatures are collected and published off-chain, for example through independently operated endpoints or content-addressed storage.
+
+There is no `MsgGuardianAttestation` in v1.0. The chain does not validate Guardian signatures and does not store a Guardian URI or Guardian signature hash in consensus state.
+
+An off-chain attestation SHOULD identify the chain ID, checkpoint height, checkpoint hash, Guardian group, signer key identifier and signature. The final signed-message encoding and key lifecycle remain OPEN pending a separate security review.
+
+A Guardian attestation MUST NOT be presented as a substitute for the CometBFT commit. Absence of an attestation does not invalidate a checkpoint or affect chain liveness.
+
+### 5.4 Rotation
+
+The proposed regular rotation interval is four years. Exact activation heights, successor selection, key publication and emergency replacement rules are not frozen in this draft.
+
+Any rotation mechanism MUST NOT grant Guardians authority over consensus or application state. Emergency Guardian statements are warnings / attestations only; they do not automatically start a replacement chain.
+
+---
+
+## 6. External witnesses
+
+### 6.1 Bitcoin witness
+
+The v1.0 proposal uses a Bitcoin transaction with an `OP_RETURN` output carrying the 32-byte checkpoint hash.
+
+Draft script form:
+
+```text
+OP_RETURN
+PUSHDATA(32)
+<32-byte checkpoint_hash>
+```
+
+The exact transaction construction, fee policy, wallet custody, broadcaster responsibilities and maximum relay / standardness constraints MUST be specified before implementation. Taproot-specific anchoring is deferred beyond v1.0.
+
+Six confirmations are an operational confidence threshold, not absolute finality. A Bitcoin reorganization remains possible.
+
+### 6.2 Ethereum witness
+
+The v1.0 proposal uses a transaction calling a designated witness contract that emits a checkpoint-hash event.
+
+Ethereum finality MUST be checked through a Beacon Chain light-client verification path. A fixed number of execution-layer blocks, including a 32-block heuristic, MUST NOT be treated as proof of finality.
+
+The contract address, chain ID, event ABI, light-client implementation, trust assumptions and update procedure are OPEN and require independent review.
+
+### 6.3 Independent network status fields
+
+Bitcoin and Ethereum status are tracked independently. They are not collapsed into a single mutable status field.
+
+Draft values:
+
+```text
+bitcoin_status:
+    pending | confirmed | delayed | failed
+
+ethereum_status:
+    pending | finalized | delayed | failed
+```
+
+Rules:
+
+- Bitcoin becomes `confirmed` after the configured six-confirmation policy is met.
+- Ethereum becomes `finalized` only after the Beacon light-client path verifies finality.
+- Each network's `delayed` and `failed` thresholds are evaluated independently.
+- A successful anchor on one network remains useful even if the other network is delayed or fails.
+- Timeouts and anchor failures MUST NOT change chain history, cause a rollback or halt CometBFT.
+
+Derived overall status (not consensus state):
+
+| Bitcoin | Ethereum | Derived status |
+|---|---|---|
+| pending | pending | pending |
+| confirmed | pending / delayed / failed | single-anchored-btc |
+| pending / delayed / failed | finalized | single-anchored-eth |
+| confirmed | finalized | double-anchored |
+| failed | failed | failed |
+| delayed | delayed | delayed |
+
+If both networks are not successful but one has not yet reached a terminal status, the derived status MUST retain the pending / delayed / single-anchor distinction rather than prematurely report failure.
+
+The precise timeout clock, retry schedule and transition precedence remain operational parameters to be fixed before production use.
+
+### 6.4 Retry policy
+
+External anchor submission SHOULD be retried by independent operators. Retries MUST be idempotent with respect to the checkpoint hash. Re-anchoring the same checkpoint hash in a new transaction does not create a new chain checkpoint.
+
+---
+
+## 7. Archives, snapshots and recovery
+
+### 7.1 Voluntary archive policy
+
+Archive operation is voluntary in v1.0 and is not a consensus requirement.
+
+The project SHOULD seek at least two independent archive operators. Operators SHOULD maintain copies across multiple storage providers and SHOULD support independent verification and restore drills. IPFS content is not considered durable merely because a CID exists; independent pinning and retrieval checks are required.
+
+There is no on-chain archive slashing in v1.0. Reputation and publicly verifiable restore-test results MAY be used. Any community bounty requires separate governance and treasury rules.
+
+### 7.2 Snapshot policy
+
+The operational proposal is:
+
+- Full state snapshot every 10,000 blocks.
+- Keep the latest 100 snapshots readily available.
+- Preserve older snapshots in long-term archives where feasible.
+- Use a `tar.gz` package containing a `manifest.json`.
+- Record SHA-256 hashes for snapshot artifacts.
+- Conduct periodic restore tests with independent operators.
+
+A hash of a `tar.gz` file is sensitive to archive metadata, file ordering, timestamps and compression settings. Therefore, the archive format MUST be made reproducible or the manifest MUST define canonical per-file hashes and a canonical manifest hash before cross-operator hash comparison is relied upon.
+
+Any on-chain snapshot-commit transaction is outside the minimum recovery consensus rules and requires a separately specified module and message. No such module is implied to exist by this document.
+
+### 7.3 Recovery verification
+
+To verify a candidate recovery height H:
+
+1. Identify a checkpoint for a height C where `C <= H`.
+2. Verify the checkpoint hash from its canonical bytes.
+3. Verify the complete CometBFT commit for C and its validator-set context.
+4. Verify `app_hash_after_C` against the CometBFT header at C+1 and the replayed application state at C.
+5. Verify the checkpoint's Genesis root equals the independently recomputed root for the exact 1,000,000 Genesis slots.
+6. Verify external Bitcoin / Ethereum anchors according to their respective independent status and evidence.
+7. Obtain the complete block history required for replay from an archive.
+8. Replay from a verified state / snapshot and compare the resulting AppHash at the target height with independently obtained CometBFT evidence.
+
+A double-anchored checkpoint is useful evidence, but the highest external anchor is not automatically the highest valid chain state. Commit validity, validator-set context, AppHash and data availability MUST all be checked.
+
+If blocks after the last verifiable checkpoint are unavailable, recovery can only be claimed up to that checkpoint. The missing later history MUST NOT be fabricated or silently rewritten.
+
+### 7.4 Catastrophic chain replacement
+
+A catastrophic replacement is not an ordinary recovery operation and is not automatic in v1.0.
+
+If the community independently chooses to launch a replacement chain, it MUST use a new chain ID and publish a transparent migration / replay record. The original Genesis slot root remains a distinct immutable commitment. The recovered application-state hash is a separate value and MUST NOT replace the original Genesis slot root.
+
+No Guardian threshold alone can authorize or execute a chain replacement.
+
+---
+
+## 8. Threat model and limitations
+
+### 8.1 Security assumptions
+
+- SHA-256 is collision-resistant for the intended use.
+- CometBFT's BFT assumptions hold, including the greater-than-two-thirds voting-power requirement for a valid commit.
+- External Bitcoin and Ethereum evidence is independently verified under each network's rules.
+- Archive availability is an operational assumption, not a cryptographic guarantee.
+- Guardian attestations are optional supplementary evidence, not consensus.
+
+### 8.2 Threats and mitigations
+
+| Threat | Mitigation / limitation |
+|---|---|
+| One archive operator is compromised | Compare independent copies and recompute hashes |
+| Guardian keys are compromised | Attestations are advisory; they cannot control consensus or state |
+| More than one-third / greater than two-thirds validator-power failure conditions | CometBFT's stated BFT assumptions; external witnesses do not repair invalid consensus |
+| Bitcoin reorganization | Six confirmations are heuristic; retain transaction and header evidence |
+| Ethereum finality failure | Light-client verification and independent Bitcoin witness |
+| Snapshot tampering | Canonical manifest and file hashes; independent restore tests |
+| Missing archive history | Recovery limited to the last fully verifiable available checkpoint |
+
+### 8.3 Out of scope
+
+- On-demand activation beyond the first million slots.
+- Wallet migration.
+- Quadratic citizen voting and Sybil-resistant identity.
+- On-chain archive slashing.
+- Guardian control over the running chain.
+- Automatic chain replacement.
+- Quantum-resistant migration.
+
+---
+
+## 9. Versioning and compatibility
+
+- This document is `1.0.0-draft3` and is NOT FROZEN.
+- Changes to leaf encoding, padding, internal-node encoding, tree ordering, Genesis root derivation or checkpoint canonical bytes require a versioned specification change.
+- The Genesis slot root is immutable for this chain.
+- A later protocol version may add functionality, but it MUST NOT silently reinterpret the v1.0 Genesis commitment.
+- A chain upgrade and a replacement chain are distinct operations and MUST be documented separately.
+
+---
+
+## 10. Test vectors and cross-verification
+
+Planned vector directory:
+
+```text
+tests/vectors/
+├── genesis_leaves.json
+├── genesis_root.json
+├── boundary_cases.json
+├── mirror_pairs.json
+├── invalid_cases.json
+├── checkpoint.json
+├── checkpoint_guardian.json
+└── README.md
+```
+
+The Guardian vector is an off-chain signature fixture over a checkpoint hash; it MUST NOT imply an on-chain Guardian message or state transition.
+
+Python and Go implementations MUST produce identical results for every frozen vector. Checkpoint vectors MUST wait until checkpoint serialization and CometBFT commit hashing are fully specified. No expected hash may be invented or copied from an unverified implementation.
+
+---
+
+## Appendix A. Draft domain-separation strings
+
+| Purpose | ASCII string | Byte length |
+|---|---|---:|
+| Slot leaf | `inpinity.slot.v1` | 16 |
+| Padding leaf | `inpinity.padding.v1` | 19 |
+| Internal node | `inpinity.internal.v1` | 20 |
+| Checkpoint | `inpinity.checkpoint.v1` | 22 |
+| Witness | `inpinity.witness.v1` | 19 |
+
+Checkpoint and witness domains are reserved names in this draft. Their exact preimages and use are not frozen until their encodings are specified.
+
+## Appendix B. Slot encoding example
+
+For `row=2, position=2`, the row-2 table gives Pi digit 4 and Phi digit 1:
+
+```text
+domain  = 69 6e 70 69 6e 69 74 79 2e 73 6c 6f 74 2e 76 31
+row     = 00 00 00 00 00 00 00 02
+position= 00 00 00 00 00 00 00 02
+pi      = 04
+phi     = 01
+
+leaf = SHA256(domain || row || position || pi || phi)
+```
+
+For `row=1, position=1`, the digits are Pi 3 and Phi 1, with both coordinates encoded as unsigned 64-bit big-endian value 1.
+
+---
+
+End of INPINITY RECOVERY PROTOCOL v1.0.0-draft3
