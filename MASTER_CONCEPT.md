@@ -232,3 +232,63 @@ reproduzierbaren Nachweis.
 - [ ] Guardian- und Recovery-Module implementiert und getestet
 - [ ] Mehrere unabhängige Validatoren im Testnet betrieben
 - [ ] Sicherheitsreview und Mainnet-Freigabe abgeschlossen
+
+
+---
+
+## 10. PROTOKOLL-LEITPLANKEN UND NEUE ENTWICKLUNGSIDEEN
+
+Die folgenden Vorschläge erweitern die Vision. Sie sind ausdrücklich **Vorschläge**, keine bereits implementierten Funktionen.
+
+### 10.1 Verifizierbare Pyramid-Identität
+
+Jeder Slot erhält eine unveränderliche, versionierte Identität aus Chain-ID, Schema-Version, Reihe und Position. Ein Slot darf nicht durch UI- oder Indexer-Daten umbenannt werden. Änderungen am Schema benötigen eine Migration mit Aktivierungshöhe.
+
+### 10.2 Proof-first statt Daten-Masse
+
+Pi/Phi-Quelldaten werden als versionierte, hash-geprüfte Artefakte verwaltet. On-chain werden nur Wurzel, Version und tatsächlich benötigter Zustand gespeichert. Clients können Merkle-Proofs prüfen, ohne Millionen Ziffern erneut auf die Chain zu schreiben.
+
+### 10.3 Treasury mit nachvollziehbaren Zweck-Budgets
+
+Community-, Creator- und Entwicklungs-Pools sollten getrennte Buchungskategorien, Auszahlungsgrenzen, Timelocks und öffentliche Berichte erhalten. Vorschlag: Jede größere Ausgabe benötigt einen Antrag, eine Wartefrist, eine unabhängige Prüfung und eine nachvollziehbare On-chain-Entscheidung.
+
+### 10.4 Schutz vor Governance- und Guardian-Missbrauch
+
+Jede Sanktion braucht Begründung, Belege, Einspruchsfenster und eine unabhängige Überprüfung. Automatische Erkennung darf zunächst nur markieren und warnen. Vermögenssperren oder dauerhafte Ausschlüsse dürfen erst nach klarer, überprüfbarer Governance-Regel erfolgen.
+
+### 10.5 Deterministische Risiko-Signale
+
+Guardian-Regeln sollen auf öffentlich definierten On-chain-Fakten beruhen. Off-chain KI darf Hinweise priorisieren, aber keine direkte Konsensentscheidung treffen. Scores müssen versioniert, erklärbar, reproduzierbar und anfechtbar sein.
+
+### 10.6 Gebühren- und Spam-Schutz
+
+Vor öffentlichem Testnet sind Mindestgebühren, Ressourcenlimits, maximale Nachrichtengrößen, Rate Limits und Schutz vor Sybil-/Dust-Spam zu simulieren. Gebührenregeln müssen für Validatoren deterministisch und für Nutzer transparent sein.
+
+### 10.7 Upgrade-Sicherheit
+
+Jedes Konsens-Upgrade erhält eine eindeutige Version, Aktivierungshöhe, State-Migrationsplan, Export-/Import-Test und Rollback-/Notfallstrategie. Ein Upgrade wird erst freigegeben, wenn zwei unabhängige Nodes denselben resultierenden App-Hash erzeugen.
+
+### 10.8 Nachhaltige Emissionssimulation
+
+Vor Implementierung der 100-INPI-Startbelohnung werden Emissionskurve, Halving, Cap-Erreichung, Rundungsreste, Validator-Anreize und Treasury-Abflüsse über lange Zeiträume simuliert. Ein jährlicher Cap oder dynamische Inflation bleiben deaktiviert, bis sie mathematisch mit dem Halving-Modell vereinbar sind.
+
+### 10.9 Keine versteckten Finanzversprechen
+
+Rarität, Creator-Score, Reputation und Slot-Position sind Protokollmetadaten. Sie garantieren weder Marktpreis, Liquidität, Rendite noch Rückkauf. Jede ökonomische Funktion braucht eigene Risiko- und Governance-Regeln.
+
+### 10.10 Interoperabilität mit Sicherheitsgrenzen
+
+IBC und externe Witness-Netze werden erst nach einem stabilen lokalen Testnet eingeführt. Light-Client-Verifikation und Upgrade-Trust-Perioden haben Vorrang vor einfachen Bridge-/Oracle-Abkürzungen.
+
+## 11. ENTWICKLUNGSREIHENFOLGE
+
+1. Genesis- und Denomination-Konfiguration reproduzierbar machen.
+2. Lokales Testnet ohne Demo-Werte initialisieren und Blöcke produzieren.
+3. Pyramiden-Spezifikation samt Testvektoren einfrieren.
+4. x/pyramid minimal implementieren: Slot-ID, Spiegelrelation, Query und Proof-Root.
+5. Zwei unabhängige Nodes mit identischen Transaktionen vergleichen.
+6. INPI-Emission in isoliertem Modul mit Cap-/Halving-/Rundungstests implementieren.
+7. Creator-/Guardian-Funktionen mit Einspruch und Governance-Grenzen entwickeln.
+8. Recovery-Anker, IBC und externe Witnesses erst nach Sicherheitsreview aktivieren.
+
+Ein Phasenwechsel erfolgt nur mit dokumentierten Abnahmekriterien, Tests und reproduzierbarem Nachweis.
