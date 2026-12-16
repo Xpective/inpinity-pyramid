@@ -21,6 +21,10 @@ node and does not provide consensus state or proof verification.
   uses the Ignite v30 Cosmos command namespace. It does not reset chain data.
 - `scripts/scaffold_chain.sh` scaffolds into a new `chain/` directory and
   refuses to overwrite an existing directory.
+- `scripts/proto_gen.sh` provides a reusable protobuf-generation path for an
+  existing scaffold. It temporarily wraps Ignite's `go tool` calls for pinned
+  Buf/goimports versions and normalizes generated Go output; it does not edit
+  the scaffold's `go.mod` or Buf source configuration.
 - `requirements.txt` declares the Python dependency for genesis generation.
 - The generator keeps integer and decimal digits separate, uses reproducible
   gzip output, and validates the documented row-1 and row-2 values.
@@ -61,6 +65,10 @@ data. Guardian recovery must not silently rewrite finalized consensus history.
 1. Install Go and Ignite CLI v30.
 2. Run `python3 -m pip install -r requirements.txt`.
 3. Run `bash setup.sh`.
-4. Run `bash scripts/scaffold_chain.sh` once.
-5. Review the generated `chain/` app and run `bash scripts/deploy_testnet.sh`.
-6. Confirm block production and transaction execution before adding custom modules.
+4. Run `bash scripts/scaffold_chain.sh` once; it refuses to overwrite `chain/`.
+5. For later `.proto` changes in an existing scaffold, run
+   `bash scripts/proto_gen.sh` from the repository root. Do not bypass its
+   temporary tool wrapper with a raw Ignite/Makefile generation command.
+6. Review the generated `chain/` app and run `bash scripts/deploy_testnet.sh`
+   only after the toolchain and Genesis gates are satisfied.
+7. Confirm block production and transaction execution before adding custom modules.
