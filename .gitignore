@@ -47,4 +47,4 @@ build/
 chain/.local-testnet/
 chain/build/chaind
 chain/*.db
-chain/*.db-* 
+chain/*.db-*
