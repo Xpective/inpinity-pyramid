@@ -1,0 +1,48 @@
+syntax = "proto3";
+
+package inpinity.pyramid.v1;
+
+option go_package = "github.com/xpective/inpinity-pyramid/chain/x/pyramid/types";
+
+// GenesisState defines the canonical genesis input for the Pyramid module.
+//
+// The digit sequences are gzip-compressed transport data.
+// InitGenesis must decompress and validate them before storing the
+// uncompressed canonical digit sequences in module state.
+message GenesisState {
+  // schema_version identifies the genesis data schema.
+  uint32 schema_version = 1;
+
+  // pi_integer_part is the integer part of Pi (currently "3").
+  string pi_integer_part = 2;
+
+  // phi_integer_part is the integer part of Phi (currently "1").
+  string phi_integer_part = 3;
+
+  // genesis_complete_rows is the number of complete pyramid rows.
+  uint64 genesis_complete_rows = 4;
+
+  // genesis_slot_count is the total number of slots in the genesis pyramid.
+  uint64 genesis_slot_count = 5;
+
+  // pi_digits_gzip contains the gzip-compressed fractional Pi digits.
+  bytes pi_digits_gzip = 6;
+
+  // phi_digits_gzip contains the gzip-compressed fractional Phi digits.
+  bytes phi_digits_gzip = 7;
+
+  // pi_digits_uncompressed_length is the expected Pi digit count after decompression.
+  uint64 pi_digits_uncompressed_length = 8;
+
+  // phi_digits_uncompressed_length is the expected Phi digit count after decompression.
+  uint64 phi_digits_uncompressed_length = 9;
+
+  // pi_digits_sha256 is the 32-byte SHA-256 hash of the uncompressed Pi digits.
+  bytes pi_digits_sha256 = 10;
+
+  // phi_digits_sha256 is the 32-byte SHA-256 hash of the uncompressed Phi digits.
+  bytes phi_digits_sha256 = 11;
+
+  // genesis_slot_root is the 32-byte Merkle root of the genesis slot set.
+  bytes genesis_slot_root = 12;
+}
