@@ -12,18 +12,61 @@ Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlich
 
 **Abnahme:** README, Master-Konzept, Konfigurations- und Pyramiden-Spezifikation widersprechen einander nicht.
 
-## Gate 1 — Reproduzierbare lokale Chain
+## Gate 1 — Cosmos-SDK-Abhängigkeiten und Protobuf-Generierung festlegen
 
-- [ ] Ignite-Demo-Konten und Demo-Denominationen aus dem generierten lokalen Profil entfernen.
-- [ ] INPI-Genesis-Profil mit uinpi, Testkonten und Validator-Self-Delegationen definieren.
-- [ ] Bond-Denom, Bank-Genesis, Staking-Genesis, Mint-Genesis und Mindestgebühren gemeinsam validieren.
-- [ ] Genesis-Validierungs-Script und CI-Test hinzufügen.
-- [ ] Lokale Chain initialisieren und mindestens 100 Blöcke erzeugen.
-- [ ] Chain-ID, Genesis-Hash und App-Version dokumentieren.
+1. Go-Version und Toolchain-Verhalten dokumentieren und in CI festlegen.
+2. Cosmos SDK, CometBFT, Ignite CLI und Go-Abhängigkeiten auf kompatible, explizite Versionen festlegen.
+3. Protobuf-Compiler, Buf-Version, Plugins und Plugin-Versionen reproduzierbar festlegen.
+4. Generator-Konfiguration und Normalisierung der generierten Go-Dateien prüfen.
+5. Prüfen, dass die generierten Dateien ausschließlich unter dem kanonischen Go-Modulpfad liegen.
+6. Build-, Unit-Test- und Protobuf-Generierungsläufe auf einem sauberen Checkout ausführen.
 
-**Abnahme:** Ein sauberer Checkout kann die lokale Chain ohne manuelle Nachkorrektur starten; falsche Denominationen werden abgelehnt.
+**Abnahme:** Ein sauberer Checkout kann mit dokumentierter Toolchain dieselben Protobuf-Ausgaben erzeugen; go build ./... und go test ./... bestehen. Keine unkontrollierten Generator-Binaries oder doppelten Paketpfade.
 
-## Gate 2 — Pyramiden-Protokoll
+## Gate 2 — Native Denomination uinpi konsistent konfigurieren
+
+1. 18 Dezimalstellen und die Umrechnung 1 INPI = 10^18 uinpi als verbindliche Einheit festhalten.
+2. SDK-Bond-Denomination auf uinpi umstellen.
+3. CLI-Defaults, Gebührenkonfiguration, Ignite-Profil, Faucet und Dokumentation synchronisieren.
+4. Demo-Denominationen stake und token aus dem INPI-Profil entfernen.
+5. Tests ergänzen, die unerwartete Denominationen ablehnen.
+
+**Abnahme:** Alle Geldbeträge verwenden ganzzahlige uinpi-Einheiten; keine aktive Konfiguration verwendet stake oder token als INPI-Einheit.
+
+## Gate 3 — Bank- und Staking-Genesis aufeinander abstimmen
+
+1. Versioniertes lokales Genesis-Profil mit Chain-ID, Konten und Testbeträgen festlegen.
+2. Bank-Genesis und Modul-Konten mit uinpi-Salden konfigurieren.
+3. Validator-Self-Delegationen und Bonded-Pool-Bestand mit derselben Denomination konfigurieren.
+4. Staking-Parameter, Mindestgebühren und Mint-Genesis auf Konsistenz prüfen.
+5. Genesis-Validierung für Salden, Delegationen, Denominationen und Supply-Invarianten implementieren.
+6. Keine Produktionsschlüssel oder echten Vermögenswerte verwenden.
+
+**Abnahme:** Ein automatisierter Validator weist inkonsistente Bank-, Staking-, Gebühren- oder Mint-Denominationen zurück. Genesis-Beträge und Validator-Self-Delegationen sind nachvollziehbar und reproduzierbar.
+
+## Gate 4 — Validator-Konfiguration und lokale Genesis-Validierung implementieren
+
+1. Lokales Validator-Profil mit separaten, wegwerfbaren Entwicklungsschlüsseln definieren.
+2. Node-Home, Chain-ID, App-Konfiguration und CometBFT-Konfiguration deterministisch erzeugen.
+3. Genesis-Datei erzeugen und Hash dokumentieren.
+4. Genesis-Validator, Bank- und Staking-Zustand vor dem Start vollständig validieren.
+5. Positiv- und Negativtests für gültige und ungültige Genesis-Dateien ergänzen.
+6. Sicherstellen, dass lokale Schlüssel, Datenbanken und Node-Zustände ignoriert bleiben und nicht committet werden.
+
+**Abnahme:** Ein sauberer lokaler Datenpfad lässt sich reproduzierbar initialisieren; fehlerhafte Genesis-Dateien werden vor dem Start abgewiesen.
+
+## Gate 5 — Lokales Testnet starten und Blockproduktion nachweisen
+
+- [ ] Erst starten, wenn Gates 1–4 vollständig bestanden sind.
+- [ ] Lokales Testnet ohne ungeprüften Reset initialisieren.
+- [ ] Mindestens 100 aufeinanderfolgende Blöcke erzeugen.
+- [ ] Chain-ID, Genesis-Hash, App-Version und Blockhöhe protokollieren.
+- [ ] Neustart und Wiederherstellung aus lokalem Zustand testen.
+- [ ] Logs auf Konsens-, Bank-, Staking- und Gebührenfehler prüfen.
+
+**Abnahme:** Das lokale Netz produziert mindestens 100 Blöcke, übersteht einen kontrollierten Neustart und verwendet nachweislich ausschließlich uinpi.
+
+## Gate 6 — Pyramiden-Protokoll
 
 - [ ] Kanonische Slot-ID und Indexabbildung definieren.
 - [ ] Hash-Domain, Transaktionsbytes, Reihenfolge und Kollisionen spezifizieren.
@@ -34,7 +77,7 @@ Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlich
 
 **Abnahme:** Identische Blöcke führen auf unabhängigen Nodes zum identischen App-Hash.
 
-## Gate 3 — Native INPI-Ökonomie
+## Gate 7 — Native INPI-Ökonomie
 
 - [ ] Emissionssimulation für Halving und 100-Mrd.-Cap erstellen.
 - [ ] Rundungsrest-Regel und Verteilungsbuchungen festlegen.
@@ -44,7 +87,7 @@ Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlich
 
 **Abnahme:** Keine Mint- oder Transfersequenz kann den Supply-Cap verletzen; alle Reward-Anteile buchen exakt.
 
-## Gate 4 — Creator und Guardian
+## Gate 8 — Creator und Guardian
 
 - [ ] Ein-Projekt-Regel und Creator-Identität spezifizieren.
 - [ ] Risikoindikatoren zunächst nur als Warn-/Flag-System starten.
@@ -54,7 +97,7 @@ Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlich
 
 **Abnahme:** Keine KI-Ausgabe kann allein Vermögen einfrieren oder Konsenszustand ändern.
 
-## Gate 5 — Recovery und Interoperabilität
+## Gate 9 — Recovery und Interoperabilität
 
 - [ ] Merkle-Format, Domain-Separation und Proof-Vektoren veröffentlichen.
 - [ ] Recovery-Verfahren ohne rückwirkende Umschreibung finalisierter Historie testen.
@@ -63,7 +106,7 @@ Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlich
 
 **Abnahme:** Proofs sind reproduzierbar; externe Systeme können keine unbestätigten Zustände autorisieren.
 
-## Gate 6 — Öffentliches Testnet und Mainnet
+## Gate 10 — Öffentliches Testnet und Mainnet
 
 - [ ] Mindestens drei unabhängige Betreiber und getrennte Signier-Infrastruktur.
 - [ ] Monitoring, Snapshots, Wiederherstellung und Incident-Response.
@@ -79,3 +122,4 @@ Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlich
 - Keine Tokenomics-Aussage als implementiert kennzeichnen, bevor Code und Tests existieren.
 - Keine Mainnet-Schlüssel oder echten Vermögenswerte für Entwicklungs- und Testzwecke.
 - Jede Protokolländerung braucht Review, Migration und nachvollziehbare Versionshistorie.
+- Kein lokales Testnet starten, solange die vorherigen Genesis- und Toolchain-Gates nicht bestanden sind.
