@@ -17,42 +17,35 @@ Konsequenzen:
 
 Diese Entscheidung friert die Architektur ein, nicht die noch offenen Protobuf-, Datenhaltungs- oder Block-zu-Slot-Formate.
 
-## 2. Aktueller technischer Stand — 16.12.2026
+## 2. Aktueller technischer Stand — 17.12.2026
 
-### Versionierter GitHub-Branch
+### Versionierter Anwendungsquellbaum
 
-Der Branch enthält die isolierte Go-Geometriebibliothek unter **chain/x/pyramid/geometry** und deren Tests. Sie ist noch kein registriertes Cosmos-SDK-Modul.
+Der vollständige Cosmos-SDK-Quellbaum liegt jetzt unter `chain/` im GitHub-Branch `main`. Er verwendet Cosmos SDK v0.55.2, CometBFT v0.40.1, IBC-Go v11.2.0 und die Go-Direktive 1.26.11.
 
-### Lokales, noch nicht versioniertes Scaffold
+### x/pyramid
 
-Der lokale Checkout enthält zusätzlich ein Cosmos-SDK-Scaffold, das zum Datum der Bestandsaufnahme nicht in Git versioniert ist:
+Das Modul ist über Depinject und die App-Konfiguration registriert. Vorhanden sind Keeper, kanonischer Genesis-State, DefaultGenesis, Validierung, InitGenesis und ExportGenesis. `x/pyramid` wird vor `x/chain` initialisiert. Es existieren derzeit keine Msg- oder Query-Services; diese werden nicht vorgetäuscht.
 
-- Cosmos SDK v0.55.2
-- CometBFT v0.40.1
-- IBC-Go v11.2.0
-- Go-Direktive in go.mod: 1.26.11
-- lokales Go: go1.27.4 darwin/amd64
-- generisches x/chain-Modul
-- CLI chaind
+### Nachgewiesene lokale Prüfungen
 
-Laut den im Projektverlauf gezeigten Terminalausgaben:
+- `go build ./...` und `go test ./... -count=1` bestanden laut Terminalausgaben.
+- Genesis-Artefaktprüfung: 15/15 bestanden.
+- Python und Go berechneten denselben vollständigen Merkle-Root für 1.000.000 Slots.
+- Eine isolierte Ein-Validator-Chain mit Chain-ID `inpinity-local-1` commitete Block 1 und 2; eine spätere Statusabfrage zeigte Höhe 30 und `catching_up=false`.
+- Validator-Abfrage: `BOND_STATUS_BONDED`.
+- Export/Import und erneute Hash-/Root-Prüfung wurden für die kleine DefaultGenesis mit 2 Reihen und 4 Slots nachgewiesen.
 
-- go test -count=1 -mod=readonly ./... war erfolgreich;
-- go build -mod=readonly -o /tmp/inpinity-chaind-check ./cmd/chaind war erfolgreich;
-- das Binary ist Mach-O x86_64;
-- eine isolierte lokale Genesis mit Chain-ID inpinity-local-1 wurde unter /tmp initialisiert.
+### Noch nicht nachgewiesen
 
-Noch NICHT nachgewiesen:
+- Start einer Chain mit den vollständigen 1.000.000 Produktionsslots;
+- 100 aufeinanderfolgende Blöcke, Neustart und Snapshot/Restore;
+- unabhängige Node-/AppHash-Reproduzierbarkeit;
+- reproduzierbare Protobuf-Neugenerierung und Clean-Checkout-Build/CI;
+- produktive `uinpi`-Konfiguration;
+- Proof-Queries und Block-zu-Slot-Semantik.
 
-- ein Node-Start;
-- Blockproduktion;
-- ein registriertes x/pyramid-Cosmos-Modul;
-- eine Pyramid-Genesis im App-State;
-- ein durch den AppHash gebundener Genesis-Root;
-- reproduzierbare Protobuf-Generierung;
-- Clean-Checkout-Build und CI für den vollständigen Scaffold.
-
-Die lokalen Terminalergebnisse sind kein CI- oder unabhängiger Reproduzierbarkeitsnachweis. Der Scaffold muss vor gemeinsamer Weiterentwicklung ausdrücklich geprüft und versioniert werden.
+Der Merkle-Root-Abgleich ist ein Implementierungs-Cross-Test. Die Hash-Kodierung bleibt DRAFT, bis die formalen Freeze-Kriterien erfüllt sind. Details: [Projektstatus 17.12.2026](PROJECT_STATUS_2026-12-17.md).
 
 ## 3. Schichten
 
@@ -86,11 +79,15 @@ Die kanonische Hash-Kodierung und Merkle-Baumform stehen in [RECOVERY_PROTOCOL.m
 
 ## 5. Genesis-Daten und AppHash
 
-Der Genesis-Root muss Teil des initialisierten Pyramid-State sein. Ein Root, der nur in einem lokalen Manifest, Explorer oder Indexer liegt, ist keine Konsensverankerung.
+Die Datenhaltungsentscheidung ist in [ADR-0002](ADR-0002-GENESIS-DATA-AVAILABILITY.md) angenommen und im Modul umgesetzt:
 
-Die Pi-/Phi-Datensätze sind große, unveränderliche Genesis-Eingaben. Vor der Implementierung muss entschieden werden, ob die komprimierten Daten selbst im App-State gehalten oder als separat ausgelieferte, kryptografisch gebundene Genesis-Artefakte bereitgestellt werden. In beiden Fällen müssen alle Validatoren dieselben Daten prüfen können. Die Entscheidung muss Query-Fähigkeit, Datenverfügbarkeit, AppHash-Eindeutigkeit, Speicherbedarf und Upgrades berücksichtigen.
+- Genesis transportiert gzip-komprimierte Pi-/Phi-Ziffernfolgen samt Längen, SHA-256-Werten und erwartetem Genesis-Root.
+- Die Implementierung begrenzt die Eingabe- und Dekompressionsgröße, prüft exakte Länge, ASCII-Ziffern und SHA-256 und berechnet den Root erneut.
+- Nach erfolgreicher Prüfung speichert der Keeper die kanonischen, unkomprimierten Ziffernbytes, den Root, die vollständigen Reihen und die Slot-Anzahl.
+- ExportGenesis rekonstruiert die Transportform aus dem State und validiert sie erneut.
+- Der Root wird als unveränderlicher Genesis-State gespeichert; ein normaler Msg-Pfad zum Ändern existiert nicht.
 
-Genesis-Initialisierung muss bei falscher Länge, ungültigen Ziffern, abweichenden Manifest-Hashes oder abweichendem Merkle-Root fehlschlagen. Dekompression ist größenbegrenzt auszuführen.
+Die vollständigen Produktionsartefakte wurden Python-/Go-seitig über 1.000.000 Slots cross-verifiziert. Der lokale Chain-Export wurde bisher nur für die kleine DefaultGenesis (2 Reihen, 4 Slots) geprüft. Das Laden und Exportieren der vollständigen Produktions-Genesis in einer lokalen Chain bleibt ein eigenes Abnahme-Gate.
 
 ## 6. Block-zu-Slot-Zuordnung
 
