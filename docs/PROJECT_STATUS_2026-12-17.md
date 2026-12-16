@@ -95,4 +95,70 @@ Dieser Bericht unterscheidet bewusst zwischen versioniertem Code, lokal ausgefü
 
 Zusätzlich wurden die CLI-Hilfen auf dem Entwicklungs-Mac lesend geprüft. `chaind init --help` bestätigt die expliziten Optionen `--chain-id`, `--default-denom` und `--home`. `chaind genesis validate --help` bestätigt die Validierung einer konkreten Genesis-Datei. Diese Hilfeausgaben belegen nur die verfügbaren CLI-Optionen, nicht einen bereits durchgeführten Produktions-Genesis-Import.
 
-Die Modulimplementierung wurde anhand von `x/pyramid/types/genesis.go`, `x/pyramid/module/module.go`, `x/pyramid/keeper/genesis.go`, `x/pyramid/types/genesis_validation.go` und `proto/inpinity/pyramid/v1/genesis.proto` geprüft. `DefaultGenesis()` ist ausdrücklich klein (2 Reihen, 4 Slots); die Produktionsdaten müssen gezielt im `pyramid`-Eintrag des App-Genesis-Dokuments bereitgestellt werden. Der sichere Ablauf ist in [GENESIS_PRODUCTION_IMPORT.md](GENESIS_PRODUCTION_IMPORT.md) festgehalten. Ein Produktions-Node wurde noch nicht initialisiert oder gestartet.
+Die Modulimplementierung wurde anhand von `x/pyramid/types/genesis.go`, `x/pyramid/module/module.go`, `x/pyramid/keeper/genesis.go`, `x/pyramid/types/genesis_validation.go` und `proto/inpinity/pyramid/v1/genesis.proto` geprüft. `DefaultGenesis()` ist ausdrücklich klein (2 Reihen, 4 Slots); die Produktionsdaten müssen gezielt im `pyramid`-Eintrag des App-Genesis-Dokuments bereitgestellt werden. Der sichere Ablauf ist in [GENESIS_PRODUCTION_IMPORT.md](GENESIS_PRODUCTION_IMPORT.md) festgehalten. Ein lokaler Produktions-Genesis-Test-Node wurde inzwischen initialisiert und gestartet. Er ist von einem öffentlichen Testnet oder Mainnet zu unterscheiden; siehe Abschnitt 9.
+
+## 9. Produktions-Genesis-Kandidat und Query-API — 17.12.2026
+
+### 9.1 Isolierte Produktions-Genesis-Testchain
+
+Zusätzlich zur kleinen Testchain unter `$HOME/inpinity-localnet` wurde eine getrennte Validierungsumgebung verwendet:
+
+- Node-Home: `$HOME/inpinity-genesis-validation-1`
+- Chain-ID: `inpinity-pyramid-1`
+- Produktions-Genesis-Kandidat: 1.000 vollständige Reihen und 1.000.000 Slots.
+- Pi- und Phi-Daten: jeweils 1.000.000 Ziffern im geprüften Transportartefakt.
+- Genesis-Builder: `scripts/build_production_genesis.py`.
+- Genesis validiert; Validator-Gentx erzeugt und gesammelt.
+- Der lokale Node wurde gestartet. CometBFT-Logs bestätigten die Initialisierung und committed Blöcke.
+- Eine RPC-Abfrage zeigte bei der letzten dokumentierten Prüfung Blockhöhe 61 und `catching_up=false`. Die lokale Validator-Abfrage zeigte Voting Power 100.
+
+Dies belegt einen lokalen Ein-Validator-Test mit dem Produktions-Genesis-Kandidaten, aber keinen öffentlichen Testnet- oder Mainnet-Start und keine unabhängige Multi-Node-Reproduzierbarkeit.
+
+Das separate Home `$HOME/inpinity-localnet` bleibt unverändert und ist weiterhin die kleine Testchain mit Chain-ID `inpinity-local-1`.
+
+### 9.2 Produktions-Genesis-Artefakte
+
+- Pi SHA-256: `7806ee47461b49ef1f578e14461b2c83c09c6d7a9a914275da1d71e9cbbf7069`
+- Phi SHA-256: `b3a8d00d8384e1eeda6f906db0132d39c2cbd38447a0fa6eda9f5a06773d72d7`
+- Merkle-Root: `ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356`
+
+Das Merkle-Encoding bleibt DRAFT und ist nicht als finales Protokoll eingefroren.
+
+### 9.3 Query-API für x/pyramid — begonnen
+
+Die Query-Konventionen des generischen `x/chain`-Moduls wurden untersucht. Als erster read-only RPC ist `GenesisInfo` vorgesehen.
+
+Die Antwort soll enthalten:
+
+- Anzahl vollständiger Reihen und Slots;
+- Länge der kanonisch gespeicherten Pi- und Phi-Dezimalziffern;
+- SHA-256 der tatsächlich gespeicherten kanonischen Ziffern;
+- gespeicherten Genesis-Merkle-Root.
+
+Die neue Datei `chain/proto/inpinity/pyramid/v1/query.proto` wurde auf dem Branch `docs/production-genesis-handover` angelegt. Vorgesehene REST-Route: `/inpinity/pyramid/v1/genesis_info`.
+
+Werkzeugstand:
+
+- `protoc` 29.3 ist vorhanden.
+- `protoc-gen-gocosmos` und `protoc-gen-grpc-gateway` liegen unter `~/go/bin`.
+- Buf 1.76.0 konnte über `go run github.com/bufbuild/buf/cmd/buf@v1.76.0 --version` erfolgreich gestartet werden.
+- Ignite kann Buf derzeit nicht über `go tool` starten, da Buf nicht als Go-Tool im Projekt deklariert ist.
+- `go.mod` wurde nicht verändert.
+
+Noch nicht erfolgt:
+
+- Protobuf-Codegenerierung;
+- Query-Server-Implementierung;
+- gRPC-, REST- und AutoCLI-Registrierung;
+- Query-Tests und RPC-Prüfung.
+
+Für diesen Query-Schritt wurden keine neuen Keeper-Store-Keys oder Genesis-State-Felder angelegt. Die Hashes sollen zunächst direkt aus den gespeicherten kanonischen Bytes berechnet werden.
+
+### 9.4 Nächste konkrete Arbeitsschritte
+
+1. Protobuf-Generierung für `query.proto` reproduzierbar durchführen.
+2. `GenesisInfo`-Query im Keeper implementieren.
+3. gRPC-, REST- und AutoCLI-Registrierung ergänzen.
+4. Unit- und Integrationstests ausführen.
+5. Query über den lokalen Node prüfen.
+6. Produktions-Genesis-Export-/Reimport-Round-Trip und das 100-Blöcke-/Neustart-Gate abschließen.

@@ -1,0 +1,42 @@
+syntax = "proto3";
+
+package inpinity.pyramid.v1;
+
+import "google/api/annotations.proto";
+
+option go_package = "github.com/xpective/inpinity-pyramid/chain/x/pyramid/types";
+
+// Query defines the read-only query service for the Pyramid module.
+service Query {
+  // GenesisInfo returns metadata about the canonical Pyramid genesis state.
+  rpc GenesisInfo(QueryGenesisInfoRequest) returns (QueryGenesisInfoResponse) {
+    option (google.api.http).get = "/inpinity/pyramid/v1/genesis_info";
+  }
+}
+
+// QueryGenesisInfoRequest is the request for the GenesisInfo RPC.
+message QueryGenesisInfoRequest {}
+
+// QueryGenesisInfoResponse contains metadata about the canonical genesis state.
+message QueryGenesisInfoResponse {
+  // complete_rows is the number of complete pyramid rows.
+  uint64 complete_rows = 1;
+
+  // slot_count is the total number of slots in the genesis pyramid.
+  uint64 slot_count = 2;
+
+  // pi_digits_length is the number of canonical stored fractional Pi digits.
+  uint64 pi_digits_length = 3;
+
+  // phi_digits_length is the number of canonical stored fractional Phi digits.
+  uint64 phi_digits_length = 4;
+
+  // pi_digits_sha256 is the SHA-256 hash of the canonical stored Pi digits.
+  bytes pi_digits_sha256 = 5;
+
+  // phi_digits_sha256 is the SHA-256 hash of the canonical stored Phi digits.
+  bytes phi_digits_sha256 = 6;
+
+  // genesis_slot_root is the Merkle root of the genesis slot set.
+  bytes genesis_slot_root = 7;
+}
