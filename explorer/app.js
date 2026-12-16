@@ -1,0 +1,199 @@
+(() => {
+  "use strict";
+  const GENESIS_BASE = "../artifacts/genesis/";
+  const MAX_VISIBLE_ROWS = 20;
+  const state = { manifest: null, pi: "", phi: "", verified: false, rows: 7, row: 2, position: 1, layer: "both", mirrorOverlay: true };
+  const byId = (id) => document.getElementById(id);
+  const el = {
+    status: byId("data-status"), source: byId("source-note"), pyramid: byId("pyramid"),
+    layer: byId("layer-select"), rows: byId("rows-range"), rowsOutput: byId("rows-output"),
+    rowsLabel: byId("row-count-label"), mirror: byId("mirror-toggle"), coordinate: byId("selected-coordinate"),
+    globalIndex: byId("global-index"), decimalIndex: byId("decimal-index"), mirrorPosition: byId("mirror-position"),
+    axisPosition: byId("axis-position"), piMirror: byId("pi-mirror-match"), phiMirror: byId("phi-mirror-match"),
+    digitMatch: byId("digit-match"), piDigit: byId("digit-pair").querySelector(".pi-card strong"),
+    phiDigit: byId("digit-pair").querySelector(".phi-card strong"), copy: byId("copy-json"), copyStatus: byId("copy-status")
+  };
+
+  function setStatus(message, mode) {
+    el.status.textContent = message;
+    el.status.dataset.mode = mode || "info";
+  }
+
+  async function sha256Hex(bytes) {
+    if (!globalThis.crypto || !globalThis.crypto.subtle) return null;
+    const digest = await globalThis.crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+  }
+
+  async function fetchJson(url) {
+    const response = await fetch(url, { cache: "no-cache" });
+    if (!response.ok) throw new Error("HTTP " + response.status + " for " + url);
+    return response.json();
+  }
+
+  async function fetchDigits(filename, expectedHash, expectedLength) {
+    if (typeof DecompressionStream === "undefined") throw new Error("Browser gzip decompression is unavailable.");
+    const response = await fetch(GENESIS_BASE + filename, { cache: "no-cache" });
+    if (!response.ok) throw new Error("Could not load " + filename + " (HTTP " + response.status + ").");
+    const compressed = await response.arrayBuffer();
+    const stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream("gzip"));
+    const bytes = await new Response(stream).arrayBuffer();
+    const hash = await sha256Hex(bytes);
+    const digits = new TextDecoder("ascii", { fatal: true }).decode(bytes);
+    if (!/^[0-9]+$/.test(digits)) throw new Error(filename + " contains non-digit data.");
+    if (digits.length !== expectedLength) throw new Error(filename + " length does not match the manifest.");
+    if (hash && hash !== expectedHash) throw new Error(filename + " SHA-256 does not match the manifest.");
+    return { digits, hash };
+  }
+
+  async function loadGenesis() {
+    try {
+      state.manifest = await fetchJson(GENESIS_BASE + "manifest.json");
+      const manifest = state.manifest;
+      if (manifest.schema_version !== 1 || !Number.isInteger(manifest.N) || manifest.N < 3) throw new Error("Unsupported or invalid genesis manifest.");
+      const results = await Promise.all([
+        fetchDigits("pi_dec.bin.gz", manifest.pi_dec_sha256, manifest.N),
+        fetchDigits("phi_dec.bin.gz", manifest.phi_dec_sha256, manifest.N)
+      ]);
+      state.pi = results[0].digits;
+      state.phi = results[1].digits;
+      state.verified = Boolean(results[0].hash && results[1].hash);
+      setStatus(state.verified ? "Genesis digits verified · SHA-256" : "Genesis loaded · hash API unavailable", state.verified ? "ok" : "info");
+      el.source.textContent = (state.verified ? "Verified genesis dataset" : "Loaded dataset; cryptographic browser verification unavailable") +
+        " · N = " + manifest.N.toLocaleString() + " decimal digits each · Pi SHA-256 " +
+        manifest.pi_dec_sha256 + " · Phi SHA-256 " + manifest.phi_dec_sha256;
+    } catch (error) {
+      if (state.manifest && state.manifest.pi_dec_first_10 && state.manifest.phi_dec_first_10) {
+        state.pi = state.manifest.pi_dec_first_10;
+        state.phi = state.manifest.phi_dec_first_10;
+        state.verified = false;
+        setStatus("Reference preview only · full data unavailable", "warn");
+        el.source.textContent = "Limited preview from manifest first-ten reference digits. Full compressed datasets could not be loaded or verified: " + error.message;
+      } else {
+        state.pi = "1415926535";
+        state.phi = "6180339887";
+        state.verified = false;
+        setStatus("Unverified built-in reference preview", "warn");
+        el.source.textContent = "Only documented first-ten reference digits are shown. Manifest unavailable; no dataset verification is claimed.";
+      }
+    }
+    const availableRows = Math.max(2, Math.floor(Math.sqrt(state.pi.length + 1)));
+    const maxRows = Math.min(MAX_VISIBLE_ROWS, availableRows);
+    el.rows.max = String(maxRows);
+    state.rows = Math.min(state.rows, maxRows);
+    el.rows.value = String(state.rows);
+    render();
+  }
+
+  function digitAt(constant, row, position) {
+    if (row === 1) return constant === "pi" ? (state.manifest?.pi_int || "3") : (state.manifest?.phi_int || "1");
+    const index = (row - 1) * (row - 1) + position - 2;
+    const digits = constant === "pi" ? state.pi : state.phi;
+    return index >= 0 && index < digits.length ? digits[index] : "·";
+  }
+
+  function slotData(row, position) {
+    const mirror = 2 * row - position;
+    const pi = digitAt("pi", row, position);
+    const phi = digitAt("phi", row, position);
+    const mirrorPi = digitAt("pi", row, mirror);
+    const mirrorPhi = digitAt("phi", row, mirror);
+    return {
+      row, position,
+      globalIndex: (row - 1) * (row - 1) + position - 1,
+      decimalIndex: row === 1 ? null : (row - 1) * (row - 1) + position - 2,
+      mirrorPosition: mirror, pi, phi, mirrorPi, mirrorPhi,
+      isAxis: position === row,
+      piMirrorMatch: position === row ? null : pi === mirrorPi,
+      phiMirrorMatch: position === row ? null : phi === mirrorPhi,
+      digitMatch: pi === phi,
+      genesisDataHashVerified: state.verified
+    };
+  }
+
+  function makeDigitSpan(className, value) {
+    const span = document.createElement("span");
+    span.className = className;
+    span.textContent = value;
+    return span;
+  }
+
+  function render() {
+    el.pyramid.replaceChildren();
+    el.rowsOutput.textContent = String(state.rows);
+    el.rowsLabel.textContent = state.rows + " rows";
+    for (let row = 1; row <= state.rows; row += 1) {
+      const rowElement = document.createElement("div");
+      rowElement.className = "pyramid-row";
+      rowElement.setAttribute("role", "group");
+      rowElement.setAttribute("aria-label", "Row " + row);
+      const label = document.createElement("span");
+      label.className = "row-index";
+      label.textContent = String(row).padStart(2, "0");
+      rowElement.append(label);
+      for (let position = 1; position <= 2 * row - 1; position += 1) {
+        const data = slotData(row, position);
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "slot";
+        button.setAttribute("aria-label", "Row " + row + ", position " + position + ", Pi " + data.pi + ", Phi " + data.phi + (data.isAxis ? ", axis" : "") + ", mirror position " + data.mirrorPosition);
+        if (state.layer === "pi") button.classList.add("pi-only");
+        if (state.layer === "phi") button.classList.add("phi-only");
+        if (data.isAxis) button.classList.add("axis");
+        if (state.mirrorOverlay && position !== row && (data.piMirrorMatch || data.phiMirrorMatch)) button.classList.add("mirror");
+        if (row === state.row && position === state.position) button.classList.add("selected");
+        if (state.layer !== "phi") button.append(makeDigitSpan("pi-digit", data.pi));
+        if (state.layer !== "pi") button.append(makeDigitSpan("phi-digit", data.phi));
+        if (data.isAxis) {
+          const mark = document.createElement("i");
+          mark.className = "axis-mark";
+          mark.setAttribute("aria-hidden", "true");
+          button.append(mark);
+        }
+        if (state.mirrorOverlay && position !== row && (data.piMirrorMatch || data.phiMirrorMatch)) {
+          const mark = document.createElement("i");
+          mark.className = "mirror-mark";
+          mark.setAttribute("aria-hidden", "true");
+          button.append(mark);
+        }
+        button.addEventListener("click", () => { state.row = row; state.position = position; render(); });
+        rowElement.append(button);
+      }
+      el.pyramid.append(rowElement);
+    }
+    renderInspector();
+  }
+
+  function renderInspector() {
+    const data = slotData(state.row, state.position);
+    el.coordinate.textContent = "Row " + data.row + " · Position " + data.position;
+    el.piDigit.textContent = data.pi;
+    el.phiDigit.textContent = data.phi;
+    el.globalIndex.textContent = String(data.globalIndex);
+    el.decimalIndex.textContent = data.decimalIndex === null ? "Integer digit" : String(data.decimalIndex);
+    el.mirrorPosition.textContent = String(data.mirrorPosition);
+    el.axisPosition.textContent = data.isAxis ? "Yes" : "No";
+    el.piMirror.textContent = data.piMirrorMatch === null ? "Axis (self)" : (data.piMirrorMatch ? "Yes" : "No");
+    el.phiMirror.textContent = data.phiMirrorMatch === null ? "Axis (self)" : (data.phiMirrorMatch ? "Yes" : "No");
+    el.digitMatch.textContent = data.digitMatch ? "Yes" : "No";
+    el.copyStatus.textContent = "";
+  }
+
+  el.layer.addEventListener("change", (event) => { state.layer = event.target.value; render(); });
+  el.rows.addEventListener("input", (event) => {
+    state.rows = Number(event.target.value);
+    if (state.row > state.rows) { state.row = state.rows; state.position = state.rows; }
+    render();
+  });
+  el.mirror.addEventListener("change", (event) => { state.mirrorOverlay = event.target.checked; render(); });
+  el.copy.addEventListener("click", async () => {
+    const payload = JSON.stringify(slotData(state.row, state.position), null, 2);
+    try {
+      await navigator.clipboard.writeText(payload);
+      el.copyStatus.textContent = "Slot JSON copied.";
+    } catch (error) {
+      el.copyStatus.textContent = "Clipboard unavailable in this browser context.";
+    }
+  });
+  loadGenesis();
+})();
