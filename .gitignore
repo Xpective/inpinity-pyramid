@@ -1,13 +1,42 @@
-*.key
-*.pem
+# Secrets and local configuration
 .env
 .env.*
 !.env.example
-inpinity/data/
-inpinity/*.log
-inpinity/vue/
-inpinity/ts-client/
+*.key
+*.pem
+*.p12
+*.pfx
+*.mnemonic
+keyring-test/
+keyring-file/
+secrets/
+
+# Go
+/chain/bin/
+/chain/build/
+/chain/vendor/
+
+# Cosmos SDK / Ignite local state
+/chain/data/
+/chain/.ignite/
+/chain/*.log
+/chain/vue/
+/chain/ts-client/
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node
+node_modules/
+
+# OS / editor
 .DS_Store
+.idea/
+.vscode/
+
+# Generated large genesis artifacts (manifest and text integer files remain tracked)
 artifacts/genesis/*.bin.gz
