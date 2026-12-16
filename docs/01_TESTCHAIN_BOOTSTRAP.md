@@ -80,9 +80,10 @@ Review the manifest and hashes before committing regenerated files.
 ## Implementation boundary
 
 The generated scaffold provides a Cosmos SDK application and CometBFT
-consensus. It does not yet implement the custom pyramid state machine, INPI
-tokenomics, guardian rules, recovery council, proof-of-contribution, or IBC
-asset integrations. Those must be implemented as versioned modules and covered
+consensus. The repository separately contains a pure-Go pyramid geometry
+library, but it is not wired into the application or persisted on-chain. The
+chain does not yet implement the custom pyramid state machine, INPI tokenomics,
+guardian rules, recovery council, proof-of-contribution, or IBC asset integrations. Those must be implemented as versioned modules and covered
 by deterministic tests before being described as active features.
 
 ## Cloudflare and public testnet
