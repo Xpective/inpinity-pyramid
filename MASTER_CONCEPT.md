@@ -29,10 +29,10 @@
 - **Emission:** Die rechnerische Summe einer unendlichen Halbierungsreihe
   nähert sich 100 Mrd. INPI. Die tatsächliche Mint-Logik muss zusätzlich
   den Supply-Cap erzwingen und Rundungsreste deterministisch behandeln.
-- **Präzision:** Die Anzahl atomarer Basiseinheiten je INPI ist noch offen.
-  Vor der Implementierung müssen Dezimalpräzision, Integer-Arithmetik,
-  Rundungsregeln und die Behandlung nicht darstellbarer Reward-Anteile
-  verbindlich festgelegt werden. Technische Basiseinheit: vorläufig uinpi.
+- **Präzision:** 18 Dezimalstellen. 1 INPI = 10^18 uinpi. Der maximale Supply
+  entspricht 10^29 uinpi. Alle Konsensberechnungen verwenden ausschließlich
+  Integer-Arithmetik; Rundungsreste werden nach einer verbindlichen,
+  deterministischen Regel behandelt.
 
 ### 1.2 Verteilung jeder Block-Belohnung
 
@@ -133,7 +133,10 @@ spezifikation.
 
 Diese Punkte sind Konzeptideen. Sie sind nicht automatisch Teil des initialen
 Konsensprotokolls. Insbesondere dynamische Inflation, Rückkauf und die
-Creator-Reward-Formel benötigen präzise, deterministische Regeln.
+Creator-Reward-Formel benötigen präzise, deterministische Regeln. Der
+zusätzliche Vorschlag eines jährlichen 1%-Supply-Caps steht in Spannung zur
+Halving-Kurve und bleibt deaktiviert, bis eine Simulation die gewünschte
+Emissionskurve bestätigt.
 
 ---
 
@@ -218,7 +221,8 @@ reproduzierbaren Nachweis.
 
 ### Technisch nachzuweisen
 
-- [ ] Dezimalpräzision und atomare INPI-Einheit verbindlich festgelegt
+- [x] Dezimalpräzision: 18 Stellen; 1 INPI = 10^18 uinpi (Designentscheidung)
+- [ ] Deterministische Rundungs- und Resteverteilung implementiert
 - [ ] Emissionsmodell mit Integer-Arithmetik und hartem Supply-Cap getestet
 - [ ] Reproduzierbare Genesis-Konfiguration
 - [ ] Lokale Chain initialisiert und produziert Blöcke
