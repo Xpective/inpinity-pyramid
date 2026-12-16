@@ -27,7 +27,7 @@ The sequence is never reversed or rearranged to make a visual symmetry. Symmetry
 2. **Explicit symmetry overlay.** The centre axis is marked independently from mirror relationships. Mirror comparisons use source digits at p and 2n-p; no data is reordered and no duplicate state is implied.
 3. **Coordinate inspector.** Selecting a cell exposes row, position, global index, decimal index, mirror coordinate, axis status, Pi/Phi digits, mirror matches, and cross-constant equality.
 4. **Genesis integrity status.** The Explorer loads the manifest and compressed digit artifacts, checks their lengths and SHA-256 hashes in the browser, and labels full data as verified only when both hashes can be checked successfully.
-5. **Honest progressive depth.** The visible row count is bounded by the loaded digit data and a conservative UI limit. If gzip decompression or full artifacts are unavailable, the UI falls back to the manifest first-ten-digit preview and clearly labels it as limited and unverified.
+5. **Honest progressive depth and row paging.** The grid renders at most 20 rows at once to avoid creating hundreds of thousands of DOM nodes. A separate start-row control pages through every complete row supported by the loaded digit data. If gzip decompression or full artifacts are unavailable, the UI falls back to the manifest first-ten-digit preview and clearly labels it as limited and unverified.
 6. **Responsive and accessible interaction.** Cells are keyboard-focusable buttons with coordinate-based accessible names. The grid scrolls horizontally on narrow screens, controls are native form elements, and reduced-motion preferences are respected.
 7. **Portable slot evidence.** The selected coordinate can be copied as JSON, including its indices and mirror facts. This is an off-chain inspection/export aid, not a Merkle proof, signed statement, or on-chain state proof.
 
@@ -43,7 +43,7 @@ The sequence is never reversed or rearranged to make a visual symmetry. Symmetry
 
 ## Current limitations
 
-- The committed dataset contains 1,000,000 decimal digits for each constant.
+- The committed dataset contains 1,000,000 decimal digits for each constant and supports 1,000 complete pyramid rows (1,000,000 slots). The Explorer pages through those rows in windows of up to 20 rows.
 - The Explorer currently visualizes geometry and genesis data only. It does not connect to a Cosmos SDK node.
 - No on-chain x/pyramid keeper, slot allocation, rarity score, Merkle proof service, or live RPC status is claimed.
 - The row-2 reference vectors are Pi = 1,4,1 and Phi = 6,1,8, exactly as recorded in artifacts/genesis/manifest.json.
