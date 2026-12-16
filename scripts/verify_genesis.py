@@ -20,7 +20,11 @@ def main() -> None:
     pi_int = (GENESIS / "pi_int.txt").read_text(encoding="ascii").strip()
     phi_int = (GENESIS / "phi_int.txt").read_text(encoding="ascii").strip()
 
+    complete_rows = __import__("math").isqrt(manifest["N"] + 1)
     checks = {
+        "Manifest schema version": manifest.get("schema_version") == 1,
+        "Genesis complete rows": manifest.get("genesis_complete_rows") == complete_rows,
+        "Genesis slot count": manifest.get("genesis_slot_count") == complete_rows * complete_rows,
         "Pi digit count": len(pi) == manifest["N"],
         "Phi digit count": len(phi) == manifest["N"],
         "Pi SHA-256": sha256(pi) == manifest["pi_dec_sha256"],
