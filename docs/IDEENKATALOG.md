@@ -358,3 +358,8 @@ Die Chain muss zuerst reproduzierbar bauen, starten und einen Block erzeugen. Di
 7. erst danach Recovery, Emission, Creator und weitere Funktionen.
 
 **Dieser Katalog ist ein Ideenregister. Er ist keine Implementierung, kein Mainnet-Versprechen und keine Freigabe sämtlicher Vorschläge.**
+
+
+## 16. Architektur-Erweiterung 295–350
+
+Die ergänzenden Ideen zu den sieben Architekturpfeilern sind in [IDEENKATALOG_ERWEITERUNG_295-350.md](IDEENKATALOG_ERWEITERUNG_295-350.md) dokumentiert. Sie erweitern diesen Katalog um Genesis-Integrität, Slot-/Creator-Registry, Proof-of-Origin, Contribution, Recovery/Witness, Interoperabilität und Explorer/Data Intelligence. Alle Einträge bleiben Vorschläge, bis sie einzeln spezifiziert und freigegeben sind.
