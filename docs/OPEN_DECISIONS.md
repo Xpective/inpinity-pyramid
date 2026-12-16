@@ -1,0 +1,186 @@
+# INPinity Pyramid Chain — Entscheidungsregister
+
+- **Status:** Aktiv
+- **Zweck:** Verhindern, dass Vorschläge oder ungeklärte Details versehentlich als Konsensregeln implementiert werden.
+- **Regel:** OPEN-Punkte benötigen dokumentierte Entscheidung, Spezifikation und passende Tests, bevor Code davon abhängt.
+
+## A. Vor x/pyramid-Implementierung
+
+### DEC-001 — Pi-/Phi-Datenhaltung
+
+**Status:** ACCEPTED — vom Projektinhaber am 2026-12-16 bestätigt; Architekturentscheidung dokumentiert in [ADR-0002](ADR-0002-GENESIS-DATA-AVAILABILITY.md).
+
+**Verbindliche Entscheidung:**
+1. Genesis transportiert die Pi-/Phi-Ziffernfolgen komprimiert.
+2. x/pyramid begrenzt die Dekompression und validiert Länge, ASCII-Ziffern, SHA-256, Geometrie, Genesis-Slot und den vollständig berechneten Merkle-Root.
+3. Der initiale App-State speichert die kanonischen, unkomprimierten Pi-/Phi-Ziffernbytes, den unveränderlichen `genesis_slot_root` und die notwendigen Metadaten.
+4. Gzip-Bytes sind Transportformat und nicht Teil der kanonischen Slot-Identität.
+5. ExportGenesis liest die kanonischen Bytes aus dem State und erzeugt einen vollständigen, deterministischen Genesis-Export. Import/InitGenesis validiert erneut.
+6. Snapshot/Restore muss Ziffernbytes, Root und Metadaten erhalten.
+
+**Begründung:** vollständige Datenverfügbarkeit, eigenständiger Genesis-Export, überprüfbare Restore-Pfade und Unabhängigkeit von externen Archiven. Der reale State-/Snapshot-Overhead wird gemessen; die Größenannahme allein gilt nicht als Performance-Nachweis.
+
+**Abnahmekriterien:** begrenzte Dekompression; Negativtests für Länge, Ziffern, Hash und Root; Export/Import-Round-Trip; Snapshot/Restore; identische Genesis-Identität und AppHash bei identischen Eingaben.
+
+### DEC-002 — Block-zu-Slot-Zuordnung
+
+**Status:** OPEN — Blocker
+
+Zu entscheiden:
+- ein Slot pro Block, Slot-Gruppe oder deterministischer Bereich;
+- Abbildung aus Höhe oder Blockinhalt;
+- mehrere Transaktionen je Slot;
+- ungültige/abgewiesene Transaktionen;
+- Verhalten nach Genesis-Slot 1.000.000;
+- Identität versus veränderlicher Slot-State.
+
+Hash-Modulo, Linear Probing und Zufallszuweisung bleiben gesperrt, bis diese Entscheidung formalisiert ist.
+
+### DEC-003 — Raritätsalgorithmus
+
+**Status:** OPEN — nicht v1.0-Blocker für die Chain
+
+Die vorgeschlagenen Gewichte und Schwellen benötigen eine versionierte, integer-exakte Referenz. Rarität ist Metadaten-/Analysefunktion und darf Genesis-Leaf oder Root nicht verändern.
+
+### DEC-004 — Protobuf- und Go-Paketpfade
+
+**Status:** OPEN
+
+Paketpfade müssen aus dem tatsächlichen Modulpfad, go.mod, Buf-Konfiguration und SDK-Version abgeleitet werden. Keine Beispielpfade blind übernehmen.
+
+### DEC-005 — x/chain-Ablösung
+
+**Status:** OPEN bis Integration
+
+Das Ignite-Default-Modul bleibt bestehen, bis x/pyramid integriert ist, die App kompiliert, Genesis-/Export-/Import-Tests bestehen und alle Abhängigkeiten des Beispielmoduls geprüft sind.
+
+## B. Toolchain
+
+### DEC-006 — SDK-/Go-Version
+
+**Status:** OPEN — Blocker für reproduzierbaren Build
+
+Im Projektentwurf steht Cosmos SDK v0.53.0 / Go 1.25. Der lokale Scaffold wurde als SDK v0.55.2 / CometBFT v0.40.1 / IBC-Go v11.2.0 / Go-Direktive 1.26.11 beschrieben. Diese Kombinationen sind nicht austauschbar. Eine konkrete, kompatible Versionstabelle muss festgelegt werden.
+
+### DEC-007 — Blockzeit und Emissionskalender
+
+**Status:** OPEN — vor Tokenomics
+
+Sechs Sekunden sind ein Zielwert, keine garantierte Blockzeit. Zu definieren ist, ob Emission über Blockhöhen oder tatsächliche Zeit berechnet wird. Die ursprüngliche Epoche 95 Jahre / 5.256.000 Blöcke pro Jahr ergibt 499.320.000 Blöcke, nicht 499.400.000.
+
+## C. Spätere ökonomische Entscheidungen
+
+### DEC-008 — INPI-Emission
+
+**Status:** OPEN
+
+Zu bestätigen: Cap, Reward, Epochendauer, Rundung, kleinste Denomination, Validator-/Community-/Creator-Aufteilung, Burn, unbeanspruchte Rewards und Stoppen am Cap.
+
+### DEC-009 — Token-Creator-Volumenpool
+
+**Status:** OPEN
+
+Volumenquelle, Wash-Trading-Schutz, Pool-Normalisierung, Zeitfenster, Auszahlung und Manipulationsschutz festlegen.
+
+### DEC-010 — Claim-Fee
+
+**Status:** Draft in SLOT_CLAIM_SPEC.md
+
+1.000 INPI und 50/50-Split sind Vorschläge, keine bestätigte Geldpolitik.
+
+### DEC-011 — Creator-Vesting-Betrag
+
+**Status:** OPEN
+
+25% von welcher Bemessungsgrundlage? Empfehlung 250 INPI sofort / 750 INPI linear über zwölf Monate ist nicht bestätigt.
+
+### DEC-012 — Creator-Vesting-Asset
+
+**Status:** OPEN
+
+INPI, Creator-Token oder gemischte Assets nicht entschieden.
+
+### DEC-013 — Achsen-Auktion
+
+**Status:** OPEN
+
+Dauerhaftes Recht oder zwölfmonatiges Nutzungsrecht mit Neuauktion nicht entschieden.
+
+### DEC-014 — Achsen-Proof-of-Origin-NFT
+
+**Status:** OPEN
+
+NFT ja/nein und genaue Rechte nicht entschieden.
+
+## D. Recovery und Guardians
+
+### DEC-015 — Recovery-Hash-Formate
+
+**Status:** OPEN
+
+Checkpoint-Serialisierung, Domain-Separation, CometBFT-Validator-Set-Hash und Commit-Signature-Hash benötigen versionierte reale Test-Fixtures.
+
+### DEC-016 — Guardian-Verfahren
+
+**Status:** Konzept / nicht v1.0-Konsens
+
+12 Guardians, 3-of-4 pro Gruppe, 2-of-3 Gruppen und Vierjahresrotation sind Vorschläge. Guardians bleiben Off-chain und dürfen die Chain nicht anhalten oder den Genesis-Root ändern.
+
+### DEC-017 — Bitcoin-/Ethereum-Witness
+
+**Status:** OPEN / später
+
+Bitcoin OP_RETURN und Ethereum Finality-/Light-Client-Verfahren müssen separat spezifiziert und gegen reale Netzwerke getestet werden. Timeouts verändern nicht die Chain-Historie.
+
+## E. Anti-Scam, PoC und Evolution
+
+### DEC-018 — Sanktionen und Oracle-Daten
+
+**Status:** OPEN
+
+Preis-/Liquiditätsdaten, Holder-Verteilung, Wallet-Beziehungen, Einspruch, False Positives und Sanktionsdauer definieren. Keine permanente Sanktion nur auf Grundlage eines externen Signals.
+
+### DEC-019 — Proof-of-Contribution
+
+**Status:** Forschung
+
+PoC darf nicht ungeprüft Validator-Voting-Power verändern. BFT-Sicherheitsannahmen müssen erhalten bleiben.
+
+### DEC-020 — Evolution / adaptive Rarität
+
+**Status:** Forschung
+
+Gewichtsänderungen dürfen nur als versionierte Metadaten erfolgen. Slot-Identitäten und Genesis-Daten bleiben unveränderlich. Jede Regeländerung benötigt Governance-/Upgrade-Spezifikation.
+
+## F. Interoperabilität und optionale Erweiterungen
+
+### DEC-021 — IBC / Eureka
+
+**Status:** später
+
+Konkrete Versionen, Light Clients, Asset-Quellen, Sicherheitsannahmen und Upgrade-Kompatibilität festlegen.
+
+### DEC-022 — EVM
+
+**Status:** optional, nicht v1.0
+
+EVM-Kompatibilität wäre eine eigenständige Architekturentscheidung, kein kleiner Zusatz.
+
+### DEC-023 — DePIN / RWA / Oracles
+
+**Status:** langfristige Forschung
+
+Datenherkunft, Oracle-Sicherheit, rechtliche und technische Risiken getrennt bewerten.
+
+## Entscheidungsprotokoll
+
+Jede geschlossene Entscheidung erhält:
+- eindeutige DEC-ID;
+- Datum und Entscheider;
+- Status (Accepted / Rejected / Superseded);
+- konkrete technische Regel;
+- betroffene Dokumente und Module;
+- Testvektoren bzw. Abnahmekriterien;
+- Migrations-/Upgrade-Regel, falls bereits veröffentlichte Konsensregeln betroffen sind.
+
+Keine Entscheidung gilt allein deshalb als angenommen, weil eine Empfehlung in einem Dokument steht.

@@ -1,13 +1,53 @@
-*.key
-*.pem
+# Secrets and signing material
 .env
 .env.*
 !.env.example
-inpinity/data/
-inpinity/*.log
-inpinity/vue/
-inpinity/ts-client/
+*.key
+*.pem
+*.mnemonic
+*.seed
+keyring-test/
+keyring-file/
+
+# Go
+/bin/
+/vendor/
+*.test
+coverage.out
+
+# Local chain state and logs
+chain/data/
+chain/.ignite/
+chain/*.log
+chain/config.yml.local
+chain/vue/
+chain/ts-client/
+
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Node / frontend
+node_modules/
+dist/
+build/
+
+# OS / editor
 .DS_Store
-artifacts/genesis/*.bin.gz
+.idea/
+.vscode/
+
+# Generated compressed genesis payloads are intentionally tracked only when
+# explicitly added; do not accidentally commit regenerated large binaries.
+
+# Local Cosmos SDK development state
+chain/.local-testnet/
+chain/build/chaind
+chain/*.db
+chain/*.db-*
+
+# Temporary protobuf generation checks
+chain/.proto-gen-check/

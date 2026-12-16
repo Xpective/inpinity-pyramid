@@ -1,0 +1,123 @@
+package keeper_test
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"crypto/sha256"
+	"testing"
+
+	"github.com/stretchr/testify/require"
+
+	"github.com/cosmos/cosmos-sdk/runtime"
+	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
+	"github.com/cosmos/cosmos-sdk/testutil"
+
+	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/keeper"
+	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/merkle"
+	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
+)
+
+func newFixture(t *testing.T) (context.Context, keeper.Keeper) {
+	t.Helper()
+
+	storeKey := storetypes.NewKVStoreKey(types.StoreKey)
+	transientKey := storetypes.NewTransientStoreKey("pyramid_test_transient")
+
+	ctx := testutil.DefaultContextWithDB(t, storeKey, transientKey).Ctx
+	storeService := runtime.NewKVStoreService(storeKey)
+
+	return ctx, keeper.NewKeeper(storeService)
+}
+
+func compressTestDigits(t *testing.T, digits []byte) []byte {
+	t.Helper()
+
+	var buffer bytes.Buffer
+	writer := gzip.NewWriter(&buffer)
+
+	_, err := writer.Write(digits)
+	require.NoError(t, err)
+	require.NoError(t, writer.Close())
+
+	return buffer.Bytes()
+}
+
+func validTestGenesis(t *testing.T) *types.GenesisState {
+	t.Helper()
+
+	pi := []byte("1415")
+	phi := []byte("6180")
+
+	root, err := merkle.GenesisRoot(pi, phi, 4)
+	require.NoError(t, err)
+
+	piHash := sha256.Sum256(pi)
+	phiHash := sha256.Sum256(phi)
+
+	return &types.GenesisState{
+		SchemaVersion:               1,
+		PiIntegerPart:               "3",
+		PhiIntegerPart:              "1",
+		GenesisCompleteRows:         2,
+		GenesisSlotCount:            4,
+		PiDigitsGzip:                compressTestDigits(t, pi),
+		PhiDigitsGzip:               compressTestDigits(t, phi),
+		PiDigitsUncompressedLength:  4,
+		PhiDigitsUncompressedLength: 4,
+		PiDigitsSha256:              piHash[:],
+		PhiDigitsSha256:             phiHash[:],
+		GenesisSlotRoot:             root[:],
+	}
+}
+
+func TestGenesisRoundTrip(t *testing.T) {
+	ctx, k := newFixture(t)
+	input := validTestGenesis(t)
+
+	err := k.InitGenesis(ctx, input)
+	require.NoError(t, err)
+
+	exported, err := k.ExportGenesis(ctx)
+	require.NoError(t, err)
+	require.NotNil(t, exported)
+
+	validated, err := types.ValidateGenesisState(exported)
+	require.NoError(t, err)
+
+	require.Equal(t, []byte("1415"), validated.PiDigits)
+	require.Equal(t, []byte("6180"), validated.PhiDigits)
+	require.Equal(t, uint64(2), validated.CompleteRows)
+	require.Equal(t, uint64(4), validated.SlotCount)
+	require.Equal(t, input.GenesisSlotRoot, exported.GenesisSlotRoot)
+}
+
+func TestGenesisRejectsInvalidInputWithoutInitialization(t *testing.T) {
+	ctx, k := newFixture(t)
+	input := validTestGenesis(t)
+
+	input.GenesisSlotRoot[0] ^= 0xff
+
+	err := k.InitGenesis(ctx, input)
+	require.Error(t, err)
+
+	_, err = k.ExportGenesis(ctx)
+	require.Error(t, err)
+}
+
+func TestGenesisRejectsSecondInitialization(t *testing.T) {
+	ctx, k := newFixture(t)
+	input := validTestGenesis(t)
+
+	require.NoError(t, k.InitGenesis(ctx, input))
+
+	err := k.InitGenesis(ctx, input)
+	require.ErrorIs(t, err, keeper.ErrGenesisAlreadyInitialized)
+}
+
+func TestExportGenesisRejectsUninitializedStore(t *testing.T) {
+	ctx, k := newFixture(t)
+
+	_, err := k.ExportGenesis(ctx)
+	require.Error(t, err)
+}

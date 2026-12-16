@@ -1,0 +1,74 @@
+# Repository audit and safe bootstrap
+
+## Current state at audit
+
+The repository contains the vision/specification, the Pi/Phi genesis artifacts,
+and the Python genesis generator. The branch now also contains an isolated pure-Go
+pyramid geometry package under `chain/x/pyramid/geometry/`. It still does not
+contain a complete Cosmos SDK application (`chain/go.mod`, `app/`, `cmd/`,
+SDK module wiring or an executable node). Therefore there is not yet an
+executable Inpinity blockchain in a clean checkout.
+
+The branch also contains a static read-only Explorer under explorer/. It visualizes
+committed Pi/Phi genesis data and geometry, but is not connected to a Cosmos SDK
+node and does not provide consensus state or proof verification.
+
+## Repairs in this branch
+
+- `setup.sh` is now a non-destructive environment checker. It does not rewrite
+  README, vision, specifications, generator files, or genesis artifacts.
+- `scripts/deploy_testnet.sh` checks for the generated `chain/` project and
+  uses the Ignite v30 Cosmos command namespace. It does not reset chain data.
+- `scripts/scaffold_chain.sh` scaffolds into a new `chain/` directory and
+  refuses to overwrite an existing directory.
+- `scripts/proto_gen.sh` provides a reusable protobuf-generation path for an
+  existing scaffold. It temporarily wraps Ignite's `go tool` calls for pinned
+  Buf/goimports versions and normalizes generated Go output; it does not edit
+  the scaffold's `go.mod` or Buf source configuration.
+- `requirements.txt` declares the Python dependency for genesis generation.
+- The generator keeps integer and decimal digits separate, uses reproducible
+  gzip output, and validates the documented row-1 and row-2 values.
+- Python unit tests cover pyramid row widths, coordinate indexing, and mirror
+  mapping. CI runs these checks.
+
+## Important implementation boundary
+
+The new Go geometry package implements only mathematical coordinate helpers and
+test vectors. It is not a Cosmos SDK module and does not allocate or persist
+on-chain slots. Its tests must be run from the local scaffold's `chain/` module
+until that scaffold is versioned in the repository.
+
+
+Ignite scaffolding is an explicit local developer operation because it creates
+a large generated Cosmos SDK application and resolves Go dependencies. The
+scaffold script is provided, but no generated Go application is claimed to
+exist until it has actually been run and built.
+
+## Consensus-critical rules still requiring formalization
+
+Before implementing `x/pyramid`, define canonical transaction bytes/hash,
+collision and probing behavior, axis-slot priority, and whether mirrored
+positions are duplicate state or a recovery index. These details must be
+identical on every validator.
+
+Before implementing tokenomics, define integer denomination precision,
+rounding/remainder allocation, cap-clipped final emission, and exact epoch
+height boundaries. Market-price-based scam detection and off-chain contribution
+scores must not affect consensus unless their inputs are verifiable on-chain
+or through a formally specified oracle.
+
+Recovery anchors are witnesses, not a substitute for state snapshots or replay
+data. Guardian recovery must not silently rewrite finalized consensus history.
+
+## Local developer sequence
+
+1. Install Go and Ignite CLI v30.
+2. Run `python3 -m pip install -r requirements.txt`.
+3. Run `bash setup.sh`.
+4. Run `bash scripts/scaffold_chain.sh` once; it refuses to overwrite `chain/`.
+5. For later `.proto` changes in an existing scaffold, run
+   `bash scripts/proto_gen.sh` from the repository root. Do not bypass its
+   temporary tool wrapper with a raw Ignite/Makefile generation command.
+6. Review the generated `chain/` app and run `bash scripts/deploy_testnet.sh`
+   only after the toolchain and Genesis gates are satisfied.
+7. Confirm block production and transaction execution before adding custom modules.

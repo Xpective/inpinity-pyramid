@@ -1,0 +1,247 @@
+# INPINITY SLOT CLAIM SPECIFICATION
+
+Version: 1.0.0-draft1
+Status: **Draft — NOT FROZEN**
+Branch: `work/testchain-bootstrap`
+Date: 2026-12
+
+> This document defines proposed claim eligibility and economic / creator rules. It is separate from the technical recovery protocol. No rule in this document is frozen for mainnet until reviewed, implemented and explicitly approved.
+
+## 0. Meta and scope
+
+### 0.1 Relationship to the recovery protocol
+
+- Technical Genesis commitment, Merkle proofs, checkpoint verification, Guardian role boundaries and recovery are specified in `docs/RECOVERY_PROTOCOL.md`.
+- This document covers citizen eligibility for claims, claim fees, creator rights, project limits, vesting and axis-slot auctions.
+- A claim does not change the immutable Genesis slot digits or Genesis Merkle root.
+- A slot is not automatically a wallet asset, token, NFT or source of token issuance merely because it exists in Genesis.
+
+### 0.2 v1.0 scope
+
+The following are proposed v1.0 rules, subject to review:
+
+- Citizen eligibility based on a continuous INPI lock.
+- A claim fee and its proposed split.
+- Slot claim records and non-transferability.
+- Creator identity and one-active-project limit.
+- Vesting and axis auction details, which remain OPEN.
+
+Wallet migration is excluded. Quadratic citizen voting is excluded. No Guardian may act as a tokenfactory gatekeeper.
+
+### 0.3 Normative language
+
+MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used in their RFC 2119 sense. Since this is a draft, normative wording describes the proposal and does not imply deployment.
+
+---
+
+## 1. Citizen status
+
+### 1.1 Eligibility rule
+
+An account is a Citizen at a given block height only if all of the following hold:
+
+1. Its continuously locked balance is at least 1,000 INPI.
+2. The continuous lock began at least 31,536,000 seconds before the current block time.
+3. The qualifying lock has not been withdrawn or interrupted.
+
+The time interval is exactly 31,536,000 seconds (365 × 24 × 60 × 60), not a calendar-month calculation.
+
+### 1.2 Continuous lock tracking
+
+The proposed state field is `continuous_lock_start_time`.
+
+- Set it to the current block time when the qualifying locked balance first rises from below 1,000 INPI to at least 1,000 INPI.
+- Keep it unchanged while the qualifying locked balance remains at or above 1,000 INPI.
+- Reset it to null when the qualifying locked balance falls below 1,000 INPI or the qualifying lock is withdrawn / interrupted.
+- A later top-up MUST NOT retroactively count toward the earlier period. If the account had 500 INPI locked and later increases to 1,000 INPI, the qualifying period starts at the time the threshold is first reached.
+
+The exact lock module, denomination conversion, unbonding behavior and treatment of slashing / forced reductions MUST be specified against the implemented token and staking modules before this rule is implemented.
+
+### 1.3 Non-transferability
+
+Citizen status is account-bound and non-transferable. No wallet migration or claim transfer is supported in v1.0.
+
+---
+
+## 2. Claim fee
+
+### 2.1 Proposed fee
+
+The proposed claim fee is 1,000 INPI, paid atomically with a successful claim.
+
+Proposed distribution:
+
+- 500 INPI burned.
+- 500 INPI transferred to the community pool.
+
+The exact denomination, integer precision, burn mechanism, community-pool module address and failure atomicity MUST be specified before implementation.
+
+### 2.2 OPEN items
+
+- Confirm whether the fee is fixed or parameter-governed.
+- Define behavior if the community pool transfer fails.
+- Define whether a failed claim transaction incurs ordinary network gas only or any additional fee.
+
+---
+
+## 3. Slot claim
+
+### 3.1 Eligibility
+
+A claim transaction (proposed message name: `MsgClaimSlot`) must identify a Genesis slot by `(row, position)`.
+
+A successful claim requires:
+
+- The slot is within the committed Genesis set.
+- The slot is not an axis slot, unless acquired through the separately defined axis auction.
+- The slot has not already been claimed or reserved.
+- The claimant has Citizen status under §1.
+- The claim fee under §2 is paid atomically.
+
+No slot beyond row 1,000 can be claimed in v1.0.
+
+### 3.2 Proposed claim record
+
+Logical draft structure:
+
+```text
+claim_record {
+    row:                 uint64
+    position:            uint64
+    claimer_address:     address
+    claim_tx_hash:       bytes32
+    claim_height:        uint64
+    creator_pubkey:      bytes
+    rarity_table_version: uint8
+    flags_at_claim:      uint8
+    score_at_claim:      uint8
+    vesting_record:      optional
+}
+```
+
+The final serialization, address format, public-key requirements, rarity table and score calculation are OPEN and must be specified separately. Rarity metadata MUST NOT alter the Genesis leaf or Genesis root.
+
+### 3.3 Claim effects
+
+A successful claim is proposed to:
+
+1. Mark the slot as claimed in the Pyramid module.
+2. Bind the claim record to the claimant address.
+3. Register the creator association for that slot.
+4. Mint a non-transferable Proof-of-Origin NFT only if the final NFT semantics and module implementation are approved.
+
+The Proof-of-Origin NFT is not assumed to be implemented by this draft.
+
+---
+
+## 4. Creator rights
+
+A creator is an account associated with at least one valid claimed slot.
+
+Proposed rights:
+
+- Create a creator token through the chain's tokenfactory integration, subject to §5.
+- Maintain a creator identity associated with the claimed slot.
+- Receive a Proof-of-Origin credential only if §3.3 is approved and implemented.
+
+A claimed slot and its creator association are permanently non-transferable in v1.0. There is no `MsgTransferClaim` and no wallet-migration procedure.
+
+The creator module, not the Guardian layer, enforces creator permissions before invoking tokenfactory functionality.
+
+---
+
+## 5. Creator project limit
+
+### 5.1 Proposed rule
+
+A creator MAY hold multiple claimed slots, but may have at most one active token project at a time.
+
+A project is considered active when a creator token denomination is registered as active against one of that creator's claimed slots.
+
+Before a creator token is created, the creator module checks whether that creator already has an active project. If so, creation is rejected until the existing project is formally deprecated, burned or migrated under a separately defined rule.
+
+### 5.2 OPEN implementation details
+
+- Define the exact state relation between creator, slot and token denomination.
+- Define who may deprecate a project and under what conditions.
+- Define whether token migration counts as deprecation or continuation.
+- Define how a project can be reactivated.
+- Define whether a creator can transfer token administration independently of the non-transferable slot claim.
+
+Guardians MUST NOT participate in this authorization path.
+
+---
+
+## 6. Vesting — OPEN
+
+The earlier proposal mentioned 25% immediately and 75% linearly over 12 months, but the underlying amount and asset have not been approved.
+
+The following decisions remain OPEN:
+
+| Question | Option A | Option B | Option C |
+|---|---|---|---|
+| Vesting amount | 25% of claim fee returned | 25% of a defined creator reward allocation | Fixed bonus budget |
+| Vesting asset | INPI | Creator token | Mixed assets |
+| Vesting schedule | 25% immediate + 75% linear over 12 months | Different schedule | No vesting |
+
+No vesting amount, asset, beneficiary rule or payout is active in this draft. The first-100-claims condition also requires a precise ordering rule (block height, transaction index and deterministic tie-breaking).
+
+The recommendation to return 250 INPI immediately and vest 750 INPI over 12 months is NOT adopted unless explicitly confirmed by the chain owner.
+
+---
+
+## 7. Axis-slot auctions — OPEN
+
+Axis slots are positions where `position == row`. The proposal is to allocate them through auctions rather than ordinary claims.
+
+The following parameters remain OPEN:
+
+| Parameter | Earlier proposal | Status |
+|---|---|---|
+| Eligibility | Citizen | Proposed |
+| Auction type | English auction | Proposed |
+| Duration | 24 hours | OPEN |
+| Opening bid | 10,000 INPI | Proposed |
+| Minimum increment | 5% over prior bid | Proposed |
+| Anti-sniping | Extend by 10 minutes for a bid in the final 10 minutes | Proposed |
+| Payment | Full payment in INPI | Proposed |
+| Proceeds | 50% burn / 50% community pool | Proposed |
+| Winner's right | Temporary use or permanent claim | OPEN |
+| Term / renewal | 12 months then re-auction, or other term | OPEN |
+| Proof-of-Origin NFT | Yes / no | OPEN |
+
+No axis auction may be implemented from this draft until the term, rights, renewal, settlement, failed-payment handling, anti-Sybil rules and NFT treatment are explicitly approved.
+
+The recommendation of a 12-month temporary usage right with no Proof-of-Origin NFT is NOT adopted unless explicitly confirmed by the chain owner.
+
+---
+
+## 8. Non-transferability
+
+Claims, creator identity associated with a claim and any Proof-of-Origin credential are non-transferable in v1.0.
+
+- No `MsgTransferClaim`.
+- No wallet migration.
+- No Guardian override.
+- No governance exception that silently reassigns a claim.
+
+A catastrophic chain replacement is a separate process and does not constitute a wallet migration within the original chain.
+
+---
+
+## 9. Open decisions for later drafts
+
+Before this document can be frozen, the project MUST resolve:
+
+1. Exact lock module and lock-accounting semantics.
+2. Exact INPI denomination and fee atomicity.
+3. Proof-of-Origin NFT implementation and transfer restrictions.
+4. Rarity table versioning and deterministic score calculation.
+5. Creator token lifecycle and deprecation semantics.
+6. Vesting amount, asset, eligibility, timing and first-100 ordering.
+7. Axis auction term, rights, settlement, renewal and NFT treatment.
+8. Governance authority and upgrade path for future changes.
+
+---
+
+End of INPINITY SLOT CLAIM SPECIFICATION v1.0.0-draft1
