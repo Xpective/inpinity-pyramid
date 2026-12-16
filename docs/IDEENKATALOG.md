@@ -302,10 +302,10 @@ Die exakten Preimages und Byte-Längen bleiben bis zu unabhängigen Cross-Tests 
 
 ## 12. Roadmap (266–276)
 
-266. Phase 0 — Dokumentation und Repo: dokumentarisch vorhanden; keine Aussage über vollständige Implementierung.
-267. Phase 1 — Genesis-Generator: laut bisherigem Projektstand vorhanden und lokal geprüft.
-268. Phase 2 — lokale Testchain: in Arbeit; erster Block noch nicht nachgewiesen.
-269. Phase 3 — x/pyramid: nächster Protokollschritt.
+266. Phase 0 — Repository und Architektur: Scaffold und Kernmodul sind versioniert; Dokumentationsabgleich und reproduzierbare Clean-Checkout-Prüfung bleiben offen.
+267. Phase 1 — Genesis-Generator: vorhanden; Genesis-Artefaktprüfung 15/15 bestanden.
+268. Phase 2 — lokale Testchain: Ein-Validator-Chain gestartet; Block 1 und 2 committed, spätere Statusabfrage zeigte Höhe 30; 100-Block-/Restore-Gate offen.
+269. Phase 3 — x/pyramid: SDK-Modul integriert; Genesis-Validierung, Keeper und Export/Import vorhanden; Produktions-Genesis und Proof-Queries offen.
 270. Phase 4 — Recovery-Anchor/Checkpoint.
 271. Phase 5 — Tokenomics und Emission.
 272. Phase 6 — Tokenfactory und Creator.
@@ -347,15 +347,15 @@ Die Vorschläge 250 INPI sofort plus 750 INPI über zwölf Monate, INPI als Asse
 
 ## Verbindliche Priorität
 
-Die Chain muss zuerst reproduzierbar bauen, starten und einen Block erzeugen. Die Reihenfolge ist:
+Die nächste Priorität ist nicht Tokenomics, sondern der vollständige Genesis-Nachweis im bereits integrierten Modul:
 
-1. lokale Scaffold-Bestandsaufnahme;
-2. SDK-/Go-Version und Build-Toolchain festlegen;
-3. x/pyramid als erstes Custom-Modul;
-4. Genesis-Datenhaltung und Merkle-Format entscheiden;
-5. Python-/Go-Cross-Verification;
-6. lokale Ein-Validator-Chain mit erstem Block;
-7. erst danach Recovery, Emission, Creator und weitere Funktionen.
+1. Produktions-Genesis mit 1.000.000 Slots in einem neuen, isolierten Node-Home erzeugen und validieren.
+2. Lokalen Start, ExportGenesis und erneute InitGenesis mit den vollständigen Daten prüfen.
+3. 100 aufeinanderfolgende Blöcke, kontrollierten Neustart und Restore nachweisen.
+4. Clean-Checkout-Build, reproduzierbare Protobuf-Generierung und CI abschließen.
+5. Merkle-Encoding nach Review und vollständigen Testvektoren formell einfrieren.
+6. Proof-Queries und Block-zu-Slot-Semantik separat spezifizieren.
+7. Erst danach Recovery, Emission, Creator und weitere Funktionen angehen.
 
 **Dieser Katalog ist ein Ideenregister. Er ist keine Implementierung, kein Mainnet-Versprechen und keine Freigabe sämtlicher Vorschläge.**
 
@@ -363,3 +363,8 @@ Die Chain muss zuerst reproduzierbar bauen, starten und einen Block erzeugen. Di
 ## 16. Architektur-Erweiterung 295–350
 
 Die ergänzenden Ideen zu den sieben Architekturpfeilern sind in [IDEENKATALOG_ERWEITERUNG_295-350.md](IDEENKATALOG_ERWEITERUNG_295-350.md) dokumentiert. Sie erweitern diesen Katalog um Genesis-Integrität, Slot-/Creator-Registry, Proof-of-Origin, Contribution, Recovery/Witness, Interoperabilität und Explorer/Data Intelligence. Alle Einträge bleiben Vorschläge, bis sie einzeln spezifiziert und freigegeben sind.
+
+
+## 17. Neue Vorschläge 351–353
+
+Drei zusätzliche Ideen sind in [IDEENKATALOG_ERWEITERUNG_351-353.md](IDEENKATALOG_ERWEITERUNG_351-353.md) dokumentiert: reproduzierbarer Genesis-Provenienz-Nachweis, Batch-Merkle-Proofs und Validator-Genesis-Kompatibilitätsprüfung. Alle bleiben Vorschläge und erweitern nicht automatisch v1.0.
