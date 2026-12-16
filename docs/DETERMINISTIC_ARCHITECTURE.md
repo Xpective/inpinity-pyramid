@@ -9,7 +9,7 @@ It does not claim that these modules or rules are already implemented.
    account balances, staking, governance and upgrade framework.
 2. **Pyramid state machine (planned x/pyramid):** row/position identifiers,
    Pi/Phi digit lookup, slot ownership, mirror relations and rarity facts.
-3. **Tokenomics (planned x/tokenomics):** capped emission schedule, reward
+3. **Tokenomics (planned x/emission):** capped emission schedule, reward
    accounting, creator pools, fees, burn and vesting.
 4. **Guardian (planned x/guardian):** policy flags, evidence records, review
    windows and appeal state. It must not make irreversible asset freezes from
