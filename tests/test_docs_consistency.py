@@ -13,9 +13,15 @@ class DocumentationConsistencyTests(unittest.TestCase):
         readme = self.read("README.md")
         config = self.read("docs/CHAIN_CONFIGURATION.md")
         master = self.read("MASTER_CONCEPT.md")
+
         for document in (readme, config, master):
             self.assertIn("uinpi", document)
-            self.assertIn("10^18", document)
+            self.assertIn("18", document)
+
+        self.assertIn("10^18", readme)
+        self.assertIn("10^18", master)
+        self.assertIn("1.000.000.000.000.000.000 uinpi", config)
+        self.assertIn("10^29 uinpi", config)
 
     def test_docs_separate_design_from_implementation(self):
         readme = self.read("README.md")
