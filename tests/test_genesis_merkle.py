@@ -1,0 +1,118 @@
+#!/usr/bin/env python3
+"""Tests for the draft Genesis Merkle reference implementation."""
+import gzip
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from scripts.genesis_merkle import (
+    GenesisValidationError,
+    compute_genesis_root,
+    load_genesis_artifacts,
+    merkle_root,
+    slot_leaf_hash,
+)
+
+
+class GenesisMerkleTests(unittest.TestCase):
+    def test_slot_leaf_hash_matches_draft_byte_vector(self):
+        self.assertEqual(
+            slot_leaf_hash(2, 2, 4, 1).hex(),
+            "3cf10e7704647f50ff13ebf496f7cf19445b9eae0e63005149bbb128e460d393",
+        )
+
+    def test_merkle_root_matches_padding_vector(self):
+        leaves = [hashlib.sha256(value).digest() for value in (b"a", b"b", b"c")]
+        self.assertEqual(
+            merkle_root(leaves).hex(),
+            "8ddeb09d101dd3f6a12e8dd7711f0fe9cbe6fd34fea2d24d95fe526833ce2cf3",
+        )
+
+    def test_merkle_requires_expected_real_leaf_count(self):
+        leaves = [hashlib.sha256(b"one").digest()]
+        with self.assertRaises(GenesisValidationError):
+            merkle_root(leaves, expected_leaf_count=2)
+
+    def test_merkle_rejects_non_32_byte_leaf(self):
+        with self.assertRaises(GenesisValidationError):
+            merkle_root([b"short"])
+
+    def test_slot_leaf_rejects_invalid_coordinates_and_digits(self):
+        for args in (
+            (0, 1, 3, 1),
+            (1, 2, 3, 1),
+            (2, 4, 3, 1),
+            (2, 1, 10, 1),
+            (2, 1, 3, -1),
+        ):
+            with self.subTest(args=args), self.assertRaises(GenesisValidationError):
+                slot_leaf_hash(*args)
+
+    def _write_fixture(self, directory: Path, pi: bytes = b"14159265", phi: bytes = b"61803398"):
+        pi_gz = gzip.compress(pi, compresslevel=9, mtime=0)
+        phi_gz = gzip.compress(phi, compresslevel=9, mtime=0)
+        (directory / "pi_int.txt").write_text("3\n", encoding="ascii")
+        (directory / "phi_int.txt").write_text("1\n", encoding="ascii")
+        (directory / "pi_dec.bin.gz").write_bytes(pi_gz)
+        (directory / "phi_dec.bin.gz").write_bytes(phi_gz)
+        manifest = {
+            "schema_version": 1,
+            "N": len(pi),
+            "genesis_complete_rows": 3,
+            "genesis_slot_count": 9,
+            "pi_int": "3",
+            "phi_int": "1",
+            "pi_dec_first_10": pi.decode("ascii"),
+            "phi_dec_first_10": phi.decode("ascii"),
+            "pi_dec_sha256": hashlib.sha256(pi).hexdigest(),
+            "phi_dec_sha256": hashlib.sha256(phi).hexdigest(),
+            "pi_dec_size_gz": len(pi_gz),
+            "phi_dec_size_gz": len(phi_gz),
+            "row2": {
+                "pi": [int(value) for value in pi[:3]],
+                "phi": [int(value) for value in phi[:3]],
+            },
+        }
+        (directory / "manifest.json").write_text(
+            json.dumps(manifest), encoding="utf-8"
+        )
+        return manifest
+
+    def test_small_genesis_artifacts_produce_known_root(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            directory = Path(temp_dir)
+            self._write_fixture(directory)
+            artifacts = load_genesis_artifacts(directory)
+            self.assertEqual(
+                compute_genesis_root(artifacts).hex(),
+                "58ae11d5a6e6832a76328726ea6f299f3e141898a09775be350b61d7f2b0b3ac",
+            )
+
+    def test_loader_rejects_manifest_hash_mismatch(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            directory = Path(temp_dir)
+            manifest = self._write_fixture(directory)
+            manifest["pi_dec_sha256"] = "0" * 64
+            (directory / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(GenesisValidationError, "SHA-256"):
+                load_genesis_artifacts(directory)
+
+    def test_loader_rejects_non_decimal_payload(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            directory = Path(temp_dir)
+            self._write_fixture(directory, pi=b"14x59265")
+            with self.assertRaisesRegex(GenesisValidationError, "non-ASCII decimal digit"):
+                load_genesis_artifacts(directory)
+
+    def test_loader_rejects_payload_larger_than_declared_length(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            directory = Path(temp_dir)
+            self._write_fixture(directory, pi=b"141592650")
+            with self.assertRaisesRegex(GenesisValidationError, "inconsistent with N|exceeds declared length"):
+                load_genesis_artifacts(directory)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)
