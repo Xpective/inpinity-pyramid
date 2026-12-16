@@ -14,8 +14,9 @@ Der Branch enthält jetzt `chain/x/pyramid/geometry`: eine reine Go-Bibliothek f
 
 ## AKTUELLER ENTWICKLUNGSSTAND — 16.12.2026
 
-- Repository-Branch `work/testchain-bootstrap` ist lokal mit GitHub bei
-  `24eb0ef` synchronisiert.
+- Repository-Branch work/testchain-bootstrap enthält die isolierte Geometriebibliothek
+  und einen statischen, read-only Pi/Phi Explorer. Der lokale Checkout muss vor
+  weiterer Arbeit den aktuellen Branch-Head abrufen.
 - Lokaler Cosmos-SDK-Scaffold: SDK v0.55.2, CometBFT v0.40.1.
   `x/chain` ist aktuell nur ein einfaches Params-Beispielmodul.
 - Lokaler Build und Go-Tests bestehen; zusätzlich bestanden 13 Python-Tests
@@ -33,6 +34,16 @@ Diese Prüfungen belegen die lokale Kompilierbarkeit des Scaffold-Zustands,
 nicht die Implementierung der nachfolgenden Vision-Funktionen.
 
 ---
+
+## Visueller Explorer
+
+Unter explorer/ liegt ein statischer, read-only Explorer für die Pyramidengeometrie
+und die versionierten Genesis-Ziffern. Er stellt Pi und Phi getrennt dar, markiert
+die Mittelachse und Spiegelrelationen, zeigt Koordinaten und Indizes und kann die
+Genesis-Hashes im Browser prüfen. Die Referenzwerte der zweiten Reihe sind
+unverändert Pi = [1, 4, 1] und Phi = [6, 1, 8]. Der Explorer ist keine
+Cosmos-SDK-RPC-Anbindung und erzeugt keine Konsenszustände.
+Siehe docs/EXPLORER_DESIGN.md.
 
 ## 1. TOKENOMICS
 
