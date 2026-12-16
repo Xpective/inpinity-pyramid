@@ -13,6 +13,11 @@ Die Pyramide ist das Fundament der Chain, keine optionale Anwendung. x/pyramid w
 - [Pyramiden- und Genesis-Spezifikation](docs/02_SPEC_PYRAMID.md)
 - [Recovery Protocol](docs/RECOVERY_PROTOCOL.md)
 - [Slot Claim Specification](docs/SLOT_CLAIM_SPEC.md)
+- [Vollständiger Ideen- und Anforderungskatalog](docs/IDEENKATALOG.md)
+- [v1.0 Implementierungsplan und Abnahme-Gates](docs/V1_IMPLEMENTATION_PLAN.md)
+- [Tokenomics-Draft und Rechenmodell](docs/ECONOMICS_DRAFT.md)
+- [Sicherheits- und Betriebsgrundlagen](docs/SECURITY_AND_OPERATIONS.md)
+- [Offenes Entscheidungsregister](docs/OPEN_DECISIONS.md)
 
 ## Genesis und Geometrie
 
