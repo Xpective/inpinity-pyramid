@@ -1,0 +1,17 @@
+syntax = "proto3";
+package inpinity.inpinity.v1;
+
+import "amino/amino.proto";
+import "gogoproto/gogo.proto";
+import "inpinity/inpinity/v1/params.proto";
+
+option go_package = "inpinity/x/inpinity/types";
+
+// GenesisState defines the inpinity module's genesis state.
+message GenesisState {
+  // params defines all the parameters of the module.
+  Params params = 1 [
+    (gogoproto.nullable) = false,
+    (amino.dont_omitempty) = true
+  ];
+}
