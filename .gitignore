@@ -1,27 +1,27 @@
-# Secrets and local configuration
+# Secrets and signing material
 .env
 .env.*
 !.env.example
 *.key
 *.pem
-*.p12
-*.pfx
 *.mnemonic
+*.seed
 keyring-test/
 keyring-file/
-secrets/
 
 # Go
-/chain/bin/
-/chain/build/
-/chain/vendor/
+/bin/
+/vendor/
+*.test
+coverage.out
 
-# Cosmos SDK / Ignite local state
-/chain/data/
-/chain/.ignite/
-/chain/*.log
-/chain/vue/
-/chain/ts-client/
+# Local chain state and logs
+chain/data/
+chain/.ignite/
+chain/*.log
+chain/config.yml.local
+chain/vue/
+chain/ts-client/
 
 # Python
 __pycache__/
@@ -30,13 +30,15 @@ __pycache__/
 .venv/
 venv/
 
-# Node
+# Node / frontend
 node_modules/
+dist/
+build/
 
 # OS / editor
 .DS_Store
 .idea/
 .vscode/
 
-# Generated large genesis artifacts (manifest and text integer files remain tracked)
-artifacts/genesis/*.bin.gz
+# Generated compressed genesis payloads are intentionally tracked only when
+# explicitly added; do not accidentally commit regenerated large binaries.
