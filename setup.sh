@@ -46,7 +46,7 @@ fi
 if [[ -d chain && -f chain/go.mod ]]; then
   echo "OK      Cosmos SDK chain project exists at chain/"
 else
-  echo "INFO    Chain project not scaffolded yet. Run: ./scripts/scaffold_chain.sh"
+  echo "INFO    Chain project not scaffolded yet. Run: bash scripts/scaffold_chain.sh"
 fi
 
 if [[ "$missing" -ne 0 ]]; then
