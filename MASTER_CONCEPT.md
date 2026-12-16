@@ -1,39 +1,17 @@
 # INPINITY PYRAMID CHAIN — MASTER CONCEPT v1.0
 
-## Erste ausführbare Protokollprimitive
+## Aktueller ausführbarer Protokollkern
 
-Der Branch enthält jetzt `chain/x/pyramid/geometry`: eine reine Go-Bibliothek für Reihenbreite, Koordinatenvalidierung, row-major Slotindex, Pi/Phi-Dezimalindex und Spiegelposition. Dazu gehören Tests für die mathematischen Invarianten und uint64-Überläufe. Das ist der erste ausführbare Teil der Pyramiden-Vision, aber noch **kein** registriertes Cosmos-SDK-Modul: Keeper, Store, Msg/Query-Services, Slotbelegung und Proof-Verankerung fehlen weiterhin. Der vollständige SDK-Scaffold einschließlich `chain/go.mod` liegt weiterhin nur lokal.
+Das Repository enthält inzwischen den vollständigen Cosmos-SDK-Quellbaum unter `chain/`. Das Modul `x/pyramid` ist mit Keeper, Genesis-Validierung, Export/Import und Depinject-/App-Registrierung integriert. Es wird vor dem generischen `x/chain`-Modul initialisiert.
 
-**Status:** Verbindliche konzeptionelle Spezifikation; technische Umsetzung wird separat nachgewiesen.
+**Verifizierter lokaler Stand:** `go build ./...` und `go test ./... -count=1` bestanden laut Terminalausgaben. Die vollständigen Genesis-Artefakte bestanden 15/15 Python-Integritätsprüfungen; Python und Go berechneten denselben Merkle-Root für 1.000.000 Slots. Eine isolierte lokale Ein-Validator-Chain produzierte und commitete mindestens Block 1 und 2; eine spätere Statusabfrage zeigte Höhe 30. Die kleine 4-Slot-DefaultGenesis wurde über Export und erneute Hash-/Root-Prüfung verifiziert.
+
+**Nicht behauptet:** Die vollständige Produktions-Genesis wurde noch nicht in der lokalen Chain gestartet; das Merkle-Format ist Draft, nicht eingefroren; Proof-Queries, Block-zu-Slot-Semantik, Clean-Checkout-/CI-Nachweis und 100-Block-/Restore-Gate sind offen.
+
+**Status:** Architektur-Zielbild mit teilweise implementiertem und lokal geprüftem Kern. Kein Audit-, Testnet- oder Mainnet-Versprechen.
 **Ziel:** Langfristig betreibbare, dezentrale, multichain-fähige BFT-Chain mit Pi/Phi-Pyramiden-Struktur.
 
-> Dieses Dokument beschreibt das Zielsystem. Ein hier beschriebener Mechanismus
-> gilt nicht als implementiert, getestet, auditiert oder aktiviert, solange
-> dies nicht durch Code, Tests und einen reproduzierbaren Netzwerknachweis
-> belegt ist.
-
-## AKTUELLER ENTWICKLUNGSSTAND — 16.12.2026
-
-- Repository-Branch work/testchain-bootstrap enthält die isolierte Geometriebibliothek
-  und einen statischen, read-only Pi/Phi Explorer. Der lokale Checkout muss vor
-  weiterer Arbeit den aktuellen Branch-Head abrufen.
-- Lokaler Cosmos-SDK-Scaffold: SDK v0.55.2, CometBFT v0.40.1.
-  `x/chain` ist aktuell nur ein einfaches Params-Beispielmodul.
-- Lokaler Build und Go-Tests bestehen; zusätzlich bestanden 13 Python-Tests
-  und 12 Genesis-Integritätsprüfungen.
-- Protobuf-Ausgaben wurden lokal normalisiert. Saubere Neu-Generierung und
-  reproduzierbarer Clean-Checkout-Build sind noch nicht nachgewiesen.
-- Der vollständige Scaffold-Quellbaum `chain/` ist noch nicht im GitHub-Branch eingecheckt; nur die isolierte Geometriebibliothek `chain/x/pyramid/geometry/` samt Tests ist dort versioniert.
-- Die aktuelle Bond-Denomination ist weiterhin `stake`; Ignite-Demo-Konfiguration
-  enthält `stake` und `token`. Native `uinpi`-Konfiguration und abgestimmte
-  Bank-/Staking-/Mint-Genesis fehlen.
-- Noch keine lokale Genesis-Validierung, kein lokaler Testnet-Start und keine
-  nachgewiesene Blockproduktion.
-
-Diese Prüfungen belegen die lokale Kompilierbarkeit des Scaffold-Zustands,
-nicht die Implementierung der nachfolgenden Vision-Funktionen.
-
----
+> Konzeptuelle Beschreibungen sind keine Implementierungsnachweise. Der jeweils aktuelle, nachgewiesene Stand ist in [docs/PROJECT_STATUS_2026-12-17.md](docs/PROJECT_STATUS_2026-12-17.md) dokumentiert.
 
 ## Visueller Explorer
 
@@ -224,9 +202,9 @@ Verifikation sind Voraussetzungen für einen belastbaren Recovery-Nachweis.
 | Phase | Inhalt | Status |
 |---|---|---|
 | 0 | Vision, Spezifikation und Genesis-Artefakte | Dokumentiert |
-| 1 | Cosmos-SDK-Basis kompilieren und testen | Lokal erfolgreich; noch nicht als reproduzierbarer CI-Nachweis bestätigt |
-| 2 | Lokale Chain initialisieren und Blöcke produzieren | Offen |
-| 3 | x/pyramid und deterministische Slot-Logik | Offen |
+| 1 | Cosmos-SDK-Basis kompilieren und testen | Lokal erfolgreich; Clean-Checkout-/CI-Nachweis offen |
+| 2 | Lokale Chain initialisieren und Blöcke produzieren | Ein-Validator-Testchain gestartet; Block 1 und 2 committed, 100-Block-Gate offen |
+| 3 | x/pyramid und deterministische Slot-Logik | SDK-Modul integriert; Proof-Queries und Slot-Zuordnung offen |
 | 4 | Rarität, Spiegelung und Proof-Indizes | Offen |
 | 5 | Native INPI-Emission und Reward-Verteilung | Offen |
 | 6 | Creator-Regeln, Token Factory und x/guardian | Offen |
