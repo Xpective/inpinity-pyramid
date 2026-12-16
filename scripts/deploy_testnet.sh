@@ -3,29 +3,25 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHAIN_DIR="$ROOT/chain"
 
-if [[ ! -d "$CHAIN_DIR" || ! -f "$CHAIN_DIR/go.mod" ]]; then
-  echo "ERROR: Cosmos SDK chain has not been scaffolded yet."
-  echo "Run: scripts/scaffold_chain.sh"
-  exit 1
-fi
 if ! command -v ignite >/dev/null 2>&1; then
-  echo "ERROR: Ignite CLI is required. Install Ignite CLI v30 first." >&2
+  echo "ERROR: Ignite CLI is not installed." >&2
   exit 1
 fi
-if ! ignite version 2>&1 | grep -Eq 'v?30\.'; then
-  echo "ERROR: This repository targets Ignite CLI v30.x." >&2
-  ignite version || true
+
+if [ ! -d "$CHAIN_DIR" ] || [ ! -f "$CHAIN_DIR/go.mod" ]; then
+  echo "ERROR: Cosmos chain scaffold not found at $CHAIN_DIR." >&2
+  echo "Run scripts/scaffold_chain.sh first." >&2
   exit 1
 fi
 
 cd "$CHAIN_DIR"
-if [[ "${1:-}" == "--reset" ]]; then
-  echo "WARNING: resetting local development chain state."
-  exec ignite cosmos chain serve --reset-once
-elif [[ $# -eq 0 ]]; then
-  exec ignite cosmos chain serve
+echo "Starting Inpinity local development chain."
+echo "This is a LOCAL development node, not a public testnet."
+
+if [ "${RESET_LOCAL:-0}" = "1" ]; then
+  echo "RESET_LOCAL=1: local chain state will be reset by Ignite."
+  ignite cosmos chain serve --reset-once
 else
-  echo "Usage: $0 [--reset]"
-  echo "The default mode preserves local chain state."
-  exit 2
+  echo "Existing local state will be preserved."
+  ignite cosmos chain serve
 fi
