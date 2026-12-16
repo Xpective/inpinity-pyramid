@@ -12,12 +12,12 @@ Nicht Ziel von v1.0: Tokenökonomie, Creator-Claims, Anti-Scam-Sanktionen, Guard
 
 ## Phase 0 — Bestand sichern und Inventar erstellen
 
-**Ausgangslage:** Der lokale Scaffold unter `chain/` ist untracked und darf nicht überschrieben oder gelöscht werden.
+**Ausgangslage:** Der Cosmos-SDK-Scaffold unter `chain/` ist inzwischen versioniert und in `main` integriert. Lokale Node-Homes und Validator-Schlüssel liegen außerhalb des Repositories und bleiben dort.
 
 Arbeitsverzeichnis auf dem Entwicklungs-Mac:
 
 ```bash
-cd ~/Desktop/inpinity-pyramid/inpinity-pyramid
+cd ~/Desktop/inpinity-pyramid/inpinity-pyramid-main
 ```
 
 Zunächst nur lesende Bestandsaufnahme:
@@ -32,7 +32,7 @@ find chain/app chain/cmd -maxdepth 3 -type f | sort
 
 Vor jedem Commit sind Secrets, Validator-Keys, lokale Datenbanken, generierte Dateien, Lizenz und Toolchain zu prüfen. Keine pauschalen `git add .`, `git clean` oder destruktiven Reset-Befehle.
 
-**Gate 0:** Scaffold-Inventar ist vollständig, lokale untracked Backups sind gesichert, keine Secrets werden versioniert.
+**Gate 0:** Scaffold ist versioniert; vor weiteren Commits bleiben Secret-Scan, Lizenz-/Toolchain-Prüfung und Schutz lokaler Node-Daten verpflichtend.
 
 ## Phase 1 — Toolchain festlegen
 
@@ -74,7 +74,7 @@ Unabhängig von der Lösung gelten:
 - Berechnung des Genesis-Merkle-Roots aus den verifizierten Ziffern;
 - InitChain bricht bei jeder Abweichung ab.
 
-**Gate 2:** Datenmodell, Datenverfügbarkeit und Hash-Bindung sind durch ADR entschieden.
+**Gate 2:** Datenhaltung ist durch ADR-0002 entschieden und im Keeper umgesetzt. Offen bleibt der vollständige Produktions-Genesis-Round-Trip in einer lokalen Chain.
 
 ## Phase 3 — Block-zu-Slot-Semantik entscheiden
 
