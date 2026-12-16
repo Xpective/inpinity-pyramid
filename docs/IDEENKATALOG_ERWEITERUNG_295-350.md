@@ -1,0 +1,92 @@
+# INPinity Pyramid Chain — Ideenkatalog-Erweiterung 295–350
+
+- **Status:** Vorschläge zur Architekturvertiefung
+- **Geltung:** Ergänzt `docs/IDEENKATALOG.md`; ersetzt keine bestehenden Ideen und friert keine Konsensregeln ein.
+- **Leitdokument:** [Sieben Architekturpfeiler](03_SEVEN_PILLARS.md)
+
+## 16. Pyramid Identity & Genesis Integrity (295–302)
+
+295. **Genesis State Fingerprint:** versionierter Fingerprint über Schema-Version, Slot-Anzahl, kanonische Pi-/Phi-Hashes und Genesis-Root.
+296. **Genesis Export Round-Trip:** automatisierter Test, dass Export → neue Genesis → Init denselben Root und dieselben kanonischen Ziffernbytes erhält.
+297. **Deterministische gzip-Ausgabe:** Export-Kompression mit festgelegten Header-Metadaten, damit identische Eingaben reproduzierbare Artefakte erzeugen.
+298. **Genesis Artifact Manifest:** explizite Angabe von Kompressionsformat, unkomprimierter Länge, SHA-256, verwendeter Ziffernspanne und Schema-Version.
+299. **Slot Proof Bundle:** transportierbares Paket aus Chain-ID, Genesis-Root, Koordinaten, Leaf und Merkle-Proof.
+300. **Genesis State Audit:** CLI-Kommando, das State-Daten erneut hasht und gegen gespeicherte Metadaten prüft.
+301. **Immutable Identity Guard:** Tests und API-Design stellen sicher, dass kein Msg-/Keeper-Pfad Root oder Genesis-Ziffern verändert.
+302. **Proof Format Versioning:** Proof-Version und Leaf-Encoding-Version getrennt versionieren.
+
+## 17. Slot Ownership & Creator Registry (303–310)
+
+303. **Slot Claim Receipt:** signierter Beleg für einen späteren Claim mit Slot-Koordinaten, Chain-ID, Root und Höhe.
+304. **Creator Namespace:** kollisionssicherer Namensraum für Creator und Projekte, unabhängig von Wallet-Adressen.
+305. **Project Lifecycle:** Zustandsmaschine für Draft, Active, Paused, Archived und Disputed; genaue Übergänge bleiben zu spezifizieren.
+306. **Team Roles:** delegierbare Rollen mit minimalen Berechtigungen und Widerruf.
+307. **Claim Conflict Registry:** nachvollziehbare Behandlung konkurrierender Ansprüche und Einsprüche.
+308. **Claim Rate Limits:** Schutz gegen automatisierte Claim-Fluten und Sybil-Angriffe.
+309. **Creator Key Rotation:** Wechsel von Signaturschlüsseln mit nachvollziehbarer Historie und Recovery-Regeln.
+310. **Slot/Project Separation:** mehrere Slots pro Creator zulassen, aber Slot-Zahl und aktive Projektzahl getrennt regeln.
+
+## 18. Proof-of-Origin & Digital Assets (311–318)
+
+311. **Asset Provenance Graph:** versionierte Herkunftsbeziehungen statt überschreibbarer Metadaten.
+312. **Content Hash Registry:** Hashes mit Algorithmus-ID, Format, Byte-Länge und Version speichern.
+313. **License Declaration:** Rechte-/Lizenzhinweise als deklarierte Metadaten, nicht als automatische Rechtsentscheidung.
+314. **Creator Attestation:** signierte Erklärung, welche Person oder Organisation ein Asset eingereicht hat.
+315. **AI-Assisted Disclosure:** optionale Offenlegung menschlicher Beiträge und eingesetzter KI-Werkzeuge.
+316. **Asset Revision Chain:** nachvollziehbare Revisionen und Verweise auf Vorgängerversionen.
+317. **Multi-Evidence Origin:** mehrere unabhängige Belege für Herkunft und Integrität bündeln.
+318. **Off-chain Media Storage:** große Dateien extern speichern; on-chain nur Content-Hashes und verifizierbare Referenzen.
+
+## 19. Reputation & Contribution (319–326)
+
+319. **Contribution Receipt:** standardisierter Beleg für Code-, Dokumentations-, Infrastruktur-, Moderations- oder Relayer-Beiträge.
+320. **Domain-Specific Reputation:** getrennte Reputationsdimensionen statt eines undurchsichtigen Gesamtscores.
+321. **Evidence Review Workflow:** Einreichung, Review, Einspruch und Korrektur mit nachvollziehbarer Historie.
+322. **Sybil Risk Signals:** Risikoindikatoren aus mehreren Quellen; keine einzelne Kennzahl entscheidet automatisch über Sanktionen.
+323. **Reputation Freshness:** Aktualitätsfenster für zeitabhängige Beiträge, ohne historische Leistungen zu löschen.
+324. **Bounty Milestones:** gestufte Bounty-Freigabe nach prüfbaren Ergebnissen und unabhängiger Abnahme.
+325. **Contribution Transparency:** öffentlich sichtbare Bewertungsgrundlagen und Versionen der Bewertungsregeln.
+326. **Consensus Separation:** Reputation und PoC dürfen Voting Power oder Validator-Auswahl nicht ohne eigenständige Sicherheits-ADR beeinflussen.
+
+## 20. Recovery & Witness Network (327–334)
+
+327. **Chunked Snapshot Manifest:** Snapshot in Chunks mit Länge, Hash und Gesamt-Commitment.
+328. **Independent Restore Drill:** regelmäßiger Test, dass ein unabhängiger Betreiber aus Snapshot und Genesis-Artefakten einen identischen Zustand wiederherstellt.
+329. **Checkpoint Divergence Alarm:** Vergleich mehrerer Witnesses und Alarmierung bei widersprüchlichen Checkpoints.
+330. **Witness Finality Labels:** getrennte Statusangaben für submitted, included, confirmed und finalized, netzwerkspezifisch definiert.
+331. **Archive Redundancy:** mehrere organisatorisch unabhängige Archivpfade mit dokumentierter Verfügbarkeit.
+332. **Recovery Incident Timeline:** signierte, append-only Dokumentation eines Recovery-Ereignisses.
+333. **Chain-ID Continuity Guard:** neue Chain nach Katastrophe muss neue Chain-ID und explizite Herkunftsreferenz erhalten.
+334. **Genesis Root Preservation Test:** Recovery-/Restore-Tests beweisen, dass die ursprüngliche Genesis-Identität unverändert bleibt.
+
+## 21. Interoperability (335–342)
+
+335. **Cross-chain Slot Reference:** Referenz bindet Ursprungs-Chain-ID, Genesis-Root, Koordinaten und Proof-Version.
+336. **Asset Mapping Registry:** dokumentiert Ursprung, lokale Repräsentation, Dezimalpräzision und Mint-/Burn-Verantwortung.
+337. **Relayer Health Monitor:** misst Verzögerung, Fehlerrate und Erreichbarkeit ohne daraus ungeprüfte Finalität abzuleiten.
+338. **Replay Protection:** jede Cross-chain-Aktion erhält eindeutige Packet-/Proof-Referenz und Replay-Schutz.
+339. **Light Client Upgrade Tests:** Upgrade- und Expiry-Verhalten vor jeder produktiven Verbindung simulieren.
+340. **Bridge Threat Model:** jede Verbindung dokumentiert Vertrauensannahmen, Schlüsselrisiken, Pausenmechanismen und Wiederherstellung.
+341. **Cross-chain Proof Cache:** Off-chain Cache für bereits geprüfte Proofs, niemals Autorität über den aktuellen Konsenszustand.
+342. **Asset Supply Reconciliation:** periodischer Abgleich von Ursprungs- und Repräsentations-Supply mit Alarm bei Abweichung.
+
+## 22. Explorer & Data Intelligence (343–350)
+
+343. **Verifiable Slot URL:** Permalink enthält Chain-ID, Root, Reihe und Position.
+344. **Browser-side Proof Verification:** Merkle-Proof lokal im Browser prüfen, ohne Explorer-Backend als Vertrauensanker.
+345. **Indexer Reconciliation:** Indexer-Bestand regelmäßig gegen RPC, Blockhöhe und AppHash abgleichen.
+346. **Data Provenance Labels:** On-chain-Fakt, Off-chain-Index, externe Attestation und unbestätigte Analyse sichtbar unterscheiden.
+347. **Audit Export Bundle:** maschinenlesbares Paket aus Slot-Daten, Proof, Manifest und relevanten Events.
+348. **Network Health Dashboard:** Validator-Teilnahme, Blockzeiten, Peer-Verbindungen und Checkpoint-Status getrennt anzeigen.
+349. **Query Cost Controls:** Pagination, Antwortgrößenlimits und Rate Limits für große Slot-/Proof-Abfragen.
+350. **Explorer Integrity Monitor:** Alarm bei Root-, Manifest- oder Indexer-Abweichungen.
+
+## Priorisierung
+
+- **V1-Kern:** 295–302, soweit für Genesis, Export/Import, Root-Unveränderlichkeit und Proof-Format erforderlich.
+- **Nach x/pyramid:** 303–318.
+- **Nach stabiler Chain:** 327–334 und 343–350.
+- **Langfristig:** 319–326 und 335–342.
+- **Nicht automatisch freigegeben:** alle neuen Nachrichten, Gebühren, Sanktionen, Transfers, Scores, Bridges und Konsensänderungen.
+
+Jede Idee wird erst nach Spezifikation, Bedrohungsmodell, Testvektoren und expliziter Freigabe implementiert.
