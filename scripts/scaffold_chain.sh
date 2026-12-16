@@ -20,6 +20,7 @@ if ! printf '%s' "$VERSION" | grep -Eq '(^|[^0-9])v?30\.'; then
 fi
 
 REAL_GO="$(command -v go)"
+GO_BIN="$(go env GOPATH)/bin"
 WRAPPER_DIR="$(mktemp -d)"
 cleanup() { rm -rf "$WRAPPER_DIR"; }
 trap cleanup EXIT
@@ -64,7 +65,7 @@ chmod +x "$WRAPPER_DIR/go"
 cd "$ROOT"
 echo "Scaffolding Cosmos SDK chain into ./chain (existing files are not overwritten)."
 echo "Ignite's internal go mod tidy will be compatibility-adjusted before it runs."
-PATH="$WRAPPER_DIR:$PATH" REAL_GO="$REAL_GO" ignite cosmos scaffold chain github.com/xpective/inpinity-pyramid/chain \
+PATH="$WRAPPER_DIR:$GO_BIN:$PATH" REAL_GO="$REAL_GO" ignite cosmos scaffold chain github.com/xpective/inpinity-pyramid/chain \
   --path "$CHAIN_DIR" \
   --address-prefix inpi \
   --skip-git \
@@ -77,14 +78,14 @@ fi
 
 cd "$CHAIN_DIR"
 echo "Generating Cosmos SDK protobuf Go sources..."
-PATH="$WRAPPER_DIR:$PATH" REAL_GO="$REAL_GO" ignite cosmos generate proto-go --path "$CHAIN_DIR"
+PATH="$WRAPPER_DIR:$GO_BIN:$PATH" REAL_GO="$REAL_GO" ignite cosmos generate proto-go --path "$CHAIN_DIR"
 
 echo "Normalizing generated protobuf Go sources..."
 python3 "$ROOT/scripts/normalize_proto_outputs.py" --root "$CHAIN_DIR"
 
 echo "Resolving dependencies and compiling all packages..."
-PATH="$WRAPPER_DIR:$PATH" REAL_GO="$REAL_GO" go mod tidy
-PATH="$WRAPPER_DIR:$PATH" REAL_GO="$REAL_GO" go build ./...
+PATH="$WRAPPER_DIR:$GO_BIN:$PATH" REAL_GO="$REAL_GO" go mod tidy
+PATH="$WRAPPER_DIR:$GO_BIN:$PATH" REAL_GO="$REAL_GO" go build ./...
 
 echo
 echo "Scaffold, protobuf generation, dependency resolution, and build succeeded."
