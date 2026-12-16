@@ -1,7 +1,7 @@
 # INPinity Pyramid Chain — verifizierter Projektstand
 
 - **Stand:** 17. Dezember 2026
-- **Branch:** `main`
+- **Referenzstand:** `main` bei Commit `0b64e6d2f74fb84672ea4738d78dd9604ba7e47c` (vor den nachfolgenden Dokumentationskorrekturen auf einem separaten Arbeitsbranch).
 - **Letzter bestätigter Integrations-Commit:** `9b1604e` — `Integrate Pyramid module into Cosmos SDK app`
 - **Zweck:** Sachlicher Statusbericht. Er ersetzt ältere Statusangaben, die noch von einem nicht versionierten Scaffold oder einem nicht integrierten `x/pyramid` ausgehen.
 
@@ -32,11 +32,13 @@ Es gibt derzeit absichtlich **keine erfundenen Msg- oder Query-Services**. Insbe
 ## 3. Nachgewiesene lokale Prüfungen
 
 Laut den vom Entwickler ausgeführten Terminalbefehlen:
-- `go build ./...` erfolgreich;
-- `go test ./... -count=1` erfolgreich, einschließlich App-, x/chain- und x/pyramid-Paketen;
-- `git diff --check` ohne Beanstandung vor dem Integrations-Commit;
+- `go build ./...` war in einem früheren lokalen Durchlauf erfolgreich;
+- am 17.12.2026 lief `go test ./... -count=1` unter Go 1.27.4 (darwin/amd64) erneut erfolgreich: sieben Pakete mit Tests meldeten `ok`; sechs Pakete meldeten `[no test files]`;
+- `git status --short --branch` zeigte vor Beginn der neuen Dokumentationsarbeiten `main...origin/main` ohne Änderungen;
+- `git diff --check` war vor Beginn der neuen Dokumentationsarbeiten ohne Beanstandung;
 - Python-Genesis-Artefaktprüfung: 15/15 Prüfungen bestanden;
-- vollständiger Python-/Go-Merkle-Abgleich über 1.000.000 Slots: beide Implementierungen lieferten `ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356`.
+- vollständiger Python-/Go-Merkle-Abgleich über 1.000.000 Slots: beide Implementierungen lieferten `ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356`;
+- die fünf Dateien unter `artifacts/genesis/` waren im Git-Index versioniert und lokal vorhanden.
 
 Der Merkle-Root und die Leaf-/Padding-/Internal-Encoding-Regeln bleiben trotzdem **DRAFT — NOT FROZEN**. Übereinstimmung zweier Implementierungen ist ein wichtiger Test, aber noch kein formaler Protokoll-Freeze.
 
@@ -87,3 +89,10 @@ Nachgewiesen wurden:
 6. Erst danach Proof-Queries, Block-zu-Slot-Semantik und spätere Module einzeln spezifizieren.
 
 Dieser Bericht unterscheidet bewusst zwischen versioniertem Code, lokal ausgeführten Tests, lokalem Testchain-Nachweis und noch offenen Produktions-Gates.
+
+
+## 8. Genesis-Importvorbereitung — 17.12.2026
+
+Zusätzlich wurden die CLI-Hilfen auf dem Entwicklungs-Mac lesend geprüft. `chaind init --help` bestätigt die expliziten Optionen `--chain-id`, `--default-denom` und `--home`. `chaind genesis validate --help` bestätigt die Validierung einer konkreten Genesis-Datei. Diese Hilfeausgaben belegen nur die verfügbaren CLI-Optionen, nicht einen bereits durchgeführten Produktions-Genesis-Import.
+
+Die Modulimplementierung wurde anhand von `x/pyramid/types/genesis.go`, `x/pyramid/module/module.go`, `x/pyramid/keeper/genesis.go`, `x/pyramid/types/genesis_validation.go` und `proto/inpinity/pyramid/v1/genesis.proto` geprüft. `DefaultGenesis()` ist ausdrücklich klein (2 Reihen, 4 Slots); die Produktionsdaten müssen gezielt im `pyramid`-Eintrag des App-Genesis-Dokuments bereitgestellt werden. Der sichere Ablauf ist in [GENESIS_PRODUCTION_IMPORT.md](GENESIS_PRODUCTION_IMPORT.md) festgehalten. Ein Produktions-Node wurde noch nicht initialisiert oder gestartet.
