@@ -62,6 +62,7 @@ class GenesisMerkleTests(unittest.TestCase):
             "N": len(pi),
             "genesis_complete_rows": 3,
             "genesis_slot_count": 9,
+            "genesis_slot": {"n": 1, "p": 1, "pi_digit": 3, "phi_digit": 1},
             "pi_int": "3",
             "phi_int": "1",
             "pi_dec_first_10": pi.decode("ascii"),
@@ -89,6 +90,15 @@ class GenesisMerkleTests(unittest.TestCase):
                 compute_genesis_root(artifacts).hex(),
                 "58ae11d5a6e6832a76328726ea6f299f3e141898a09775be350b61d7f2b0b3ac",
             )
+
+    def test_loader_rejects_noncanonical_genesis_slot(self):
+        with tempfile.TemporaryDirectory() as temp_dir:
+            directory = Path(temp_dir)
+            manifest = self._write_fixture(directory)
+            manifest["genesis_slot"]["pi_digit"] = 2
+            (directory / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+            with self.assertRaisesRegex(GenesisValidationError, "Genesis slot"):
+                load_genesis_artifacts(directory)
 
     def test_loader_rejects_manifest_hash_mismatch(self):
         with tempfile.TemporaryDirectory() as temp_dir:
