@@ -4,6 +4,7 @@ import argparse
 import gzip
 import hashlib
 import json
+import math
 from pathlib import Path
 
 try:
@@ -49,9 +50,12 @@ def main():
     pi_gz = gzip.compress(pi_dec, compresslevel=9, mtime=0)
     phi_gz = gzip.compress(phi_dec, compresslevel=9, mtime=0)
 
+    complete_rows = math.isqrt(args.digits + 1)
     manifest = {
         "schema_version": 1,
         "N": args.digits,
+        "genesis_complete_rows": complete_rows,
+        "genesis_slot_count": complete_rows * complete_rows,
         "pi_int": pi_int,
         "phi_int": phi_int,
         "pi_dec_first_10": pi_dec[:10].decode("ascii"),
