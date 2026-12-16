@@ -87,11 +87,14 @@ Die Mittelposition spiegelt auf sich selbst. Für alle gültigen Koordinaten mus
 - 1 ≤ mirror(row, position) ≤ 2×row−1
 - mirror(row, mirror(row, position)) = position
 
+Mit der Kurznotation n für die Reihe und p für die Position gilt dieselbe Involution: `mirror(n, mirror(n,p)) = p`.
+
 Spiegelung ist eine mathematische Relation, kein zweiter physischer Slot und kein zweiter Merkle-Baum.
 
 ## 6. Genesis-Merkle-Commitment
 
 Die kanonische Hash-Kodierung, Domain-Separation, Padding-Blätter, interne Knoten und Proof-Tiefe sind in [RECOVERY_PROTOCOL.md](RECOVERY_PROTOCOL.md) beschrieben.
+Die dort definierten Hash-Domain-Separators sind Teil des Draft-Formats und bleiben bis zum Protokoll-Freeze normativ zu prüfen.
 
 Draft-Parameter:
 
