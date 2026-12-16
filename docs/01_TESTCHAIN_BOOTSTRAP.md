@@ -52,10 +52,10 @@ Run the dependency-free specification tests:
 python3 scripts/test_pyramid_spec.py
 ```
 
-Regenerate Pi/Phi artifacts only intentionally:
+Regenerate Pi/Phi artifacts only intentionally. The generator refuses to overwrite existing files unless `--force` is provided:
 
 ```bash
-N_DIGITS=1000000 python3 scripts/gen_genesis.py
+python3 scripts/gen_genesis.py --digits 1000000 --force
 ```
 
 Review the manifest and hashes before committing regenerated files. The
