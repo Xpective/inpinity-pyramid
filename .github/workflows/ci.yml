@@ -2,7 +2,7 @@ name: repository-checks
 
 on:
   push:
-    branches: [main, "work/**"]
+    branches: [main, "work/**", "feature/**"]
   pull_request:
 
 permissions:
@@ -24,5 +24,6 @@ jobs:
       - run: python scripts/test_pyramid_spec.py
       - run: python -m unittest discover -s tests -v
       - run: python scripts/verify_genesis.py
-      - run: python -m py_compile scripts/gen_genesis.py scripts/test_pyramid_spec.py scripts/verify_genesis.py
+      - run: python scripts/genesis_merkle.py
+      - run: python -m py_compile scripts/gen_genesis.py scripts/test_pyramid_spec.py scripts/verify_genesis.py scripts/genesis_merkle.py tests/test_genesis_merkle.py
       - run: bash -n setup.sh scripts/scaffold_chain.sh scripts/deploy_testnet.sh
