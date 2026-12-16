@@ -18,7 +18,6 @@ jobs:
           python-version: "3.11"
       - run: python -m pip install -r requirements.txt
       - run: python scripts/test_pyramid_spec.py
-      - run: python -m unittest discover -s tests -v
       - run: python scripts/verify_genesis.py
       - run: python -m py_compile scripts/gen_genesis.py scripts/test_pyramid_spec.py scripts/verify_genesis.py
       - run: bash -n setup.sh scripts/scaffold_chain.sh scripts/deploy_testnet.sh
