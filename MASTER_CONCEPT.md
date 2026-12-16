@@ -8,6 +8,26 @@
 > dies nicht durch Code, Tests und einen reproduzierbaren Netzwerknachweis
 > belegt ist.
 
+## AKTUELLER ENTWICKLUNGSSTAND — 16.12.2026
+
+- Repository-Branch `work/testchain-bootstrap` ist lokal mit GitHub bei
+  `24eb0ef` synchronisiert.
+- Lokaler Cosmos-SDK-Scaffold: SDK v0.55.2, CometBFT v0.40.1.
+  `x/chain` ist aktuell nur ein einfaches Params-Beispielmodul.
+- Lokaler Build und Go-Tests bestehen; zusätzlich bestanden 13 Python-Tests
+  und 12 Genesis-Integritätsprüfungen.
+- Protobuf-Ausgaben wurden lokal normalisiert. Saubere Neu-Generierung und
+  reproduzierbarer Clean-Checkout-Build sind noch nicht nachgewiesen.
+- Der Scaffold-Quellbaum `chain/` ist noch nicht im GitHub-Branch eingecheckt.
+- Die aktuelle Bond-Denomination ist weiterhin `stake`; Ignite-Demo-Konfiguration
+  enthält `stake` und `token`. Native `uinpi`-Konfiguration und abgestimmte
+  Bank-/Staking-/Mint-Genesis fehlen.
+- Noch keine lokale Genesis-Validierung, kein lokaler Testnet-Start und keine
+  nachgewiesene Blockproduktion.
+
+Diese Prüfungen belegen die lokale Kompilierbarkeit des Scaffold-Zustands,
+nicht die Implementierung der nachfolgenden Vision-Funktionen.
+
 ---
 
 ## 1. TOKENOMICS
