@@ -2,6 +2,23 @@
 
 Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlichungsdatums. Ein Schritt gilt erst als abgeschlossen, wenn die genannten Nachweise vorliegen.
 
+## Arbeitsstand — 16.12.2026
+
+- Lokaler Branch `work/testchain-bootstrap` ist mit GitHub bei `24eb0ef` synchronisiert.
+- Der lokale Cosmos-SDK-Scaffold befindet sich in `chain/`, ist aber noch untracked und
+  daher noch nicht Bestandteil des GitHub-Repositorys.
+- Lokale Prüfungen laut Entwicklerbericht: `go build ./...` und `go test ./...`
+  erfolgreich; 13 Python-Unit-Tests und 12 Genesis-Integritätsprüfungen bestanden.
+- Protobuf-Ausgaben wurden lokal normalisiert. Eine erneute Generierung auf einem
+  sauberen Checkout mit byte-identischem Ergebnis ist noch nicht nachgewiesen.
+- Scaffold-Versionen: Cosmos SDK v0.55.2, CometBFT v0.40.1,
+  `go.mod`-Direktive Go 1.26.11; lokal installiert ist Go 1.27.4.
+- `app/config.go` verwendet noch `stake`; `config.yml` enthält Ignite-Demo-Konten,
+  `stake` und `token`. Eine produktive INPI-Genesis existiert noch nicht.
+- Es wurde noch kein lokales Testnet gestartet und keine Blockproduktion nachgewiesen.
+
+Die lokalen Testergebnisse sind kein CI-, Clean-Checkout-, Genesis- oder Testnet-Nachweis.
+
 ## Gate 0 — Repository und Spezifikation
 
 - [x] Pi/Phi-Pyramiden-Geometrie dokumentiert.
@@ -14,14 +31,17 @@ Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlich
 
 ## Gate 1 — Cosmos-SDK-Abhängigkeiten und Protobuf-Generierung festlegen
 
-1. Go-Version und Toolchain-Verhalten dokumentieren und in CI festlegen.
-2. Cosmos SDK, CometBFT, Ignite CLI und Go-Abhängigkeiten auf kompatible, explizite Versionen festlegen.
-3. Protobuf-Compiler, Buf-Version, Plugins und Plugin-Versionen reproduzierbar festlegen.
-4. Generator-Konfiguration und Normalisierung der generierten Go-Dateien prüfen.
-5. Prüfen, dass die generierten Dateien ausschließlich unter dem kanonischen Go-Modulpfad liegen.
-6. Build-, Unit-Test- und Protobuf-Generierungsläufe auf einem sauberen Checkout ausführen.
+1. [~] Lokale Go-Version und Toolchain-Situation erfasst: Go 1.27.4 installiert,
+   `go.mod` deklariert Go 1.26.11; verbindliche CI-Version noch offen.
+2. [~] Cosmos SDK v0.55.2 und CometBFT v0.40.1 im lokalen Scaffold erfasst;
+   Kompatibilitäts- und Versionsmatrix einschließlich Ignite/Go noch verbindlich prüfen.
+3. [ ] Protobuf-Compiler, Buf-Version, Plugins und Plugin-Versionen reproduzierbar festlegen.
+4. [~] Lokale Generator-Konfiguration geprüft und Protobuf-Ausgaben normalisiert;
+   reproduzierbare Neu-Generierung noch offen.
+5. [~] Bekannte doppelte Ausgabe wurde lokal entfernt; vollständige Prüfung nach sauberer Neu-Generierung noch offen.
+6. [~] Lokaler Build und Go-Tests bestehen; Clean-Checkout und Protobuf-Generierung auf frischem Checkout noch offen.
 
-**Abnahme:** Ein sauberer Checkout kann mit dokumentierter Toolchain dieselben Protobuf-Ausgaben erzeugen; go build ./... und go test ./... bestehen. Keine unkontrollierten Generator-Binaries oder doppelten Paketpfade.
+**Abnahme:** Noch offen. Lokaler Build/Test sind bestanden, aber der Scaffold ist nicht eingecheckt und die Clean-Checkout-/Protobuf-Reproduzierbarkeit ist nicht belegt.
 
 ## Gate 2 — Native Denomination uinpi konsistent konfigurieren
 
