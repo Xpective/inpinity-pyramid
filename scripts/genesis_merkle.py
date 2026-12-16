@@ -183,6 +183,9 @@ def load_genesis_artifacts(genesis_dir: Path) -> GenesisArtifacts:
         raise GenesisValidationError("genesis_slot_count is inconsistent with complete rows")
     if slots - 1 > digit_count:
         raise GenesisValidationError("not enough decimal digits for the declared Genesis slots")
+    expected_genesis_slot = {"n": 1, "p": 1, "pi_digit": 3, "phi_digit": 1}
+    if manifest.get("genesis_slot") != expected_genesis_slot:
+        raise GenesisValidationError("Genesis slot (1,1) must be Pi=3, Phi=1")
 
     for key in ("pi_dec_sha256", "phi_dec_sha256"):
         value = manifest.get(key)
@@ -273,6 +276,8 @@ def main() -> int:
         "genesis_complete_rows": artifacts.manifest["genesis_complete_rows"],
         "genesis_slot_count": artifacts.manifest["genesis_slot_count"],
         "merkle_leaf_capacity": 1 << (artifacts.manifest["genesis_slot_count"] - 1).bit_length(),
+        "merkle_padding_leaf_count": (1 << (artifacts.manifest["genesis_slot_count"] - 1).bit_length()) - artifacts.manifest["genesis_slot_count"],
+        "merkle_depth": (1 << (artifacts.manifest["genesis_slot_count"] - 1).bit_length()).bit_length() - 1,
         "merkle_root": root.hex(),
         "protocol_status": "DRAFT — NOT FROZEN; do not use as a production consensus constant",
     }
