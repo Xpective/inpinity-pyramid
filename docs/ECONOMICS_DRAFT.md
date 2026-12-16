@@ -35,11 +35,11 @@ Die ursprüngliche Zahl 499.400.000 Blöcke ist nicht konsistent mit 95 Jahren u
 | 7 | 665–760 | 0,78125 | 390.093.750 |
 | 8 | 760–855 | 0,390625 | 195.046.875 |
 | 9 | 855–950 | 0,1953125 | 97.523.437,5 |
-| 10 | 950–1045 | 0,09765625 | 46.000.000? |
+| 10 | 950–1045 | 0,09765625 | 48.761.718,75 |
 
 **Hinweis:** Die Spalte ist eine mathematische Modellrechnung mit Dezimalwerten und muss vor einer Implementierung in ganzzahlige kleinste Denominationen umgerechnet werden. Die Rewardwerte werden nicht als Fließkommazahlen on-chain gespeichert.
 
-Die Epoche 10 ist nach 1.000 Jahren nur teilweise durchlaufen. Eine endgültige kumulierte Emissionszahl muss mit exakt definierten Blockgrenzen, Ganzzahl-Rundung und Restbehandlung neu berechnet werden. Der genannte Zielwert „ungefähr 99,7 Milliarden“ ist eine Näherung, keine feste Zusage.
+Die Epoche 10 ist nach 1.000 Jahren erst 50 von 95 Jahren durchlaufen. Bei der hier verwendeten 365-Tage-Konvention sind das 262.800.000 Blöcke und rechnerisch 25.664.062,5 INPI in Epoche 10. Die Summe aus zehn vollen Epochen (0–9) und diesen 50 Jahren in Epoche 10 beträgt rechnerisch 99.792.140.625 INPI. Das ist eine Modellrechnung vor ganzzahliger Denomination, Rundung und Restbehandlung – keine feste Zusage.
 
 ### 1.2 Rechenkonventionen, die vor Implementierung festzulegen sind
 
