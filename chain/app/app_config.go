@@ -55,6 +55,8 @@ import (
 	ibcexported "github.com/cosmos/ibc-go/v11/modules/core/exported"
 	_ "github.com/xpective/inpinity-pyramid/chain/x/chain/module"
 	chainmoduletypes "github.com/xpective/inpinity-pyramid/chain/x/chain/types"
+	_ "github.com/xpective/inpinity-pyramid/chain/x/pyramid/module"
+	pyramidmoduletypes "github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
 )
 
 var (
@@ -108,6 +110,7 @@ var (
 						// ibc modules
 						ibcexported.ModuleName,
 						// chain modules
+						pyramidmoduletypes.ModuleName,
 						chainmoduletypes.ModuleName},
 					EndBlockers: []string{
 						banktypes.ModuleName,
@@ -115,6 +118,7 @@ var (
 						stakingtypes.ModuleName,
 						feegrant.ModuleName,
 						// chain modules
+						pyramidmoduletypes.ModuleName,
 						chainmoduletypes.ModuleName},
 					// The following is mostly only needed when ModuleName != StoreKey name.
 					OverrideStoreKeys: []*runtimev1alpha1.StoreKeyConfig{
@@ -147,6 +151,7 @@ var (
 						ibctransfertypes.ModuleName,
 						icatypes.ModuleName,
 						// chain modules
+						pyramidmoduletypes.ModuleName,
 						chainmoduletypes.ModuleName},
 				}),
 			},
@@ -222,6 +227,10 @@ var (
 			{
 				Name:   epochstypes.ModuleName,
 				Config: appconfig.WrapAny(&epochsmodulev1.Module{}),
+			},
+			{
+				Name:   pyramidmoduletypes.ModuleName,
+				Config: appconfig.WrapAny(&pyramidmoduletypes.Module{}),
 			},
 			{
 				Name:   chainmoduletypes.ModuleName,

@@ -42,6 +42,7 @@ import (
 
 	"github.com/xpective/inpinity-pyramid/chain/docs"
 	chainmodulekeeper "github.com/xpective/inpinity-pyramid/chain/x/chain/keeper"
+	pyramidkeeper "github.com/xpective/inpinity-pyramid/chain/x/pyramid/keeper"
 )
 
 const (
@@ -92,8 +93,9 @@ type App struct {
 	TransferKeeper      *ibctransferkeeper.Keeper
 
 	// simulation manager
-	sm          *module.SimulationManager
-	ChainKeeper chainmodulekeeper.Keeper
+	sm            *module.SimulationManager
+	PyramidKeeper pyramidkeeper.Keeper
+	ChainKeeper   chainmodulekeeper.Keeper
 }
 
 func init() {
@@ -170,6 +172,7 @@ func New(
 		&app.UpgradeKeeper,
 		&app.AuthzKeeper,
 		&app.ConsensusParamsKeeper,
+		&app.PyramidKeeper,
 		&app.ChainKeeper,
 	); err != nil {
 		panic(err)
