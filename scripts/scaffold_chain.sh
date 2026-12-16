@@ -20,12 +20,13 @@ fi
 
 cd "$ROOT"
 echo "Scaffolding Cosmos SDK chain into ./chain (existing files are not overwritten)."
+# Keep the SDK's temporary default denom until INPI base-unit precision is
+# explicitly specified in tokenomics. Do not silently assume 6 or 9 decimals.
 ignite cosmos scaffold chain github.com/xpective/inpinity-pyramid/chain \
   --path chain \
   --address-prefix inpi \
-  --default-denom uinpi \
   --skip-git
 
 echo
-echo "Scaffold complete. Review generated files and run:"
-echo "  bash scripts/deploy_testnet.sh"
+echo "Scaffold complete. Review generated go.mod and denom settings before launch."
+echo "Then run: bash scripts/deploy_testnet.sh"
