@@ -1,83 +1,98 @@
-# Inpinity Pyramid Chain — configuration decisions
+# Inpinity Pyramid Chain — Konfigurationsentscheidungen
 
-This document separates confirmed design constraints from provisional
-development choices. It is not a claim that the corresponding code is already
-implemented.
+Dieses Dokument trennt bestätigte Designentscheidungen, den aktuellen Scaffold-Zustand und offene Parameter. Es behauptet nicht, dass die beschriebenen Protokollregeln bereits implementiert sind.
 
-## Confirmed protocol design
+## Bestätigte Designziele
 
-- Native asset: INPI.
-- Maximum supply: 100,000,000,000 INPI.
-- Decimal precision: 18 places.
-- Base denomination: uinpi.
-- Conversion: 1 INPI = 1,000,000,000,000,000,000 uinpi.
-- Maximum supply in base units: 100,000,000,000,000,000,000,000,000,000 uinpi
-  (1e29 uinpi; fits in a 256-bit unsigned integer).
-- Target block interval: 6 seconds.
-- Initial target emission: 100 INPI per block = 100e18 uinpi.
-- Halving interval: 499,400,000 blocks.
-- Reward allocation target: 45% validators, 20% community pool,
-  10% chain-creator pool, 15% token-creator pool, 10% burn.
-- Account/address prefix: inpi (already used by the local app scaffold).
+- Natives Asset: INPI.
+- Maximaler Supply: 100.000.000.000 INPI.
+- Dezimalpräzision: 18 Stellen.
+- Basiseinheit: uinpi.
+- Umrechnung: 1 INPI = 1.000.000.000.000.000.000 uinpi.
+- Maximaler Supply in Basiseinheiten: 10^29 uinpi.
+- Ziel-Blockintervall: 6 Sekunden; kein garantierter CometBFT-Takt.
+- Ziel-Emission Epoche 0: 100 INPI pro Block.
+- Halving-Intervall: 499.400.000 Blöcke.
+- Ziel-Verteilung: 45% Validatoren, 20% Community-Pool, 10% Chain-Creator-Pool, 15% Token-Creator-Pool, 10% Burn.
+- Account-Präfix: inpi.
+- Alle monetären Konsensberechnungen verwenden Integer-Basiseinheiten. Gleitkomma ist verboten.
 
-All monetary consensus calculations must use integer base units. Floating-point
-arithmetic is forbidden for balances, supply, rewards, fees, or consensus
-decisions.
+## Tatsächlich beobachteter lokaler Scaffold-Stand
 
-## Provisional local development configuration
+Die zuletzt vom Entwickler geprüfte lokale Ausgabe zeigte:
 
-- Local development chain ID: inpinity-pyramid-local-1.
-- Local node home: chain/.local-testnet (ignored by Git).
-- This identifier and all local allocations are disposable development values,
-  not a mainnet genesis specification.
-- The SDK bond denomination should be uinpi only after the local genesis
-  balances and staking parameters are deliberately configured.
-- Do not use the Ignite sample denominations stake or token.
+- Cosmos SDK v0.55.2 und CometBFT v0.40.1.
+- `app/config.go` setzte `sdk.DefaultBondDenom = "stake"`.
+- `chain/config.yml` enthielt Ignite-Demo-Konten Alice/Bob, die Denominationen `stake` und `token` sowie Demo-Validatoren.
+- Das App-Präfix war bereits `inpi`; Coin Type war 118.
+- Es wurden keine lokale `genesis.json`, `app.toml` oder `config.toml` im untersuchten Verzeichnis gefunden.
+- Das Modul `x/chain` besaß eine einfache Params-Genesis, aber noch keine INPI-Emissionslogik.
 
-## Monetary arithmetic requirements
+Diese Werte sind ein Entwicklungs-Snapshot, keine Garantie für den aktuellen Zustand nach späteren Änderungen.
 
-1. Every mint and transfer is represented as an integer number of uinpi.
-2. Enforce the 1e29 uinpi maximum supply before every mint.
-3. Compute each reward share with deterministic integer arithmetic.
-4. Define a deterministic remainder policy; no fractional uinpi may be created.
-5. Check arithmetic overflow and reject invalid negative or out-of-range values.
-6. Persist the emission epoch and total minted amount in consensus state.
-7. Test boundary blocks immediately before, at, and after every halving.
-8. Test cap exhaustion, rounding remainders, genesis allocations and upgrades.
+## Sicherheitsregel für die Umstellung auf uinpi
 
-## Explicitly unresolved — do not hard-code yet
+Nicht nur `DefaultBondDenom` ändern. Vor der Umstellung müssen alle folgenden Elemente zusammenpassen:
 
-1. Initial genesis allocations and validator self-delegations.
-2. Mainnet chain ID and genesis time.
-3. Validator minimum self-delegation, unbonding and slashing policy.
-4. Whether six seconds is a target or a hard operational requirement.
-5. Exact rounding/remainder recipient for the 45/20/10/15/10 distribution.
-6. Whether the proposed 1% per-epoch supply cap is an additional active cap.
-   It must not be combined with the halving schedule until simulations show
-   the intended emission curve and total supply.
-7. Whether dynamic transaction-volume inflation is retained; if so it must
-   have a bounded, deterministic formula and cannot silently override the
-   hard cap or halving schedule.
-8. Canonical transaction encoding and hash used for pyramid slot allocation.
+1. SDK-Bond-Denomination und Staking-Genesis.
+2. Bank-Genesis, Kontosalden und Modul-Konten.
+3. Validator-Self-Delegation und Bonded-Pool-Bestand.
+4. Mint-Genesis und Mint-Modulparameter.
+5. Mindestgebühren in `app.toml` bzw. CLI-Konfiguration.
+6. Faucet-, Testnet- und Multi-Node-Generatoren.
+7. CLI-Defaults, Dokumentation und Tests.
+8. Genesis-Validierung, die falsche Denominationen ablehnt.
 
-## Consensus and security rules
+Eine Änderung an nur einer Stelle kann zu einer Chain führen, die kompiliert, aber beim Genesis-Start scheitert oder inkonsistente Token-Einheiten verwendet.
 
-- Every validator must derive identical state from identical ordered inputs.
-- No wall-clock time, external API, floating-point operation, or nondeterministic
-  iteration may affect consensus state transitions.
-- Slot allocation must define canonical transaction bytes, hash domain,
-  collision probing, axis priority and state-dependent ordering before launch.
-- Recovery mechanisms may verify or coordinate recovery; they must not permit
-  guardians to rewrite finalized history outside an explicitly specified
-  consensus upgrade.
-- Governance changes to consensus parameters require versioned migrations,
-  activation heights and replay-safe tests.
-- Genesis and all static Pi/Phi source artifacts must be hash-pinned in the
-  genesis manifest; proofs beyond the one-million-digit data set require a
-  separately specified source and verification scheme.
+## Provisorische lokale Entwicklungswerte
 
-## Safety rule
+- Chain-ID: `inpinity-pyramid-local-1`.
+- Node-Home: `chain/.local-testnet` (muss ignoriert bleiben).
+- Alle lokalen Konten und Beträge sind wegwerfbare Testdaten.
+- Keine Produktionsschlüssel und keine echten Gelder.
+- `stake` und `token` dürfen nicht als INPI-Einheiten ausgegeben werden.
 
-Never commit private keys, mnemonics, node databases, local validator state or
-chain/.local-testnet. A local development network is not a public testnet or
-mainnet.
+**Start-Gate:** Lokale Genesis erst erzeugen, wenn ein versioniertes Genesis-Profil mit Denomination, Validator-Beträgen, Gebühren und Chain-ID vorliegt und automatisiert validiert wird. Bestehende lokale Daten nicht ohne ausdrückliche Entscheidung zurücksetzen.
+
+## Monetäre Invarianten
+
+1. Jeder Betrag ist ein nichtnegativer Integer in uinpi.
+2. Kein Mint darf den Supply-Cap von 10^29 uinpi überschreiten.
+3. Reward-Anteile werden mit deterministischer Integer-Arithmetik berechnet.
+4. Ein expliziter Resteverteilungsalgorithmus verhindert verlorene oder neu erzeugte Einheiten.
+5. Überläufe und Werte außerhalb des gültigen Bereichs führen zu einem Fehler.
+6. Emissions-Epoche und kumulativ gemintete Menge sind persistenter Konsenszustand.
+7. Halving-Grenzen werden bei Höhe H-1, H und H+1 getestet.
+8. Cap-Erschöpfung, Genesis-Allokationen, Upgrades und Export/Import werden getestet.
+9. Die Summe aller Verteilungsanteile muss exakt 100% ergeben.
+
+## Noch nicht entschieden — nicht hard-coden
+
+1. Genesis-Allokationen und Validator-Self-Delegationen.
+2. Mainnet-Chain-ID und Genesis-Zeitpunkt.
+3. Mindest-Self-Delegation, Unbonding- und Slashing-Policy.
+4. Ob sechs Sekunden Zielwert oder betriebliche SLO sind.
+5. Empfänger und Algorithmus für Rundungsreste.
+6. Ob ein zusätzlicher jährlicher 1%-Supply-Cap aktiv werden soll.
+7. Ob dynamische transaktionsvolumenabhängige Inflation beibehalten wird.
+8. Kanonische Transaktionsbytes und Hash-Domain für Slot-Zuweisung.
+9. Gebührenmarkt, Spam-Limits und Ressourcenpreise.
+10. Validator-Kommissionen und genaue Verteilung der 45%-Validatoren-Komponente.
+
+Ein jährlicher 1%-Cap und das Halving dürfen nicht kombiniert werden, bevor eine reproduzierbare Emissionssimulation die gewünschte Kurve und Cap-Erreichung bestätigt.
+
+## Konsens- und Sicherheitsregeln
+
+- Identische geordnete Eingaben müssen bei allen Validatoren identische Zustandsübergänge erzeugen.
+- Keine Wall-Clock-Zeit, externen APIs, Float-Arithmetik oder nichtdeterministische Map-Iteration in Konsenspfaden.
+- Slot-Zuweisung benötigt kanonische Bytes, Hash-Domain, Kollisionsregeln, Probing-Reihenfolge und klare Achsenpriorität.
+- Off-chain Indexer dürfen Daten indizieren, aber keine Konsensentscheidung treffen.
+- Recovery darf finalisierte Historie nicht außerhalb eines expliziten, versionierten Konsens-Upgrades umschreiben.
+- Governance-Parameteränderungen brauchen Aktivierungshöhe, Migration, Replay-Schutz und Rollback-Plan.
+- Genesis und statische Pi/Phi-Quellen müssen im Manifest mit Hash, Format, Version und Provenienz verankert sein.
+- Neue Datenquellen jenseits der vorhandenen Million Ziffern benötigen einen separaten Verifikationsstandard.
+
+## Betriebs-Sicherheit
+
+Keine privaten Schlüssel, Mnemonics, Node-Datenbanken, lokalen Validator-Zustände oder `chain/.local-testnet` committen. Ein lokales Entwicklungsnetz ist weder öffentliches Testnet noch Mainnet.
