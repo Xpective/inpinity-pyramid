@@ -1,1 +1,2 @@
-mpmath==1.3.0
+# Genesis digit generation
+mpmath>=1.3.0,<2.0
