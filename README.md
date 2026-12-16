@@ -18,6 +18,7 @@ Die Pyramide ist das Fundament der Chain, keine optionale Anwendung. x/pyramid w
 - [Tokenomics-Draft und Rechenmodell](docs/ECONOMICS_DRAFT.md)
 - [Sicherheits- und Betriebsgrundlagen](docs/SECURITY_AND_OPERATIONS.md)
 - [Offenes Entscheidungsregister](docs/OPEN_DECISIONS.md)
+- [Protokoll-Roadmap und Abnahmekriterien](docs/PROTOCOL_ROADMAP.md)
 
 ## Genesis und Geometrie
 
@@ -62,6 +63,7 @@ Noch nicht nachgewiesen:
 
 - Start eines lokalen Nodes;
 - Produktion des ersten Blocks;
+- Das Cosmos-SDK-Modul x/pyramid ist noch nicht implementiert;
 - registriertes Cosmos-SDK-Modul x/pyramid;
 - Pyramid-Genesis im App-State und AppHash-Bindung;
 - Python-/Go-Cross-Verification des vollständigen Merkle-Roots;
@@ -69,6 +71,10 @@ Noch nicht nachgewiesen:
 - Clean-Checkout-Build und CI für den vollständigen Scaffold.
 
 Die erfolgreichen lokalen Tests und der Build sind kein Nachweis für Blockproduktion oder Produktionsreife. Der lokale Scaffold muss vor gemeinsamer Weiterentwicklung geprüft und gezielt versioniert werden.
+
+## Native Denomination — Designziel, noch nicht implementiert
+
+Der Konfigurationsentwurf dokumentiert `uinpi` als vorgesehene Basiseinheit mit 18 Dezimalstellen: 1 INPI = 10^18 uinpi. Diese Denomination ist im lokalen SDK-Scaffold noch nicht aktiviert; dort steht weiterhin `stake`. Die endgültige Freigabe, Genesis-Abstimmung und Implementierung bleiben offen (siehe DEC-008 und docs/CHAIN_CONFIGURATION.md). Bis dahin dürfen `uinpi`-Beträge nicht als bereits aktive Chain-Konfiguration ausgegeben werden.
 
 ## Entwicklungsreihenfolge
 
