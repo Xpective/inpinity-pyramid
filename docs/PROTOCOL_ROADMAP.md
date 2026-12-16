@@ -4,7 +4,7 @@ Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlich
 
 ## Arbeitsstand — 16.12.2026
 
-- Lokaler Branch `work/testchain-bootstrap` ist mit GitHub bei `24eb0ef` synchronisiert.
+- Branch work/testchain-bootstrap enthält die getestete Geometriebibliothek und den statischen, read-only Explorer; lokale Checkouts müssen den aktuellen Branch-Head abrufen.
 - Der lokale Cosmos-SDK-Scaffold befindet sich in `chain/`, ist aber noch untracked und
   daher noch nicht Bestandteil des GitHub-Repositorys.
 - Lokale Prüfungen laut Entwicklerbericht: `go build ./...` und `go test ./...`
@@ -74,6 +74,15 @@ Die lokalen Testergebnisse sind kein CI-, Clean-Checkout-, Genesis- oder Testnet
 6. Sicherstellen, dass lokale Schlüssel, Datenbanken und Node-Zustände ignoriert bleiben und nicht committet werden.
 
 **Abnahme:** Ein sauberer lokaler Datenpfad lässt sich reproduzierbar initialisieren; fehlerhafte Genesis-Dateien werden vor dem Start abgewiesen.
+
+## Explorer (off-chain)
+
+- [x] Statischer Pi/Phi-Explorer mit getrennten Ziffern-Layern, Achsen-/Spiegeloverlay und Slot-Inspektor erstellt.
+- [x] Genesis-Manifest und komprimierte Ziffernartefakte werden im Browser geladen; Längen und SHA-256 werden geprüft, soweit Browserfunktionen verfügbar sind.
+- [ ] Browserdarstellung lokal auf Desktop und Mobilgerät manuell abnehmen.
+- [ ] Optionales read-only RPC-Panel erst nach verfügbarer, verifizierter Node-API ergänzen.
+
+**Abnahme:** Die Anzeige unterscheidet verifizierte Genesis-Daten, begrenzte Vorschau und fehlende Live-Chain-Verbindung sichtbar.
 
 ## Gate 5 — Lokales Testnet starten und Blockproduktion nachweisen
 
