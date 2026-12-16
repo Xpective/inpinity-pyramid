@@ -1,31 +1,64 @@
 # Local Testchain Bootstrap
 
-The project is being brought to a real Cosmos SDK / CometBFT application in reviewable steps. This guide distinguishes implemented code from planned features.
+This repository is being prepared for a real Cosmos SDK / CometBFT application. This guide distinguishes the existing specification from features that are not implemented yet.
 
 ## Prerequisites
 
 - Git
-- Go version required by the generated Ignite v30 chain (check generated go.mod)
+- Go toolchain required by the generated Ignite v30 chain (verify the generated `chain/go.mod`)
 - Ignite CLI v30.x
 - Python 3.10+ and pip
 
-Install Python dependency with `python3 -m pip install -r requirements.txt` and run the non-destructive environment check with `./setup.sh`.
+Install the Python dependency and run the non-destructive environment check:
+
+```bash
+python3 -m pip install -r requirements.txt
+bash setup.sh
+```
 
 ## Generate the Cosmos SDK application
 
-Run once from the repository root: `./scripts/scaffold_chain.sh`. The script refuses to overwrite an existing `chain/` directory. Ignite v30 uses the `ignite cosmos` command namespace.
+Run once from the repository root:
+
+```bash
+bash scripts/scaffold_chain.sh
+```
+
+The script refuses to overwrite an existing `chain/` directory. Ignite v30 uses the `ignite cosmos` command namespace. The generated default SDK denomination remains provisional until INPI base-unit precision is specified.
 
 ## Start a local development node
 
-Run `./scripts/deploy_testnet.sh`. This starts a single local development node, not a public multi-validator testnet. Existing local state is preserved by default. To explicitly reset only this local development node, run `RESET_LOCAL=1 ./scripts/deploy_testnet.sh`. Never use reset against data you need to preserve.
+```bash
+bash scripts/deploy_testnet.sh
+```
+
+This starts a single local development node, not a public multi-validator testnet. Existing local state is preserved by default. To explicitly reset only this local development node:
+
+```bash
+bash scripts/deploy_testnet.sh --reset
+```
+
+Never use the reset option against data you need to preserve.
 
 ## Verify pyramid rules
 
-Run `python3 scripts/test_pyramid_spec.py`. Regenerate Pi/Phi artifacts only intentionally with `N_DIGITS=1000000 python3 scripts/gen_genesis.py`. Review the manifest and hashes before committing regenerated files.
+Run the Python unit tests:
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+Regenerate Pi/Phi artifacts only intentionally. The generator protects existing outputs unless `--force` is supplied:
+
+```bash
+python3 scripts/gen_genesis.py --digits 1000000 --force
+```
+
+Review the manifest and hashes before committing regenerated files. Regeneration is not required merely to scaffold or start the local SDK chain.
 
 ## Implementation boundary
 
-The first runnable scaffold provides the Cosmos SDK application and CometBFT consensus. It does not yet implement the custom pyramid state machine, INPI tokenomics, guardian rules, recovery council, proof-of-contribution, or IBC asset integrations. Those must be implemented as versioned modules and covered by deterministic tests before being described as active features.
+The first Ignite scaffold provides the Cosmos SDK application and CometBFT consensus. It does not yet implement the custom pyramid state machine, INPI tokenomics, guardian rules, recovery council, proof-of-contribution, or IBC asset integrations. Those must be implemented as versioned modules and covered by deterministic tests before being described as active features.
 
 ## Cloudflare and public testnet
 
