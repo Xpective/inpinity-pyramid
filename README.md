@@ -14,6 +14,8 @@ Die Pyramide ist das Fundament der Chain, keine optionale Anwendung. x/pyramid w
 - [Recovery Protocol](docs/RECOVERY_PROTOCOL.md)
 - [Slot Claim Specification](docs/SLOT_CLAIM_SPEC.md)
 - [Vollständiger Ideen- und Anforderungskatalog](docs/IDEENKATALOG.md)
+- [Neue Ideen 351–353](docs/IDEENKATALOG_ERWEITERUNG_351-353.md)
+- [Verifizierter Projektstatus 17.12.2026](docs/PROJECT_STATUS_2026-12-17.md)
 - [v1.0 Implementierungsplan und Abnahme-Gates](docs/V1_IMPLEMENTATION_PLAN.md)
 - [Tokenomics-Draft und Rechenmodell](docs/ECONOMICS_DRAFT.md)
 - [Sicherheits- und Betriebsgrundlagen](docs/SECURITY_AND_OPERATIONS.md)
@@ -32,45 +34,21 @@ Die Pyramide ist das Fundament der Chain, keine optionale Anwendung. x/pyramid w
 
 Die Genesis-Artefakte liegen unter **artifacts/genesis/**. Der Explorer unter **explorer/** ist derzeit eine statische, read-only Visualisierung und keine Live-RPC-Anbindung.
 
-## Technischer Ist-Stand — 16.12.2026
+## Technischer Ist-Stand — 17.12.2026
 
-### Im Git-Branch versioniert
+Der vollständige Cosmos-SDK-Quellbaum unter `chain/` ist inzwischen im Branch `main` versioniert. `x/pyramid` ist als Cosmos-SDK-Modul integriert und in der App registriert.
 
-- Python-Genesis-Generator und Integritätsprüfung.
-- Genesis-Artefakte und Manifest.
-- Statischer read-only Explorer.
-- Reine Go-Geometriebibliothek unter **chain/x/pyramid/geometry/** mit Unit-Tests.
-- Recovery- und Slot-Claim-Drafts.
+- SDK v0.55.2, CometBFT v0.40.1, IBC-Go v11.2.0; Go-Direktive 1.26.11.
+- `x/pyramid` enthält Keeper, Genesis-Validierung, DefaultGenesis, Export/Import und Depinject-/App-Integration.
+- Laut lokalen Terminalausgaben bestanden `go build ./...` und `go test ./... -count=1`.
+- Die Genesis-Artefakte bestanden 15/15 Python-Integritätsprüfungen.
+- Python und Go berechneten für die vollständigen 1.000.000 Slots denselben Merkle-Root: `ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356`. Das Merkle-Format bleibt ausdrücklich DRAFT und ist nicht eingefroren.
+- Eine isolierte Ein-Validator-Testchain mit Chain-ID `inpinity-local-1` wurde gestartet. Block 1 und 2 wurden committed; eine spätere Statusabfrage zeigte Höhe 30. Der Validator war BONDED.
+- Der Testchain-Export enthielt den Pyramid-State; die kleine DefaultGenesis (2 Reihen, 4 Slots) wurde einschließlich Ziffern, Hashes und Merkle-Root erfolgreich gegengeprüft.
 
-### Lokal vorhanden, aber noch nicht im Git-Branch versioniert
+**Noch offen:** Die vollständigen Produktionsdaten mit 1.000.000 Slots wurden noch nicht in einer lokalen Chain initialisiert. 100-Blöcke-/Neustart-/Restore-Gate, Clean-Checkout-Build, reproduzierbare Protobuf-Generierung, unabhängige AppHash-Prüfung, Proof-Queries, Block-zu-Slot-Semantik und native `uinpi`-Konfiguration bleiben offen.
 
-Der lokale, untracked Cosmos-SDK-Scaffold verwendet laut lokaler Bestandsaufnahme:
-
-- Cosmos SDK v0.55.2
-- CometBFT v0.40.1
-- IBC-Go v11.2.0
-- Go-Direktive 1.26.11; lokal Go 1.27.4 darwin/amd64
-- generisches x/chain-Beispielmodul und CLI chaind
-
-Laut den im Projektverlauf gezeigten Terminalausgaben bestanden:
-
-- go test -count=1 -mod=readonly ./...
-- go build -mod=readonly -o /tmp/inpinity-chaind-check ./cmd/chaind
-
-Eine isolierte lokale Genesis mit Chain-ID **inpinity-local-1** wurde unter **/tmp/inpinity-local-testnet-20261216** initialisiert.
-
-Noch nicht nachgewiesen:
-
-- Start eines lokalen Nodes;
-- Produktion des ersten Blocks;
-- Das Cosmos-SDK-Modul x/pyramid ist noch nicht implementiert;
-- registriertes Cosmos-SDK-Modul x/pyramid;
-- Pyramid-Genesis im App-State und AppHash-Bindung;
-- Python-/Go-Cross-Verification des vollständigen Merkle-Roots;
-- reproduzierbare Protobuf-Generierung;
-- Clean-Checkout-Build und CI für den vollständigen Scaffold.
-
-Die erfolgreichen lokalen Tests und der Build sind kein Nachweis für Blockproduktion oder Produktionsreife. Der lokale Scaffold muss vor gemeinsamer Weiterentwicklung geprüft und gezielt versioniert werden.
+Der vollständige Status und die nächsten Gates stehen in [PROJECT_STATUS_2026-12-17.md](docs/PROJECT_STATUS_2026-12-17.md).
 
 ## Native Denomination — Designziel, noch nicht implementiert
 
@@ -78,12 +56,12 @@ Der Konfigurationsentwurf dokumentiert `uinpi` als vorgesehene Basiseinheit mit 
 
 ## Entwicklungsreihenfolge
 
-1. x/pyramid als erstes Custom-Modul spezifizieren und implementieren.
-2. Genesis-Artefakte, Merkle-Root und Proofs zwischen Python und Go cross-verifizieren.
-3. x/pyramid in die Cosmos-App integrieren; Export/Import und AppHash-Bindung testen.
-4. Lokale Chain mit x/pyramid starten und Blockproduktion nachweisen.
-5. Erst danach separate Module wie x/creator und x/emission nach eigener Spezifikation entwickeln.
-6. Recovery, externe Witnesses, öffentliche Testnetze und Audits später ergänzen.
+1. Produktions-Genesis in einem neuen, isolierten Node-Home aufbauen und validieren.
+2. Vollständige 1.000.000-Slot-Genesis lokal starten und Export/Import-Round-Trip prüfen.
+3. 100 aufeinanderfolgende Blöcke, Neustart/Restore und unabhängige AppHash-Reproduzierbarkeit nachweisen.
+4. Protobuf-Generierung, Clean-Checkout-Build und CI reproduzierbar machen.
+5. Merkle-Format formell prüfen und erst danach einfrieren; Proof-Queries und Block-zu-Slot-Semantik separat spezifizieren.
+6. Erst danach Recovery, Emission, Creator und weitere Module freigeben.
 
 ## Sicherheitsleitlinien
 
@@ -96,6 +74,6 @@ Der Konfigurationsentwurf dokumentiert `uinpi` als vorgesehene Basiseinheit mit 
 
 ## Lokale Entwicklung
 
-Die vollständige Cosmos-SDK-Anwendung liegt derzeit nur im lokalen, untracked **chain/**-Verzeichnis. Vor dem Versionieren müssen Dateien, Secrets, generierte Artefakte, Toolchain und Lizenz geprüft werden. Keine pauschalen Git-Add- oder Löschoperationen verwenden.
+Der Cosmos-SDK-Anwendungsquellbaum ist unter `chain/` im Branch `main` versioniert. Lokale Node-Homes, Validator-Schlüssel, Passwörter, Datenbanken und Laufzeitlogs bleiben außerhalb des Repositories. Der aktuelle isolierte Test-Home-Pfad ist `$HOME/inpinity-localnet`; er ist nicht Teil des Git-Repositories.
 
-Für spätere Änderungen an Protobuf-Quellen in einem bereits vorhandenen Scaffold ist `bash scripts/proto_gen.sh` vom Repository-Hauptverzeichnis aus vorgesehen. Das Skript kapselt Ignite's `go tool`-Aufrufe mit temporär bereitgestellten, gepinnten Buf-/goimports-Versionen. Details und Grenzen stehen in [Local Testchain Bootstrap](docs/01_TESTCHAIN_BOOTSTRAP.md). Die reproduzierbare Neu-Generierung ist noch nicht durch einen Clean-Checkout-Test bestätigt.
+Vor jedem Commit gezielt Status und Diff prüfen. Keine pauschalen `git add .`, `git clean` oder destruktiven Reset-Befehle verwenden. Der aktuelle, nachgewiesene Implementierungsstand und die offenen Gates stehen in [docs/PROJECT_STATUS_2026-12-17.md](docs/PROJECT_STATUS_2026-12-17.md).
