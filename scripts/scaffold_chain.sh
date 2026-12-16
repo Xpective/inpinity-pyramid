@@ -30,6 +30,13 @@ trap cleanup EXIT
 cat > "$WRAPPER_DIR/go" <<'GO_WRAPPER'
 #!/usr/bin/env bash
 set -euo pipefail
+# Go 1.24+ only resolves `go tool <module/package>` when the tool is
+# declared in go.mod. Ignite currently invokes goimports without that setup.
+# Run a pinned goimports release directly so scaffolding works reproducibly.
+if [[ "${1:-}" == "tool" && "${2:-}" == "golang.org/x/tools/cmd/goimports" ]]; then
+  shift 2
+  exec "$REAL_GO" run golang.org/x/tools/cmd/goimports@v0.36.0 "$@"
+fi
 if [[ "${1:-}" == "mod" && "${2:-}" == "tidy" && -f go.mod ]]; then
   python3 - <<'PY'
 from pathlib import Path
