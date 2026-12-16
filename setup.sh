@@ -5,41 +5,52 @@ cd "$ROOT"
 
 echo "Inpinity Pyramid Chain — safe environment check"
 echo "Repository: $ROOT"
-
-# This script intentionally NEVER writes or replaces project files.
-for cmd in git python3; do
-  if ! command -v "$cmd" >/dev/null 2>&1; then
-    echo "MISSING: $cmd"
-    exit 1
+echo
+# This script deliberately does not create or overwrite project documentation,
+# genesis artifacts, application source, or configuration files.
+missing=0
+for tool in git python3; do
+  if command -v "$tool" >/dev/null 2>&1; then
+    printf 'OK      %s: %s\n' "$tool" "$(command -v "$tool")"
+  else
+    printf 'MISSING %s\n' "$tool"
+    missing=1
   fi
-  echo "OK: $cmd ($(command -v "$cmd"))"
 done
 
-python3 --version
-if python3 -c 'import mpmath' >/dev/null 2>&1; then
-  python3 -c 'import mpmath; print("OK: mpmath", mpmath.__version__)'
-else
-  echo "MISSING: Python package mpmath"
-  echo "Install with: python3 -m pip install -r requirements.txt"
-fi
-
 if command -v go >/dev/null 2>&1; then
-  echo "OK: $(go version)"
+  printf 'OK      %s\n' "$(go version)"
 else
-  echo "MISSING: Go toolchain (required for the Cosmos SDK chain)"
+  echo "INFO    Go is required to build/run the Cosmos SDK chain."
 fi
 
 if command -v ignite >/dev/null 2>&1; then
-  echo "OK: $(ignite version 2>&1 | head -n 1)"
+  printf 'OK      %s\n' "$(ignite version 2>&1 | head -n 1)"
 else
-  echo "MISSING: Ignite CLI v30 (required to scaffold/run the Cosmos chain)"
+  echo "INFO    Ignite CLI v30 is required for chain scaffolding."
 fi
 
-if [ -d "$ROOT/chain" ]; then
-  echo "FOUND: chain/ scaffold directory"
+if python3 -c 'import mpmath' >/dev/null 2>&1; then
+  echo "OK      Python dependency mpmath"
 else
-  echo "NOT YET PRESENT: chain/ (run scripts/scaffold_chain.sh after installing Ignite v30)"
+  echo "INFO    Install Python dependencies with: python3 -m pip install -r requirements.txt"
 fi
 
 echo
-echo "Safe check complete. No repository files were modified."
+if [[ -f artifacts/genesis/manifest.json ]]; then
+  echo "OK      Existing genesis manifest found (left untouched)."
+else
+  echo "WARN    Genesis manifest not found."
+fi
+
+if [[ -d chain && -f chain/go.mod ]]; then
+  echo "OK      Cosmos SDK chain project exists at chain/"
+else
+  echo "INFO    Chain project not scaffolded yet. Run: ./scripts/scaffold_chain.sh"
+fi
+
+if [[ "$missing" -ne 0 ]]; then
+  echo "One or more basic tools are missing."
+  exit 1
+fi
+echo "Environment check complete. No project files were modified."
