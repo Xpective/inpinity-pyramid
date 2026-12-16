@@ -2,12 +2,12 @@
   "use strict";
   const GENESIS_BASE = "../artifacts/genesis/";
   const MAX_VISIBLE_ROWS = 20;
-  const state = { manifest: null, pi: "", phi: "", verified: false, rows: 7, row: 2, position: 1, layer: "both", mirrorOverlay: true };
+  const state = { manifest: null, pi: "", phi: "", verified: false, rows: 7, startRow: 1, row: 2, position: 1, layer: "both", mirrorOverlay: true };
   const byId = (id) => document.getElementById(id);
   const el = {
     status: byId("data-status"), source: byId("source-note"), pyramid: byId("pyramid"),
     layer: byId("layer-select"), rows: byId("rows-range"), rowsOutput: byId("rows-output"),
-    rowsLabel: byId("row-count-label"), mirror: byId("mirror-toggle"), coordinate: byId("selected-coordinate"),
+    rowsLabel: byId("row-count-label"), startRows: byId("start-range"), startOutput: byId("start-output"), mirror: byId("mirror-toggle"), coordinate: byId("selected-coordinate"),
     globalIndex: byId("global-index"), decimalIndex: byId("decimal-index"), mirrorPosition: byId("mirror-position"),
     axisPosition: byId("axis-position"), piMirror: byId("pi-mirror-match"), phiMirror: byId("phi-mirror-match"),
     digitMatch: byId("digit-match"), piDigit: byId("digit-pair").querySelector(".pi-card strong"),
@@ -82,6 +82,7 @@
     el.rows.max = String(maxRows);
     state.rows = Math.min(state.rows, maxRows);
     el.rows.value = String(state.rows);
+    updatePageControls(availableRows);
     render();
   }
 
@@ -118,11 +119,22 @@
     return span;
   }
 
+  function updatePageControls(availableRows) {
+    const maxStart = Math.max(1, availableRows - state.rows + 1);
+    state.startRow = Math.min(state.startRow, maxStart);
+    el.startRows.max = String(maxStart);
+    el.startRows.value = String(state.startRow);
+    el.startOutput.textContent = String(state.startRow);
+    const lastRow = Math.min(availableRows, state.startRow + state.rows - 1);
+    el.rowsLabel.textContent = "Rows " + state.startRow.toLocaleString() + "–" + lastRow.toLocaleString() + " / " + availableRows.toLocaleString();
+  }
+
   function render() {
     el.pyramid.replaceChildren();
+    const availableRows = Math.max(2, Math.floor(Math.sqrt(state.pi.length + 1)));
     el.rowsOutput.textContent = String(state.rows);
-    el.rowsLabel.textContent = state.rows + " rows";
-    for (let row = 1; row <= state.rows; row += 1) {
+    updatePageControls(availableRows);
+    for (let row = state.startRow; row < state.startRow + state.rows && row <= availableRows; row += 1) {
       const rowElement = document.createElement("div");
       rowElement.className = "pyramid-row";
       rowElement.setAttribute("role", "group");
@@ -182,7 +194,18 @@
   el.layer.addEventListener("change", (event) => { state.layer = event.target.value; render(); });
   el.rows.addEventListener("input", (event) => {
     state.rows = Number(event.target.value);
-    if (state.row > state.rows) { state.row = state.rows; state.position = state.rows; }
+    const availableRows = Math.max(2, Math.floor(Math.sqrt(state.pi.length + 1)));
+    updatePageControls(availableRows);
+    if (state.row < state.startRow || state.row >= state.startRow + state.rows) {
+      state.row = state.startRow;
+      state.position = 1;
+    }
+    render();
+  });
+  el.startRows.addEventListener("input", (event) => {
+    state.startRow = Number(event.target.value);
+    state.row = state.startRow;
+    state.position = 1;
     render();
   });
   el.mirror.addEventListener("change", (event) => { state.mirrorOverlay = event.target.checked; render(); });
