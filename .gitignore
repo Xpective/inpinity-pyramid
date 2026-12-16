@@ -48,3 +48,6 @@ chain/.local-testnet/
 chain/build/chaind
 chain/*.db
 chain/*.db-*
+
+# Temporary protobuf generation checks
+chain/.proto-gen-check/
