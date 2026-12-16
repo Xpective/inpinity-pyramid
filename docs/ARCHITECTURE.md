@@ -1,5 +1,9 @@
 # Architektur und technische Leitlinien
 
+## Erste ausführbare Protokollprimitive
+
+Der Branch enthält jetzt `chain/x/pyramid/geometry`: eine reine Go-Bibliothek für Reihenbreite, Koordinatenvalidierung, row-major Slotindex, Pi/Phi-Dezimalindex und Spiegelposition. Dazu gehören Tests für die mathematischen Invarianten und uint64-Überläufe. Das ist der erste ausführbare Teil der Pyramiden-Vision, aber noch **kein** registriertes Cosmos-SDK-Modul: Keeper, Store, Msg/Query-Services, Slotbelegung und Proof-Verankerung fehlen weiterhin. Der vollständige SDK-Scaffold einschließlich `chain/go.mod` liegt weiterhin nur lokal.
+
 ## Implementierungsstand — 16.12.2026
 
 Der lokale Cosmos-SDK-Scaffold verwendet SDK v0.55.2 und CometBFT v0.40.1.
@@ -30,7 +34,7 @@ Inpinity Pyramid ist eine Cosmos-SDK-Anwendung mit einem deterministischen Pyram
 | Indexer/API/UI | Suche, Darstellung, Analytics, Benachrichtigungen | Nein |
 | Witness/IBC (später) | Externe Verifikation und Interoperabilität | Nur über verifizierte Light Clients |
 
-Der aktuelle Code enthält ein Cosmos-SDK-Gerüst und ein einfaches benutzerdefiniertes Modul. Die oben genannten zukünftigen Module sind nicht als vorhanden zu verstehen.
+Der vollständige lokale Code enthält ein Cosmos-SDK-Gerüst und ein einfaches benutzerdefiniertes Modul. Im Git-Branch ist bislang nur die isolierte Go-Geometriebibliothek versioniert; die oben genannten vollständigen SDK-Module sind nicht als vorhanden zu verstehen.
 
 ## Zustandsmodell
 
