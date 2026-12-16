@@ -1,5 +1,9 @@
 # Inpinity Pyramid Chain
 
+## Erste ausführbare Protokollprimitive
+
+Der Branch enthält jetzt `chain/x/pyramid/geometry`: eine reine Go-Bibliothek für Reihenbreite, Koordinatenvalidierung, row-major Slotindex, Pi/Phi-Dezimalindex und Spiegelposition. Dazu gehören Tests für die mathematischen Invarianten und uint64-Überläufe. Das ist der erste ausführbare Teil der Pyramiden-Vision, aber noch **kein** registriertes Cosmos-SDK-Modul: Keeper, Store, Msg/Query-Services, Slotbelegung und Proof-Verankerung fehlen weiterhin. Der vollständige SDK-Scaffold einschließlich `chain/go.mod` liegt weiterhin nur lokal.
+
 Inpinity Pyramid ist eine geplante, eigenständige BFT-Blockchain auf Basis von CometBFT und Cosmos SDK. Ihr Kernkonzept verbindet eine Pi-/Phi-basierte Pyramiden-Geometrie mit einer deterministischen, on-chain verifizierbaren Zustandsmaschine. INPI ist als natives Asset vorgesehen.
 
 **Leitprinzip:** Erst formal spezifizieren, dann deterministisch implementieren, anschließend testen und unabhängig verifizieren. Eine Idee in einem Dokument ist keine aktive Chain-Funktion.
@@ -7,8 +11,11 @@ Inpinity Pyramid ist eine geplante, eigenständige BFT-Blockchain auf Basis von 
 ## Aktueller Arbeitsstand — 16.12.2026
 
 Der Repository-Branch `work/testchain-bootstrap` ist lokal mit GitHub synchronisiert
-(Commit `24eb0ef`). Der Cosmos-SDK-Scaffold liegt derzeit ausschließlich lokal im
-untracked Verzeichnis `chain/`; er ist noch nicht Teil des GitHub-Branches.
+(Commit `24eb0ef`). Der vollständige Cosmos-SDK-Scaffold liegt weiterhin ausschließlich lokal im
+untracked Verzeichnis `chain/`; er ist noch nicht Teil des GitHub-Branches. Der
+Branch enthält inzwischen nur die isolierte Go-Geometriebibliothek unter
+`chain/x/pyramid/geometry/`, noch ohne SDK-App-Integration oder eigenes
+`chain/go.mod`.
 
 Auf dem lokalen Scaffold wurden laut Entwicklerbericht erfolgreich ausgeführt:
 
