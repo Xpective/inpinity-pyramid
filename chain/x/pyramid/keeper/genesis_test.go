@@ -46,6 +46,8 @@ func compressTestDigits(t *testing.T, digits []byte) []byte {
 func validTestGenesis(t *testing.T) *types.GenesisState {
 	t.Helper()
 
+	// Four transport digits are supplied for four slots. Only the first
+	// three decimal digits map to non-genesis slots and are persisted.
 	pi := []byte("1415")
 	phi := []byte("6180")
 
@@ -82,11 +84,15 @@ func TestGenesisRoundTrip(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, exported)
 
+	// Export must contain only the canonical digits persisted in state.
+	require.Equal(t, uint64(3), exported.PiDigitsUncompressedLength)
+	require.Equal(t, uint64(3), exported.PhiDigitsUncompressedLength)
+
 	validated, err := types.ValidateGenesisState(exported)
 	require.NoError(t, err)
 
-	require.Equal(t, []byte("1415"), validated.PiDigits)
-	require.Equal(t, []byte("6180"), validated.PhiDigits)
+	require.Equal(t, []byte("141"), validated.PiDigits)
+	require.Equal(t, []byte("618"), validated.PhiDigits)
 	require.Equal(t, uint64(2), validated.CompleteRows)
 	require.Equal(t, uint64(4), validated.SlotCount)
 	require.Equal(t, input.GenesisSlotRoot, exported.GenesisSlotRoot)

@@ -18,7 +18,7 @@ const (
 
 var ErrInvalidGenesis = errors.New("invalid pyramid genesis")
 
-// ValidatedGenesis contains verified, uncompressed genesis data.
+// ValidatedGenesis contains verified, canonical, uncompressed genesis data.
 // It is not persisted by this function.
 type ValidatedGenesis struct {
 	PiDigits        []byte
@@ -30,6 +30,10 @@ type ValidatedGenesis struct {
 
 // ValidateGenesisState checks the complete genesis input before it can
 // be passed to module initialization.
+//
+// Input may contain either the canonical slot digits (slots-1) or one
+// additional trailing, unused digit (slots). Checksums cover the complete
+// supplied input; returned data is trimmed to the canonical slot digits.
 //
 // The Merkle encoding is currently the existing draft implementation.
 // This function does not freeze that encoding as a final protocol rule.
@@ -77,11 +81,17 @@ func ValidateGenesisState(state *GenesisState) (*ValidatedGenesis, error) {
 		)
 	}
 
-	if state.PiDigitsUncompressedLength != slots ||
-		state.PhiDigitsUncompressedLength != slots {
+	requiredDigits := slots - 1
+	if !isAllowedGenesisDigitLength(state.PiDigitsUncompressedLength, requiredDigits, slots) {
 		return nil, fmt.Errorf(
-			"%w: both uncompressed digit lengths must equal slot count %d",
-			ErrInvalidGenesis, slots,
+			"%w: Pi uncompressed digit length must be %d (canonical) or %d (one unused trailing digit), got %d",
+			ErrInvalidGenesis, requiredDigits, slots, state.PiDigitsUncompressedLength,
+		)
+	}
+	if !isAllowedGenesisDigitLength(state.PhiDigitsUncompressedLength, requiredDigits, slots) {
+		return nil, fmt.Errorf(
+			"%w: Phi uncompressed digit length must be %d (canonical) or %d (one unused trailing digit), got %d",
+			ErrInvalidGenesis, requiredDigits, slots, state.PhiDigitsUncompressedLength,
 		)
 	}
 
@@ -113,6 +123,7 @@ func ValidateGenesisState(state *GenesisState) (*ValidatedGenesis, error) {
 		return nil, err
 	}
 
+	// Verify hashes against the complete transport payload before trimming.
 	if !bytes.Equal(sha256Sum(piDigits), state.PiDigitsSha256) {
 		return nil, fmt.Errorf("%w: Pi SHA-256 mismatch", ErrInvalidGenesis)
 	}
@@ -138,13 +149,18 @@ func ValidateGenesisState(state *GenesisState) (*ValidatedGenesis, error) {
 		return nil, fmt.Errorf("%w: genesis slot root mismatch", ErrInvalidGenesis)
 	}
 
+	// Persist and export only digits that correspond to actual non-genesis slots.
 	return &ValidatedGenesis{
-		PiDigits:        piDigits,
-		PhiDigits:       phiDigits,
+		PiDigits:        piDigits[:requiredDigits],
+		PhiDigits:       phiDigits[:requiredDigits],
 		GenesisSlotRoot: root,
 		CompleteRows:    rows,
 		SlotCount:       slots,
 	}, nil
+}
+
+func isAllowedGenesisDigitLength(length, canonicalLength, legacyLength uint64) bool {
+	return length == canonicalLength || length == legacyLength
 }
 
 func decompressDigits(name string, compressed []byte, expected uint64) ([]byte, error) {

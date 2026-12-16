@@ -29,7 +29,8 @@ func testGenesis(t *testing.T) *GenesisState {
 	t.Helper()
 
 	// Four slots: the first uses Pi=3/Phi=1.
-	// The next three use the first three decimal digits.
+	// The next three use the first three decimal digits. The fourth
+	// supplied digit is an allowed, unused trailing transport digit.
 	pi := []byte("1415")
 	phi := []byte("6180")
 
@@ -57,6 +58,25 @@ func testGenesis(t *testing.T) *GenesisState {
 	}
 }
 
+func setTestGenesisDigits(t *testing.T, state *GenesisState, pi, phi []byte) {
+	t.Helper()
+
+	root, err := merkle.GenesisRoot(pi, phi, state.GenesisSlotCount)
+	if err != nil {
+		t.Fatal(err)
+	}
+	piHash := sha256.Sum256(pi)
+	phiHash := sha256.Sum256(phi)
+
+	state.PiDigitsGzip = testCompress(t, pi)
+	state.PhiDigitsGzip = testCompress(t, phi)
+	state.PiDigitsUncompressedLength = uint64(len(pi))
+	state.PhiDigitsUncompressedLength = uint64(len(phi))
+	state.PiDigitsSha256 = piHash[:]
+	state.PhiDigitsSha256 = phiHash[:]
+	state.GenesisSlotRoot = root[:]
+}
+
 func TestValidateGenesisState(t *testing.T) {
 	state := testGenesis(t)
 
@@ -65,14 +85,30 @@ func TestValidateGenesisState(t *testing.T) {
 		t.Fatalf("valid genesis rejected: %v", err)
 	}
 
-	if !bytes.Equal(result.PiDigits, []byte("1415")) {
-		t.Fatal("Pi digits differ from expected data")
+	if !bytes.Equal(result.PiDigits, []byte("141")) {
+		t.Fatalf("Pi digits were not canonicalized: got %q", result.PiDigits)
 	}
-	if !bytes.Equal(result.PhiDigits, []byte("6180")) {
-		t.Fatal("Phi digits differ from expected data")
+	if !bytes.Equal(result.PhiDigits, []byte("618")) {
+		t.Fatalf("Phi digits were not canonicalized: got %q", result.PhiDigits)
 	}
 	if result.CompleteRows != 2 || result.SlotCount != 4 {
 		t.Fatal("unexpected pyramid dimensions")
+	}
+}
+
+func TestValidateGenesisAcceptsCanonicalDigitLength(t *testing.T) {
+	state := testGenesis(t)
+	setTestGenesisDigits(t, state, []byte("141"), []byte("618"))
+
+	result, err := ValidateGenesisState(state)
+	if err != nil {
+		t.Fatalf("canonical genesis rejected: %v", err)
+	}
+	if !bytes.Equal(result.PiDigits, []byte("141")) {
+		t.Fatalf("unexpected canonical Pi digits: %q", result.PiDigits)
+	}
+	if !bytes.Equal(result.PhiDigits, []byte("618")) {
+		t.Fatalf("unexpected canonical Phi digits: %q", result.PhiDigits)
 	}
 }
 
@@ -83,12 +119,23 @@ func TestValidateGenesisRejectsNil(t *testing.T) {
 }
 
 func TestValidateGenesisRejectsInvalidLength(t *testing.T) {
-	state := testGenesis(t)
-	state.PiDigitsUncompressedLength = 5
+	t.Run("Pi too long", func(t *testing.T) {
+		state := testGenesis(t)
+		state.PiDigitsUncompressedLength = 5
 
-	if _, err := ValidateGenesisState(state); err == nil {
-		t.Fatal("expected invalid length to be rejected")
-	}
+		if _, err := ValidateGenesisState(state); err == nil {
+			t.Fatal("expected oversized Pi length to be rejected")
+		}
+	})
+
+	t.Run("Phi too short", func(t *testing.T) {
+		state := testGenesis(t)
+		state.PhiDigitsUncompressedLength = 2
+
+		if _, err := ValidateGenesisState(state); err == nil {
+			t.Fatal("expected undersized Phi length to be rejected")
+		}
+	})
 }
 
 func TestValidateGenesisRejectsNonASCIIDigit(t *testing.T) {
