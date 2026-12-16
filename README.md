@@ -30,7 +30,7 @@ Statusangaben müssen in Code, Tests, CI und reproduzierbaren Netzwerknachweisen
 - **Geplantes x/creator und x/guardian:** Creator-Registrierung, Risikoindikatoren, Einspruch und Governance.
 - **Off-chain Indexer/UI:** Suche, Visualisierung und Analytics; niemals Quelle von Konsenswahrheit.
 
-Details: [Architektur](docs/ARCHITECTURE.md), [Pyramiden-Spezifikation](docs/02_SPEC_PYRAMID.md), [Chain-Konfiguration](docs/CHAIN_CONFIGURATION.md), [Sicherheitsleitlinien](docs/04_SECURITY.md).
+Details: [Architektur](docs/ARCHITECTURE.md), [Pyramiden-Spezifikation](docs/02_SPEC_PYRAMID.md), [Chain-Konfiguration](docs/CHAIN_CONFIGURATION.md), [Sicherheitsleitlinien](docs/04_SECURITY.md), [Protokoll-Roadmap](docs/PROTOCOL_ROADMAP.md).
 
 ## Pyramiden-Geometrie
 
