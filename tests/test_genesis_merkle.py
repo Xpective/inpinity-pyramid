@@ -50,7 +50,7 @@ class GenesisMerkleTests(unittest.TestCase):
             with self.subTest(args=args), self.assertRaises(GenesisValidationError):
                 slot_leaf_hash(*args)
 
-    def _write_fixture(self, directory: Path, pi: bytes = b"14159265", phi: bytes = b"61803398"):
+    def _write_fixture(self, directory: Path, pi: bytes = b"14159265", phi: bytes = b"61803398", declared_n: int | None = None):
         pi_gz = gzip.compress(pi, compresslevel=9, mtime=0)
         phi_gz = gzip.compress(phi, compresslevel=9, mtime=0)
         (directory / "pi_int.txt").write_text("3\n", encoding="ascii")
@@ -59,7 +59,7 @@ class GenesisMerkleTests(unittest.TestCase):
         (directory / "phi_dec.bin.gz").write_bytes(phi_gz)
         manifest = {
             "schema_version": 1,
-            "N": len(pi),
+            "N": len(pi) if declared_n is None else declared_n,
             "genesis_complete_rows": 3,
             "genesis_slot_count": 9,
             "genesis_slot": {"n": 1, "p": 1, "pi_digit": 3, "phi_digit": 1},
@@ -72,8 +72,8 @@ class GenesisMerkleTests(unittest.TestCase):
             "pi_dec_size_gz": len(pi_gz),
             "phi_dec_size_gz": len(phi_gz),
             "row2": {
-                "pi": [int(value) for value in pi[:3]],
-                "phi": [int(value) for value in phi[:3]],
+                "pi": [value - 48 for value in pi[:3]],
+                "phi": [value - 48 for value in phi[:3]],
             },
         }
         (directory / "manifest.json").write_text(
@@ -119,7 +119,7 @@ class GenesisMerkleTests(unittest.TestCase):
     def test_loader_rejects_payload_larger_than_declared_length(self):
         with tempfile.TemporaryDirectory() as temp_dir:
             directory = Path(temp_dir)
-            self._write_fixture(directory, pi=b"141592650")
+            self._write_fixture(directory, pi=b"141592650", declared_n=8)
             with self.assertRaisesRegex(GenesisValidationError, "inconsistent with N|exceeds declared length"):
                 load_genesis_artifacts(directory)
 

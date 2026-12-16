@@ -228,8 +228,8 @@ def load_genesis_artifacts(genesis_dir: Path) -> GenesisArtifacts:
         raise GenesisValidationError("Phi first-10 digits do not match the manifest")
     if digit_count < 3:
         raise GenesisValidationError("at least three decimal digits are required for row-2 checks")
-    row2_pi = [int(value) for value in pi_digits[:3]]
-    row2_phi = [int(value) for value in phi_digits[:3]]
+    row2_pi = [value - 48 for value in pi_digits[:3]]
+    row2_phi = [value - 48 for value in phi_digits[:3]]
     if manifest.get("row2") != {"pi": row2_pi, "phi": row2_phi}:
         raise GenesisValidationError("row-2 digits do not match the manifest")
     if row2_pi != [1, 4, 1] or row2_phi != [6, 1, 8]:
