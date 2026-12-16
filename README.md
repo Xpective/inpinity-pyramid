@@ -44,6 +44,7 @@ Voraussetzungen: Git, Python 3, Go und Ignite CLI v30.
 python3 -m pip install -r requirements.txt
 bash setup.sh
 python3 scripts/test_pyramid_spec.py
+python3 -m unittest discover -s tests -v
 bash scripts/scaffold_chain.sh
 bash scripts/deploy_testnet.sh
 ```
