@@ -17,6 +17,7 @@ Die Pyramide ist das Fundament der Chain, keine optionale Anwendung. x/pyramid w
 - [Neue Ideen 351–353](docs/IDEENKATALOG_ERWEITERUNG_351-353.md)
 - [Verifizierter Projektstatus 17.12.2026](docs/PROJECT_STATUS_2026-12-17.md)
 - [v1.0 Implementierungsplan und Abnahme-Gates](docs/V1_IMPLEMENTATION_PLAN.md)
+- [Produktions-Genesis: isolierter Import- und Startnachweis](docs/GENESIS_PRODUCTION_IMPORT.md)
 - [Tokenomics-Draft und Rechenmodell](docs/ECONOMICS_DRAFT.md)
 - [Sicherheits- und Betriebsgrundlagen](docs/SECURITY_AND_OPERATIONS.md)
 - [Offenes Entscheidungsregister](docs/OPEN_DECISIONS.md)
