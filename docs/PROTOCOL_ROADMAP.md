@@ -2,22 +2,18 @@
 
 Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlichungsdatums. Ein Schritt gilt erst als abgeschlossen, wenn die genannten Nachweise vorliegen.
 
-## Arbeitsstand — 16.12.2026
+## Arbeitsstand — 17.12.2026
 
-- Branch work/testchain-bootstrap enthält die getestete Geometriebibliothek und den statischen, read-only Explorer; lokale Checkouts müssen den aktuellen Branch-Head abrufen.
-- Der lokale Cosmos-SDK-Scaffold befindet sich in `chain/`, ist aber noch untracked und
-  daher noch nicht Bestandteil des GitHub-Repositorys.
-- Lokale Prüfungen laut Entwicklerbericht: `go build ./...` und `go test ./...`
-  erfolgreich; 13 Python-Unit-Tests und 12 Genesis-Integritätsprüfungen bestanden.
-- Protobuf-Ausgaben wurden lokal normalisiert. Eine erneute Generierung auf einem
-  sauberen Checkout mit byte-identischem Ergebnis ist noch nicht nachgewiesen.
-- Scaffold-Versionen: Cosmos SDK v0.55.2, CometBFT v0.40.1,
-  `go.mod`-Direktive Go 1.26.11; lokal installiert ist Go 1.27.4.
-- `app/config.go` verwendet noch `stake`; `config.yml` enthält Ignite-Demo-Konten,
-  `stake` und `token`. Eine produktive INPI-Genesis existiert noch nicht.
-- Es wurde noch kein lokales Testnet gestartet und keine Blockproduktion nachgewiesen.
+- Der vollständige Cosmos-SDK-Quellbaum unter `chain/` ist im Branch `main` versioniert.
+- `x/pyramid` ist registriert und integriert; Genesis-Validierung, Keeper-State, DefaultGenesis und ExportGenesis sind vorhanden.
+- Lokale Nachweise laut Terminalausgaben: `go build ./...`, `go test ./... -count=1`, 15/15 Python-Genesis-Prüfungen und Python-/Go-Merkle-Root-Abgleich über 1.000.000 Slots.
+- Die lokale Ein-Validator-Chain `inpinity-local-1` hat Block 1 und 2 committed; eine spätere Statusabfrage zeigte Höhe 30. Der Validator war BONDED.
+- Export/Import und erneute Hash-/Root-Prüfung sind für die kleine 4-Slot-DefaultGenesis nachgewiesen.
+- Die vollständigen Produktionsslots wurden noch nicht in einer Chain gestartet. 100-Block-/Neustart-/Restore-Gate, unabhängige AppHash-Prüfung, Clean-Checkout-/CI- und Protobuf-Reproduzierbarkeit bleiben offen.
+- Das Merkle-Encoding ist weiterhin DRAFT — NOT FROZEN.
+- Die lokale Testkonfiguration verwendet `stake`; native `uinpi`-Konfiguration ist nicht freigegeben.
 
-Die lokalen Testergebnisse sind kein CI-, Clean-Checkout-, Genesis- oder Testnet-Nachweis.
+Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt keinen Clean-Checkout-, Mehrknoten-, Audit- oder Produktionsnachweis.
 
 ## Gate 0 — Repository und Spezifikation
 
@@ -31,20 +27,14 @@ Die lokalen Testergebnisse sind kein CI-, Clean-Checkout-, Genesis- oder Testnet
 
 ## Gate 1 — Cosmos-SDK-Abhängigkeiten und Protobuf-Generierung festlegen
 
-1. [~] Lokale Go-Version und Toolchain-Situation erfasst: Go 1.27.4 installiert,
-   `go.mod` deklariert Go 1.26.11; verbindliche CI-Version noch offen.
-2. [~] Cosmos SDK v0.55.2 und CometBFT v0.40.1 im lokalen Scaffold erfasst;
-   Kompatibilitäts- und Versionsmatrix einschließlich Ignite/Go noch verbindlich prüfen.
-3. [~] Lokales protoc 29.3 und Buf-v2-Konfiguration erfasst; der wiederverwendbare
-   Wrapper pinnt Buf v1.50.0 und goimports v0.36.0. Die Version des lokalen
-   protoc-gen-gocosmos-Plugins und die vollständige Toolchain-Matrix sind noch offen.
-4. [~] `scripts/proto_gen.sh` ergänzt den wiederholbaren Generator-Aufruf für
-   vorhandene Scaffolds; Lauf auf dem lokalen Scaffold und byte-identische
-   Neu-Generierung auf einem Clean Checkout sind noch nicht nachgewiesen.
-5. [~] Bekannte doppelte Ausgabe wurde lokal entfernt; vollständige Prüfung nach sauberer Neu-Generierung noch offen.
-6. [~] Lokaler Build und Go-Tests bestehen; Clean-Checkout und Protobuf-Generierung auf frischem Checkout noch offen.
+1. [x] Lokales Scaffold versioniert und integriertes Modul auf `main`.
+2. [x] SDK v0.55.2 und CometBFT v0.40.1 im Modul festgehalten; IBC-Go v11.2.0 vorhanden.
+3. [~] Go-Direktive 1.26.11 und lokale Go-Version 1.27.4 erfasst; verbindliches CI-Image und vollständige Toolchain-Matrix noch offen.
+4. [~] Protobuf-Quellen und generierte Typen sind im Repository vorhanden; reproduzierbare Neu-Generierung auf Clean Checkout noch nicht nachgewiesen.
+5. [x] Lokaler `go build ./...` und `go test ./... -count=1` bestanden.
+6. [ ] Clean-Checkout-Build und CI auf frischer Umgebung nachweisen.
 
-**Abnahme:** Noch offen. Lokaler Build/Test sind bestanden, aber der Scaffold ist nicht eingecheckt und die Clean-Checkout-/Protobuf-Reproduzierbarkeit ist nicht belegt.
+**Abnahme:** Teilweise bestanden. Lokale Build-/Testnachweise liegen vor; Clean-Checkout und reproduzierbare Protobuf-Generierung bleiben offen.
 
 ## Gate 2 — Native Denomination uinpi konsistent konfigurieren
 
@@ -69,46 +59,39 @@ Die lokalen Testergebnisse sind kein CI-, Clean-Checkout-, Genesis- oder Testnet
 
 ## Gate 4 — Validator-Konfiguration und lokale Genesis-Validierung implementieren
 
-1. Lokales Validator-Profil mit separaten, wegwerfbaren Entwicklungsschlüsseln definieren.
-2. Node-Home, Chain-ID, App-Konfiguration und CometBFT-Konfiguration deterministisch erzeugen.
-3. Genesis-Datei erzeugen und Hash dokumentieren.
-4. Genesis-Validator, Bank- und Staking-Zustand vor dem Start vollständig validieren.
-5. Positiv- und Negativtests für gültige und ungültige Genesis-Dateien ergänzen.
-6. Sicherstellen, dass lokale Schlüssel, Datenbanken und Node-Zustände ignoriert bleiben und nicht committet werden.
+- [x] Isoliertes lokales Node-Home unter `$HOME/inpinity-localnet` angelegt.
+- [x] Lokale Test-Genesis mit Chain-ID `inpinity-local-1` validiert.
+- [x] Wegwerf-Validator initialisiert und als BONDED abgefragt.
+- [x] Pyramid-State aus der kleinen DefaultGenesis exportiert und Ziffern, Hashes und Root erneut geprüft.
+- [ ] Separates neues Node-Home mit vollständigen 1.000.000 Produktionsslots erzeugen.
+- [ ] Produktions-Genesis-Hash und vollständige Modul-Genesis vor dem Start dokumentieren.
 
-**Abnahme:** Ein sauberer lokaler Datenpfad lässt sich reproduzierbar initialisieren; fehlerhafte Genesis-Dateien werden vor dem Start abgewiesen.
-
-## Explorer (off-chain)
-
-- [x] Statischer Pi/Phi-Explorer mit getrennten Ziffern-Layern, Achsen-/Spiegeloverlay und Slot-Inspektor erstellt.
-- [x] Genesis-Manifest und komprimierte Ziffernartefakte werden im Browser geladen; Längen und SHA-256 werden geprüft, soweit Browserfunktionen verfügbar sind.
-- [ ] Browserdarstellung lokal auf Desktop und Mobilgerät manuell abnehmen.
-- [ ] Optionales read-only RPC-Panel erst nach verfügbarer, verifizierter Node-API ergänzen.
-
-**Abnahme:** Die Anzeige unterscheidet verifizierte Genesis-Daten, begrenzte Vorschau und fehlende Live-Chain-Verbindung sichtbar.
+**Abnahme:** Test-Genesis bestanden; Produktions-Genesis bleibt offen.
 
 ## Gate 5 — Lokales Testnet starten und Blockproduktion nachweisen
 
-- [ ] Erst starten, wenn Gates 1–4 vollständig bestanden sind.
-- [ ] Lokales Testnet ohne ungeprüften Reset initialisieren.
-- [ ] Mindestens 100 aufeinanderfolgende Blöcke erzeugen.
-- [ ] Chain-ID, Genesis-Hash, App-Version und Blockhöhe protokollieren.
-- [ ] Neustart und Wiederherstellung aus lokalem Zustand testen.
-- [ ] Logs auf Konsens-, Bank-, Staking- und Gebührenfehler prüfen.
+- [x] Lokaler Ein-Validator-Node mit registriertem `x/pyramid` gestartet.
+- [x] Block 1 und 2 nachweislich finalisiert und committed.
+- [x] Spätere RPC-Statusabfrage zeigte Höhe 30 und `catching_up=false`.
+- [x] Validator-Abfrage zeigte `BOND_STATUS_BONDED`.
+- [ ] Produktions-Genesis mit 1.000.000 Slots starten.
+- [ ] Mindestens 100 aufeinanderfolgende Blöcke mit Chain-ID, Genesis-Hash, App-Version und Blockhöhe protokollieren.
+- [ ] Kontrollierten Neustart und Restore testen.
 
-**Abnahme:** Das lokale Netz produziert mindestens 100 Blöcke, übersteht einen kontrollierten Neustart und verwendet nachweislich ausschließlich uinpi.
+**Abnahme:** Lokaler Testchain-Start und erste Blockproduktion nachgewiesen; vollständiges 100-Block-/Produktions-Genesis-/Restore-Gate noch offen.
 
 ## Gate 6 — Pyramiden-Protokoll
 
-- [x] Reine Go-Geometriebibliothek für Reihenbreite, Spiegelung und Indizes angelegt; SDK-Integration und Ausführung im vollständigen Chain-Modul bleiben offen.
-- [ ] Kanonische Slot-ID und Indexabbildung definieren.
-- [ ] Hash-Domain, Transaktionsbytes, Reihenfolge und Kollisionen spezifizieren.
-- [ ] Spiegel- und Raritätsregeln einfrieren.
-- [ ] Property-/Fuzz-Tests für Geometrie, Indizes und Kollisionen ergänzen.
-- [ ] x/pyramid minimal implementieren und State-Queries bereitstellen.
-- [ ] Reproduzierbare Replay-Tests über zwei Nodes durchführen.
+- [x] Go-Geometriebibliothek und Invarianten-Tests.
+- [x] `x/pyramid` als Cosmos-SDK-Modul integriert.
+- [x] Genesis-Validierung, Keeper-State und ExportGenesis implementiert.
+- [x] Python-/Go-Cross-Verification des vollständigen 1.000.000-Slot-Merkle-Roots.
+- [ ] Merkle-Encoding nach unabhängiger Review und formalen Testvektoren einfrieren.
+- [ ] Query- und Proof-Services mit eigener Protobuf-Spezifikation implementieren.
+- [ ] Block-zu-Slot-Semantik entscheiden und deterministisch testen.
+- [ ] Zwei unabhängige Nodes mit identischer Genesis und identischen Blöcken auf denselben AppHash prüfen.
 
-**Abnahme:** Identische Blöcke führen auf unabhängigen Nodes zum identischen App-Hash.
+**Abnahme:** Modul und Genesis-Kern sind integriert; Konsens-Format-Freeze, Proof-Queries, Slot-Zuordnung und Mehrknoten-AppHash bleiben offen.
 
 ## Gate 7 — Native INPI-Ökonomie
 
