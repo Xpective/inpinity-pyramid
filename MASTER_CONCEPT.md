@@ -148,19 +148,33 @@ Alle 1000 Blöcke wird `merkle_root` an Osmosis, Injective und Ethereum geschick
 
 ## 9. CHECKLISTE
 
-- [x] Cap: 100 Mrd. INPI
-- [x] Epoche 0: 100 Token/Block
-- [x] Halving alle ~95 Jahre
-- [x] Verteilung: 45/20/10/15/10
-- [x] Token-Gebühr: 1000 INPI (50% Burn)
-- [x] 1 Projekt pro Creator
-- [x] Wallet-Block: 1–12 Monate
-- [x] Erstprojekt-Analyse: 12 Monate
-- [x] Genesis-Hash-Events
-- [x] Pyramid-Recovery-Rat
-- [x] 12 Super-Ideen
-- [x] 7 Community-Ideen
-- [x] 3 Ultra-Ideen
+**Wichtig:** Ein Haken in dieser Konzept-Checkliste bedeutet ausschließlich,
+dass die jeweilige Idee im Master-Konzept beschrieben ist. Er bedeutet nicht,
+dass sie bereits programmiert, auditiert oder auf einer Blockchain aktiviert
+wurde.
+
+### Konzeptuell beschrieben
+
+- [x] Cap: 100 Mrd. INPI (Konzept)
+- [x] Epoche 0: 100 INPI/Block (Konzept)
+- [x] Halving alle ~95 Jahre (Konzept)
+- [x] Verteilung: 45/20/10/15/10 (Konzept)
+- [x] Token-Gebühr: 1000 INPI (50% Burn) (Konzept)
+- [x] 1 Projekt pro Creator (Konzept)
+- [x] Wallet-Block: 1–12 Monate (Konzept)
+- [x] Erstprojekt-Analyse: 12 Monate (Konzept)
+- [x] Genesis-Hash-Events (Konzept)
+- [x] Pyramid-Recovery-Rat (Konzept)
+- [x] 12 Super-Ideen, 7 Community-Ideen und 3 Ultra-Ideen beschrieben
+
+### Technisch noch offen
+
+- [ ] Emissionsmodell mathematisch präzisiert und mit hartem Cap getestet
+- [ ] Genesis-Konfiguration für Cosmos SDK erstellt und reproduzierbar
 - [ ] Build läuft
-- [ ] Chain startet
-- [ ] Module implementiert
+- [ ] Lokale Chain produziert Blöcke
+- [ ] Transaktionen werden angenommen und Zustandsänderungen verifiziert
+- [ ] `x/pyramid` implementiert und getestet
+- [ ] Tokenomics, Guardian und Recovery als deterministische Module implementiert
+- [ ] Testnet mit mehreren unabhängigen Validatoren getestet
+- [ ] Sicherheitsreview und Mainnet-Freigabe
