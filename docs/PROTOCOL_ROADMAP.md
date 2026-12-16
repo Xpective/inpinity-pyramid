@@ -88,6 +88,7 @@ Die lokalen Testergebnisse sind kein CI-, Clean-Checkout-, Genesis- oder Testnet
 
 ## Gate 6 — Pyramiden-Protokoll
 
+- [x] Reine Go-Geometriebibliothek für Reihenbreite, Spiegelung und Indizes angelegt; SDK-Integration und Ausführung im vollständigen Chain-Modul bleiben offen.
 - [ ] Kanonische Slot-ID und Indexabbildung definieren.
 - [ ] Hash-Domain, Transaktionsbytes, Reihenfolge und Kollisionen spezifizieren.
 - [ ] Spiegel- und Raritätsregeln einfrieren.
