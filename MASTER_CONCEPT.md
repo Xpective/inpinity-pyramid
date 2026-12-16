@@ -1,5 +1,9 @@
 # INPINITY PYRAMID CHAIN — MASTER CONCEPT v1.0
 
+## Erste ausführbare Protokollprimitive
+
+Der Branch enthält jetzt `chain/x/pyramid/geometry`: eine reine Go-Bibliothek für Reihenbreite, Koordinatenvalidierung, row-major Slotindex, Pi/Phi-Dezimalindex und Spiegelposition. Dazu gehören Tests für die mathematischen Invarianten und uint64-Überläufe. Das ist der erste ausführbare Teil der Pyramiden-Vision, aber noch **kein** registriertes Cosmos-SDK-Modul: Keeper, Store, Msg/Query-Services, Slotbelegung und Proof-Verankerung fehlen weiterhin. Der vollständige SDK-Scaffold einschließlich `chain/go.mod` liegt weiterhin nur lokal.
+
 **Status:** Verbindliche konzeptionelle Spezifikation; technische Umsetzung wird separat nachgewiesen.
 **Ziel:** Langfristig betreibbare, dezentrale, multichain-fähige BFT-Chain mit Pi/Phi-Pyramiden-Struktur.
 
@@ -18,7 +22,7 @@
   und 12 Genesis-Integritätsprüfungen.
 - Protobuf-Ausgaben wurden lokal normalisiert. Saubere Neu-Generierung und
   reproduzierbarer Clean-Checkout-Build sind noch nicht nachgewiesen.
-- Der Scaffold-Quellbaum `chain/` ist noch nicht im GitHub-Branch eingecheckt.
+- Der vollständige Scaffold-Quellbaum `chain/` ist noch nicht im GitHub-Branch eingecheckt; nur die isolierte Geometriebibliothek `chain/x/pyramid/geometry/` samt Tests ist dort versioniert.
 - Die aktuelle Bond-Denomination ist weiterhin `stake`; Ignite-Demo-Konfiguration
   enthält `stake` und `token`. Native `uinpi`-Konfiguration und abgestimmte
   Bank-/Staking-/Mint-Genesis fehlen.
