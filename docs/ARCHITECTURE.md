@@ -1,86 +1,162 @@
-# Architektur und technische Leitlinien
+# INPinity Pyramid — Architektur und technische Leitlinien
 
-## Erste ausführbare Protokollprimitive
+## 1. Verbindliche Architekturentscheidung
 
-Der Branch enthält jetzt `chain/x/pyramid/geometry`: eine reine Go-Bibliothek für Reihenbreite, Koordinatenvalidierung, row-major Slotindex, Pi/Phi-Dezimalindex und Spiegelposition. Dazu gehören Tests für die mathematischen Invarianten und uint64-Überläufe. Das ist der erste ausführbare Teil der Pyramiden-Vision, aber noch **kein** registriertes Cosmos-SDK-Modul: Keeper, Store, Msg/Query-Services, Slotbelegung und Proof-Verankerung fehlen weiterhin. Der vollständige SDK-Scaffold einschließlich `chain/go.mod` liegt weiterhin nur lokal.
+**Pyramid-first ist durch den Projektinhaber bestätigt.** Die Pyramide ist das Identitäts- und Zustandsfundament der gesamten INPinity-Blockchain. Sie ist kein optionales Anwendungsmodul und keine reine Explorer-Visualisierung.
 
-## Implementierungsstand — 16.12.2026
+Die verbindliche Entscheidung steht in [ADR-0001: PYRAMID-FIRST](ADR-0001-PYRAMID-FIRST.md).
 
-Der lokale Cosmos-SDK-Scaffold verwendet SDK v0.55.2 und CometBFT v0.40.1.
-Sein Modul `x/chain` ist derzeit ein einfaches Params-Beispielmodul und nicht
-das geplante Pyramiden-Protokoll. Lokaler Build und Go-Tests wurden erfolgreich
-ausgeführt. Der Scaffold liegt noch untracked in `chain/` und ist noch nicht
-Teil des GitHub-Branches. Ein sauberer Checkout, reproduzierbare Protobuf-
-Generierung, lokale Genesis-Validierung und Blockproduktion sind noch offen.
+Konsequenzen:
 
-Die aktuelle Scaffold-Konfiguration nutzt noch `stake` als Bond-Denomination
-und Ignite-Demo-Werte `stake`/`token`. Die Umstellung auf `uinpi` ist ein
-eigenständiges, zusammenhängendes Konfigurations- und Genesis-Gate.
+- x/pyramid ist das erste grundlegende Custom-Modul.
+- Genesis definiert die ursprüngliche Pyramidenidentität.
+- Der kanonische genesis_slot_root wird im initialisierten Pyramid-State gespeichert und dadurch an den AppHash gebunden.
+- Alle späteren Domänenobjekte referenzieren kanonische Slot-Identitäten.
+- Tokenökonomie, Claims, Creator-Rechte und Recovery-Erweiterungen werden erst nach einem funktionsfähigen und getesteten x/pyramid aufgebaut.
+- x/chain ist ein generisches Scaffold-Modul und wird als Zielarchitektur durch x/pyramid ersetzt. Es wird erst entfernt, wenn die Ablösung vollständig integriert und getestet ist.
 
-## Zielbild
+Diese Entscheidung friert die Architektur ein, nicht die noch offenen Protobuf-, Datenhaltungs- oder Block-zu-Slot-Formate.
 
-Inpinity Pyramid ist eine Cosmos-SDK-Anwendung mit einem deterministischen Pyramiden-Zustandsraum. Die Architektur soll klein und überprüfbar starten. Zusätzliche Module werden erst hinzugefügt, wenn ihre Zustandsübergänge und Sicherheitsgrenzen spezifiziert sind.
+## 2. Aktueller technischer Stand — 16.12.2026
 
-## Schichten
+### Versionierter GitHub-Branch
 
-| Schicht | Verantwortung | Darf Konsens bestimmen? |
+Der Branch enthält die isolierte Go-Geometriebibliothek unter **chain/x/pyramid/geometry** und deren Tests. Sie ist noch kein registriertes Cosmos-SDK-Modul.
+
+### Lokales, noch nicht versioniertes Scaffold
+
+Der lokale Checkout enthält zusätzlich ein Cosmos-SDK-Scaffold, das zum Datum der Bestandsaufnahme nicht in Git versioniert ist:
+
+- Cosmos SDK v0.55.2
+- CometBFT v0.40.1
+- IBC-Go v11.2.0
+- Go-Direktive in go.mod: 1.26.11
+- lokales Go: go1.27.4 darwin/amd64
+- generisches x/chain-Modul
+- CLI chaind
+
+Laut den im Projektverlauf gezeigten Terminalausgaben:
+
+- go test -count=1 -mod=readonly ./... war erfolgreich;
+- go build -mod=readonly -o /tmp/inpinity-chaind-check ./cmd/chaind war erfolgreich;
+- das Binary ist Mach-O x86_64;
+- eine isolierte lokale Genesis mit Chain-ID inpinity-local-1 wurde unter /tmp initialisiert.
+
+Noch NICHT nachgewiesen:
+
+- ein Node-Start;
+- Blockproduktion;
+- ein registriertes x/pyramid-Cosmos-Modul;
+- eine Pyramid-Genesis im App-State;
+- ein durch den AppHash gebundener Genesis-Root;
+- reproduzierbare Protobuf-Generierung;
+- Clean-Checkout-Build und CI für den vollständigen Scaffold.
+
+Die lokalen Terminalergebnisse sind kein CI- oder unabhängiger Reproduzierbarkeitsnachweis. Der Scaffold muss vor gemeinsamer Weiterentwicklung ausdrücklich geprüft und versioniert werden.
+
+## 3. Schichten
+
+| Schicht | Verantwortung | Konsensrelevant |
 |---|---|---|
-| CometBFT | Blockreihenfolge und BFT-Finalität | Ja, über geordnete Blöcke |
-| Cosmos SDK Basismodule | Konten, Bank, Staking, Governance, Gebühren | Ja |
-| x/pyramid (geplant) | Slot-Identität, Zuweisung, Spiegelrelation, Proof-Root | Ja, nach Spezifikations-Freeze |
-| x/emission (geplant) | Supply-Cap, Halving und Reward-Buchungen | Ja, nach ökonomischer Spezifikation |
-| x/creator (geplant) | Creator-Registrierung und Projektzustand | Ja, nur regelbasierte Zustände |
-| x/guardian (geplant) | Flags, Einsprüche und Risikosignale | Nur nach transparenter Governance |
-| Indexer/API/UI | Suche, Darstellung, Analytics, Benachrichtigungen | Nein |
-| Witness/IBC (später) | Externe Verifikation und Interoperabilität | Nur über verifizierte Light Clients |
+| CometBFT | Blockreihenfolge, Validator-Konsens und Finalität | Ja |
+| Cosmos-SDK-Basismodule | Konten, Bank, Staking, Governance, Gebühren und Upgrades | Ja |
+| **x/pyramid** | Kanonische Slot-Identität, Genesis-Commitment, Geometrie, Slot-State und Proof-Abfragen | Ja |
+| **x/creator** (später) | Claims, Creator-Identität und Projektzuordnung | Ja, nach eigener Spezifikation |
+| **x/emission** (später) | INPI-Emission, Supply-Cap, Halving und Reward-Buchungen | Ja, nach ökonomischer Freigabe |
+| Recovery/Witness (später) | Checkpoints und externe Witnesses | Nur gemäß separater Recovery-Spezifikation |
+| Indexer/API/UI | Suche, Darstellung, Analytics und Benachrichtigungen | Nein |
+| Explorer | Projektion des Genesis- und Chain-States | Nein |
 
-Der vollständige lokale Code enthält ein Cosmos-SDK-Gerüst und ein einfaches benutzerdefiniertes Modul. Im Git-Branch ist bislang nur die isolierte Go-Geometriebibliothek versioniert; die oben genannten vollständigen SDK-Module sind nicht als vorhanden zu verstehen.
+Die Pyramide ist das grundlegende Domain-Modell. Cosmos-SDK-Basismodule bleiben die technische Infrastruktur.
 
-## Zustandsmodell
+## 4. Kanonische Pyramidenidentität
 
-- Konsenszustand ist minimal, explizit versioniert und über Queries prüfbar.
-- Große unveränderliche Datenmengen werden über Hash-Wurzeln referenziert, nicht unnötig vollständig repliziert.
-- Jede Slot-ID enthält Schema-Version, Reihe und Position.
-- Events sind Hinweise für Indexer; der autoritative Zustand bleibt der deterministische App-State.
-- Indexer müssen jederzeit aus Genesis und finalisierten Blöcken neu aufgebaut werden können.
+- Reihe n enthält 2n−1 Positionen.
+- Die Anzahl der Slots bis einschließlich Reihe n ist n².
+- Genesis umfasst die vollständigen Reihen 1 bis 1.000, also 1.000.000 Slots.
+- Slot (1,1) verwendet Pi=3 und Phi=1.
+- Für Reihen ab 2 lautet der nullbasierte Dezimalziffernindex (row−1)² + position−2.
+- Der globale nullbasierte Genesis-Leaf-Index lautet (row−1)² + position−1.
+- Spiegelposition: 2×row−position.
+- Spiegelung ist eine mathematische Relation und erzeugt keinen zweiten Slot und keinen zweiten Merkle-Baum.
 
-## Determinismus
+Der globale Leaf-Index ist nicht identisch mit dem Dezimalziffernindex. Die beiden Formeln müssen in Code, Dokumentation und Testvektoren getrennt bleiben.
+
+Die kanonische Hash-Kodierung und Merkle-Baumform stehen in [RECOVERY_PROTOCOL.md](RECOVERY_PROTOCOL.md). Sie bleiben bis zum Abschluss der dort definierten Freeze-Kriterien Draft.
+
+## 5. Genesis-Daten und AppHash
+
+Der Genesis-Root muss Teil des initialisierten Pyramid-State sein. Ein Root, der nur in einem lokalen Manifest, Explorer oder Indexer liegt, ist keine Konsensverankerung.
+
+Die Pi-/Phi-Datensätze sind große, unveränderliche Genesis-Eingaben. Vor der Implementierung muss entschieden werden, ob die komprimierten Daten selbst im App-State gehalten oder als separat ausgelieferte, kryptografisch gebundene Genesis-Artefakte bereitgestellt werden. In beiden Fällen müssen alle Validatoren dieselben Daten prüfen können. Die Entscheidung muss Query-Fähigkeit, Datenverfügbarkeit, AppHash-Eindeutigkeit, Speicherbedarf und Upgrades berücksichtigen.
+
+Genesis-Initialisierung muss bei falscher Länge, ungültigen Ziffern, abweichenden Manifest-Hashes oder abweichendem Merkle-Root fehlschlagen. Dekompression ist größenbegrenzt auszuführen.
+
+## 6. Block-zu-Slot-Zuordnung
+
+Die bestätigte Architektur verlangt, dass Blockzustandsübergänge in der Pyramidenidentität verankert werden. Die genaue Zuordnung von Block, Transaktion oder Zustandsänderung zu einem Slot oder Slot-Bereich ist noch OPEN.
+
+Vor einer Konsensimplementierung müssen Blockreihenfolge, mehrere Transaktionen pro Block, abgewiesene Transaktionen, Replay-Schutz, Kollisionen und die Zustandsfortschreibung präzise spezifiziert werden. Es darf keine zufällige oder clientseitige Slotzuweisung geben.
+
+## 7. Determinismus
 
 Jeder Validator muss aus denselben geordneten Transaktionen denselben Zustand erzeugen. Daher:
 
-- keine HTTP-/RPC-Aufrufe während BeginBlock, DeliverTx/FinalizeBlock oder EndBlock;
+- keine HTTP-/RPC-Aufrufe während konsensrelevanter Ausführung;
 - keine Systemzeit, Zufallsquelle oder Float-Arithmetik in Konsenspfaden;
 - feste Hash-Domain und kanonische Bytes;
-- explizite Sortierung aller zustandsrelevanten Iterationen;
+- explizite Sortierung zustandsrelevanter Iterationen;
 - begrenzte Eingabegrößen und sichere Integer-Arithmetik;
-- identische Fehlerregeln auf allen Nodes.
+- identische Fehlerregeln auf allen Nodes;
+- keine Abhängigkeit von lokaler Dateisystemreihenfolge;
+- keine stillschweigende Änderung der Genesis-Identität durch Governance oder Recovery.
 
-## Module und Schnittstellen
+## 8. Modulreihenfolge
 
-Module kommunizieren über klar definierte Keeper-Interfaces. Keine direkte Abhängigkeit von internen Store-Strukturen anderer Module. Jede Änderung an persistentem Zustand erhöht bei Bedarf die ConsensusVersion und enthält Migrationstests.
+1. **x/pyramid:** Genesis, Identität, Geometrie, Root, Proof-Verifikation, Queries und minimale Slot-State-Regeln.
+2. **x/creator:** erst später Claims, Creator-Zuordnung und Projektregeln.
+3. **x/emission:** erst nach eigener ökonomischer Spezifikation und expliziter Freigabe.
+4. Recovery/Witness-Komponenten gemäß RECOVERY_PROTOCOL.md.
+5. Weitere Funktionen nur mit eigener Spezifikation, deterministischen Tests und Sicherheitsreview.
 
-Empfohlene Reihenfolge:
-1. Genesis-/Bank-/Staking-Konfiguration stabilisieren.
-2. x/pyramid: Slot-ID, Spiegelabbildung, Queries und Proof-Wurzel.
-3. x/emission: isolierte Mint-/Cap-/Halving-Logik.
-4. x/creator: Registrierungs- und Treasury-Anträge.
-5. x/guardian: erklärbare Flags, Einspruch und Governance-Autorisierung.
-6. IBC/Witnesses erst nach Testnet- und Sicherheitsfreigabe.
+Die vier offenen Entscheidungen zu Vesting und Achsenrechten bleiben außerhalb von x/pyramid und werden nicht implementiert.
 
-## Verifizierbarkeit und Betrieb
+## 9. x/chain-Ablösung
+
+Das lokale x/chain ist ein generisches Params-Beispielmodul, nicht das Pyramid-Protokoll. Es ist nicht die Zielarchitektur.
+
+Es darf erst entfernt werden, wenn:
+
+1. x/pyramid vollständig registriert und initialisierbar ist;
+2. App-Wiring, Genesis, Export/Import und Modulversionen getestet sind;
+3. keine CLI-, Query-, Test- oder App-Abhängigkeiten mehr auf x/chain verweisen;
+4. ein sauberer Build und die vollständige Test-Suite erfolgreich sind.
+
+Bis dahin bleibt der lokale Bestand unangetastet.
+
+## 10. Implementierungs-Gates
+
+x/pyramid gilt erst als integriert, wenn:
+
+- Protobuf- und Go-Code reproduzierbar generiert werden;
+- Geometrie- und Indexinvarianten getestet sind;
+- Python und Go dieselben Sample-Leaf-Hashes und denselben vollständigen Genesis-Root berechnen;
+- Genesis-Artefakte validiert werden;
+- der Genesis-Root im App-State liegt und durch AppHash gebunden ist;
+- Query-Proofs den Leaf-Index aus den Koordinaten ableiten;
+- zwei unabhängige Nodes denselben AppHash berechnen;
+- Export/Import und Restore den Genesis-Root bewahren;
+- ein lokaler Node mit x/pyramid Blöcke produziert.
+
+Ein erfolgreicher Go-Build allein erfüllt diese Gates nicht.
+
+## 11. Betrieb und Sicherheit
 
 - Reproduzierbare Builds und gesperrte Dependency-Versionen.
 - CI mit Unit-, Integration-, Race- und deterministischen Replay-Tests.
-- Zwei unabhängige Nodes müssen denselben App-Hash bei identischen Blöcken erhalten.
+- Unabhängige Nodes müssen denselben AppHash bei identischen Blöcken erzeugen.
 - Snapshot-Restore und State-Export/-Import regelmäßig testen.
 - Release-Artefakte, Genesis-Hash, Chain-ID und Source-Commit veröffentlichen.
 - RPC/REST getrennt vom Validator-Signer betreiben; Zugriff begrenzen und überwachen.
-
-## Designprinzipien
-
-1. Proof statt blindem Vertrauen.
-2. Minimaler Konsenszustand statt maximaler On-chain-Datenmenge.
-3. Governance mit Timelock, Einspruch und nachvollziehbaren Grenzen.
-4. Keine automatische Sanktion allein aufgrund eines KI-Scores.
-5. Keine Rendite- oder Preisgarantie durch Rarität oder Reputation.
-6. Neue Module nur mit Testvektoren, Migration und Sicherheitsreview.
+- Keine privaten Schlüssel, Mnemonics, API-Tokens oder echten Secrets committen.
+- Bereits öffentlich gewordene Secrets gelten als kompromittiert und dürfen nicht wiederverwendet werden.
