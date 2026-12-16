@@ -4,15 +4,36 @@ Inpinity Pyramid ist eine geplante, eigenständige BFT-Blockchain auf Basis von 
 
 **Leitprinzip:** Erst formal spezifizieren, dann deterministisch implementieren, anschließend testen und unabhängig verifizieren. Eine Idee in einem Dokument ist keine aktive Chain-Funktion.
 
+## Aktueller Arbeitsstand — 16.12.2026
+
+Der Repository-Branch `work/testchain-bootstrap` ist lokal mit GitHub synchronisiert
+(Commit `24eb0ef`). Der Cosmos-SDK-Scaffold liegt derzeit ausschließlich lokal im
+untracked Verzeichnis `chain/`; er ist noch nicht Teil des GitHub-Branches.
+
+Auf dem lokalen Scaffold wurden laut Entwicklerbericht erfolgreich ausgeführt:
+
+- `GOMAXPROCS=2 go build ./...`
+- `GOMAXPROCS=2 go test ./...`
+- `python3 -m unittest discover -s tests -v` — 13 Tests bestanden.
+- `python3 scripts/verify_genesis.py` — 12 Integritätsprüfungen bestanden.
+- Protobuf-Ausgaben wurden lokal normalisiert.
+
+Diese Ergebnisse sind lokale Prüfungen, kein Clean-Checkout- oder CI-Nachweis.
+Das lokale Go ist 1.27.4; `chain/go.mod` deklariert `go 1.26.11`.
+Die Generator-Toolchain ist noch nicht vollständig reproduzierbar festgeschrieben.
+Die aktive Scaffold-Konfiguration verwendet weiterhin `stake`; `chain/config.yml`
+enthält Ignite-Demo-Konten und `stake`/`token`. Noch keine lokale Genesis und
+keine Blockproduktion nachgewiesen.
+
 ## Entwicklungsstatus
 
 | Bereich | Status |
 |---|---|
-| Pi-/Phi-Genesis-Datensatz und Generator | Generator vorhanden; Integritätsprüfungen separat ausführen |
-| Cosmos-SDK-Basis | Lokaler Build und Go-Tests wurden ausgeführt; lokale Genesis/Blockproduktion noch nicht nachgewiesen |
+| Pi-/Phi-Genesis-Datensatz und Generator | Generator vorhanden; 12 Integritätsprüfungen lokal bestanden |
+| Cosmos-SDK-Basis | Lokaler Scaffold baut und Go-Tests bestehen; Scaffold noch nicht eingecheckt, Clean-Checkout/CI und Genesis/Blockproduktion offen |
 | Pyramiden-Geometrie | Spezifiziert; On-chain-Modul noch nicht implementiert |
 | Slot-Zuweisung und Rarität | Konzept/Spezifikationsentwurf; Konsensregeln offen |
-| INPI-Tokenomics | Im Master-Konzept beschrieben; nicht implementiert |
+| INPI-Tokenomics | Im Master-Konzept beschrieben; nicht implementiert; Scaffold nutzt noch `stake`/Demo-`token` |
 | Creator-/Guardian-System | Konzept; nicht implementiert |
 | Recovery-Anker | Konzept; nicht implementiert |
 | IBC und öffentliches Testnet | Geplant |
