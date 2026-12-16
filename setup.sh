@@ -3,21 +3,43 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 cd "$ROOT"
 
-echo "Inpinity Pyramid Chain — environment check"
+echo "Inpinity Pyramid Chain — safe environment check"
 echo "Repository: $ROOT"
-command -v python3 >/dev/null || { echo "ERROR: Python 3 is required." >&2; exit 1; }
-python3 --version
-if command -v go >/dev/null; then go version; else echo "Go is not installed (required for the Cosmos SDK chain)."; fi
-if command -v ignite >/dev/null; then ignite version; else echo "Ignite CLI v30 is not installed yet."; fi
 
+# This script intentionally NEVER writes or replaces project files.
+for cmd in git python3; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    echo "MISSING: $cmd"
+    exit 1
+  fi
+  echo "OK: $cmd ($(command -v "$cmd"))"
+done
+
+python3 --version
 if python3 -c 'import mpmath' >/dev/null 2>&1; then
-  echo "Python dependency mpmath: available"
+  python3 -c 'import mpmath; print("OK: mpmath", mpmath.__version__)'
 else
-  echo "Python dependency mpmath: missing"
+  echo "MISSING: Python package mpmath"
   echo "Install with: python3 -m pip install -r requirements.txt"
 fi
 
+if command -v go >/dev/null 2>&1; then
+  echo "OK: $(go version)"
+else
+  echo "MISSING: Go toolchain (required for the Cosmos SDK chain)"
+fi
+
+if command -v ignite >/dev/null 2>&1; then
+  echo "OK: $(ignite version 2>&1 | head -n 1)"
+else
+  echo "MISSING: Ignite CLI v30 (required to scaffold/run the Cosmos chain)"
+fi
+
+if [ -d "$ROOT/chain" ]; then
+  echo "FOUND: chain/ scaffold directory"
+else
+  echo "NOT YET PRESENT: chain/ (run scripts/scaffold_chain.sh after installing Ignite v30)"
+fi
+
 echo
-echo "This script is intentionally non-destructive."
-echo "It does not overwrite README, docs, genesis artifacts, or configuration."
-echo "Next: scripts/scaffold_chain.sh (once Go and Ignite CLI v30 are installed)."
+echo "Safe check complete. No repository files were modified."
