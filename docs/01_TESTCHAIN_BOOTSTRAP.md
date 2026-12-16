@@ -39,6 +39,30 @@ After scaffolding, the script generates protobuf Go sources, runs a normal
 `go mod tidy`, and compiles all packages with `go build ./...`. It stops on
 any failure.
 
+## Regenerate protobuf sources in an existing scaffold
+
+When `chain/` already exists and only protobuf sources have changed, run this
+from the repository root:
+
+```bash
+bash scripts/proto_gen.sh
+```
+
+Do not use the raw `ignite cosmos generate proto-go` command for this scaffold:
+Ignite invokes Buf and goimports through `go tool`, while the generated
+`go.mod` intentionally does not retain optional development-tool directives.
+The reusable script temporarily wraps only those two tool calls and runs the
+pinned Buf v1.50.0 and goimports v0.36.0 versions. It then runs the repository's
+protobuf-output normalizer. The wrapper is removed on exit; it does not install
+global tools or modify `go.mod`, `buf.yaml`, or source `.proto` files.
+
+The local scaffold's generated Makefile may still expose a direct
+`proto-gen` target that bypasses this wrapper. Until that Makefile is reviewed
+and updated, use `bash scripts/proto_gen.sh` from the repository root instead.
+A successful script exit is not, by itself, proof that generated output is
+byte-identical across clean machines; that remains a separate reproducibility
+gate.
+
 The SDK's default staking denomination remains provisional until INPI
 base-unit precision is explicitly decided. Do not silently assume 6 or 9
 decimals.
