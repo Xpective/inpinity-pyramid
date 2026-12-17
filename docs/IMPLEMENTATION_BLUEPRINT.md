@@ -116,6 +116,8 @@ Die Skizze ist eine Abhängigkeitsübersicht, keine endgültige Reihenfolge für
 
 ## 5. Umsetzungsphasen und Abnahmekriterien
 
+**Kompatibilitätsgrundlage:** Die Bestandsaufnahme und der erste automatisierte Modul-Genesis-Vertrag stehen in [GENESIS_COMPATIBILITY_MATRIX.md](GENESIS_COMPATIBILITY_MATRIX.md). Die Matrix unterscheidet App-Binärversion, SDK-Modul-ConsensusVersion und Pyramid-Genesis-Schema-Version; sie erklärt keine dieser Versionen für upgrade-kompatibel, solange dafür keine Migrationstests existieren.
+
 ### Phase A — Chain-Basis reproduzierbar machen
 
 - [x] Cosmos-SDK-Anwendung unter `chain/` versioniert.
