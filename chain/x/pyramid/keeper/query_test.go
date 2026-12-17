@@ -79,3 +79,134 @@ func TestGenesisInfoDoesNotExposeMutableKeeperBytes(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEqual(t, response.GenesisSlotRoot, root)
 }
+
+func TestDigitsReturnsRequestedPiAndPhiRanges(t *testing.T) {
+	ctx, k := newFixture(t)
+	require.NoError(t, k.InitGenesis(ctx, validTestGenesis(t)))
+	server := keeper.NewQueryServerImpl(k)
+
+	piResponse, err := server.Digits(ctx, &types.QueryDigitsRequest{
+		Sequence: "pi", StartIndex: 1, Limit: 2,
+	})
+	require.NoError(t, err)
+	require.Equal(t, "pi", piResponse.Sequence)
+	require.Equal(t, uint64(1), piResponse.StartIndex)
+	require.Equal(t, "41", piResponse.Digits)
+
+	phiResponse, err := server.Digits(ctx, &types.QueryDigitsRequest{
+		Sequence: "phi", StartIndex: 1, Limit: 2,
+	})
+	require.NoError(t, err)
+	require.Equal(t, "phi", phiResponse.Sequence)
+	require.Equal(t, uint64(1), phiResponse.StartIndex)
+	require.Equal(t, "18", phiResponse.Digits)
+}
+
+func TestDigitsAcceptsExactEndBoundary(t *testing.T) {
+	ctx, k := newFixture(t)
+	require.NoError(t, k.InitGenesis(ctx, validTestGenesis(t)))
+	server := keeper.NewQueryServerImpl(k)
+
+	response, err := server.Digits(ctx, &types.QueryDigitsRequest{
+		Sequence: "pi", StartIndex: 0, Limit: 3,
+	})
+	require.NoError(t, err)
+	require.Equal(t, "141", response.Digits)
+}
+
+func TestDigitsRejectsInvalidSequenceAndLimit(t *testing.T) {
+	ctx, k := newFixture(t)
+	require.NoError(t, k.InitGenesis(ctx, validTestGenesis(t)))
+	server := keeper.NewQueryServerImpl(k)
+
+	tests := []struct {
+		name string
+		req  *types.QueryDigitsRequest
+	}{
+		{name: "unknown sequence", req: &types.QueryDigitsRequest{Sequence: "e", Limit: 1}},
+		{name: "empty sequence", req: &types.QueryDigitsRequest{Sequence: "", Limit: 1}},
+		{name: "zero limit", req: &types.QueryDigitsRequest{Sequence: "pi", Limit: 0}},
+		{name: "limit above maximum", req: &types.QueryDigitsRequest{Sequence: "pi", Limit: 1025}},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			response, err := server.Digits(ctx, test.req)
+			require.Nil(t, response)
+			require.Equal(t, codes.InvalidArgument, status.Code(err))
+		})
+	}
+}
+
+func TestDigitsRejectsOutOfRangeAndOverflowingRanges(t *testing.T) {
+	ctx, k := newFixture(t)
+	require.NoError(t, k.InitGenesis(ctx, validTestGenesis(t)))
+	server := keeper.NewQueryServerImpl(k)
+
+	tests := []struct {
+		name       string
+		startIndex uint64
+		limit      uint64
+	}{
+		{name: "start at length", startIndex: 3, limit: 1},
+		{name: "start beyond length", startIndex: 4, limit: 1},
+		{name: "range exceeds length", startIndex: 2, limit: 2},
+		{name: "maximum uint64 start", startIndex: ^uint64(0), limit: 1},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			response, err := server.Digits(ctx, &types.QueryDigitsRequest{
+				Sequence: "pi", StartIndex: test.startIndex, Limit: test.limit,
+			})
+			require.Nil(t, response)
+			require.Equal(t, codes.OutOfRange, status.Code(err))
+		})
+	}
+}
+
+func TestDigitsRejectsUninitializedAndIncompleteState(t *testing.T) {
+	t.Run("uninitialized", func(t *testing.T) {
+		ctx, k := newFixture(t)
+		server := keeper.NewQueryServerImpl(k)
+		response, err := server.Digits(ctx, &types.QueryDigitsRequest{
+			Sequence: "pi", StartIndex: 0, Limit: 1,
+		})
+		require.Nil(t, response)
+		require.Equal(t, codes.FailedPrecondition, status.Code(err))
+	})
+
+	t.Run("incomplete", func(t *testing.T) {
+		ctx, k := newFixture(t)
+		require.NoError(t, k.PiDigits.Set(ctx, []byte("141")))
+		server := keeper.NewQueryServerImpl(k)
+		response, err := server.Digits(ctx, &types.QueryDigitsRequest{
+			Sequence: "pi", StartIndex: 0, Limit: 1,
+		})
+		require.Nil(t, response)
+		require.Equal(t, codes.Internal, status.Code(err))
+	})
+}
+
+func TestDigitsQueryDoesNotMutateCanonicalState(t *testing.T) {
+	ctx, k := newFixture(t)
+	require.NoError(t, k.InitGenesis(ctx, validTestGenesis(t)))
+
+	beforePi, err := k.PiDigits.Get(ctx)
+	require.NoError(t, err)
+	beforePhi, err := k.PhiDigits.Get(ctx)
+	require.NoError(t, err)
+
+	server := keeper.NewQueryServerImpl(k)
+	_, err = server.Digits(ctx, &types.QueryDigitsRequest{
+		Sequence: "pi", StartIndex: 0, Limit: 2,
+	})
+	require.NoError(t, err)
+
+	afterPi, err := k.PiDigits.Get(ctx)
+	require.NoError(t, err)
+	afterPhi, err := k.PhiDigits.Get(ctx)
+	require.NoError(t, err)
+	require.Equal(t, beforePi, afterPi)
+	require.Equal(t, beforePhi, afterPhi)
+
+	_ = sha256.Size
+}
