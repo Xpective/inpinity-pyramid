@@ -12,6 +12,11 @@ service Query {
   rpc GenesisInfo(QueryGenesisInfoRequest) returns (QueryGenesisInfoResponse) {
     option (google.api.http).get = "/inpinity/pyramid/v1/genesis_info";
   }
+
+  // Digits returns a bounded, zero-based range from the canonical stored Pi or Phi digits.
+  rpc Digits(QueryDigitsRequest) returns (QueryDigitsResponse) {
+    option (google.api.http).get = "/inpinity/pyramid/v1/digits/{sequence}/{start_index}/{limit}";
+  }
 }
 
 // QueryGenesisInfoRequest is the request for the GenesisInfo RPC.
@@ -39,4 +44,28 @@ message QueryGenesisInfoResponse {
 
   // genesis_slot_root is the Merkle root of the genesis slot set.
   bytes genesis_slot_root = 7;
+}
+
+// QueryDigitsRequest selects a bounded range from one canonical digit sequence.
+message QueryDigitsRequest {
+  // sequence must be exactly "pi" or "phi".
+  string sequence = 1;
+
+  // start_index is a zero-based offset into the stored fractional digits.
+  uint64 start_index = 2;
+
+  // limit is the requested number of digits; the server enforces a maximum of 1024.
+  uint64 limit = 3;
+}
+
+// QueryDigitsResponse contains the requested ASCII decimal digits.
+message QueryDigitsResponse {
+  // sequence is the canonical sequence selected by the request ("pi" or "phi").
+  string sequence = 1;
+
+  // start_index is the zero-based offset of the first returned digit.
+  uint64 start_index = 2;
+
+  // digits contains exactly limit ASCII decimal digits.
+  string digits = 3;
 }
