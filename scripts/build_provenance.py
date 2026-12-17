@@ -54,22 +54,105 @@ def build_trail(genesis_dir: Path) -> dict:
     }
 
 
+EXPECTED_STEP_KINDS = (
+    "manifest",
+    "pi_compressed_artifact",
+    "phi_compressed_artifact",
+    "pi_uncompressed_digits",
+    "phi_uncompressed_digits",
+    "draft_merkle_root",
+)
+
+
+def _is_sha256_hex(value: object) -> bool:
+    return (
+        isinstance(value, str)
+        and len(value) == 64
+        and all(character in "0123456789abcdef" for character in value)
+    )
+
+
 def verify_trail(trail: dict) -> bool:
+    """Strictly verify the v1 envelope, fixed step schema, hash links and root binding."""
+    if not isinstance(trail, dict):
+        return False
+    if set(trail) != {
+        "schema",
+        "status",
+        "steps",
+        "terminal_step_hash",
+        "genesis_slot_root",
+        "pic_fingerprint_included",
+    }:
+        return False
     if trail.get("schema") != "inpinity.pyramid.provenance.v1":
         return False
-    previous = ZERO_HASH
-    steps = trail.get("steps")
-    if not isinstance(steps, list) or not steps:
+    if trail.get("status") != "OFFCHAIN_UNSIGNED":
         return False
-    for expected_index, step in enumerate(steps):
-        if step.get("index") != expected_index or step.get("previous_hash") != previous:
+    if trail.get("pic_fingerprint_included") is not False:
+        return False
+    if not _is_sha256_hex(trail.get("genesis_slot_root")):
+        return False
+    if not _is_sha256_hex(trail.get("terminal_step_hash")):
+        return False
+
+    steps = trail.get("steps")
+    if not isinstance(steps, list) or len(steps) != len(EXPECTED_STEP_KINDS):
+        return False
+
+    previous = ZERO_HASH
+    final_root = None
+    for expected_index, (step, expected_kind) in enumerate(zip(steps, EXPECTED_STEP_KINDS)):
+        if not isinstance(step, dict) or set(step) != {
+            "index", "kind", "payload", "previous_hash", "step_hash"
+        }:
             return False
-        body = {key: step[key] for key in ("index", "kind", "payload", "previous_hash")}
-        actual = hashlib.sha256(canonical_json(body)).hexdigest()
-        if step.get("step_hash") != actual:
+        if type(step.get("index")) is not int or step["index"] != expected_index:
+            return False
+        if step.get("kind") != expected_kind:
+            return False
+        if step.get("previous_hash") != previous:
+            return False
+        if not _is_sha256_hex(step.get("previous_hash")) or not _is_sha256_hex(step.get("step_hash")):
+            return False
+
+        payload = step.get("payload")
+        if not isinstance(payload, dict):
+            return False
+        if expected_kind == "draft_merkle_root":
+            if set(payload) != {"root", "status"}:
+                return False
+            if payload.get("status") != "DRAFT_NOT_FROZEN":
+                return False
+            if not _is_sha256_hex(payload.get("root")):
+                return False
+            final_root = payload["root"]
+        else:
+            if set(payload) != {"sha256", "bytes"}:
+                return False
+            if not _is_sha256_hex(payload.get("sha256")):
+                return False
+            if type(payload.get("bytes")) is not int or payload["bytes"] <= 0:
+                return False
+
+        body = {
+            "index": step["index"],
+            "kind": step["kind"],
+            "payload": payload,
+            "previous_hash": step["previous_hash"],
+        }
+        try:
+            actual = hashlib.sha256(canonical_json(body)).hexdigest()
+        except (TypeError, ValueError):
+            return False
+        if step["step_hash"] != actual:
             return False
         previous = actual
-    return trail.get("terminal_step_hash") == previous
+
+    return (
+        trail["terminal_step_hash"] == previous
+        and final_root == trail["genesis_slot_root"]
+    )
 
 
 def main() -> int:

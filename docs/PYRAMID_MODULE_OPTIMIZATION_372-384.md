@@ -106,17 +106,19 @@ Bounds checks avoid unsigned overflow: start is checked against the stored lengt
 
 ### 380 – Pyramid state migration test harness
 
-Test-only harness loads a fixture representing a prior state version, runs an explicit test migration, and verifies identity invariants plus export/import. No production migration or ConsensusVersion bump is authorized by this idea.
+**Status: BLOCKED — no historical Pyramid store-state version or migration contract is currently defined.** The current module exposes `ConsensusVersion() == 1`, while `GenesisState.SchemaVersion == 1`; these are distinct version domains and do not, by themselves, define a prior on-chain store layout. Do not invent a predecessor fixture or production migration. Revisit only when an actual prior state schema, released binary, or migration requirement is identified.
 
-**Acceptance:** Supported test migration preserves Genesis identity; unsupported version jump is rejected; export/re-import retains canonical bytes and metadata.
+**Acceptance (future):** A test-only harness loads a fixture from a documented prior store-state version, runs an explicit migration, and verifies identity invariants plus export/import. Unsupported version jumps are rejected. No production migration or ConsensusVersion bump is authorized by this idea.
 
 ### 381 – Offline Genesis preflight
 
-Offline pre-start check for Chain-ID, Genesis schema, module-version map, manifest, artifact hashes, and supported protocol metadata.
+**Implementation:** `scripts/preflight.py` validates the manifest and source artifacts through the shared strict loader, derives the Genesis root and identity fingerprint, and explicitly reports `DRAFT_NOT_FROZEN`. Chain-ID and Merkle spec ID are operator inputs. The command is offline and does not inspect or mutate consensus state.
 
-Separate deterministic check results from optional report metadata. A timestamp, if included, stays outside the deterministic payload/fingerprint. Never print private keys, mnemonics, API tokens, or signer material.
+**Failure coverage:** `scripts/test_preflight.py` verifies that a missing Genesis directory and malformed manifest return structured JSON with `status=FAIL` and a nonzero exit code.
 
-**Acceptance:** Identical inputs produce identical canonical results/fingerprint. Failed checks return nonzero exit status and actionable messages. No network access required.
+**Scope note:** The current preflight does not validate a live node's module-version map; do not claim that check is implemented until a deterministic module-version input/contract is defined.
+
+**Acceptance:** Identical inputs reproduce the same identity; failed artifact checks return nonzero exit status and actionable errors; no network access is required.
 
 ## Phase E – Cryptographic proof interface
 
@@ -158,7 +160,9 @@ Avoid circular dependency between provenance and PIC: finalize provenance from s
 
 A hash-linked trail detects later changes to the record but does not prove declared sources/tool versions were truthful. Signed attestations and independent reproduction are separate evidence.
 
-**Implementation:** `scripts/build_provenance.py` creates a deterministic canonical-JSON hash chain for the manifest, compressed artifacts, uncompressed digit files, and draft Merkle root. The PIC fingerprint is intentionally excluded to avoid circularity. The trail is explicitly unsigned.
+**Implementation:** `scripts/build_provenance.py` creates a deterministic canonical-JSON hash chain for the manifest, compressed artifacts, uncompressed digit files, and draft Merkle root. Its v1 verifier enforces the exact ordered six-step schema, strict field types and digest encodings, unsigned/PIC-exclusion metadata, predecessor links, terminal hash, and equality between the outer Genesis root and the final root payload. The PIC fingerprint is intentionally excluded to avoid circularity. The trail is explicitly unsigned.
+
+**Tests:** `scripts/test_provenance.py` covers deterministic output, payload tampering, reordering, outer-root mismatch, envelope/step tampering, and malformed structures.
 
 **Acceptance:** Canonical serialization, valid predecessor links, unique ordered step indices, tamper detection, and agreement between terminal root and Genesis artifacts. The trail never changes consensus Genesis root.
 
@@ -173,12 +177,12 @@ A hash-linked trail detects later changes to the record but does not prove decla
 | 376 | BLOCKED | Future proof-query contract | Merkle freeze, independent review, ADR gate | No unapproved consensus semantics |
 | 377 | IMPLEMENTED; targeted local verification passed | `chain/x/pyramid/keeper/roundtrip_test.go`, `chain/app/pyramid_production_genesis_test.go` | Keeper semantic round-trip and production App import/export/import/export tests passed locally | Canonical Pi/Phi bytes, lengths, hashes, geometry, and root preserved; raw JSON/gzip bytes are not the semantic contract |
 | 378 | PARTIALLY IMPLEMENTED; artifact verifier foundation exists, explicit mutation tests remain | `scripts/genesis_merkle.py`; `scripts/build_provenance.py` | Manifest/artifact mutation tests | No competing Genesis truth |
-| 379 | CONTRACT DOCUMENTED; API compatibility tests still pending | `docs/API_CONTRACT.md` | Response/error compatibility tests | Protobuf fields stable |
-| 380 | PROPOSED | `chain/x/pyramid/keeper/*_test.go` (future) | Version migration harness | Genesis identity preserved |
-| 381 | IMPLEMENTED; local verification pending | `scripts/preflight.py` | Offline reproducibility/failure tests | No secrets or consensus mutation |
-| 382 | IMPLEMENTED; local verification pending | `scripts/export_identity.py`; `scripts/genesis_identity.py` | PIC schema and fingerprint vectors | Export only |
-| 383 | PROPOSED | Existing `scripts/genesis_merkle.py`, Go Merkle tests | Independent Python/Go root equality | Existing root unchanged |
-| 384 | IMPLEMENTED; local verification pending | `scripts/build_provenance.py` | Hash-link and tamper tests | No circular hash or root mutation |
+| 379 | IMPLEMENTED; full Go suite and REST/gRPC compatibility tests passed locally | `docs/API_CONTRACT.md`; `chain/x/pyramid/keeper/query_gateway_test.go` | Response fields, Base64 bytes, REST mapping, and protobuf compatibility | Protobuf fields stable |
+| 380 | BLOCKED; no documented prior store-state version exists | Future test-only migration fixture | Requires a real predecessor schema and migration contract | No invented migration or ConsensusVersion bump |
+| 381 | IMPLEMENTED; positive CLI run and negative-path tests added | `scripts/preflight.py`; `scripts/test_preflight.py` | Offline PASS plus missing-directory and malformed-manifest FAIL paths | No secrets or consensus mutation |
+| 382 | IMPLEMENTED; Go/Python synthetic vector and production identity checks passed locally | `scripts/export_identity.py`; `scripts/genesis_identity.py`; `chain/x/pyramid/types/identity_test.go` | PIC schema, shared 228-byte vector, deterministic production fingerprint | Export only |
+| 383 | IMPLEMENTED as DRAFT reference regression; Go and Python independently pin the same production root | `scripts/genesis_merkle.py`; `scripts/test_genesis_merkle.py`; Go Merkle tests | Production root equality plus existing independent leaf/padding/internal-node vectors | Existing root unchanged; Merkle remains DRAFT_NOT_FROZEN |
+| 384 | IMPLEMENTED; strict envelope, six-step order, links, terminal hash, and root binding covered by tests | `scripts/build_provenance.py`; `scripts/test_provenance.py` | Determinism, tampering, reordering, metadata/root mismatch, malformed input | No circular hash or root mutation |
 
 ## Delivery order
 
