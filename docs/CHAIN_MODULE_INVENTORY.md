@@ -42,7 +42,7 @@ The Genesis keeper validates the complete input before its first write, rejects 
 
 The module is registered through Depinject and the app configuration. It is included in BeginBlockers, EndBlockers and InitGenesis ordering. In the current configuration, `x/pyramid` appears before `x/chain` in each of those custom-module lists.
 
-The `GenesisInfo` protobuf definition and generated query Go types are present. The module's current `RegisterGRPCGatewayRoutes` method is empty, and the module does not currently register a Pyramid query service. The query API is therefore not complete end-to-end. Do not treat generated message/client code as proof that the RPC is callable.
+The `GenesisInfo` protobuf definition and generated query Go types are present. The keeper now implements the read-only query from canonical stored state, computes SHA-256 over the stored uncompressed digit bytes, and returns the stored genesis root. The module registers the gRPC query service and the generated REST gateway route. Unit tests cover the canonical metadata, the uninitialized-state error and response-byte isolation. End-to-end RPC/REST execution against a running application is still an outstanding verification gate.
 
 ## 3. `x/chain` — generic scaffold still wired into the app
 
