@@ -262,7 +262,7 @@ attributes:
   protocol_version:  string
 ```
 
-There is no activated-slot root in v1.0 because on-demand activation is excluded. Events are indexing aids; they are not a substitute for block headers, commits or application-state verification.
+There is no activated-slot root in v1.0 because on-demand activation is excluded. The block_height field identifies a committed chain height only; it does not imply a Pyramid slot reference, slot consumption, activation or claim. Those semantics remain separate under DEC-002 / ADR-0003. Events are indexing aids; they are not a substitute for block headers, commits or application-state verification.
 
 ### 4.2 Checkpoint height semantics
 
