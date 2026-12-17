@@ -32,6 +32,7 @@ type RowAnalysis struct {
 	Row                    uint64
 	PositionCount          uint64
 	PiMirrorEqualPairs     []MirrorPair
+	PhiMirrorEqualPairs    []MirrorPair
 	PiPhiEqualPositions    []uint64
 }
 
@@ -54,37 +55,28 @@ func AnalyzeRow(row uint64, piDigits, phiDigits []byte) (RowAnalysis, error) {
 		Row:           row,
 		PositionCount: count,
 		PiMirrorEqualPairs:  make([]MirrorPair, 0),
+		PhiMirrorEqualPairs: make([]MirrorPair, 0),
 		PiPhiEqualPositions: make([]uint64, 0),
 	}
 
 	for position := uint64(1); position <= count; position++ {
-		pi, err := digitAt(row, position, piDigits, '3')
+		slot, err := AnalyzeSlot(row, position, piDigits, phiDigits)
 		if err != nil {
-			return RowAnalysis{}, fmt.Errorf("read Pi digit at (%d,%d): %w", row, position, err)
-		}
-		phi, err := digitAt(row, position, phiDigits, '1')
-		if err != nil {
-			return RowAnalysis{}, fmt.Errorf("read Phi digit at (%d,%d): %w", row, position, err)
+			return RowAnalysis{}, err
 		}
 
-		if pi == phi {
+		if slot.Features.PiPhiMatch {
 			result.PiPhiEqualPositions = append(result.PiPhiEqualPositions, position)
 		}
-
-		mirror, err := geometry.MirrorPosition(row, position)
-		if err != nil {
-			return RowAnalysis{}, fmt.Errorf("mirror position (%d,%d): %w", row, position, err)
+		if position < slot.MirrorPosition && slot.Features.PiMirror {
+			result.PiMirrorEqualPairs = append(result.PiMirrorEqualPairs, MirrorPair{
+				LeftPosition: position, RightPosition: slot.MirrorPosition, Digit: slot.PiDigit,
+			})
 		}
-		if position < mirror {
-			mirrorPi, err := digitAt(row, mirror, piDigits, '3')
-			if err != nil {
-				return RowAnalysis{}, fmt.Errorf("read mirrored Pi digit at (%d,%d): %w", row, mirror, err)
-			}
-			if pi == mirrorPi {
-				result.PiMirrorEqualPairs = append(result.PiMirrorEqualPairs, MirrorPair{
-					LeftPosition: position, RightPosition: mirror, Digit: pi,
-				})
-			}
+		if position < slot.MirrorPosition && slot.Features.PhiMirror {
+			result.PhiMirrorEqualPairs = append(result.PhiMirrorEqualPairs, MirrorPair{
+				LeftPosition: position, RightPosition: slot.MirrorPosition, Digit: slot.PhiDigit,
+			})
 		}
 	}
 
