@@ -82,3 +82,18 @@ func TestAnalyzeRowIncludesPhiMirrorPairs(t *testing.T) {
 		t.Fatalf("unexpected Phi mirror pair: %+v", pair)
 	}
 }
+
+func TestKnownPatternCanCrossGenesisRowBoundary(t *testing.T) {
+	// Pi starts with integer digit 3, then fractional digits 1 and 4.
+	// The pattern 3,1,4 therefore includes row 1 and the first two row-2 slots.
+	result, err := AnalyzeSlot(1, 1, []byte("14"), []byte("00"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !result.Features.KnownPattern {
+		t.Fatal("expected row-one slot to belong to Pi pattern 3,1,4")
+	}
+	if result.Rarity.Score != 35 || result.Rarity.Tier != RarityNotable {
+		t.Fatalf("unexpected rarity result: %+v", result.Rarity)
+	}
+}
