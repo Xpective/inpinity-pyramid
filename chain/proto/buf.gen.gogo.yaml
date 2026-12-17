@@ -1,18 +1,20 @@
 version: v2
 plugins:
-  - local: protoc-gen-gocosmos
+  - local:
+      - go
+      - run
+      - github.com/cosmos/gogoproto/protoc-gen-gocosmos
     out: .
     opt:
-      - paths=import
-      - module=github.com/xpective/inpinity-pyramid/chain
+      - paths=source_relative
       - plugins=grpc
       - Mgoogle/protobuf/any.proto=github.com/cosmos/gogoproto/types/any
       - Mcosmos/orm/v1/orm.proto=cosmossdk.io/orm
       - Mcosmos/app/v1alpha1/module.proto=cosmossdk.io/api/cosmos/app/v1alpha1
-  - local: protoc-gen-grpc-gateway
+  - local:
+      - go
+      - run
+      - github.com/grpc-ecosystem/grpc-gateway/protoc-gen-grpc-gateway@v1.16.0
     out: .
     opt:
-      - paths=import
-      - module=github.com/xpective/inpinity-pyramid/chain
-      - logtostderr=true
-      - allow_colon_final_segments=true
+      - paths=source_relative

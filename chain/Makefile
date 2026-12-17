@@ -70,8 +70,7 @@ proto-deps:
 	@echo "Proto deps present, run 'go tool' to see them"
 
 proto-gen:
-	@echo "Generating protobuf files..."
-	@ignite cosmos generate proto-go --yes
+	@bash ../scripts/proto_gen.sh
 
 .PHONY: proto-gen
 
