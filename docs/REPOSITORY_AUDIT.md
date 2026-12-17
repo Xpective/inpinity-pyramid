@@ -1,13 +1,12 @@
 # Repository audit and safe bootstrap
 
-## Current state at audit
+> **Historical snapshot — superseded:** This audit describes the repository before the Cosmos SDK application was committed under `chain/`. Its statements about the absence of `chain/go.mod`, `app/`, `cmd/`, SDK wiring and an executable node are no longer current.
 
-The repository contains the vision/specification, the Pi/Phi genesis artifacts,
-and the Python genesis generator. The branch now also contains an isolated pure-Go
-pyramid geometry package under `chain/x/pyramid/geometry/`. It still does not
-contain a complete Cosmos SDK application (`chain/go.mod`, `app/`, `cmd/`,
-SDK module wiring or an executable node). Therefore there is not yet an
-executable Inpinity blockchain in a clean checkout.
+## Current repository state — 17.12.2026
+
+The canonical Cosmos SDK application is versioned under `chain/` on `main`. It contains `app/`, `cmd/`, `x/chain/`, and `x/pyramid/`; the `x/pyramid` module is registered in the app. Local Go tests and `go vet` passed in the developer environment. A separate local single-validator candidate with the full 1,000,000-slot production Genesis was initialized and started. This is not a public testnet or mainnet. Production export/import round-trip, 100-block/restart/restore, independent multi-node AppHash reproducibility, clean-checkout build and reproducible protobuf generation remain open.
+
+## Historical state at original audit
 
 The branch also contains a static read-only Explorer under explorer/. It visualizes
 committed Pi/Phi genesis data and geometry, but is not connected to a Cosmos SDK
@@ -33,10 +32,7 @@ node and does not provide consensus state or proof verification.
 
 ## Important implementation boundary
 
-The new Go geometry package implements only mathematical coordinate helpers and
-test vectors. It is not a Cosmos SDK module and does not allocate or persist
-on-chain slots. Its tests must be run from the local scaffold's `chain/` module
-until that scaffold is versioned in the repository.
+The original geometry-only package description above applies only to the historical audit snapshot. The current `x/pyramid` module includes Keeper state and Genesis import/export integration; Query/Proof service implementation and Block-to-Slot semantics remain open.
 
 
 Ignite scaffolding is an explicit local developer operation because it creates
