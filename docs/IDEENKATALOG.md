@@ -4,7 +4,7 @@
 - **Quelle:** vom Projektinhaber bereitgestellte Gesamtliste mit 294 nummerierten Ideen
 - **Status:** Konsolidierter Katalog, keine pauschale Implementierungsfreigabe
 - **Leitentscheidung:** [ADR-0001 — PYRAMID-FIRST](ADR-0001-PYRAMID-FIRST.md)
-- **Einzelverfolgung:** [IDEA_TRACEABILITY_MATRIX.md](IDEA_TRACEABILITY_MATRIX.md) (erste Zuordnung aller Nummern 1–371)
+- **Einzelverfolgung:** [IDEA_TRACEABILITY_MATRIX.md](IDEA_TRACEABILITY_MATRIX.md) (erste Zuordnung aller Nummern 1–391)
 - **Erweiterungen:** [Ideen 295–350](IDEENKATALOG_ERWEITERUNG_295-350.md), [Ideen 351–353](IDEENKATALOG_ERWEITERUNG_351-353.md), [neue Assistentenvorschläge 354–371](IDEENKATALOG_ERWEITERUNG_354-371.md)
 
 > Die Nummern referenzieren die ursprüngliche Ideenliste. „Vorgeschlagen“ bedeutet nicht beschlossen. Nur ausdrücklich bestätigte Architekturentscheidungen gelten als verbindlich. Alles andere benötigt Spezifikation, Sicherheitsprüfung und Freigabe.
@@ -75,7 +75,7 @@ Der Ideenbestand ist über vier nummerierte Dokumente verteilt: 1–294 (dieser 
 28. Linear Probing als Vorschlag.
 29. Achsen-Anker-Wahrscheinlichkeit als Vorschlag.
 
-Diese vier Punkte widersprechen einer noch offenen Block-zu-Slot-Spezifikation. Hash-Modulo, Probing und Achsen-Lotterie sind bis zur formalen Konsensspezifikation NICHT implementierungsfähig.
+Diese vier Punkte sind keine einheitliche Blockreferenz-Regel: Idee 26 bleibt eine alternative Claim-/Allocator-Strategie; Hash-Modulo (27), Linear Probing (28) und zufällige Achsen-Anker (29) sind für v1.0 nicht angenommen. Keine davon darf ohne DEC-002 und eine separate Claim-Spezifikation implementiert werden.
 
 ### 1.7 Unendlichkeit und Datenhaltung — V1-KERN / OFFEN
 
@@ -391,7 +391,7 @@ Drei zusätzliche Ideen sind in [IDEENKATALOG_ERWEITERUNG_351-353.md](IDEENKATAL
 - [x] **30–31 — Genesis-Artefakte und SHA-256:** komprimierte Pi-/Phi-Artefakte, Manifest und Hash-Prüfungen vorhanden.
 - [~] **32 — keine On-Demand-Aktivierung in v1.0:** als Architekturgrenze dokumentiert; kein Aktivierungsmechanismus implementiert.
 - [ ] **1 und 7 — mathematisch unbegrenzter Zustandsraum:** die aktuelle Go-Geometrie arbeitet mit uint64; eine unbegrenzte mathematische Domäne ist damit nicht vollständig repräsentiert.
-- [ ] **33 — Trennung von unveränderlicher Genesis-Identität und künftigem mutablem Slot-State:** noch zu spezifizieren.
+- [~] **33 — Trennung von unveränderlicher Genesis-Identität und mutablem Slot-State:** Architekturprinzip durch Idee 385 angenommen; konkrete State-Struktur und Owner bleiben offen.
 
 ### 18.2 Genesis- und Merkle-Protokoll — Ideen 179–190
 
