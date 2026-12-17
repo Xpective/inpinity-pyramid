@@ -1,6 +1,6 @@
 // Package analysis provides deterministic, read-only analysis of canonical
 // Pi/Phi digits. It is intentionally outside consensus state and does not
-// affect Genesis roots, slot identity, or rarity scores.
+// affect Genesis roots or slot identity.
 package analysis
 
 import (
@@ -18,8 +18,8 @@ var (
 	ErrAnalysisLimit      = errors.New("requested row exceeds the analysis position limit")
 )
 
-// MirrorPair identifies two one-based positions in the same row whose Pi
-// digits are equal. The middle axis position is not a pair with itself.
+// MirrorPair identifies two one-based positions in the same row whose
+// corresponding Pi or Phi digits are equal. The middle axis is not a pair.
 type MirrorPair struct {
 	LeftPosition  uint64
 	RightPosition uint64
@@ -41,7 +41,8 @@ type RowAnalysis struct {
 // and Phi=1. Rows two and later use the corresponding fractional digits.
 //
 // This function is a read-only reference calculation: it does not persist
-// state, assign slots, calculate rarity, or participate in consensus.
+// state, assign slots, or participate in consensus. Slot-level rarity is
+// available separately through AnalyzeSlot.
 func AnalyzeRow(row uint64, piDigits, phiDigits []byte) (RowAnalysis, error) {
 	count, err := geometry.PositionCount(row)
 	if err != nil {
