@@ -66,3 +66,41 @@ func TestMsgUpdateParams(t *testing.T) {
 		})
 	}
 }
+
+func TestMsgUpdateParamsRejectsUnauthorizedValidAddress(t *testing.T) {
+	f := initFixture(t)
+	ms := keeper.NewMsgServerImpl(f.keeper)
+
+	unauthorized := make([]byte, len(f.keeper.GetAuthority()))
+	for i := range unauthorized {
+		unauthorized[i] = 0x42
+	}
+	unauthorizedAddress, err := f.addressCodec.BytesToString(unauthorized)
+	require.NoError(t, err)
+
+	before, err := f.keeper.Params.Get(f.ctx)
+	require.NoError(t, err)
+
+	_, err = ms.UpdateParams(f.ctx, &types.MsgUpdateParams{
+		Authority: unauthorizedAddress,
+		Params:    types.DefaultParams(),
+	})
+	require.ErrorIs(t, err, types.ErrInvalidSigner)
+
+	after, err := f.keeper.Params.Get(f.ctx)
+	require.NoError(t, err)
+	require.Equal(t, before, after, "unauthorized request must not modify module parameters")
+}
+
+func TestGetAuthorityReturnsDefensiveCopy(t *testing.T) {
+	f := initFixture(t)
+
+	original := f.keeper.GetAuthority()
+	require.NotEmpty(t, original)
+
+	original[0] ^= 0xff
+
+	require.NotEqual(t, original, f.keeper.GetAuthority(),
+		"mutating a returned authority slice must not mutate keeper authority")
+}
+
