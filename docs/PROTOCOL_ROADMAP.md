@@ -66,6 +66,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Separates Node-Home `$HOME/inpinity-genesis-validation-1` mit Chain-ID `inpinity-pyramid-1` und vollständigen 1.000.000 Produktionsslots initialisiert und gestartet (lokaler Ein-Validator-Nachweis).
 - [x] Produktions-Genesis validiert; Gentx erzeugt und gesammelt; CometBFT-Blockproduktion dokumentiert.
 - [ ] Export-/Import-Round-Trip der vollständigen Produktions-Genesis prüfen.
+- [x] App-Integrationstest für Produktions-Genesis ergänzt (Artefaktprüfung, Import, Export, erneuter Import in frische App-Instanz und Root-/Ziffernvergleich); lokale Testausführung steht noch aus.
 
 **Abnahme:** Produktions-Genesis lokal gestartet; vollständige Import-/Export- und Restore-Abnahme bleibt offen.
 
