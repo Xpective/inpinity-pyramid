@@ -7,7 +7,11 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from scripts.preflight import main
+from scripts.preflight import (
+    main,
+    validate_production_profile,
+    PRODUCTION_PROFILE,
+)
 
 
 class PreflightFailureTests(unittest.TestCase):
@@ -48,6 +52,46 @@ class PreflightFailureTests(unittest.TestCase):
         failure = json.loads(stderr)
         self.assertEqual(failure["status"], "FAIL")
         self.assertIn("manifest.json", failure["error"])
+
+
+class ProductionProfileTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.genesis = Path(self.temp.name)
+        (self.genesis / "manifest.json").write_text(
+            json.dumps({"N": 1_000_000}),
+            encoding="utf-8",
+        )
+        self.certificate = dict(PRODUCTION_PROFILE)
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def test_exact_production_profile_passes(self):
+        validate_production_profile(self.certificate, self.genesis)
+
+    def test_wrong_manifest_digit_count_fails(self):
+        (self.genesis / "manifest.json").write_text(
+            json.dumps({"N": 999_999}),
+            encoding="utf-8",
+        )
+        with self.assertRaisesRegex(ValueError, "manifest N"):
+            validate_production_profile(self.certificate, self.genesis)
+
+    def test_wrong_certificate_values_fail(self):
+        for field in PRODUCTION_PROFILE:
+            with self.subTest(field=field):
+                certificate = dict(self.certificate)
+                certificate[field] -= 1
+                with self.assertRaisesRegex(ValueError, field):
+                    validate_production_profile(certificate, self.genesis)
+
+    def test_boolean_is_not_accepted_as_integer(self):
+        certificate = dict(self.certificate)
+        certificate["slot_count"] = True
+        with self.assertRaisesRegex(ValueError, "slot_count"):
+            validate_production_profile(certificate, self.genesis)
+
 
 
 if __name__ == "__main__":
