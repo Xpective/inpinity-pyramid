@@ -433,3 +433,8 @@ Drei zusätzliche Ideen sind in [IDEENKATALOG_ERWEITERUNG_351-353.md](IDEENKATAL
 - [ ] Für jede Katalogidee **1–353** eine eigene Statuszeile und für jede Assistentenidee **354–371** eine separat gekennzeichnete Statuszeile mit Originaltext/Kurzbeschreibung, Status, Layer, Abhängigkeiten, Codepfad, Test und Abnahmekriterium anlegen.
 - [ ] Jede Gruppierung wie 36–46 oder 179–190 in einzelne Ideen auflösen, bevor einzelne Nummern als vollständig erledigt markiert werden.
 - [ ] Die Originalideen und ihre Nummerierung unverändert erhalten; Assistentenvorschläge 354–371 separat kennzeichnen.
+
+
+## 19. Angenommene Architektur-Erweiterung 385–391
+
+Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisieren die Trennung von Genesis-Slot-Identität, Blockreferenz, Aktivierung und Claim sowie die Kapazitäts-, Determinismus- und Versionierungsgrenzen. Sie entscheiden ausdrücklich **nicht** das Block-zu-Slot-Modell A–D. Die vollständige Spezifikation und der Abgleich mit den Ideen 26–33, 85–99, 122–133, 157–178, 179–190, 206–213, 281–294, 303–318 und 351–384 stehen in [IDEENKATALOG_ERWEITERUNG_385-391.md](IDEENKATALOG_ERWEITERUNG_385-391.md). DEC-002 bleibt OPEN; keine Konsensimplementierung ist freigegeben.
