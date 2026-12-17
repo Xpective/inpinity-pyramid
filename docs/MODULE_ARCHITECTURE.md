@@ -9,12 +9,14 @@
 
 ## 1. Grundregeln
 
+Die Architektur-Leitlinien 385–391 sind angenommen; die konkrete Block-/Slot-Regel bleibt OPEN. Eine Blockreferenz ist kein Claim und kein Slot-State-Übergang. Es wird deshalb kein zusätzlicher EndBlock-Hook in x/pyramid allein für diese Referenz eingeführt.
+
 1. **Eine Chain:** Alle Cosmos-SDK-Module und konsensrelevanten Implementierungen liegen ausschließlich unter `chain/`.
 2. **Ein State-Owner pro Domäne:** Jedes dauerhaft gespeicherte Feld hat genau ein zuständiges Modul. Andere Module greifen nur über definierte Keeper-/Query-Schnittstellen darauf zu.
 3. **Pyramid-first:** `x/pyramid` bleibt Ursprung der unveränderlichen Genesis-Identität. Kein anderes Modul darf den Genesis-Root oder historische Pi-/Phi-Daten verändern.
 4. **Keine leeren Scaffolds:** Ein neues `x/*`-Modul entsteht erst, wenn ein vollständiger vertikaler Anwendungsfall, Protobuf-Vertrag, State-Modell, Genesis-Verhalten, Tests und Abnahmekriterien feststehen.
 5. **Off-chain vor on-chain:** Indexer, Medien, Reputationsermittlung, Guardian-Signaturen, Scam-Signale, Relayer-Monitoring und Dashboards bleiben zunächst außerhalb des Konsenspfads.
-6. **Konsens-Gates:** Block-/Slot-Zuordnung, Epochengrenzen, Emissionsregeln, Gebühren, Claims, Slashing und automatische Sanktionen brauchen jeweils eine eigene Spezifikation/ADR, deterministische Tests, Upgrade-Analyse und ausdrückliche Freigabe.
+6. **Konsens-Gates:** Block-/Slot-Zuordnung, Epochengrenzen, Emissionsregeln, Gebühren, Claims, Slashing und automatische Sanktionen brauchen jeweils eine eigene Spezifikation/ADR, deterministische Tests, Upgrade-Analyse und ausdrückliche Freigabe. Die angenommenen Leitlinien 385–391 entscheiden DEC-002 nicht.
 7. **Keine zweite Genesis-Wahrheit:** Recovery, NFT-Zertifikate, Explorer und externe Anker referenzieren die kanonische Chain-ID und den Pyramid-Genesis-Root; sie erzeugen keinen konkurrierenden Root.
 
 ## 2. Zielmodule und Zuständigkeiten
@@ -22,7 +24,7 @@
 | Modul / Domäne | Alleinige Zuständigkeit | Zugeordnete Ideen | Status und Grenze |
 |---|---|---|---|
 | `x/pyramid` | Genesis-Identität, Geometrie, Pi-/Phi-Daten, kanonischer Root, später Slot-Proof-Queries | 1–33, 179–190, 295–302, 206–213 | **Bestehend / V1-KERN.** Genesis- und Merkle-Freeze-/Node-Gates bleiben offen. |
-| `x/creator` | Creator-Registry, Projektstatus, Slot-Referenzen, Claims, Konflikte, Herkunftsreferenzen | 61–84, 303–318, 127, 132 | **SPÄTER.** Erst nach Block-/Slot- und Claim-Spezifikation. Keine Änderung der Genesis-Identität. |
+| `x/creator` | Creator-Registry, Projektstatus, Slot-Referenzen, Claims, Konflikte, Herkunftsreferenzen und eigener mutable Slot-State | 61–84, 303–318, 127, 132, 385–391 | **SPÄTER.** Erst nach Block-/Slot- und Claim-Spezifikation. x/pyramid bleibt read-only Autorität für Genesis-Identität; keine Änderung des Genesis-Roots. |
 | `x/recovery` | Checkpoint-Metadaten, Recovery-Anträge/Protokollzustand, Restore-Referenzen | 85–120, 327–334, 124 | **SPÄTER.** Proof-Format, Finalität und Restore-Vertrag müssen zuerst feststehen. |
 | Guardian / Witness (off-chain) | Externe Attestationen, unabhängige Witness-Belege und Signaturen | 100–120, 141–143, 329–333 | **OFF-CHAIN.** Kein Konsens-Gatekeeper, kein automatischer Chain-State-Eingriff. Deshalb zunächst kein Cosmos-SDK-State-Modul `x/guardian`. |
 | `x/evolution` | Versionierte Epochen-/Regelwechsel, nur falls später ausdrücklich on-chain erforderlich; Analyse zunächst off-chain | 144–156, 200–202, 128 | **FORSCHUNG / SPÄTER.** Epochengrenzen und Block-Caps sind konsensrelevant und brauchen eine ADR. |
