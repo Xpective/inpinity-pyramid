@@ -239,7 +239,7 @@ Die Katalogideen 1–353 bleiben vollständig erhalten. Die Nummern 354–371 si
 
 ### Statusregeln für die spätere Einzelmatrix
 
-Jede einzelne Nummer 1–353 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix. Die Ideen 354–371 werden als Assistentenvorschläge geführt; die späteren Erweiterungen 372–384 sind separat dokumentiert, und 385–391 wurden vom Projektinhaber angenommen. Die Einzelmatrix ist in [IDEA_TRACEABILITY_MATRIX.md](IDEA_TRACEABILITY_MATRIX.md) angelegt (391 nummerierte Einträge). Sie ist eine erste Zuordnung, noch kein abgeschlossenes technisches Audit; Quellgruppierungen und Code-/Testnachweise werden im weiteren Durchgang einzeln verifiziert. Die zwölf Ideen 122–133 sind bereits im Ursprungskatalog enthalten und werden nicht erneut nummeriert. Jede Zeile enthält:
+Jede einzelne Nummer 1–353 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix. Die Ideen 354–384 werden als Assistentenvorschläge geführt; die Erweiterungen 385–391 wurden vom Projektinhaber angenommen. Die Einzelmatrix ist in [IDEA_TRACEABILITY_MATRIX.md](IDEA_TRACEABILITY_MATRIX.md) angelegt (391 nummerierte Einträge). Sie ist eine erste Zuordnung, noch kein abgeschlossenes technisches Audit; Quellgruppierungen und Code-/Testnachweise werden im weiteren Durchgang einzeln verifiziert. Die zwölf Ideen 122–133 sind bereits im Ursprungskatalog enthalten und werden nicht erneut nummeriert. Jede Zeile enthält:
 
 - Originalnummer und Kurzbezeichnung;
 - Status: BESTÄTIGT, V1-KERN, SPÄTER, OFFEN, AUS V1.0 AUSGESCHLOSSEN oder VERWORFEN;
