@@ -3,13 +3,13 @@
 - **Status:** Accepted — Architekturentscheidung durch den Projektinhaber bestätigt
 - **Datum:** 2026-12-16
 - **Geltungsbereich:** Gesamtarchitektur von INPinity Pyramid Chain
-- **Implementierungsstatus:** Noch nicht implementiert; diese ADR friert die Architekturentscheidung ein, nicht die offenen Wire-Formate oder Implementierungsdetails.
+- **Implementierungsstatus (Abgleich 2026-12-17):** `x/pyramid` ist inzwischen als Cosmos-SDK-Modul in `chain/` versioniert und in die App integriert. Diese ADR friert die Pyramid-first-Architektur ein, nicht offene Wire-Formate oder Implementierungsdetails.
 
 ## 1. Kontext
 
 INPinity Pyramid verwendet eine Pi-/Phi-basierte Pyramide mit 1.000.000 Genesis-Slots in den Reihen 1 bis 1.000. Die Pyramide ist nicht nur eine Visualisierung, ein NFT-Verzeichnis oder ein optionales Anwendungsmodul. Sie definiert die kanonische Identität und den grundlegenden Zustandsraum, auf den spätere Chain-Funktionen Bezug nehmen.
 
-Bisher existiert im lokalen, noch nicht versionierten Cosmos-SDK-Scaffold eine reine Go-Geometriebibliothek unter **chain/x/pyramid/geometry**. Sie ist noch kein registriertes Cosmos-SDK-Modul. Das lokale Scaffold enthält außerdem ein generisches **x/chain**-Beispielmodul. Der vollständige Scaffold ist zum Datum dieser ADR noch nicht Bestandteil des GitHub-Branches.
+Historischer Kontext zum Entscheidungsdatum: Zu diesem Zeitpunkt existierte zunächst eine Geometriebibliothek im lokalen Scaffold. **Dieser Absatz beschreibt nicht den aktuellen Repository-Stand.** Der Cosmos-SDK-Anwendungsquellbaum liegt inzwischen versioniert unter `chain/`; `x/pyramid` ist in die App integriert. Das generische `x/chain`-Beispielmodul besteht weiterhin und wird erst nach abgeschlossener Abhängigkeitsprüfung abgelöst.
 
 ## 2. Entscheidung
 
@@ -47,13 +47,15 @@ Die kanonische Leaf-Kodierung, Domain-Separation, Padding-Regeln und Baumstruktu
 
 Der initialisierte Pyramid-State MUSS den kanonischen Genesis-Root und die dafür erforderlichen versionierten Manifest-Parameter enthalten. Ein Root, der nur in einer Datei, einem Explorer oder einem externen Indexer liegt, ist nicht ausreichend.
 
-Die genaue Datenhaltung der Pi-/Phi-Ziffern muss vor der Implementierung festgelegt werden:
+Die Datenhaltungsentscheidung wurde nach dieser ADR durch **ADR-0002 — Kanonische Genesis-Datenhaltung für x/pyramid** geschlossen (Status: Accepted, 2026-12-16):
 
-- Die derzeitigen Genesis-Artefakte enthalten je 1.000.000 fraktionale Ziffern als gzip-komprimierte Dateien.
-- Für die 1.000.000 Genesis-Slots werden die Ganzzahlziffern des ersten Slots verwendet; damit werden 999.999 fraktionale Ziffern je Konstante für die übrigen Slots benötigt.
-- Jeder Validator muss die identischen Eingabedaten erhalten und ihre Länge, Ziffernzeichen, Manifest-Hashes und den daraus berechneten Genesis-Root prüfen können.
-- Die Entscheidung, ob die komprimierten Daten selbst im App-State gespeichert oder als separat ausgelieferte, kryptografisch gebundene Genesis-Artefakte bereitgestellt werden, ist noch OPEN. Sie muss Datenverfügbarkeit, Query-Fähigkeit, AppHash-Eindeutigkeit, Speicherbedarf und Upgrade-Verhalten berücksichtigen.
-- Gzip-Dekompression muss größenbegrenzt sein. Nur ASCII-Ziffern 0 bis 9 sind zulässig. Die Dekompression darf keinen unbeschränkten Input akzeptieren.
+- Genesis transportiert gzip-komprimierte Pi-/Phi-Ziffernfolgen samt Längen, SHA-256-Werten und erwartetem Genesis-Root.
+- Nach begrenzter Dekompression und vollständiger Validierung speichert der initiale x/pyramid-State die kanonischen, unkomprimierten Ziffernbytes, den unveränderlichen `genesis_slot_root` und die erforderlichen Metadaten.
+- Gzip-Transportbytes sind nicht Teil der kanonischen Slot-Identität.
+- Export/Import und Snapshot/Restore müssen die Genesis-Identität erhalten.
+- Die Implementierung und ihre verbleibenden Abnahmeprüfungen sind im Projektstatus dokumentiert.
+
+Bei Konflikten zur Datenhaltung ist ADR-0002 die spätere und maßgebliche Entscheidung. Die übrigen offenen Protokollregeln dieser ADR bleiben davon unberührt.
 
 Die Initialisierung muss fehlschlagen, wenn ein Artefakt, Manifest-Hash, Ziffernwert, Parameter oder Root nicht übereinstimmt. Ein Validator darf keinen abweichenden Root stillschweigend akzeptieren.
 
@@ -129,7 +131,7 @@ x/pyramid darf erst als implementiert oder aktiviert bezeichnet werden, wenn min
 
 Diese ADR entscheidet NICHT:
 
-- die endgültige kanonische Transport- und State-Repräsentation der Pi-/Phi-Artefakte;
+- weitere Detail- und Abnahmefragen zur Umsetzung von ADR-0002;
 - das Block-zu-Slot-Zuordnungsmodell;
 - die endgültigen Protobuf-Wire-Formate und Go-Paketpfade;
 - Raritätsalgorithmen, Scores oder Flags;
