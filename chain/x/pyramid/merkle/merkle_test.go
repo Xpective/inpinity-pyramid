@@ -161,3 +161,40 @@ func TestGenesisRootMatchesPythonDraftReference(t *testing.T) {
 		t.Fatalf("Go/Python Genesis root mismatch:\n Go:    %x\n Python: %s", got, pythonDraftRoot)
 	}
 }
+
+
+func TestPaddingHashDraftVector(t *testing.T) {
+	got := PaddingHash()
+	want := mustHash(t, "fcb22d99aa5649921473be2b1046ecac6540a47e9e9f80113ba9aff6499c2864")
+	if got != want {
+		t.Fatalf("padding hash mismatch:\n got %x\nwant %x", got, want)
+	}
+}
+
+func TestInternalHashDraftVectorIsOrderSensitive(t *testing.T) {
+	var left, right Hash
+	for i := 0; i < 32; i++ {
+		left[i] = byte(i)
+		right[i] = byte(i + 32)
+	}
+
+	got := internalHash(left, right)
+	want := mustHash(t, "b9831511ce2fc577a5492edd77de55fc78762f84fd7d457cfa237960bfecbf2e")
+	if got != want {
+		t.Fatalf("internal hash mismatch:\n got %x\nwant %x", got, want)
+	}
+	if internalHash(right, left) == want {
+		t.Fatal("internal hash must preserve left/right ordering")
+	}
+}
+
+func TestSlotLeafHashSharedPythonDraftVector(t *testing.T) {
+	got, err := SlotLeafHash(2, 2, 4, 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := mustHash(t, "3cf10e7704647f50ff13ebf496f7cf19445b9eae0e63005149bbb128e460d393")
+	if got != want {
+		t.Fatalf("shared Go/Python leaf vector mismatch:\n got %x\nwant %x", got, want)
+	}
+}
