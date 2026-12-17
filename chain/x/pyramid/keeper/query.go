@@ -10,6 +10,8 @@ import (
 	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
 )
 
+const MaxDigitQueryLimit uint64 = 1024
+
 // queryServer implements the read-only Pyramid query service.
 type queryServer struct {
 	keeper Keeper
@@ -74,3 +76,51 @@ func (q queryServer) GenesisInfo(
 	}, nil
 }
 
+// Digits returns a bounded, zero-based range from the canonical stored
+// fractional digits. It is read-only and does not provide a Merkle proof.
+func (q queryServer) Digits(
+	ctx context.Context,
+	req *types.QueryDigitsRequest,
+) (*types.QueryDigitsResponse, error) {
+	if req == nil {
+		return nil, status.Error(codes.InvalidArgument, "digit query request is required")
+	}
+	if req.Sequence != "pi" && req.Sequence != "phi" {
+		return nil, status.Error(codes.InvalidArgument, "sequence must be exactly 'pi' or 'phi'")
+	}
+	if req.Limit == 0 || req.Limit > MaxDigitQueryLimit {
+		return nil, status.Error(codes.InvalidArgument, "limit must be between 1 and 1024")
+	}
+
+	initialized, err := q.keeper.isInitialized(ctx)
+	if err != nil {
+		return nil, status.Error(codes.Internal, "failed to inspect Pyramid genesis state")
+	}
+	if !initialized {
+		return nil, status.Error(codes.FailedPrecondition, "Pyramid genesis state is not initialized")
+	}
+
+	var digits []byte
+	switch req.Sequence {
+	case "pi":
+		digits, err = q.keeper.PiDigits.Get(ctx)
+	case "phi":
+		digits, err = q.keeper.PhiDigits.Get(ctx)
+	}
+	if err != nil {
+		return nil, status.Error(codes.Internal, "failed to read canonical digits")
+	}
+
+	length := uint64(len(digits))
+	if req.StartIndex >= length || req.Limit > length-req.StartIndex {
+		return nil, status.Error(codes.OutOfRange, "requested digit range is outside the canonical sequence")
+	}
+
+	start := int(req.StartIndex)
+	end := start + int(req.Limit)
+	return &types.QueryDigitsResponse{
+		Sequence:   req.Sequence,
+		StartIndex: req.StartIndex,
+		Digits:     string(digits[start:end]),
+	}, nil
+}
