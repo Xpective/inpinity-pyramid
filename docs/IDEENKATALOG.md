@@ -4,6 +4,7 @@
 - **Quelle:** vom Projektinhaber bereitgestellte Gesamtliste mit 294 nummerierten Ideen
 - **Status:** Konsolidierter Katalog, keine pauschale Implementierungsfreigabe
 - **Leitentscheidung:** [ADR-0001 — PYRAMID-FIRST](ADR-0001-PYRAMID-FIRST.md)
+- **Einzelverfolgung:** [IDEA_TRACEABILITY_MATRIX.md](IDEA_TRACEABILITY_MATRIX.md) (erste Zuordnung aller Nummern 1–371)
 - **Erweiterungen:** [Ideen 295–350](IDEENKATALOG_ERWEITERUNG_295-350.md), [Ideen 351–353](IDEENKATALOG_ERWEITERUNG_351-353.md), [neue Assistentenvorschläge 354–371](IDEENKATALOG_ERWEITERUNG_354-371.md)
 
 > Die Nummern referenzieren die ursprüngliche Ideenliste. „Vorgeschlagen“ bedeutet nicht beschlossen. Nur ausdrücklich bestätigte Architekturentscheidungen gelten als verbindlich. Alles andere benötigt Spezifikation, Sicherheitsprüfung und Freigabe.
