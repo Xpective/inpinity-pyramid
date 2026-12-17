@@ -160,7 +160,9 @@ Die Python-Integritätsprüfung hat 15 von 15 Prüfungen bestanden. Ein separate
 
 Die Genesis-Identität ist unveränderlich. Spätere Zustände eines Slots — beispielsweise eine Creator-Zuordnung oder ein Claim — müssen getrennt von den Genesis-Ziffern und dem Genesis-Leaf-Hash gespeichert werden.
 
-Die genaue Zuordnung von Block, Transaktion oder Zustandsänderung zu einem Slot oder Slot-Bereich ist noch OPEN. Vor einer Konsensimplementierung müssen Blockreihenfolge, mehrere Transaktionen pro Block, abgewiesene Transaktionen, Replay-Schutz, Kollisionen und Zustandsfortschreibung präzise spezifiziert werden.
+Die sieben Architektur-Leitlinien 385–391 sind angenommen und in [IDEENKATALOG_ERWEITERUNG_385-391.md](IDEENKATALOG_ERWEITERUNG_385-391.md) dokumentiert. Sie trennen unveränderliche Genesis-Slot-Identität, mögliche Blockreferenz und mutable Slot-State (Aktivierung/Claim/Creator-Zuordnung). Eine Referenz verbraucht oder aktiviert keinen Slot automatisch.
+
+Die konkrete Zuordnung bleibt gemäß DEC-002 OPEN. Modell A–D, erste slot-tragende CometBFT-Höhe, leere Blöcke, Transaktions-/Nachrichtenreihenfolge, Fehler-/Rollback-/Replay-Verhalten und Kapazitätsende müssen normativ spezifiziert werden. Keine Transition, kein Cursor und kein EndBlock-Hook in x/pyramid vor ausdrücklicher ADR-Freigabe und SDK-versionierten Tests. Die Geometrie-Inversabbildung row = floor(sqrt(s - 1)) + 1, position = s - (row - 1)^2 gilt nur für einen bereits festgelegten globalen 1-basierten Slotindex s; sie definiert keine Abbildung von Blockhöhe auf Slotindex.
 
 Die Ideen Hash-basierte Position, Linear Probing und zufällige Achsen-Anker sind keine implementierte Regel und bleiben deaktiviert, bis eine formale Konsensspezifikation und unabhängige Testvektoren vorliegen.
 
