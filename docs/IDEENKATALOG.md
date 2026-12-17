@@ -373,3 +373,60 @@ Die ergänzenden Ideen zu den sieben Architekturpfeilern sind in [IDEENKATALOG_E
 ## 17. Neue Vorschläge 351–353
 
 Drei zusätzliche Ideen sind in [IDEENKATALOG_ERWEITERUNG_351-353.md](IDEENKATALOG_ERWEITERUNG_351-353.md) dokumentiert: reproduzierbarer Genesis-Provenienz-Nachweis, Batch-Merkle-Proofs und Validator-Genesis-Kompatibilitätsprüfung. Alle bleiben Vorschläge und erweitern nicht automatisch v1.0.
+---
+
+## 18. Technischer Umsetzungsnachweis — abgehakte Repository-Belege
+
+**Wichtig:** Diese Häkchen beziehen sich ausschließlich auf nachweisbare Repository-Artefakte, Tests oder ausdrücklich dokumentierte Architekturentscheidungen. Ein Häkchen bei „Entscheidung dokumentiert“ bedeutet nicht automatisch, dass eine Funktion vollständig implementiert oder produktionsreif ist. Nicht aufgeführte Ideen sind noch nicht einzeln gegen Code und Abnahmekriterien geprüft; sie gelten nicht automatisch als erledigt.
+
+### 18.1 Geometrie und Genesis — Ideen 1–33
+
+- [x] **2–6 — Reihenbreite, gültige Position, Mittelachse:** chain/x/pyramid/geometry/geometry.go; Tests in geometry_test.go.
+- [x] **9–13 — Pi-/Phi-Integerteile und deterministische Ziffernzuordnung:** Genesis-Validierung und merkle.GenesisRoot; Go-/Python-Produktions-Root-Test vorhanden. Merkle-Encoding bleibt DRAFT.
+- [~] **14–16 — Spiegelrelation:** MirrorPosition und Involution-Test vorhanden. Explorer-/Raritätsnutzung ist nicht implementiert.
+- [x] **8 — v1.0-Genesisumfang:** Produktionsartefakte und Integrationstest prüfen 1.000 Reihen und 1.000.000 Slots.
+- [x] **30–31 — Genesis-Artefakte und SHA-256:** komprimierte Pi-/Phi-Artefakte, Manifest und Hash-Prüfungen vorhanden.
+- [~] **32 — keine On-Demand-Aktivierung in v1.0:** als Architekturgrenze dokumentiert; kein Aktivierungsmechanismus implementiert.
+- [ ] **1 und 7 — mathematisch unbegrenzter Zustandsraum:** die aktuelle Go-Geometrie arbeitet mit uint64; eine unbegrenzte mathematische Domäne ist damit nicht vollständig repräsentiert.
+- [ ] **33 — Trennung von unveränderlicher Genesis-Identität und künftigem mutablem Slot-State:** noch zu spezifizieren.
+
+### 18.2 Genesis- und Merkle-Protokoll — Ideen 179–190
+
+- [~] **179–190 — Merkle-Tree, Leaf-Encoding, Padding und Root:** Go-Implementierung, Produktions-Testvektor und Python-/Go-Abgleich vorhanden. Das Encoding ist ausdrücklich DRAFT und NOT FROZEN; deshalb kein vollständiges Erledigt-Häkchen.
+
+### 18.3 Versionierung und Invarianten — Ideen 206–213
+
+- [~] **206–207 — Versionierungsgrundlagen:** Genesis-Schema-Version und Modul-ConsensusVersion sind vorhanden; eigenständige, vollständige Protokoll-/Leaf-Encoding-Versionierung und App-Binary-Versionierung sind noch offen.
+- [ ] **208 — eindeutige Regelversion pro Block:** nicht implementiert; hängt von der Protokoll-/Upgrade-Spezifikation ab.
+- [ ] **209–212 — Ownership-, Claim-, Replay- und Supply-Invarianten:** die zugehörigen späteren Module/Funktionen sind noch nicht implementiert.
+- [~] **213 — Genesis-Root-Schutz:** es gibt keinen normalen Msg-Pfad zur Änderung des Genesis-Roots und InitGenesis lehnt eine zweite Initialisierung ab. Ein vollständiger Invariant-/Restore-Nachweis steht noch aus.
+
+### 18.4 Bestätigte Architekturentscheidungen — Ideen 277–283
+
+- [x] **277 — PYRAMID-FIRST:** ADR-0001 dokumentiert.
+- [x] **278 — CometBFT als Konsens-Engine:** im Chain-Stack und in der Architektur dokumentiert.
+- [x] **279 — Guardians bleiben Off-chain:** als Architekturgrenze dokumentiert.
+- [x] **280 — ein kanonischer Genesis-Merkle-Baum:** als Architekturentscheidung dokumentiert; Format-Freeze bleibt offen.
+- [x] **281–282 — keine On-Demand-Aktivierung und keine Wallet-Migration in v1.0:** als Ausschlüsse dokumentiert.
+- [x] **283 — kein Freeze vor Python-/Go-Cross-Verification:** als Sicherheits-/Release-Regel dokumentiert; der Cross-Check liegt vor, ein unabhängiges Review und formeller Freeze nicht.
+
+### 18.5 Technische Ergänzungen — Ideen 295–371
+
+- [x] **354 — App-Level Production Genesis Round-Trip:** Integrationstest für Produktionsartefakte vorhanden und im lokalen vollständigen Go-Testlauf bestanden. Node-Level-Export/Import und Restore bleiben offen.
+- [~] **355 — Import Resource Budget:** Größen- und Dekompressionsgrenzen sowie negative Tests vorhanden; Betriebsprofiling und vollständige Failure-Injection offen.
+- [~] **356 — AppState Compatibility Matrix:** Matrix und App-Kompatibilitätstest vorhanden; Upgrade-Migrationspfade und Binary-Kompatibilität offen.
+- [~] **357 — Failure Injection:** Validierungs- und beschädigte Genesis-Fälle getestet; gezielte Store-Schreibfehler-/Rollback-Injektion offen.
+- [ ] **358–360 — unabhängige AppHash-Reproduzierbarkeit, Snapshot-Restore, Cross-Platform-Fixtures:** offen.
+- [x] **361 — Module Genesis Lifecycle Contract:** Default/Validate/Init/Export/Re-Import im App-Module-Manager für chain und pyramid getestet; fokussierter Test und vollständige Suite lokal bestanden.
+- [ ] **362–363 — Provenienzbericht und Consensus-Safe Diagnostics:** offen.
+- [~] **364 — Module State Invariant Registry:** zehn neue Tests für alle fünf fehlenden und alle fünf beschädigten x/pyramid-Genesis-State-Felder angelegt; lokale Ausführung und CI stehen noch aus. Modulübergreifender Harness offen.
+- [ ] **365–366 — Block-to-Slot ADR und Merkle-Format-Freeze:** offen; keine Konsensentscheidung vorweggenommen.
+- [~] **367 — Authority-/Parameter-Policy:** defensive Authority-Kopie und Tests für unautorisierte gültige Adresse sowie unveränderten Params-State angelegt; lokale Ausführung und CI stehen noch aus. Fachliche Params sind aktuell leer.
+- [ ] **368–371 — Supply-Invarianten, Migration Harness, Proof Contract, Validator Preflight:** offen.
+
+### 18.6 Noch ausstehende vollständige Einzelprüfung
+
+- [ ] Für jede Idee **1–360** eine eigene Statuszeile mit Originaltext/Kurzbeschreibung, Status, Layer, Abhängigkeiten, Codepfad, Test und Abnahmekriterium anlegen.
+- [ ] Jede Gruppierung wie 36–46 oder 179–190 in einzelne Ideen auflösen, bevor einzelne Nummern als vollständig erledigt markiert werden.
+- [ ] Die Originalideen und ihre Nummerierung unverändert erhalten; Assistentenvorschläge 361+ separat kennzeichnen.
+
