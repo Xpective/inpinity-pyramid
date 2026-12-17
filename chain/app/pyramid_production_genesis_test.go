@@ -25,7 +25,7 @@ import (
 )
 
 type productionGenesisManifest struct {
-	SchemaVersion      uint64 `json:"schema_version"`
+	SchemaVersion      uint32 `json:"schema_version"`
 	N                  uint64 `json:"N"`
 	CompleteRows       uint64 `json:"genesis_complete_rows"`
 	SlotCount          uint64 `json:"genesis_slot_count"`
@@ -54,7 +54,7 @@ func loadProductionGenesis(t *testing.T) (*pyramidtypes.GenesisState, *pyramidty
 	var manifest productionGenesisManifest
 	require.NoError(t, json.Unmarshal(manifestBytes, &manifest), "decode production Genesis manifest")
 
-	require.Equal(t, uint64(1), manifest.SchemaVersion)
+	require.Equal(t, uint32(1), manifest.SchemaVersion)
 	require.Equal(t, uint64(1_000_000), manifest.N)
 	require.Equal(t, uint64(1_000), manifest.CompleteRows)
 	require.Equal(t, uint64(1_000_000), manifest.SlotCount)
