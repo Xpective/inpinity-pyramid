@@ -108,7 +108,7 @@ func TestGenesisRejectsInvalidInputWithoutInitialization(t *testing.T) {
 	require.Error(t, err)
 
 	_, err = k.ExportGenesis(ctx)
-	require.Error(t, err)
+	require.ErrorIs(t, err, keeper.ErrGenesisNotInitialized)
 }
 
 func TestGenesisRejectsSecondInitialization(t *testing.T) {
@@ -125,5 +125,18 @@ func TestExportGenesisRejectsUninitializedStore(t *testing.T) {
 	ctx, k := newFixture(t)
 
 	_, err := k.ExportGenesis(ctx)
-	require.Error(t, err)
+	require.ErrorIs(t, err, keeper.ErrGenesisNotInitialized)
+}
+
+func TestPartialGenesisStateIsRejected(t *testing.T) {
+	ctx, k := newFixture(t)
+
+	// Simulate interrupted/corrupt state with only one of five entries present.
+	require.NoError(t, k.PiDigits.Set(ctx, []byte("141")))
+
+	err := k.InitGenesis(ctx, validTestGenesis(t))
+	require.ErrorIs(t, err, keeper.ErrIncompleteGenesisState)
+
+	_, err = k.ExportGenesis(ctx)
+	require.ErrorIs(t, err, keeper.ErrIncompleteGenesisState)
 }
