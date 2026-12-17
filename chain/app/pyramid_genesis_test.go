@@ -1,7 +1,6 @@
 package app
 
 import (
-	"encoding/json"
 	"testing"
 
 	"cosmossdk.io/log/v2"
@@ -56,7 +55,7 @@ func TestAppPyramidGenesisInitExportRoundTrip(t *testing.T) {
 	require.True(t, found, "application export must include the Pyramid module")
 
 	var exportedGenesis pyramidtypes.GenesisState
-	require.NoError(t, json.Unmarshal(pyramidGenesisJSON, &exportedGenesis))
+	require.NoError(t, chainApp.AppCodec().UnmarshalJSON(pyramidGenesisJSON, &exportedGenesis))
 
 	expected, err := pyramidtypes.ValidateGenesisState(pyramidtypes.DefaultGenesis())
 	require.NoError(t, err)
