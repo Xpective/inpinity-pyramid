@@ -48,7 +48,7 @@ Die vorgeschlagenen Gewichte und Schwellen benötigen eine versionierte, integer
 
 **Status:** ACCEPTED — aktuelle Pfade festgelegt und in der Repository-Struktur vorhanden.
 
-Das Go-Modul lautet `github.com/xpective/inpinity-pyramid/chain`; die Pyramid-Protobuf-Pakete verwenden `github.com/xpective/inpinity-pyramid/chain/x/pyramid/types`. `chain/buf.yaml` und `chain/buf.lock` sind vorhanden. Die generierten `GenesisInfo`-Go-Typen und Gateway-Dateien sind bereits versioniert; Buf 1.50.0 `lint` und `build` bestanden lokal. Offen bleibt die reproduzierbare Neugenerierung dieser vorhandenen Dateien sowie der Clean-Checkout-Nachweis.
+Das Go-Modul lautet `github.com/xpective/inpinity-pyramid/chain`; die Pyramid-Protobuf-Pakete verwenden `github.com/xpective/inpinity-pyramid/chain/x/pyramid/types`. `chain/buf.yaml` und `chain/buf.lock` sind vorhanden. Die generierten `GenesisInfo`-Go-Typen und Gateway-Dateien sind bereits versioniert; Buf 1.76.0 `lint` und `build` bestanden lokal. Offen bleibt die reproduzierbare Neugenerierung dieser vorhandenen Dateien sowie der Clean-Checkout-Nachweis.
 
 ### DEC-005 — x/chain-Ablösung
 
@@ -62,7 +62,7 @@ Das Go-Modul lautet `github.com/xpective/inpinity-pyramid/chain`; die Pyramid-Pr
 
 **Status:** TEILWEISE ACCEPTED — Versionsbasis festgelegt; reproduzierbare Toolchain offen
 
-Die aktuelle `chain/go.mod`-Basis verwendet Cosmos SDK v0.55.2, CometBFT v0.40.1, IBC-Go v11.2.0 und Go-Direktive 1.26.11. Lokal wurde Go 1.27.4 (darwin/amd64) verwendet; Buf 1.50.0 bestand `lint` und `build`. Noch offen sind eine verbindliche CI-/Build-Image-Matrix, reproduzierbare Protobuf-Generierung und ein Clean-Checkout-Nachweis. Ältere Konzeptverweise auf SDK v0.53.0 / Go 1.25 sind nicht die aktuelle Chain-Modulbasis.
+Die aktuelle `chain/go.mod`-Basis verwendet Cosmos SDK v0.55.2, CometBFT v0.40.1, IBC-Go v11.2.0 und Go-Direktive 1.26.11. Lokal wurde Go 1.27.4 (darwin/amd64) verwendet; Buf 1.76.0 bestand `lint` und `build`. Noch offen sind eine verbindliche CI-/Build-Image-Matrix, reproduzierbare Protobuf-Generierung und ein Clean-Checkout-Nachweis. Ältere Konzeptverweise auf SDK v0.53.0 / Go 1.25 sind nicht die aktuelle Chain-Modulbasis.
 
 ### DEC-007 — Blockzeit und Emissionskalender
 
