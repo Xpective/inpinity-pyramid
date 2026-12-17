@@ -1,4 +1,4 @@
-# INPinity Pyramid — Einzel-Traceability-Matrix der Ideen 1–371
+# INPinity Pyramid — Einzel-Traceability-Matrix der Ideen 1–391
 
 - **Branch:** `main`
 - **Chain-Quellbaum:** `chain/`
@@ -44,14 +44,14 @@
 | 23 | KNOWN_PATTERN mit +25. | IMPLEMENTIERT / OFF-CHAIN DRAFT v0.1 | Versionierte Musterliste, nicht Konsens | `chain/x/pyramid/rarity/rarity.go` | `TestAnalyzeSlotKnownPatternListV01`; 314, 141, 618, 161; vollständiges zentriertes Triplett innerhalb derselben Reihe. |
 | 24 | AXIS_ANCHOR mit +10. | IMPLEMENTIERT / OFF-CHAIN DRAFT v0.1 | Geometrische Slot-Eigenschaft, nicht Konsens | `chain/x/pyramid/rarity/rarity.go` | `position == row`; transaktionshashbasierte Anchor-Lotterie bleibt wegen ADR-0003 blockiert. |
 | 25 | Schwellen ultra-rare ≥100, rare ≥50, notable ≥25, normal <25. | IMPLEMENTIERT / OFF-CHAIN DRAFT v0.1 | Versionierte Score-Klassifikation, nicht Konsens | `chain/x/pyramid/rarity/rarity.go` | `TestSlotScoreAndTierBoundaries`; String-Version `v0.1`, keine Genesis-/Merkle-Änderung. |
-| 26 | Kleinste Reihe mit freiem Slot als Vorschlag. | BLOCKIERT / OFFEN | Konsensentscheidung | `Kein Code vor ADR-0003` | ADR-0003 schließen; erst danach deterministische Transition sowie Restart-/Mehrfachtransaktions-Tests. |
-| 27 | Hash-basierte Position als Vorschlag. | BLOCKIERT / OFFEN | Konsensentscheidung | `Kein Code vor ADR-0003` | ADR-0003 schließen; erst danach deterministische Transition sowie Restart-/Mehrfachtransaktions-Tests. |
-| 28 | Linear Probing als Vorschlag. | BLOCKIERT / OFFEN | Konsensentscheidung | `Kein Code vor ADR-0003` | ADR-0003 schließen; erst danach deterministische Transition sowie Restart-/Mehrfachtransaktions-Tests. |
-| 29 | Achsen-Anker-Wahrscheinlichkeit als Vorschlag. | BLOCKIERT / OFFEN | Konsensentscheidung | `Kein Code vor ADR-0003` | ADR-0003 schließen; erst danach deterministische Transition sowie Restart-/Mehrfachtransaktions-Tests. |
+| 26 | Kleinste Reihe mit freiem Slot als Vorschlag. | ALTERNATIVE / NICHT ENTSCHIEDEN | Claim-/Allocator-Strategie | `docs/ADR-0003-BLOCK-TO-SLOT.md; späteres Claim-Modul` | Nicht mit Blockreferenz gleichsetzen; nur nach DEC-002 und Claim-Spezifikation bewerten. |
+| 27 | Hash-basierte Position als Vorschlag. | NICHT FÜR V1.0 ANGENOMMEN | Alternative Zuweisung | `kein Code; ADR-0003` | Hash-Modulo ist keine angenommene Konsensregel; Fairness-/Manipulationsrisiken separat bewerten. |
+| 28 | Linear Probing als Vorschlag. | NICHT FÜR V1.0 ANGENOMMEN | Kollisionsbehandlung | `kein Code; ADR-0003` | Kein Probing ohne explizite Kollisions-, Reihenfolge- und Replay-Spezifikation. |
+| 29 | Achsen-Anker-Wahrscheinlichkeit als Vorschlag. | NICHT FÜR V1.0 ANGENOMMEN | Geometrie / spätere Ökonomie | `kein Code; Ideen 385–391` | Achse bleibt geometrisch position == row; Zufall/Lotterie erzeugt keine Rechte. |
 | 30 | Genesis-Ziffernfolgen und gzip-Artefakte. | V1-KERN mit V1.0-Grenzen | On-chain-Kern | `chain/x/pyramid` | Eigener Geometrie-/Genesis-Test; Grenzwerte und deterministische Ergebnisse mit Referenzvektoren belegen. |
 | 31 | SHA-256-Hashes der unkomprimierten Ziffernfolgen. | V1-KERN mit V1.0-Grenzen | On-chain-Kern | `chain/x/pyramid` | Eigener Geometrie-/Genesis-Test; Grenzwerte und deterministische Ergebnisse mit Referenzvektoren belegen. |
-| 32 | Keine On-Demand-Aktivierung jenseits N=1.000.000 in v1.0. | V1-KERN mit V1.0-Grenzen | On-chain-Kern | `chain/x/pyramid` | Eigener Geometrie-/Genesis-Test; Grenzwerte und deterministische Ergebnisse mit Referenzvektoren belegen. |
-| 33 | Nur tatsächlich aktivierte Slots sollen später Zustand erhalten; die genaue Abgrenzung zwischen Genesis-Identität und mutablem Slot-State muss spezifiziert werden. | V1-KERN mit V1.0-Grenzen | On-chain-Kern | `chain/x/pyramid` | Eigener Geometrie-/Genesis-Test; Grenzwerte und deterministische Ergebnisse mit Referenzvektoren belegen. |
+| 32 | Keine On-Demand-Aktivierung jenseits N=1.000.000 in v1.0. | V1-KERN / BESTÄTIGTE GRENZE | Genesis-Kapazität | `chain/x/pyramid; Ideen 389` | Kein Wrap-around; Chain-Produktion läuft nach Ende des Genesis-Slot-Raums weiter. |
+| 33 | Nur tatsächlich aktivierte Slots sollen später Zustand erhalten; die genaue Abgrenzung zwischen Genesis-Identität und mutablem Slot-State muss spezifiziert werden. | ARCHITEKTURPRINZIP ANGENOMMEN; STATE-SPEZIFIKATION OFFEN | Identität / mutable State | `Idee 385; späteres Domänenmodul` | Genesis-ID bleibt unveränderlich; Aktivierung, Claim und Ownership sind getrennte State-Übergänge. |
 | 34 | INPI-Cap 100.000.000.000 als vorgeschlagene harte Obergrenze. | SPÄTER / OFFEN | On-chain-Ökonomie | `vorhandenes SDK x/mint + x/distribution; Simulation/ADR` | Integer-genaue Simulation, Supply-/Rundungsinvarianten, Parameterfreigabe und Upgrade-Tests. |
 | 35 | Ziel-Blockintervall 6 Sekunden. | SPÄTER / OFFEN | On-chain-Ökonomie | `vorhandenes SDK x/mint + x/distribution; Simulation/ADR` | Integer-genaue Simulation, Supply-/Rundungsinvarianten, Parameterfreigabe und Upgrade-Tests. |
 | 36 | Halving-Epochen von jeweils 95 Jahren, Startreward 100 INPI/Block und anschließende Halbierung. (Quelltext gruppiert 36–46) | SPÄTER / OFFEN | On-chain-Ökonomie | `vorhandenes SDK x/mint + x/distribution; Simulation/ADR` | Integer-genaue Simulation, Supply-/Rundungsinvarianten, Parameterfreigabe und Upgrade-Tests. |
@@ -391,7 +391,7 @@
 | 370 | Verifiable Query and Proof Contract | ASSISTENTENVORSCHLAG / OFFEN | separat zu spezifizieren | `docs/IDEENKATALOG_ERWEITERUNG_354-371.md; kein automatischer Codeauftrag` | Assistentenvorschlag: erst Review und ausdrückliche Freigabe; dann gezielter Test-/Codepfad. |
 | 371 | Validator Genesis Preflight and Reproducible Release Manifest | ASSISTENTENVORSCHLAG / OFFEN | separat zu spezifizieren | `docs/IDEENKATALOG_ERWEITERUNG_354-371.md; kein automatischer Codeauftrag` | Assistentenvorschlag: erst Review und ausdrückliche Freigabe; dann gezielter Test-/Codepfad. |
 
-## Neue Vorschläge 372–384
+## Neue Vorschläge 372–391
 
 | 372 | Minimaler Modul-Lifecycle ohne leere Block-Hooks | IMPLEMENTIERT / LOKAL VERIFIZIERT | App-Modul-Lifecycle | `chain/x/pyramid/module/module.go; chain/app/app_config.go; chain/x/pyramid/module/module_lifecycle_test.go` | Keine Begin-/End-Blocker-Interfaces; Genesis-Reihenfolge und Query-/Genesis-Verhalten bleiben unverändert. |
 | 373 | Versionierter Genesis-Fingerprint | IMPLEMENTIERT / LOKALE GO-KORREKTUR ZU PRÜFEN | Genesis-Identität / Export | `chain/x/pyramid/types/identity.go; scripts/genesis_identity.py; docs/GENESIS_IDENTITY_FINGERPRINT_V1.md` | Cross-Language-Kanonisierung, feste Testvektoren, alle Felder abgeleitet; bestehender Root unverändert. |
@@ -407,6 +407,13 @@
 | 383 | Deterministische Genesis-Regeneration | IMPLEMENTIERT / DRAFT-REFERENZ; VERIFIKATION AUSSTEHEND | Reproduzierbarkeit / Merkle | `scripts/genesis_merkle.py; scripts/test_genesis_manifest.py; chain/x/pyramid/merkle/merkle_test.go` | Unabhängige Python-/Go-Berechnung stimmt überein; Artefakte und aktueller Root bleiben unverändert; Algorithmus bleibt DRAFT bis Freeze. |
 | 384 | Genesis-Provenance-Trail | IMPLEMENTIERT / VERIFIKATION AUSSTEHEND | Off-chain Herkunftsnachweis | `scripts/build_provenance.py; scripts/test_provenance.py` | Kanonische Hash-Kette, Tamper-Tests, keine zirkuläre PIC-Abhängigkeit, keine Root-Mutation. |
 
+| 385 | Unveränderliche Slot-ID und separater veränderlicher Slot-State. | ANGENOMMEN / SPEZIFIKATION OFFEN | Architektur-Invariante | docs/IDEENKATALOG_ERWEITERUNG_385-391.md | Tests: jede spätere State-Änderung lässt Genesis-Ziffern und Root unverändert. |
+| 386 | Deterministische Block-Slot-Referenz als getrennte Funktion. | ANGENOMMEN / DEC-002 OFFEN | Konsens-Spezifikation | docs/ADR-0003-BLOCK-TO-SLOT.md | Erst nach Wahl des Modells; committed Eingaben, ganzzahlige Geometrie, feste Start-/Grenzwerte. |
+| 387 | Achsen-Slots bleiben zunächst reine Geometrie. | ANGENOMMEN / ÖKONOMIE OFFEN | Geometrie / Claim-Grenze | docs/02_SPEC_PYRAMID.md; docs/SLOT_CLAIM_SPEC.md | Keine Sonderrechte oder Lotterie in v1.0; Achsen-Auktion bleibt DEC-013. |
+| 388 | Deterministische Reihenfolge für zustandsändernde Claims. | ANGENOMMEN / CLAIM-SPEZIFIKATION OFFEN | Creator / Claim | docs/SLOT_CLAIM_SPEC.md; später chain/x/creator | Transaktions-/Nachrichtenreihenfolge, Fehler, atomare Rollbacks und Replay testen. |
+| 389 | Endliche Genesis-Kapazität ohne Wrap-around. | ANGENOMMEN / V1.0-GRENZE | Genesis / Kapazität | docs/02_SPEC_PYRAMID.md; ADR-0002 | Slot 1.000.000 ist letzte Genesis-ID; außerhalb keine Wiederverwendung oder implizite Erweiterung. |
+| 390 | Restart-, Replay- und Multi-Validator-Reproduzierbarkeit. | ANGENOMMEN / TEST-GATE OFFEN | Betrieb / Determinismus | docs/PROTOCOL_ROADMAP.md; Ideen 358–360 | Gleiche committed Historie muss identische Ergebnisse und AppHashes liefern. |
+| 391 | Versionierte Zuordnungs- und Übergangsregeln. | ANGENOMMEN / UPGRADE-SPEZIFIKATION OFFEN | Protokollversionierung | docs/GENESIS_COMPATIBILITY_MATRIX.md; docs/ADR-0003-BLOCK-TO-SLOT.md | Aktivierungshöhe, Upgrade-/Migrationspfad und Replay-Tests vor jeder Änderung. |
 ## Abdeckung und bekannte Grenzen
 
 - Erkannte Einzelnummern: **371 von 371**.
