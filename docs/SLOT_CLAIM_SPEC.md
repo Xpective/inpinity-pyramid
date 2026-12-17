@@ -15,6 +15,8 @@ Date: 2026-12
 - Technical Genesis commitment, Merkle proofs, checkpoint verification, Guardian role boundaries and recovery are specified in `docs/RECOVERY_PROTOCOL.md`.
 - This document covers citizen eligibility for claims, claim fees, creator rights, project limits, vesting and axis-slot auctions.
 - A claim does not change the immutable Genesis slot digits or Genesis Merkle root.
+- Genesis slot identity, a possible block reference, slot activation and a claim are separate concepts; a block reference does not create or consume a claim.
+- Mutable claim/ownership state belongs in a separately specified domain module (target: x/creator), not in the immutable Genesis identity held by x/pyramid.
 - A slot is not automatically a wallet asset, token, NFT or source of token issuance merely because it exists in Genesis.
 
 ### 0.2 v1.0 scope
@@ -94,7 +96,7 @@ A claim transaction (proposed message name: `MsgClaimSlot`) must identify a Gene
 A successful claim requires:
 
 - The slot is within the committed Genesis set.
-- The slot is not an axis slot, unless acquired through the separately defined axis auction.
+- Axis slots are identified geometrically by position == row. Their claim eligibility or any separate auction treatment is unresolved under DEC-013; this draft does not activate an auction or grant axis privileges.
 - The slot has not already been claimed or reserved.
 - The claimant has Citizen status under §1.
 - The claim fee under §2 is paid atomically.
@@ -112,6 +114,8 @@ claim_record {
     claimer_address:     address
     claim_tx_hash:       bytes32
     claim_height:        uint64
+    claim_tx_index:      uint32  // proposed deterministic ordering metadata
+    claim_message_index: uint32  // proposed deterministic ordering metadata
     creator_pubkey:      bytes
     rarity_table_version: uint8
     flags_at_claim:      uint8
@@ -126,12 +130,16 @@ The final serialization, address format, public-key requirements, rarity table a
 
 A successful claim is proposed to:
 
-1. Mark the slot as claimed in the Pyramid module.
+1. Create a separate claim/ownership record in the future claim/creator state owner; do not mutate the Genesis slot record or Genesis root.
 2. Bind the claim record to the claimant address.
 3. Register the creator association for that slot.
 4. Mint a non-transferable Proof-of-Origin NFT only if the final NFT semantics and module implementation are approved.
 
 The Proof-of-Origin NFT is not assumed to be implemented by this draft.
+
+### 3.4 Deterministic claim ordering — OPEN
+
+If more than one claim is included in a committed block, ordering must derive from the committed transaction order and the message index within each transaction. Mempool order, CheckTx results and uncommitted proposals do not reserve slots. The exact Cosmos SDK execution and rollback semantics must be tested against the pinned SDK version. Failed claims must not leave partial claim state. The proposed claim_tx_index and claim_message_index fields above are design placeholders, not frozen serialization. Idea 388 records this requirement; no claim implementation is authorized by this draft.
 
 ---
 
@@ -193,7 +201,7 @@ The recommendation to return 250 INPI immediately and vest 750 INPI over 12 mont
 
 ## 7. Axis-slot auctions — OPEN
 
-Axis slots are positions where `position == row`. The proposal is to allocate them through auctions rather than ordinary claims.
+Axis slots are positions where `position == row`. Under accepted architecture principle 387, this is initially only a geometric property; it creates no automatic privilege or ownership rule. The auction below is an unapproved economic proposal under DEC-013, not an active v1.0 rule.
 
 The following parameters remain OPEN:
 
