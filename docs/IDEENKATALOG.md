@@ -7,7 +7,7 @@
 - **Einzelverfolgung:** [IDEA_TRACEABILITY_MATRIX.md](IDEA_TRACEABILITY_MATRIX.md) (erste Einzelzuordnung aller Nummern 1–391; kein abgeschlossenes Voll-Audit)
 - **Erweiterungen:** [Ideen 295–350](IDEENKATALOG_ERWEITERUNG_295-350.md), [Ideen 351–353](IDEENKATALOG_ERWEITERUNG_351-353.md), [Assistentenvorschläge 354–371](IDEENKATALOG_ERWEITERUNG_354-371.md), [Moduloptimierung 372–384](PYRAMID_MODULE_OPTIMIZATION_372-384.md), [angenommene Leitlinien 385–391](IDEENKATALOG_ERWEITERUNG_385-391.md)
 
-> Die Nummern referenzieren die ursprüngliche Ideenliste. „Vorgeschlagen“ bedeutet nicht beschlossen. Nur ausdrücklich bestätigte Architekturentscheidungen gelten als verbindlich. Alles andere benötigt Spezifikation, Sicherheitsprüfung und Freigabe.
+> Die Nummern bilden den konsolidierten Projektkatalog ab. Herkunft und Status der ursprünglichen Projektinhaber-Ideen, der Assistentenvorschläge und der angenommenen Architekturprinzipien werden getrennt ausgewiesen. „Vorgeschlagen“ bedeutet nicht beschlossen. Alles Weitere benötigt Spezifikation, Sicherheitsprüfung und Freigabe.
 
 ## Vollständigkeit und Pflege des Ideenbestands
 
@@ -413,7 +413,7 @@ Drei zusätzliche Ideen sind in [IDEENKATALOG_ERWEITERUNG_351-353.md](IDEENKATAL
 - [x] **281–282 — keine On-Demand-Aktivierung und keine Wallet-Migration in v1.0:** als Ausschlüsse dokumentiert.
 - [x] **283 — kein Freeze vor Python-/Go-Cross-Verification:** als Sicherheits-/Release-Regel dokumentiert; der Cross-Check liegt vor, ein unabhängiges Review und formeller Freeze nicht.
 
-### 18.5 Technische Ergänzungen — Ideen 295–384
+### 18.5 Technische Ergänzungen — Ideen 354–384
 
 Die Einträge 354–384 sind Assistentenvorschläge. Die nachstehenden lokalen Testangaben beziehen sich auf die am 17.12.2026 nach Synchronisierung auf `main` ausgeführten Python- und Go-Prüfungen; sie ersetzen weder CI-Nachweise noch offene Produktions-/Upgrade-Gates.
 
