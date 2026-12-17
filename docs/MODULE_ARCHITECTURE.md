@@ -28,11 +28,23 @@
 | `x/evolution` | Versionierte Epochen-/Regelwechsel, nur falls später ausdrücklich on-chain erforderlich; Analyse zunächst off-chain | 144–156, 200–202, 128 | **FORSCHUNG / SPÄTER.** Epochengrenzen und Block-Caps sind konsensrelevant und brauchen eine ADR. |
 | `x/poc` | Nachweisbare Beiträge/Proof-of-Creator, Evidenzreferenzen und Review-Zustände | 123, 319–326, 148–153 | **ZUNÄCHST OFF-CHAIN.** Keine Auswirkung auf Validator-Voting-Power, Slashing oder automatische Sperren. |
 | `x/tokenfactory` | Token-Denom-Erzeugung, Creator-Admin, Namespace- und Berechtigungsregeln | 170, 191–193, 54–55, 131 | **SPÄTER.** Abhängig von Creator-Regeln, Gebührenmodell und Supply-Invarianten. |
-| `x/mint` | INPI-Minting, Emissionsplan, Supply-Cap, Burn-Regeln | 34–60, 122, 126 | **SPÄTER / OFFEN.** Dynamische Inflation und Burn-/Buyback-Mechanik dürfen nicht ohne gemeinsames Supply-Modell umgesetzt werden. |
-| `x/distribution` | Reward-Pools, Creator-Pool, Auszahlungen, Vesting und Gebührenaufteilung | 49–60, 129–131 | **SPÄTER / OFFEN.** Beträge, Asset, Anspruchsregeln, Rundung und Zeitplan sind nicht freigegeben. |
-| `x/ibc` | IBC-Clients, Transfers, Asset-Mapping und Replay-Schutz | 125, 195–199, 335–342 | **SPÄTER.** IBC-Go-Abhängigkeit bedeutet keine produktive Verbindung; jede Verbindung braucht ein Threat Model. |
+| Cosmos SDK `x/mint` (bestehend) + ggf. klar abgegrenzte INPI-Erweiterung | INPI-Minting, Emissionsplan, Supply-Cap und Burn-Regeln; vorhandenes SDK-Modul zuerst konfigurieren/prüfen | 34–60, 122, 126, 368 | **SPÄTER / OFFEN.** Kein separates Custom-`x/mint`-Scaffold anlegen, solange das SDK-Mint-Modul den Bedarf abdeckt. Dynamische Inflation und Burn-/Buyback-Mechanik benötigen ein gemeinsames Supply-Modell. |
+| Cosmos SDK `x/distribution` (bestehend) + ggf. Erweiterung | Validator-/Community-Rewards und ggf. klar abgegrenzte Creator-Pool-/Vesting-Erweiterung | 49–60, 129–131 | **SPÄTER / OFFEN.** Das vorhandene SDK-Modul zuerst nutzen und seine Grenzen prüfen; kein paralleles Custom-`x/distribution` ohne belegte Notwendigkeit. Beträge, Asset, Anspruchsregeln, Rundung und Zeitplan sind nicht freigegeben. |
+| IBC-Go-Module in `chain/app` (bestehend) + ggf. INPI-spezifische Adapter | IBC-Clients, Transfers, Asset-Mapping und Replay-Schutz | 125, 195–199, 335–342 | **SPÄTER.** IBC-Go v11 ist bereits integriert. Kein zusätzliches Custom-`x/ibc`-Scaffold, solange keine eigene Chain-State-Verantwortung nachgewiesen ist. Eine produktive Verbindung braucht pro Gegenstelle ein Threat Model. |
 | `x/evm` (optional) | EVM-Ausführungsumgebung und Kompatibilität | 174, 237, 252 | **OPTIONAL / NICHT V1-KERN.** Nicht parallel zum schlanken Pyramid-first-Kern einführen. |
 | Off-chain Explorer / Indexer | Suche, Proof-Viewer, Analytics, Netzwerkstatus, Daten-Provenienz | 120, 343–350, 348–350 | **OFF-CHAIN.** Projektion und Diagnose, niemals Autorität über kanonischen Chain-State. |
+
+
+## 2.1 Bereits vorhandene Cosmos-SDK-/IBC-Basismodule
+
+Die Zielarchitektur darf vorhandene SDK-Funktionen nicht als neue Custom-Module duplizieren. Der aktuelle App-Quellbaum bindet bereits Cosmos-SDK-Module wie `x/mint`, `x/distribution`, `x/staking`, `x/bank`, `x/gov`, `x/epochs` und IBC-Go-Komponenten ein. Deshalb gilt:
+
+- Vor einer neuen Implementierung wird zuerst geprüft, ob ein vorhandenes SDK-/IBC-Modul die Funktion bereits abdeckt.
+- INPI-spezifische Regeln werden, soweit möglich, über Konfiguration, bestehende Hooks/Keepers oder eine kleine klar abgegrenzte Erweiterung umgesetzt.
+- Ein eigenes Modul wird nur angelegt, wenn es eine eigenständige State-Domäne besitzt und die SDK-Erweiterung nicht ausreichend ist.
+- Insbesondere sind `x/mint`, `x/distribution` und IBC-Go nicht als drei leere neue Custom-Module zu scaffolden.
+
+Diese Regel ändert keine Tokenomics-Parameter und erteilt keine Freigabe zur Aktivierung der Produktions-Denomination.
 
 ## 3. Die zwölf Ökonomie-Erweiterungen 122–133
 
