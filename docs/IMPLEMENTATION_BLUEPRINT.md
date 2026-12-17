@@ -181,9 +181,9 @@ Die Skizze ist eine Abhängigkeitsübersicht, keine endgültige Reihenfolge für
 
 **Gate F:** Keine unbestätigten Tokenomics-Parameter im Konsenscode; jede Cross-chain-Verbindung besitzt ein Threat Model.
 
-## 6. Ideenkatalog-Zuordnung (1–353)
+## 6. Ideenkatalog-Zuordnung (1–371)
 
-Die Nummern bleiben in den Originaldateien maßgeblich. Die folgende Übersicht ist eine erste Architekturzuordnung; sie ersetzt keine Einzelprüfung jedes Eintrags.
+Die Nummern 1–360 bleiben der maßgebliche Projektideenbestand und werden nicht durch spätere Assistentenvorschläge ersetzt. Die folgende Übersicht ist eine erste Architekturzuordnung; sie ersetzt keine Einzelprüfung jedes Eintrags. Die Originalideen 1–294 stehen in `IDEENKATALOG.md`, 295–350 in `IDEENKATALOG_ERWEITERUNG_295-350.md` und 351–353 in `IDEENKATALOG_ERWEITERUNG_351-353.md`. Die Nummern 354–360 sind im Ergänzungsdokument `IDEENKATALOG_ERWEITERUNG_354-363.md` enthalten. Die späteren Nummern 361–371 sind als Assistentenvorschläge gekennzeichnet und dürfen keine der Ideen 1–360 verdrängen.
 
 | Ideen | Domäne | Erste Einordnung |
 |---|---|---|
@@ -220,10 +220,18 @@ Die Nummern bleiben in den Originaldateien maßgeblich. Die folgende Übersicht 
 | 355–357 | Import-Ressourcenbudget, Kompatibilitätsmatrix, Failure Injection | ASSISTENTENVORSCHLÄGE; OFFEN |
 | 358–361 | AppHash-Reproduzierbarkeit, Snapshot-Restore, Cross-Platform-Fixtures, Modul-Lifecycle-Vertrag | ASSISTENTENVORSCHLÄGE; OFFEN |
 | 362–363 | Genesis-Provenienzbericht und Consensus-Safe Diagnostics | ASSISTENTENVORSCHLÄGE; OFFEN |
+| 364 | Module State Invariant Registry | ASSISTENTENVORSCHLAG; OFFEN |
+| 365 | Block-to-Slot Consensus ADR | ASSISTENTENVORSCHLAG; OFFEN; keine Slot-Regel beschlossen |
+| 366 | Versioned Merkle Commitment | ASSISTENTENVORSCHLAG; OFFEN; Merkle bleibt DRAFT |
+| 367 | Module Authority & Parameter Change Policy | ASSISTENTENVORSCHLAG; OFFEN |
+| 368 | Native Denomination & Supply Invariant Gate | ASSISTENTENVORSCHLAG; OFFEN; Tokenomics/Denomination nicht freigegeben |
+| 369 | Module State Schema & Migration Harness | ASSISTENTENVORSCHLAG; OFFEN |
+| 370 | Verifiable Query & Proof Contract | ASSISTENTENVORSCHLAG; OFFEN |
+| 371 | Validator Genesis Preflight & Release Manifest | ASSISTENTENVORSCHLAG; OFFEN |
 
 ### Statusregeln für die spätere Einzelmatrix
 
-Jede einzelne Nummer 1–353 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix mit:
+Jede einzelne Nummer 1–360 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix mit. Diese Einzelmatrix ist noch zu erstellen und wird gegen die Originaltexte geprüft; die Gruppierung in dieser Übersicht gilt ausdrücklich nicht als abgeschlossene Einzelbewertung. Die Ideen 361–371 werden separat als Assistentenvorschläge geführt. Jede Zeile enthält:
 
 - Originalnummer und Kurzbezeichnung;
 - Status: BESTÄTIGT, V1-KERN, SPÄTER, OFFEN, AUS V1.0 AUSGESCHLOSSEN oder VERWORFEN;
