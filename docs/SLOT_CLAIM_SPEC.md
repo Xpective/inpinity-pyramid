@@ -2,7 +2,8 @@
 
 Version: 1.0.0-draft1
 Status: **Draft — NOT FROZEN**
-Branch: `work/testchain-bootstrap`
+Origin branch: `work/testchain-bootstrap` (historical)
+Current development branch: `main`
 Date: 2026-12
 
 > This document defines proposed claim eligibility and economic / creator rules. It is separate from the technical recovery protocol. No rule in this document is frozen for mainnet until reviewed, implemented and explicitly approved.

@@ -46,7 +46,7 @@ Die vorgeschlagenen Gewichte und Schwellen benötigen eine versionierte, integer
 
 **Status:** ACCEPTED — aktuelle Pfade festgelegt und in der Repository-Struktur vorhanden.
 
-Das Go-Modul lautet `github.com/xpective/inpinity-pyramid/chain`; die Pyramid-Protobuf-Pakete verwenden `github.com/xpective/inpinity-pyramid/chain/x/pyramid/types`. `chain/buf.yaml` und `chain/buf.lock` sind vorhanden. Buf 1.50.0 `lint` und `build` bestanden lokal. Reproduzierbare Codegenerierung einschließlich generierter `GenesisInfo`-Go-Dateien und Clean-Checkout bleibt ein separates Implementierungs-/Build-Gate.
+Das Go-Modul lautet `github.com/xpective/inpinity-pyramid/chain`; die Pyramid-Protobuf-Pakete verwenden `github.com/xpective/inpinity-pyramid/chain/x/pyramid/types`. `chain/buf.yaml` und `chain/buf.lock` sind vorhanden. Die generierten `GenesisInfo`-Go-Typen und Gateway-Dateien sind bereits versioniert; Buf 1.50.0 `lint` und `build` bestanden lokal. Offen bleibt die reproduzierbare Neugenerierung dieser vorhandenen Dateien sowie der Clean-Checkout-Nachweis.
 
 ### DEC-005 — x/chain-Ablösung
 

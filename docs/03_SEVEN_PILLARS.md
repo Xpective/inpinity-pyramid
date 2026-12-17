@@ -37,7 +37,8 @@ Die Darstellung beschreibt Abhängigkeiten, nicht eine technische Ausführungsre
 - Pi-/Phi-Ziffern, Geometrie, Slot-Koordinaten und row-major Index.
 - Unveränderlicher `genesis_slot_root`.
 - Deterministische Leaf-, Padding- und Internal-Hash-Regeln.
-- Queries für Slot-Metadaten und Merkle-Proofs.
+- Read-only `GenesisInfo`-Query für Genesis-Metadaten (implementiert).
+- Slot-Metadaten- und Merkle-Proof-Queries (vorgesehen; noch nicht implementiert).
 - State- und Genesis-Export/Import.
 
 **Vorgesehene Modulgrenze:** `x/pyramid` (v1.0-Kern).
@@ -184,11 +185,11 @@ Jeder Pfeiler muss dieselben Grundregeln respektieren:
 
 ## Reihenfolge der Umsetzung
 
-1. **Jetzt:** x/pyramid Genesis-Schema, Validierung, unveränderlicher State und Proof-Queries.
-2. **Danach:** lokaler Node, Genesis-Export/Import, Snapshot/Restore und reproduzierbarer erster Block.
-3. **Später:** Creator Registry und Proof-of-Origin.
-4. **Danach:** Recovery/Witness und Explorer-Live-Daten.
-5. **Später:** Reputation/Contribution und Interoperabilität.
+1. **Bereits integriert:** x/pyramid Genesis-Schema, Validierung, unveränderlicher Genesis-State, Export/Import-Basis und read-only `GenesisInfo`-Query.
+2. **Jetzt abnehmen:** Produktions-Genesis-Export/Import, Neustart/Restore, reproduzierbare Protobuf-Generierung, Clean-Checkout-Build und unabhängige AppHash-Prüfung.
+3. **Danach spezifizieren:** Proof-/Slot-Queries und Block-zu-Slot-Semantik; keine Konsensimplementierung ohne ADR und Testvektoren.
+4. **Später:** Creator Registry und Proof-of-Origin.
+5. **Danach:** Recovery/Witness und Explorer-Live-Daten.
 6. **Erst nach separaten Freigaben:** INPI-Emission, Tokenfactory, Gebühren, Vesting und Governance-Erweiterungen.
 
 Diese Reihenfolge ist eine Priorisierung, keine Zusage, dass spätere Systeme bereits spezifiziert oder sicher implementiert sind.
