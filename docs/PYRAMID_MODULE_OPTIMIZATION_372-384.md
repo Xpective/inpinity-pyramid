@@ -135,13 +135,15 @@ The PIC is an offline export, not a new on-chain field or second Genesis authori
 
 ### 383 – Deterministic Genesis regeneration
 
+**Existing cross-language regression coverage:** Go and Python implementations are independent. Go test `TestGenesisRootMatchesPythonDraftReference` checks the known production root, and the Go Merkle package contains shared draft leaf, padding, and internal-node vectors. Manifest mutation tests are in `scripts/test_genesis_manifest.py`.
+
 Recompute the complete Genesis root offline from committed Pi/Phi artifacts, manifest, and explicitly versioned Merkle specification.
 
-**Existing foundation:** `scripts/genesis_merkle.py` already validates artifacts and computes the draft root; `scripts/verify_genesis.py` verifies the current artifact manifest. Extend and cross-test these tools instead of creating duplicate implementations.
+**Existing foundation:** `scripts/genesis_merkle.py` validates artifacts and computes the draft root. Go independently implements the same draft algorithm in `chain/x/pyramid/merkle`; `TestGenesisRootMatchesPythonDraftReference` pins the production root, while shared leaf/padding/internal-node vectors cover encoding. `scripts/test_genesis_manifest.py` adds mutation tests for manifest size, digest, schema, and compressed artifact bytes. Extend these tools instead of creating duplicate implementations.
 
 A second implementation must not merely call or wrap the first. Python/Go vectors independently encode leaves, padding, and internal nodes. The current format remains DRAFT / NOT FROZEN; output stays labelled draft-reference until freeze.
 
-**Acceptance:** Independent implementations produce the same root from unchanged production artifacts and fixed fixtures; altered digit bytes or manifest values fail. The known current root is a regression assertion, not permission to change the algorithm.
+**Acceptance:** Existing Go/Python production-root and shared encoding vectors remain green; altered digit bytes or manifest values fail. The known current root is a regression assertion, not permission to change the algorithm. Merkle remains DRAFT / NOT FROZEN.
 
 ### 384 – Genesis provenance trail
 
