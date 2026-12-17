@@ -2,7 +2,7 @@
 
 - **Stand:** 17.12.2026
 - **Branch:** `main`
-- **Geltungsbereich:** Architektur- und Umsetzungsstruktur für den Ideenkatalog 1–363
+- **Geltungsbereich:** Architektur- und Umsetzungsstruktur für den Ideenkatalog 1–371; die zwölf Ökonomieideen 122–133 sind Teil des Ursprungskatalogs
 - **Kanonischer Chain-Quellbaum:** `chain/`
 - **Leitentscheidung:** PYRAMID-FIRST gemäß [ADR-0001](ADR-0001-PYRAMID-FIRST.md)
 - **Status:** Strukturvorschlag zur schrittweisen Umsetzung; keine pauschale Freigabe aller Ideen
