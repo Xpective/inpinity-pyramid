@@ -7,8 +7,9 @@
 
 ## 1. Im Repository versioniert
 
-- Dokumentations-Erweiterung 385–391: sieben Architektur-Leitlinien vom Projektinhaber angenommen; vollständiger Katalogabgleich in docs/IDEENKATALOG_ERWEITERUNG_385-391.md.
-- Letzter bestätigter Code-/Tooling-Commit vor dieser Dokumentationspflege: d0e1b0d (test(pyramid): harden genesis audit tooling). Die neu hinzugefügten Python-Negativ- und Regressionstests müssen nach lokalem Pull ausgeführt werden; ihr Bestehen wird hier nicht vorweggenommen.
+- Dokumentations-Erweiterung 385–391: sieben Architektur-Leitlinien vom Projektinhaber angenommen; der Katalogbestand 1–391 ist in sechs nummerierten Quelldokumenten verzeichnet. Das vollständige domänenweise Audit bleibt offen.
+- Letzter bestätigter Code-/Tooling-Commit vor dieser Dokumentationspflege: d0e1b0d (test(pyramid): harden genesis audit tooling). Der lokale Dokumentationsstand wurde auf `main` bis Commit 9087d63 synchronisiert.
+- Die nach dem Pull ausgeführten lokalen Python-/Go-Prüfungen sind in Abschnitt 3 festgehalten; sie werden nicht mit CI- oder Produktionsnachweisen gleichgesetzt.
 
 Der Cosmos-SDK-Anwendungsquellbaum liegt unter `chain/` im GitHub-Repository.
 
@@ -44,7 +45,15 @@ Die Unit-Tests decken Metadaten, nicht initialisierten Zustand und die Isolation
 
 ## 3. Nachgewiesene lokale Prüfungen
 
-Laut den ausgeführten Terminal- und CI-Prüfungen:
+Laut den ausgeführten Terminal- und CI-Prüfungen sowie den lokalen Prüfungen nach Synchronisierung auf `main` (Commit `9087d63`, 17.12.2026):
+- Python-Test-Suite: `python3 -m unittest discover -s scripts -p 'test_*.py' -v` — 29/29 Tests bestanden.
+- `python3 scripts/verify_genesis.py` — 15/15 Integritätsprüfungen bestanden.
+- `python3 scripts/preflight.py --chain-id inpinity-audit-test-1 --merkle-spec-id draft-merkle-v1` — `status: PASS`; Merkle-Status ausdrücklich `DRAFT_NOT_FROZEN`.
+- `GOMAXPROCS=2 go test ./... -count=1` — alle Pakete erfolgreich.
+- `GOMAXPROCS=2 go vet ./...` — ohne gemeldete Fehler.
+- `GOMAXPROCS=2 go build ./...` — erfolgreich.
+
+Frühere fokussierte Prüfungen:
 - `go test -mod=readonly -count=1 -timeout 10m ./x/pyramid/keeper ./x/pyramid/module` lief erfolgreich;
 - `go vet -mod=readonly ./x/pyramid/...` lief ohne gemeldete Fehler;
 - `go build -mod=readonly -o /tmp/inpinity-chaind-check ./cmd/chaind` lief erfolgreich;
