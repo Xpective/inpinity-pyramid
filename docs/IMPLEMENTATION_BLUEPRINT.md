@@ -2,7 +2,7 @@
 
 - **Stand:** 17.12.2026
 - **Branch:** `main`
-- **Geltungsbereich:** Architektur- und Umsetzungsstruktur für den Ideenkatalog 1–371; die zwölf Ökonomieideen 122–133 sind Teil des Ursprungskatalogs
+- **Geltungsbereich:** Architektur- und Umsetzungsstruktur für den Ideenkatalog 1–391; die zwölf Ökonomieideen 122–133 sind Teil des Ursprungskatalogs
 - **Kanonischer Chain-Quellbaum:** `chain/`
 - **Leitentscheidung:** PYRAMID-FIRST gemäß [ADR-0001](ADR-0001-PYRAMID-FIRST.md)
 - **Status:** Strukturvorschlag zur schrittweisen Umsetzung; keine pauschale Freigabe aller Ideen
@@ -186,7 +186,7 @@ Die Skizze ist eine Abhängigkeitsübersicht, keine endgültige Reihenfolge für
 
 **Gate F:** Keine unbestätigten Tokenomics-Parameter im Konsenscode; jede Cross-chain-Verbindung besitzt ein Threat Model.
 
-## 6. Ideenkatalog-Zuordnung (1–371)
+## 6. Ideenkatalog-Zuordnung (1–391)
 
 Die Katalogideen 1–353 bleiben vollständig erhalten. Die Nummern 354–371 sind separat als Assistentenvorschläge gekennzeichnet; keine davon darf bestehende Katalogideen verdrängen oder als vom Projektinhaber bestätigt gelten. Die folgende Übersicht ist eine erste Architekturzuordnung und ersetzt keine Einzelprüfung. Der vom Projektinhaber bereitgestellte Ursprungskatalog 1–294 steht in `IDEENKATALOG.md`. Die Ergänzungen 295–350 stehen in `IDEENKATALOG_ERWEITERUNG_295-350.md`, 351–353 in `IDEENKATALOG_ERWEITERUNG_351-353.md`. Die Nummern 354–371 sind ausdrücklich als Assistentenvorschläge im Dokument `IDEENKATALOG_ERWEITERUNG_354-371.md` gekennzeichnet. Die Zielmodul-Zuordnung und die zwölf Ökonomieideen 122–133 sind zusätzlich in `MODULE_ARCHITECTURE.md` zusammengeführt. Herkunft und Status müssen in der Einzelmatrix getrennt erfasst werden; Nummern allein bedeuten keine Zustimmung oder Implementierungsfreigabe.
 
@@ -226,6 +226,8 @@ Die Katalogideen 1–353 bleiben vollständig erhalten. Die Nummern 354–371 si
 | 358–360 | AppHash-Reproduzierbarkeit, Snapshot-Restore, Cross-Platform-Fixtures | ASSISTENTENVORSCHLÄGE; OFFEN |
 | 361 | Module Genesis Lifecycle Contract | APP-LEVEL TEST BESTANDEN; lokale Ausführung und vollständige Suite bestätigt, Node-/Restore-Gates offen |
 | 362–363 | Genesis-Provenienzbericht und Consensus-Safe Diagnostics | ASSISTENTENVORSCHLÄGE; OFFEN |
+| 364–384 | Modul-Invarianten, Block-to-Slot-ADR, Merkle-Audit und Genesis-Tooling | Status gemäß IDEA_TRACEABILITY_MATRIX.md; DEC-002 und Merkle-Freeze bleiben offen |
+| 385–391 | Sieben angenommene Block-/Slot-Architektur-Leitlinien | ANGENOMMEN; konkrete Konsensregel, State-Spezifikation und Upgrade-Tests bleiben offen |
 | 364 | Module State Invariant Registry | TEILWEISE; zehn fehlende-/beschädigte-State-Feld-Testfälle lokal bestanden; modulübergreifender Harness offen |
 | 365 | Block-to-Slot ADR | DRAFT erstellt; Modellentscheidung und Transition-Tests offen |
 | 366 | Versioned Merkle Commitment | Draft-Audit und gemeinsame Go-/Python-Vektoren lokal geprüft; NOT FROZEN, unabhängiges Review offen |
@@ -264,4 +266,4 @@ Gruppierte Nummern im Ursprungskatalog werden in der Einzelmatrix getrennt aufge
 
 ## 8. Nächster konkreter Entwicklungsschritt
 
-Die Einzelmatrix 1–371 ist in `docs/IDEA_TRACEABILITY_MATRIX.md` angelegt; danach werden die Einträge domänenweise gegen Code, Tests, Proto und App-Wiring verifiziert. Anschließend wird die bestehende Chain-Struktur gegen die Matrix geprüft und nur die Phase-A-/Phase-B-Lücken werden technisch bearbeitet. Neue Module und spätere Funktionen bleiben gesperrt, bis ihre Abhängigkeiten und Spezifikationen vorliegen.
+Die Einzelmatrix 1–391 ist in `docs/IDEA_TRACEABILITY_MATRIX.md` angelegt. Die angenommenen Leitlinien 385–391 sind in `docs/IDEENKATALOG_ERWEITERUNG_385-391.md` spezifiziert; DEC-002 bleibt offen. Als Nächstes werden die Einträge domänenweise gegen Code, Tests, Proto und App-Wiring verifiziert. Es wird keine Block-/Slot-Transition implementiert, bevor das konkrete Modell ausdrücklich beschlossen und getestet ist. Anschließend wird die bestehende Chain-Struktur gegen die Matrix geprüft und nur die Phase-A-/Phase-B-Lücken werden technisch bearbeitet. Neue Module und spätere Funktionen bleiben gesperrt, bis ihre Abhängigkeiten und Spezifikationen vorliegen.
