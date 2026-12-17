@@ -10,7 +10,7 @@
 
 ## Vollständigkeit und Pflege des Ideenbestands
 
-Der Ideenbestand ist über vier nummerierte Dokumente verteilt: 1–294 (dieser Katalog), 295–350, 351–353 und 354–371. Die Nummern 1–360 bleiben vollständig erhalten und sind bei Architektur-, Implementierungs- und Testentscheidungen weiterhin zu berücksichtigen. Die Erweiterungen 354–371 sind als Assistentenvorschläge gekennzeichnet; daraus entsteht keine automatische Implementierungs- oder Konsensfreigabe. Bestehende Ideen dürfen nicht stillschweigend entfernt, umnummeriert, zusammengelegt oder durch neue Vorschläge ersetzt werden. Status, Abhängigkeiten und Abnahmekriterien sind vor jeder Umsetzung gegen die Originalidee zu prüfen.
+Der Ideenbestand ist über vier nummerierte Dokumente verteilt: 1–294 (dieser Katalog), 295–350, 351–353 und 354–371. Die ursprünglichen Katalogideen 1–353 bleiben vollständig erhalten und sind bei Architektur-, Implementierungs- und Testentscheidungen weiterhin zu berücksichtigen. Die Ergänzungen 354–371 sind als Assistentenvorschläge gekennzeichnet; daraus entsteht keine automatische Implementierungs- oder Konsensfreigabe. Bestehende Ideen dürfen nicht stillschweigend entfernt, umnummeriert, zusammengelegt oder durch neue Vorschläge ersetzt werden. Status, Abhängigkeiten und Abnahmekriterien sind vor jeder Umsetzung gegen die Originalidee zu prüfen.
 
 ## Status-Legende
 
@@ -427,6 +427,6 @@ Drei zusätzliche Ideen sind in [IDEENKATALOG_ERWEITERUNG_351-353.md](IDEENKATAL
 
 ### 18.6 Noch ausstehende vollständige Einzelprüfung
 
-- [ ] Für jede Idee **1–360** eine eigene Statuszeile mit Originaltext/Kurzbeschreibung, Status, Layer, Abhängigkeiten, Codepfad, Test und Abnahmekriterium anlegen.
+- [ ] Für jede Katalogidee **1–353** eine eigene Statuszeile und für jede Assistentenidee **354–371** eine separat gekennzeichnete Statuszeile mit Originaltext/Kurzbeschreibung, Status, Layer, Abhängigkeiten, Codepfad, Test und Abnahmekriterium anlegen.
 - [ ] Jede Gruppierung wie 36–46 oder 179–190 in einzelne Ideen auflösen, bevor einzelne Nummern als vollständig erledigt markiert werden.
-- [ ] Die Originalideen und ihre Nummerierung unverändert erhalten; Assistentenvorschläge 361+ separat kennzeichnen.
+- [ ] Die Originalideen und ihre Nummerierung unverändert erhalten; Assistentenvorschläge 354–371 separat kennzeichnen.
