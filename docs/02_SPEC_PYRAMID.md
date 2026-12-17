@@ -80,6 +80,7 @@ Für jede gültige Position muss gelten:
 
 - Die Spiegelposition liegt ebenfalls zwischen 1 und 2n−1.
 - Spiegelung zweimal angewendet ergibt wieder die Ausgangsposition.
+- Formal gilt: `mirror(n, mirror(n,p)) = p`.
 - Die Mittelposition p=n spiegelt auf sich selbst.
 
 Spiegelung hat drei mögliche Rollen, die strikt zu trennen sind:
@@ -93,6 +94,20 @@ Spiegelung erzeugt weder einen zweiten Slot noch eine zweite Speicherung oder ei
 ## 6. Genesis-Merkle-Commitment
 
 Die kanonische Hash-Kodierung, Domain-Separation, Padding-Blätter, interne Knoten und Proof-Tiefe sind in [RECOVERY_PROTOCOL.md](RECOVERY_PROTOCOL.md) beschrieben.
+
+**Hash-Domain (Draft, nicht eingefroren):**
+
+| Verwendung | Domain-String |
+|---|---|
+| Slot-Leaf | `inpinity.slot.v1` |
+| Padding-Leaf | `inpinity.padding.v1` |
+| Interner Merkle-Knoten | `inpinity.internal.v1` |
+
+Alle drei Hash-Domains werden gemäß dem Recovery-Protokoll
+als ASCII-Bytes ohne abschließendes NUL-Byte verwendet.
+Die Hashfunktion ist SHA-256. Die endgültige Kodierung
+bleibt bis zum formalen Protokoll-Freeze ein Draft.
+
 
 Aktuell geprüfte Draft-Parameter:
 
