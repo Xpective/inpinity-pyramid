@@ -11,6 +11,7 @@ Die Pyramide ist das Fundament der Chain, keine optionale Anwendung. `x/pyramid`
 - [ADR-0001: PYRAMID-FIRST](docs/ADR-0001-PYRAMID-FIRST.md)
 - [Architektur und technische Leitlinien](docs/ARCHITECTURE.md)
 - [Implementierungs-Blueprint für die Ideen 1–371](docs/IMPLEMENTATION_BLUEPRINT.md)
+- [Einzel-Traceability-Matrix 1–371](docs/IDEA_TRACEABILITY_MATRIX.md)
 - [Pyramiden- und Genesis-Spezifikation](docs/02_SPEC_PYRAMID.md)
 - [Recovery Protocol](docs/RECOVERY_PROTOCOL.md)
 - [Slot Claim Specification](docs/SLOT_CLAIM_SPEC.md)
