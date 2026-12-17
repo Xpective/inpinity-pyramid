@@ -53,6 +53,7 @@ func TestGenesisInfoRESTGateway(t *testing.T) {
 	var root string
 	require.NoError(t, json.Unmarshal(response["genesis_slot_root"], &root))
 	require.NotEmpty(t, root)
+}
 
 func TestDigitsRESTGateway(t *testing.T) {
 	storeCtx, k := newFixture(t)
@@ -90,6 +91,4 @@ func TestDigitsRESTGateway(t *testing.T) {
 	var digits string
 	require.NoError(t, json.Unmarshal(response["digits"], &digits))
 	require.Equal(t, "41", digits)
-}
-
 }
