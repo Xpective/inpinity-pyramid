@@ -20,7 +20,6 @@ import (
 	"github.com/cosmos/cosmos-sdk/client/flags"
 	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
 	"github.com/stretchr/testify/require"
-	pyramidkeeper "github.com/xpective/inpinity-pyramid/chain/x/pyramid/keeper"
 	pyramidmerkle "github.com/xpective/inpinity-pyramid/chain/x/pyramid/merkle"
 	pyramidtypes "github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
 )
@@ -55,20 +54,21 @@ func loadProductionGenesis(t *testing.T) (*pyramidtypes.GenesisState, *pyramidty
 	var manifest productionGenesisManifest
 	require.NoError(t, json.Unmarshal(manifestBytes, &manifest), "decode production Genesis manifest")
 
+	require.Equal(t, uint64(1), manifest.SchemaVersion)
+	require.Equal(t, uint64(1_000_000), manifest.N)
+	require.Equal(t, uint64(1_000), manifest.CompleteRows)
+	require.Equal(t, uint64(1_000_000), manifest.SlotCount)
+
 	piGzip, err := os.ReadFile(filepath.Join(artifactsDir, "pi_dec.bin.gz"))
 	require.NoError(t, err, "read compressed Pi artifact")
 	phiGzip, err := os.ReadFile(filepath.Join(artifactsDir, "phi_dec.bin.gz"))
 	require.NoError(t, err, "read compressed Phi artifact")
 
-	piDigits, err := readProductionDigits(piGzip)
+	piDigits, err := readProductionDigits(piGzip, manifest.N)
 	require.NoError(t, err, "decompress Pi artifact")
-	phiDigits, err := readProductionDigits(phiGzip)
+	phiDigits, err := readProductionDigits(phiGzip, manifest.N)
 	require.NoError(t, err, "decompress Phi artifact")
 
-	require.Equal(t, uint64(1), manifest.SchemaVersion)
-	require.Equal(t, uint64(1_000_000), manifest.N)
-	require.Equal(t, uint64(1_000), manifest.CompleteRows)
-	require.Equal(t, uint64(1_000_000), manifest.SlotCount)
 	require.Equal(t, manifest.N, uint64(len(piDigits)))
 	require.Equal(t, manifest.N, uint64(len(phiDigits)))
 
@@ -101,13 +101,21 @@ func loadProductionGenesis(t *testing.T) (*pyramidtypes.GenesisState, *pyramidty
 	return genesis, validated
 }
 
-func readProductionDigits(compressed []byte) ([]byte, error) {
+func readProductionDigits(compressed []byte, expectedLength uint64) ([]byte, error) {
 	reader, err := gzip.NewReader(bytes.NewReader(compressed))
 	if err != nil {
 		return nil, err
 	}
-	defer reader.Close()
-	return io.ReadAll(reader)
+
+	digits, readErr := io.ReadAll(io.LimitReader(reader, int64(expectedLength)+1))
+	closeErr := reader.Close()
+	if readErr != nil {
+		return nil, readErr
+	}
+	if closeErr != nil {
+		return nil, closeErr
+	}
+	return digits, nil
 }
 
 func newPyramidGenesisTestApp(t *testing.T) (*App, dbm.DB) {
