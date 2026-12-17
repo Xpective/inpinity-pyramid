@@ -24,17 +24,19 @@
 
 ### DEC-002 — Block-zu-Slot-Zuordnung
 
-**Status:** OPEN — Blocker
+**Status:** OPEN — Konsensblocker; sieben Architektur-Leitlinien angenommen, Zuordnungsmodell nicht entschieden.
 
-Zu entscheiden:
-- ein Slot pro Block, Slot-Gruppe oder deterministischer Bereich;
-- Abbildung aus Höhe oder Blockinhalt;
-- mehrere Transaktionen je Slot;
-- ungültige/abgewiesene Transaktionen;
-- Verhalten nach Genesis-Slot 1.000.000;
-- Identität versus veränderlicher Slot-State.
+Der Projektinhaber hat die Leitlinien 385–391 in [IDEENKATALOG_ERWEITERUNG_385-391.md](IDEENKATALOG_ERWEITERUNG_385-391.md) angenommen. Damit gelten folgende Architekturgrenzen: unveränderliche Genesis-Slot-ID getrennt von mutablem Slot-State; Blockreferenz getrennt von Aktivierung/Claim; Achsen-Slots zunächst reine Geometrie; deterministische Claim-Reihenfolge; endlicher Genesis-Slot-Raum ohne Wrap-around; Restart-/Replay-/Multi-Validator-Reproduzierbarkeit; versionierte Zuordnungs- und Übergangsregeln.
 
-Hash-Modulo, Linear Probing und Zufallszuweisung bleiben gesperrt, bis diese Entscheidung formalisiert ist.
+**Weiterhin ausdrücklich NICHT entschieden:**
+- Modell A, B, C oder D aus ADR-0003;
+- ob ein Block nur einen Slot referenziert oder einen Slot-State-Übergang auslöst;
+- erste Slot-tragende Blockhöhe unter Berücksichtigung von CometBFT initial_height;
+- Behandlung leerer Blöcke und von Blöcken ohne Pyramid-Nachricht;
+- genaue Transaktions-/Nachrichtenreihenfolge und Fehler-/Rollback-Semantik;
+- welches spätere Modul mutable Slot-State besitzt und ob dafür überhaupt ein Lifecycle-Hook erforderlich ist.
+
+**Implementierungssperre:** Keine Block-zu-Slot-Transition, kein Cursor, kein EndBlock-Hook und kein Claim-/Ownership-Code, bis ADR-0003 diese Punkte normativ beantwortet, Testvektoren vorliegen und der Projektinhaber das konkrete Modell ausdrücklich freigibt. Hash-Modulo, Linear Probing und zufällige Achsen-Zuweisung sind für v1.0 nicht angenommen.
 
 ### DEC-003 — Raritätsalgorithmus
 
