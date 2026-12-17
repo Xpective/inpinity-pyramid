@@ -79,6 +79,14 @@ func loadProductionGenesis(t *testing.T) (*pyramidtypes.GenesisState, *pyramidty
 
 	root, err := pyramidmerkle.GenesisRoot(piDigits, phiDigits, manifest.SlotCount)
 	require.NoError(t, err, "calculate production Genesis Merkle root")
+	// This is the previously cross-checked Python/Go production fixture.
+	// It remains a draft test vector and does not freeze the Merkle protocol.
+	require.Equal(
+		t,
+		"ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356",
+		hex.EncodeToString(root[:]),
+		"production Merkle root must match the recorded cross-language draft fixture",
+	)
 
 	genesis := &pyramidtypes.GenesisState{
 		SchemaVersion:               manifest.SchemaVersion,
