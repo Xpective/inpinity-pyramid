@@ -32,7 +32,7 @@ node and does not provide consensus state or proof verification.
 
 ## Important implementation boundary
 
-The original geometry-only package description above applies only to the historical audit snapshot. The current `x/pyramid` module includes Keeper state, Genesis import/export integration and the read-only `GenesisInfo` query with REST-gateway registration. Proof/slot queries and Block-to-Slot semantics remain open.
+The original geometry-only package description above applies only to the historical audit snapshot. The current `x/pyramid` module includes Keeper state, Genesis import/export integration and the read-only `GenesisInfo` query with REST-gateway registration. Proof/slot queries and the concrete Block-to-Slot model remain open under DEC-002. The project owner has accepted architecture principles 385–391, which separate immutable Genesis slot identity, optional block reference and future mutable claim/creator state; they do not authorize a transition, cursor or EndBlock hook.
 
 
 The scaffold instructions above describe the historical bootstrap process. The generated Cosmos-SDK application now exists, is versioned under `chain/`, and is integrated on `main`. `scripts/scaffold_chain.sh` must not be rerun against the existing working tree; it is only a guarded bootstrap helper for a genuinely new, empty `chain/` directory.
