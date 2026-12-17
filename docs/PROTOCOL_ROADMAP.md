@@ -9,7 +9,7 @@ Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlich
 - Lokale Nachweise laut Terminalausgaben: `go build ./...`, `go test ./... -count=1`, 15/15 Python-Genesis-Prüfungen und Python-/Go-Merkle-Root-Abgleich über 1.000.000 Slots.
 - Die lokale Ein-Validator-Chain `inpinity-local-1` hat Block 1 und 2 committed; eine spätere Statusabfrage zeigte Höhe 30. Der Validator war BONDED.
 - Export/Import und erneute Hash-/Root-Prüfung sind für die kleine 4-Slot-DefaultGenesis nachgewiesen.
-- Die vollständigen Produktionsslots wurden noch nicht in einer Chain gestartet. 100-Block-/Neustart-/Restore-Gate, unabhängige AppHash-Prüfung, Clean-Checkout-/CI- und Protobuf-Reproduzierbarkeit bleiben offen.
+- Ein separater lokaler Ein-Validator-Kandidat `inpinity-pyramid-1` mit 1.000.000 Produktionsslots wurde gestartet (letzte dokumentierte Prüfung: Höhe 61, `catching_up=false`). Export-/Import-Round-Trip, 100-Block-/Neustart-/Restore-Gate, unabhängige AppHash-Prüfung, Clean-Checkout-/CI- und Protobuf-Reproduzierbarkeit bleiben offen.
 - Das Merkle-Encoding ist weiterhin DRAFT — NOT FROZEN.
 - Die lokale Testkonfiguration verwendet `stake`; native `uinpi`-Konfiguration ist nicht freigegeben.
 
@@ -63,10 +63,11 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Lokale Test-Genesis mit Chain-ID `inpinity-local-1` validiert.
 - [x] Wegwerf-Validator initialisiert und als BONDED abgefragt.
 - [x] Pyramid-State aus der kleinen DefaultGenesis exportiert und Ziffern, Hashes und Root erneut geprüft.
-- [ ] Separates neues Node-Home mit vollständigen 1.000.000 Produktionsslots erzeugen.
-- [ ] Produktions-Genesis-Hash und vollständige Modul-Genesis vor dem Start dokumentieren.
+- [x] Separates Node-Home `$HOME/inpinity-genesis-validation-1` mit Chain-ID `inpinity-pyramid-1` und vollständigen 1.000.000 Produktionsslots initialisiert und gestartet (lokaler Ein-Validator-Nachweis).
+- [x] Produktions-Genesis validiert; Gentx erzeugt und gesammelt; CometBFT-Blockproduktion dokumentiert.
+- [ ] Export-/Import-Round-Trip der vollständigen Produktions-Genesis prüfen.
 
-**Abnahme:** Test-Genesis bestanden; Produktions-Genesis bleibt offen.
+**Abnahme:** Produktions-Genesis lokal gestartet; vollständige Import-/Export- und Restore-Abnahme bleibt offen.
 
 ## Gate 5 — Lokales Testnet starten und Blockproduktion nachweisen
 
@@ -74,7 +75,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Block 1 und 2 nachweislich finalisiert und committed.
 - [x] Spätere RPC-Statusabfrage zeigte Höhe 30 und `catching_up=false`.
 - [x] Validator-Abfrage zeigte `BOND_STATUS_BONDED`.
-- [ ] Produktions-Genesis mit 1.000.000 Slots starten.
+- [x] Produktions-Genesis-Kandidat mit 1.000.000 Slots lokal gestartet; letzte dokumentierte Prüfung: Höhe 61, `catching_up=false`.
 - [ ] Mindestens 100 aufeinanderfolgende Blöcke mit Chain-ID, Genesis-Hash, App-Version und Blockhöhe protokollieren.
 - [ ] Kontrollierten Neustart und Restore testen.
 
@@ -87,7 +88,8 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Genesis-Validierung, Keeper-State und ExportGenesis implementiert.
 - [x] Python-/Go-Cross-Verification des vollständigen 1.000.000-Slot-Merkle-Roots.
 - [ ] Merkle-Encoding nach unabhängiger Review und formalen Testvektoren einfrieren.
-- [ ] Query- und Proof-Services mit eigener Protobuf-Spezifikation implementieren.
+- [~] `GenesisInfo`-Query-Proto liegt vor und Buf lint/build bestehen; generierte Go-Typen, Query-Server, Registrierung und RPC-Tests fehlen.
+- [ ] Proof-Services separat spezifizieren und implementieren.
 - [ ] Block-zu-Slot-Semantik entscheiden und deterministisch testen.
 - [ ] Zwei unabhängige Nodes mit identischer Genesis und identischen Blöcken auf denselben AppHash prüfen.
 
