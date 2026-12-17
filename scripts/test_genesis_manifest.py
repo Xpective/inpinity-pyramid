@@ -64,5 +64,34 @@ class GenesisManifestVerificationTests(unittest.TestCase):
             load_genesis_artifacts(self.genesis)
 
 
+    def test_integer_part_mutation_fails(self):
+        manifest = self.read_manifest()
+        manifest["pi_int"] = "4"
+        self.write_manifest(manifest)
+        with self.assertRaises(GenesisValidationError):
+            load_genesis_artifacts(self.genesis)
+
+    def test_first_ten_digits_mutation_fails(self):
+        manifest = self.read_manifest()
+        manifest["pi_dec_first_10"] = "0000000000"
+        self.write_manifest(manifest)
+        with self.assertRaises(GenesisValidationError):
+            load_genesis_artifacts(self.genesis)
+
+    def test_row_two_mutation_fails(self):
+        manifest = self.read_manifest()
+        manifest["row2"]["pi"] = [9, 9, 9]
+        self.write_manifest(manifest)
+        with self.assertRaises(GenesisValidationError):
+            load_genesis_artifacts(self.genesis)
+
+    def test_geometry_mutation_fails(self):
+        manifest = self.read_manifest()
+        manifest["genesis_complete_rows"] += 1
+        self.write_manifest(manifest)
+        with self.assertRaises(GenesisValidationError):
+            load_genesis_artifacts(self.genesis)
+
+
 if __name__ == "__main__":
     unittest.main()
