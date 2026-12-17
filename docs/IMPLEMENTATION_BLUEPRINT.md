@@ -231,9 +231,6 @@ Alle Nummern 1–360 bleiben vollständig im Projektumfang der Ideenverfolgung; 
 | 366 | Versioned Merkle Commitment | Draft-Audit und gemeinsame Go-/Python-Vektoren lokal geprüft; NOT FROZEN, unabhängiges Review offen |
 | 367 | Module Authority & Parameter Change Policy | TEILWEISE; Eingabe-/Ausgabe-Authority isoliert, Regressionstest, Gesamttests, vet und build lokal bestanden; fachliche Params leer |
 | 368–371 | Supply-Invarianten, Migration Harness, Proof Contract, Validator Preflight | ASSISTENTENVORSCHLÄGE; OFFEN |
-| 365 | Block-to-Slot Consensus ADR | ASSISTENTENVORSCHLAG; OFFEN; keine Slot-Regel beschlossen |
-| 366 | Versioned Merkle Commitment | ASSISTENTENVORSCHLAG; OFFEN; Merkle bleibt DRAFT |
-| 367 | Module Authority & Parameter Change Policy | ASSISTENTENVORSCHLAG; OFFEN |
 | 368 | Native Denomination & Supply Invariant Gate | ASSISTENTENVORSCHLAG; OFFEN; Tokenomics/Denomination nicht freigegeben |
 | 369 | Module State Schema & Migration Harness | ASSISTENTENVORSCHLAG; OFFEN |
 | 370 | Verifiable Query & Proof Contract | ASSISTENTENVORSCHLAG; OFFEN |
