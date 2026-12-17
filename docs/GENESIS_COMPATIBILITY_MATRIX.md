@@ -38,9 +38,13 @@ Für die derzeit in der App registrierten Module `chain` und `pyramid` wird folg
 2. `DefaultGenesis` des Moduls entspricht dem Eintrag in `App.DefaultGenesis()`.
 3. `ValidateGenesis` akzeptiert den jeweiligen Default-Genesis-Eintrag.
 4. `ConsensusVersion` ist explizit größer als null und entspricht dem Versionseintrag des App-Module-Managers.
-5. App-Level-Import/Export wird zusätzlich durch die vorhandenen Integrationstests abgedeckt; der Pyramid-Produktionsdatensatz wird in einer separaten frischen App-Instanz erneut importiert.
+5. Der gemeinsame App-Module-Manager initialisiert die Projektmodule `chain` und `pyramid` aus der DefaultGenesis und exportiert beide Zustände.
+6. Beide exportierten Modul-Genesis-Payloads werden in eine zweite frische App-Instanz importiert und erneut exportiert; die JSON-Zustände müssen stabil bleiben.
+7. Die exportierten Payloads müssen erneut durch die jeweilige Modul-Genesis-Validierung akzeptiert werden.
 
 Automatisierte Abdeckung: `chain/app/module_genesis_compatibility_test.go`, `chain/app/pyramid_genesis_test.go` und `chain/app/pyramid_production_genesis_test.go`.
+
+**Abgrenzung:** Der Test deckt die beiden eigenen Module im echten App-Module-Manager ab. Er beweist weder einen Node-Neustart noch Snapshot-Restore, Fehler-Rollback bei Store-Schreibfehlern oder unabhängige AppHash-Gleichheit.
 
 ## 4. Nicht behauptete Kompatibilitäten
 
