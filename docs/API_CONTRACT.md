@@ -37,14 +37,37 @@ Lengths describe exact byte sequences stored by the keeper. Do not silently rede
 
 There is currently no `InvalidArgument` case because the request has no user-supplied fields. The implementation does not return `NotFound` for uninitialized state; it returns `FailedPrecondition`. Clients must follow actual service behavior.
 
-### Compatibility rules
+### QueryDigits
+
+- **gRPC:** `inpinity.pyramid.v1.Query.Digits`
+- **REST:** `GET /inpinity/pyramid/v1/digits/{sequence}/{start_index}/{limit}`
+- **Request:** `QueryDigitsRequest`
+- **State effect:** read-only; reads canonical stored fractional-digit bytes and never initializes or mutates state.
+- **Sequence:** exactly `pi` or `phi`.
+- **start_index:** zero-based byte offset into the selected stored fractional-digit sequence.
+- **limit:** integer from 1 through 1,024 inclusive.
+- **Response:** echoes `sequence` and `start_index`; `digits` contains exactly the requested ASCII decimal digits.
+- **Proof semantics:** this endpoint does not return or imply a Merkle proof.
+
+### Error semantics
+
+| gRPC status | Meaning |
+|---|---|
+| `InvalidArgument` | Missing request, unknown sequence, zero limit, or limit greater than 1,024. |
+| `OutOfRange` | Start index is at/beyond the stored sequence length, or the requested range exceeds the remaining bytes. |
+| `FailedPrecondition` | Pyramid Genesis state has not been initialized. |
+| `Internal` | Keeper state could not be inspected/read or is incomplete/corrupt. |
+
+Bounds validation is overflow-safe: the implementation first checks the start index against the stored length, then compares the requested limit against the remaining length. It does not calculate an unchecked `start_index + limit`.
+
+## Compatibility rules
 
 1. Existing protobuf field numbers, wire types, and meanings are stable and must not be reused or silently changed.
 2. New response fields are additive and use new field numbers.
 3. Changing the meaning/encoding of an existing field is breaking. Introduce a new API package/version or separately versioned method.
 4. Error behavior is part of the public contract; intentional changes require compatibility review and tests.
 5. REST JSON follows protobuf JSON mapping; bytes remain Base64 unless a separately versioned presentation layer documents otherwise.
-6. Queries remain read-only and bounded. Large range/proof queries require explicit limits, validation, and separate methods.
+6. Queries remain read-only and bounded. Range queries require explicit hard limits and overflow-safe validation; proof queries require a separately reviewed contract.
 7. GenesisInfo is descriptive metadata, not proof that a remote RPC endpoint is honest. Independent verification requires checking hashes/root against trusted artifacts or a separately specified proof API.
 
 ## Required tests
