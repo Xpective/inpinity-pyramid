@@ -75,9 +75,9 @@ Die verbindliche Modulzuordnung, einschließlich der vom Projektinhaber bestäti
 | Evolution / Epochs | zunächst Analyse und ADR; später ggf. `chain/x/evolution` | Epochengrenzen und Block-Cap sind konsensrelevant |
 | Proof of Creator / Contribution | zunächst off-chain; später ggf. `chain/x/poc` | Kein Einfluss auf Validator-Voting-Power |
 | Tokenfactory | später `chain/x/tokenfactory` | Creator-Admin, Gebühren und Denom-Regeln offen |
-| Mint / Emission | später `chain/x/mint` | Supply-Modell, Cap und Inflationsregeln nicht freigegeben |
-| Distribution | später `chain/x/distribution` | Reward-Pools, Vesting und Rundung offen |
-| IBC | später `chain/x/ibc` | Light-Client-/Upgrade-/Asset-Threat-Model erforderlich |
+| Mint / Emission | vorhandenes Cosmos-SDK-Modul `x/mint`; ggf. begrenzte Erweiterung | Supply-Modell, Cap und Inflationsregeln nicht freigegeben |
+| Distribution | vorhandenes Cosmos-SDK-Modul `x/distribution`; ggf. begrenzte Erweiterung | Reward-Pools, Vesting und Rundung offen |
+| IBC | vorhandene IBC-Go-Module in `chain/app`; ggf. INPI-spezifische Adapter | Light-Client-/Upgrade-/Asset-Threat-Model erforderlich |
 | EVM | optional `chain/x/evm` | Nicht V1-Kern |
 | Explorer / Indexer | off-chain | Keine Autorität über kanonischen Chain-State |
 
@@ -238,7 +238,7 @@ Die Katalogideen 1–353 bleiben vollständig erhalten. Die Nummern 354–371 si
 
 ### Statusregeln für die spätere Einzelmatrix
 
-Jede einzelne Nummer 1–353 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix. Die Ideen 354–371 werden ebenfalls einzeln geführt, aber als Assistentenvorschläge gekennzeichnet. Die Einzelmatrix ist noch zu erstellen und wird gegen die Originaltexte geprüft; die Gruppierung in dieser Übersicht gilt ausdrücklich nicht als abgeschlossene Einzelbewertung. die zwölf Ideen 122–133 sind bereits im Ursprungskatalog enthalten und werden nicht erneut nummeriert. Jede Zeile enthält:
+Jede einzelne Nummer 1–353 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix. Die Ideen 354–371 werden ebenfalls einzeln geführt, aber als Assistentenvorschläge gekennzeichnet. Die Einzelmatrix ist noch zu erstellen und wird gegen die Originaltexte geprüft; die Gruppierung in dieser Übersicht gilt ausdrücklich nicht als abgeschlossene Einzelbewertung. Die zwölf Ideen 122–133 sind bereits im Ursprungskatalog enthalten und werden nicht erneut nummeriert. Jede Zeile enthält:
 
 - Originalnummer und Kurzbezeichnung;
 - Status: BESTÄTIGT, V1-KERN, SPÄTER, OFFEN, AUS V1.0 AUSGESCHLOSSEN oder VERWORFEN;
@@ -264,4 +264,4 @@ Gruppierte Nummern im Ursprungskatalog werden in der Einzelmatrix getrennt aufge
 
 ## 8. Nächster konkreter Entwicklungsschritt
 
-Nach diesem Blueprint wird die Einzel-Statusmatrix 1–360 erstellt. Anschließend wird die bestehende Chain-Struktur gegen die Matrix geprüft und nur die Phase-A-/Phase-B-Lücken werden technisch bearbeitet. Neue Module und spätere Funktionen bleiben gesperrt, bis ihre Abhängigkeiten und Spezifikationen vorliegen.
+Nach diesem Blueprint wird die Einzel-Statusmatrix 1–371 erstellt. Anschließend wird die bestehende Chain-Struktur gegen die Matrix geprüft und nur die Phase-A-/Phase-B-Lücken werden technisch bearbeitet. Neue Module und spätere Funktionen bleiben gesperrt, bis ihre Abhängigkeiten und Spezifikationen vorliegen.
