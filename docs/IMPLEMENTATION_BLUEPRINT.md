@@ -7,7 +7,7 @@
 - **Leitentscheidung:** PYRAMID-FIRST gemäß [ADR-0001](ADR-0001-PYRAMID-FIRST.md)
 - **Status:** Strukturvorschlag zur schrittweisen Umsetzung; keine pauschale Freigabe aller Ideen
 
-> Dieses Dokument übersetzt die Ideenkataloge in eine technische Struktur. Die drei ursprünglichen Ideenkatalog-Dateien bleiben die unveränderten Quellen. Eine Idee ist erst dann implementierungsreif, wenn sie einen klaren Status, eine Spezifikation, Abnahmekriterien und – bei Konsenswirkung – eine ADR und deterministische Testvektoren besitzt.
+> Dieses Dokument übersetzt die Ideenkataloge in eine technische Struktur. Die vier nummerierten Ideenkatalog-Dateien bleiben die unveränderten Quellen. Eine Idee ist erst dann implementierungsreif, wenn sie einen klaren Status, eine Spezifikation, Abnahmekriterien und – bei Konsenswirkung – eine ADR und deterministische Testvektoren besitzt.
 
 ## 1. Architekturregeln
 
@@ -188,7 +188,7 @@ Die Skizze ist eine Abhängigkeitsübersicht, keine endgültige Reihenfolge für
 
 ## 6. Ideenkatalog-Zuordnung (1–371)
 
-Alle Nummern 1–360 bleiben vollständig im Projektumfang der Ideenverfolgung; keine davon darf durch spätere Vorschläge verdrängt werden. Die folgende Übersicht ist eine erste Architekturzuordnung und ersetzt keine Einzelprüfung. Der vom Projektinhaber bereitgestellte Ursprungskatalog 1–294 steht in `IDEENKATALOG.md`. Die Ergänzungen 295–350 stehen in `IDEENKATALOG_ERWEITERUNG_295-350.md`, 351–353 in `IDEENKATALOG_ERWEITERUNG_351-353.md`. Die Nummern 354–360 sind – wie 361–363 – ausdrücklich als frühere Assistentenvorschläge im Dokument `IDEENKATALOG_ERWEITERUNG_354-363.md` gekennzeichnet. Die zusätzlichen Vorschläge 364–371 stehen ebenfalls dort. Die Zielmodul-Zuordnung und die zwölf Ökonomieideen 122–133 sind zusätzlich in `MODULE_ARCHITECTURE.md` zusammengeführt. Herkunft und Status müssen in der Einzelmatrix getrennt erfasst werden; Nummern allein bedeuten keine Zustimmung oder Implementierungsfreigabe.
+Alle Nummern 1–360 bleiben vollständig im Projektumfang der Ideenverfolgung; keine davon darf durch spätere Vorschläge verdrängt werden. Die folgende Übersicht ist eine erste Architekturzuordnung und ersetzt keine Einzelprüfung. Der vom Projektinhaber bereitgestellte Ursprungskatalog 1–294 steht in `IDEENKATALOG.md`. Die Ergänzungen 295–350 stehen in `IDEENKATALOG_ERWEITERUNG_295-350.md`, 351–353 in `IDEENKATALOG_ERWEITERUNG_351-353.md`. Die Nummern 354–371 sind ausdrücklich als Assistentenvorschläge im Dokument `IDEENKATALOG_ERWEITERUNG_354-371.md` gekennzeichnet. Die Zielmodul-Zuordnung und die zwölf Ökonomieideen 122–133 sind zusätzlich in `MODULE_ARCHITECTURE.md` zusammengeführt. Herkunft und Status müssen in der Einzelmatrix getrennt erfasst werden; Nummern allein bedeuten keine Zustimmung oder Implementierungsfreigabe.
 
 | Ideen | Domäne | Erste Einordnung |
 |---|---|---|
