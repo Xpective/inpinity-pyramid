@@ -109,3 +109,30 @@ func TestGenesisInfoGRPCTransportRejectsIncompleteState(t *testing.T) {
 	require.Error(t, err)
 	require.Equal(t, codes.Internal, status.Code(err))
 }
+
+func TestDigitsGRPCTransport(t *testing.T) {
+	storeCtx, k := newFixture(t)
+	require.NoError(t, k.InitGenesis(storeCtx, validTestGenesis(t)))
+
+	client, _ := startPyramidQueryGRPCServer(t, storeCtx, k)
+	response, err := client.Digits(context.Background(), &types.QueryDigitsRequest{
+		Sequence: "phi", StartIndex: 1, Limit: 2,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, response)
+	require.Equal(t, "phi", response.Sequence)
+	require.Equal(t, uint64(1), response.StartIndex)
+	require.Equal(t, "18", response.Digits)
+}
+
+func TestDigitsGRPCTransportRejectsOutOfRange(t *testing.T) {
+	storeCtx, k := newFixture(t)
+	require.NoError(t, k.InitGenesis(storeCtx, validTestGenesis(t)))
+
+	client, _ := startPyramidQueryGRPCServer(t, storeCtx, k)
+	response, err := client.Digits(context.Background(), &types.QueryDigitsRequest{
+		Sequence: "pi", StartIndex: 2, Limit: 2,
+	})
+	require.Nil(t, response)
+	require.Equal(t, codes.OutOfRange, status.Code(err))
+}
