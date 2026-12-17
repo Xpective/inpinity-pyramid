@@ -230,13 +230,12 @@ Die Katalogideen 1–353 bleiben vollständig erhalten. Die Nummern 354–384 si
 | 365 | Block-to-Slot ADR | DRAFT erstellt; Modellentscheidung und Transition-Tests offen |
 | 366 | Versioned Merkle Commitment | Draft-Audit und gemeinsame Go-/Python-Vektoren lokal geprüft; NOT FROZEN, unabhängiges Review offen |
 | 367 | Module Authority & Parameter Change Policy | TEILWEISE; Eingabe-/Ausgabe-Authority isoliert, Regressionstest, Gesamttests, vet und build lokal bestanden; fachliche Params leer |
-| 368–371 | Supply-Invarianten, Migration Harness, Proof Contract, Validator Preflight | ASSISTENTENVORSCHLÄGE; OFFEN |
-| 372–384 | Pyramid-Moduloptimierung, Genesis-Identität, Audit, Queries, Provenienz und Preflight | Status gemäß `PYRAMID_MODULE_OPTIMIZATION_372-384.md`; lokale Python- und Go-Gesamtprüfungen am 17.12.2026 bestanden; Ideen 376 und 380 bleiben BLOCKED |
-| 385–391 | Sieben angenommene Block-/Slot-Architektur-Leitlinien | ANGENOMMEN; konkrete Konsensregel, State-Spezifikation und Upgrade-Tests bleiben offen |
 | 368 | Native Denomination & Supply Invariant Gate | ASSISTENTENVORSCHLAG; OFFEN; Tokenomics/Denomination nicht freigegeben |
 | 369 | Module State Schema & Migration Harness | ASSISTENTENVORSCHLAG; OFFEN |
 | 370 | Verifiable Query & Proof Contract | ASSISTENTENVORSCHLAG; OFFEN |
 | 371 | Validator Genesis Preflight & Release Manifest | ASSISTENTENVORSCHLAG; OFFEN |
+| 372–384 | Pyramid-Moduloptimierung, Genesis-Identität, Audit, Queries, Provenienz und Preflight | Status gemäß `PYRAMID_MODULE_OPTIMIZATION_372-384.md`; lokale Python- und Go-Gesamtprüfungen am 17.12.2026 bestanden; Ideen 376 und 380 bleiben BLOCKED |
+| 385–391 | Sieben angenommene Block-/Slot-Architektur-Leitlinien | ANGENOMMEN; konkrete Konsensregel, State-Spezifikation und Upgrade-Tests bleiben offen |
 
 ### Statusregeln für die spätere Einzelmatrix
 
