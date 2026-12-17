@@ -131,7 +131,7 @@ Die Skizze ist eine Abhängigkeitsübersicht, keine endgültige Reihenfolge für
 
 - [ ] Vollständige Produktions-Genesis mit 1.000.000 Slots in isoliertem Node-Home laden.
 - [ ] ExportGenesis → neue Genesis → InitGenesis Round-Trip lokal ausführen und Ergebnis dokumentieren.
-- [x] App-Integrationstest für Produktionsartefakte ergänzt: Produktions-Genesis → Export → Import in frische App-Instanz → erneuter Export; lokale Ausführung und CI-Nachweis stehen noch aus.
+- [x] App-Integrationstest für Produktionsartefakte ergänzt und lokal bestanden: Produktions-Genesis → Export → Import in frische App-Instanz → erneuter Export; vollständiger Go-Testlauf `go test ./... -count=1` bestanden. GitHub Actions für den korrigierten `main`-Commit `8743df45` waren ebenfalls erfolgreich. Node-Level-Export/Import, Blockproduktion und Restore bleiben separat offen.
 - [ ] Pi-/Phi-Längen, SHA-256 und Merkle-Root unabhängig vergleichen.
 - [ ] Mindestens 100 aufeinanderfolgende Blöcke nachweisen.
 - [ ] Kontrollierten Neustart und Restore durchführen.
