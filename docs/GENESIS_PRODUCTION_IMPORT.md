@@ -1,6 +1,6 @@
 # Produktions-Genesis — isolierter Import- und Startnachweis
 
-- **Status:** Teilweise nachgewiesen; separater lokaler Produktions-Genesis-Kandidat gestartet. Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore-Gate und unabhängige AppHash-Prüfung sind offen.
+- **Status:** Produktions-Genesis wird durch einen automatisierten App-Level-Export-/Import-Round-Trip mit 1.000.000 Slots geprüft (`chain/app/pyramid_production_genesis_test.go`). Noch offen sind der Node-/CLI-Level-Export-/Import-Round-Trip, 100 aufeinanderfolgende Blöcke, Neustart/Snapshot-Restore und unabhängige AppHash-Reproduzierbarkeit.
 - **Priorität:** V1-KERN, vor Recovery, Tokenomics, Claims oder Creator-Funktionen.
 - **Grundsatz:** PYRAMID-FIRST. Bestehende Test-Homes und Validator-Schlüssel bleiben unangetastet.
 
@@ -124,10 +124,14 @@ Die Ausführung erfolgt in getrennten, einzeln überprüften Schritten:
 
 ### Schritt F — Export/Import-Round-Trip
 
-- ExportGenesis erzeugen.
-- Pi-/Phi-Hashes, Längen, Reihen, Slot-Anzahl und Root vergleichen.
-- Den Export in einem zweiten frischen Home erneut initialisieren.
+**Bereits automatisiert auf App-/Modul-Ebene:** `chain/app/pyramid_production_genesis_test.go` lädt die versionierten Produktionsartefakte, initialisiert eine App mit 1.000.000 Slots, exportiert den Pyramid-Modulzustand, importiert ihn in eine zweite frische App und vergleicht Pi-/Phi-Daten, Reihen, Slot-Anzahl und Genesis-Root.
+
+**Noch offen auf Node-/CLI-Ebene:**
+- `chaind export` aus dem gestarteten Produktions-Node erzeugen.
+- Pi-/Phi-Hashes, Längen, Reihen, Slot-Anzahl und Root mit dem App-Level-Test vergleichen.
+- Den exportierten vollständigen App-Genesis-Zustand in einem zweiten, separaten frischen Home erneut initialisieren.
 - Root und AppHash-Reproduzierbarkeit unabhängig vergleichen.
+- Den Node-Level-Round-Trip zusammen mit dem 100-Block-/Neustart-/Restore-Gate protokollieren.
 
 ## 7. Abbruchbedingungen
 
