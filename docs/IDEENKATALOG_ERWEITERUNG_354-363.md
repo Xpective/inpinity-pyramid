@@ -1,4 +1,4 @@
-# INPinity Pyramid Chain — Architekturideen 354–363
+# INPinity Pyramid Chain — Architekturideen 354–371
 
 - **Status:** ASSISTENTENVORSCHLÄGE — neu ergänzt am 17.12.2026
 - **Geltung:** Ergänzt den bestehenden Ideenkatalog. Keine Idee ist damit vom Projektinhaber beschlossen, implementiert oder Teil des v1.0-Konsenses.
@@ -85,7 +85,7 @@ Diagnose-, Monitoring- und Indexer-Komponenten erhalten eine dokumentierte Grenz
 - **355 — TEILWEISE IMPLEMENTIERT:** Die Genesis-Validierung begrenzt komprimierte Eingaben und unkomprimierte Ziffernfolgen und dekomprimiert mit einer erwartungsgebundenen Obergrenze. Zusätzliche Grenzfalltests werden ergänzt; gemessene Betriebsbudgets und vollständige Ressourcenprofilierung bleiben offen.
 - **357 — TEILWEISE ABGEDECKT:** Tests prüfen unter anderem ungültige Eingaben vor Keeper-Initialisierung, beschädigte/abgeschnittene gzip-Daten und partielle gespeicherte Genesis-Zustände. Gezielte Fehler-Injektion in Store-Schreibvorgänge und ein nachgewiesener SDK-Transaktions-/Rollback-Vertrag sind nicht implementiert.
 - **356 — TEILWEISE / TEST UND MATRIX ANGELEGT:** `chain/app/module_genesis_compatibility_test.go` prüft Registrierung, DefaultGenesis-Übereinstimmung, ValidateGenesis und die Übereinstimmung von ConsensusVersion mit der App-Version-Map für `x/chain` und `x/pyramid`. `docs/GENESIS_COMPATIBILITY_MATRIX.md` dokumentiert die aktuell belegten Versionen und ausdrücklich nicht belegte Kompatibilitäten. Betreiber-Binärversionen und echte Upgrade-Migrationspfade bleiben offen.
-- **361 — TEILWEISE / ERSTER APP-VERTRAG:** Der neue Test sichert die gemeinsame Default-/Validate-/Versionsoberfläche beider registrierter Module. Vollständiger Init/Export/Re-Init-Vertrag für jedes Modul, Fehler-Injektion und Snapshot-Restore bleiben offen.
+- **361 — TEST ERWEITERT / VALIDIERUNG AUSSTEHEND:** `chain/app/module_genesis_compatibility_test.go` prüft zusätzlich den gemeinsamen App-Module-Manager-Lifecycle: InitGenesis, ExportGenesis, erneuter Import in eine frische App und stabiler Re-Export für `chain` und `pyramid`. Der Commit ist angelegt; lokaler Go-Testlauf und GitHub Actions für diesen Commit müssen noch bestätigt werden. Fehler-Injektion, Snapshot-Restore und Node-Level-Wiederherstellung bleiben offen.
 - **358–360, 362–363 — OFFEN:** Keine Implementierungsfreigabe aus der Aufnahme in diesen Katalog ableiten.
 
 ## Vorgeschlagene Reihenfolge
@@ -96,4 +96,75 @@ Diagnose-, Monitoring- und Indexer-Komponenten erhalten eine dokumentierte Grenz
 4. **360/362/363:** Cross-Platform-Fixtures, Provenienzbericht und Diagnosegrenze als Release-/Architekturarbeit fortführen.
 5. **352:** Batch-Proofs erst nach unabhängigem Merkle-Review und formellem Freeze angehen.
 
-Alle Nummern 354–363 sind neue Assistentenvorschläge. Sie sind weder vom Projektinhaber bestätigt noch automatisch in den v1.0-Umfang aufgenommen.
+Alle Nummern 354–371 sind neue Assistentenvorschläge. Sie sind weder vom Projektinhaber bestätigt noch automatisch in den v1.0-Umfang aufgenommen.
+
+
+## 26. Zusätzliche Chain-Protokollideen (neue Assistentenvorschläge)
+
+Die folgenden Ideen sind bewusst als **ASSISTENTENVORSCHLAG / OFFEN** markiert. Sie sind keine vom Projektinhaber bestätigten Anforderungen und ändern keine bestehende Konsensregel.
+
+### 364. Module State Invariant Registry
+Jedes eigene Modul definiert eine explizite Liste seiner dauerhaften Zustandsinvarianten. Für `x/pyramid` gehören dazu unter anderem die Vollständigkeit der fünf gespeicherten Genesis-Felder, gültige Slot-/Reihen-Dimensionen und die Übereinstimmung des gespeicherten Roots mit den kanonischen Daten. Für `x/chain` werden Parametergrenzen und Authority-Regeln festgehalten. Ein gemeinsamer Test-Harness führt die Invarianten nach Genesis-Import, Nachrichten und Export aus.
+
+**Nutzen:** Fehlerhafte Zustände werden nicht erst beim späteren Export oder durch einen externen Indexer entdeckt.
+
+**Grenze:** Invarianten müssen deterministisch, begrenzt und auf allen Validatoren identisch sein. Teure Voll-Daten-Neuberechnungen gehören nicht ungeprüft in jeden Block.
+
+### 365. Block-to-Slot Consensus ADR and Transition Tests
+Vor jeder Implementierung wird die offene Zuordnung zwischen CometBFT-Blockhöhe und Pyramid-Slot in einer ADR entschieden. Die ADR muss Genesis-Höhe, ersten gültigen Slot, Re-Start, leere Blöcke, mehrere Transaktionen pro Block, Reorg-/Fork-Semantik und Überlauf behandeln. Erst danach folgen reine Übergangsfunktionen und Grenztests.
+
+**Nutzen:** Verhindert, dass eine scheinbar einfache Zählerlogik später die gesamte Pyramiden-Geometrie oder AppHash-Historie verändert.
+
+**Grenze:** Keine Zuordnung wird durch diesen Vorschlag vorweggenommen. Insbesondere ist weder 1 Block = 1 Slot noch 1 Transaktion = 1 Slot beschlossen.
+
+### 366. Versioned Merkle Commitment and Domain Separation
+Das Merkle-Format erhält vor einem Freeze eine formale Spezifikation für Leaf-Encoding, interne Knoten, Domain-Separation, Integer-Endianness, Längenpräfixe, leere Werte, Root-Version und Fehlerverhalten. Testvektoren werden unabhängig in Go und Python erzeugt und gegengeprüft.
+
+**Nutzen:** Verhindert Mehrdeutigkeiten, Cross-Protocol-Kollisionen und spätere inkompatible Root-Interpretationen.
+
+**Grenze:** Das aktuelle Encoding bleibt DRAFT. Diese Idee ist keine Freigabe zum Ändern oder Einfrieren des bestehenden Root-Formats.
+
+### 367. Module Authority and Parameter Change Policy
+Für jedes veränderbare Modul wird eine Authority-Matrix erstellt: welche Parameter existieren, wer Änderungen autorisieren darf, welche Wertebereiche gelten, ob Änderungen sofort oder zeitverzögert wirksam werden und welche Ereignisse protokolliert werden. Für `x/chain` wird insbesondere der vorhandene Params-/MsgUpdateParams-Pfad gegen die tatsächliche Keeper-Authority geprüft.
+
+**Nutzen:** Verhindert unklare Admin-Rechte und spätere Governance-Überraschungen.
+
+**Grenze:** Keine neue Governance-Macht, Parameteränderung oder Authority-Adresse wird mit dieser Idee genehmigt.
+
+### 368. Native Denomination and Supply Invariant Gate
+Bank-, Staking-, Fee-, Mint- und spätere INPI-Modulzustände erhalten gemeinsame Genesis- und Laufzeitprüfungen für Denomination, Dezimalpräzision, Gesamt-Supply, Mint-Grenzen und Rundungsreste. Vor Implementierung müssen die im Repository vorhandenen Tokenomics-Angaben auf Widersprüche geprüft und durch den Projektinhaber festgelegt werden.
+
+**Nutzen:** Verhindert, dass einzelne Module korrekte Werte führen, während die Gesamtökonomie inkonsistent wird.
+
+**Grenze:** Der aktuelle Scaffold verwendet laut `chain/app/config.go` noch `stake` als Bond-Denomination. Eine Umstellung auf `uinpi`, Supply-Cap oder Dezimalpräzision darf erst nach Abgleich der maßgeblichen Spezifikation erfolgen.
+
+### 369. Module State Schema and Migration Test Harness
+Für jedes eigene Modul werden gespeicherte State-Felder, Collections-Schlüssel, Codierung und Modul-ConsensusVersion inventarisiert. Bei jeder schema- oder konsensrelevanten Änderung muss ein Test den alten Zustand laden, die Migration ausführen, den neuen Zustand validieren und Export/Re-Import prüfen. Nicht unterstützte Versionssprünge werden explizit abgelehnt.
+
+**Nutzen:** Macht zukünftige Upgrades reproduzierbar und reduziert das Risiko verlorener oder falsch interpretierter Validatorzustände.
+
+**Grenze:** Der aktuelle Stand besitzt damit noch keinen freigegebenen Upgrade-Pfad. Migrationen werden erst für konkrete alte/neue Versionen implementiert.
+
+### 370. Verifiable Query and Proof Contract
+Read-only Queries werden in zwei Ebenen getrennt: komfortable Informationsabfragen und kryptografisch verifizierbare Proof-Antworten. Für jede Proof-Query werden Commitment-Version, Schlüssel-/Wert-Encoding, Höhe, Proof-Typ und Client-Verifikation spezifiziert. Fehlerhafte, veraltete oder nicht unterstützte Proof-Versionen müssen eindeutig erkennbar sein.
+
+**Nutzen:** Ermöglicht unabhängigen Clients, Pyramid-Aussagen zu prüfen, ohne einem zentralen API-Server vertrauen zu müssen.
+
+**Grenze:** Die vorhandene GenesisInfo-Query ist kein Proof-Service. Ein Proof-Format darf erst nach Merkle-Spezifikation und unabhängigem Review eingeführt werden.
+
+### 371. Validator Genesis Preflight and Reproducible Release Manifest
+Ein Offline-Preflight prüft vor Node-Start die Chain-ID, App-Binärversion, Modul-Version-Map, Genesis-Schema-Versionen, Modul-Genesis-Validierung, Artefakt-Hashes und freigegebene Protokollversionen. Das Ergebnis wird als maschinenlesbarer Bericht zusammen mit dem Release-Manifest gespeichert.
+
+**Nutzen:** Betreiber erkennen inkompatible Genesis-/Binary-Kombinationen vor dem Start und können denselben Prüfbericht reproduzieren.
+
+**Grenze:** Der Preflight darf keine Netzwerkanfrage und keine nichtdeterministische externe Abhängigkeit benötigen. Ein grüner Preflight ersetzt keinen Node-, Snapshot- oder Konsenstest.
+
+## Priorisierung der neuen Vorschläge
+
+1. **364 — State Invariants:** als nächster sinnvoller Code-/Testblock nach Bestätigung des Lifecycle-Tests.
+2. **367 — Authority/Params:** parallel als gezielte Bestandsaufnahme, bevor Governance- oder Admin-Funktionen erweitert werden.
+3. **365 und 366 — Konsensentscheidungen:** Spezifikation und unabhängiges Review vor jeder Implementierung.
+4. **369 — Migrationen:** auf Basis des nun erweiterten Genesis-Lifecycle-Vertrags.
+5. **368 und 370 — Ökonomie und Proofs:** erst nach Klärung der maßgeblichen Tokenomics und des Merkle-Formats.
+6. **371 — Release-Preflight:** nach Festlegung der App-Binary-Version und Kompatibilitätsmatrix.
+
