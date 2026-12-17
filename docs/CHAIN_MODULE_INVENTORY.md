@@ -42,7 +42,30 @@ The Genesis keeper validates the complete input before its first write, rejects 
 
 The module is registered through Depinject and the app configuration. It is included in BeginBlockers, EndBlockers and InitGenesis ordering. In the current configuration, `x/pyramid` appears before `x/chain` in each of those custom-module lists.
 
-The `GenesisInfo` protobuf definition and generated query Go types are present. The keeper now implements the read-only query from canonical stored state, computes SHA-256 over the stored uncompressed digit bytes, and returns the stored genesis root. The module registers the gRPC query service and the generated REST gateway route. Unit tests cover the canonical metadata, the uninitialized-state error and response-byte isolation. End-to-end RPC/REST execution against a running application is still an outstanding verification gate.
+### GenesisInfo query
+
+The `GenesisInfo` query is implemented and registered:
+
+- Proto definition: `chain/proto/inpinity/pyramid/v1/query.proto`.
+- Generated query Go types and REST gateway code are versioned.
+- The keeper serves read-only metadata from canonical stored state.
+- Pi/Phi SHA-256 values are computed from the stored uncompressed digit bytes.
+- The module registers the gRPC query service and generated REST gateway route.
+- REST endpoint: `/inpinity/pyramid/v1/genesis_info`.
+- Unit tests cover canonical metadata, the uninitialized-state error and response-byte isolation.
+
+### Local end-to-end verification
+
+A local single-validator test node was started with the small DefaultGenesis (2 complete rows, 4 slots), using the isolated home `/tmp/inpinity-genesisinfo-localnet` and chain ID `inpi-genesisinfo-local-1`.
+
+Observed checks:
+- REST GET to `/inpinity/pyramid/v1/genesis_info` returned HTTP 200.
+- The API's Pi/Phi hashes and digit lengths matched values independently recomputed from the compressed genesis transport data: 6 checks passed.
+- The API Merkle root matched the root stored in the genesis: 1 check passed.
+- The project's Go `merkle.GenesisRoot` function then recomputed the Merkle root from the decompressed Pi/Phi digits and 4-slot count. The resulting 32-byte root matched the genesis root byte-for-byte.
+- CometBFT status later reported block height 88 and `catching_up=false`.
+
+This verifies the REST gateway path and data consistency for the small test genesis. It is not a production-genesis test, not a second independent Merkle implementation, and not a formal Merkle protocol freeze. The REST gateway invokes the registered gRPC service, but a separate direct gRPC client invocation (for example via grpcurl) was not performed.
 
 ## 3. `x/chain` — generic scaffold still wired into the app
 
@@ -94,17 +117,27 @@ Before removing `x/chain`, all of the following must be completed and reviewed:
 
 Until these gates pass, retain `chain/x/chain` unchanged.
 
-## 5. CI placement
+## 5. CI placement and current result
 
 GitHub Actions discovers workflows under the repository-root `.github/workflows/` directory. Workflow YAML files stored under `chain/.github/workflows/` are nested inside the application directory and are not discovered as repository workflows from that location.
 
-The active root Python workflow remains at `.github/workflows/ci.yml`. A separate root Go workflow has now been added at `.github/workflows/go-ci.yml`. Its first GitHub Actions result must be checked before declaring Go CI green.
+The active root workflows are:
+
+- `.github/workflows/ci.yml` — repository/Python checks;
+- `.github/workflows/go-ci.yml` — Go checks.
+
+For the documented repository revision, both workflows completed successfully:
+- `repository-checks`: run ID `50089860679`;
+- `go-ci`: run ID `50089860550`.
+
+These results establish success for those recorded runs, not a guarantee about future commits.
 
 ## 6. Next implementation order
 
-1. Confirm the first run of the root Go CI workflow and fix only failures demonstrated by that run.
-2. Complete `GenesisInfo` query server registration, gRPC Gateway registration and tests.
-3. Reconcile status/architecture documentation with the actual generated query files and current app wiring.
-4. Only then prepare a separately reviewed `x/chain` migration proposal.
+1. Complete the production-genesis export/import round-trip with all 1,000,000 slots.
+2. Complete the 100-block, controlled restart/restore and independent AppHash verification gate.
+3. Prove reproducible protobuf generation and a clean-checkout build.
+4. Keep direct gRPC-client verification separate from the already successful REST-gateway integration check.
+5. Only then prepare a separately reviewed `x/chain` migration proposal.
 
-This inventory is descriptive, not a consensus or state-layout change.
+The small DefaultGenesis REST test does not replace production-genesis validation. This inventory is descriptive, not a consensus or state-layout change.
