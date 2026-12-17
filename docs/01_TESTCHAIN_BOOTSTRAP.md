@@ -1,14 +1,13 @@
-# Local Testchain Bootstrap
+# Local Testchain — bestehender Chain-Quellbaum
 
-This guide distinguishes the documented vision from code that has actually
-been generated, built, and run.
+Der Cosmos-SDK-Anwendungsquellbaum ist bereits unter `chain/` versioniert und in `main` integriert. Diese Anleitung dient der sicheren Prüfung und dem Betrieb des vorhandenen Quellbaums; sie fordert nicht dazu auf, ein neues Scaffold zu erzeugen.
 
 ## Prerequisites
 
 - Git
-- Go version required by the generated Ignite v30 chain
-- Ignite CLI v30.x
-- Python 3.10+ and pip
+- Go-Version gemäß `chain/go.mod` (Direktive 1.26.11)
+- Buf für Proto-Prüfungen und Codegenerierung gemäß den Repository-Skripten
+- Python 3.10+ und pip für Genesis-Artefaktprüfungen
 
 Install the Python dependency and run the non-destructive environment check:
 
@@ -34,48 +33,24 @@ Die Befehle prüfen den vorhandenen Chain-Code. Sie verändern keine Node-Homes 
 
 ## Protobuf-Quellen und Codegenerierung
 
-When `chain/` already exists and only protobuf sources have changed, run this
-from the repository root:
+Die Proto-Quellen und generierten Go-Dateien sind bereits im Repository vorhanden. Die reproduzierbare Neugenerierung aus einem Clean Checkout ist jedoch noch ein offenes Abnahme-Gate.
+
+Bei einer ausdrücklich vorgenommenen Änderung an `.proto`-Dateien:
 
 ```bash
+# Aus dem Repository-Root
 bash scripts/proto_gen.sh
 ```
 
-Do not use the raw `ignite cosmos generate proto-go` command for this scaffold:
-Ignite invokes Buf and goimports through `go tool`, while the generated
-`go.mod` intentionally does not retain optional development-tool directives.
-The reusable script temporarily wraps only those two tool calls and runs the
-pinned Buf v1.50.0 and goimports v0.36.0 versions. It then runs the repository's
-protobuf-output normalizer. The wrapper is removed on exit; it does not install
-global tools or modify `go.mod`, `buf.yaml`, or source `.proto` files.
+Das Skript pinnt Buf v1.50.0 und goimports v0.36.0, verwendet einen temporären Wrapper und normalisiert die generierten Ausgaben. Es verändert weder `go.mod` noch die Proto-Quellen. Keine direkte Ignite-/Makefile-Proto-Generierung an diesem Skript vorbei verwenden, solange der Makefile-Pfad nicht geprüft und vereinheitlicht wurde.
 
-The local scaffold's generated Makefile may still expose a direct
-`proto-gen` target that bypasses this wrapper. Until that Makefile is reviewed
-and updated, use `bash scripts/proto_gen.sh` from the repository root instead.
-A successful script exit is not, by itself, proof that generated output is
-byte-identical across clean machines; that remains a separate reproducibility
-gate.
+Ein erfolgreicher Skriptlauf allein beweist noch keine Byte-Reproduzierbarkeit auf Clean Checkout. Vor dem Commit sind die erzeugten Dateien gezielt zu prüfen und der Diff zu kontrollieren.
 
-The SDK's default staking denomination remains provisional until INPI
-base-unit precision is explicitly decided. Do not silently assume 6 or 9
-decimals.
+## Starten eines lokalen Entwicklungs-Nodes
 
-If scaffolding or compilation fails, preserve the generated `chain/` folder
-for diagnosis. The script intentionally refuses to overwrite an existing
-directory. Inspect the folder before manually removing an incomplete scaffold
-and retrying.
+Ein lokaler Ein-Validator-Start ist bereits dokumentiert. Vor einem weiteren Start zuerst die vorhandenen Homes und Prozesse prüfen. Insbesondere `$HOME/inpinity-localnet` und `$HOME/inpinity-genesis-validation-1` sind getrennte, zu schützende Umgebungen. Keine Init-, Reset- oder Setup-Befehle auf bestehenden Homes ausführen.
 
-## Start a local development node
-
-Only after the scaffold script reports a successful build:
-
-```bash
-bash scripts/deploy_testnet.sh
-```
-
-This starts a single local development node, not a public multi-validator
-testnet. The script does not request a reset. Never reset data you need to
-preserve.
+Ein lokaler Ein-Validator-Node ist weder ein öffentliches Testnet noch ein Mainnet. Produktions-Genesis-Round-Trip, 100-Blöcke-/Neustart-/Restore und unabhängige AppHash-Reproduzierbarkeit bleiben offene Gates.
 
 ## Verify pyramid rules and genesis data
 

@@ -93,23 +93,21 @@ Hash-Modulo, Linear Probing und zufällige Achsen-Anker werden nicht verwendet, 
 
 **Gate 3:** Eine deterministische Spezifikation plus Testvektoren liegt vor.
 
-## Phase 4 — x/pyramid-Modul
+## Phase 4 — x/pyramid-Modul: vorhandene Basis und offene Erweiterungen
 
-Nur die notwendigen v1.0-Funktionen implementieren:
+Bereits implementiert und in der App registriert sind:
 
-- kanonische Genesis-Parameter und Manifest-Version;
-- Genesis-Root im Pyramid-State;
-- Geometrie und Koordinatenvalidierung;
-- Pi-/Phi-Digit-Zugriff auf verifizierte Daten;
-- Leaf-Hash und Merkle-Proof-Verifikation;
-- Queries für Slot und Root;
-- Export-/Import-Unterstützung;
-- keine veränderlichen Raritätsgewichte im Genesis-Leaf;
-- keine Claims, Creator-Rechte oder Token-Ausgabe.
+- kanonischer Genesis-State und Genesis-Root im Keeper-State;
+- Geometrie- und Genesis-Validierung;
+- Pi-/Phi-Datenhaltung und Export-/Import-Validierung;
+- read-only `GenesisInfo`-Query einschließlich REST-Gateway;
+- Unit-Tests für Keeper-Queries und Merkle-Berechnung.
 
-Das generische `x/chain`-Beispielmodul wird erst nach erfolgreicher Integration von x/pyramid und Prüfung aller Abhängigkeiten entfernt.
+Noch nicht als abgeschlossen gelten Produktions-Genesis-Round-Trip, vollständige Restore-/AppHash-Prüfung, direkte gRPC-Client-Verifikation, Proof-Queries, Slot-Queries und Block-zu-Slot-Semantik. Diese Punkte werden einzeln spezifiziert und getestet.
 
-**Gate 4:** Modul ist registriert, Genesis wird initialisiert, Tests und App-Wiring bestehen.
+Das generische `x/chain`-Modul bleibt bestehen, bis eine vollständige Abhängigkeitsprüfung und eine gesonderte Ablösungsentscheidung vorliegen.
+
+**Gate 4:** Die vorhandene Modulbasis ist integriert; die genannten Produktions- und Protokoll-Gates bleiben separat offen.
 
 ## Phase 5 — Python-/Go-Cross-Verification
 
@@ -129,20 +127,21 @@ Testvektoren werden versioniert. Mindestens zwei unabhängige Implementierungen 
 
 **Gate 5:** Alle Cross-Tests bestehen; keine Freeze-Erklärung allein aufgrund eines erfolgreichen lokalen Unit-Test-Laufs.
 
-## Phase 6 — Lokale Chain und erster Block
+## Phase 6 — Lokale Chain und Produktions-Genesis-Abnahme
 
-Erst nach Gates 0–5:
+Ein lokaler Ein-Validator-Start ist bereits dokumentiert: eine kleine Testchain mit 4 Slots sowie ein separater Produktions-Genesis-Kandidat mit 1.000.000 Slots. Diese Nachweise dürfen nicht mit einem öffentlichen Testnet oder einer unabhängigen Mehrknoten-Prüfung gleichgesetzt werden.
 
-- frisches, isoliertes Testnet-Verzeichnis verwenden;
-- keine produktiven oder alten Validator-Keys verwenden;
-- Genesis mit korrektem x/pyramid-State erzeugen;
-- einen lokalen Validator starten;
-- Node-Logs und CometBFT-RPC prüfen;
-- ersten Block nachweisen;
-- AppHash und Genesis-Root abgleichen;
-- Neustart und Export/Import testen.
+Noch auszuführen sind:
 
-**Gate 6:** Ein reproduzierbarer lokaler erster Block ist dokumentiert. Erst dann gilt die lokale Testchain als gestartet.
+- vollständiger Produktions-Genesis-Export-/Import-Round-Trip;
+- mindestens 100 aufeinanderfolgende Blöcke;
+- kontrollierter Neustart und Restore;
+- unabhängiger Vergleich von Genesis-Root und AppHash;
+- Wiederholbarkeit auf einer zweiten unabhängigen Node-Umgebung.
+
+Vorhandene Node-Homes bleiben isoliert. Kein bestehendes Home darf durch Init-, Reset- oder Setup-Befehle überschrieben werden.
+
+**Gate 6:** Produktions-Genesis und Chain-State sind über Export/Import, Blockproduktion, Neustart/Restore und unabhängige AppHash-Prüfung reproduzierbar nachgewiesen.
 
 ## Phase 7 — v1.0-Härtung
 
@@ -173,4 +172,4 @@ Erst nach Gates 0–5:
 - Vor Dateiänderungen den Ist-Inhalt prüfen und die Änderung erklären.
 - Auf Terminalausgabe warten, bevor der nächste riskante Schritt folgt.
 - Keine erfolgreichen Builds, Tests, Commits, CI-Läufe oder Blockproduktionen behaupten, die nicht tatsächlich beobachtet wurden.
-- `main` bleibt unangetastet, solange keine ausdrückliche Freigabe erfolgt.
+- Änderungen erfolgen ausschließlich auf `main`, wenn sie ausdrücklich freigegeben und vollständig geprüft sind. Keine neuen Branches anlegen.
