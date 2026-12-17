@@ -91,11 +91,15 @@ The current manifest records schema version, N, row/slot counts, integer parts, 
 
 ### 375 – Bounded digit range queries
 
-Proposed read-only API: `DigitsRange(constant, offset, limit)`, where constant is exactly `pi` or `phi`, offset is zero-based within stored fractional-digit bytes, and limit is positive and capped at 10,000 bytes.
+**Implemented read-only API:** `Query.Digits` with gRPC method `inpinity.pyramid.v1.Query.Digits` and REST endpoint `GET /inpinity/pyramid/v1/digits/{sequence}/{start_index}/{limit}`.
 
-Reject unknown constants, zero limits, limits above the hard cap, offset beyond the stored length, and ranges exceeding available bytes. Use overflow-safe checks (validate offset against total and limit against total-offset rather than adding untrusted uint64 values). Echo offset, returned length, and total length.
+The sequence is exactly `pi` or `phi`; `start_index` is zero-based within canonical stored fractional-digit bytes; `limit` must be between 1 and 1,024 inclusive. The response echoes the sequence and start index and returns the requested digit string. The API does not claim or return a Merkle proof.
 
-**Acceptance:** Valid Pi/Phi ranges; zero limit; over-limit; unknown constant; offset at/end/beyond length; truncated range; uint64 overflow. Response is bounded and state is unchanged.
+Bounds checks avoid unsigned overflow: start is checked against the stored length, then limit against the remaining length. Invalid sequence/limit returns `InvalidArgument`; an out-of-range slice returns `OutOfRange`; uninitialized state returns `FailedPrecondition`. Keeper read failures return `Internal`.
+
+**Implementation:** `chain/proto/inpinity/pyramid/v1/query.proto`, generated Go/gateway sources, and `chain/x/pyramid/keeper/query.go`. Unit, gRPC, and REST gateway tests cover Pi/Phi ranges, boundaries, invalid inputs, uint64 overflow, uninitialized/incomplete state, and read-only behavior.
+
+**Acceptance:** Bounded Pi/Phi responses; invalid and out-of-range requests rejected; gRPC and REST transport verified; canonical state unchanged.
 
 ## Phase D – Upgrade and operations
 
