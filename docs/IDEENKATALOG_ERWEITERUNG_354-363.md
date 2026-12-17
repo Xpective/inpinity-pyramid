@@ -84,7 +84,9 @@ Diagnose-, Monitoring- und Indexer-Komponenten erhalten eine dokumentierte Grenz
 - **354 — TEILWEISE / APP-TEST BESTANDEN:** Der App-Integrationstest für Produktionsartefakte ist implementiert. Einzeltest und vollständiger Go-Testlauf wurden lokal bestanden; GitHub Actions für den korrigierten `main`-Commit `8743df45` waren erfolgreich. Dies ist kein Nachweis für Node-Level-Export/Import, 100 Blöcke, Neustart/Restore oder unabhängige AppHash-Gleichheit.
 - **355 — TEILWEISE IMPLEMENTIERT:** Die Genesis-Validierung begrenzt komprimierte Eingaben und unkomprimierte Ziffernfolgen und dekomprimiert mit einer erwartungsgebundenen Obergrenze. Zusätzliche Grenzfalltests werden ergänzt; gemessene Betriebsbudgets und vollständige Ressourcenprofilierung bleiben offen.
 - **357 — TEILWEISE ABGEDECKT:** Tests prüfen unter anderem ungültige Eingaben vor Keeper-Initialisierung, beschädigte/abgeschnittene gzip-Daten und partielle gespeicherte Genesis-Zustände. Gezielte Fehler-Injektion in Store-Schreibvorgänge und ein nachgewiesener SDK-Transaktions-/Rollback-Vertrag sind nicht implementiert.
-- **356, 358–363 — OFFEN:** Keine Implementierungsfreigabe aus der Aufnahme in diesen Katalog ableiten.
+- **356 — TEILWEISE / TEST UND MATRIX ANGELEGT:** `chain/app/module_genesis_compatibility_test.go` prüft Registrierung, DefaultGenesis-Übereinstimmung, ValidateGenesis und die Übereinstimmung von ConsensusVersion mit der App-Version-Map für `x/chain` und `x/pyramid`. `docs/GENESIS_COMPATIBILITY_MATRIX.md` dokumentiert die aktuell belegten Versionen und ausdrücklich nicht belegte Kompatibilitäten. Betreiber-Binärversionen und echte Upgrade-Migrationspfade bleiben offen.
+- **361 — TEILWEISE / ERSTER APP-VERTRAG:** Der neue Test sichert die gemeinsame Default-/Validate-/Versionsoberfläche beider registrierter Module. Vollständiger Init/Export/Re-Init-Vertrag für jedes Modul, Fehler-Injektion und Snapshot-Restore bleiben offen.
+- **358–360, 362–363 — OFFEN:** Keine Implementierungsfreigabe aus der Aufnahme in diesen Katalog ableiten.
 
 ## Vorgeschlagene Reihenfolge
 
