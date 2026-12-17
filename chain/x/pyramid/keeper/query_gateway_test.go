@@ -9,7 +9,6 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/runtime"
 	"github.com/stretchr/testify/require"
 
-	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/keeper"
 	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
 )
 
