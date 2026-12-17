@@ -143,37 +143,37 @@ func TestPartialGenesisStateIsRejected(t *testing.T) {
 
 func TestGenesisStateInvariantRegistryRejectsEveryMissingEntry(t *testing.T) {
 	tests := []struct {
-		name string
-		set  func(context.Context, keeper.Keeper) error
+		name   string
+		remove func(context.Context, keeper.Keeper) error
 	}{
 		{
 			name: "Pi digits",
-			set: func(ctx context.Context, k keeper.Keeper) error {
-				return k.PiDigits.Set(ctx, []byte("141"))
+			remove: func(ctx context.Context, k keeper.Keeper) error {
+				return k.PiDigits.Remove(ctx)
 			},
 		},
 		{
 			name: "Phi digits",
-			set: func(ctx context.Context, k keeper.Keeper) error {
-				return k.PhiDigits.Set(ctx, []byte("618"))
+			remove: func(ctx context.Context, k keeper.Keeper) error {
+				return k.PhiDigits.Remove(ctx)
 			},
 		},
 		{
 			name: "genesis slot root",
-			set: func(ctx context.Context, k keeper.Keeper) error {
-				return k.GenesisSlotRoot.Set(ctx, make([]byte, sha256.Size))
+			remove: func(ctx context.Context, k keeper.Keeper) error {
+				return k.GenesisSlotRoot.Remove(ctx)
 			},
 		},
 		{
 			name: "complete rows",
-			set: func(ctx context.Context, k keeper.Keeper) error {
-				return k.CompleteRows.Set(ctx, uint64(2))
+			remove: func(ctx context.Context, k keeper.Keeper) error {
+				return k.CompleteRows.Remove(ctx)
 			},
 		},
 		{
 			name: "slot count",
-			set: func(ctx context.Context, k keeper.Keeper) error {
-				return k.SlotCount.Set(ctx, uint64(4))
+			remove: func(ctx context.Context, k keeper.Keeper) error {
+				return k.SlotCount.Remove(ctx)
 			},
 		},
 	}
@@ -181,7 +181,8 @@ func TestGenesisStateInvariantRegistryRejectsEveryMissingEntry(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			ctx, k := newFixture(t)
-			require.NoError(t, test.set(ctx, k))
+			require.NoError(t, k.InitGenesis(ctx, validTestGenesis(t)))
+			require.NoError(t, test.remove(ctx, k))
 
 			err := k.InitGenesis(ctx, validTestGenesis(t))
 			require.ErrorIs(t, err, keeper.ErrIncompleteGenesisState)
