@@ -12,6 +12,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	moduletestutil "github.com/cosmos/cosmos-sdk/types/module/testutil"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	"github.com/stretchr/testify/require"
 
 	"github.com/xpective/inpinity-pyramid/chain/x/chain/keeper"
 	module "github.com/xpective/inpinity-pyramid/chain/x/chain/module"
@@ -53,4 +54,24 @@ func initFixture(t *testing.T) *fixture {
 		keeper:       k,
 		addressCodec: addressCodec,
 	}
+}
+
+func TestNewKeeperCopiesAuthority(t *testing.T) {
+	encCfg := moduletestutil.MakeTestEncodingConfig(module.AppModule{})
+	addressCodec := addresscodec.NewBech32Codec(sdk.GetConfig().GetBech32AccountAddrPrefix())
+	storeKey := storetypes.NewKVStoreKey(types.StoreKey)
+	authority := authtypes.NewModuleAddress(types.GovModuleName)
+	expectedAuthority := append([]byte(nil), authority...)
+
+	k := keeper.NewKeeper(
+		runtime.NewKVStoreService(storeKey),
+		encCfg.Codec,
+		addressCodec,
+		authority,
+	)
+
+	// Mutating the caller-owned input must not change the keeper's authority.
+	authority[0] ^= 0xff
+
+	require.Equal(t, expectedAuthority, k.GetAuthority())
 }
