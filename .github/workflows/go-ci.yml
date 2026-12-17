@@ -1,0 +1,43 @@
+name: go-ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: go-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  go-build-test:
+    name: Go build, test and vet
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: chain
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go from chain/go.mod
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: chain/go.mod
+          cache: true
+          cache-dependency-path: chain/go.sum
+
+      - name: Verify module dependencies
+        run: go mod verify
+
+      - name: Run Go tests
+        run: go test -mod=readonly -count=1 -timeout 30m ./...
+
+      - name: Run go vet
+        run: go vet -mod=readonly ./...
+
+      - name: Build all Go packages
+        run: go build -mod=readonly ./...
