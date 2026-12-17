@@ -61,7 +61,7 @@ Die Initialisierung muss fehlschlagen, wenn ein Artefakt, Manifest-Hash, Ziffern
 
 ## 5. Block- und Slot-Beziehung
 
-Die Architekturentscheidung legt fest, dass Blockzustandsübergänge in der Pyramiden-Identität verankert werden. Der genaue Mechanismus, durch den ein Block, eine Transaktion oder eine Zustandsänderung einem Slot oder einer Slot-Gruppe zugeordnet wird, ist jedoch noch nicht spezifiziert.
+Die Architekturentscheidung legt fest, dass spätere Domänenfunktionen auf die kanonische Pyramiden-Identität referenzieren können. Die sieben Leitlinien 385–391 (siehe [IDEENKATALOG_ERWEITERUNG_385-391.md](IDEENKATALOG_ERWEITERUNG_385-391.md)) trennen dabei unveränderliche Genesis-Slot-ID, mögliche Blockreferenz und mutable Slot-State. Eine Blockreferenz bedeutet weder Verbrauch noch Aktivierung oder Claim. Der genaue Mechanismus ist weiterhin gemäß DEC-002 offen.
 
 Insbesondere sind vor einer Implementierung zu klären:
 
@@ -69,7 +69,8 @@ Insbesondere sind vor einer Implementierung zu klären:
 - wie mehrere Transaktionen in einem Block abgebildet werden;
 - wie ungültige, abgewiesene oder wiederholte Transaktionen behandelt werden;
 - wie die Zuordnung unabhängig von lokalen Zeitquellen, Zufall und externen Diensten deterministisch bleibt;
-- ob die Slot-Identität unveränderlich bleibt, während ein separater Slot-State versionierte Zustandsänderungen aufnimmt.
+- ob und wie eine Blockreferenz entsteht, ohne Slot-Aktivierung oder Claim implizit auszulösen;
+- welches spätere Modul mutable Slot-State besitzt und wie dieser versioniert wird.
 
 Bis diese Regeln spezifiziert und getestet sind, darf keine Hash-Modulo-, Zufalls- oder Linear-Probing-Zuordnung als Konsensregel implementiert werden.
 
