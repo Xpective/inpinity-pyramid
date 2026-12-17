@@ -17,18 +17,19 @@ func TestGenesisInfoRESTGateway(t *testing.T) {
 	storeCtx, k := newFixture(t)
 	require.NoError(t, k.InitGenesis(storeCtx, validTestGenesis(t)))
 
+	client, _ := startPyramidQueryGRPCServer(t, storeCtx, k)
 	mux := runtime.NewServeMux()
-	require.NoError(t, types.RegisterQueryHandlerServer(
+	require.NoError(t, types.RegisterQueryHandlerClient(
 		t.Context(),
 		mux,
-		keeper.NewQueryServerImpl(k),
+		client,
 	))
 
 	request := httptest.NewRequest(http.MethodGet, "/inpinity/pyramid/v1/genesis_info", nil)
 	recorder := httptest.NewRecorder()
 	mux.ServeHTTP(recorder, request)
 
-	require.Equal(t, http.StatusOK, recorder.Code)
+	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 	require.NotEmpty(t, recorder.Body.Bytes(), "REST gateway returned an empty response body")
 
 	var response map[string]json.RawMessage
