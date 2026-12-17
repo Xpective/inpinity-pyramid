@@ -4,7 +4,7 @@
 - **Zweck:** Verhindern, dass Vorschläge oder ungeklärte Details versehentlich als Konsensregeln implementiert werden.
 - **Regel:** OPEN-Punkte benötigen dokumentierte Entscheidung, Spezifikation und passende Tests, bevor Code davon abhängt.
 
-## A. Vor x/pyramid-Implementierung
+## A. Offene Kernprotokoll-Entscheidungen
 
 ### DEC-001 — Pi-/Phi-Datenhaltung
 
@@ -44,23 +44,23 @@ Die vorgeschlagenen Gewichte und Schwellen benötigen eine versionierte, integer
 
 ### DEC-004 — Protobuf- und Go-Paketpfade
 
-**Status:** OPEN
+**Status:** ACCEPTED — aktuelle Pfade festgelegt und in der Repository-Struktur vorhanden.
 
-Paketpfade müssen aus dem tatsächlichen Modulpfad, go.mod, Buf-Konfiguration und SDK-Version abgeleitet werden. Keine Beispielpfade blind übernehmen.
+Das Go-Modul lautet `github.com/xpective/inpinity-pyramid/chain`; die Pyramid-Protobuf-Pakete verwenden `github.com/xpective/inpinity-pyramid/chain/x/pyramid/types`. `chain/buf.yaml` und `chain/buf.lock` sind vorhanden. Buf 1.50.0 `lint` und `build` bestanden lokal. Reproduzierbare Codegenerierung einschließlich generierter `GenesisInfo`-Go-Dateien und Clean-Checkout bleibt ein separates Implementierungs-/Build-Gate.
 
 ### DEC-005 — x/chain-Ablösung
 
-**Status:** OPEN bis Integration
+**Status:** OPEN — Integration erfolgt, Ablösung noch nicht freigegeben
 
-Das Ignite-Default-Modul bleibt bestehen, bis x/pyramid integriert ist, die App kompiliert, Genesis-/Export-/Import-Tests bestehen und alle Abhängigkeiten des Beispielmoduls geprüft sind.
+`x/pyramid` ist in die App integriert und wird vor `x/chain` initialisiert. Das generische `x/chain`-Modul bleibt vorerst bestehen. Vor einer Entfernung müssen seine Abhängigkeiten, App-Registrierung, Genesis-Reihenfolge und Tests vollständig geprüft werden; keine Löschung ohne gesonderte Entscheidung.
 
 ## B. Toolchain
 
-### DEC-006 — SDK-/Go-Version
+### DEC-006 — SDK-/Go-Version und reproduzierbare Toolchain
 
-**Status:** OPEN — Blocker für reproduzierbaren Build
+**Status:** TEILWEISE ACCEPTED — Versionsbasis festgelegt; reproduzierbare Toolchain offen
 
-Im Projektentwurf steht Cosmos SDK v0.53.0 / Go 1.25. Der lokale Scaffold wurde als SDK v0.55.2 / CometBFT v0.40.1 / IBC-Go v11.2.0 / Go-Direktive 1.26.11 beschrieben. Diese Kombinationen sind nicht austauschbar. Eine konkrete, kompatible Versionstabelle muss festgelegt werden.
+Die aktuelle `chain/go.mod`-Basis verwendet Cosmos SDK v0.55.2, CometBFT v0.40.1, IBC-Go v11.2.0 und Go-Direktive 1.26.11. Lokal wurde Go 1.27.4 (darwin/amd64) verwendet; Buf 1.50.0 bestand `lint` und `build`. Noch offen sind eine verbindliche CI-/Build-Image-Matrix, reproduzierbare Protobuf-Generierung und ein Clean-Checkout-Nachweis. Ältere Konzeptverweise auf SDK v0.53.0 / Go 1.25 sind nicht die aktuelle Chain-Modulbasis.
 
 ### DEC-007 — Blockzeit und Emissionskalender
 
