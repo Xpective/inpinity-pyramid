@@ -27,7 +27,7 @@ Der vollständige Cosmos-SDK-Quellbaum liegt jetzt unter `chain/` im GitHub-Bran
 
 Das Modul ist über Depinject und die App-Konfiguration registriert. Vorhanden sind Keeper, kanonischer Genesis-State, DefaultGenesis, Validierung, InitGenesis und ExportGenesis. `x/pyramid` wird vor `x/chain` initialisiert.
 
-Für `GenesisInfo` existiert inzwischen die Proto-Definition `chain/proto/inpinity/pyramid/v1/query.proto` einschließlich gRPC-RPC und REST-Annotation (`/inpinity/pyramid/v1/genesis_info`). **Die Definition ist vorhanden; generierte Go-Dateien, Keeper-Query-Server, Registrierung und Tests sind damit noch nicht nachgewiesen und bleiben Implementierungsarbeit.** Ein Msg-Service ist nicht implementiert.
+Der read-only `GenesisInfo`-RPC ist implementiert: Proto-Definition unter `chain/proto/inpinity/pyramid/v1/query.proto`, Query-Server in `chain/x/pyramid/keeper/query.go`, Gateway-Registrierung in `chain/x/pyramid/module/module.go` und REST-Route `/inpinity/pyramid/v1/genesis_info`. Unit-Tests liegen in `chain/x/pyramid/keeper/query_test.go`. Ein lokaler REST-Integrationstest mit der kleinen DefaultGenesis (2 Reihen, 4 Slots) lieferte HTTP 200; 7/7 Datenprüfungen bestanden, und ein erneuter Go-Merkle-Root-Abgleich stimmte überein. Ein direkter gRPC-Client-Aufruf sowie ein Query-Test mit der vollständigen Produktions-Genesis sind noch offen. Proof-/Slot-Queries und ein Msg-Service sind nicht implementiert.
 
 ### Nachgewiesene lokale Prüfungen
 

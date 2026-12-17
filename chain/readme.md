@@ -31,7 +31,16 @@ Die Buf-Befehle prüfen Proto-Quellen. Sie generieren keine Go-Dateien und bewei
 
 ## Aktueller Query-Status
 
-`proto/inpinity/pyramid/v1/query.proto` definiert den read-only RPC `GenesisInfo` und die REST-Route `/inpinity/pyramid/v1/genesis_info`. Die Proto-Definition besteht Buf lint/build. Generierte Query-Go-Dateien, Query-Server, App-/gRPC-/REST-Registrierung und RPC-Tests sind noch nicht implementiert.
+Der read-only RPC `GenesisInfo` ist implementiert:
+
+- Proto-Definition: `proto/inpinity/pyramid/v1/query.proto`.
+- Query-Server und Keeper-Zugriff: `x/pyramid/keeper/query.go`.
+- gRPC-Gateway-Registrierung: `x/pyramid/module/module.go`.
+- REST-Route: `GET /inpinity/pyramid/v1/genesis_info`.
+- Query-Unit-Tests: `x/pyramid/keeper/query_test.go`.
+- Lokaler REST-Integrationstest am 17.12.2026 mit der kleinen DefaultGenesis (2 Reihen, 4 Slots): HTTP 200 und 7/7 unabhängige Antwort-/Genesis-Prüfungen bestanden; der Root wurde zusätzlich mit `merkle.GenesisRoot` neu berechnet und stimmte überein.
+
+Der Nachweis gilt ausdrücklich nur für die kleine Test-Genesis. Ein direkter gRPC-Client-Aufruf und ein Query-Test mit der vollständigen Produktions-Genesis sind noch offen. Proof- und Slot-Queries sind nicht implementiert und benötigen eine separate Spezifikation.
 
 ## Genesis- und Node-Sicherheit
 

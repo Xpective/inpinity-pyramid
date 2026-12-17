@@ -20,7 +20,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Pi/Phi-Pyramiden-Geometrie dokumentiert.
 - [x] INPI-Supply- und Präzisionsziel dokumentiert.
 - [x] Sicherheits- und Determinismus-Leitplanken dokumentiert.
-- [ ] Alle Dokumente auf widersprüchliche Begriffe und Statusangaben prüfen.
+- [ ] Alle Dokumente auf widersprüchliche Begriffe und Statusangaben prüfen; GenesisInfo-Implementierungsstatus ist inzwischen dokumentiert, die vollständige Dokumentationsbereinigung bleibt offen.
 - [ ] Protokollentscheidungen versionieren und offene Punkte als ADRs führen.
 
 **Abnahme:** README, Master-Konzept, Konfigurations- und Pyramiden-Spezifikation widersprechen einander nicht.
@@ -88,7 +88,10 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Genesis-Validierung, Keeper-State und ExportGenesis implementiert.
 - [x] Python-/Go-Cross-Verification des vollständigen 1.000.000-Slot-Merkle-Roots.
 - [ ] Merkle-Encoding nach unabhängiger Review und formalen Testvektoren einfrieren.
-- [~] `GenesisInfo`-Query-Proto liegt vor und Buf lint/build bestehen; generierte Go-Typen, Query-Server, Registrierung und RPC-Tests fehlen.
+- [x] Read-only `GenesisInfo`-Query implementiert: Proto, Query-Server, Gateway-Registrierung und Keeper-Unit-Tests vorhanden.
+- [x] Lokaler REST-Gateway-Integrationstest mit kleiner DefaultGenesis (2 Reihen, 4 Slots): HTTP 200, 7/7 Antwort-/Genesis-Prüfungen bestanden; erneute Go-Merkle-Root-Berechnung stimmte überein.
+- [ ] Direkten gRPC-Client-Aufruf separat nachweisen.
+- [ ] Query-Verhalten mit vollständiger Produktions-Genesis prüfen.
 - [ ] Proof-Services separat spezifizieren und implementieren.
 - [ ] Block-zu-Slot-Semantik entscheiden und deterministisch testen.
 - [ ] Zwei unabhängige Nodes mit identischer Genesis und identischen Blöcken auf denselben AppHash prüfen.

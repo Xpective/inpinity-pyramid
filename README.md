@@ -49,7 +49,7 @@ Der vollständige Cosmos-SDK-Quellbaum unter `chain/` ist inzwischen im Branch `
 
 **Produktions-Genesis-Nachweis:** Ein separater lokaler Ein-Validator-Kandidat mit Chain-ID `inpinity-pyramid-1` und 1.000.000 Slots wurde unter `$HOME/inpinity-genesis-validation-1` initialisiert und gestartet. Die letzte dokumentierte RPC-Prüfung zeigte Höhe 61 und `catching_up=false`; Voting Power 100 wurde lokal abgefragt. Dies ist kein öffentliches Testnet oder Mainnet. Das kleine Test-Home `$HOME/inpinity-localnet` mit Chain-ID `inpinity-local-1` und 4 Slots ist davon getrennt.
 
-**Noch offen:** Produktions-Genesis Export-/Import-Round-Trip, mindestens 100 aufeinanderfolgende Blöcke, kontrollierter Neustart/Restore, unabhängige AppHash-Prüfung, Clean-Checkout-Build, reproduzierbare Protobuf-Neugenerierung, `GenesisInfo`-Query-Implementierung, Proof-Queries, Block-zu-Slot-Semantik und native `uinpi`-Konfiguration bleiben offen.
+**Noch offen:** Produktions-Genesis Export-/Import-Round-Trip, mindestens 100 aufeinanderfolgende Blöcke, kontrollierter Neustart/Restore, unabhängige AppHash-Prüfung, Clean-Checkout-Build, reproduzierbare Protobuf-Neugenerierung, direkter gRPC-Client-Nachweis, Proof-Queries, Block-zu-Slot-Semantik und native `uinpi`-Konfiguration bleiben offen. Die read-only `GenesisInfo`-Query einschließlich REST-Gateway ist implementiert und für die kleine 4-Slot-DefaultGenesis lokal integriert getestet; dies ist kein Produktions-Genesis-Nachweis.
 
 Der vollständige Status und die nächsten Gates stehen in [PROJECT_STATUS_2026-12-17.md](docs/PROJECT_STATUS_2026-12-17.md).
 
@@ -62,7 +62,7 @@ Der Konfigurationsentwurf dokumentiert `uinpi` als vorgesehene Basiseinheit mit 
 1. Produktions-Genesis-Export-/Import-Round-Trip für den bereits gestarteten Kandidaten nachweisen.
 2. 100 aufeinanderfolgende Blöcke, kontrollierten Neustart/Restore und unabhängige AppHash-Reproduzierbarkeit nachweisen.
 3. Protobuf-Neugenerierung, Clean-Checkout-Build und CI reproduzierbar machen.
-4. `GenesisInfo`-Query implementieren und testen; Proof-Queries separat spezifizieren.
+4. Direkten gRPC-Client-Aufruf für die bereits implementierte `GenesisInfo`-Query nachweisen; Proof-Queries separat spezifizieren.
 5. Block-zu-Slot-Semantik entscheiden und das Merkle-Format nach Review und Testvektoren formell einfrieren.
 6. Erst danach Recovery, Emission, Creator und weitere Module freigeben.
 
