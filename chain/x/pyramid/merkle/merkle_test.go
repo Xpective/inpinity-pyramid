@@ -198,3 +198,16 @@ func TestSlotLeafHashSharedPythonDraftVector(t *testing.T) {
 		t.Fatalf("shared Go/Python leaf vector mismatch:\n got %x\nwant %x", got, want)
 	}
 }
+
+func TestSlotLeafHashUint64RowWidthBoundary(t *testing.T) {
+	const maxRow = uint64(1) << 63
+	const maxPosition = ^uint64(0)
+
+	if _, err := SlotLeafHash(maxRow, maxPosition, 3, 1); err != nil {
+		t.Fatalf("maximum representable row position must be valid: %v", err)
+	}
+
+	if _, err := SlotLeafHash(maxRow+1, 1, 3, 1); err == nil {
+		t.Fatal("row wider than uint64 position space must be rejected")
+	}
+}
