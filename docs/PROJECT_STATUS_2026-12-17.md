@@ -7,6 +7,9 @@
 
 ## 1. Im Repository versioniert
 
+- Dokumentations-Erweiterung 385–391: sieben Architektur-Leitlinien vom Projektinhaber angenommen; vollständiger Katalogabgleich in docs/IDEENKATALOG_ERWEITERUNG_385-391.md.
+- Letzter bestätigter Code-/Tooling-Commit vor dieser Dokumentationspflege: d0e1b0d (test(pyramid): harden genesis audit tooling). Die neu hinzugefügten Python-Negativ- und Regressionstests müssen nach lokalem Pull ausgeführt werden; ihr Bestehen wird hier nicht vorweggenommen.
+
 Der Cosmos-SDK-Anwendungsquellbaum liegt unter `chain/` im GitHub-Repository.
 
 Festgehaltene Versionen:
@@ -66,7 +69,7 @@ Eine frühere isolierte Testumgebung unter `$HOME/inpinity-localnet` verwendete 
 - reproduzierbare Protobuf-Neugenerierung und Clean-Checkout-Build/CI nachweisen;
 - direkter gRPC-Client-Aufruf separat testen; der REST-Gateway-Aufruf ist bereits nachgewiesen;
 - Slot-/Proof-Queries spezifizieren und implementieren;
-- Block-zu-Slot-Semantik entscheiden;
+- DEC-002 bleibt OPEN: sieben Architektur-Leitlinien 385–391 sind angenommen, aber Modell A–D, Startblock, Referenz-vs.-Verbrauch und Transition sind nicht entschieden;
 - Merkle-Encoding nach Review und vollständigen Testvektoren formal einfrieren;
 - native `uinpi`-Denomination sowie Bank-, Staking-, Gebühren- und Mint-Genesis abstimmen;
 - `x/chain` erst nach vollständiger Ablösung und Prüfung seiner Abhängigkeiten entfernen.
@@ -75,6 +78,8 @@ Eine frühere isolierte Testumgebung unter `$HOME/inpinity-localnet` verwendete 
 
 - PYRAMID-FIRST bleibt die bestätigte Architektur.
 - v1.0 umfasst einen kanonischen Genesis-Merkle-Baum und genau 1.000.000 Genesis-Slots.
+- Genesis-Slot-ID, Blockreferenz und mutable Slot-State sind getrennte Ebenen.
+- Keine Slot-Wiederverwendung, kein Wrap-around und keine On-Demand-Erweiterung über Slot 1.000.000 in v1.0.
 - Keine On-Demand-Aktivierung über diese Slots in v1.0.
 - Guardians bleiben Off-chain; kein Guardian-Gatekeeper im Konsenspfad.
 - Keine Tokenomics-, Creator-, Claim-, Vesting- oder Achsenrechte implementieren, solange die zugehörigen offenen Entscheidungen nicht ausdrücklich geschlossen sind.
