@@ -77,7 +77,7 @@ Ein Modell darf erst ausgewählt werden, wenn es:
 
 ## 5. Vorläufige Empfehlung (keine Entscheidung)
 
-Als einfachste Vergleichsbasis kann Modell A (ein committed Block = ein Fortschrittsschritt) untersucht werden. Dies ist ausdrücklich nur eine **Assistentenempfehlung zur Bewertung**, keine bestätigte Projektentscheidung. Insbesondere sind „ein Block = ein Slot“ und die Behandlung leerer Blöcke noch nicht beschlossen.
+Als Vergleichsbasis kann Modell A (ein committed Block erhält eine deterministische Slot-Referenz) untersucht werden. Dies ist ausdrücklich nur eine **Assistentenempfehlung zur Bewertung**, keine bestätigte Projektentscheidung. Eine reine Referenz ist von Cursor-Fortschritt, Slot-Verbrauch und Slot-State-Änderung zu unterscheiden. Insbesondere sind die erste Referenzhöhe und die Behandlung leerer Blöcke noch nicht beschlossen.
 
 ## 6. Angenommene Architektur-Leitlinien 385–391
 
