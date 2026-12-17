@@ -96,3 +96,70 @@ func TestDigitsRESTGateway(t *testing.T) {
 	require.NoError(t, json.Unmarshal(response["digits"], &digits))
 	require.Equal(t, "41", digits)
 }
+
+func TestDigitsRESTGatewayMapsErrorsToHTTP400(t *testing.T) {
+	storeCtx, k := newFixture(t)
+	require.NoError(t, k.InitGenesis(storeCtx, validTestGenesis(t)))
+
+	client, _ := startPyramidQueryGRPCServer(t, storeCtx, k)
+	mux := runtime.NewServeMux()
+	require.NoError(t, types.RegisterQueryHandlerClient(
+		t.Context(),
+		mux,
+		client,
+	))
+
+	tests := []struct {
+		name string
+		path string
+	}{
+		{
+			name: "unknown sequence",
+			path: "/inpinity/pyramid/v1/digits/unknown/0/1",
+		},
+		{
+			name: "limit exceeds maximum",
+			path: "/inpinity/pyramid/v1/digits/pi/0/1025",
+		},
+		{
+			name: "start index at sequence length",
+			path: "/inpinity/pyramid/v1/digits/pi/3/1",
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			request := httptest.NewRequest(http.MethodGet, tc.path, nil)
+			recorder := httptest.NewRecorder()
+
+			mux.ServeHTTP(recorder, request)
+
+			require.Equal(t, http.StatusBadRequest, recorder.Code, recorder.Body.String())
+			require.NotEmpty(t, recorder.Body.String())
+		})
+	}
+}
+
+func TestGenesisInfoRESTGatewayMapsUninitializedToHTTP400(t *testing.T) {
+	storeCtx, k := newFixture(t)
+
+	client, _ := startPyramidQueryGRPCServer(t, storeCtx, k)
+	mux := runtime.NewServeMux()
+	require.NoError(t, types.RegisterQueryHandlerClient(
+		t.Context(),
+		mux,
+		client,
+	))
+
+	request := httptest.NewRequest(
+		http.MethodGet,
+		"/inpinity/pyramid/v1/genesis_info",
+		nil,
+	)
+	recorder := httptest.NewRecorder()
+
+	mux.ServeHTTP(recorder, request)
+
+	require.Equal(t, http.StatusBadRequest, recorder.Code, recorder.Body.String())
+	require.NotEmpty(t, recorder.Body.String())
+}

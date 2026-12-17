@@ -60,6 +60,18 @@ There is currently no `InvalidArgument` case because the request has no user-sup
 
 Bounds validation is overflow-safe: the implementation first checks the start index against the stored length, then compares the requested limit against the remaining length. It does not calculate an unchecked `start_index + limit`.
 
+## REST HTTP error mapping
+
+The following gRPC-to-HTTP mappings are verified by REST gateway tests:
+
+| Query | gRPC status | HTTP status | Verified case |
+|---|---|---:|---|
+| `GenesisInfo` | `FailedPrecondition` | `400 Bad Request` | Genesis state is uninitialized. |
+| `Digits` | `InvalidArgument` | `400 Bad Request` | Unknown sequence or limit greater than 1,024. |
+| `Digits` | `OutOfRange` | `400 Bad Request` | Start index is at the stored sequence length. |
+
+These mappings describe the tested grpc-gateway behavior. Other status mappings, including `Internal`, must not be inferred from this table without dedicated tests.
+
 ## Compatibility rules
 
 1. Existing protobuf field numbers, wire types, and meanings are stable and must not be reused or silently changed.
