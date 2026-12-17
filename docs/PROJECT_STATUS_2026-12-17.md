@@ -1,13 +1,13 @@
 # INPinity Pyramid Chain — verifizierter Projektstand
 
-- **Stand:** 17. Dezember 2026
-- **Referenzstand der ursprünglichen Statusaufnahme:** `e033fd51e5c3f9feeb8c1f65bce3366ecbd487f4`.
-- **Dokumentationsabgleich:** 17.12.2026; die jeweils aktuelle Repository-Revision ist über `main` und die Git-Historie festzustellen. Ältere Referenz-SHAs in diesem Bericht sind historische Prüfstände und dürfen nicht als aktueller HEAD ausgegeben werden.
-- **Zweck:** Sachlicher Statusbericht. Er ersetzt ältere Statusangaben, die noch von einem nicht versionierten Scaffold oder einem nicht integrierten `x/pyramid` ausgehen.
+- **Dokumentationsstand:** 17. Dezember 2026
+- **Branch:** `main`
+- **Zweck:** Sachlicher Statusbericht. Historische Referenz-SHAs und frühere Prüfstände bleiben als solche gekennzeichnet; der aktuelle Repository-Stand ist über `main` und die Git-Historie festzustellen.
+- **Arbeitsregel:** Dieser Bericht unterscheidet zwischen versioniertem Code, lokal ausgeführten Prüfungen, kleinem Integrationstest, Produktions-Genesis-Test und noch offenen Produktions-Gates.
 
 ## 1. Im Repository versioniert
 
-Der vollständige Cosmos-SDK-Anwendungsquellbaum liegt jetzt unter `chain/` im GitHub-Repository. Der lokale Entwicklungsstand wurde auf `main` integriert.
+Der Cosmos-SDK-Anwendungsquellbaum liegt unter `chain/` im GitHub-Repository.
 
 Festgehaltene Versionen:
 - Cosmos SDK v0.55.2
@@ -15,6 +15,8 @@ Festgehaltene Versionen:
 - IBC-Go v11.2.0
 - Go-Direktive: 1.26.11
 - lokale Entwicklungsumgebung laut Terminalausgabe: Go 1.27.4, macOS Intel
+
+Die verbindliche Chain-Arbeitsstruktur ist `chain/`. Beide derzeit vorhandenen Custom-Module liegen unter `chain/x/`; die noch aktive Einbindung von `x/chain` ist in [CHAIN_MODULE_INVENTORY.md](CHAIN_MODULE_INVENTORY.md) dokumentiert.
 
 ## 2. x/pyramid — implementiert und in die App integriert
 
@@ -27,42 +29,43 @@ Vorhanden sind:
 - Schutz vor einer zweiten Genesis-Initialisierung;
 - x/pyramid wird vor x/chain in der App-Genesis-Reihenfolge initialisiert.
 
-Es gibt derzeit keinen implementierten Msg-Service. Für `GenesisInfo` liegt `chain/proto/inpinity/pyramid/v1/query.proto` mit Query-Service, RPC und REST-Route vor. Die generierten Query-Go-Dateien (`query.pb.go` und `query.pb.gw.go`) sind versioniert. Der Keeper implementiert die read-only Query aus den kanonisch gespeicherten Pi-/Phi-Bytes und dem gespeicherten Genesis-Root; die Modulregistrierung bindet den gRPC-Service und die REST-Gateway-Route ein. Unit-Tests decken Metadaten, nicht initialisierten Zustand und die Isolation zurückgegebener Byte-Slices ab. Der erfolgreiche Go-CI-Lauf ist noch abzuwarten; ein RPC-/REST-Aufruf gegen eine laufende Anwendung bleibt ein eigener Integrationstest. Slot-/Proof-Queries sind ebenfalls offen.
+Es gibt derzeit keinen implementierten Msg-Service. Der read-only RPC `GenesisInfo` ist dagegen definiert, implementiert, registriert und durch Unit-Tests abgedeckt:
+- Proto-Definition in `chain/proto/inpinity/pyramid/v1/query.proto`;
+- generierte Query-Go-Dateien sind versioniert;
+- Keeper-Query liest die kanonisch gespeicherten Pi-/Phi-Bytes und den gespeicherten Genesis-Root;
+- SHA-256 wird über die gespeicherten unkomprimierten Ziffernbytes berechnet;
+- gRPC Query-Service und REST-Gateway-Route sind im Modul registriert;
+- REST-Route: `/inpinity/pyramid/v1/genesis_info`.
+
+Die Unit-Tests decken Metadaten, nicht initialisierten Zustand und die Isolation zurückgegebener Byte-Slices ab. Ein REST-Aufruf gegen eine laufende lokale Anwendung wurde erfolgreich ausgeführt (siehe Abschnitt 10). Ein separater direkter gRPC-Client-Aufruf, etwa mit grpcurl, wurde nicht durchgeführt. Slot-/Proof-Queries sind weiterhin offen.
 
 ## 3. Nachgewiesene lokale Prüfungen
 
-Laut den vom Entwickler ausgeführten Terminalbefehlen:
-- `go build ./...` war in einem früheren lokalen Durchlauf erfolgreich;
-- am 17.12.2026 lief `go test ./... -count=1` unter Go 1.27.4 (darwin/amd64) erneut erfolgreich: sieben Pakete mit Tests meldeten `ok`; sechs Pakete meldeten `[no test files]`;
-- `git status --short --branch` zeigte vor Beginn der neuen Dokumentationsarbeiten `main...origin/main` ohne Änderungen;
-- `git diff --check` war vor Beginn der neuen Dokumentationsarbeiten ohne Beanstandung;
+Laut den ausgeführten Terminal- und CI-Prüfungen:
+- `go test -mod=readonly -count=1 -timeout 10m ./x/pyramid/keeper ./x/pyramid/module` lief erfolgreich;
+- `go vet -mod=readonly ./x/pyramid/...` lief ohne gemeldete Fehler;
+- `go build -mod=readonly -o /tmp/inpinity-chaind-check ./cmd/chaind` lief erfolgreich;
+- GitHub Actions `repository-checks` und `go-ci` für den dokumentierten Stand liefen erfolgreich (Run-IDs: `50089860679` und `50089860550`);
 - Python-Genesis-Artefaktprüfung: 15/15 Prüfungen bestanden;
 - vollständiger Python-/Go-Merkle-Abgleich über 1.000.000 Slots: beide Implementierungen lieferten `ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356`;
 - die fünf Dateien unter `artifacts/genesis/` waren im Git-Index versioniert und lokal vorhanden.
 
-Der Merkle-Root und die Leaf-/Padding-/Internal-Encoding-Regeln bleiben trotzdem **DRAFT — NOT FROZEN**. Übereinstimmung zweier Implementierungen ist ein wichtiger Test, aber noch kein formaler Protokoll-Freeze.
+Der Merkle-Root und die Leaf-/Padding-/Internal-Encoding-Regeln bleiben trotzdem **DRAFT — NOT FROZEN**. Übereinstimmung zweier Implementierungen und erfolgreiche Testvektoren sind wichtige Nachweise, aber noch kein formaler Protokoll-Freeze.
 
-## 4. Lokale Ein-Validator-Testchain
+## 4. Kleine lokale Ein-Validator-Testchain
 
-Die isolierte Testumgebung liegt außerhalb des Repositorys unter `$HOME/inpinity-localnet`; sie darf nicht committet werden.
+Eine frühere isolierte Testumgebung unter `$HOME/inpinity-localnet` verwendete die DefaultGenesis mit 2 Reihen und 4 Slots. Frühere Prüfungen bestätigten dort einen Validator, committed Blöcke und den exportierten Pyramid-State.
 
-Nachgewiesen wurden:
-- Chain-ID: `inpinity-local-1`;
-- Validator wurde als `BOND_STATUS_BONDED` abgefragt;
-- CometBFT hat Block 1 und Block 2 nachweislich finalisiert und committed;
-- eine Statusabfrage zeigte später Blockhöhe 30 und `catching_up=false`;
-- ExportGenesis enthielt den Pyramid-State;
-- die exportierten kleinen Testdaten Pi `141` und Phi `618`, beide SHA-256-Werte und der 4-Slot-Merkle-Root wurden unabhängig erneut geprüft und stimmten überein.
-
-**Wichtige Grenze:** Diese kleine Testchain verwendete ausschließlich die DefaultGenesis mit 2 Reihen und 4 Slots. Die vollständigen 1.000.000 Produktionsslots wurden separat in der Produktions-Genesis-Testchain unter `$HOME/inpinity-genesis-validation-1` gestartet (siehe Abschnitt 9); sie wurden nicht in dieses kleine Home geladen. Der Node wurde für den Export kontrolliert gestoppt; sein aktueller Laufzustand ist nicht vorausgesetzt.
+**Wichtige Grenze:** Diese Umgebung ist von der späteren Testumgebung unter `/tmp/inpinity-genesisinfo-localnet` und von der Produktions-Genesis-Testchain unter `$HOME/inpinity-genesis-validation-1` getrennt. Keine dieser Umgebungen darf miteinander verwechselt oder ohne ausdrückliche Freigabe überschrieben werden.
 
 ## 5. Noch offen — keine Fertigstellung behaupten
 
-- Produktions-Genesis Export-/Import-Round-Trip mit den vollständigen 1.000.000 Slots prüfen;
+- Produktions-Genesis Export-/Import-Round-Trip mit den vollständigen 1.000.000 Slots erneut und reproduzierbar prüfen;
 - mindestens 100 aufeinanderfolgende Blöcke und kontrollierten Neustart nachweisen;
-- reproduzierbare Protobuf-Neugenerierung und Clean-Checkout-Build/CI nachweisen;
 - unabhängige Node-/AppHash-Reproduzierbarkeit testen;
-- `GenesisInfo`-Query aus dem vorhandenen Proto generieren, implementieren, registrieren und testen; Proof-Services separat spezifizieren und implementieren;
+- reproduzierbare Protobuf-Neugenerierung und Clean-Checkout-Build/CI nachweisen;
+- direkter gRPC-Client-Aufruf separat testen; der REST-Gateway-Aufruf ist bereits nachgewiesen;
+- Slot-/Proof-Queries spezifizieren und implementieren;
 - Block-zu-Slot-Semantik entscheiden;
 - Merkle-Encoding nach Review und vollständigen Testvektoren formal einfrieren;
 - native `uinpi`-Denomination sowie Bank-, Staking-, Gebühren- und Mint-Genesis abstimmen;
@@ -77,29 +80,28 @@ Nachgewiesen wurden:
 - Keine Tokenomics-, Creator-, Claim-, Vesting- oder Achsenrechte implementieren, solange die zugehörigen offenen Entscheidungen nicht ausdrücklich geschlossen sind.
 - Keine privaten Schlüssel, Mnemonics, Validator-Homes, Passwörter oder lokalen Datenbanken ins Repository übernehmen.
 - `stake` ist derzeit nur die lokale Test-Denomination, keine freigegebene INPI-Produktionskonfiguration.
+- Das kleine DefaultGenesis-Integrationstesting ist kein Produktions-Genesis-Nachweis.
 
 ## 7. Nächste technische Reihenfolge
 
 1. Produktions-Genesis aus dem isolierten Kandidaten exportieren und den Round-Trip samt Hashes, Längen und Root verifizieren.
 2. 100-Blöcke-/Neustart-/Restore-Gate und unabhängige AppHash-Prüfung abschließen.
-3. Protobuf-Codegenerierung und `GenesisInfo`-Query reproduzierbar implementieren und testen.
-4. Clean-Checkout-Build und CI auf frischer Umgebung nachweisen.
-5. Erst danach Proof-Queries, Block-zu-Slot-Semantik und spätere Module einzeln spezifizieren.
+3. Protobuf-Codegenerierung und Query-Generierung reproduzierbar aus einem Clean Checkout nachweisen.
+4. Direkten gRPC-Client-Aufruf und REST-Gateway-Verhalten getrennt dokumentieren.
+5. Clean-Checkout-Build und CI auf frischer Umgebung nachweisen.
+6. Erst danach Proof-Queries, Block-zu-Slot-Semantik und spätere Module einzeln spezifizieren.
 
-Dieser Bericht unterscheidet bewusst zwischen versioniertem Code, lokal ausgeführten Tests, lokalem Testchain-Nachweis und noch offenen Produktions-Gates.
+## 8. Genesis-Importvorbereitung
 
+Die CLI-Hilfen wurden lesend geprüft. `chaind init --help` bestätigt die expliziten Optionen `--chain-id`, `--default-denom` und `--home`. `chaind genesis validate --help` bestätigt die Validierung einer konkreten Genesis-Datei. Diese Hilfeausgaben belegen nur die verfügbaren CLI-Optionen, nicht einen Produktions-Genesis-Import.
 
-## 8. Genesis-Importvorbereitung — 17.12.2026
+Die Modulimplementierung wurde anhand von `x/pyramid/types/genesis.go`, `x/pyramid/module/module.go`, `x/pyramid/keeper/genesis.go`, `x/pyramid/types/genesis_validation.go` und `proto/inpinity/pyramid/v1/genesis.proto` geprüft. `DefaultGenesis()` ist ausdrücklich klein (2 Reihen, 4 Slots); die Produktionsdaten müssen gezielt im `pyramid`-Eintrag des App-Genesis-Dokuments bereitgestellt werden. Der sichere Ablauf ist in [GENESIS_PRODUCTION_IMPORT.md](GENESIS_PRODUCTION_IMPORT.md) festgehalten.
 
-Zusätzlich wurden die CLI-Hilfen auf dem Entwicklungs-Mac lesend geprüft. `chaind init --help` bestätigt die expliziten Optionen `--chain-id`, `--default-denom` und `--home`. `chaind genesis validate --help` bestätigt die Validierung einer konkreten Genesis-Datei. Diese Hilfeausgaben belegen nur die verfügbaren CLI-Optionen, nicht einen bereits durchgeführten Produktions-Genesis-Import.
-
-Die Modulimplementierung wurde anhand von `x/pyramid/types/genesis.go`, `x/pyramid/module/module.go`, `x/pyramid/keeper/genesis.go`, `x/pyramid/types/genesis_validation.go` und `proto/inpinity/pyramid/v1/genesis.proto` geprüft. `DefaultGenesis()` ist ausdrücklich klein (2 Reihen, 4 Slots); die Produktionsdaten müssen gezielt im `pyramid`-Eintrag des App-Genesis-Dokuments bereitgestellt werden. Der sichere Ablauf ist in [GENESIS_PRODUCTION_IMPORT.md](GENESIS_PRODUCTION_IMPORT.md) festgehalten. Ein lokaler Produktions-Genesis-Test-Node wurde inzwischen initialisiert und gestartet. Er ist von einem öffentlichen Testnet oder Mainnet zu unterscheiden; siehe Abschnitt 9.
-
-## 9. Produktions-Genesis-Kandidat und Query-API — 17.12.2026
+## 9. Produktions-Genesis-Kandidat
 
 ### 9.1 Isolierte Produktions-Genesis-Testchain
 
-Zusätzlich zur kleinen Testchain unter `$HOME/inpinity-localnet` wurde eine getrennte Validierungsumgebung verwendet:
+Zusätzlich zur kleinen Testchain wurde eine getrennte Validierungsumgebung verwendet:
 
 - Node-Home: `$HOME/inpinity-genesis-validation-1`
 - Chain-ID: `inpinity-pyramid-1`
@@ -108,11 +110,11 @@ Zusätzlich zur kleinen Testchain unter `$HOME/inpinity-localnet` wurde eine get
 - Genesis-Builder: `scripts/build_production_genesis.py`.
 - Genesis validiert; Validator-Gentx erzeugt und gesammelt.
 - Der lokale Node wurde gestartet. CometBFT-Logs bestätigten die Initialisierung und committed Blöcke.
-- Eine RPC-Abfrage zeigte bei der letzten dokumentierten Prüfung Blockhöhe 61 und `catching_up=false`. Die lokale Validator-Abfrage zeigte Voting Power 100.
+- Eine frühere RPC-Abfrage zeigte Blockhöhe 61 und `catching_up=false`; die lokale Validator-Abfrage zeigte Voting Power 100.
 
 Dies belegt einen lokalen Ein-Validator-Test mit dem Produktions-Genesis-Kandidaten, aber keinen öffentlichen Testnet- oder Mainnet-Start und keine unabhängige Multi-Node-Reproduzierbarkeit.
 
-Das separate Home `$HOME/inpinity-localnet` bleibt unverändert und ist weiterhin die kleine Testchain mit Chain-ID `inpinity-local-1`.
+Das separate Home `$HOME/inpinity-localnet` bleibt eine kleine Testchain mit Chain-ID `inpinity-local-1`. Beide Homes sind getrennt und dürfen nicht überschrieben werden.
 
 ### 9.2 Produktions-Genesis-Artefakte
 
@@ -122,41 +124,45 @@ Das separate Home `$HOME/inpinity-localnet` bleibt unverändert und ist weiterhi
 
 Das Merkle-Encoding bleibt DRAFT und ist nicht als finales Protokoll eingefroren.
 
-### 9.3 Query-API für x/pyramid — Proto definiert, Go-Implementierung offen
+## 10. GenesisInfo — lokaler REST- und Datenintegritätstest
 
-Die Query-Konventionen des generischen `x/chain`-Moduls wurden untersucht. Als erster read-only RPC ist `GenesisInfo` vorgesehen.
+Am 17.12.2026 wurde eine zusätzliche, isolierte Testumgebung unter `/tmp/inpinity-genesisinfo-localnet` angelegt. Sie ist nicht identisch mit den Homes unter `$HOME` und liegt außerhalb des Repositorys.
 
-Die Antwort soll enthalten:
+Testparameter und Beobachtungen:
+- Chain-ID: `inpi-genesisinfo-local-1`;
+- Testdaten aus der kleinen DefaultGenesis: 2 vollständige Reihen, 4 Slots;
+- Pi-Ziffern: `141`; Phi-Ziffern: `618`;
+- Validator-Gentx wurde erzeugt und gesammelt; die Genesis-Datei wurde mit `chaind genesis validate` als gültig bestätigt;
+- Node startete mit CometBFT, gRPC und REST-API; REST lauschte lokal auf `127.0.0.1:1317`;
+- CometBFT-RPC-Status meldete später Blockhöhe 88 und `catching_up=false`;
+- `GET /inpinity/pyramid/v1/genesis_info` lieferte HTTP 200 und die erwarteten Felder.
 
-- Anzahl vollständiger Reihen und Slots;
-- Länge der kanonisch gespeicherten Pi- und Phi-Dezimalziffern;
-- SHA-256 der tatsächlich gespeicherten kanonischen Ziffern;
-- gespeicherten Genesis-Merkle-Root.
+Unabhängige Integritätsprüfungen anhand der Genesis-Transportdaten und der REST-Antwort:
+- Pi SHA-256 gegen Genesis: PASS;
+- Pi SHA-256 gegen API: PASS;
+- Pi-Länge gegen API: PASS;
+- Phi SHA-256 gegen Genesis: PASS;
+- Phi SHA-256 gegen API: PASS;
+- Phi-Länge gegen API: PASS;
+- gespeicherter Genesis-Merkle-Root gegen API: PASS;
+- Ergebnis: 7/7 Prüfungen bestanden.
 
-Die Datei `chain/proto/inpinity/pyramid/v1/query.proto` liegt inzwischen auf `main`. Vorgesehene REST-Route: `/inpinity/pyramid/v1/genesis_info`.
+Anschließend wurden Pi und Phi aus den Base64-/Gzip-Transportdaten der Genesis erneut entpackt und mit der Go-Funktion `merkle.GenesisRoot` neu verarbeitet. Bei 4 Slots ergab sich:
 
-Werkzeugstand:
+```text
+Berechneter Root: d0ae3871b486e09f4473d4d38f1dec15a112d2ee72e2c23134a500425903b3c0
+Genesis Root:     d0ae3871b486e09f4473d4d38f1dec15a112d2ee72e2c23134a500425903b3c0
+Genesis stimmt:   true
+```
 
-- `protoc` 29.3 ist vorhanden.
-- `protoc-gen-gocosmos` und `protoc-gen-grpc-gateway` liegen unter `~/go/bin`.
-- Bei der aktuellen lokalen Prüfung wurde Buf 1.50.0 unter `$HOME/go/bin/buf` verwendet; `buf lint` und `buf build` liefen ohne Fehlermeldungen.
-- Buf validiert die Proto-Quellen, beweist aber keine generierten Go-Dateien oder Query-Server-Implementierung.
-- `go.mod` wurde für diesen Prüflauf nicht verändert.
+Der unabhängig berechnete 32-Byte-Root stimmt bytegenau mit dem Genesis-Root überein. Zusammen mit dem erfolgreichen REST-Aufruf belegt dies den Query-Pfad über das REST-Gateway und die Datenkonsistenz für diese kleine Test-Genesis.
 
-Noch nicht erfolgt:
+**Grenzen dieses Nachweises:**
+- Der Test verwendet nur 4 Slots und ist kein Produktionsdatensatz-Test.
+- Der Root wurde mit der projektinternen Go-Merkle-Implementierung neu berechnet; es ist keine unabhängige zweite Implementierung des Algorithmus.
+- Der REST-Aufruf verwendet den registrierten gRPC-Gateway-Pfad. Ein separater direkter gRPC-Client-Aufruf wurde nicht ausgeführt.
+- Der Vergleich des API-Roots mit dem neu berechneten Root ist für diesen Test durch die übereinstimmenden Bytes belegt; er friert das Merkle-Protokoll nicht formal ein.
 
-- Protobuf-Codegenerierung;
-- Query-Server-Implementierung;
-- gRPC-, REST- und AutoCLI-Registrierung;
-- Query-Tests und RPC-Prüfung.
+Die Testumgebung unter `/tmp/inpinity-genesisinfo-localnet` ist temporär und nicht zu committen. Der Node lief bei der letzten Statusprüfung; vor dem Beenden ist im Start-Terminal kontrolliert `Ctrl+C` zu verwenden. Keine anderen lokalen Node-Homes verändern.
 
-Für diesen Query-Schritt wurden keine neuen Keeper-Store-Keys oder Genesis-State-Felder angelegt. Die Hashes sollen zunächst direkt aus den gespeicherten kanonischen Bytes berechnet werden.
-
-### 9.4 Nächste konkrete Arbeitsschritte
-
-1. Protobuf-Generierung für `query.proto` reproduzierbar durchführen.
-2. `GenesisInfo`-Query im Keeper implementieren.
-3. gRPC-, REST- und AutoCLI-Registrierung ergänzen.
-4. Unit- und Integrationstests ausführen.
-5. Query über den lokalen Node prüfen.
-6. Produktions-Genesis-Export-/Reimport-Round-Trip und das 100-Blöcke-/Neustart-Gate abschließen.
+Dieser Bericht unterscheidet bewusst zwischen versioniertem Code, Unit-/CI-Prüfungen, kleinem REST-Integrationstest und Produktions-Gates.
