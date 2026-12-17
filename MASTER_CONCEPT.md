@@ -6,7 +6,9 @@ Das Repository enthält inzwischen den vollständigen Cosmos-SDK-Quellbaum unter
 
 **Verifizierter lokaler Stand:** `go build ./...` und `go test ./... -count=1` bestanden laut Terminalausgaben. Die vollständigen Genesis-Artefakte bestanden 15/15 Python-Integritätsprüfungen; Python und Go berechneten denselben Merkle-Root für 1.000.000 Slots. Eine isolierte lokale Ein-Validator-Chain produzierte und commitete mindestens Block 1 und 2; eine spätere Statusabfrage zeigte Höhe 30. Die kleine 4-Slot-DefaultGenesis wurde über Export und erneute Hash-/Root-Prüfung verifiziert.
 
-**Nicht behauptet:** Die vollständige Produktions-Genesis wurde noch nicht in der lokalen Chain gestartet; das Merkle-Format ist Draft, nicht eingefroren; Proof-Queries, Block-zu-Slot-Semantik, Clean-Checkout-/CI-Nachweis und 100-Block-/Restore-Gate sind offen.
+**Produktions-Genesis-Nachweis:** Ein separater lokaler Ein-Validator-Kandidat mit Chain-ID `inpinity-pyramid-1` und 1.000.000 Slots wurde unter `$HOME/inpinity-genesis-validation-1` initialisiert und gestartet; die letzte dokumentierte Prüfung zeigte Höhe 61 und `catching_up=false`. Das ist kein öffentliches Testnet oder Mainnet.
+
+**Noch nicht nachgewiesen:** Export-/Import-Round-Trip der Produktions-Genesis, 100-Blöcke-/Neustart-/Restore-Gate, unabhängige Multi-Node-AppHash-Reproduzierbarkeit, Clean-Checkout-/CI-Nachweis, reproduzierbare Protobuf-Generierung sowie Query-/Proof-Implementierung. Das Merkle-Format bleibt Draft und ist nicht eingefroren.
 
 **Status:** Architektur-Zielbild mit teilweise implementiertem und lokal geprüftem Kern. Kein Audit-, Testnet- oder Mainnet-Versprechen.
 **Ziel:** Langfristig betreibbare, dezentrale, multichain-fähige BFT-Chain mit Pi/Phi-Pyramiden-Struktur.
@@ -37,7 +39,7 @@ Siehe docs/EXPLORER_DESIGN.md.
 
 - **Maximaler Supply:** 100.000.000.000 INPI (hartes Protokolllimit).
 - **Ziel-Blockzeit:** 6 Sekunden (CometBFT).
-- **Halving-Intervall:** 499.400.000 Blöcke, entsprechend ungefähr 95 Jahren
+- **Halving-Intervall:** 499.320.000 Blöcke, entsprechend ungefähr 95 Jahren
   bei durchgehend sechs Sekunden Blockzeit.
 - **Emission:** Die rechnerische Summe einer unendlichen Halbierungsreihe
   nähert sich 100 Mrd. INPI. Die tatsächliche Mint-Logik muss zusätzlich
@@ -226,7 +228,7 @@ reproduzierbaren Nachweis.
 
 - [x] 100 Mrd. INPI Maximal-Supply als Ziel
 - [x] 100 INPI je Block in Epoche 0 als Ziel
-- [x] Halving-Intervall von 499.400.000 Blöcken als Ziel
+- [x] Halving-Intervall von 499.320.000 Blöcken als Ziel
 - [x] Verteilung 45/20/10/15/10 als Ziel
 - [x] Token-Erstellungsgebühr von 1000 INPI als Ziel
 - [x] Creator-, Guardian- und Recovery-Ideen beschrieben
