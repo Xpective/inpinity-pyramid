@@ -54,7 +54,7 @@ Nachgewiesen wurden:
 - ExportGenesis enthielt den Pyramid-State;
 - die exportierten kleinen Testdaten Pi `141` und Phi `618`, beide SHA-256-Werte und der 4-Slot-Merkle-Root wurden unabhängig erneut geprüft und stimmten überein.
 
-**Wichtige Grenze:** Diese Testchain verwendete die kleine DefaultGenesis mit 2 Reihen und 4 Slots. Die vollständigen 1.000.000 Produktionsslots wurden Python/Go-seitig cross-verifiziert, aber noch nicht in diese lokale Chain geladen und dort gestartet. Der Node wurde für den Export kontrolliert gestoppt; sein aktueller Laufzustand ist nicht vorausgesetzt.
+**Wichtige Grenze:** Diese kleine Testchain verwendete ausschließlich die DefaultGenesis mit 2 Reihen und 4 Slots. Die vollständigen 1.000.000 Produktionsslots wurden separat in der Produktions-Genesis-Testchain unter `$HOME/inpinity-genesis-validation-1` gestartet (siehe Abschnitt 9); sie wurden nicht in dieses kleine Home geladen. Der Node wurde für den Export kontrolliert gestoppt; sein aktueller Laufzustand ist nicht vorausgesetzt.
 
 ## 5. Noch offen — keine Fertigstellung behaupten
 
@@ -62,7 +62,7 @@ Nachgewiesen wurden:
 - mindestens 100 aufeinanderfolgende Blöcke und kontrollierten Neustart nachweisen;
 - reproduzierbare Protobuf-Neugenerierung und Clean-Checkout-Build/CI nachweisen;
 - unabhängige Node-/AppHash-Reproduzierbarkeit testen;
-- Query- und Proof-Services spezifizieren und implementieren;
+- `GenesisInfo`-Query aus dem vorhandenen Proto generieren, implementieren, registrieren und testen; Proof-Services separat spezifizieren und implementieren;
 - Block-zu-Slot-Semantik entscheiden;
 - Merkle-Encoding nach Review und vollständigen Testvektoren formal einfrieren;
 - native `uinpi`-Denomination sowie Bank-, Staking-, Gebühren- und Mint-Genesis abstimmen;
@@ -122,7 +122,7 @@ Das separate Home `$HOME/inpinity-localnet` bleibt unverändert und ist weiterhi
 
 Das Merkle-Encoding bleibt DRAFT und ist nicht als finales Protokoll eingefroren.
 
-### 9.3 Query-API für x/pyramid — begonnen
+### 9.3 Query-API für x/pyramid — Proto definiert, Go-Implementierung offen
 
 Die Query-Konventionen des generischen `x/chain`-Moduls wurden untersucht. Als erster read-only RPC ist `GenesisInfo` vorgesehen.
 
