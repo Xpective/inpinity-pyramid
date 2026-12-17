@@ -238,7 +238,7 @@ Die Katalogideen 1–353 bleiben vollständig erhalten. Die Nummern 354–371 si
 
 ### Statusregeln für die spätere Einzelmatrix
 
-Jede einzelne Nummer 1–353 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix. Die Ideen 354–371 werden ebenfalls einzeln geführt, aber als Assistentenvorschläge gekennzeichnet. Die Einzelmatrix ist noch zu erstellen und wird gegen die Originaltexte geprüft; die Gruppierung in dieser Übersicht gilt ausdrücklich nicht als abgeschlossene Einzelbewertung. Die zwölf Ideen 122–133 sind bereits im Ursprungskatalog enthalten und werden nicht erneut nummeriert. Jede Zeile enthält:
+Jede einzelne Nummer 1–353 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix. Die Ideen 354–371 werden ebenfalls einzeln geführt, aber als Assistentenvorschläge gekennzeichnet. Die erste Einzelmatrix ist in [IDEA_TRACEABILITY_MATRIX.md](IDEA_TRACEABILITY_MATRIX.md) angelegt (371/371 Nummern). Sie ist eine erste Zuordnung, noch kein abgeschlossenes technisches Audit; Quellgruppierungen und Code-/Testnachweise werden im weiteren Durchgang einzeln verifiziert. Die zwölf Ideen 122–133 sind bereits im Ursprungskatalog enthalten und werden nicht erneut nummeriert. Jede Zeile enthält:
 
 - Originalnummer und Kurzbezeichnung;
 - Status: BESTÄTIGT, V1-KERN, SPÄTER, OFFEN, AUS V1.0 AUSGESCHLOSSEN oder VERWORFEN;
@@ -264,4 +264,4 @@ Gruppierte Nummern im Ursprungskatalog werden in der Einzelmatrix getrennt aufge
 
 ## 8. Nächster konkreter Entwicklungsschritt
 
-Nach diesem Blueprint wird die Einzel-Statusmatrix 1–371 erstellt. Anschließend wird die bestehende Chain-Struktur gegen die Matrix geprüft und nur die Phase-A-/Phase-B-Lücken werden technisch bearbeitet. Neue Module und spätere Funktionen bleiben gesperrt, bis ihre Abhängigkeiten und Spezifikationen vorliegen.
+Die Einzelmatrix 1–371 ist in `docs/IDEA_TRACEABILITY_MATRIX.md` angelegt; danach werden die Einträge domänenweise gegen Code, Tests, Proto und App-Wiring verifiziert. Anschließend wird die bestehende Chain-Struktur gegen die Matrix geprüft und nur die Phase-A-/Phase-B-Lücken werden technisch bearbeitet. Neue Module und spätere Funktionen bleiben gesperrt, bis ihre Abhängigkeiten und Spezifikationen vorliegen.
