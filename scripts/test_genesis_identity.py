@@ -60,6 +60,15 @@ class GenesisIdentityTests(unittest.TestCase):
         with self.assertRaises(IdentityError):
             canonical_bytes(changed)
 
+    def test_rejects_boolean_integer_fields(self):
+        for field in ("identity_version", "genesis_schema_version", "complete_rows",
+                      "slot_count", "pi_digits_length", "phi_digits_length"):
+            changed = dict(vector())
+            changed[field] = True
+            with self.subTest(field=field):
+                with self.assertRaises(IdentityError):
+                    canonical_bytes(changed)
+
 
 if __name__ == "__main__":
     unittest.main()
