@@ -12,14 +12,14 @@ Dieses Dokument trennt bestätigte Designentscheidungen, den aktuellen Scaffold-
 - Maximaler Supply in Basiseinheiten: 10^29 uinpi.
 - Ziel-Blockintervall: 6 Sekunden; kein garantierter CometBFT-Takt.
 - Ziel-Emission Epoche 0: 100 INPI pro Block.
-- Halving-Intervall: 499.400.000 Blöcke.
+- Halving-Intervall: 499.320.000 Blöcke (95 × 5.256.000; Designwert, Emissionsregel weiterhin offen).
 - Ziel-Verteilung: 45% Validatoren, 20% Community-Pool, 10% Chain-Creator-Pool, 15% Token-Creator-Pool, 10% Burn.
 - Account-Präfix: inpi.
 - Alle monetären Konsensberechnungen verwenden Integer-Basiseinheiten. Gleitkomma ist verboten.
 
-## Tatsächlich beobachteter lokaler Scaffold-Stand
+## Tatsächlich beobachteter Chain-Stand
 
-Lokaler Scaffold-Snapshot vom 16.12.2026 (noch nicht in GitHub eingecheckt):
+Aktualisiert am 17.12.2026. Der folgende Status beschreibt den versionierten Quellbaum unter `chain/` und die nachgewiesenen lokalen Prüfungen; er ist keine Freigabe der Tokenökonomie.
 
 - Cosmos SDK v0.55.2 und CometBFT v0.40.1.
 - `chain/go.mod` deklariert Go 1.26.11; auf dem Entwickler-Mac ist Go 1.27.4 installiert.
@@ -27,17 +27,13 @@ Lokaler Scaffold-Snapshot vom 16.12.2026 (noch nicht in GitHub eingecheckt):
 - `chain/config.yml` enthält Ignite-Demo-Konten Alice/Bob, die Denominationen
   `stake` und `token`, Faucet-Demo-Werte und Demo-Validatoren.
 - Das App-Präfix ist `inpi`; Coin Type ist 118.
-- Im untersuchten Scaffold wurden keine lokale `genesis.json`, `app.toml` oder
-  `config.toml` gefunden.
-- `x/chain` ist ein einfaches Scaffold-/Params-Modul; es enthält noch keine
-  Pyramidenlogik und keine INPI-Emissionslogik.
-- Lokaler `go build ./...` und `go test ./...` waren erfolgreich.
-- Der lokale Scaffold-Quellbaum liegt im untracked Verzeichnis `chain/`; der
-  GitHub-Branch enthält ihn noch nicht. Clean-Checkout- und CI-Nachweise fehlen.
+- Der vollständige Cosmos-SDK-Quellbaum unter `chain/` ist auf `main` versioniert; `x/pyramid` ist in der App integriert.
+- `x/pyramid` enthält Genesis-Validierung, Keeper-State sowie Export-/Import-Logik. Das generische `x/chain`-Modul ist weiterhin vorhanden und enthält noch keine INPI-Emissionslogik.
+- `chain/app/config.go` verwendet weiterhin `stake` als lokale Bond-Denomination. `uinpi` ist nicht als Produktions-Denomination aktiviert.
+- Die Go-Tests und `go vet` liefen lokal unter Go 1.27.4 erfolgreich; Buf 1.50.0 `lint` und `build` bestanden.
+- Ein separater lokaler Ein-Validator-Produktions-Genesis-Kandidat mit 1.000.000 Slots wurde unter Chain-ID `inpinity-pyramid-1` gestartet. Er ist kein öffentliches Testnet oder Mainnet.
 
-Dies ist ein zeitgebundener Entwicklungs-Snapshot. Vor einer Änderung an der
-Denomination müssen alle Bank-, Staking-, Mint-, Gebühren- und Genesis-Pfade
-gemeinsam geprüft und getestet werden.
+Vor einer Denominationsänderung müssen weiterhin alle Bank-, Staking-, Mint-, Gebühren- und Genesis-Pfade gemeinsam geprüft und getestet werden.
 
 ## Sicherheitsregel für die Umstellung auf uinpi
 
