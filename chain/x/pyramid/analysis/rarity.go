@@ -1,5 +1,7 @@
 package analysis
 
+import "github.com/xpective/inpinity-pyramid/chain/x/pyramid/geometry"
+
 // This file contains a versioned off-chain rarity reference policy.
 // The policy is deliberately not wired into consensus state or Genesis.
 
