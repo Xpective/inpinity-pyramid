@@ -13,7 +13,7 @@ Konsequenzen:
 - Der kanonische genesis_slot_root wird im initialisierten Pyramid-State gespeichert und dadurch an den AppHash gebunden.
 - Alle späteren Domänenobjekte referenzieren kanonische Slot-Identitäten.
 - Tokenökonomie, Claims, Creator-Rechte und Recovery-Erweiterungen werden erst nach einem funktionsfähigen und getesteten x/pyramid aufgebaut.
-- x/chain ist ein generisches Scaffold-Modul und wird als Zielarchitektur durch x/pyramid ersetzt. Es wird erst entfernt, wenn die Ablösung vollständig integriert und getestet ist.
+- x/chain ist ein generisches Scaffold-Modul und gehört nicht zur fachlichen Zielarchitektur. Es bleibt jedoch integriert, bis eine vollständige Abhängigkeitsprüfung und eine gesonderte, getestete Ablösungsentscheidung vorliegen.
 
 Diese Entscheidung friert die Architektur ein, nicht die noch offenen Protobuf-Wire-Details oder das Block-zu-Slot-Modell. Die Pi-/Phi-Datenhaltung wurde inzwischen durch ADR-0002 angenommen; deren Implementierungs- und Abnahme-Gates bleiben separat zu erfüllen.
 
@@ -55,7 +55,7 @@ Der Merkle-Root-Abgleich ist ein Implementierungs-Cross-Test. Die Hash-Kodierung
 |---|---|---|
 | CometBFT | Blockreihenfolge, Validator-Konsens und Finalität | Ja |
 | Cosmos-SDK-Basismodule | Konten, Bank, Staking, Governance, Gebühren und Upgrades | Ja |
-| **x/pyramid** | Kanonische Slot-Identität, Genesis-Commitment, Geometrie, Slot-State und Proof-Abfragen | Ja |
+| **x/pyramid** | Kanonische Genesis-Identität, Genesis-Commitment, Geometrie, Genesis-State und read-only GenesisInfo; Proof-/Slot-Abfragen sind spätere Erweiterungen | Ja |
 | **x/creator** (später) | Claims, Creator-Identität und Projektzuordnung | Ja, nach eigener Spezifikation |
 | **x/emission** (später) | INPI-Emission, Supply-Cap, Halving und Reward-Buchungen | Ja, nach ökonomischer Freigabe |
 | Recovery/Witness (später) | Checkpoints und externe Witnesses | Nur gemäß separater Recovery-Spezifikation |
@@ -112,11 +112,13 @@ Jeder Validator muss aus denselben geordneten Transaktionen denselben Zustand er
 
 ## 8. Modulreihenfolge
 
-1. **x/pyramid:** Genesis, Identität, Geometrie, Root, Proof-Verifikation, Queries und minimale Slot-State-Regeln.
-2. **x/creator:** erst später Claims, Creator-Zuordnung und Projektregeln.
-3. **x/emission:** erst nach eigener ökonomischer Spezifikation und expliziter Freigabe.
-4. Recovery/Witness-Komponenten gemäß RECOVERY_PROTOCOL.md.
-5. Weitere Funktionen nur mit eigener Spezifikation, deterministischen Tests und Sicherheitsreview.
+1. **x/pyramid (bestehend):** Genesis, Identität, Geometrie, Root, Keeper-State und read-only GenesisInfo.
+2. **x/pyramid (nächste Erweiterung):** Proof-/Slot-Queries erst nach Proof-Spezifikation und Merkle-Freeze.
+3. **Block-zu-Slot-Semantik:** erst nach eigener ADR und deterministischen Testvektoren.
+4. **x/creator:** später Claims, Creator-Zuordnung und Projektregeln.
+5. **x/emission:** erst nach eigener ökonomischer Spezifikation und expliziter Freigabe.
+6. Recovery/Witness-Komponenten gemäß RECOVERY_PROTOCOL.md.
+7. Weitere Funktionen nur mit eigener Spezifikation, deterministischen Tests und Sicherheitsreview.
 
 Die vier offenen Entscheidungen zu Vesting und Achsenrechten bleiben außerhalb von x/pyramid und werden nicht implementiert.
 
@@ -142,7 +144,8 @@ x/pyramid gilt erst als integriert, wenn:
 - Python und Go dieselben Sample-Leaf-Hashes und denselben vollständigen Genesis-Root berechnen;
 - Genesis-Artefakte validiert werden;
 - der Genesis-Root im App-State liegt und durch AppHash gebunden ist;
-- Query-Proofs den Leaf-Index aus den Koordinaten ableiten;
+- GenesisInfo und vorhandene Query-Pfade korrekt und unveränderlich aus dem kanonischen State bedienen;
+- Proof-Queries (erst nach separater Spezifikation) den Leaf-Index selbst aus den Koordinaten ableiten;
 - zwei unabhängige Nodes denselben AppHash berechnen;
 - Export/Import und Restore den Genesis-Root bewahren;
 - ein lokaler Node mit x/pyramid Blöcke produziert.
