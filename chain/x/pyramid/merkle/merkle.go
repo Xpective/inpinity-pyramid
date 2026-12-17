@@ -40,7 +40,13 @@ func SlotLeafHash(row, position uint64, piDigit, phiDigit byte) (Hash, error) {
 	}
 
 	maxUint64 := ^uint64(0)
-	if row > maxUint64/2+1 || position > 2*row-1 {
+	// Reject rows whose width cannot be represented before calculating it.
+	// At row == 2^63, row+(row-1) is exactly MaxUint64 and remains valid.
+	if row > maxUint64/2+1 {
+		return Hash{}, ErrInvalidSlot
+	}
+	maxPosition := row + (row - 1)
+	if position > maxPosition {
 		return Hash{}, ErrInvalidSlot
 	}
 
