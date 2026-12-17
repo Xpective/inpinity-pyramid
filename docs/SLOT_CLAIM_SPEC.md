@@ -96,12 +96,13 @@ A claim transaction (proposed message name: `MsgClaimSlot`) must identify a Gene
 A successful claim requires:
 
 - The slot is within the committed Genesis set.
-- Axis slots are identified geometrically by position == row. Their claim eligibility or any separate auction treatment is unresolved under DEC-013; this draft does not activate an auction or grant axis privileges.
 - The slot has not already been claimed or reserved.
 - The claimant has Citizen status under §1.
 - The claim fee under §2 is paid atomically.
 
 No slot beyond row 1,000 can be claimed in v1.0.
+
+**Axis-slot note:** Axis slots are identified geometrically by position == row. Their claim eligibility or any separate auction treatment is unresolved under DEC-013; this draft does not activate an auction or grant axis privileges.
 
 ### 3.2 Proposed claim record
 
@@ -114,8 +115,8 @@ claim_record {
     claimer_address:     address
     claim_tx_hash:       bytes32
     claim_height:        uint64
-    claim_tx_index:      uint32  // proposed deterministic ordering metadata
-    claim_message_index: uint32  // proposed deterministic ordering metadata
+    claim_tx_index:      uint64  // proposed deterministic ordering metadata
+    claim_message_index: uint64  // proposed deterministic ordering metadata
     creator_pubkey:      bytes
     rarity_table_version: uint8
     flags_at_claim:      uint8
