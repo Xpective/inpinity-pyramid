@@ -419,9 +419,10 @@ Drei zusätzliche Ideen sind in [IDEENKATALOG_ERWEITERUNG_351-353.md](IDEENKATAL
 - [ ] **358–360 — unabhängige AppHash-Reproduzierbarkeit, Snapshot-Restore, Cross-Platform-Fixtures:** offen.
 - [x] **361 — Module Genesis Lifecycle Contract:** Default/Validate/Init/Export/Re-Import im App-Module-Manager für chain und pyramid getestet; fokussierter Test und vollständige Suite lokal bestanden.
 - [ ] **362–363 — Provenienzbericht und Consensus-Safe Diagnostics:** offen.
-- [~] **364 — Module State Invariant Registry:** zehn neue Tests für alle fünf fehlenden und alle fünf beschädigten x/pyramid-Genesis-State-Felder angelegt; lokale Ausführung und CI stehen noch aus. Modulübergreifender Harness offen.
-- [ ] **365–366 — Block-to-Slot ADR und Merkle-Format-Freeze:** offen; keine Konsensentscheidung vorweggenommen.
-- [~] **367 — Authority-/Parameter-Policy:** defensive Authority-Kopie und Tests für unautorisierte gültige Adresse sowie unveränderten Params-State angelegt; lokale Ausführung und CI stehen noch aus. Fachliche Params sind aktuell leer.
+- [~] **364 — Module State Invariant Registry:** alle zehn Tests (fünf fehlende und fünf beschädigte Genesis-State-Felder) lokal bestanden; vollständige Go-Suite und `go vet` ebenfalls bestanden. GitHub Actions für `a090574` erfolgreich. Modulübergreifender Harness bleibt offen.
+- [~] **365 — Block-to-Slot Consensus ADR:** `docs/ADR-0003-BLOCK-TO-SLOT.md` als Draft erstellt; Entscheidung und Implementierung bleiben offen.
+- [~] **366 — Versioned Merkle Commitment:** `docs/MERKLE_ENCODING_AUDIT.md` erstellt und gemeinsame Go-/Python-Draft-Vektoren ergänzt; neue Tests noch lokal/CI zu verifizieren. Merkle bleibt NOT FROZEN.
+- [~] **367 — Authority-/Parameter-Policy:** defensive Authority-Kopie und beide Negativ-/Isolationstests lokal bestanden; vollständige Go-Suite und `go vet` ebenfalls bestanden. GitHub Actions für `a090574` erfolgreich. Fachliche Params sind aktuell leer; Idee bleibt teilweise offen.
 - [ ] **368–371 — Supply-Invarianten, Migration Harness, Proof Contract, Validator Preflight:** offen.
 
 ### 18.6 Noch ausstehende vollständige Einzelprüfung
@@ -429,4 +430,3 @@ Drei zusätzliche Ideen sind in [IDEENKATALOG_ERWEITERUNG_351-353.md](IDEENKATAL
 - [ ] Für jede Idee **1–360** eine eigene Statuszeile mit Originaltext/Kurzbeschreibung, Status, Layer, Abhängigkeiten, Codepfad, Test und Abnahmekriterium anlegen.
 - [ ] Jede Gruppierung wie 36–46 oder 179–190 in einzelne Ideen auflösen, bevor einzelne Nummern als vollständig erledigt markiert werden.
 - [ ] Die Originalideen und ihre Nummerierung unverändert erhalten; Assistentenvorschläge 361+ separat kennzeichnen.
-
