@@ -48,6 +48,18 @@ func TestGenesisInfoRejectsUninitializedState(t *testing.T) {
 	require.Equal(t, codes.FailedPrecondition, status.Code(err))
 }
 
+func TestGenesisInfoRejectsIncompleteState(t *testing.T) {
+	ctx, k := newFixture(t)
+	require.NoError(t, k.PiDigits.Set(ctx, []byte("141")))
+
+	server := keeper.NewQueryServerImpl(k)
+	response, err := server.GenesisInfo(ctx, &types.QueryGenesisInfoRequest{})
+
+	require.Nil(t, response)
+	require.Error(t, err)
+	require.Equal(t, codes.Internal, status.Code(err))
+}
+
 func TestGenesisInfoDoesNotExposeMutableKeeperBytes(t *testing.T) {
 	ctx, k := newFixture(t)
 	require.NoError(t, k.InitGenesis(ctx, validTestGenesis(t)))
