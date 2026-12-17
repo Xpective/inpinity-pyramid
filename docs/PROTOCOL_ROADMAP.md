@@ -69,7 +69,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 
 **Abnahme:** Produktions-Genesis lokal gestartet; vollständige Import-/Export- und Restore-Abnahme bleibt offen.
 
-## Gate 5 — Lokales Testnet starten und Blockproduktion nachweisen
+## Gate 5 — Lokalen Node starten und Blockproduktion nachweisen
 
 - [x] Lokaler Ein-Validator-Node mit registriertem `x/pyramid` gestartet.
 - [x] Block 1 und 2 nachweislich finalisiert und committed.
