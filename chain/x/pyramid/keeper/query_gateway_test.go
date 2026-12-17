@@ -9,6 +9,7 @@ import (
 	"github.com/grpc-ecosystem/grpc-gateway/runtime"
 	"github.com/stretchr/testify/require"
 
+	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/keeper"
 	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
 )
 
@@ -16,12 +17,11 @@ func TestGenesisInfoRESTGateway(t *testing.T) {
 	storeCtx, k := newFixture(t)
 	require.NoError(t, k.InitGenesis(storeCtx, validTestGenesis(t)))
 
-	grpcClient := startPyramidQueryGRPCServer(t, storeCtx, k)
 	mux := runtime.NewServeMux()
-	require.NoError(t, types.RegisterQueryHandlerClient(
+	require.NoError(t, types.RegisterQueryHandlerServer(
 		t.Context(),
 		mux,
-		grpcClient,
+		keeper.NewQueryServerImpl(k),
 	))
 
 	request := httptest.NewRequest(http.MethodGet, "/inpinity/pyramid/v1/genesis_info", nil)
@@ -29,6 +29,7 @@ func TestGenesisInfoRESTGateway(t *testing.T) {
 	mux.ServeHTTP(recorder, request)
 
 	require.Equal(t, http.StatusOK, recorder.Code)
+	require.NotEmpty(t, recorder.Body.Bytes(), "REST gateway returned an empty response body")
 
 	var response map[string]json.RawMessage
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &response))
