@@ -168,10 +168,10 @@ A hash-linked trail detects later changes to the record but does not prove decla
 |---:|---|---|---|---|
 | 372 | IMPLEMENTED; local tests passed | `chain/x/pyramid/module`, `chain/app/app_config.go` | No blocker interfaces; app wiring tests | Genesis unchanged |
 | 373 | IMPLEMENTED; local Go test correction pending | `chain/x/pyramid/types/identity.go`; `scripts/genesis_identity.py`; `docs/GENESIS_IDENTITY_FINGERPRINT_V1.md` | Cross-language canonical fingerprint vectors | Root unchanged |
-| 374 | IMPLEMENTED; local verification pending | `chain/x/pyramid/keeper/audit.go` | Valid/corrupt/incomplete state audit | Read-only |
-| 375 | PROPOSED | `chain/proto/inpinity/pyramid/v1/query.proto` (future) | Range bounds and overflow tests | Read-only, bounded |
+| 374 | IMPLEMENTED; local verification passed | `chain/x/pyramid/keeper/audit.go`, `audit_test.go` | Audit tests, full chain tests, `go vet ./...`, and `go build ./...` passed locally | Read-only; Merkle remains DRAFT_NOT_FROZEN |
+| 375 | IMPLEMENTED; local verification passed | `chain/proto/inpinity/pyramid/v1/query.proto`, generated sources, `chain/x/pyramid/keeper/query.go` | Unit, gRPC, REST gateway, full chain tests, vet, and build passed locally | Read-only, bounded to 1,024 digits |
 | 376 | BLOCKED | Future proof-query contract | Merkle freeze, independent review, ADR gate | No unapproved consensus semantics |
-| 377 | IMPLEMENTED; local verification pending | `chain/x/pyramid/keeper/roundtrip_test.go` | Export/import/export equality | Root and bytes preserved |
+| 377 | IMPLEMENTED; targeted local verification passed | `chain/x/pyramid/keeper/roundtrip_test.go`, `chain/app/pyramid_production_genesis_test.go` | Keeper semantic round-trip and production App import/export/import/export tests passed locally | Canonical Pi/Phi bytes, lengths, hashes, geometry, and root preserved; raw JSON/gzip bytes are not the semantic contract |
 | 378 | PARTIALLY IMPLEMENTED; artifact verifier foundation exists, explicit mutation tests remain | `scripts/genesis_merkle.py`; `scripts/build_provenance.py` | Manifest/artifact mutation tests | No competing Genesis truth |
 | 379 | CONTRACT DOCUMENTED; API compatibility tests still pending | `docs/API_CONTRACT.md` | Response/error compatibility tests | Protobuf fields stable |
 | 380 | PROPOSED | `chain/x/pyramid/keeper/*_test.go` (future) | Version migration harness | Genesis identity preserved |
