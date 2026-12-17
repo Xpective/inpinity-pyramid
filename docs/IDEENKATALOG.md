@@ -430,9 +430,9 @@ Drei zusätzliche Ideen sind in [IDEENKATALOG_ERWEITERUNG_351-353.md](IDEENKATAL
 
 ### 18.6 Noch ausstehende vollständige Einzelprüfung
 
-- [ ] Für jede Katalogidee **1–353** eine eigene Statuszeile und für jede Assistentenidee **354–371** eine separat gekennzeichnete Statuszeile mit Originaltext/Kurzbeschreibung, Status, Layer, Abhängigkeiten, Codepfad, Test und Abnahmekriterium anlegen.
-- [ ] Jede Gruppierung wie 36–46 oder 179–190 in einzelne Ideen auflösen, bevor einzelne Nummern als vollständig erledigt markiert werden.
-- [ ] Die Originalideen und ihre Nummerierung unverändert erhalten; Assistentenvorschläge 354–371 separat kennzeichnen.
+- [~] Für alle Nummern **1–391** existiert eine Einzelzeile in IDEA_TRACEABILITY_MATRIX.md; die Zuordnung ist angelegt, aber das vollständige Audit gegen Originaltext, Code, Tests, Proto und App-Wiring steht noch aus.
+- [ ] Gruppierte Quellideen wie 36–46 oder 179–190 weiter gegen den unveränderten Originaltext prüfen, bevor einzelne Nummern als vollständig erledigt markiert werden.
+- [x] Originalideen 1–353 und ihre Nummerierung bleiben erhalten; Assistentenvorschläge 354–384 sind separat gekennzeichnet; 385–391 wurden vom Projektinhaber angenommen und bleiben bis zur jeweiligen technischen Abnahme von der Implementierung getrennt.
 
 
 ## 19. Angenommene Architektur-Erweiterung 385–391
