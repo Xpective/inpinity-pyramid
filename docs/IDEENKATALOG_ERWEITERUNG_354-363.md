@@ -87,14 +87,15 @@ Diagnose-, Monitoring- und Indexer-Komponenten erhalten eine dokumentierte Grenz
 - **356 — TEILWEISE / TEST UND MATRIX ANGELEGT:** `chain/app/module_genesis_compatibility_test.go` prüft Registrierung, DefaultGenesis-Übereinstimmung, ValidateGenesis und die Übereinstimmung von ConsensusVersion mit der App-Version-Map für `x/chain` und `x/pyramid`. `docs/GENESIS_COMPATIBILITY_MATRIX.md` dokumentiert die aktuell belegten Versionen und ausdrücklich nicht belegte Kompatibilitäten. Betreiber-Binärversionen und echte Upgrade-Migrationspfade bleiben offen.
 - **361 — APP-LIFECYCLE-VERTRAG BESTANDEN:** `chain/app/module_genesis_compatibility_test.go` prüft DefaultGenesis, ValidateGenesis, InitGenesis, ExportGenesis, erneuten Import in eine frische App und stabilen Re-Export für `chain` und `pyramid`. Der fokussierte Test und die vollständige Go-Testsuite wurden vom Projektinhaber lokal am Commit `359cb6c` erfolgreich ausgeführt; `go vet ./...` lief ebenfalls ohne Fehlermeldung. Fehler-Injektion, Snapshot-Restore und Node-Level-Wiederherstellung bleiben offen.
 - **358–360, 362–363 — OFFEN:** Keine Implementierungsfreigabe aus der Aufnahme in diesen Katalog ableiten.
-- **364 — TEILWEISE / TESTS ERGÄNZT, AUSFÜHRUNG AUSSTEHEND:** `chain/x/pyramid/keeper/genesis_test.go` enthält jetzt Tabellen-Tests für jedes der fünf erforderlichen gespeicherten Genesis-Felder: alle fünf Fälle mit fehlendem Eintrag sowie alle fünf Fälle mit nachträglicher Beschädigung. Die Tests verlangen, dass `InitGenesis`/`ExportGenesis` unvollständigen Zustand und `ExportGenesis` inkonsistente kanonische Daten ablehnt. Das ist noch kein allgemeiner modulübergreifender Invariant-Harness und muss lokal/CI bestätigt werden.
-- **367 — TEILWEISE / AUTHORITY-HÄRTUNG ERGÄNZT, AUSFÜHRUNG AUSSTEHEND:** `Keeper.GetAuthority()` gibt jetzt eine defensive Kopie statt des internen Byte-Slices zurück. Tests prüfen eine gültige, aber nicht autorisierte Adresse sowie, dass eine abgelehnte Änderung den gespeicherten Params-State nicht verändert; ein zusätzlicher Test schützt gegen Mutation der zurückgegebenen Authority-Bytes. `x/chain/types.Params` ist derzeit leer; daher sind noch keine fachlichen Parametergrenzen oder Governance-Änderungsregeln definiert. Diese Idee ist nicht abgeschlossen.
+- **364 — TEILWEISE / FOKUS- UND GESAMTTESTS LOKAL BESTANDEN:** `chain/x/pyramid/keeper/genesis_test.go` prüft alle fünf erforderlichen gespeicherten Genesis-Felder jeweils auf fehlenden Eintrag und nachträgliche Beschädigung. Der Projektinhaber hat alle zehn Fälle, die vollständige Go-Suite und `go vet ./...` lokal erfolgreich ausgeführt. GitHub Actions für Commit `a090574` waren erfolgreich. Ein allgemeiner modulübergreifender Invariant-Harness sowie Runtime-Invarianten nach beliebigen Nachrichten bleiben offen.
+- **367 — TEILWEISE / AUTHORITY-HÄRTUNG LOKAL BESTANDEN:** `Keeper.GetAuthority()` gibt eine defensive Kopie statt des internen Byte-Slices zurück. Die Tests für eine gültige, aber nicht autorisierte Adresse, unveränderten Params-State und Mutation der zurückgegebenen Authority-Bytes bestanden lokal; vollständige Go-Suite und `go vet ./...` ebenfalls. GitHub Actions für `a090574` waren erfolgreich. `x/chain/types.Params` ist derzeit leer; fachliche Parametergrenzen und Governance-Änderungsregeln sind daher weiterhin offen.
 
 ## Vorgeschlagene Reihenfolge
 
-1. **364:** alle fünf `x/pyramid`-Genesis-State-Felder gegen fehlende und beschädigte Store-Einträge testen; danach den Invariant-Harness auf `x/chain` und weitere eigene Module ausweiten.
-2. **367:** Authority-Isolation und Update-Berechtigung testen; fachliche Params-Regeln erst definieren, wenn das Modul tatsächlich Parameter besitzt.
-3. **355/357:** adversariale Genesis-Validierungs- und Ressourcenbudgettests vervollständigen; keine unbelegte Rollback-Garantie behaupten.
+1. **364:** den Invariant-Harness auf `x/chain` und weitere eigene Module ausweiten; Runtime-Invarianten nur mit klarer SDK-Store-Semantik.
+2. **367:** fachliche Params-Regeln erst definieren, wenn das Modul tatsächlich Parameter besitzt.
+3. **365/366:** Drafts unabhängig prüfen und Projektentscheidung einholen; bis dahin keine konsensrelevante Transition oder Merkle-Änderung.
+4. **355/357:** adversariale Genesis-Validierungs- und Ressourcenbudgettests vervollständigen; keine unbelegte Rollback-Garantie behaupten.
 4. **356/361:** Kompatibilitätsmatrix und Modul-Genesis-Lifecycle-Vertrag aus den tatsächlich verwendeten SDK-Schnittstellen ableiten und testen.
 5. **354/358/359:** Node-Level-Produktions-Genesis, unabhängige AppHash-Reproduzierbarkeit und Snapshot-Restore getrennt nachweisen.
 6. **360/362/363:** Cross-Platform-Fixtures, Provenienzbericht und Diagnosegrenze als Release-/Architekturarbeit fortführen.
@@ -163,6 +164,10 @@ Ein Offline-Preflight prüft vor Node-Start die Chain-ID, App-Binärversion, Mod
 
 **Grenze:** Der Preflight darf keine Netzwerkanfrage und keine nichtdeterministische externe Abhängigkeit benötigen. Ein grüner Preflight ersetzt keinen Node-, Snapshot- oder Konsenstest.
 
+
+- **365 — DRAFT ERSTELLT:** `docs/ADR-0003-BLOCK-TO-SLOT.md` dokumentiert die vier zu prüfenden Modelle und die Pflichtfragen zu Initialhöhe, leeren Blöcken, Transaktionsfehlern, Restart, Forks, Upgrade und Überlauf. Keine Zuordnung ist beschlossen; keine Transition wurde implementiert.
+- **366 — DRAFT-AUDIT ERSTELLT:** `docs/MERKLE_ENCODING_AUDIT.md` dokumentiert die aktuellen 34-/19-/84-Byte-Preimages, Domain-Versionierung, Root-Descriptor-Lücke und Freeze-Gates. Gemeinsame Go-/Python-Testvektoren für Padding, Internal-Node-Reihenfolge und Genesis-Leaf/Root wurden ergänzt; Ausführung der neuen Tests steht aus. Das bestehende Encoding und der Root bleiben unverändert und NOT FROZEN.
+
 ## Priorisierung der neuen Vorschläge
 
 1. **364 — State Invariants:** als nächster sinnvoller Code-/Testblock nach Bestätigung des Lifecycle-Tests.
@@ -171,4 +176,3 @@ Ein Offline-Preflight prüft vor Node-Start die Chain-ID, App-Binärversion, Mod
 4. **369 — Migrationen:** auf Basis des nun erweiterten Genesis-Lifecycle-Vertrags.
 5. **368 und 370 — Ökonomie und Proofs:** erst nach Klärung der maßgeblichen Tokenomics und des Merkle-Formats.
 6. **371 — Release-Preflight:** nach Festlegung der App-Binary-Version und Kompatibilitätsmatrix.
-
