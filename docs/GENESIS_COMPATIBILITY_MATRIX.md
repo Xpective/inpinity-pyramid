@@ -28,7 +28,7 @@
 | Pyramid | `pyramid` | 1 | Protobuf `GenesisState.schema_version = 1` | Genesis validiert; Produktions-App-Round-Trip lokal getestet |
 | Chain | `chain` | 1 | `GenesisState.Params`; kein separates SchemaVersion-Feld | SDK-Lifecycle vorhanden; generisches Scaffold weiterhin integriert |
 
-**Wichtige Unterscheidung:** `ConsensusVersion` ist die SDK-Modulversionsnummer für Upgrade-/Migrationsverwaltung. Sie ist nicht dasselbe wie die Pyramid-Genesis-Schema-Version und auch nicht die App-Binärversion.
+**Wichtige Unterscheidung:** `ConsensusVersion` ist die SDK-Modulversionsnummer für Upgrade-/Migrationsverwaltung. Sie ist nicht dasselbe wie die Pyramid-Genesis-Schema-Version und auch nicht die App-Binärversion. Eine künftige Block-/Slot-Regelversion ist eine weitere, eigenständige Protokollversion und darf nicht stillschweigend mit einer dieser drei Versionsdomänen gleichgesetzt werden (Architekturprinzip 391).
 
 ## 3. Tatsächlicher Genesis-Lifecycle-Vertrag
 
@@ -53,7 +53,7 @@ Folgende Punkte bleiben ausdrücklich offen:
 - Es existiert noch keine freigegebene semantische App-Binärversion-/Genesis-Kompatibilitätsmatrix für Betreiber.
 - Es gibt keine freigegebene Migration zwischen verschiedenen Pyramid-Genesis-Schema-Versionen.
 - Das Merkle-Encoding bleibt DRAFT und ist nicht durch diese Tests eingefroren.
-- Block-zu-Slot-Semantik ist nicht beschlossen.
+- Block-zu-Slot-Semantik ist nicht beschlossen (DEC-002 OPEN). Die Leitlinien 385–391 sind angenommen, aber es gibt noch keine aktive Block-/Slot-Regelversion, keinen Cursor und keine Upgrade-Aktivierungshöhe.
 - App-Level-Round-Trip-Tests beweisen keinen Node-Level-Export/Import, keine Blockproduktion, keinen Snapshot-Restore und keine unabhängige AppHash-Gleichheit.
 - Die aktuelle Modulversionsnummer 1 bedeutet nicht, dass eine künftige State-Migration bereits implementiert ist.
 
