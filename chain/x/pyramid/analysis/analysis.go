@@ -10,9 +10,12 @@ import (
 	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/geometry"
 )
 
+const MaxAnalyzedPositions uint64 = 10_000_000
+
 var (
 	ErrInvalidDigit       = errors.New("Pi/Phi input contains a non-decimal digit")
 	ErrInsufficientDigits = errors.New("not enough canonical digits for requested row")
+	ErrAnalysisLimit      = errors.New("requested row exceeds the analysis position limit")
 )
 
 // MirrorPair identifies two one-based positions in the same row whose Pi
@@ -42,6 +45,9 @@ func AnalyzeRow(row uint64, piDigits, phiDigits []byte) (RowAnalysis, error) {
 	count, err := geometry.PositionCount(row)
 	if err != nil {
 		return RowAnalysis{}, fmt.Errorf("validate row: %w", err)
+	}
+	if count > MaxAnalyzedPositions {
+		return RowAnalysis{}, ErrAnalysisLimit
 	}
 
 	result := RowAnalysis{
