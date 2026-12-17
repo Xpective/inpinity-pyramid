@@ -226,7 +226,6 @@ Die Katalogideen 1–353 bleiben vollständig erhalten. Die Nummern 354–371 si
 | 358–360 | AppHash-Reproduzierbarkeit, Snapshot-Restore, Cross-Platform-Fixtures | ASSISTENTENVORSCHLÄGE; OFFEN |
 | 361 | Module Genesis Lifecycle Contract | APP-LEVEL TEST BESTANDEN; lokale Ausführung und vollständige Suite bestätigt, Node-/Restore-Gates offen |
 | 362–363 | Genesis-Provenienzbericht und Consensus-Safe Diagnostics | ASSISTENTENVORSCHLÄGE; OFFEN |
-| 364–384 | Modul-Invarianten, Block-to-Slot-ADR, Merkle-Audit und Genesis-Tooling | Status gemäß IDEA_TRACEABILITY_MATRIX.md; DEC-002 und Merkle-Freeze bleiben offen |
 | 385–391 | Sieben angenommene Block-/Slot-Architektur-Leitlinien | ANGENOMMEN; konkrete Konsensregel, State-Spezifikation und Upgrade-Tests bleiben offen |
 | 364 | Module State Invariant Registry | TEILWEISE; zehn fehlende-/beschädigte-State-Feld-Testfälle lokal bestanden; modulübergreifender Harness offen |
 | 365 | Block-to-Slot ADR | DRAFT erstellt; Modellentscheidung und Transition-Tests offen |
@@ -240,7 +239,7 @@ Die Katalogideen 1–353 bleiben vollständig erhalten. Die Nummern 354–371 si
 
 ### Statusregeln für die spätere Einzelmatrix
 
-Jede einzelne Nummer 1–353 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix. Die Ideen 354–371 werden ebenfalls einzeln geführt, aber als Assistentenvorschläge gekennzeichnet. Die erste Einzelmatrix ist in [IDEA_TRACEABILITY_MATRIX.md](IDEA_TRACEABILITY_MATRIX.md) angelegt (371/371 Nummern). Sie ist eine erste Zuordnung, noch kein abgeschlossenes technisches Audit; Quellgruppierungen und Code-/Testnachweise werden im weiteren Durchgang einzeln verifiziert. Die zwölf Ideen 122–133 sind bereits im Ursprungskatalog enthalten und werden nicht erneut nummeriert. Jede Zeile enthält:
+Jede einzelne Nummer 1–353 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix. Die Ideen 354–371 werden als Assistentenvorschläge geführt; die späteren Erweiterungen 372–384 sind separat dokumentiert, und 385–391 wurden vom Projektinhaber angenommen. Die Einzelmatrix ist in [IDEA_TRACEABILITY_MATRIX.md](IDEA_TRACEABILITY_MATRIX.md) angelegt (391 nummerierte Einträge). Sie ist eine erste Zuordnung, noch kein abgeschlossenes technisches Audit; Quellgruppierungen und Code-/Testnachweise werden im weiteren Durchgang einzeln verifiziert. Die zwölf Ideen 122–133 sind bereits im Ursprungskatalog enthalten und werden nicht erneut nummeriert. Jede Zeile enthält:
 
 - Originalnummer und Kurzbezeichnung;
 - Status: BESTÄTIGT, V1-KERN, SPÄTER, OFFEN, AUS V1.0 AUSGESCHLOSSEN oder VERWORFEN;
