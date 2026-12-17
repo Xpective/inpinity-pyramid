@@ -35,17 +35,11 @@ node and does not provide consensus state or proof verification.
 The original geometry-only package description above applies only to the historical audit snapshot. The current `x/pyramid` module includes Keeper state, Genesis import/export integration and the read-only `GenesisInfo` query with REST-gateway registration. Proof/slot queries and Block-to-Slot semantics remain open.
 
 
-Ignite scaffolding is an explicit local developer operation because it creates
-a large generated Cosmos SDK application and resolves Go dependencies. The
-scaffold script is provided, but no generated Go application is claimed to
-exist until it has actually been run and built.
+The scaffold instructions above describe the historical bootstrap process. The generated Cosmos-SDK application now exists, is versioned under `chain/`, and is integrated on `main`. `scripts/scaffold_chain.sh` must not be rerun against the existing working tree; it is only a guarded bootstrap helper for a genuinely new, empty `chain/` directory.
 
 ## Consensus-critical rules still requiring formalization
 
-Before implementing `x/pyramid`, define canonical transaction bytes/hash,
-collision and probing behavior, axis-slot priority, and whether mirrored
-positions are duplicate state or a recovery index. These details must be
-identical on every validator.
+Before adding consensus-level slot assignment or mutable slot behavior to `x/pyramid`, define canonical transaction bytes/hash, collision and probing behavior, axis-slot priority, and whether mirrored positions are duplicate state or a recovery index. These details must be identical on every validator.
 
 Before implementing tokenomics, define integer denomination precision,
 rounding/remainder allocation, cap-clipped final emission, and exact epoch
