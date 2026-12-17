@@ -203,7 +203,7 @@ func streamWindowMatches(start uint64, pattern, digits []byte, integerDigit byte
 		index := start + uint64(offset)
 		var actual byte
 		if index == 0 {
-			actual = integerDigit
+			actual = integerDigit - '0'
 		} else {
 			digitIndex := index - 1
 			if digitIndex >= uint64(len(digits)) {
