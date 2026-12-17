@@ -1,0 +1,91 @@
+# ADR-0003: Zuordnung von CometBFT-Blöcken zu Pyramid-Slots
+
+- **Status:** DRAFT — ENTSCHEIDUNG OFFEN
+- **Datum:** 2026-12-17
+- **Geltungsbereich:** Konsenssemantik von `x/pyramid`
+- **Bezug:** ADR-0001, Ideen 26–29, 164, 176–178, 365
+- **Wichtig:** Dieses Dokument legt keine Slot-Zuordnung fest und erteilt keine Implementierungsfreigabe.
+
+## 1. Problemstellung
+
+Die Chain besitzt eine unveränderliche Genesis-Pyramide mit 1.000.000 Slots. Noch nicht entschieden ist, ob und wie spätere Blockzustandsübergänge Slots referenzieren oder verbrauchen. Die Genesis-Identität und der Genesis-Merkle-Root dürfen durch eine solche Zuordnung niemals verändert werden.
+
+Eine Zuordnungsregel ist konsensrelevant: Alle Validatoren müssen aus identischer Genesis und identischem committed Blockinhalt dieselbe Zuordnung ableiten. Lokale Uhrzeit, Zufall, externe Dienste und nicht-deterministische Indexer dürfen keine Eingabe sein.
+
+## 2. Zu prüfende Modelle
+
+### A. Ein committed Block entspricht genau einem Slot
+
+Mögliche Abbildung: ein fortlaufender Slot-Cursor, der pro committed Block genau einmal fortschreitet.
+
+**Vorteile:** einfache, blockhöhenbasierte Ordnung; unabhängig von Anzahl und Erfolg einzelner Transaktionen.
+
+**Offene Punkte:** Genesis-/Initialhöhe, erster zugeordneter Block, leere Blöcke, Restart und Cursor-Überlauf. Es muss ausdrücklich entschieden werden, ob ein Block ohne erfolgreiche Nachrichten trotzdem einen Slot verbraucht.
+
+### B. Ein committed Block entspricht einer festen Anzahl N Slots
+
+Mögliche Abbildung: ein deterministischer, blockhöhenabhängiger Slot-Bereich.
+
+**Vorteile:** planbare Batch-Kapazität.
+
+**Offene Punkte:** N muss fest und versioniert sein; ungenutzte Slots, Teilbatches, letzte unvollständige Reihe und Überlauf benötigen exakte Regeln. Ein späterer Wechsel von N wäre ein Konsens-/Upgrade-Thema.
+
+### C. Eine erfolgreich ausgeführte Transaktion entspricht einem Slot
+
+Mögliche Abbildung: Slot-Cursor schreitet nach einer präzise definierten Transaktionsreihenfolge fort.
+
+**Vorteile:** Slot-Verbrauch hängt von tatsächlichen Operationen ab, nicht von leeren Blöcken.
+
+**Offene Punkte:** Umgang mit fehlgeschlagenen DeliverTx-Ausführungen, Ante-Fehlern, mehrfachen Nachrichten pro Transaktion, Transaktionen ohne Pyramid-Operation, Transaktionsreihenfolge und Replay. Die Regel darf nicht von CheckTx- oder Mempool-Zuständen abhängen.
+
+### D. Hybridmodell
+
+Ein Block erhält einen deterministischen Bereich oder Anker; nur qualifizierte Pyramid-Operationen verbrauchen einzelne Slots.
+
+**Vorteile:** kann Blockordnung und transaktionsbezogene Operationen trennen.
+
+**Offene Punkte:** höchste Komplexität. Qualifikation, Bereichsgröße, Reihenfolge, leere Blöcke, Fehlschläge und Cursorfortschritt müssen vollständig spezifiziert werden.
+
+## 3. Gemeinsame Pflichtfragen vor einer Entscheidung
+
+Jedes Modell muss normative Antworten und Testvektoren liefern für:
+
+1. **Initialhöhe:** Wie wird CometBFT `initial_height` behandelt? Welche Höhe ist der erste Slot-tragende Block?
+2. **Genesis-Block:** Verbraucht oder referenziert Block 0/Initialhöhe einen Slot?
+3. **Leere Blöcke:** Wird ein Slot-Cursor fortgeschrieben, obwohl keine Transaktion oder keine Pyramid-Nachricht enthalten ist?
+4. **Transaktionsordnung:** Welche kanonische Reihenfolge gilt? Nur die committed Blockreihenfolge darf maßgeblich sein.
+5. **Fehlerhafte Ausführung:** Verbrauchen inkludierte, aber fehlgeschlagene Transaktionen einen Slot? Ante-Fehler und nicht inkludierte Transaktionen müssen getrennt behandelt werden.
+6. **Mehrere Nachrichten:** Wie werden mehrere Pyramid-Nachrichten in einer Transaktion und mehrere Transaktionen in einem Block geordnet?
+7. **Restart:** Der Cursor muss vollständig aus committed State rekonstruierbar sein; kein lokaler Zähler oder Dateistand.
+8. **Forks/Proposals:** Nicht committed Vorschläge verbrauchen keine Slots. Die Regel gilt nur für die tatsächlich committed Historie; CometBFT-Finality-/Commit-Semantik bleibt maßgeblich.
+9. **Upgrade:** Änderungen der Zuordnungsregel benötigen eine explizite, höhengebundene und kompatibilitätsgeprüfte Migration/ADR.
+10. **Überlauf und Grenzen:** uint64-Grenzen, Ende des definierten Slot-Raums und Verhalten nach Erreichen der Kapazität müssen vorab festgelegt sein.
+11. **Genesis-Trennung:** Spätere Slot-Zuweisung darf Genesis-Leaf-Preimages und `genesis_slot_root` nicht verändern.
+12. **Replay und Idempotenz:** Dieselbe committed Operation darf nicht durch Wiederholung einen zweiten Slot erhalten.
+
+## 4. Entscheidungskriterien
+
+Ein Modell darf erst ausgewählt werden, wenn es:
+
+- für alle Validatoren deterministisch und aus committed Daten reproduzierbar ist;
+- keine Abhängigkeit von Zeit, Zufall, RPC, Mempool oder Off-chain-Indexern besitzt;
+- bei leeren Blöcken, Fehlern, mehreren Nachrichten und Neustarts eindeutig bleibt;
+- mit der bestehenden Pyramid-Geometrie und den v1.0-Grenzen vereinbar ist;
+- einen klaren State-Cursor und Überlaufvertrag besitzt;
+- mit unabhängigen Transition-Tests und Replay-Fixtures nachgewiesen wurde;
+- von unabhängiger technischer Prüfung und dem Projektinhaber ausdrücklich freigegeben wurde.
+
+## 5. Vorläufige Empfehlung (keine Entscheidung)
+
+Als einfachste Vergleichsbasis kann Modell A (ein committed Block = ein Fortschrittsschritt) untersucht werden. Dies ist ausdrücklich nur eine **Assistentenempfehlung zur Bewertung**, keine bestätigte Projektentscheidung. Insbesondere sind „ein Block = ein Slot“ und die Behandlung leerer Blöcke noch nicht beschlossen.
+
+## 6. Status und nächste Schritte
+
+- [ ] Projektinhaber wählt oder verwirft ein Modell.
+- [ ] Initialhöhe und erster Slot-tragender Block sind normativ festgelegt.
+- [ ] Alle Pflichtfragen aus Abschnitt 3 sind beantwortet.
+- [ ] Transition-Funktion ohne Keeper-/I/O-Abhängigkeit spezifiziert.
+- [ ] Grenz-, Fehler-, Restart- und Replay-Tests veröffentlicht.
+- [ ] App-/Keeper-Integration erst nach diesen Gates.
+
+**Bis dahin:** Keine Block-zu-Slot-Transition und keine Slot-Zuweisungslogik in `chain/x/pyramid` implementieren.
