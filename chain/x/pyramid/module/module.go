@@ -1,7 +1,6 @@
 package pyramid
 
 import (
-	"context"
 	"encoding/json"
 	"fmt"
 
@@ -27,8 +26,6 @@ var (
 	_ module.HasGenesis     = (*AppModule)(nil)
 
 	_ appmodule.AppModule       = (*AppModule)(nil)
-	_ appmodule.HasBeginBlocker = (*AppModule)(nil)
-	_ appmodule.HasEndBlocker   = (*AppModule)(nil)
 )
 
 // AppModule connects the Pyramid keeper to the Cosmos SDK.
@@ -122,12 +119,4 @@ func (am AppModule) ExportGenesis(
 
 func (AppModule) ConsensusVersion() uint64 {
 	return 1
-}
-
-func (AppModule) BeginBlock(context.Context) error {
-	return nil
-}
-
-func (AppModule) EndBlock(context.Context) error {
-	return nil
 }

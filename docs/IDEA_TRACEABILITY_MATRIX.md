@@ -391,6 +391,22 @@
 | 370 | Verifiable Query and Proof Contract | ASSISTENTENVORSCHLAG / OFFEN | separat zu spezifizieren | `docs/IDEENKATALOG_ERWEITERUNG_354-371.md; kein automatischer Codeauftrag` | Assistentenvorschlag: erst Review und ausdrückliche Freigabe; dann gezielter Test-/Codepfad. |
 | 371 | Validator Genesis Preflight and Reproducible Release Manifest | ASSISTENTENVORSCHLAG / OFFEN | separat zu spezifizieren | `docs/IDEENKATALOG_ERWEITERUNG_354-371.md; kein automatischer Codeauftrag` | Assistentenvorschlag: erst Review und ausdrückliche Freigabe; dann gezielter Test-/Codepfad. |
 
+## Neue Vorschläge 372–384
+
+| 372 | Minimaler Modul-Lifecycle ohne leere Block-Hooks | PROPOSED (Phase-A-Code; lokale Verifikation ausstehend) | App-Modul-Lifecycle | `chain/x/pyramid/module/module.go; chain/app/app_config.go; chain/x/pyramid/module/module_lifecycle_test.go` | Keine Begin-/End-Blocker-Interfaces; Genesis-Reihenfolge und Query-/Genesis-Verhalten bleiben unverändert. |
+| 373 | Versionierter Genesis-Fingerprint | PROPOSED | Genesis-Identität / Export | `künftig chain/x/pyramid/types/identity.go` | Cross-Language-Kanonisierung, feste Testvektoren, alle Felder abgeleitet; bestehender Root unverändert. |
+| 374 | Eigenständiger Genesis-Integritätsaudit | PROPOSED | Read-only State-Audit | `künftig chain/x/pyramid/keeper/audit.go` | Gültiger, beschädigter und unvollständiger State; keine Reparatur/Mutation. |
+| 375 | Begrenzte Ziffern-Range-Queries | PROPOSED | Read-only Query API | `künftig chain/proto/inpinity/pyramid/v1/query.proto` | Pi/Phi-Ranges mit Hard-Cap, overflow-sicheren Bounds und Negativtests. |
+| 376 | Getrennte Proof-Query-Schnittstelle | BLOCKED / MERKLE-FREEZE + ADR-0003 | Kryptografische Query | `kein Code bis Merkle-Freeze, unabhängiges Review und erforderliche ADR-Freigabe` | Versionierte Proof-Spezifikation und Cross-Language-Testvektoren vor Implementierung. |
+| 377 | Kanonischer Genesis-Exportvergleich | PROPOSED | Genesis Export/Import | `künftig chain/x/pyramid/keeper/*_test.go` | Export/Init/Export erhält Bytes, Metadaten, Hashes und Root; kanonische Semantik statt Whitespace-Vergleich. |
+| 378 | Manifest-Provenienzprüfung | PROPOSED | Off-chain Genesis-Artefakte | `scripts/verify_genesis.py oder separater Manifest-Verifier` | Manipulierte Artefakte, Längen, Hashes und Schema werden erkannt; keine unfreigegebene Manifeständerung. |
+| 379 | Query-Kompatibilitätsvertrag | PROPOSED (Vertrag dokumentiert; Tests ausstehend) | Öffentliche API | `docs/API_CONTRACT.md; chain/x/pyramid/keeper/*_test.go` | Response-Felder und tatsächliche Statuscodes dokumentiert und getestet; Protobuf-Feldnummern stabil. |
+| 380 | Pyramid-State-Migrationsprüfer | PROPOSED | Upgrade-/Migrationstests | `künftig chain/x/pyramid/keeper/*_test.go` | Test-Harness für unterstützte/abgelehnte Versionssprünge; Genesis-Identität bleibt erhalten. |
+| 381 | Offline-Genesis-Preflight | PROPOSED | Validator-Betrieb | `künftig scripts/preflight.py` | Offline reproduzierbare Checks; Zeitstempel außerhalb des Fingerprints; keine Secrets im Bericht. |
+| 382 | Pyramiden-Identitäts-Zertifikat (PIC) | PROPOSED | Offline Genesis-Identität | `künftig chain/x/pyramid/types/identity.go; scripts/export_identity.py` | Kanonischer Fingerprint, vertrauenswürdige Referenz/Signatur, Werte aus validierten Artefakten; kein neuer State-Owner. |
+| 383 | Deterministische Genesis-Regeneration | PROPOSED | Reproduzierbarkeit / Merkle | `bestehendes scripts/genesis_merkle.py; Go-Merkle-Tests` | Unabhängige Python-/Go-Berechnung stimmt überein; Artefakte und aktueller Root bleiben unverändert; Algorithmus bleibt DRAFT bis Freeze. |
+| 384 | Genesis-Provenance-Trail | PROPOSED | Off-chain Herkunftsnachweis | `künftig scripts/build_provenance.py` | Kanonische Hash-Kette, Tamper-Tests, keine zirkuläre PIC-Abhängigkeit, keine Root-Mutation. |
+
 ## Abdeckung und bekannte Grenzen
 
 - Erkannte Einzelnummern: **371 von 371**.

@@ -110,7 +110,6 @@ var (
 						// ibc modules
 						ibcexported.ModuleName,
 						// chain modules
-						pyramidmoduletypes.ModuleName,
 						chainmoduletypes.ModuleName},
 					EndBlockers: []string{
 						banktypes.ModuleName,
@@ -118,7 +117,6 @@ var (
 						stakingtypes.ModuleName,
 						feegrant.ModuleName,
 						// chain modules
-						pyramidmoduletypes.ModuleName,
 						chainmoduletypes.ModuleName},
 					// The following is mostly only needed when ModuleName != StoreKey name.
 					OverrideStoreKeys: []*runtimev1alpha1.StoreKeyConfig{

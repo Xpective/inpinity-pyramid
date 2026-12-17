@@ -1,0 +1,57 @@
+# INPinity Pyramid Query API Contract
+
+- **API package:** `inpinity.pyramid.v1`
+- **Service:** `inpinity.pyramid.v1.Query`
+- **Version:** v1
+- **Status:** contract for the currently implemented read-only query surface.
+
+## QueryGenesisInfo
+
+- **gRPC:** `inpinity.pyramid.v1.Query.GenesisInfo`
+- **REST:** `GET /inpinity/pyramid/v1/genesis_info`
+- **Request:** `QueryGenesisInfoRequest` (currently has no fields).
+- **State effect:** read-only; does not write or initialize state.
+
+### Response fields
+
+| Protobuf field | Wire type | Meaning | Stability |
+|---|---|---|---|
+| `complete_rows` | `uint64` | Number of complete rows in canonical Genesis geometry. | STABLE |
+| `slot_count` | `uint64` | Total number of Genesis slots. | STABLE |
+| `pi_digits_length` | `uint64` | Byte length of canonical stored fractional Pi digit sequence. | STABLE |
+| `phi_digits_length` | `uint64` | Byte length of canonical stored fractional Phi digit sequence. | STABLE |
+| `pi_digits_sha256` | `bytes` | SHA-256 of canonical uncompressed Pi digit bytes. | STABLE |
+| `phi_digits_sha256` | `bytes` | SHA-256 of canonical uncompressed Phi digit bytes. | STABLE |
+| `genesis_slot_root` | `bytes` | Stored Genesis Merkle root. | STABLE |
+
+Digest/root fields are protobuf `bytes`, not protobuf strings. Standard gRPC-Gateway JSON encodes byte fields as Base64 strings. Clients wanting hexadecimal display must Base64-decode and then hex-encode; the JSON value is not already hex.
+
+Lengths describe exact byte sequences stored by the keeper. Do not silently redefine them as the number of digits consumed by slot indexing; those are distinct concepts in the Genesis model.
+
+### Error semantics
+
+| gRPC status | Meaning |
+|---|---|
+| `FailedPrecondition` | Pyramid Genesis state has not been initialized. |
+| `Internal` | Keeper state could not be inspected/read, or stored root has an invalid length. |
+
+There is currently no `InvalidArgument` case because the request has no user-supplied fields. The implementation does not return `NotFound` for uninitialized state; it returns `FailedPrecondition`. Clients must follow actual service behavior.
+
+### Compatibility rules
+
+1. Existing protobuf field numbers, wire types, and meanings are stable and must not be reused or silently changed.
+2. New response fields are additive and use new field numbers.
+3. Changing the meaning/encoding of an existing field is breaking. Introduce a new API package/version or separately versioned method.
+4. Error behavior is part of the public contract; intentional changes require compatibility review and tests.
+5. REST JSON follows protobuf JSON mapping; bytes remain Base64 unless a separately versioned presentation layer documents otherwise.
+6. Queries remain read-only and bounded. Large range/proof queries require explicit limits, validation, and separate methods.
+7. GenesisInfo is descriptive metadata, not proof that a remote RPC endpoint is honest. Independent verification requires checking hashes/root against trusted artifacts or a separately specified proof API.
+
+## Required tests
+
+- Initialized state returns every documented field with correct lengths and hashes.
+- Uninitialized state returns `FailedPrecondition`.
+- Keeper read failures and invalid stored root length return `Internal`.
+- gRPC and REST-gateway responses preserve field semantics.
+- Tests verify JSON Base64 representation of protobuf `bytes` fields.
+- Future additive fields do not change existing field numbers or meanings.
