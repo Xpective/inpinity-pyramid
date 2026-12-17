@@ -64,17 +64,22 @@ Diese Liste ist die Grenze zwischen vorhandenem Code und zukünftigen Ideen. Ein
 
 ## 3. Zielarchitektur nach Domänen
 
-| Domäne | Zielverantwortung | Zielort | Status / Freigabebedingung |
-|---|---|---|---|
-| Pyramid Identity | Genesis, Geometrie, Ziffern, Root, unveränderliche Identität | `chain/x/pyramid` | Bestehendes Kernmodul; Produktions-Gates und Proof-Spezifikation offen |
-| Creator & Ownership | Creator-Identität, Projekt-Registry, Claims, Konflikte | später `chain/x/creator` | SPÄTER; erst nach Slot-/Claim-Spezifikation |
-| Asset Provenance | Hash-Referenzen, Herkunft, Revisionen, Lizenzdeklarationen | zunächst off-chain; optionale Referenz in Chain | SPÄTER; keine Urheberrechtsentscheidung durch Hash |
-| Emission & Economics | INPI-Supply, Rewards, Fees, Burn, Vesting | später `chain/x/emission` bzw. klar abgegrenzte Module | OFFEN; ökonomische Regeln und Denomination nicht freigegeben |
-| Recovery | Checkpoints, Snapshot-Metadaten, Recovery-Protokoll | später `chain/x/recovery` plus Off-chain-Operator-Werkzeuge | SPÄTER; Hash- und Finalitätsformate offen |
-| Guardians / Witnesses | externe Attestationen, unabhängige Witness-Belege | off-chain | Kein Konsens-Gatekeeper; kein automatischer Chain-State-Eingriff |
-| Contribution / Reputation | Beitragsbelege, Reviews, Einsprüche, Analysen | zunächst off-chain | Forschung/SPÄTER; niemals ungeprüft Voting Power ändern |
-| Interoperability | IBC-Clients, Asset-Mapping, Relayer-Betrieb | SDK/IBC erst nach konkreter Integration; Betrieb off-chain | SPÄTER; IBC-Go-Abhängigkeit allein bedeutet keine aktive Verbindung |
-| Explorer / Data Intelligence | Indexer, Such-API, Proof-Viewer, Dashboards | off-chain | Nach stabiler Query-/Proof-Schnittstelle |
+Die verbindliche Modulzuordnung, einschließlich der vom Projektinhaber bestätigten Zielmodule und der zwölf Ökonomieideen 122–133, ist in [MODULE_ARCHITECTURE.md](MODULE_ARCHITECTURE.md) festgehalten. Sie ordnet State-Ownership, On-chain-/Off-chain-Grenzen, Abhängigkeiten und Freigabegates zu.
+
+| Domäne | Zielort | Status |
+|---|---|---|
+| Pyramid Identity | `chain/x/pyramid` | Bestehendes V1-Kernmodul; Produktions-Node-/Restore-Gates und Proof-Spezifikation offen |
+| Creator & Ownership | später `chain/x/creator` | Nach Block-/Slot- und Claim-Spezifikation |
+| Recovery | später `chain/x/recovery` | Nach Checkpoint-/Proof-/Restore-Spezifikation |
+| Guardian / Witness | off-chain; kein on-chain Gatekeeper | Attestationen dürfen keinen Chain-State automatisch ändern |
+| Evolution / Epochs | zunächst Analyse und ADR; später ggf. `chain/x/evolution` | Epochengrenzen und Block-Cap sind konsensrelevant |
+| Proof of Creator / Contribution | zunächst off-chain; später ggf. `chain/x/poc` | Kein Einfluss auf Validator-Voting-Power |
+| Tokenfactory | später `chain/x/tokenfactory` | Creator-Admin, Gebühren und Denom-Regeln offen |
+| Mint / Emission | später `chain/x/mint` | Supply-Modell, Cap und Inflationsregeln nicht freigegeben |
+| Distribution | später `chain/x/distribution` | Reward-Pools, Vesting und Rundung offen |
+| IBC | später `chain/x/ibc` | Light-Client-/Upgrade-/Asset-Threat-Model erforderlich |
+| EVM | optional `chain/x/evm` | Nicht V1-Kern |
+| Explorer / Indexer | off-chain | Keine Autorität über kanonischen Chain-State |
 
 **Wichtig:** Das sind Zielgrenzen, keine Anweisung, alle genannten Module jetzt anzulegen. Ein Modul wird erst angelegt, wenn mindestens ein vollständiger vertikaler Anwendungsfall spezifiziert und testbar ist.
 
@@ -183,7 +188,7 @@ Die Skizze ist eine Abhängigkeitsübersicht, keine endgültige Reihenfolge für
 
 ## 6. Ideenkatalog-Zuordnung (1–371)
 
-Alle Nummern 1–360 bleiben vollständig im Projektumfang der Ideenverfolgung; keine davon darf durch spätere Vorschläge verdrängt werden. Die folgende Übersicht ist eine erste Architekturzuordnung und ersetzt keine Einzelprüfung. Der vom Projektinhaber bereitgestellte Ursprungskatalog 1–294 steht in `IDEENKATALOG.md`. Die Ergänzungen 295–350 stehen in `IDEENKATALOG_ERWEITERUNG_295-350.md`, 351–353 in `IDEENKATALOG_ERWEITERUNG_351-353.md`. Die Nummern 354–360 sind – wie 361–363 – ausdrücklich als frühere Assistentenvorschläge im Dokument `IDEENKATALOG_ERWEITERUNG_354-363.md` gekennzeichnet. Die zusätzlichen Vorschläge 364–371 stehen ebenfalls dort. Herkunft und Status müssen in der Einzelmatrix getrennt erfasst werden; Nummern allein bedeuten keine Zustimmung oder Implementierungsfreigabe.
+Alle Nummern 1–360 bleiben vollständig im Projektumfang der Ideenverfolgung; keine davon darf durch spätere Vorschläge verdrängt werden. Die folgende Übersicht ist eine erste Architekturzuordnung und ersetzt keine Einzelprüfung. Der vom Projektinhaber bereitgestellte Ursprungskatalog 1–294 steht in `IDEENKATALOG.md`. Die Ergänzungen 295–350 stehen in `IDEENKATALOG_ERWEITERUNG_295-350.md`, 351–353 in `IDEENKATALOG_ERWEITERUNG_351-353.md`. Die Nummern 354–360 sind – wie 361–363 – ausdrücklich als frühere Assistentenvorschläge im Dokument `IDEENKATALOG_ERWEITERUNG_354-363.md` gekennzeichnet. Die zusätzlichen Vorschläge 364–371 stehen ebenfalls dort. Die Zielmodul-Zuordnung und die zwölf Ökonomieideen 122–133 sind zusätzlich in `MODULE_ARCHITECTURE.md` zusammengeführt. Herkunft und Status müssen in der Einzelmatrix getrennt erfasst werden; Nummern allein bedeuten keine Zustimmung oder Implementierungsfreigabe.
 
 | Ideen | Domäne | Erste Einordnung |
 |---|---|---|
@@ -221,11 +226,11 @@ Alle Nummern 1–360 bleiben vollständig im Projektumfang der Ideenverfolgung; 
 | 358–360 | AppHash-Reproduzierbarkeit, Snapshot-Restore, Cross-Platform-Fixtures | ASSISTENTENVORSCHLÄGE; OFFEN |
 | 361 | Module Genesis Lifecycle Contract | APP-LEVEL TEST BESTANDEN; lokale Ausführung und vollständige Suite bestätigt, Node-/Restore-Gates offen |
 | 362–363 | Genesis-Provenienzbericht und Consensus-Safe Diagnostics | ASSISTENTENVORSCHLÄGE; OFFEN |
-| 364 | Module State Invariant Registry | TEILWEISE; zehn neue fehlende-/beschädigte-State-Feld-Testfälle angelegt, Ausführung ausstehend |
-| 365–366 | Block-to-Slot ADR und versioniertes Merkle Commitment | ASSISTENTENVORSCHLÄGE; OFFEN; keine Konsensentscheidung vorwegnehmen |
-| 367 | Module Authority & Parameter Change Policy | TEILWEISE; defensive Authority-Kopie und Negativtests angelegt, Ausführung ausstehend; Params derzeit leer |
+| 364 | Module State Invariant Registry | TEILWEISE; zehn fehlende-/beschädigte-State-Feld-Testfälle lokal bestanden; modulübergreifender Harness offen |
+| 365 | Block-to-Slot ADR | DRAFT erstellt; Modellentscheidung und Transition-Tests offen |
+| 366 | Versioned Merkle Commitment | Draft-Audit und gemeinsame Go-/Python-Vektoren lokal geprüft; NOT FROZEN, unabhängiges Review offen |
+| 367 | Module Authority & Parameter Change Policy | TEILWEISE; Eingabe-/Ausgabe-Authority isoliert, Regressionstest, Gesamttests, vet und build lokal bestanden; fachliche Params leer |
 | 368–371 | Supply-Invarianten, Migration Harness, Proof Contract, Validator Preflight | ASSISTENTENVORSCHLÄGE; OFFEN |
-| 364 | Module State Invariant Registry | ASSISTENTENVORSCHLAG; OFFEN |
 | 365 | Block-to-Slot Consensus ADR | ASSISTENTENVORSCHLAG; OFFEN; keine Slot-Regel beschlossen |
 | 366 | Versioned Merkle Commitment | ASSISTENTENVORSCHLAG; OFFEN; Merkle bleibt DRAFT |
 | 367 | Module Authority & Parameter Change Policy | ASSISTENTENVORSCHLAG; OFFEN |
@@ -236,7 +241,7 @@ Alle Nummern 1–360 bleiben vollständig im Projektumfang der Ideenverfolgung; 
 
 ### Statusregeln für die spätere Einzelmatrix
 
-Jede einzelne Nummer 1–360 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix mit. Diese Einzelmatrix ist noch zu erstellen und wird gegen die Originaltexte geprüft; die Gruppierung in dieser Übersicht gilt ausdrücklich nicht als abgeschlossene Einzelbewertung. Die Ideen 361–371 werden separat als Assistentenvorschläge geführt. Jede Zeile enthält:
+Jede einzelne Nummer 1–360 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix mit. Diese Einzelmatrix ist noch zu erstellen und wird gegen die Originaltexte geprüft; die Gruppierung in dieser Übersicht gilt ausdrücklich nicht als abgeschlossene Einzelbewertung. Die Ideen 361–371 werden separat als Assistentenvorschläge geführt; die zwölf Ideen 122–133 sind bereits im Ursprungskatalog enthalten und werden nicht erneut nummeriert. Jede Zeile enthält:
 
 - Originalnummer und Kurzbezeichnung;
 - Status: BESTÄTIGT, V1-KERN, SPÄTER, OFFEN, AUS V1.0 AUSGESCHLOSSEN oder VERWORFEN;
@@ -262,4 +267,4 @@ Gruppierte Nummern im Ursprungskatalog werden in der Einzelmatrix getrennt aufge
 
 ## 8. Nächster konkreter Entwicklungsschritt
 
-Nach diesem Blueprint wird die Einzel-Statusmatrix 1–353 erstellt. Anschließend wird die bestehende Chain-Struktur gegen die Matrix geprüft und nur die Phase-A-/Phase-B-Lücken werden technisch bearbeitet. Neue Module und spätere Funktionen bleiben gesperrt, bis ihre Abhängigkeiten und Spezifikationen vorliegen.
+Nach diesem Blueprint wird die Einzel-Statusmatrix 1–360 erstellt. Anschließend wird die bestehende Chain-Struktur gegen die Matrix geprüft und nur die Phase-A-/Phase-B-Lücken werden technisch bearbeitet. Neue Module und spätere Funktionen bleiben gesperrt, bis ihre Abhängigkeiten und Spezifikationen vorliegen.

@@ -1,0 +1,115 @@
+# INPinity Pyramid — Zielarchitektur der Module
+
+- Stand: 17.12.2026
+- Branch: `main`
+- Chain-Quellbaum: `chain/`
+- Leitentscheidung: PYRAMID-FIRST
+- Status: Modulplan auf Basis der bestehenden Ideen 1–360 und der zwölf Ökonomie-Erweiterungen 122–133.
+- Wichtig: Dieser Plan ordnet Zuständigkeiten zu. Er legt keine offenen Tokenomics-, Governance- oder Konsensentscheidungen fest und ist keine Freigabe, alle Module sofort anzulegen.
+
+## 1. Grundregeln
+
+1. **Eine Chain:** Alle Cosmos-SDK-Module und konsensrelevanten Implementierungen liegen ausschließlich unter `chain/`.
+2. **Ein State-Owner pro Domäne:** Jedes dauerhaft gespeicherte Feld hat genau ein zuständiges Modul. Andere Module greifen nur über definierte Keeper-/Query-Schnittstellen darauf zu.
+3. **Pyramid-first:** `x/pyramid` bleibt Ursprung der unveränderlichen Genesis-Identität. Kein anderes Modul darf den Genesis-Root oder historische Pi-/Phi-Daten verändern.
+4. **Keine leeren Scaffolds:** Ein neues `x/*`-Modul entsteht erst, wenn ein vollständiger vertikaler Anwendungsfall, Protobuf-Vertrag, State-Modell, Genesis-Verhalten, Tests und Abnahmekriterien feststehen.
+5. **Off-chain vor on-chain:** Indexer, Medien, Reputationsermittlung, Guardian-Signaturen, Scam-Signale, Relayer-Monitoring und Dashboards bleiben zunächst außerhalb des Konsenspfads.
+6. **Konsens-Gates:** Block-/Slot-Zuordnung, Epochengrenzen, Emissionsregeln, Gebühren, Claims, Slashing und automatische Sanktionen brauchen jeweils eine eigene Spezifikation/ADR, deterministische Tests, Upgrade-Analyse und ausdrückliche Freigabe.
+7. **Keine zweite Genesis-Wahrheit:** Recovery, NFT-Zertifikate, Explorer und externe Anker referenzieren die kanonische Chain-ID und den Pyramid-Genesis-Root; sie erzeugen keinen konkurrierenden Root.
+
+## 2. Zielmodule und Zuständigkeiten
+
+| Modul / Domäne | Alleinige Zuständigkeit | Zugeordnete Ideen | Status und Grenze |
+|---|---|---|---|
+| `x/pyramid` | Genesis-Identität, Geometrie, Pi-/Phi-Daten, kanonischer Root, später Slot-Proof-Queries | 1–33, 179–190, 295–302, 206–213 | **Bestehend / V1-KERN.** Genesis- und Merkle-Freeze-/Node-Gates bleiben offen. |
+| `x/creator` | Creator-Registry, Projektstatus, Slot-Referenzen, Claims, Konflikte, Herkunftsreferenzen | 61–84, 303–318, 127, 132 | **SPÄTER.** Erst nach Block-/Slot- und Claim-Spezifikation. Keine Änderung der Genesis-Identität. |
+| `x/recovery` | Checkpoint-Metadaten, Recovery-Anträge/Protokollzustand, Restore-Referenzen | 85–120, 327–334, 124 | **SPÄTER.** Proof-Format, Finalität und Restore-Vertrag müssen zuerst feststehen. |
+| Guardian / Witness (off-chain) | Externe Attestationen, unabhängige Witness-Belege und Signaturen | 100–120, 141–143, 329–333 | **OFF-CHAIN.** Kein Konsens-Gatekeeper, kein automatischer Chain-State-Eingriff. Deshalb zunächst kein Cosmos-SDK-State-Modul `x/guardian`. |
+| `x/evolution` | Versionierte Epochen-/Regelwechsel, nur falls später ausdrücklich on-chain erforderlich; Analyse zunächst off-chain | 144–156, 200–202, 128 | **FORSCHUNG / SPÄTER.** Epochengrenzen und Block-Caps sind konsensrelevant und brauchen eine ADR. |
+| `x/poc` | Nachweisbare Beiträge/Proof-of-Creator, Evidenzreferenzen und Review-Zustände | 123, 319–326, 148–153 | **ZUNÄCHST OFF-CHAIN.** Keine Auswirkung auf Validator-Voting-Power, Slashing oder automatische Sperren. |
+| `x/tokenfactory` | Token-Denom-Erzeugung, Creator-Admin, Namespace- und Berechtigungsregeln | 170, 191–193, 54–55, 131 | **SPÄTER.** Abhängig von Creator-Regeln, Gebührenmodell und Supply-Invarianten. |
+| `x/mint` | INPI-Minting, Emissionsplan, Supply-Cap, Burn-Regeln | 34–60, 122, 126 | **SPÄTER / OFFEN.** Dynamische Inflation und Burn-/Buyback-Mechanik dürfen nicht ohne gemeinsames Supply-Modell umgesetzt werden. |
+| `x/distribution` | Reward-Pools, Creator-Pool, Auszahlungen, Vesting und Gebührenaufteilung | 49–60, 129–131 | **SPÄTER / OFFEN.** Beträge, Asset, Anspruchsregeln, Rundung und Zeitplan sind nicht freigegeben. |
+| `x/ibc` | IBC-Clients, Transfers, Asset-Mapping und Replay-Schutz | 125, 195–199, 335–342 | **SPÄTER.** IBC-Go-Abhängigkeit bedeutet keine produktive Verbindung; jede Verbindung braucht ein Threat Model. |
+| `x/evm` (optional) | EVM-Ausführungsumgebung und Kompatibilität | 174, 237, 252 | **OPTIONAL / NICHT V1-KERN.** Nicht parallel zum schlanken Pyramid-first-Kern einführen. |
+| Off-chain Explorer / Indexer | Suche, Proof-Viewer, Analytics, Netzwerkstatus, Daten-Provenienz | 120, 343–350, 348–350 | **OFF-CHAIN.** Projektion und Diagnose, niemals Autorität über kanonischen Chain-State. |
+
+## 3. Die zwölf Ökonomie-Erweiterungen 122–133
+
+Die zwölf Ideen stehen bereits im ursprünglichen Katalog unter 121–133; sie werden hier **nicht dupliziert oder neu nummeriert**. Die Nummer 121 ist die Überschrift/Sammelposition, die zwölf konkreten Vorschläge sind 122–133.
+
+| Idee | Vorschlag | Primärer Ort | Abhängigkeit / Schutzgrenze |
+|---:|---|---|---|
+| 122 | Dynamische Inflation nach Volumen | `x/mint` | Volumenquelle, deterministische Messperiode, Supply-Cap und Integer-Arithmetik definieren; externe Preise/Oracles nicht ungeprüft in Konsenslogik. |
+| 123 | Creator-Scale-Reputation | `x/poc` → `x/creator` | Zunächst off-chain; Evidenz, Sybil-Schutz, Einspruch und Manipulationsschutz; kein Voting-Power-Bonus. |
+| 124 | Merkle-Proof-Recovery | `x/recovery` + `x/pyramid`-Proof-Schnittstelle | Erst nach Merkle-Freeze und unabhängig geprüfter Proof-Spezifikation. |
+| 125 | IBC-Eureka / Multichain-Pools | `x/ibc` | Light-Client-, Upgrade-, Asset-Mapping- und Bridge-Threat-Model. |
+| 126 | Burn-Gebühren mit Rückkaufmechanismus | `x/mint` für Burn; Buyback außerhalb des Konsenspfads | Burn und Rückkauf sind getrennte Vorgänge. Rückkauf benötigt Treasury-/DEX-Regeln und darf keine ungeprüfte Preisquelle in den Konsens bringen. |
+| 127 | Genesis-Hash-NFT als Proof of Origin | `x/creator` mit Referenz auf `x/pyramid` | Zertifikat referenziert Chain-ID und Genesis-Root; es besitzt oder verändert nicht die Genesis. |
+| 128 | Block-Cap pro Epoche | `x/evolution` (ggf. Schnittstelle zu `x/mint`) | Bedeutung von „Cap“, Epochengrenze und Wirkung auf Blockproduktion/Emission zuerst in ADR definieren. |
+| 129 | Creator-Pool-Verteilung alle 100 Blöcke | `x/distribution` | Snapshot-Höhe, Anspruchsberechtigung, Rundung und Replay-Schutz festlegen; 100 Blöcke sind derzeit nur Vorschlag. |
+| 130 | First-Creator-Bonus mit Vesting | `x/distribution` | Offene Entscheidungen 291/292 zu Betrag und Asset zuerst lösen; keine Werte voraussetzen. |
+| 131 | Token-Gebühr in INPI mit Burn-Anteil | `x/tokenfactory` + `x/distribution` / `x/mint` | Gebührenhöhe, Aufteilung, Denomination, Rundung und Gebührenbefreiung festlegen. |
+| 132 | Pyramiden-Slot als Creator-Identität | `x/creator` referenziert `x/pyramid` | Eindeutigkeit, Claim-Konflikte und Slot-Zuweisung erst nach Block-/Slot-ADR. |
+| 133 | Automatisierte Scam-Erkennung | Off-chain Analyse für `x/creator` / `x/poc` | Signale erklären und Einspruch ermöglichen; kein automatischer dauerhafter Bann, Slashing oder Konsensveto. |
+
+## 4. Modul-Abhängigkeiten und Reihenfolge
+
+```text
+Cosmos SDK / CometBFT App
+          |
+          v
+      x/pyramid
+          |
+          v
+Produktions-Genesis + Node-/AppHash-/Restore-Nachweis
+          |
+          v
+Merkle-Proof-Spezifikation + Block-to-Slot-ADR
+          |
+    +-----+-------------------+
+    |                         |
+    v                         v
+ x/creator              Explorer / Indexer
+    |                         |
+    v                         v
+ x/tokenfactory          Proof-Verifikation
+    |
+    +--------------------------+
+    |
+    v
+ x/mint <------> x/distribution
+    |
+    v
+ x/recovery <---- Guardian/Witness (off-chain)
+    |
+    v
+ x/ibc
+```
+
+`x/evolution` und `x/poc` beginnen als Analyse-/Spezifikationsarbeit außerhalb des Konsenspfads. Ein späterer on-chain Anteil wird separat begründet. `x/evm` bleibt optional.
+
+## 5. Was jetzt tatsächlich gebaut wird
+
+**Jetzt:** nur das bestehende `x/pyramid` und die gemeinsame App-/Chain-Basis vervollständigen. Die bestätigten lokalen Go-Tests, `go vet` und `go build` sind ein guter Stand; sie ersetzen noch nicht die offenen Produktions-Node-, 100-Block-, Neustart-, Restore- und unabhängigen AppHash-Gates.
+
+**Danach, in dieser Reihenfolge:**
+
+1. Produktions-Genesis in isoliertem Node-Home, 100 Blöcke, Neustart/Restore und unabhängige AppHash-Reproduktion nachweisen.
+2. Merkle-Encoding unabhängig reviewen und erst nach ausdrücklicher Freigabe einfrieren; Block-to-Slot-ADR entscheiden.
+3. `x/creator` als erstes neues On-chain-Domänenmodul spezifizieren und einen vollständigen Claim-/Registry-Vertikalschnitt testen.
+4. Guardian/Witness und Recovery zunächst off-chain bzw. mit minimalen, klar spezifizierten Checkpoint-Referenzen entwickeln.
+5. `x/tokenfactory`, `x/mint` und `x/distribution` erst nach einem konsistenten, simulierten Supply-/Fee-/Vesting-Modell implementieren.
+6. `x/ibc` erst nach Asset-Mapping, Light-Client- und Upgrade-Sicherheitsprüfung integrieren.
+7. `x/evolution`, `x/poc` und optional `x/evm` nur nach separater Spezifikation und Freigabe.
+
+## 6. Ablösung von x/chain
+
+Das vorhandene `chain/x/chain` ist weiterhin ein generisches Scaffold und derzeit in App-Wiring, Depinject und Modul-Lifecycle eingebunden. Es wird **nicht jetzt gelöscht**. Erst wenn die Zielmodule ihre tatsächlich benötigten Verantwortlichkeiten übernommen haben, alle Referenzen entfernt und Genesis-/Versionierungs-/Build-Tests bestanden sind, wird die Ablösung als eigener, überprüfter Commit durchgeführt.
+
+## 7. Freigabestatus
+
+- **Bestätigte Leitplanken:** Pyramid-first; CometBFT; ein kanonischer Genesis-Merkle-Baum; Guardians off-chain; keine On-Demand-Aktivierung und keine Wallet-Migration in v1.0.
+- **Vom Projektinhaber bestätigte Zielmodule:** `x/pyramid`, `x/recovery`, `x/guardian` (nur off-chain), `x/evolution`, `x/poc`, `x/creator`, `x/tokenfactory`, `x/mint`, `x/distribution`, `x/ibc`; `x/evm` optional.
+- **Nicht beschlossen:** konkrete Emissionswerte, dynamische Inflationsformel, Rückkaufmechanik, Gebühren, Vesting, Epochengrenzen, Block-Cap, Claims und Sanktionen.
+- **Implementierungsregel:** Aufnahme in diesen Modulplan ist keine automatische Freigabe für konsensrelevanten Code. Jede Funktion erhält Spezifikation, Tests, Sicherheits-/Upgrade-Review und erforderliche ausdrückliche Freigabe.

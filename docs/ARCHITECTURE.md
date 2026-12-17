@@ -6,7 +6,7 @@
 
 Die verbindliche Entscheidung steht in [ADR-0001: PYRAMID-FIRST](ADR-0001-PYRAMID-FIRST.md).
 
-Die Umsetzung der 353 Ideen in technische Domänen, Abhängigkeiten und Abnahmephasen ist im [Implementierungs-Blueprint](IMPLEMENTATION_BLUEPRINT.md) zusammengeführt.
+Die Umsetzung der Ideen 1–360 und der späteren Ergänzungen ist im [Implementierungs-Blueprint](IMPLEMENTATION_BLUEPRINT.md) zusammengeführt. Die konkrete Zielmodul-Zuordnung einschließlich der zwölf Ökonomieideen 122–133 steht in [MODULE_ARCHITECTURE.md](MODULE_ARCHITECTURE.md).
 
 Konsequenzen:
 
@@ -114,15 +114,19 @@ Jeder Validator muss aus denselben geordneten Transaktionen denselben Zustand er
 
 ## 8. Modulreihenfolge
 
-1. **x/pyramid (bestehend):** Genesis, Identität, Geometrie, Root, Keeper-State und read-only GenesisInfo.
-2. **x/pyramid (nächste Erweiterung):** Proof-/Slot-Queries erst nach Proof-Spezifikation und Merkle-Freeze.
-3. **Block-zu-Slot-Semantik:** erst nach eigener ADR und deterministischen Testvektoren.
-4. **x/creator:** später Claims, Creator-Zuordnung und Projektregeln.
-5. **x/emission:** erst nach eigener ökonomischer Spezifikation und expliziter Freigabe.
-6. Recovery/Witness-Komponenten gemäß RECOVERY_PROTOCOL.md.
-7. Weitere Funktionen nur mit eigener Spezifikation, deterministischen Tests und Sicherheitsreview.
+Die Zielmodule und ihre State-Ownership-Grenzen sind in [MODULE_ARCHITECTURE.md](MODULE_ARCHITECTURE.md) beschrieben. Die Reihenfolge für die technische Umsetzung lautet:
 
-Die vier offenen Entscheidungen zu Vesting und Achsenrechten bleiben außerhalb von x/pyramid und werden nicht implementiert.
+1. **`x/pyramid` (bestehend):** Produktions-Genesis, Node-Level-Export/Import, 100 Blöcke, Neustart/Restore und unabhängige AppHash-Reproduzierbarkeit vervollständigen.
+2. **Pyramid-Protokoll:** Merkle-Encoding unabhängig prüfen und nur nach Freigabe einfrieren; Block-to-Slot-ADR entscheiden; Proof-Schnittstelle spezifizieren.
+3. **`x/creator`:** erstes neues On-chain-Domänenmodul für Creator-Registry und Claims, erst nach Slot-/Claim-Spezifikation.
+4. **`x/recovery` und Guardian/Witness:** Recovery-Vertrag und Checkpoints; Guardians bleiben off-chain und sind kein Konsens-Gatekeeper.
+5. **`x/tokenfactory`, `x/mint`, `x/distribution`:** erst nach konsistentem Supply-, Fee-, Burn- und Vesting-Modell.
+6. **`x/ibc`:** nach Asset-Mapping, Light-Client- und Upgrade-Sicherheitsprüfung.
+7. **`x/evolution` und `x/poc`:** zunächst Analyse/off-chain; on-chain nur nach eigener ADR und Sicherheitsprüfung.
+8. **`x/evm`:** optional und nicht Teil des v1.0-Kerns.
+
+Die zwölf Ökonomieideen 122–133 sind bereits im Katalog enthalten und den Modulen zugeordnet. Ihre Aufnahme in den Modulplan genehmigt keine konkreten Emissions-, Gebühren-, Vesting-, Rückkauf- oder Epochengrenzwerte.
+
 
 ## 9. x/chain-Ablösung
 

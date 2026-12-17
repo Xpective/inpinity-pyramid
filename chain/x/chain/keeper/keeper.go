@@ -40,8 +40,7 @@ func NewKeeper(
 		storeService: storeService,
 		cdc:          cdc,
 		addressCodec: addressCodec,
-		// Keep the caller-owned byte slice from mutating keeper authorization.
-		authority: append([]byte(nil), authority...),
+		authority:    authority,
 
 		Params: collections.NewItem(sb, types.ParamsKey, "params", codec.CollValue[types.Params](cdc)),
 	}
