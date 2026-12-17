@@ -4,8 +4,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"fmt"
-
-	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
 )
 
 // GenesisAuditReport is a deterministic, read-only summary of canonical
