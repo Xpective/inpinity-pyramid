@@ -73,3 +73,10 @@ func TestAnalyzeRowRejectsInvalidRow(t *testing.T) {
 		t.Fatal("expected row zero to be rejected")
 	}
 }
+
+func TestAnalyzeRowRejectsWorkAboveLimit(t *testing.T) {
+	_, err := AnalyzeRow(5_000_001, nil, nil)
+	if !errors.Is(err, ErrAnalysisLimit) {
+		t.Fatalf("got error %v, want ErrAnalysisLimit", err)
+	}
+}
