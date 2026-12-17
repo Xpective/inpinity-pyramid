@@ -1,8 +1,8 @@
 # INPinity Pyramid Chain — verifizierter Projektstand
 
 - **Stand:** 17. Dezember 2026
-- **Referenzstand:** `main` bei Commit `e033fd51e5c3f9feeb8c1f65bce3366ecbd487f4` (vor diesem Dokumentationsabgleich).
-- **Letzter bestätigter Integrations-Commit:** Die App-Integration liegt in der Commit-Historie; dieser Bericht referenziert den oben genannten `main`-Stand.
+- **Referenzstand der ursprünglichen Statusaufnahme:** `e033fd51e5c3f9feeb8c1f65bce3366ecbd487f4`.
+- **Dokumentationsabgleich:** 17.12.2026; die jeweils aktuelle Repository-Revision ist über `main` und die Git-Historie festzustellen. Ältere Referenz-SHAs in diesem Bericht sind historische Prüfstände und dürfen nicht als aktueller HEAD ausgegeben werden.
 - **Zweck:** Sachlicher Statusbericht. Er ersetzt ältere Statusangaben, die noch von einem nicht versionierten Scaffold oder einem nicht integrierten `x/pyramid` ausgehen.
 
 ## 1. Im Repository versioniert
