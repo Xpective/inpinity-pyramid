@@ -1,0 +1,118 @@
+# Technisches Audit — Ideenkatalog 1–33
+
+- **Repository:** `Xpective/inpinity-pyramid`
+- **Branch:** `main`
+- **Audit-Basis:** Commit `987ab13` als dokumentierter Ausgangspunkt; Code und Tests direkt im Repository geprüft.
+- **Bereich:** Geometrie, Pi/Phi-Ziffern, Spiegelrelation, Rarität, Slot-Zuweisung und Genesis-Datenhaltung.
+- **Audit-Typ:** Read-only Code-/Dokumentenreview. In diesem Audit-Schritt wurden keine Tests neu ausgeführt und keine Quellcodedateien geändert.
+- **Wichtig:** Das Merkle-Encoding bleibt DRAFT / NOT FROZEN. Die Bewertung ist keine Produktionsfreigabe.
+
+## 1. Ergebnisübersicht
+
+| Ideen | Ergebnis | Begründung |
+|---|---|---|
+| 1 | Abstrakt spezifiziert | Die unendliche Pyramide ist ein mathematisches Modell. Die Go-Implementierung verwendet endliche `uint64`-Koordinaten und Indizes. |
+| 2–5 | Geometrie-Code vorhanden | `geometry.PositionCount`, `Validate` und `GlobalIndex` bilden Reihenbreite, Positionsgrenzen und row-major Index ab. |
+| 6 | Spezifiziert und in Analyse verwendet | Die Mittelachse ist `position == row`; ein eigener Geometrie-Helfer/Test fehlt. |
+| 7 | Abstrakt spezifiziert | Keine unendliche Datenhaltung oder unbeschränkte On-chain-Geometrie. Das ist von der endlichen v1.0-Genesis zu trennen. |
+| 8 | Teilweise / Release-Gate-Lücke | Produktionsmanifest und App-Test erwarten 1.000 Reihen und 1.000.000 Slots. Der generische Genesis-Validator und der Offline-Preflight erzwingen dieses Produktionsprofil nicht. |
+| 9–10 | Implementiert | Genesis verlangt exakt Pi-Ganzzahlteil `3` und Phi-Ganzzahlteil `1`. |
+| 11 | Implementiert, aber doppelt abgebildet | `geometry.DecimalIndex` und `merkle.GenesisRoot` implementieren äquivalente row-major Indizes unabhängig voneinander. Ein Cross-Package-Round-Trip-Test fehlt. |
+| 12 | Implementiert mit zwei Byte-Repräsentationen | Artefakte und Keeper speichern ASCII-Ziffernbytes `'0'..'9'`; das Leaf-Preimage verwendet numerische Ziffernwerte `0..9`. |
+| 13 | Implementiert als Draft | Python und Go berechnen denselben Produktionsroot. Das beweist Cross-Implementation-Konsistenz, friert das Merkle-Protokoll aber nicht ein. |
+| 14 | Nur spezifiziert | Die Achse ist geometrisch ableitbar; eine Explorer-/UI-Navigationsansicht liegt nicht im geprüften Chain-Quellbaum. |
+| 15–16 | Off-chain Analyse vorhanden; Architekturgrenze eingehalten | Spiegelpaare werden berechnet. Der Keeper speichert keinen zweiten Spiegelzustand und keinen zweiten Merkle-Baum. |
+| 17–19 | Off-chain Analyse vorhanden | `analysis.AnalyzeRow` berechnet Spiegelgleichheit und Pi/Phi-Gleichheit aus den Ziffern; Tests decken Grundfälle und ungültige Eingaben ab. |
+| 20–25 | Off-chain Rarity Draft | Version `v0.1`, Tests für Muster, Features und Schwellen vorhanden. DEC-003 bleibt OPEN; keine Konsens-/Ökonomie-Freigabe. Idee 24 kollidiert mit Leitlinie 387. |
+| 26 | Alternative, offen | Kleinste freie Reihe ist keine entschiedene Blockreferenz- oder Claim-Regel. |
+| 27–29 | Für v1.0 nicht angenommen | Hash-Modulo, Linear Probing und zufällige Achsen-Anker sind nicht implementiert und bleiben gesperrt. |
+| 30–31 | Implementiert | Gzip-Transport, begrenzte Dekompression, SHA-256-Prüfung und kanonische unkomprimierte State-Daten sind vorhanden. |
+| 32 | Ausschluss dokumentiert | Keine On-Demand-Erweiterung oder Aktivierungslogik ist implementiert. Die feste Produktionsgröße braucht dennoch ein explizites Preflight-Profil. |
+| 33 | Architekturprinzip angenommen | Genesis-Identität und späterer mutable Slot-State sind getrennt. Mutable Aktivierungs-/Claim-State ist noch nicht implementiert. |
+
+## 2. Geprüfte Implementierung
+
+### Geometrie
+
+Dateien:
+- `chain/x/pyramid/geometry/geometry.go`
+- `chain/x/pyramid/geometry/geometry_test.go`
+
+Vorhandene Funktionen:
+- `PositionCount(row)`: berechnet `2*row-1` mit Overflow-Schutz.
+- `Validate(row, position)`: prüft einbasierte Koordinaten.
+- `MirrorPosition(row, position)`: berechnet `2*row-position` in overflow-sicherer Form.
+- `GlobalIndex(row, position)`: berechnet den nullbasierten row-major Leaf-Index.
+- `DecimalIndex(row, position)`: bildet Reihen ab 2 auf die Nachkommastellen ab; Reihe 1 liefert ausdrücklich `ErrNoDecimalDigit`.
+
+Die Tests decken Reihenbreiten 1, 3, 5, 7, 9, den letzten Index bis Reihe 100, Dezimalindizes der Reihen 2 und 3, Spiegel-Involution für alle Positionen bis Reihe 100 sowie ungültige Koordinaten und Overflow ab.
+
+### Genesis- und Merkle-Zuordnung
+
+Dateien:
+- `chain/x/pyramid/types/genesis_validation.go`
+- `chain/x/pyramid/merkle/merkle.go`
+- `chain/x/pyramid/merkle/merkle_test.go`
+
+Der Validator prüft Schema-Version, Ganzzahlteile, quadratische Geometrie, Obergrenzen, zulässige Ziffernlängen, komprimierte Eingabegröße, SHA-256, ASCII-Ziffern und Genesis-Root. Der Keeper speichert nur validierte, unkomprimierte Pi-/Phi-Bytes, einen Root sowie Reihen- und Slot-Anzahl.
+
+**Mapping-Risiko:** `GenesisRoot` leitet row/position intern über `integerSqrt` und eine eigene Formel ab. Die eigenständige Geometrie-Bibliothek berechnet dagegen `GlobalIndex` und `DecimalIndex`. Beide sind mathematisch kompatibel, aber es gibt keinen expliziten Test, der die Koordinaten-/Index-Bijektion zwischen beiden Implementierungen für Reihenanfänge, Reihenenden und Achsen prüft.
+
+### Produktionsgröße
+
+Die Produktionsartefakte in `artifacts/genesis/manifest.json` deklarieren:
+- `N = 1.000.000`
+- `genesis_complete_rows = 1.000`
+- `genesis_slot_count = 1.000.000`
+
+`chain/app/pyramid_production_genesis_test.go` verlangt diese Werte ausdrücklich. Dagegen akzeptiert `ValidateGenesisState` absichtlich kleine Test-Genesis (zum Beispiel 2 Reihen / 4 Slots) und andere quadratische Größen bis `MaxGenesisDigits`. Auch `scripts/genesis_merkle.py` und der darauf aufbauende `scripts/preflight.py` prüfen ein allgemeines Größenlimit und die interne Konsistenz, aber nicht ausdrücklich das feste v1.0-Produktionsprofil.
+
+**Folgerung:** Der generische Validator sollte kleine Test-Fixtures weiterhin akzeptieren können. Zusätzlich braucht das Produktions-Preflight ein explizites Profil, das exakt 1.000 Reihen, 1.000.000 Slots und die dazugehörigen erwarteten Artefaktlängen verlangt. Ein allgemeines `status: PASS` darf nicht mit „v1.0-Produktionsgröße bestätigt“ verwechselt werden.
+
+## 3. Offene Konflikte und Risiken
+
+### AUDIT-001 — Produktions-Preflight erzwingt die feste Genesisgröße nicht
+
+- **Schwere:** Hoch für Release-/Validator-Preflight; kein nachgewiesener Fehler im generischen Test-Genesis-Validator.
+- **Beleg:** `scripts/preflight.py` ruft `build_identity` auf; `load_genesis_artifacts` akzeptiert variable `N` bis zum allgemeinen Limit und berechnet die passende quadratische Slot-Anzahl. Die App-Produktions-Fixture prüft dagegen fest 1.000.000 Slots.
+- **Risiko:** Ein gültiges, aber kleineres quadratisches Genesis-Artefakt kann die generische Preflight-Validierung bestehen, obwohl es nicht dem dokumentierten v1.0-Produktionsprofil entspricht.
+- **Empfehlung:** Separates, explizites Production-Profil im Offline-Preflight ergänzen; Test-Genesis weiter über einen getrennten Testmodus erlauben. Vorher kein Eingriff in die generische Genesis-Validierung.
+
+### AUDIT-002 — Achsen-Rarity kollidiert mit angenommener Leitlinie 387
+
+- **Schwere:** Mittel; off-chain, aber fachlich widersprüchlich.
+- **Beleg:** `chain/x/pyramid/rarity/rarity.go` und `docs/rarity/v0.1.md` vergeben `AXIS_ANCHOR` einen Score von +10. Leitlinie 387 sagt, dass Achsenlage in v1.0 keine Bonus- oder Raritätswirkung erzeugt.
+- **Risiko:** Ein als angenommen dokumentiertes Architekturprinzip und eine ältere Off-chain-Draft-Regel beschreiben unterschiedliche Semantik.
+- **Empfehlung:** Bis zur Klärung darf der Achsen-Score nicht als v1.0-Rarity, Claim-Vorteil, wirtschaftlicher Bonus oder Konsenssignal verwendet werden. Die reine geometrische Markierung `position == row` kann bestehen bleiben. Die genaue Behandlung im Draft muss ausdrücklich entschieden werden.
+
+### AUDIT-003 — Doppelte Implementierung der row-major Abbildung
+
+- **Schwere:** Mittel.
+- **Beleg:** `geometry.GlobalIndex/DecimalIndex` und `merkle.GenesisRoot` implementieren verwandte Index-/Koordinatenregeln getrennt.
+- **Risiko:** Eine spätere Änderung könnte Geometrie-Queries und Merkle-Leaf-Reihenfolge auseinanderlaufen lassen.
+- **Empfehlung:** Reine Funktion für `GlobalIndex -> (row, position)` ergänzen oder einen Cross-Package-Test schreiben, der `GlobalIndex(row, position)` für Reihenanfänge, Reihenenden und Mittelachsen mit der Merkle-Leaf-Reihenfolge abgleicht. Kein Merkle-Encoding ändern.
+
+### AUDIT-004 — Traceability-Metadaten waren veraltet
+
+- **Schwere:** Niedrig.
+- **Beleg:** Matrix-Kopf nannte vier Katalogdokumente und führte nur Assistentenvorschläge 354–371 auf; der Bestand reicht inzwischen bis 391.
+- **Empfehlung:** Quellen- und Provenienzangaben auf sechs Dokumente sowie die Herkunftsgruppen 1–353, 354–384 und 385–391 aktualisieren.
+
+## 4. Was ausdrücklich nicht geändert wurde
+
+- Keine Datei unter `chain/` geändert.
+- Keine Genesis-Artefakte, Hashes oder Manifestwerte geändert.
+- Kein Merkle-Preimage, Root, Padding oder Encoding geändert.
+- Keine Block-zu-Slot-Regel, kein Cursor und kein EndBlock-Hook eingeführt.
+- Keine Claims, Creator-Rechte, Tokenomics oder Achsenauktion implementiert.
+- DEC-002 und DEC-003 bleiben OPEN; Merkle bleibt DRAFT / NOT FROZEN.
+
+## 5. Nächste sichere Schritte
+
+1. Lokale fokussierte Tests für `geometry`, `analysis`, `rarity`, `merkle`, `types`, `keeper` und den App-Produktions-Genesis-Test ausführen.
+2. AUDIT-003 zuerst nur durch einen zusätzlichen Cross-Package-Test absichern; die Geometrie- und Merkle-Regeln dabei nicht verändern.
+3. AUDIT-001 als separates Produktionsprofil im Offline-Preflight spezifizieren und mit positiven wie negativen Fixtures testen.
+4. AUDIT-002 fachlich klären, bevor `AXIS_ANCHOR` in irgendeiner v1.0-Ausgabe als Rarity dargestellt wird.
+5. Danach Ideen 1–33 gegen die Originalanforderungen und die ergänzten Tests erneut abnehmen.
+
+**Audit-Status:** Dokumente und Quellcode für Ideen 1–33 geprüft; die oben genannten Gates sind noch offen. Keine vollständige technische Freigabe erteilt.
