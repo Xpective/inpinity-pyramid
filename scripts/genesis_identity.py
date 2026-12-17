@@ -18,13 +18,13 @@ class IdentityError(ValueError):
 
 
 def _u32(value: int) -> bytes:
-    if not isinstance(value, int) or value < 0 or value > 0xFFFFFFFF:
+    if not isinstance(value, int) or isinstance(value, bool) or value < 0 or value > 0xFFFFFFFF:
         raise IdentityError("uint32 value out of range")
     return struct.pack(">I", value)
 
 
 def _u64(value: int) -> bytes:
-    if not isinstance(value, int) or value < 0 or value > 0xFFFFFFFFFFFFFFFF:
+    if not isinstance(value, int) or isinstance(value, bool) or value < 0 or value > 0xFFFFFFFFFFFFFFFF:
         raise IdentityError("uint64 value out of range")
     return struct.pack(">Q", value)
 
@@ -60,15 +60,15 @@ def canonical_bytes(record: dict) -> bytes:
     pi_length = record.get("pi_digits_length")
     phi_length = record.get("phi_digits_length")
 
-    if version != IDENTITY_VERSION:
+    if not isinstance(version, int) or isinstance(version, bool) or version != IDENTITY_VERSION:
         raise IdentityError("unsupported identity version")
-    if not isinstance(schema, int) or schema <= 0:
+    if not isinstance(schema, int) or isinstance(schema, bool) or schema <= 0 or schema > 0xFFFFFFFF:
         raise IdentityError("Genesis schema version must be positive")
-    if not isinstance(rows, int) or rows <= 0 or rows > 0xFFFFFFFFFFFFFFFF // rows:
+    if not isinstance(rows, int) or isinstance(rows, bool) or rows <= 0 or rows > 0xFFFFFFFFFFFFFFFF // rows:
         raise IdentityError("complete row count is invalid")
-    if not isinstance(slots, int) or slots != rows * rows:
+    if not isinstance(slots, int) or isinstance(slots, bool) or slots != rows * rows:
         raise IdentityError("slot count must equal complete rows squared")
-    if slots == 0 or pi_length != slots - 1 or phi_length != slots - 1:
+    if (not isinstance(pi_length, int) or isinstance(pi_length, bool) or\n            not isinstance(phi_length, int) or isinstance(phi_length, bool) or\n            slots == 0 or pi_length != slots - 1 or phi_length != slots - 1):
         raise IdentityError("stored Pi and Phi lengths must each equal slot count minus one")
 
     root = _digest(record.get("genesis_slot_root"), "genesis_slot_root")
