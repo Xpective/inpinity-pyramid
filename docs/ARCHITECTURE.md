@@ -59,7 +59,9 @@ Der Merkle-Root-Abgleich ist ein Implementierungs-Cross-Test. Die Hash-Kodierung
 | Cosmos-SDK-Basismodule | Konten, Bank, Staking, Governance, Gebühren und Upgrades | Ja |
 | **x/pyramid** | Kanonische Genesis-Identität, Genesis-Commitment, Geometrie, Genesis-State und read-only GenesisInfo; Proof-/Slot-Abfragen sind spätere Erweiterungen | Ja |
 | **x/creator** (später) | Claims, Creator-Identität und Projektzuordnung | Ja, nach eigener Spezifikation |
-| **x/emission** (später) | INPI-Emission, Supply-Cap, Halving und Reward-Buchungen | Ja, nach ökonomischer Freigabe |
+| **Cosmos SDK x/mint** (bereits integriert; später konfigurieren/erweitern) | INPI-Emission, Supply-Cap, Halving und Mint-Buchungen | Ja, nach ökonomischer Freigabe |
+| **Cosmos SDK x/distribution** (bereits integriert; später konfigurieren/erweitern) | Validator-/Community-Rewards und ggf. Creator-Pool-Erweiterungen | Ja, nach ökonomischer Freigabe |
+| IBC-Go (bereits integriert) | IBC-Clients und Transfers; produktive Gegenstellen bleiben gesondert zu prüfen | Ja, gemäß IBC-Protokoll |
 | Recovery/Witness (später) | Checkpoints und externe Witnesses | Nur gemäß separater Recovery-Spezifikation |
 | Indexer/API/UI | Suche, Darstellung, Analytics und Benachrichtigungen | Nein |
 | Explorer | Projektion des Genesis- und Chain-States | Nein |
