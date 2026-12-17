@@ -3,7 +3,7 @@
 - **Status:** DRAFT — ENTSCHEIDUNG OFFEN
 - **Datum:** 2026-12-17
 - **Geltungsbereich:** Konsenssemantik von `x/pyramid`
-- **Bezug:** ADR-0001, Ideen 26–29, 164, 176–178, 365
+- **Bezug:** ADR-0001, ADR-0002, DEC-002, Ideen 26–33, 85–99, 122–133, 157–178, 179–190, 206–213, 281–294, 303–318, 351–391
 - **Wichtig:** Dieses Dokument legt keine Slot-Zuordnung fest und erteilt keine Implementierungsfreigabe.
 
 ## 1. Problemstellung
@@ -79,7 +79,23 @@ Ein Modell darf erst ausgewählt werden, wenn es:
 
 Als einfachste Vergleichsbasis kann Modell A (ein committed Block = ein Fortschrittsschritt) untersucht werden. Dies ist ausdrücklich nur eine **Assistentenempfehlung zur Bewertung**, keine bestätigte Projektentscheidung. Insbesondere sind „ein Block = ein Slot“ und die Behandlung leerer Blöcke noch nicht beschlossen.
 
-## 6. Status und nächste Schritte
+## 6. Angenommene Architektur-Leitlinien 385–391
+
+Der Projektinhaber hat die sieben Leitlinien aus [IDEENKATALOG_ERWEITERUNG_385-391.md](IDEENKATALOG_ERWEITERUNG_385-391.md) angenommen. Sie legen Architekturgrenzen fest, wählen aber keines der Modelle A–D aus:
+
+1. Genesis-Slot-ID und veränderlicher Slot-State bleiben getrennt.
+2. Eine Block-Slot-Referenz ist eine deterministische Ableitung aus committed Daten; Referenz bedeutet nicht Verbrauch oder Aktivierung.
+3. Achsen-Slots bleiben in v1.0 eine geometrische Eigenschaft und erzeugen keine Sonderrechte.
+4. Spätere Claims benötigen eine deterministische Reihenfolge und atomare Fehler-/Rollback-Regeln.
+5. Der Genesis-Slot-Raum ist endlich; kein Wrap-around und keine On-Demand-Erweiterung in v1.0.
+6. Restart, Replay und unabhängige Validatoren müssen identische Ergebnisse erzeugen.
+7. Zuordnungsregeln und Übergänge benötigen eine eigene Protokollversion und Upgrade-Regel.
+
+**Geometriehinweis:** Für einen bereits definierten 1-basierten globalen Slotindex s gilt row = floor(sqrt(s - 1)) + 1 und position = s - (row - 1)^2. Diese Inversabbildung beschreibt nur die vorhandene Geometrie. Sie legt nicht fest, dass eine Blockhöhe H direkt ein Slotindex ist. Eine mögliche lineare Blockreferenz s = H - H0 + 1 setzt eine noch nicht beschlossene erste Slot-tragende Blockhöhe H0 voraus.
+
+**Nicht angenommen:** Option A, ein EndBlock-Hook in x/pyramid, Slot-Verbrauch durch leere Blöcke, Slot-Aktivierung durch Blockhöhe oder eine Creator-/Claim-Regel.
+
+## 7. Status und nächste Schritte
 
 - [ ] Projektinhaber wählt oder verwirft ein Modell.
 - [ ] Initialhöhe und erster Slot-tragender Block sind normativ festgelegt.
