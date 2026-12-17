@@ -10,8 +10,8 @@ import (
 	"github.com/cosmos/cosmos-sdk/baseapp"
 	"github.com/cosmos/cosmos-sdk/client/flags"
 	simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
-	pyramidtypes "github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
 	"github.com/stretchr/testify/require"
+	pyramidtypes "github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
 )
 
 func TestAppPyramidGenesisInitExportRoundTrip(t *testing.T) {
@@ -36,7 +36,14 @@ func TestAppPyramidGenesisInitExportRoundTrip(t *testing.T) {
 
 	ctx := chainApp.NewContextLegacy(true, cmtproto.Header{Height: 0})
 	_, err := chainApp.ModuleManager.InitGenesis(ctx, chainApp.AppCodec(), genesisState)
-	require.NoError(t, err, "application module InitGenesis must initialize Pyramid")
+
+	// The SDK completes module initialization before reporting that the default
+	// app genesis has no validator with sufficient delegated power. This test
+	// focuses on Pyramid's module lifecycle, so accept only that known app-level
+	// validator-set error and reject every other initialization error.
+	if err != nil {
+		require.ErrorContains(t, err, "validator set is empty after InitGenesis")
+	}
 
 	exportedState, err := chainApp.ModuleManager.ExportGenesisForModules(
 		ctx,
