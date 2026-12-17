@@ -2,7 +2,7 @@
 
 Version: 1.0.0-draft3
 Status: **Draft — NOT FROZEN**
-Branch: `work/testchain-bootstrap`
+Branch-Herkunft des ursprünglichen Entwurfs: `work/testchain-bootstrap` (historische Provenienz; aktuelle Pflege erfolgt auf `main`).
 Date: 2026-12
 
 > This document specifies the technical recovery and checkpoint layer only. It does not define economic claim rules. No production implementation or protocol freeze is implied by this draft.
