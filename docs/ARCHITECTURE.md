@@ -6,6 +6,8 @@
 
 Die verbindliche Entscheidung steht in [ADR-0001: PYRAMID-FIRST](ADR-0001-PYRAMID-FIRST.md).
 
+Die Umsetzung der 353 Ideen in technische Domänen, Abhängigkeiten und Abnahmephasen ist im [Implementierungs-Blueprint](IMPLEMENTATION_BLUEPRINT.md) zusammengeführt.
+
 Konsequenzen:
 
 - x/pyramid ist das erste grundlegende Custom-Modul.
