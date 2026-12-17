@@ -7,7 +7,7 @@
 - **Leitentscheidung:** PYRAMID-FIRST gemäß [ADR-0001](ADR-0001-PYRAMID-FIRST.md)
 - **Status:** Strukturvorschlag zur schrittweisen Umsetzung; keine pauschale Freigabe aller Ideen
 
-> Dieses Dokument übersetzt die Ideenkataloge in eine technische Struktur. Die vier nummerierten Ideenkatalog-Dateien bleiben die unveränderten Quellen. Eine Idee ist erst dann implementierungsreif, wenn sie einen klaren Status, eine Spezifikation, Abnahmekriterien und – bei Konsenswirkung – eine ADR und deterministische Testvektoren besitzt.
+> Dieses Dokument übersetzt die nummerierten Katalogquellen in eine technische Struktur. Der Bestand liegt in sechs Dokumenten: 1–294, 295–350, 351–353, 354–371, 372–384 und 385–391. Die ursprünglichen Projektinhaber-Ideen 1–353 bleiben erhalten; 354–384 sind Assistentenvorschläge; 385–391 sind vom Projektinhaber angenommene Architekturprinzipien. Eine Idee ist erst dann implementierungsreif, wenn sie einen klaren Status, eine Spezifikation, Abnahmekriterien und – bei Konsenswirkung – eine ADR und deterministische Testvektoren besitzt.
 
 ## 1. Architekturregeln
 
@@ -188,7 +188,7 @@ Die Skizze ist eine Abhängigkeitsübersicht, keine endgültige Reihenfolge für
 
 ## 6. Ideenkatalog-Zuordnung (1–391)
 
-Die Katalogideen 1–353 bleiben vollständig erhalten. Die Nummern 354–371 sind separat als Assistentenvorschläge gekennzeichnet; keine davon darf bestehende Katalogideen verdrängen oder als vom Projektinhaber bestätigt gelten. Die folgende Übersicht ist eine erste Architekturzuordnung und ersetzt keine Einzelprüfung. Der vom Projektinhaber bereitgestellte Ursprungskatalog 1–294 steht in `IDEENKATALOG.md`. Die Ergänzungen 295–350 stehen in `IDEENKATALOG_ERWEITERUNG_295-350.md`, 351–353 in `IDEENKATALOG_ERWEITERUNG_351-353.md`. Die Nummern 354–371 sind ausdrücklich als Assistentenvorschläge im Dokument `IDEENKATALOG_ERWEITERUNG_354-371.md` gekennzeichnet. Die Zielmodul-Zuordnung und die zwölf Ökonomieideen 122–133 sind zusätzlich in `MODULE_ARCHITECTURE.md` zusammengeführt. Herkunft und Status müssen in der Einzelmatrix getrennt erfasst werden; Nummern allein bedeuten keine Zustimmung oder Implementierungsfreigabe.
+Die Katalogideen 1–353 bleiben vollständig erhalten. Die Nummern 354–384 sind separat als Assistentenvorschläge gekennzeichnet; keine davon darf bestehende Katalogideen verdrängen oder als vom Projektinhaber bestätigt gelten. Die Leitlinien 385–391 wurden als Architekturprinzipien angenommen, wählen aber keine konkrete Block-/Slot-Konsensregel. Die folgende Übersicht ist eine erste Architekturzuordnung und ersetzt keine Einzelprüfung. Der Ursprungskatalog 1–294 steht in `IDEENKATALOG.md`; die Ergänzungen 295–350, 351–353, 354–371, 372–384 und 385–391 stehen jeweils in den zugehörigen Erweiterungs-/Optimierungsdokumenten. Die Zielmodul-Zuordnung und die zwölf Ökonomieideen 122–133 sind zusätzlich in `MODULE_ARCHITECTURE.md` zusammengeführt. Herkunft und Status müssen in der Einzelmatrix getrennt erfasst werden; Nummern allein bedeuten keine Zustimmung oder Implementierungsfreigabe.
 
 | Ideen | Domäne | Erste Einordnung |
 |---|---|---|
@@ -226,12 +226,13 @@ Die Katalogideen 1–353 bleiben vollständig erhalten. Die Nummern 354–371 si
 | 358–360 | AppHash-Reproduzierbarkeit, Snapshot-Restore, Cross-Platform-Fixtures | ASSISTENTENVORSCHLÄGE; OFFEN |
 | 361 | Module Genesis Lifecycle Contract | APP-LEVEL TEST BESTANDEN; lokale Ausführung und vollständige Suite bestätigt, Node-/Restore-Gates offen |
 | 362–363 | Genesis-Provenienzbericht und Consensus-Safe Diagnostics | ASSISTENTENVORSCHLÄGE; OFFEN |
-| 385–391 | Sieben angenommene Block-/Slot-Architektur-Leitlinien | ANGENOMMEN; konkrete Konsensregel, State-Spezifikation und Upgrade-Tests bleiben offen |
 | 364 | Module State Invariant Registry | TEILWEISE; zehn fehlende-/beschädigte-State-Feld-Testfälle lokal bestanden; modulübergreifender Harness offen |
 | 365 | Block-to-Slot ADR | DRAFT erstellt; Modellentscheidung und Transition-Tests offen |
 | 366 | Versioned Merkle Commitment | Draft-Audit und gemeinsame Go-/Python-Vektoren lokal geprüft; NOT FROZEN, unabhängiges Review offen |
 | 367 | Module Authority & Parameter Change Policy | TEILWEISE; Eingabe-/Ausgabe-Authority isoliert, Regressionstest, Gesamttests, vet und build lokal bestanden; fachliche Params leer |
 | 368–371 | Supply-Invarianten, Migration Harness, Proof Contract, Validator Preflight | ASSISTENTENVORSCHLÄGE; OFFEN |
+| 372–384 | Pyramid-Moduloptimierung, Genesis-Identität, Audit, Queries, Provenienz und Preflight | Status gemäß `PYRAMID_MODULE_OPTIMIZATION_372-384.md`; lokale Python- und Go-Gesamtprüfungen am 17.12.2026 bestanden; Ideen 376 und 380 bleiben BLOCKED |
+| 385–391 | Sieben angenommene Block-/Slot-Architektur-Leitlinien | ANGENOMMEN; konkrete Konsensregel, State-Spezifikation und Upgrade-Tests bleiben offen |
 | 368 | Native Denomination & Supply Invariant Gate | ASSISTENTENVORSCHLAG; OFFEN; Tokenomics/Denomination nicht freigegeben |
 | 369 | Module State Schema & Migration Harness | ASSISTENTENVORSCHLAG; OFFEN |
 | 370 | Verifiable Query & Proof Contract | ASSISTENTENVORSCHLAG; OFFEN |
@@ -239,7 +240,7 @@ Die Katalogideen 1–353 bleiben vollständig erhalten. Die Nummern 354–371 si
 
 ### Statusregeln für die spätere Einzelmatrix
 
-Jede einzelne Nummer 1–353 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix. Die Ideen 354–384 werden als Assistentenvorschläge geführt; die Erweiterungen 385–391 wurden vom Projektinhaber angenommen. Die Einzelmatrix ist in [IDEA_TRACEABILITY_MATRIX.md](IDEA_TRACEABILITY_MATRIX.md) angelegt (391 nummerierte Einträge). Sie ist eine erste Zuordnung, noch kein abgeschlossenes technisches Audit; Quellgruppierungen und Code-/Testnachweise werden im weiteren Durchgang einzeln verifiziert. Die zwölf Ideen 122–133 sind bereits im Ursprungskatalog enthalten und werden nicht erneut nummeriert. Jede Zeile enthält:
+Jede einzelne Nummer 1–391 besitzt eine Zeile in [IDEA_TRACEABILITY_MATRIX.md](IDEA_TRACEABILITY_MATRIX.md). Die Matrix enthält die erste Einzelzuordnung, ist aber noch kein abgeschlossenes technisches Audit; Quellgruppierungen und Code-/Testnachweise werden domänenweise weiter verifiziert. Die ursprünglichen Ideen 1–353, die Assistentenvorschläge 354–384 und die angenommenen Architekturprinzipien 385–391 bleiben als unterschiedliche Herkunfts- und Statusgruppen erkennbar. Die zwölf Ideen 122–133 sind bereits im Ursprungskatalog enthalten und werden nicht erneut nummeriert. Jede Zeile enthält:
 
 - Originalnummer und Kurzbezeichnung;
 - Status: BESTÄTIGT, V1-KERN, SPÄTER, OFFEN, AUS V1.0 AUSGESCHLOSSEN oder VERWORFEN;
