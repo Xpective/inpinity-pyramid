@@ -27,7 +27,6 @@ func TestGenesisInfoRESTGateway(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "/inpinity/pyramid/v1/genesis_info", nil)
 	recorder := httptest.NewRecorder()
 	mux.ServeHTTP(recorder, request)
-	t.Logf("REST RESPONSE: status=%d body=%q", recorder.Code, recorder.Body.String())
 
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 	require.NotEmpty(t, recorder.Body.Bytes(), "REST gateway returned an empty response body")
@@ -36,22 +35,22 @@ func TestGenesisInfoRESTGateway(t *testing.T) {
 	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &response))
 
 	var completeRows string
-	require.NoError(t, json.Unmarshal(response["completeRows"], &completeRows))
+	require.NoError(t, json.Unmarshal(response["complete_rows"], &completeRows))
 	require.Equal(t, "2", completeRows)
 
 	var slotCount string
-	require.NoError(t, json.Unmarshal(response["slotCount"], &slotCount))
+	require.NoError(t, json.Unmarshal(response["slot_count"], &slotCount))
 	require.Equal(t, "4", slotCount)
 
 	var piHash string
-	require.NoError(t, json.Unmarshal(response["piDigitsSha256"], &piHash))
+	require.NoError(t, json.Unmarshal(response["pi_digits_sha256"], &piHash))
 	require.NotEmpty(t, piHash)
 
 	var phiHash string
-	require.NoError(t, json.Unmarshal(response["phiDigitsSha256"], &phiHash))
+	require.NoError(t, json.Unmarshal(response["phi_digits_sha256"], &phiHash))
 	require.NotEmpty(t, phiHash)
 
 	var root string
-	require.NoError(t, json.Unmarshal(response["genesisSlotRoot"], &root))
+	require.NoError(t, json.Unmarshal(response["genesis_slot_root"], &root))
 	require.NotEmpty(t, root)
 }
