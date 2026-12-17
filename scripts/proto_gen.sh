@@ -38,7 +38,8 @@ echo "Checking and installing generated Pyramid files..."
 
 python3 "$ROOT/scripts/install_pyramid_proto_outputs.py" \
   --stage "$STAGE" \
-  --target "$CHAIN_DIR/x/pyramid/types"
+  --target "$CHAIN_DIR/x/pyramid/types" \
+  --replace
 
 echo ""
 echo "Pyramid Query protobuf generation completed."
