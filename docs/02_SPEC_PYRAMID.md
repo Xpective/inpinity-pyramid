@@ -2,7 +2,7 @@
 
 - **Architektur:** PYRAMID-FIRST, siehe [ADR-0001](ADR-0001-PYRAMID-FIRST.md).
 - **Status:** Geometrie, Genesis-Artefakte und x/pyramid-Integration sind implementiert; das Merkle-Encoding bleibt DRAFT und ist nicht eingefroren.
-- **Technischer Stand:** Das Cosmos-SDK-Modul x/pyramid ist unter chain/x/pyramid integriert und in der App registriert. Die Produktions-Genesis mit 1.000.000 Slots ist noch nicht in einer lokalen Chain gestartet.
+- **Technischer Stand:** `x/pyramid` ist unter `chain/x/pyramid` integriert und in der App registriert. Ein separater lokaler Ein-Validator-Kandidat mit 1.000.000 Genesis-Slots wurde unter Chain-ID `inpinity-pyramid-1` gestartet; letzte dokumentierte Prüfung: Höhe 61, `catching_up=false`. Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore-Gate und unabhängige AppHash-Prüfung bleiben offen. Kein öffentliches Testnet oder Mainnet.
 
 ## 1. Rolle der Pyramide
 
@@ -154,7 +154,7 @@ Die vollständigen Produktionsartefakte bestehen aus:
 - artifacts/genesis/pi_int.txt;
 - artifacts/genesis/phi_int.txt.
 
-Die Python-Integritätsprüfung hat 15 von 15 Prüfungen bestanden. Der vollständige Produktions-Genesis-Import, Chain-Start und Export/Import-Round-Trip sind noch offene Abnahme-Gates.
+Die Python-Integritätsprüfung hat 15 von 15 Prüfungen bestanden. Ein separater lokaler Produktions-Genesis-Kandidat wurde initialisiert und gestartet. Der Export/Import-Round-Trip, das 100-Blöcke-/Neustart-/Restore-Gate und die unabhängige AppHash-Prüfung sind noch offene Abnahme-Gates.
 
 ## 8. Slot-State und Blockbindung
 
