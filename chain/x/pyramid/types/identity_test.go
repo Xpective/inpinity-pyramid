@@ -58,7 +58,12 @@ func TestGenesisIdentityFingerprintBindsEveryInput(t *testing.T) {
 		func(i *GenesisIdentity) { i.ChainID = "inpinity-test-1" },
 		func(i *GenesisIdentity) { i.MerkleSpecID = "draft-merkle-v2" },
 		func(i *GenesisIdentity) { i.GenesisSlotRoot[0] ^= 1 },
-		func(i *GenesisIdentity) { i.CompleteRows++ ; i.SlotCount = i.CompleteRows * i.CompleteRows },
+		func(i *GenesisIdentity) {
+			i.CompleteRows++
+			i.SlotCount = i.CompleteRows * i.CompleteRows
+			i.PiDigitsLength = i.SlotCount - 1
+			i.PhiDigitsLength = i.SlotCount - 1
+		},
 		func(i *GenesisIdentity) { i.PiDigitsSHA256[0] ^= 1 },
 		func(i *GenesisIdentity) { i.PhiDigitsSHA256[0] ^= 1 },
 		func(i *GenesisIdentity) { i.ManifestSHA256[0] ^= 1 },
