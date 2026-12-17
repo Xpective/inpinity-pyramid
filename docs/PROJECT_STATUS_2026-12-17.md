@@ -1,8 +1,8 @@
 # INPinity Pyramid Chain — verifizierter Projektstand
 
 - **Stand:** 17. Dezember 2026
-- **Referenzstand:** `main` bei Commit `0b64e6d2f74fb84672ea4738d78dd9604ba7e47c` (vor den nachfolgenden Dokumentationskorrekturen auf einem separaten Arbeitsbranch).
-- **Letzter bestätigter Integrations-Commit:** `9b1604e` — `Integrate Pyramid module into Cosmos SDK app`
+- **Referenzstand:** `main` bei Commit `e033fd51e5c3f9feeb8c1f65bce3366ecbd487f4` (vor diesem Dokumentationsabgleich).
+- **Letzter bestätigter Integrations-Commit:** Die App-Integration liegt in der Commit-Historie; dieser Bericht referenziert den oben genannten `main`-Stand.
 - **Zweck:** Sachlicher Statusbericht. Er ersetzt ältere Statusangaben, die noch von einem nicht versionierten Scaffold oder einem nicht integrierten `x/pyramid` ausgehen.
 
 ## 1. Im Repository versioniert
@@ -27,7 +27,7 @@ Vorhanden sind:
 - Schutz vor einer zweiten Genesis-Initialisierung;
 - x/pyramid wird vor x/chain in der App-Genesis-Reihenfolge initialisiert.
 
-Es gibt derzeit absichtlich **keine erfundenen Msg- oder Query-Services**. Insbesondere sind öffentliche Slot-/Proof-Queries noch nicht implementiert.
+Es gibt derzeit keinen implementierten Msg-Service. Für `GenesisInfo` liegt `chain/proto/inpinity/pyramid/v1/query.proto` mit Query-Service, RPC und REST-Route vor. Die Proto-Definition besteht Buf lint/build, aber generierte Pyramid-Query-Go-Dateien, Query-Server, Registrierung und Unit-/RPC-Tests fehlen. Die Query-API ist **definiert, aber noch nicht implementiert**. Slot-/Proof-Queries sind ebenfalls offen.
 
 ## 3. Nachgewiesene lokale Prüfungen
 
@@ -58,8 +58,7 @@ Nachgewiesen wurden:
 
 ## 5. Noch offen — keine Fertigstellung behaupten
 
-- Produktions-Genesis mit 1.000.000 Slots in einem separaten, isolierten Node-Home erzeugen, validieren und starten;
-- Export → erneute Genesis → InitGenesis mit den vollständigen Produktionsdaten prüfen;
+- Produktions-Genesis Export-/Import-Round-Trip mit den vollständigen 1.000.000 Slots prüfen;
 - mindestens 100 aufeinanderfolgende Blöcke und kontrollierten Neustart nachweisen;
 - reproduzierbare Protobuf-Neugenerierung und Clean-Checkout-Build/CI nachweisen;
 - unabhängige Node-/AppHash-Reproduzierbarkeit testen;
@@ -81,12 +80,11 @@ Nachgewiesen wurden:
 
 ## 7. Nächste technische Reihenfolge
 
-1. Produktions-Genesis-Transport aus den bereits geprüften Artefakten in ein **neues** isoliertes Node-Home einbringen.
-2. Genesis validieren, initialisieren und den Start mit vollständigen 1.000.000 Slots prüfen.
-3. Produktions-Genesis exportieren und den Round-Trip samt Hashes und Root verifizieren.
-4. 100-Blöcke-/Neustart-/Restore-Gate und unabhängige AppHash-Prüfung abschließen.
-5. Protobuf-Generierung, Clean-Checkout-Build und CI reproduzierbar machen.
-6. Erst danach Proof-Queries, Block-zu-Slot-Semantik und spätere Module einzeln spezifizieren.
+1. Produktions-Genesis aus dem isolierten Kandidaten exportieren und den Round-Trip samt Hashes, Längen und Root verifizieren.
+2. 100-Blöcke-/Neustart-/Restore-Gate und unabhängige AppHash-Prüfung abschließen.
+3. Protobuf-Codegenerierung und `GenesisInfo`-Query reproduzierbar implementieren und testen.
+4. Clean-Checkout-Build und CI auf frischer Umgebung nachweisen.
+5. Erst danach Proof-Queries, Block-zu-Slot-Semantik und spätere Module einzeln spezifizieren.
 
 Dieser Bericht unterscheidet bewusst zwischen versioniertem Code, lokal ausgeführten Tests, lokalem Testchain-Nachweis und noch offenen Produktions-Gates.
 
@@ -135,15 +133,15 @@ Die Antwort soll enthalten:
 - SHA-256 der tatsächlich gespeicherten kanonischen Ziffern;
 - gespeicherten Genesis-Merkle-Root.
 
-Die neue Datei `chain/proto/inpinity/pyramid/v1/query.proto` wurde auf dem Branch `docs/production-genesis-handover` angelegt. Vorgesehene REST-Route: `/inpinity/pyramid/v1/genesis_info`.
+Die Datei `chain/proto/inpinity/pyramid/v1/query.proto` liegt inzwischen auf `main`. Vorgesehene REST-Route: `/inpinity/pyramid/v1/genesis_info`.
 
 Werkzeugstand:
 
 - `protoc` 29.3 ist vorhanden.
 - `protoc-gen-gocosmos` und `protoc-gen-grpc-gateway` liegen unter `~/go/bin`.
-- Buf 1.76.0 konnte über `go run github.com/bufbuild/buf/cmd/buf@v1.76.0 --version` erfolgreich gestartet werden.
-- Ignite kann Buf derzeit nicht über `go tool` starten, da Buf nicht als Go-Tool im Projekt deklariert ist.
-- `go.mod` wurde nicht verändert.
+- Bei der aktuellen lokalen Prüfung wurde Buf 1.50.0 unter `$HOME/go/bin/buf` verwendet; `buf lint` und `buf build` liefen ohne Fehlermeldungen.
+- Buf validiert die Proto-Quellen, beweist aber keine generierten Go-Dateien oder Query-Server-Implementierung.
+- `go.mod` wurde für diesen Prüflauf nicht verändert.
 
 Noch nicht erfolgt:
 
