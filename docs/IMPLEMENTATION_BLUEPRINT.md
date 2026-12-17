@@ -2,7 +2,7 @@
 
 - **Stand:** 17.12.2026
 - **Branch:** `main`
-- **Geltungsbereich:** Architektur- und Umsetzungsstruktur für den Ideenkatalog 1–353
+- **Geltungsbereich:** Architektur- und Umsetzungsstruktur für den Ideenkatalog 1–363
 - **Kanonischer Chain-Quellbaum:** `chain/`
 - **Leitentscheidung:** PYRAMID-FIRST gemäß [ADR-0001](ADR-0001-PYRAMID-FIRST.md)
 - **Status:** Strukturvorschlag zur schrittweisen Umsetzung; keine pauschale Freigabe aller Ideen
@@ -130,7 +130,8 @@ Die Skizze ist eine Abhängigkeitsübersicht, keine endgültige Reihenfolge für
 ### Phase B — Produktions-Genesis und State-Recovery
 
 - [ ] Vollständige Produktions-Genesis mit 1.000.000 Slots in isoliertem Node-Home laden.
-- [ ] ExportGenesis → neue Genesis → InitGenesis Round-Trip.
+- [ ] ExportGenesis → neue Genesis → InitGenesis Round-Trip lokal ausführen und Ergebnis dokumentieren.
+- [x] App-Integrationstest für Produktionsartefakte ergänzt: Produktions-Genesis → Export → Import in frische App-Instanz → erneuter Export; lokale Ausführung und CI-Nachweis stehen noch aus.
 - [ ] Pi-/Phi-Längen, SHA-256 und Merkle-Root unabhängig vergleichen.
 - [ ] Mindestens 100 aufeinanderfolgende Blöcke nachweisen.
 - [ ] Kontrollierten Neustart und Restore durchführen.
@@ -213,6 +214,10 @@ Die Nummern bleiben in den Originaldateien maßgeblich. Die folgende Übersicht 
 | 351 | Genesis-Provenienz-Paket | ASSISTANT-/KATALOGVORSCHLAG; OFFEN |
 | 352 | Batch-Merkle-Proofs | KATALOGVORSCHLAG; nach Merkle-Freeze |
 | 353 | Validator-Genesis-Preflight | KATALOGVORSCHLAG; off-chain vor öffentlichem Testnet |
+| 354 | Production Genesis Round-Trip Gate | ASSISTENTENVORSCHLAG; Testimplementierung ergänzt, Ausführung offen |
+| 355–357 | Import-Ressourcenbudget, Kompatibilitätsmatrix, Failure Injection | ASSISTENTENVORSCHLÄGE; OFFEN |
+| 358–361 | AppHash-Reproduzierbarkeit, Snapshot-Restore, Cross-Platform-Fixtures, Modul-Lifecycle-Vertrag | ASSISTENTENVORSCHLÄGE; OFFEN |
+| 362–363 | Genesis-Provenienzbericht und Consensus-Safe Diagnostics | ASSISTENTENVORSCHLÄGE; OFFEN |
 
 ### Statusregeln für die spätere Einzelmatrix
 
