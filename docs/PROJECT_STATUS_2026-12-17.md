@@ -27,7 +27,7 @@ Vorhanden sind:
 - Schutz vor einer zweiten Genesis-Initialisierung;
 - x/pyramid wird vor x/chain in der App-Genesis-Reihenfolge initialisiert.
 
-Es gibt derzeit keinen implementierten Msg-Service. Für `GenesisInfo` liegt `chain/proto/inpinity/pyramid/v1/query.proto` mit Query-Service, RPC und REST-Route vor. Die Proto-Definition besteht Buf lint/build, aber generierte Pyramid-Query-Go-Dateien, Query-Server, Registrierung und Unit-/RPC-Tests fehlen. Die Query-API ist **definiert, aber noch nicht implementiert**. Slot-/Proof-Queries sind ebenfalls offen.
+Es gibt derzeit keinen implementierten Msg-Service. Für `GenesisInfo` liegt `chain/proto/inpinity/pyramid/v1/query.proto` mit Query-Service, RPC und REST-Route vor. Die generierten Query-Go-Dateien (`query.pb.go` und `query.pb.gw.go`) sind inzwischen versioniert. Die Keeper-Query-Implementierung, gRPC-Service-Registrierung, Gateway-Registrierung und Unit-/RPC-Tests fehlen weiterhin; `RegisterGRPCGatewayRoutes` im Pyramid-Modul ist derzeit leer. Die Query-API ist daher **protobuf-definiert und generiert, aber noch nicht end-to-end implementiert**. Slot-/Proof-Queries sind ebenfalls offen.
 
 ## 3. Nachgewiesene lokale Prüfungen
 
