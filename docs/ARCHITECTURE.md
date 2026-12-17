@@ -15,7 +15,7 @@ Konsequenzen:
 - Tokenökonomie, Claims, Creator-Rechte und Recovery-Erweiterungen werden erst nach einem funktionsfähigen und getesteten x/pyramid aufgebaut.
 - x/chain ist ein generisches Scaffold-Modul und wird als Zielarchitektur durch x/pyramid ersetzt. Es wird erst entfernt, wenn die Ablösung vollständig integriert und getestet ist.
 
-Diese Entscheidung friert die Architektur ein, nicht die noch offenen Protobuf-, Datenhaltungs- oder Block-zu-Slot-Formate.
+Diese Entscheidung friert die Architektur ein, nicht die noch offenen Protobuf-Wire-Details oder das Block-zu-Slot-Modell. Die Pi-/Phi-Datenhaltung wurde inzwischen durch ADR-0002 angenommen; deren Implementierungs- und Abnahme-Gates bleiben separat zu erfüllen.
 
 ## 2. Aktueller technischer Stand — 17.12.2026
 
@@ -25,7 +25,9 @@ Der vollständige Cosmos-SDK-Quellbaum liegt jetzt unter `chain/` im GitHub-Bran
 
 ### x/pyramid
 
-Das Modul ist über Depinject und die App-Konfiguration registriert. Vorhanden sind Keeper, kanonischer Genesis-State, DefaultGenesis, Validierung, InitGenesis und ExportGenesis. `x/pyramid` wird vor `x/chain` initialisiert. Es existieren derzeit keine Msg- oder Query-Services; diese werden nicht vorgetäuscht.
+Das Modul ist über Depinject und die App-Konfiguration registriert. Vorhanden sind Keeper, kanonischer Genesis-State, DefaultGenesis, Validierung, InitGenesis und ExportGenesis. `x/pyramid` wird vor `x/chain` initialisiert.
+
+Für `GenesisInfo` existiert inzwischen die Proto-Definition `chain/proto/inpinity/pyramid/v1/query.proto` einschließlich gRPC-RPC und REST-Annotation (`/inpinity/pyramid/v1/genesis_info`). **Die Definition ist vorhanden; generierte Go-Dateien, Keeper-Query-Server, Registrierung und Tests sind damit noch nicht nachgewiesen und bleiben Implementierungsarbeit.** Ein Msg-Service ist nicht implementiert.
 
 ### Nachgewiesene lokale Prüfungen
 
