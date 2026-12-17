@@ -1,6 +1,6 @@
 # Produktions-Genesis — isolierter Import- und Startnachweis
 
-- **Status:** Ausführungsplan; Produktions-Genesis wurde noch nicht in einer lokalen Chain gestartet.
+- **Status:** Teilweise nachgewiesen; separater lokaler Produktions-Genesis-Kandidat gestartet. Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore-Gate und unabhängige AppHash-Prüfung sind offen.
 - **Priorität:** V1-KERN, vor Recovery, Tokenomics, Claims oder Creator-Funktionen.
 - **Grundsatz:** PYRAMID-FIRST. Bestehende Test-Homes und Validator-Schlüssel bleiben unangetastet.
 
@@ -78,11 +78,11 @@ Vorgesehenes separates Node-Home für diesen Test:
 
 Das vorhandene Test-Home `$HOME/inpinity-localnet` darf weder überschrieben noch zurückgesetzt werden.
 
-Die Chain-ID `inpinity-pyramid-1` ist in der Ideensammlung als Zielname vorgeschlagen. Vor der ersten Initialisierung ist zu prüfen, ob sie für diesen lokalen Produktions-Genesis-Test verwendet werden soll. Die bereits verwendete Testchain-ID `inpinity-local-1` bleibt davon getrennt.
+Die Chain-ID `inpinity-pyramid-1` wurde für den lokalen Produktions-Genesis-Kandidaten verwendet. Die bereits verwendete kleine Testchain-ID `inpinity-local-1` bleibt davon getrennt.
 
 Die aktuelle lokale SDK-Konfiguration verwendet weiterhin `stake`. `uinpi` mit 18 Dezimalstellen ist ein Designziel, aber noch keine implementierte und freigegebene Bank-/Staking-/Fee-Konfiguration. Der Produktions-Genesis-Test darf diesen Status nicht verschleiern.
 
-## 6. Geplante sichere Ausführung
+## 6. Sicherer Ausführungsablauf und noch ausstehende Prüfungen
 
 Die Ausführung erfolgt in getrennten, einzeln überprüften Schritten:
 
@@ -149,7 +149,20 @@ Dieser Produktions-Genesis-Test implementiert oder aktiviert keine Tokenomics, I
 
 Diese Funktionen bleiben gemäß [V1_IMPLEMENTATION_PLAN.md](V1_IMPLEMENTATION_PLAN.md) nachgelagerte Phasen.
 
-## 9. Verwandte Spezifikationen
+## 9. Nachgewiesener lokaler Produktions-Genesis-Start
+
+Laut dokumentiertem lokalen Terminal-/RPC-Stand wurde ein separater Ein-Validator-Kandidat verwendet:
+
+- Node-Home: `$HOME/inpinity-genesis-validation-1` (nicht mit dem kleinen Test-Home zusammenlegen oder überschreiben).
+- Chain-ID: `inpinity-pyramid-1`.
+- Genesis: 1.000 vollständige Reihen und 1.000.000 Slots.
+- Genesis-Validierung erfolgreich; Gentx erzeugt und gesammelt.
+- CometBFT-Logs bestätigten Initialisierung und committed Blöcke.
+- Letzte dokumentierte RPC-Prüfung: Höhe 61 und `catching_up=false`; lokale Validator-Abfrage: Voting Power 100.
+
+Dies ist ausschließlich ein lokaler Ein-Validator-Nachweis. Es ist kein öffentliches Testnet/Mainnet und beweist weder Export-/Import-Round-Trip noch 100 aufeinanderfolgende Blöcke, Restore oder unabhängige Multi-Node-AppHash-Reproduzierbarkeit. Das separate `$HOME/inpinity-localnet` mit Chain-ID `inpinity-local-1` bleibt die kleine 4-Slot-Testchain.
+
+## 10. Verwandte Spezifikationen
 
 - [Pyramiden- und Genesis-Spezifikation](02_SPEC_PYRAMID.md)
 - [v1.0 Implementierungsplan](V1_IMPLEMENTATION_PLAN.md)
