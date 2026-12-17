@@ -6,7 +6,7 @@
 
 Die verbindliche Entscheidung steht in [ADR-0001: PYRAMID-FIRST](ADR-0001-PYRAMID-FIRST.md).
 
-Die Umsetzung der Ideen 1–360 und der späteren Ergänzungen ist im [Implementierungs-Blueprint](IMPLEMENTATION_BLUEPRINT.md) zusammengeführt. Die konkrete Zielmodul-Zuordnung einschließlich der zwölf Ökonomieideen 122–133 steht in [MODULE_ARCHITECTURE.md](MODULE_ARCHITECTURE.md).
+Die Umsetzung der Katalogideen 1–353 und der separat gekennzeichneten Assistentenvorschläge 354–371 ist im [Implementierungs-Blueprint](IMPLEMENTATION_BLUEPRINT.md) zusammengeführt. Die konkrete Zielmodul-Zuordnung einschließlich der zwölf Ökonomieideen 122–133 steht in [MODULE_ARCHITECTURE.md](MODULE_ARCHITECTURE.md).
 
 Konsequenzen:
 
@@ -122,7 +122,7 @@ Die Zielmodule und ihre State-Ownership-Grenzen sind in [MODULE_ARCHITECTURE.md]
 2. **Pyramid-Protokoll:** Merkle-Encoding unabhängig prüfen und nur nach Freigabe einfrieren; Block-to-Slot-ADR entscheiden; Proof-Schnittstelle spezifizieren.
 3. **`x/creator`:** erstes neues On-chain-Domänenmodul für Creator-Registry und Claims, erst nach Slot-/Claim-Spezifikation.
 4. **`x/recovery` und Guardian/Witness:** Recovery-Vertrag und Checkpoints; Guardians bleiben off-chain und sind kein Konsens-Gatekeeper.
-5. **`x/tokenfactory`, `x/mint`, `x/distribution`:** erst nach konsistentem Supply-, Fee-, Burn- und Vesting-Modell.
+5. **Tokenfactory und INPI-Ökonomie:** vorhandene SDK-Module `x/mint` und `x/distribution` zuerst konfigurieren/prüfen; eigene Erweiterungen erst nach konsistentem Supply-, Fee-, Burn- und Vesting-Modell.
 6. **`x/ibc`:** nach Asset-Mapping, Light-Client- und Upgrade-Sicherheitsprüfung.
 7. **`x/evolution` und `x/poc`:** zunächst Analyse/off-chain; on-chain nur nach eigener ADR und Sicherheitsprüfung.
 8. **`x/evm`:** optional und nicht Teil des v1.0-Kerns.
