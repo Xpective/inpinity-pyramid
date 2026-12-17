@@ -79,11 +79,19 @@ Diagnose-, Monitoring- und Indexer-Komponenten erhalten eine dokumentierte Grenz
 
 **Grenze:** Jede spätere Ausnahme benötigt eine explizite Protokollspezifikation, verifizierbare Eingaben, Threat Model und Governance-Freigabe.
 
+## Umsetzungsstand auf `main` (17.12.2026)
+
+- **354 — TEILWEISE / APP-TEST BESTANDEN:** Der App-Integrationstest für Produktionsartefakte ist implementiert. Einzeltest und vollständiger Go-Testlauf wurden lokal bestanden; GitHub Actions für den korrigierten `main`-Commit `8743df45` waren erfolgreich. Dies ist kein Nachweis für Node-Level-Export/Import, 100 Blöcke, Neustart/Restore oder unabhängige AppHash-Gleichheit.
+- **355 — TEILWEISE IMPLEMENTIERT:** Die Genesis-Validierung begrenzt komprimierte Eingaben und unkomprimierte Ziffernfolgen und dekomprimiert mit einer erwartungsgebundenen Obergrenze. Zusätzliche Grenzfalltests werden ergänzt; gemessene Betriebsbudgets und vollständige Ressourcenprofilierung bleiben offen.
+- **357 — TEILWEISE ABGEDECKT:** Tests prüfen unter anderem ungültige Eingaben vor Keeper-Initialisierung, beschädigte/abgeschnittene gzip-Daten und partielle gespeicherte Genesis-Zustände. Gezielte Fehler-Injektion in Store-Schreibvorgänge und ein nachgewiesener SDK-Transaktions-/Rollback-Vertrag sind nicht implementiert.
+- **356, 358–363 — OFFEN:** Keine Implementierungsfreigabe aus der Aufnahme in diesen Katalog ableiten.
+
 ## Vorgeschlagene Reihenfolge
 
-1. **354** als nächster Test-Gate-Kandidat; Umsetzung und lokale Ausführung getrennt dokumentieren.
-2. **355–357** vor einem öffentlichen Testnet als Sicherheits- und Fehlerpfadprüfung.
-3. **358–361** nach Festlegung der Test-Blockfolge und Snapshot-Verfahren.
-4. **362–363** als Release- und Architekturleitplanken.
+1. **355/357:** adversariale Genesis-Validierungs- und Ressourcenbudgettests vervollständigen; keine unbelegte Rollback-Garantie behaupten.
+2. **356/361:** Kompatibilitätsmatrix und Modul-Genesis-Lifecycle-Vertrag aus den tatsächlich verwendeten SDK-Schnittstellen ableiten und testen.
+3. **354/358/359:** Node-Level-Produktions-Genesis, unabhängige AppHash-Reproduzierbarkeit und Snapshot-Restore getrennt nachweisen.
+4. **360/362/363:** Cross-Platform-Fixtures, Provenienzbericht und Diagnosegrenze als Release-/Architekturarbeit fortführen.
+5. **352:** Batch-Proofs erst nach unabhängigem Merkle-Review und formellem Freeze angehen.
 
 Alle Nummern 354–363 sind neue Assistentenvorschläge. Sie sind weder vom Projektinhaber bestätigt noch automatisch in den v1.0-Umfang aufgenommen.
