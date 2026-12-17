@@ -47,7 +47,9 @@ Der vollständige Cosmos-SDK-Quellbaum unter `chain/` ist inzwischen im Branch `
 - Eine isolierte Ein-Validator-Testchain mit Chain-ID `inpinity-local-1` wurde gestartet. Block 1 und 2 wurden committed; eine spätere Statusabfrage zeigte Höhe 30. Der Validator war BONDED.
 - Der Testchain-Export enthielt den Pyramid-State; die kleine DefaultGenesis (2 Reihen, 4 Slots) wurde einschließlich Ziffern, Hashes und Merkle-Root erfolgreich gegengeprüft.
 
-**Noch offen:** Die vollständigen Produktionsdaten mit 1.000.000 Slots wurden noch nicht in einer lokalen Chain initialisiert. 100-Blöcke-/Neustart-/Restore-Gate, Clean-Checkout-Build, reproduzierbare Protobuf-Generierung, unabhängige AppHash-Prüfung, Proof-Queries, Block-zu-Slot-Semantik und native `uinpi`-Konfiguration bleiben offen.
+**Produktions-Genesis-Nachweis:** Ein separater lokaler Ein-Validator-Kandidat mit Chain-ID `inpinity-pyramid-1` und 1.000.000 Slots wurde unter `$HOME/inpinity-genesis-validation-1` initialisiert und gestartet. Die letzte dokumentierte RPC-Prüfung zeigte Höhe 61 und `catching_up=false`; Voting Power 100 wurde lokal abgefragt. Dies ist kein öffentliches Testnet oder Mainnet. Das kleine Test-Home `$HOME/inpinity-localnet` mit Chain-ID `inpinity-local-1` und 4 Slots ist davon getrennt.
+
+**Noch offen:** Produktions-Genesis Export-/Import-Round-Trip, mindestens 100 aufeinanderfolgende Blöcke, kontrollierter Neustart/Restore, unabhängige AppHash-Prüfung, Clean-Checkout-Build, reproduzierbare Protobuf-Neugenerierung, `GenesisInfo`-Query-Implementierung, Proof-Queries, Block-zu-Slot-Semantik und native `uinpi`-Konfiguration bleiben offen.
 
 Der vollständige Status und die nächsten Gates stehen in [PROJECT_STATUS_2026-12-17.md](docs/PROJECT_STATUS_2026-12-17.md).
 
@@ -57,11 +59,11 @@ Der Konfigurationsentwurf dokumentiert `uinpi` als vorgesehene Basiseinheit mit 
 
 ## Entwicklungsreihenfolge
 
-1. Produktions-Genesis in einem neuen, isolierten Node-Home aufbauen und validieren.
-2. Vollständige 1.000.000-Slot-Genesis lokal starten und Export/Import-Round-Trip prüfen.
-3. 100 aufeinanderfolgende Blöcke, Neustart/Restore und unabhängige AppHash-Reproduzierbarkeit nachweisen.
-4. Protobuf-Generierung, Clean-Checkout-Build und CI reproduzierbar machen.
-5. Merkle-Format formell prüfen und erst danach einfrieren; Proof-Queries und Block-zu-Slot-Semantik separat spezifizieren.
+1. Produktions-Genesis-Export-/Import-Round-Trip für den bereits gestarteten Kandidaten nachweisen.
+2. 100 aufeinanderfolgende Blöcke, kontrollierten Neustart/Restore und unabhängige AppHash-Reproduzierbarkeit nachweisen.
+3. Protobuf-Neugenerierung, Clean-Checkout-Build und CI reproduzierbar machen.
+4. `GenesisInfo`-Query implementieren und testen; Proof-Queries separat spezifizieren.
+5. Block-zu-Slot-Semantik entscheiden und das Merkle-Format nach Review und Testvektoren formell einfrieren.
 6. Erst danach Recovery, Emission, Creator und weitere Module freigeben.
 
 ## Sicherheitsleitlinien
