@@ -58,6 +58,14 @@ func (k Keeper) InitGenesis(
 
 // ExportGenesis reconstructs the transport representation from canonical state.
 func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) {
+	initialized, err := k.isInitialized(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if !initialized {
+		return nil, ErrGenesisNotInitialized
+	}
+
 	piDigits, err := k.PiDigits.Get(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load Pi digits: %w", err)
@@ -118,26 +126,44 @@ func (k Keeper) ExportGenesis(ctx context.Context) (*types.GenesisState, error) 
 	return genesis, nil
 }
 
+// isInitialized distinguishes an empty store from a partially written state.
+// A partially populated genesis is corruption, not a valid initialized state.
 func (k Keeper) isInitialized(ctx context.Context) (bool, error) {
-	checks := []func(context.Context) (bool, error){
-		k.PiDigits.Has,
-		k.PhiDigits.Has,
-		k.GenesisSlotRoot.Has,
-		k.CompleteRows.Has,
-		k.SlotCount.Has,
+	checks := []struct {
+		name string
+		has  func(context.Context) (bool, error)
+	}{
+		{name: "Pi digits", has: k.PiDigits.Has},
+		{name: "Phi digits", has: k.PhiDigits.Has},
+		{name: "genesis slot root", has: k.GenesisSlotRoot.Has},
+		{name: "complete rows", has: k.CompleteRows.Has},
+		{name: "slot count", has: k.SlotCount.Has},
 	}
 
-	initialized := false
-
+	present := 0
 	for _, check := range checks {
-		exists, err := check(ctx)
+		exists, err := check.has(ctx)
 		if err != nil {
-			return false, fmt.Errorf("check pyramid genesis state: %w", err)
+			return false, fmt.Errorf("check Pyramid %s: %w", check.name, err)
 		}
-		initialized = initialized || exists
+		if exists {
+			present++
+		}
 	}
 
-	return initialized, nil
+	switch {
+	case present == 0:
+		return false, nil
+	case present == len(checks):
+		return true, nil
+	default:
+		return false, fmt.Errorf(
+			"%w: found %d of %d required state entries",
+			ErrIncompleteGenesisState,
+			present,
+			len(checks),
+		)
+	}
 }
 
 func compressDigits(digits []byte) ([]byte, error) {
