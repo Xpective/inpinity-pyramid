@@ -165,40 +165,178 @@ func (m *QueryGenesisInfoResponse) GetGenesisSlotRoot() []byte {
 	return nil
 }
 
+// QueryDigitsRequest selects a bounded range from one canonical digit sequence.
+type QueryDigitsRequest struct {
+	// sequence must be exactly "pi" or "phi".
+	Sequence string `protobuf:"bytes,1,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	// start_index is a zero-based offset into the stored fractional digits.
+	StartIndex uint64 `protobuf:"varint,2,opt,name=start_index,json=startIndex,proto3" json:"start_index,omitempty"`
+	// limit is the requested number of digits; the server enforces a maximum of 1024.
+	Limit uint64 `protobuf:"varint,3,opt,name=limit,proto3" json:"limit,omitempty"`
+}
+
+func (m *QueryDigitsRequest) Reset()         { *m = QueryDigitsRequest{} }
+func (m *QueryDigitsRequest) String() string { return proto.CompactTextString(m) }
+func (*QueryDigitsRequest) ProtoMessage()    {}
+func (*QueryDigitsRequest) Descriptor() ([]byte, []int) {
+	return fileDescriptor_8241aa261caf7f16, []int{2}
+}
+func (m *QueryDigitsRequest) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryDigitsRequest) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryDigitsRequest.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryDigitsRequest) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryDigitsRequest.Merge(m, src)
+}
+func (m *QueryDigitsRequest) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryDigitsRequest) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryDigitsRequest.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryDigitsRequest proto.InternalMessageInfo
+
+func (m *QueryDigitsRequest) GetSequence() string {
+	if m != nil {
+		return m.Sequence
+	}
+	return ""
+}
+
+func (m *QueryDigitsRequest) GetStartIndex() uint64 {
+	if m != nil {
+		return m.StartIndex
+	}
+	return 0
+}
+
+func (m *QueryDigitsRequest) GetLimit() uint64 {
+	if m != nil {
+		return m.Limit
+	}
+	return 0
+}
+
+// QueryDigitsResponse contains the requested ASCII decimal digits.
+type QueryDigitsResponse struct {
+	// sequence is the canonical sequence selected by the request ("pi" or "phi").
+	Sequence string `protobuf:"bytes,1,opt,name=sequence,proto3" json:"sequence,omitempty"`
+	// start_index is the zero-based offset of the first returned digit.
+	StartIndex uint64 `protobuf:"varint,2,opt,name=start_index,json=startIndex,proto3" json:"start_index,omitempty"`
+	// digits contains exactly limit ASCII decimal digits.
+	Digits string `protobuf:"bytes,3,opt,name=digits,proto3" json:"digits,omitempty"`
+}
+
+func (m *QueryDigitsResponse) Reset()         { *m = QueryDigitsResponse{} }
+func (m *QueryDigitsResponse) String() string { return proto.CompactTextString(m) }
+func (*QueryDigitsResponse) ProtoMessage()    {}
+func (*QueryDigitsResponse) Descriptor() ([]byte, []int) {
+	return fileDescriptor_8241aa261caf7f16, []int{3}
+}
+func (m *QueryDigitsResponse) XXX_Unmarshal(b []byte) error {
+	return m.Unmarshal(b)
+}
+func (m *QueryDigitsResponse) XXX_Marshal(b []byte, deterministic bool) ([]byte, error) {
+	if deterministic {
+		return xxx_messageInfo_QueryDigitsResponse.Marshal(b, m, deterministic)
+	} else {
+		b = b[:cap(b)]
+		n, err := m.MarshalToSizedBuffer(b)
+		if err != nil {
+			return nil, err
+		}
+		return b[:n], nil
+	}
+}
+func (m *QueryDigitsResponse) XXX_Merge(src proto.Message) {
+	xxx_messageInfo_QueryDigitsResponse.Merge(m, src)
+}
+func (m *QueryDigitsResponse) XXX_Size() int {
+	return m.Size()
+}
+func (m *QueryDigitsResponse) XXX_DiscardUnknown() {
+	xxx_messageInfo_QueryDigitsResponse.DiscardUnknown(m)
+}
+
+var xxx_messageInfo_QueryDigitsResponse proto.InternalMessageInfo
+
+func (m *QueryDigitsResponse) GetSequence() string {
+	if m != nil {
+		return m.Sequence
+	}
+	return ""
+}
+
+func (m *QueryDigitsResponse) GetStartIndex() uint64 {
+	if m != nil {
+		return m.StartIndex
+	}
+	return 0
+}
+
+func (m *QueryDigitsResponse) GetDigits() string {
+	if m != nil {
+		return m.Digits
+	}
+	return ""
+}
+
 func init() {
 	proto.RegisterType((*QueryGenesisInfoRequest)(nil), "inpinity.pyramid.v1.QueryGenesisInfoRequest")
 	proto.RegisterType((*QueryGenesisInfoResponse)(nil), "inpinity.pyramid.v1.QueryGenesisInfoResponse")
+	proto.RegisterType((*QueryDigitsRequest)(nil), "inpinity.pyramid.v1.QueryDigitsRequest")
+	proto.RegisterType((*QueryDigitsResponse)(nil), "inpinity.pyramid.v1.QueryDigitsResponse")
 }
 
 func init() { proto.RegisterFile("inpinity/pyramid/v1/query.proto", fileDescriptor_8241aa261caf7f16) }
 
 var fileDescriptor_8241aa261caf7f16 = []byte{
-	// 399 bytes of a gzipped FileDescriptorProto
-	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0x8c, 0x92, 0xcf, 0xae, 0xd2, 0x40,
-	0x14, 0xc6, 0x19, 0xbc, 0xf7, 0x1a, 0xc7, 0xeb, 0xbf, 0x71, 0x61, 0xbd, 0xd1, 0x7a, 0x85, 0x0d,
-	0x1a, 0xe9, 0x04, 0x8c, 0x2e, 0x5c, 0xaa, 0x89, 0x31, 0x71, 0x63, 0x71, 0xe5, 0xa6, 0x29, 0x65,
-	0x68, 0x27, 0x29, 0x73, 0x86, 0xce, 0x29, 0xd0, 0xad, 0x4f, 0x60, 0x62, 0x5c, 0xfb, 0x16, 0x3e,
-	0x83, 0x4b, 0x12, 0x37, 0x2e, 0x0d, 0xf8, 0x20, 0x86, 0x29, 0x05, 0x41, 0x4c, 0xdc, 0x7e, 0xe7,
-	0xd7, 0x5f, 0x3a, 0xe7, 0x3b, 0xf4, 0x9e, 0x54, 0x5a, 0x2a, 0x89, 0x05, 0xd7, 0x45, 0x16, 0x8e,
-	0xe4, 0x80, 0x4f, 0x3a, 0x7c, 0x9c, 0x8b, 0xac, 0xf0, 0x74, 0x06, 0x08, 0xec, 0x66, 0x05, 0x78,
-	0x6b, 0xc0, 0x9b, 0x74, 0xce, 0xee, 0xc4, 0x00, 0x71, 0x2a, 0x78, 0xa8, 0x25, 0x0f, 0x95, 0x02,
-	0x0c, 0x51, 0x82, 0x32, 0xe5, 0x27, 0x8d, 0xdb, 0xf4, 0xd6, 0xdb, 0x95, 0xe1, 0x95, 0x50, 0xc2,
-	0x48, 0xf3, 0x5a, 0x0d, 0xc1, 0x17, 0xe3, 0x5c, 0x18, 0x6c, 0x7c, 0xad, 0x53, 0xe7, 0xef, 0x99,
-	0xd1, 0xa0, 0x8c, 0x60, 0x4d, 0x7a, 0x25, 0x82, 0x91, 0x4e, 0x05, 0x8a, 0x20, 0x83, 0xa9, 0x71,
-	0xc8, 0x39, 0x69, 0x1d, 0xf9, 0xa7, 0x55, 0xe8, 0xc3, 0xd4, 0xb0, 0xbb, 0x94, 0x9a, 0x14, 0x30,
-	0x88, 0x20, 0x57, 0xe8, 0xd4, 0x2d, 0x71, 0x69, 0x95, 0xbc, 0x58, 0x05, 0xac, 0x45, 0xaf, 0x6b,
-	0x19, 0x0c, 0x64, 0x2c, 0xd1, 0x04, 0xa9, 0x50, 0x31, 0x26, 0xce, 0x05, 0x0b, 0x5d, 0xd5, 0xf2,
-	0xa5, 0x8d, 0xdf, 0xd8, 0x94, 0x3d, 0xa4, 0x37, 0x74, 0xb2, 0x8f, 0x1e, 0x59, 0xf4, 0x9a, 0x4e,
-	0x76, 0xd9, 0x1d, 0xab, 0x49, 0xc2, 0xee, 0x93, 0xa7, 0xce, 0xf1, 0x39, 0x69, 0x9d, 0x6e, 0xad,
-	0x3d, 0x9b, 0xee, 0x59, 0xd7, 0xe8, 0x89, 0x45, 0xb7, 0xd6, 0x2d, 0x1b, 0x97, 0x6b, 0x08, 0xec,
-	0x93, 0x32, 0x00, 0x74, 0x2e, 0x96, 0xec, 0x7a, 0xd0, 0x4b, 0x01, 0x7d, 0x00, 0xec, 0x7e, 0x21,
-	0xf4, 0xd8, 0x2e, 0x8e, 0x7d, 0x26, 0xf4, 0xf2, 0x1f, 0xdb, 0x63, 0x8f, 0xbc, 0x03, 0x0d, 0x79,
-	0xff, 0x28, 0xe0, 0xac, 0xfd, 0x9f, 0x74, 0x59, 0x49, 0xe3, 0xc1, 0x87, 0xef, 0xbf, 0x3e, 0xd5,
-	0x9b, 0xec, 0x3e, 0x3f, 0x74, 0x27, 0xd5, 0xdf, 0x4b, 0x35, 0x84, 0xe7, 0xef, 0xbe, 0x2d, 0x5c,
-	0x32, 0x5f, 0xb8, 0xe4, 0xe7, 0xc2, 0x25, 0x1f, 0x97, 0x6e, 0x6d, 0xbe, 0x74, 0x6b, 0x3f, 0x96,
-	0x6e, 0xed, 0xfd, 0xb3, 0x58, 0x62, 0x92, 0xf7, 0xbd, 0x08, 0x46, 0x7c, 0xa6, 0x45, 0x84, 0x72,
-	0x22, 0x36, 0xbe, 0x76, 0xe5, 0x8b, 0x92, 0x50, 0x2a, 0x3e, 0xdb, 0xf8, 0xb1, 0xd0, 0xc2, 0xf4,
-	0x4f, 0xec, 0x49, 0x3d, 0xfe, 0x3d, 0x00, 0x4d, 0xba, 0x4d, 0xfe, 0xa8, 0x02, 0x00, 0x00,
+	// 523 bytes of a gzipped FileDescriptorProto
+	0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x02, 0xff, 0xa4, 0x93, 0xcf, 0x6e, 0xd3, 0x40,
+	0x10, 0xc6, 0xe3, 0xd0, 0x04, 0xb2, 0x2d, 0xff, 0xb6, 0x08, 0x4c, 0x04, 0x6e, 0x49, 0x0f, 0x04,
+	0x44, 0xbd, 0x6a, 0x11, 0x1c, 0x10, 0xe2, 0x00, 0x95, 0x50, 0x25, 0x2e, 0xb8, 0x9c, 0xb8, 0x58,
+	0xae, 0xb3, 0xd8, 0x8b, 0x9c, 0x9d, 0xad, 0x77, 0x92, 0x26, 0x8a, 0x72, 0xe1, 0x09, 0x90, 0x10,
+	0x0f, 0xc0, 0x4b, 0xf0, 0x02, 0x5c, 0x38, 0x56, 0xe2, 0xc2, 0x11, 0x25, 0x3c, 0x08, 0xf2, 0xda,
+	0x49, 0x9a, 0x92, 0x0a, 0xa4, 0xde, 0xb2, 0xdf, 0xfe, 0x32, 0xdf, 0xec, 0x37, 0x63, 0xb2, 0x26,
+	0xa4, 0x12, 0x52, 0x60, 0x9f, 0xa9, 0x7e, 0x1a, 0xb4, 0x45, 0x8b, 0x75, 0xb7, 0xd8, 0x41, 0x87,
+	0xa7, 0x7d, 0x57, 0xa5, 0x80, 0x40, 0x57, 0x27, 0x80, 0x5b, 0x00, 0x6e, 0x77, 0xab, 0x7e, 0x2b,
+	0x02, 0x88, 0x12, 0xce, 0x02, 0x25, 0x58, 0x20, 0x25, 0x60, 0x80, 0x02, 0xa4, 0xce, 0xff, 0xd2,
+	0xb8, 0x49, 0x6e, 0xbc, 0xce, 0x2a, 0xbc, 0xe4, 0x92, 0x6b, 0xa1, 0x77, 0xe5, 0x3b, 0xf0, 0xf8,
+	0x41, 0x87, 0x6b, 0x6c, 0x7c, 0x2d, 0x13, 0xfb, 0xef, 0x3b, 0xad, 0x40, 0x6a, 0x4e, 0x37, 0xc8,
+	0xc5, 0x10, 0xda, 0x2a, 0xe1, 0xc8, 0xfd, 0x14, 0x0e, 0xb5, 0x6d, 0xad, 0x5b, 0xcd, 0x25, 0x6f,
+	0x65, 0x22, 0x7a, 0x70, 0xa8, 0xe9, 0x6d, 0x42, 0x74, 0x02, 0xe8, 0x87, 0xd0, 0x91, 0x68, 0x97,
+	0x0d, 0x51, 0xcb, 0x94, 0x17, 0x99, 0x40, 0x9b, 0xe4, 0x8a, 0x12, 0x7e, 0x4b, 0x44, 0x02, 0xb5,
+	0x9f, 0x70, 0x19, 0x61, 0x6c, 0x9f, 0x33, 0xd0, 0x25, 0x25, 0x76, 0x8c, 0xfc, 0xca, 0xa8, 0xf4,
+	0x3e, 0xb9, 0xaa, 0xe2, 0x93, 0xe8, 0x92, 0x41, 0x2f, 0xab, 0x78, 0x9e, 0x9d, 0xab, 0xaa, 0xe3,
+	0x60, 0xfb, 0xd1, 0x63, 0xbb, 0xb2, 0x6e, 0x35, 0x57, 0x66, 0x55, 0xf7, 0x8c, 0x7a, 0xa2, 0x6a,
+	0x81, 0x56, 0x0d, 0x3a, 0xab, 0x3a, 0x63, 0xa3, 0x3c, 0x06, 0xdf, 0x3c, 0x29, 0x05, 0x40, 0xfb,
+	0x7c, 0xce, 0x16, 0x17, 0x7b, 0x09, 0xa0, 0x07, 0x80, 0x8d, 0x88, 0x50, 0x93, 0x5b, 0x5e, 0xa0,
+	0x88, 0x93, 0xd6, 0xc9, 0x05, 0x9d, 0xfd, 0x94, 0x21, 0x37, 0x61, 0xd5, 0xbc, 0xe9, 0x99, 0xae,
+	0x91, 0x65, 0x8d, 0x41, 0x8a, 0xbe, 0x90, 0x2d, 0xde, 0x2b, 0x92, 0x22, 0x46, 0xda, 0xcd, 0x14,
+	0x7a, 0x8d, 0x54, 0x12, 0xd1, 0x16, 0x58, 0xe4, 0x93, 0x1f, 0x1a, 0xef, 0xc9, 0xea, 0x9c, 0x51,
+	0x31, 0x9b, 0x33, 0x39, 0x5d, 0x27, 0xd5, 0x3c, 0x10, 0x63, 0x55, 0xf3, 0x8a, 0xd3, 0xf6, 0xb7,
+	0x32, 0xa9, 0x18, 0x33, 0xfa, 0xd9, 0x22, 0xcb, 0xc7, 0x56, 0x82, 0x3e, 0x70, 0x17, 0xac, 0x9d,
+	0x7b, 0xca, 0x56, 0xd5, 0x37, 0xff, 0x93, 0xce, 0xdf, 0xd2, 0xb8, 0xf7, 0xe1, 0xc7, 0xef, 0x4f,
+	0xe5, 0x0d, 0x7a, 0x87, 0x2d, 0x5a, 0xfe, 0xc9, 0x48, 0x44, 0xd6, 0xc7, 0x17, 0x8b, 0x54, 0xf3,
+	0x24, 0xe8, 0xdd, 0xd3, 0x4d, 0xe6, 0x86, 0x52, 0x6f, 0xfe, 0x1b, 0x2c, 0x1a, 0xd9, 0x31, 0x8d,
+	0x3c, 0xa3, 0x4f, 0x17, 0x36, 0x92, 0x87, 0xc4, 0x06, 0x93, 0x9c, 0x87, 0x6c, 0x70, 0x2c, 0xe6,
+	0x21, 0x1b, 0x98, 0x81, 0x0d, 0x9f, 0xbf, 0xf9, 0x3e, 0x72, 0xac, 0xa3, 0x91, 0x63, 0xfd, 0x1a,
+	0x39, 0xd6, 0xc7, 0xb1, 0x53, 0x3a, 0x1a, 0x3b, 0xa5, 0x9f, 0x63, 0xa7, 0xf4, 0xf6, 0x49, 0x24,
+	0x30, 0xee, 0xec, 0xbb, 0x21, 0xb4, 0x59, 0x4f, 0xf1, 0x10, 0x45, 0x97, 0x4f, 0xad, 0x36, 0x27,
+	0x56, 0x61, 0x1c, 0x08, 0xc9, 0x7a, 0x53, 0x6b, 0xec, 0x2b, 0xae, 0xf7, 0xab, 0xe6, 0x5b, 0x7e,
+	0xf8, 0x67, 0x00, 0x40, 0x4e, 0x67, 0x8c, 0x21, 0x04, 0x00, 0x00,
 }
 
 // Reference imports to suppress errors if they are not otherwise used.
@@ -215,6 +353,8 @@ const _ = grpc.SupportPackageIsVersion4
 type QueryClient interface {
 	// GenesisInfo returns metadata about the canonical Pyramid genesis state.
 	GenesisInfo(ctx context.Context, in *QueryGenesisInfoRequest, opts ...grpc.CallOption) (*QueryGenesisInfoResponse, error)
+	// Digits returns a bounded, zero-based range from the canonical stored Pi or Phi digits.
+	Digits(ctx context.Context, in *QueryDigitsRequest, opts ...grpc.CallOption) (*QueryDigitsResponse, error)
 }
 
 type queryClient struct {
@@ -234,10 +374,21 @@ func (c *queryClient) GenesisInfo(ctx context.Context, in *QueryGenesisInfoReque
 	return out, nil
 }
 
+func (c *queryClient) Digits(ctx context.Context, in *QueryDigitsRequest, opts ...grpc.CallOption) (*QueryDigitsResponse, error) {
+	out := new(QueryDigitsResponse)
+	err := c.cc.Invoke(ctx, "/inpinity.pyramid.v1.Query/Digits", in, out, opts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QueryServer is the server API for Query service.
 type QueryServer interface {
 	// GenesisInfo returns metadata about the canonical Pyramid genesis state.
 	GenesisInfo(context.Context, *QueryGenesisInfoRequest) (*QueryGenesisInfoResponse, error)
+	// Digits returns a bounded, zero-based range from the canonical stored Pi or Phi digits.
+	Digits(context.Context, *QueryDigitsRequest) (*QueryDigitsResponse, error)
 }
 
 // UnimplementedQueryServer can be embedded to have forward compatible implementations.
@@ -246,6 +397,9 @@ type UnimplementedQueryServer struct {
 
 func (*UnimplementedQueryServer) GenesisInfo(ctx context.Context, req *QueryGenesisInfoRequest) (*QueryGenesisInfoResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method GenesisInfo not implemented")
+}
+func (*UnimplementedQueryServer) Digits(ctx context.Context, req *QueryDigitsRequest) (*QueryDigitsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method Digits not implemented")
 }
 
 func RegisterQueryServer(s grpc1.Server, srv QueryServer) {
@@ -270,6 +424,24 @@ func _Query_GenesisInfo_Handler(srv interface{}, ctx context.Context, dec func(i
 	return interceptor(ctx, in, info, handler)
 }
 
+func _Query_Digits_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(QueryDigitsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QueryServer).Digits(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: "/inpinity.pyramid.v1.Query/Digits",
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QueryServer).Digits(ctx, req.(*QueryDigitsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 var Query_serviceDesc = _Query_serviceDesc
 var _Query_serviceDesc = grpc.ServiceDesc{
 	ServiceName: "inpinity.pyramid.v1.Query",
@@ -278,6 +450,10 @@ var _Query_serviceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GenesisInfo",
 			Handler:    _Query_GenesisInfo_Handler,
+		},
+		{
+			MethodName: "Digits",
+			Handler:    _Query_Digits_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
@@ -371,6 +547,88 @@ func (m *QueryGenesisInfoResponse) MarshalToSizedBuffer(dAtA []byte) (int, error
 	return len(dAtA) - i, nil
 }
 
+func (m *QueryDigitsRequest) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryDigitsRequest) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryDigitsRequest) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if m.Limit != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.Limit))
+		i--
+		dAtA[i] = 0x18
+	}
+	if m.StartIndex != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.StartIndex))
+		i--
+		dAtA[i] = 0x10
+	}
+	if len(m.Sequence) > 0 {
+		i -= len(m.Sequence)
+		copy(dAtA[i:], m.Sequence)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.Sequence)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
+func (m *QueryDigitsResponse) Marshal() (dAtA []byte, err error) {
+	size := m.Size()
+	dAtA = make([]byte, size)
+	n, err := m.MarshalToSizedBuffer(dAtA[:size])
+	if err != nil {
+		return nil, err
+	}
+	return dAtA[:n], nil
+}
+
+func (m *QueryDigitsResponse) MarshalTo(dAtA []byte) (int, error) {
+	size := m.Size()
+	return m.MarshalToSizedBuffer(dAtA[:size])
+}
+
+func (m *QueryDigitsResponse) MarshalToSizedBuffer(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	_ = i
+	var l int
+	_ = l
+	if len(m.Digits) > 0 {
+		i -= len(m.Digits)
+		copy(dAtA[i:], m.Digits)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.Digits)))
+		i--
+		dAtA[i] = 0x1a
+	}
+	if m.StartIndex != 0 {
+		i = encodeVarintQuery(dAtA, i, uint64(m.StartIndex))
+		i--
+		dAtA[i] = 0x10
+	}
+	if len(m.Sequence) > 0 {
+		i -= len(m.Sequence)
+		copy(dAtA[i:], m.Sequence)
+		i = encodeVarintQuery(dAtA, i, uint64(len(m.Sequence)))
+		i--
+		dAtA[i] = 0xa
+	}
+	return len(dAtA) - i, nil
+}
+
 func encodeVarintQuery(dAtA []byte, offset int, v uint64) int {
 	offset -= sovQuery(v)
 	base := offset
@@ -418,6 +676,45 @@ func (m *QueryGenesisInfoResponse) Size() (n int) {
 		n += 1 + l + sovQuery(uint64(l))
 	}
 	l = len(m.GenesisSlotRoot)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	return n
+}
+
+func (m *QueryDigitsRequest) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Sequence)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	if m.StartIndex != 0 {
+		n += 1 + sovQuery(uint64(m.StartIndex))
+	}
+	if m.Limit != 0 {
+		n += 1 + sovQuery(uint64(m.Limit))
+	}
+	return n
+}
+
+func (m *QueryDigitsResponse) Size() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	l = len(m.Sequence)
+	if l > 0 {
+		n += 1 + l + sovQuery(uint64(l))
+	}
+	if m.StartIndex != 0 {
+		n += 1 + sovQuery(uint64(m.StartIndex))
+	}
+	l = len(m.Digits)
 	if l > 0 {
 		n += 1 + l + sovQuery(uint64(l))
 	}
@@ -686,6 +983,259 @@ func (m *QueryGenesisInfoResponse) Unmarshal(dAtA []byte) error {
 			if m.GenesisSlotRoot == nil {
 				m.GenesisSlotRoot = []byte{}
 			}
+			iNdEx = postIndex
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryDigitsRequest) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryDigitsRequest: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryDigitsRequest: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Sequence", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Sequence = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field StartIndex", wireType)
+			}
+			m.StartIndex = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.StartIndex |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Limit", wireType)
+			}
+			m.Limit = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.Limit |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		default:
+			iNdEx = preIndex
+			skippy, err := skipQuery(dAtA[iNdEx:])
+			if err != nil {
+				return err
+			}
+			if (skippy < 0) || (iNdEx+skippy) < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if (iNdEx + skippy) > l {
+				return io.ErrUnexpectedEOF
+			}
+			iNdEx += skippy
+		}
+	}
+
+	if iNdEx > l {
+		return io.ErrUnexpectedEOF
+	}
+	return nil
+}
+func (m *QueryDigitsResponse) Unmarshal(dAtA []byte) error {
+	l := len(dAtA)
+	iNdEx := 0
+	for iNdEx < l {
+		preIndex := iNdEx
+		var wire uint64
+		for shift := uint(0); ; shift += 7 {
+			if shift >= 64 {
+				return ErrIntOverflowQuery
+			}
+			if iNdEx >= l {
+				return io.ErrUnexpectedEOF
+			}
+			b := dAtA[iNdEx]
+			iNdEx++
+			wire |= uint64(b&0x7F) << shift
+			if b < 0x80 {
+				break
+			}
+		}
+		fieldNum := int32(wire >> 3)
+		wireType := int(wire & 0x7)
+		if wireType == 4 {
+			return fmt.Errorf("proto: QueryDigitsResponse: wiretype end group for non-group")
+		}
+		if fieldNum <= 0 {
+			return fmt.Errorf("proto: QueryDigitsResponse: illegal tag %d (wire type %d)", fieldNum, wire)
+		}
+		switch fieldNum {
+		case 1:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Sequence", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Sequence = string(dAtA[iNdEx:postIndex])
+			iNdEx = postIndex
+		case 2:
+			if wireType != 0 {
+				return fmt.Errorf("proto: wrong wireType = %d for field StartIndex", wireType)
+			}
+			m.StartIndex = 0
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				m.StartIndex |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+		case 3:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field Digits", wireType)
+			}
+			var stringLen uint64
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return ErrIntOverflowQuery
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				stringLen |= uint64(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			intStringLen := int(stringLen)
+			if intStringLen < 0 {
+				return ErrInvalidLengthQuery
+			}
+			postIndex := iNdEx + intStringLen
+			if postIndex < 0 {
+				return ErrInvalidLengthQuery
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			m.Digits = string(dAtA[iNdEx:postIndex])
 			iNdEx = postIndex
 		default:
 			iNdEx = preIndex
