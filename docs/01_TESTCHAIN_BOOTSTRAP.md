@@ -17,29 +17,22 @@ python3 -m pip install -r requirements.txt
 bash setup.sh
 ```
 
-## Generate and compile the Cosmos SDK application
+## Vorhandenen Chain-Quellbaum prüfen
 
-Run once from the repository root:
+**Nicht erneut ausführen:** `bash scripts/scaffold_chain.sh`. Das Scaffold wurde bereits erzeugt, integriert und versioniert. Das Skript ist nur für eine ausdrücklich neue, leere `chain/`-Struktur vorgesehen; ein erneuter Scaffold-Versuch ist für den aktuellen Projektstand nicht der Entwicklungsweg.
+
+Aus dem Repository-Root:
 
 ```bash
-bash scripts/scaffold_chain.sh
+cd chain
+go test -mod=readonly ./... -count=1
+go vet -mod=readonly ./...
+go build -mod=readonly ./cmd/chaind
 ```
 
-The script refuses to overwrite an existing `chain/` directory. Ignite v30
-is invoked with `--skip-proto` so protobuf generation can happen after its
-initial project setup. Ignite internally invokes `go mod tidy` during
-scaffolding; therefore the script temporarily places a Go wrapper first in
-`PATH`. The wrapper intercepts only `go mod tidy`, removes the generated
-optional Go `tool` directive (development tools, not node runtime inputs),
-and selects Cosmos SDK v0.55.2 with CometBFT v0.40.1 before dependency
-resolution. All other Go commands are passed directly to the installed Go
-binary. The wrapper is temporary and is removed when the script exits.
+Die Befehle prüfen den vorhandenen Chain-Code. Sie verändern keine Node-Homes und erzeugen kein neues Chain-Scaffold.
 
-After scaffolding, the script generates protobuf Go sources, runs a normal
-`go mod tidy`, and compiles all packages with `go build ./...`. It stops on
-any failure.
-
-## Regenerate protobuf sources in an existing scaffold
+## Protobuf-Quellen und Codegenerierung
 
 When `chain/` already exists and only protobuf sources have changed, run this
 from the repository root:
@@ -101,14 +94,11 @@ python3 scripts/gen_genesis.py --digits 1000000 --force
 
 Review the manifest and hashes before committing regenerated files.
 
-## Implementation boundary
+## Implementierungsgrenze
 
-The generated scaffold provides a Cosmos SDK application and CometBFT
-consensus. The repository separately contains a pure-Go pyramid geometry
-library, but it is not wired into the application or persisted on-chain. The
-chain does not yet implement the custom pyramid state machine, INPI tokenomics,
-guardian rules, recovery council, proof-of-contribution, or IBC asset integrations. Those must be implemented as versioned modules and covered
-by deterministic tests before being described as active features.
+Die Cosmos-SDK-App ist vorhanden; `x/pyramid` ist integriert und registriert. Implementiert sind Genesis-Validierung, Keeper-State, Export/Import sowie der read-only `GenesisInfo`-RPC mit REST-Gateway. Der kleine lokale REST-Integrationstest mit 4 Slots ist dokumentiert.
+
+Nicht als implementiert gelten: Proof- und Slot-Queries, Block-zu-Slot-Zuordnung, mutable Slot-Claims, INPI-Tokenomics, Guardian-Konsensregeln, Recovery-Council, Proof-of-Contribution und IBC-Asset-Integrationen. Diese benötigen jeweils eigene Spezifikationen, ADRs soweit konsensrelevant, deterministische Tests und explizite Freigaben.
 
 ## Cloudflare and public testnet
 

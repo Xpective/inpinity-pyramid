@@ -1,14 +1,12 @@
 # Deterministic protocol architecture
 
-This document turns the high-level vision into implementation constraints.
-It does not claim that these modules or rules are already implemented.
+This document separates implemented chain foundations from planned protocol capabilities and defines deterministic constraints for both.
 
 ## 1. Layer boundaries
 
 1. **CometBFT / Cosmos SDK application:** consensus, transaction execution,
    account balances, staking, governance and upgrade framework.
-2. **Pyramid state machine (planned x/pyramid):** row/position identifiers,
-   Pi/Phi digit lookup, slot ownership, mirror relations and rarity facts.
+2. **Pyramid state machine (`chain/x/pyramid`, integrated):** canonical Genesis state, row/position geometry, Pi/Phi digit data, Genesis commitment, validation, export/import and read-only GenesisInfo query. Slot ownership, claims, rarity rules and proof services are not thereby implemented.
 3. **Tokenomics (planned x/emission):** capped emission schedule, reward
    accounting, creator pools, fees, burn and vesting.
 4. **Guardian (planned x/guardian):** policy flags, evidence records, review
@@ -50,6 +48,8 @@ Before slot assignment becomes consensus logic, specify:
 The current hybrid allocation in docs/02_SPEC_PYRAMID.md is a proposal, not
 a consensus-ready rule. Do not implement it as consensus behavior yet.
 
+The implemented `x/pyramid` module currently establishes Genesis identity and read-only access; it does not assign mutable slots to transactions or blocks.
+
 ## 4. Genesis and proof model
 
 - Pin the source-artifact hashes and generator version in the genesis manifest.
@@ -89,14 +89,21 @@ able to silently rewrite finalized CometBFT history. Define threshold
 signatures, group independence, rotation, compromised-key handling, public
 audit logs and a reproducible state-verification process.
 
-## 8. Suggested implementation order
+## 8. Current implementation boundary and next order
 
-1. Reproducible local chain and clean genesis.
-2. Pyramid read-only queries and pure deterministic library with exhaustive tests.
-3. Slot assignment only after its algorithm is frozen.
-4. Tokenomics integer model and property tests before mint integration.
-5. Recovery commitments and independent verifier.
-6. Guardian evidence workflow and appeal model.
-7. IBC and external witnesses.
-8. Evolution and PoC research behind feature gates; no consensus influence
-   until formally reviewed.
+Already present in `chain/x/pyramid`:
+- canonical Genesis state, validation and Keeper persistence;
+- geometry and Genesis Merkle-root calculation;
+- Genesis import/export validation;
+- read-only `GenesisInfo` query and REST-gateway integration.
+
+Still required before treating the protocol foundation as production-ready:
+1. Production Genesis export/import round-trip and restart/restore tests.
+2. Reproducible protobuf generation and clean-checkout build.
+3. Direct gRPC-client verification and production-sized query tests.
+4. Formal Merkle-encoding review and freeze criteria.
+5. Proof/slot query specifications and implementation.
+6. Block-to-slot semantics ADR and deterministic test vectors.
+7. Independent multi-node AppHash reproducibility.
+
+Only after the applicable gates pass should later work proceed to slot assignment, tokenomics, recovery, guardian workflows, IBC and evolution research.
