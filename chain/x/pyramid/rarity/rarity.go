@@ -99,8 +99,8 @@ type Neighbors struct {
 // included in any SlotRarity score.
 type RowRarity struct {
 	Row              uint64
-	PiPalindrome     bool
-	PhiPalindrome    bool
+	PiPalindromeRow  bool
+	PhiPalindromeRow bool
 	QuadrantSymmetry bool
 	Score            uint32
 	SpecVersion      string
@@ -117,10 +117,10 @@ type RowAnalysis struct {
 // AnalyzeSlot calculates all slot-level features for one position. Known
 // patterns require a complete left/center/right triplet contained in this row.
 func AnalyzeSlot(row, position uint64, piDigits, phiDigits []byte) (SlotAnalysis, error) {
-	if _, err := geometry.PositionCount(row); err != nil {
+	count, err := geometry.PositionCount(row)
+	if err != nil {
 		return SlotAnalysis{}, err
 	}
-	count, _ := geometry.PositionCount(row)
 	if count > MaxAnalyzedPositions {
 		return SlotAnalysis{}, ErrAnalysisLimit
 	}
@@ -139,7 +139,7 @@ func AnalyzeSlot(row, position uint64, piDigits, phiDigits []byte) (SlotAnalysis
 
 	features := SlotFeatures{
 		AxisAnchor: position == row,
-		EdgeSlot:   position == 1 || position == count,
+		EdgeSlot:   row > 1 && (position == 1 || position == count),
 		PiPhiMatch: neighbors.CenterPi == neighbors.CenterPhi,
 	}
 
@@ -277,8 +277,8 @@ func ComputeRowRarity(row uint64, piDigits, phiDigits []byte) (RowRarity, error)
 		return result, nil
 	}
 
-	result.PiPalindrome = true
-	result.PhiPalindrome = true
+	result.PiPalindromeRow = true
+	result.PhiPalindromeRow = true
 	for position := uint64(1); position < row; position++ {
 		mirror, err := geometry.MirrorPosition(row, position)
 		if err != nil {
@@ -301,18 +301,18 @@ func ComputeRowRarity(row uint64, piDigits, phiDigits []byte) (RowRarity, error)
 			return RowRarity{}, err
 		}
 		if piLeft != piRight {
-			result.PiPalindrome = false
+			result.PiPalindromeRow = false
 		}
 		if phiLeft != phiRight {
-			result.PhiPalindrome = false
+			result.PhiPalindromeRow = false
 		}
 	}
 
-	result.QuadrantSymmetry = result.PiPalindrome && result.PhiPalindrome
-	if result.PiPalindrome {
+	result.QuadrantSymmetry = result.PiPalindromeRow && result.PhiPalindromeRow
+	if result.PiPalindromeRow {
 		result.Score += PiPalindromeRowWeight
 	}
-	if result.PhiPalindrome {
+	if result.PhiPalindromeRow {
 		result.Score += PhiPalindromeRowWeight
 	}
 	if result.QuadrantSymmetry {
@@ -353,6 +353,7 @@ var knownPatternsV01 = [][]byte{
 	{3, 1, 4},
 	{1, 4, 1},
 	{6, 1, 8},
+	{1, 6, 1},
 }
 
 func matchesKnownPattern(n Neighbors) bool {

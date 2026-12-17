@@ -12,7 +12,7 @@ func TestRowTwoPalindromeIsPiOnly(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.PiPalindrome || got.PhiPalindrome || got.QuadrantSymmetry {
+	if !got.PiPalindromeRow || got.PhiPalindromeRow || got.QuadrantSymmetry {
 		t.Fatalf("unexpected row-2 flags: %+v", got)
 	}
 	if got.Score != 40 || got.SpecVersion != SpecVersion {
@@ -25,7 +25,7 @@ func TestQuadrantSymmetryStacksOnlyAsExplicitBonus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.PiPalindrome || !got.PhiPalindrome || !got.QuadrantSymmetry {
+	if !got.PiPalindromeRow || !got.PhiPalindromeRow || !got.QuadrantSymmetry {
 		t.Fatalf("expected all three row flags: %+v", got)
 	}
 	if got.Score != 155 {
@@ -39,7 +39,7 @@ func TestCanonicalRowThreeHasNoPalindrome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.PiPalindrome || got.PhiPalindrome || got.QuadrantSymmetry {
+	if got.PiPalindromeRow || got.PhiPalindromeRow || got.QuadrantSymmetry {
 		t.Fatalf("canonical row 3 must not be classified as palindromic: %+v", got)
 	}
 	if got.Score != 0 {
@@ -54,7 +54,7 @@ func TestSyntheticRowThreePalindromes(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.PiPalindrome || !got.PhiPalindrome || !got.QuadrantSymmetry {
+	if !got.PiPalindromeRow || !got.PhiPalindromeRow || !got.QuadrantSymmetry {
 		t.Fatalf("expected both palindrome flags and quadrant symmetry: %+v", got)
 	}
 	if got.Score != 155 {
@@ -68,7 +68,7 @@ func TestRowFourHasNoPalindromeFlag(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.PiPalindrome || got.PhiPalindrome || got.QuadrantSymmetry || got.Score != 0 {
+	if got.PiPalindromeRow || got.PhiPalindromeRow || got.QuadrantSymmetry || got.Score != 0 {
 		t.Fatalf("unexpected row-4 rarity: %+v", got)
 	}
 }
@@ -78,7 +78,7 @@ func TestRowOneHasNoVacuousPalindrome(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got.PiPalindrome || got.PhiPalindrome || got.QuadrantSymmetry || got.Score != 0 {
+	if got.PiPalindromeRow || got.PhiPalindromeRow || got.QuadrantSymmetry || got.Score != 0 {
 		t.Fatalf("row one must not receive vacuous palindrome flags: %+v", got)
 	}
 }
@@ -220,5 +220,97 @@ func TestInvalidInputs(t *testing.T) {
 func TestRowRarityRejectsInsufficientDigits(t *testing.T) {
 	if _, err := ComputeRowRarity(3, []byte("141"), []byte("618")); !errors.Is(err, ErrInsufficientDigits) {
 		t.Fatalf("error = %v, want insufficient digits", err)
+	}
+}
+
+
+func TestAnalyzeSlotKnownPatternListV01(t *testing.T) {
+	tests := []struct {
+		name string
+		pi   string
+		phi  string
+	}{
+		{name: "314 in Pi", pi: "314", phi: "000"},
+		{name: "141 in Pi", pi: "141", phi: "000"},
+		{name: "618 in Phi", pi: "000", phi: "618"},
+		{name: "161 in Pi", pi: "161", phi: "000"},
+	}
+
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			got, err := AnalyzeSlot(2, 2, []byte(test.pi), []byte(test.phi))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !got.Features.KnownPattern {
+				t.Fatalf("expected complete same-row pattern for Pi=%q Phi=%q", test.pi, test.phi)
+			}
+		})
+	}
+}
+
+func TestAnalyzeSlotCanonicalRowThreeMirrorFeatures(t *testing.T) {
+	got, err := AnalyzeSlot(3, 1, []byte("14159265"), []byte("61803398"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Features.PiMirror {
+		t.Fatal("expected row-three Pi mirror at positions 1 and 5")
+	}
+	if got.Features.PhiMirror {
+		t.Fatal("did not expect row-three Phi mirror at positions 1 and 5")
+	}
+	if got.Features.KnownPattern {
+		t.Fatal("row-three edge slot cannot have a complete centered triplet")
+	}
+}
+
+func TestAnalyzeSlotGenesisSingletonIsAxisNotEdge(t *testing.T) {
+	got, err := AnalyzeSlot(1, 1, nil, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Features.AxisAnchor {
+		t.Fatal("genesis singleton must be the axis anchor")
+	}
+	if got.Features.EdgeSlot {
+		t.Fatal("genesis singleton is not classified as an edge slot in v0.1")
+	}
+	if got.Features.PiMirror || got.Features.PhiMirror || got.Features.KnownPattern {
+		t.Fatalf("genesis singleton cannot have mirror or pattern features: %+v", got.Features)
+	}
+	if got.Rarity.Score != AxisAnchorWeight {
+		t.Fatalf("genesis singleton score = %d, want %d", got.Rarity.Score, AxisAnchorWeight)
+	}
+}
+
+func TestAnalyzeSlotCanonicalRowFourCenterPiPhiMatch(t *testing.T) {
+	got, err := AnalyzeSlot(
+		4, 4,
+		[]byte("141592653589793"),
+		[]byte("618033988749894"),
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Features.AxisAnchor || !got.Features.PiPhiMatch {
+		t.Fatalf("expected row-four axis and Pi/Phi match: %+v", got.Features)
+	}
+	if got.Features.EdgeSlot || got.Features.PiMirror || got.Features.PhiMirror || got.Features.KnownPattern {
+		t.Fatalf("unexpected additional row-four center features: %+v", got.Features)
+	}
+	if got.Rarity.Score != 110 || got.Rarity.Tier != TierUltraRare {
+		t.Fatalf("unexpected row-four center score: %+v", got.Rarity)
+	}
+}
+
+
+func TestAnalyzeSlotDetectsPhiMirror(t *testing.T) {
+	got, err := AnalyzeSlot(2, 1, []byte("141"), []byte("616"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.Features.PhiMirror {
+		t.Fatal("expected Phi mirror for row-two digits 6,1,6")
 	}
 }

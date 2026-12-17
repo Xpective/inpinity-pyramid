@@ -80,3 +80,18 @@ func TestAnalyzeRowRejectsWorkAboveLimit(t *testing.T) {
 		t.Fatalf("got error %v, want ErrAnalysisLimit", err)
 	}
 }
+
+
+func TestAnalyzeRowFindsPhiMirrorEquality(t *testing.T) {
+	result, err := AnalyzeRow(2, []byte("141"), []byte("616"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(result.PhiMirrorEqualPairs) != 1 {
+		t.Fatalf("got %d Phi mirror pairs, want 1", len(result.PhiMirrorEqualPairs))
+	}
+	pair := result.PhiMirrorEqualPairs[0]
+	if pair.LeftPosition != 1 || pair.RightPosition != 3 || pair.Digit != 6 {
+		t.Fatalf("unexpected Phi mirror pair: %+v", pair)
+	}
+}
