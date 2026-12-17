@@ -27,7 +27,7 @@ Vorhanden sind:
 - Schutz vor einer zweiten Genesis-Initialisierung;
 - x/pyramid wird vor x/chain in der App-Genesis-Reihenfolge initialisiert.
 
-Es gibt derzeit keinen implementierten Msg-Service. Für `GenesisInfo` liegt `chain/proto/inpinity/pyramid/v1/query.proto` mit Query-Service, RPC und REST-Route vor. Die generierten Query-Go-Dateien (`query.pb.go` und `query.pb.gw.go`) sind inzwischen versioniert. Die Keeper-Query-Implementierung, gRPC-Service-Registrierung, Gateway-Registrierung und Unit-/RPC-Tests fehlen weiterhin; `RegisterGRPCGatewayRoutes` im Pyramid-Modul ist derzeit leer. Die Query-API ist daher **protobuf-definiert und generiert, aber noch nicht end-to-end implementiert**. Slot-/Proof-Queries sind ebenfalls offen.
+Es gibt derzeit keinen implementierten Msg-Service. Für `GenesisInfo` liegt `chain/proto/inpinity/pyramid/v1/query.proto` mit Query-Service, RPC und REST-Route vor. Die generierten Query-Go-Dateien (`query.pb.go` und `query.pb.gw.go`) sind versioniert. Der Keeper implementiert die read-only Query aus den kanonisch gespeicherten Pi-/Phi-Bytes und dem gespeicherten Genesis-Root; die Modulregistrierung bindet den gRPC-Service und die REST-Gateway-Route ein. Unit-Tests decken Metadaten, nicht initialisierten Zustand und die Isolation zurückgegebener Byte-Slices ab. Der erfolgreiche Go-CI-Lauf ist noch abzuwarten; ein RPC-/REST-Aufruf gegen eine laufende Anwendung bleibt ein eigener Integrationstest. Slot-/Proof-Queries sind ebenfalls offen.
 
 ## 3. Nachgewiesene lokale Prüfungen
 
