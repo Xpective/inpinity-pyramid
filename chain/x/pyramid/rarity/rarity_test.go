@@ -33,17 +33,32 @@ func TestQuadrantSymmetryStacksOnlyAsExplicitBonus(t *testing.T) {
 	}
 }
 
-func TestRowThreePiPalindrome(t *testing.T) {
-	// Row 3 is Pi 59265 and Phi 03398 in the canonical streams.
+func TestCanonicalRowThreeHasNoPalindrome(t *testing.T) {
+	// Canonical row 3 is Pi 59265 and Phi 03398; neither is a palindrome.
 	got, err := ComputeRowRarity(3, []byte("14159265"), []byte("61803398"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !got.PiPalindrome || got.PhiPalindrome || got.QuadrantSymmetry {
-		t.Fatalf("unexpected row-3 flags: %+v", got)
+	if got.PiPalindrome || got.PhiPalindrome || got.QuadrantSymmetry {
+		t.Fatalf("canonical row 3 must not be classified as palindromic: %+v", got)
 	}
-	if got.Score != 40 {
-		t.Fatalf("score = %d, want 40", got.Score)
+	if got.Score != 0 {
+		t.Fatalf("score = %d, want 0", got.Score)
+	}
+}
+
+func TestSyntheticRowThreePalindromes(t *testing.T) {
+	// DecimalIndex maps row 3 to indices 3..7. These fixtures therefore
+	// encode Pi=12321 and Phi=45654 in that row.
+	got, err := ComputeRowRarity(3, []byte("00012321"), []byte("00045654"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !got.PiPalindrome || !got.PhiPalindrome || !got.QuadrantSymmetry {
+		t.Fatalf("expected both palindrome flags and quadrant symmetry: %+v", got)
+	}
+	if got.Score != 155 {
+		t.Fatalf("score = %d, want 155", got.Score)
 	}
 }
 
