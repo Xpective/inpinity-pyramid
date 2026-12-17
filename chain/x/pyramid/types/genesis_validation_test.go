@@ -213,3 +213,71 @@ func TestValidateGenesisRejectsEmptyGzip(t *testing.T) {
 		t.Fatal("expected empty gzip input to be rejected")
 	}
 }
+
+func TestValidateGenesisRejectsCompressedInputOverBudget(t *testing.T) {
+	state := testGenesis(t)
+	state.PiDigitsGzip = make([]byte, MaxGenesisCompressedBytes+1)
+
+	if _, err := ValidateGenesisState(state); err == nil {
+		t.Fatal("expected compressed Pi input over the configured budget to be rejected")
+	}
+}
+
+func TestValidateGenesisRejectsSlotCountOverBudget(t *testing.T) {
+	state := testGenesis(t)
+	state.GenesisCompleteRows = 3_163
+	state.GenesisSlotCount = state.GenesisCompleteRows * state.GenesisCompleteRows
+
+	if _, err := ValidateGenesisState(state); err == nil {
+		t.Fatal("expected slot count above MaxGenesisDigits to be rejected")
+	}
+}
+
+func TestValidateGenesisRejectsDimensionOverflowBeforeMultiplication(t *testing.T) {
+	state := testGenesis(t)
+	state.GenesisCompleteRows = ^uint64(0)
+	state.GenesisSlotCount = 1
+
+	if _, err := ValidateGenesisState(state); err == nil {
+		t.Fatal("expected oversized row count to be rejected before dimension multiplication")
+	}
+}
+
+func TestValidateGenesisRejectsUnsupportedSchemaVersion(t *testing.T) {
+	state := testGenesis(t)
+	state.SchemaVersion = 2
+
+	if _, err := ValidateGenesisState(state); err == nil {
+		t.Fatal("expected unsupported schema version to be rejected")
+	}
+}
+
+func TestValidateGenesisRejectsInvalidIntegerParts(t *testing.T) {
+	state := testGenesis(t)
+	state.PiIntegerPart = "03"
+
+	if _, err := ValidateGenesisState(state); err == nil {
+		t.Fatal("expected non-canonical Pi integer part to be rejected")
+	}
+}
+
+func TestValidateGenesisRejectsMalformedHashLengths(t *testing.T) {
+	t.Run("Pi checksum", func(t *testing.T) {
+		state := testGenesis(t)
+		state.PiDigitsSha256 = state.PiDigitsSha256[:len(state.PiDigitsSha256)-1]
+
+		if _, err := ValidateGenesisState(state); err == nil {
+			t.Fatal("expected malformed Pi checksum length to be rejected")
+		}
+	})
+
+	t.Run("Merkle root", func(t *testing.T) {
+		state := testGenesis(t)
+		state.GenesisSlotRoot = state.GenesisSlotRoot[:len(state.GenesisSlotRoot)-1]
+
+		if _, err := ValidateGenesisState(state); err == nil {
+			t.Fatal("expected malformed Merkle root length to be rejected")
+		}
+	})
+}
+
