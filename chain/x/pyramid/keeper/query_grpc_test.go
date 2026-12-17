@@ -87,7 +87,7 @@ func TestGenesisInfoGRPCTransport(t *testing.T) {
 
 func TestGenesisInfoGRPCTransportRejectsUninitializedState(t *testing.T) {
 	storeCtx, k := newFixture(t)
-	client := startPyramidQueryGRPCServer(t, storeCtx, k)
+	client, _ := startPyramidQueryGRPCServer(t, storeCtx, k)
 
 	response, err := client.GenesisInfo(context.Background(), &types.QueryGenesisInfoRequest{})
 	require.Nil(t, response)
