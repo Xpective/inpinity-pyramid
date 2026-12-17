@@ -416,7 +416,7 @@
 | 391 | Versionierte Zuordnungs- und Übergangsregeln. | ANGENOMMEN / UPGRADE-SPEZIFIKATION OFFEN | Protokollversionierung | docs/GENESIS_COMPATIBILITY_MATRIX.md; docs/ADR-0003-BLOCK-TO-SLOT.md | Aktivierungshöhe, Upgrade-/Migrationspfad und Replay-Tests vor jeder Änderung. |
 ## Abdeckung und bekannte Grenzen
 
-- Erkannte Einzelnummern: **371 von 371**.
+- Erkannte Einzelnummern: **391 von 391**.
 - Fehlende Nummern aus den nummerierten Quellzeilen: keine.
 - Wo der Ursprungskatalog einen Nummernbereich in einer einzigen Zeile zusammenfasst, wird derselbe unveränderte Quelltext den einzelnen IDs zugeordnet und die Gruppierung markiert. Das ersetzt keine Wiederherstellung nicht vorhandener Einzeltexte.
 - Dies ist der Startpunkt des Audits. Als Nächstes werden pro Domäne Codepfade, SDK-Wiring, Protobuf-Verträge, Genesis-/Migration-Verhalten und vorhandene Tests gegengeprüft.
