@@ -20,7 +20,7 @@ import (
 
 const grpcBufferSize = 1024 * 1024
 
-func startPyramidQueryGRPCServer(t *testing.T, storeCtx context.Context, k keeper.Keeper) types.QueryClient {
+func startPyramidQueryGRPCServer(t *testing.T, storeCtx context.Context, k keeper.Keeper) (types.QueryClient, *grpc.ClientConn) {
 	t.Helper()
 
 	// Cosmos SDK keepers require the SDK context to be present in the
@@ -64,14 +64,14 @@ func startPyramidQueryGRPCServer(t *testing.T, storeCtx context.Context, k keepe
 		_ = conn.Close()
 	})
 
-	return types.NewQueryClient(conn)
+	return types.NewQueryClient(conn), conn
 }
 
 func TestGenesisInfoGRPCTransport(t *testing.T) {
 	storeCtx, k := newFixture(t)
 	require.NoError(t, k.InitGenesis(storeCtx, validTestGenesis(t)))
 
-	client := startPyramidQueryGRPCServer(t, storeCtx, k)
+	client, _ := startPyramidQueryGRPCServer(t, storeCtx, k)
 	response, err := client.GenesisInfo(context.Background(), &types.QueryGenesisInfoRequest{})
 	require.NoError(t, err)
 	require.NotNil(t, response)
