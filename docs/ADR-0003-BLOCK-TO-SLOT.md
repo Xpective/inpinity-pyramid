@@ -16,11 +16,11 @@ Eine Zuordnungsregel ist konsensrelevant: Alle Validatoren müssen aus identisch
 
 ### A. Ein committed Block entspricht genau einem Slot
 
-Mögliche Abbildung: ein fortlaufender Slot-Cursor, der pro committed Block genau einmal fortschreitet.
+Mögliche Abbildung: die Höhe eines committed Blocks wird über eine noch festzulegende Startregel auf einen globalen Slotindex abgebildet. Eine reine Referenz auf diesen Slot ist von einem fortschreitenden Cursor oder einem tatsächlichen Slot-Verbrauch zu unterscheiden; diese Varianten sind nicht gleichbedeutend.
 
-**Vorteile:** einfache, blockhöhenbasierte Ordnung; unabhängig von Anzahl und Erfolg einzelner Transaktionen.
+**Vorteile:** einfache, blockhöhenbasierte Referenz; unabhängig von Anzahl und Erfolg einzelner Transaktionen.
 
-**Offene Punkte:** Genesis-/Initialhöhe, erster zugeordneter Block, leere Blöcke, Restart und Cursor-Überlauf. Es muss ausdrücklich entschieden werden, ob ein Block ohne erfolgreiche Nachrichten trotzdem einen Slot verbraucht.
+**Offene Punkte:** Genesis-/Initialhöhe, erster referenzierter Block, leere Blöcke, Restart, Kapazitätsende und die Frage, ob überhaupt ein Cursor oder Slot-Verbrauch entstehen soll. Es muss ausdrücklich entschieden werden, ob ein Block ohne erfolgreiche Nachrichten nur einen Slot referenziert oder einen Slot-State-Übergang auslöst.
 
 ### B. Ein committed Block entspricht einer festen Anzahl N Slots
 
