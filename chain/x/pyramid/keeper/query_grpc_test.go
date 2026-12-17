@@ -2,6 +2,7 @@ package keeper_test
 
 import (
 	"context"
+	"crypto/sha256"
 	"net"
 	"testing"
 	"time"
@@ -80,9 +81,12 @@ func TestGenesisInfoGRPCTransport(t *testing.T) {
 	require.Equal(t, uint64(4), response.SlotCount)
 	require.Equal(t, uint64(3), response.PiDigitsLength)
 	require.Equal(t, uint64(3), response.PhiDigitsLength)
-	require.Len(t, response.PiDigitsSha256, 32)
-	require.Len(t, response.PhiDigitsSha256, 32)
-	require.Len(t, response.GenesisSlotRoot, 32)
+	piHash := sha256.Sum256([]byte("141"))
+	phiHash := sha256.Sum256([]byte("618"))
+	expectedRoot := validTestGenesis(t).GenesisSlotRoot
+	require.Equal(t, piHash[:], response.PiDigitsSha256)
+	require.Equal(t, phiHash[:], response.PhiDigitsSha256)
+	require.Equal(t, expectedRoot, response.GenesisSlotRoot)
 }
 
 func TestGenesisInfoGRPCTransportRejectsUninitializedState(t *testing.T) {
@@ -93,4 +97,15 @@ func TestGenesisInfoGRPCTransportRejectsUninitializedState(t *testing.T) {
 	require.Nil(t, response)
 	require.Error(t, err)
 	require.Equal(t, codes.FailedPrecondition, status.Code(err))
+}
+
+func TestGenesisInfoGRPCTransportRejectsIncompleteState(t *testing.T) {
+	storeCtx, k := newFixture(t)
+	require.NoError(t, k.PiDigits.Set(storeCtx, []byte("141")))
+	client, _ := startPyramidQueryGRPCServer(t, storeCtx, k)
+
+	response, err := client.GenesisInfo(context.Background(), &types.QueryGenesisInfoRequest{})
+	require.Nil(t, response)
+	require.Error(t, err)
+	require.Equal(t, codes.Internal, status.Code(err))
 }
