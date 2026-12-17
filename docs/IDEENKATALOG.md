@@ -4,9 +4,13 @@
 - **Quelle:** vom Projektinhaber bereitgestellte Gesamtliste mit 294 nummerierten Ideen
 - **Status:** Konsolidierter Katalog, keine pauschale Implementierungsfreigabe
 - **Leitentscheidung:** [ADR-0001 — PYRAMID-FIRST](ADR-0001-PYRAMID-FIRST.md)
-- **Erweiterungen:** [Ideen 295–350](IDEENKATALOG_ERWEITERUNG_295-350.md), [Ideen 351–353](IDEENKATALOG_ERWEITERUNG_351-353.md), [neue Assistentenvorschläge 354–363](IDEENKATALOG_ERWEITERUNG_354-363.md)
+- **Erweiterungen:** [Ideen 295–350](IDEENKATALOG_ERWEITERUNG_295-350.md), [Ideen 351–353](IDEENKATALOG_ERWEITERUNG_351-353.md), [neue Assistentenvorschläge 354–371](IDEENKATALOG_ERWEITERUNG_354-363.md)
 
 > Die Nummern referenzieren die ursprüngliche Ideenliste. „Vorgeschlagen“ bedeutet nicht beschlossen. Nur ausdrücklich bestätigte Architekturentscheidungen gelten als verbindlich. Alles andere benötigt Spezifikation, Sicherheitsprüfung und Freigabe.
+
+## Vollständigkeit und Pflege des Ideenbestands
+
+Der Ideenbestand ist über vier nummerierte Dokumente verteilt: 1–294 (dieser Katalog), 295–350, 351–353 und 354–371. Die Nummern 1–360 bleiben vollständig erhalten und sind bei Architektur-, Implementierungs- und Testentscheidungen weiterhin zu berücksichtigen. Die Erweiterungen 354–371 sind als Assistentenvorschläge gekennzeichnet; daraus entsteht keine automatische Implementierungs- oder Konsensfreigabe. Bestehende Ideen dürfen nicht stillschweigend entfernt, umnummeriert, zusammengelegt oder durch neue Vorschläge ersetzt werden. Status, Abhängigkeiten und Abnahmekriterien sind vor jeder Umsetzung gegen die Originalidee zu prüfen.
 
 ## Status-Legende
 
