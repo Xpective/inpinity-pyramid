@@ -4,7 +4,7 @@
 - Target branch: `main`
 - Chain source tree: `chain/`
 - Status: proposal and implementation roadmap. Phase A source changes are included in the accompanying commit but require local verification.
-- Scope: extends the existing catalog; it does not replace or complete ideas 1–371.
+- Scope: extends the existing catalog; it does not replace or complete ideas 1–391.
 
 ## Context and invariants
 
@@ -15,7 +15,7 @@ Every implementation and test must preserve these invariants:
 1. Pi/Phi source artifacts and canonical uncompressed bytes remain unchanged.
 2. The current Genesis Merkle root remains byte-for-byte unchanged.
 3. No change silently alters Genesis schema semantics, leaf preimages, tree shape, padding, hash domains, or coordinate mapping.
-4. Block-to-Slot allocation remains OPEN under ADR-0003 / DEC-002. Ideas 26–29 remain blocked.
+4. DEC-002 remains OPEN under ADR-0003. Architecture principles 385–391 are accepted, but no model A–D is selected. Idea 26 remains an alternative claim allocator; hash-based placement (27), linear probing (28), and probabilistic axis anchors (29) are not accepted for v1.0. See docs/IDEENKATALOG_ERWEITERUNG_385-391.md.
 5. Rarity remains a versioned off-chain reference; it is not written to consensus state and does not influence Genesis identity.
 6. No HTTP, wall-clock, random, floating-point, local-filesystem, or environment-dependent input enters a consensus state transition.
 7. Large data/proof responses are bounded. Read-only queries do not mutate state.
