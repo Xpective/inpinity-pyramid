@@ -13,6 +13,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/cosmos/cosmos-sdk/types/module"
 	"github.com/grpc-ecosystem/grpc-gateway/runtime"
+	"google.golang.org/grpc"
 
 	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/keeper"
 	pyramidtypes "github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
@@ -54,7 +55,17 @@ func (AppModule) RegisterLegacyAminoCodec(*codec.LegacyAmino) {}
 
 func (AppModule) RegisterInterfaces(codectypes.InterfaceRegistry) {}
 
-func (AppModule) RegisterGRPCGatewayRoutes(client.Context, *runtime.ServeMux) {}
+func (AppModule) RegisterGRPCGatewayRoutes(clientCtx client.Context, mux *runtime.ServeMux) {
+	if err := pyramidtypes.RegisterQueryHandlerClient(clientCtx.CmdContext, mux, pyramidtypes.NewQueryClient(clientCtx)); err != nil {
+		panic(fmt.Errorf("register %s query gateway: %w", pyramidtypes.ModuleName, err))
+	}
+}
+
+// RegisterServices registers the Pyramid gRPC query service.
+func (am AppModule) RegisterServices(registrar grpc.ServiceRegistrar) error {
+	pyramidtypes.RegisterQueryServer(registrar, keeper.NewQueryServerImpl(am.keeper))
+	return nil
+}
 
 func (am AppModule) DefaultGenesis(codec.JSONCodec) json.RawMessage {
 	return am.cdc.MustMarshalJSON(pyramidtypes.DefaultGenesis())
