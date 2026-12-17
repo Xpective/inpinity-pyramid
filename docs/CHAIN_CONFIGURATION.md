@@ -1,6 +1,6 @@
 # Inpinity Pyramid Chain — Konfigurationsentscheidungen
 
-Dieses Dokument trennt bestätigte Designentscheidungen, den aktuellen Scaffold-Zustand und offene Parameter. Es behauptet nicht, dass die beschriebenen Protokollregeln bereits implementiert sind.
+Dieses Dokument trennt bestätigte Designziele, den tatsächlich versionierten Chain-Konfigurationsstand und offene Parameter. Die aufgeführten ökonomischen Zielwerte sind nicht automatisch implementierte oder freigegebene Konsensregeln.
 
 ## Bestätigte Designziele
 
