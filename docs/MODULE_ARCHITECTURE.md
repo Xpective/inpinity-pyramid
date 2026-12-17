@@ -4,7 +4,7 @@
 - Branch: `main`
 - Chain-Quellbaum: `chain/`
 - Leitentscheidung: PYRAMID-FIRST
-- Status: Modulplan auf Basis der bestehenden Ideen 1–360 und der zwölf Ökonomie-Erweiterungen 122–133.
+- Status: Modulplan für die Katalogideen 1–353 und die separat gekennzeichneten Assistentenvorschläge 354–371; die zwölf Ökonomieideen 122–133 sind bereits im Ursprungskatalog enthalten.
 - Wichtig: Dieser Plan ordnet Zuständigkeiten zu. Er legt keine offenen Tokenomics-, Governance- oder Konsensentscheidungen fest und ist keine Freigabe, alle Module sofort anzulegen.
 
 ## 1. Grundregeln
@@ -111,7 +111,7 @@ Merkle-Proof-Spezifikation + Block-to-Slot-ADR
 2. Merkle-Encoding unabhängig reviewen und erst nach ausdrücklicher Freigabe einfrieren; Block-to-Slot-ADR entscheiden.
 3. `x/creator` als erstes neues On-chain-Domänenmodul spezifizieren und einen vollständigen Claim-/Registry-Vertikalschnitt testen.
 4. Guardian/Witness und Recovery zunächst off-chain bzw. mit minimalen, klar spezifizierten Checkpoint-Referenzen entwickeln.
-5. `x/tokenfactory`, `x/mint` und `x/distribution` erst nach einem konsistenten, simulierten Supply-/Fee-/Vesting-Modell implementieren.
+5. Tokenfactory-Integration und INPI-spezifische Erweiterungen erst nach einem konsistenten, simulierten Supply-/Fee-/Vesting-Modell implementieren; vorhandene SDK-Module zuerst konfigurieren/prüfen.
 6. `x/ibc` erst nach Asset-Mapping, Light-Client- und Upgrade-Sicherheitsprüfung integrieren.
 7. `x/evolution`, `x/poc` und optional `x/evm` nur nach separater Spezifikation und Freigabe.
 
@@ -122,6 +122,6 @@ Das vorhandene `chain/x/chain` ist weiterhin ein generisches Scaffold und derzei
 ## 7. Freigabestatus
 
 - **Bestätigte Leitplanken:** Pyramid-first; CometBFT; ein kanonischer Genesis-Merkle-Baum; Guardians off-chain; keine On-Demand-Aktivierung und keine Wallet-Migration in v1.0.
-- **Vom Projektinhaber bestätigte Zielmodule:** `x/pyramid`, `x/recovery`, `x/guardian` (nur off-chain), `x/evolution`, `x/poc`, `x/creator`, `x/tokenfactory`, `x/mint`, `x/distribution`, `x/ibc`; `x/evm` optional.
+- **Vom Projektinhaber bestätigte Zielmodule:** `x/pyramid`, `x/recovery`, `x/guardian` (nur off-chain), `x/evolution`, `x/poc`, `x/creator`, `x/tokenfactory` sowie vorhandene SDK-/IBC-Go-Module `x/mint`, `x/distribution` und IBC-Go; `x/evm` optional.
 - **Nicht beschlossen:** konkrete Emissionswerte, dynamische Inflationsformel, Rückkaufmechanik, Gebühren, Vesting, Epochengrenzen, Block-Cap, Claims und Sanktionen.
 - **Implementierungsregel:** Aufnahme in diesen Modulplan ist keine automatische Freigabe für konsensrelevanten Code. Jede Funktion erhält Spezifikation, Tests, Sicherheits-/Upgrade-Review und erforderliche ausdrückliche Freigabe.
