@@ -8,7 +8,9 @@ Das Repository enthält inzwischen den vollständigen Cosmos-SDK-Quellbaum unter
 
 **Produktions-Genesis-Nachweis:** Ein separater lokaler Ein-Validator-Kandidat mit Chain-ID `inpinity-pyramid-1` und 1.000.000 Slots wurde unter `$HOME/inpinity-genesis-validation-1` initialisiert und gestartet; die letzte dokumentierte Prüfung zeigte Höhe 61 und `catching_up=false`. Das ist kein öffentliches Testnet oder Mainnet.
 
-**Noch nicht nachgewiesen:** Export-/Import-Round-Trip der Produktions-Genesis, 100-Blöcke-/Neustart-/Restore-Gate, unabhängige Multi-Node-AppHash-Reproduzierbarkeit, Clean-Checkout-/CI-Nachweis, reproduzierbare Protobuf-Generierung sowie Query-/Proof-Implementierung. Das Merkle-Format bleibt Draft und ist nicht eingefroren.
+**GenesisInfo-Status:** Der read-only `GenesisInfo`-RPC ist implementiert, registriert und unit-getestet. Ein lokaler REST-Gateway-Integrationstest mit der kleinen DefaultGenesis (2 Reihen, 4 Slots) lieferte HTTP 200; die 7 Datenprüfungen und der erneute Go-Merkle-Root-Abgleich bestanden. Ein direkter gRPC-Client-Aufruf und ein Test mit der vollständigen Produktions-Genesis sind noch offen.
+
+**Noch nicht nachgewiesen:** Export-/Import-Round-Trip der Produktions-Genesis, 100-Blöcke-/Neustart-/Restore-Gate, unabhängige Multi-Node-AppHash-Reproduzierbarkeit, Clean-Checkout-/CI-Nachweis, reproduzierbare Protobuf-Neugenerierung und Proof-/Slot-Queries. Das Merkle-Format bleibt Draft und ist nicht eingefroren.
 
 **Status:** Architektur-Zielbild mit teilweise implementiertem und lokal geprüftem Kern. Kein Audit-, Testnet- oder Mainnet-Versprechen.
 **Ziel:** Langfristig betreibbare, dezentrale, multichain-fähige BFT-Chain mit Pi/Phi-Pyramiden-Struktur.
@@ -242,7 +244,7 @@ reproduzierbaren Nachweis.
 - [ ] Reproduzierbare Genesis-Konfiguration
 - [ ] Lokale Chain initialisiert und produziert Blöcke
 - [ ] Transaktionen und Zustandsänderungen deterministisch verifiziert
-- [ ] x/pyramid implementiert und getestet
+- [x] x/pyramid Genesis-/Keeper-Kern integriert und getestet; Produktions- und Proof-Gates bleiben offen
 - [ ] Native INPI-Tokenomics implementiert und getestet
 - [ ] Guardian- und Recovery-Module implementiert und getestet
 - [ ] Mehrere unabhängige Validatoren im Testnet betrieben
@@ -297,12 +299,12 @@ IBC und externe Witness-Netze werden erst nach einem stabilen lokalen Testnet ei
 
 ## 11. ENTWICKLUNGSREIHENFOLGE
 
-1. Genesis- und Denomination-Konfiguration reproduzierbar machen.
-2. Lokales Testnet ohne Demo-Werte initialisieren und Blöcke produzieren.
-3. Pyramiden-Spezifikation samt Testvektoren einfrieren.
-4. x/pyramid minimal implementieren: Slot-ID, Spiegelrelation, Query und Proof-Root.
-5. Zwei unabhängige Nodes mit identischen Transaktionen vergleichen.
-6. INPI-Emission in isoliertem Modul mit Cap-/Halving-/Rundungstests implementieren.
+1. Produktions-Genesis-Export/Import, 100-Blöcke-, Neustart-/Restore- und AppHash-Gates abschließen.
+2. Protobuf-Neugenerierung und Clean-Checkout-Build reproduzierbar nachweisen.
+3. Direkten gRPC-Client-Aufruf für `GenesisInfo` ausführen und Proof-/Slot-Queries separat spezifizieren.
+4. Block-zu-Slot-Semantik per ADR entscheiden und Merkle-Encoding erst nach Review/Testvektoren einfrieren.
+5. Zwei unabhängige Nodes mit identischer Genesis und identischen Transaktionen vergleichen.
+6. Erst danach INPI-Emission in isoliertem Modul mit Cap-/Halving-/Rundungstests implementieren.
 7. Creator-/Guardian-Funktionen mit Einspruch und Governance-Grenzen entwickeln.
 8. Recovery-Anker, IBC und externe Witnesses erst nach Sicherheitsreview aktivieren.
 

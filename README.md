@@ -6,7 +6,7 @@ INPinity Pyramid ist eine geplante, eigenständige BFT-Blockchain auf Basis von 
 
 **PYRAMID-FIRST — bestätigt am 16.12.2026.**
 
-Die Pyramide ist das Fundament der Chain, keine optionale Anwendung. x/pyramid wird das erste Custom-Modul. Tokenökonomie, Claims, Creator-Funktionen und Recovery-Erweiterungen bauen erst darauf auf, wenn x/pyramid implementiert, getestet und in einer lokalen Chain ausgeführt wurde.
+Die Pyramide ist das Fundament der Chain, keine optionale Anwendung. `x/pyramid` ist das erste projektspezifische Custom-Modul und bereits in der Cosmos-SDK-App integriert. Tokenökonomie, Claims, Creator-Funktionen und Recovery-Erweiterungen bleiben nachgelagerte Funktionen und benötigen eigene Spezifikationen, Tests und Freigaben.
 
 - [ADR-0001: PYRAMID-FIRST](docs/ADR-0001-PYRAMID-FIRST.md)
 - [Architektur und technische Leitlinien](docs/ARCHITECTURE.md)

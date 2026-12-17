@@ -32,7 +32,7 @@ node and does not provide consensus state or proof verification.
 
 ## Important implementation boundary
 
-The original geometry-only package description above applies only to the historical audit snapshot. The current `x/pyramid` module includes Keeper state and Genesis import/export integration; Query/Proof service implementation and Block-to-Slot semantics remain open.
+The original geometry-only package description above applies only to the historical audit snapshot. The current `x/pyramid` module includes Keeper state, Genesis import/export integration and the read-only `GenesisInfo` query with REST-gateway registration. Proof/slot queries and Block-to-Slot semantics remain open.
 
 
 Ignite scaffolding is an explicit local developer operation because it creates
@@ -58,13 +58,10 @@ data. Guardian recovery must not silently rewrite finalized consensus history.
 
 ## Local developer sequence
 
-1. Install Go and Ignite CLI v30.
-2. Run `python3 -m pip install -r requirements.txt`.
-3. Run `bash setup.sh`.
-4. Run `bash scripts/scaffold_chain.sh` once; it refuses to overwrite `chain/`.
-5. For later `.proto` changes in an existing scaffold, run
-   `bash scripts/proto_gen.sh` from the repository root. Do not bypass its
-   temporary tool wrapper with a raw Ignite/Makefile generation command.
-6. Review the generated `chain/` app and run `bash scripts/deploy_testnet.sh`
-   only after the toolchain and Genesis gates are satisfied.
-7. Confirm block production and transaction execution before adding custom modules.
+1. Use the existing versioned Cosmos-SDK application under `chain/`; do not run `scripts/scaffold_chain.sh` again.
+2. Install the Go toolchain required by `chain/go.mod` and the Python dependencies from `requirements.txt`.
+3. Run `bash setup.sh` for the non-destructive environment check.
+4. From `chain/`, run the existing Go tests, vet and build; inspect the full output.
+5. For intentional `.proto` changes, use `bash scripts/proto_gen.sh` from the repository root and review every generated-file diff.
+6. Before starting any local node, inspect existing processes and isolated Node-Homes. Never overwrite `$HOME/inpinity-localnet` or `$HOME/inpinity-genesis-validation-1`.
+7. Treat local single-validator runs as development evidence only, not as public testnet or mainnet proof.
