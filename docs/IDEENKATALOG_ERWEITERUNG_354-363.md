@@ -85,16 +85,20 @@ Diagnose-, Monitoring- und Indexer-Komponenten erhalten eine dokumentierte Grenz
 - **355 — TEILWEISE IMPLEMENTIERT:** Die Genesis-Validierung begrenzt komprimierte Eingaben und unkomprimierte Ziffernfolgen und dekomprimiert mit einer erwartungsgebundenen Obergrenze. Zusätzliche Grenzfalltests werden ergänzt; gemessene Betriebsbudgets und vollständige Ressourcenprofilierung bleiben offen.
 - **357 — TEILWEISE ABGEDECKT:** Tests prüfen unter anderem ungültige Eingaben vor Keeper-Initialisierung, beschädigte/abgeschnittene gzip-Daten und partielle gespeicherte Genesis-Zustände. Gezielte Fehler-Injektion in Store-Schreibvorgänge und ein nachgewiesener SDK-Transaktions-/Rollback-Vertrag sind nicht implementiert.
 - **356 — TEILWEISE / TEST UND MATRIX ANGELEGT:** `chain/app/module_genesis_compatibility_test.go` prüft Registrierung, DefaultGenesis-Übereinstimmung, ValidateGenesis und die Übereinstimmung von ConsensusVersion mit der App-Version-Map für `x/chain` und `x/pyramid`. `docs/GENESIS_COMPATIBILITY_MATRIX.md` dokumentiert die aktuell belegten Versionen und ausdrücklich nicht belegte Kompatibilitäten. Betreiber-Binärversionen und echte Upgrade-Migrationspfade bleiben offen.
-- **361 — TEST ERWEITERT / VALIDIERUNG AUSSTEHEND:** `chain/app/module_genesis_compatibility_test.go` prüft zusätzlich den gemeinsamen App-Module-Manager-Lifecycle: InitGenesis, ExportGenesis, erneuter Import in eine frische App und stabiler Re-Export für `chain` und `pyramid`. Der Commit ist angelegt; lokaler Go-Testlauf und GitHub Actions für diesen Commit müssen noch bestätigt werden. Fehler-Injektion, Snapshot-Restore und Node-Level-Wiederherstellung bleiben offen.
+- **361 — APP-LIFECYCLE-VERTRAG BESTANDEN:** `chain/app/module_genesis_compatibility_test.go` prüft DefaultGenesis, ValidateGenesis, InitGenesis, ExportGenesis, erneuten Import in eine frische App und stabilen Re-Export für `chain` und `pyramid`. Der fokussierte Test und die vollständige Go-Testsuite wurden vom Projektinhaber lokal am Commit `359cb6c` erfolgreich ausgeführt; `go vet ./...` lief ebenfalls ohne Fehlermeldung. Fehler-Injektion, Snapshot-Restore und Node-Level-Wiederherstellung bleiben offen.
 - **358–360, 362–363 — OFFEN:** Keine Implementierungsfreigabe aus der Aufnahme in diesen Katalog ableiten.
+- **364 — TEILWEISE / TESTS ERGÄNZT, AUSFÜHRUNG AUSSTEHEND:** `chain/x/pyramid/keeper/genesis_test.go` enthält jetzt Tabellen-Tests für jedes der fünf erforderlichen gespeicherten Genesis-Felder: alle fünf Fälle mit fehlendem Eintrag sowie alle fünf Fälle mit nachträglicher Beschädigung. Die Tests verlangen, dass `InitGenesis`/`ExportGenesis` unvollständigen Zustand und `ExportGenesis` inkonsistente kanonische Daten ablehnt. Das ist noch kein allgemeiner modulübergreifender Invariant-Harness und muss lokal/CI bestätigt werden.
+- **367 — TEILWEISE / AUTHORITY-HÄRTUNG ERGÄNZT, AUSFÜHRUNG AUSSTEHEND:** `Keeper.GetAuthority()` gibt jetzt eine defensive Kopie statt des internen Byte-Slices zurück. Tests prüfen eine gültige, aber nicht autorisierte Adresse sowie, dass eine abgelehnte Änderung den gespeicherten Params-State nicht verändert; ein zusätzlicher Test schützt gegen Mutation der zurückgegebenen Authority-Bytes. `x/chain/types.Params` ist derzeit leer; daher sind noch keine fachlichen Parametergrenzen oder Governance-Änderungsregeln definiert. Diese Idee ist nicht abgeschlossen.
 
 ## Vorgeschlagene Reihenfolge
 
-1. **355/357:** adversariale Genesis-Validierungs- und Ressourcenbudgettests vervollständigen; keine unbelegte Rollback-Garantie behaupten.
-2. **356/361:** Kompatibilitätsmatrix und Modul-Genesis-Lifecycle-Vertrag aus den tatsächlich verwendeten SDK-Schnittstellen ableiten und testen.
-3. **354/358/359:** Node-Level-Produktions-Genesis, unabhängige AppHash-Reproduzierbarkeit und Snapshot-Restore getrennt nachweisen.
-4. **360/362/363:** Cross-Platform-Fixtures, Provenienzbericht und Diagnosegrenze als Release-/Architekturarbeit fortführen.
-5. **352:** Batch-Proofs erst nach unabhängigem Merkle-Review und formellem Freeze angehen.
+1. **364:** alle fünf `x/pyramid`-Genesis-State-Felder gegen fehlende und beschädigte Store-Einträge testen; danach den Invariant-Harness auf `x/chain` und weitere eigene Module ausweiten.
+2. **367:** Authority-Isolation und Update-Berechtigung testen; fachliche Params-Regeln erst definieren, wenn das Modul tatsächlich Parameter besitzt.
+3. **355/357:** adversariale Genesis-Validierungs- und Ressourcenbudgettests vervollständigen; keine unbelegte Rollback-Garantie behaupten.
+4. **356/361:** Kompatibilitätsmatrix und Modul-Genesis-Lifecycle-Vertrag aus den tatsächlich verwendeten SDK-Schnittstellen ableiten und testen.
+5. **354/358/359:** Node-Level-Produktions-Genesis, unabhängige AppHash-Reproduzierbarkeit und Snapshot-Restore getrennt nachweisen.
+6. **360/362/363:** Cross-Platform-Fixtures, Provenienzbericht und Diagnosegrenze als Release-/Architekturarbeit fortführen.
+7. **352:** Batch-Proofs erst nach unabhängigem Merkle-Review und formellem Freeze angehen.
 
 Alle Nummern 354–371 sind neue Assistentenvorschläge. Sie sind weder vom Projektinhaber bestätigt noch automatisch in den v1.0-Umfang aufgenommen.
 
