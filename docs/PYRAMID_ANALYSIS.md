@@ -64,11 +64,11 @@ The draft is off-chain only. It must not be used to mint rewards, determine owne
 This package is not a consensus module and writes no state. It does not:
 - modify Genesis artifacts, leaf preimages, or the Genesis Merkle root;
 - allocate or activate slots;
-- assign rarity points or rarity tiers;
+- treat the off-chain rarity score as consensus truth or use it for rewards/ownership;
 - persist pattern registries;
 - decide whether a pattern is economically valuable.
 
-Ideas 20–25 (rarity weights and thresholds) remain open. Their values must not be inferred from this package or introduced into consensus without a separate specification and approval.
+The off-chain draft covers ideas 20–25. Any on-chain activation, economic use, or consensus role remains open and requires a separate specification and explicit approval.
 
 ## Verification
 
