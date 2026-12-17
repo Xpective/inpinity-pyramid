@@ -1,17 +1,17 @@
 # INPinity Pyramid Chain — konsolidierter Ideen- und Anforderungskatalog
 
 - **Stand:** Dezember 2026
-- **Quelle:** vom Projektinhaber bereitgestellte Gesamtliste mit 294 nummerierten Ideen
+- **Quellenbestand:** ursprüngliche Projektinhaber-Ideen 1–353; ergänzende Assistentenvorschläge 354–384; vom Projektinhaber angenommene Architektur-Leitlinien 385–391
 - **Status:** Konsolidierter Katalog, keine pauschale Implementierungsfreigabe
 - **Leitentscheidung:** [ADR-0001 — PYRAMID-FIRST](ADR-0001-PYRAMID-FIRST.md)
-- **Einzelverfolgung:** [IDEA_TRACEABILITY_MATRIX.md](IDEA_TRACEABILITY_MATRIX.md) (erste Zuordnung aller Nummern 1–391)
-- **Erweiterungen:** [Ideen 295–350](IDEENKATALOG_ERWEITERUNG_295-350.md), [Ideen 351–353](IDEENKATALOG_ERWEITERUNG_351-353.md), [neue Assistentenvorschläge 354–371](IDEENKATALOG_ERWEITERUNG_354-371.md)
+- **Einzelverfolgung:** [IDEA_TRACEABILITY_MATRIX.md](IDEA_TRACEABILITY_MATRIX.md) (erste Einzelzuordnung aller Nummern 1–391; kein abgeschlossenes Voll-Audit)
+- **Erweiterungen:** [Ideen 295–350](IDEENKATALOG_ERWEITERUNG_295-350.md), [Ideen 351–353](IDEENKATALOG_ERWEITERUNG_351-353.md), [Assistentenvorschläge 354–371](IDEENKATALOG_ERWEITERUNG_354-371.md), [Moduloptimierung 372–384](PYRAMID_MODULE_OPTIMIZATION_372-384.md), [angenommene Leitlinien 385–391](IDEENKATALOG_ERWEITERUNG_385-391.md)
 
 > Die Nummern referenzieren die ursprüngliche Ideenliste. „Vorgeschlagen“ bedeutet nicht beschlossen. Nur ausdrücklich bestätigte Architekturentscheidungen gelten als verbindlich. Alles andere benötigt Spezifikation, Sicherheitsprüfung und Freigabe.
 
 ## Vollständigkeit und Pflege des Ideenbestands
 
-Der Ideenbestand ist über vier nummerierte Dokumente verteilt: 1–294 (dieser Katalog), 295–350, 351–353 und 354–371. Die ursprünglichen Katalogideen 1–353 bleiben vollständig erhalten und sind bei Architektur-, Implementierungs- und Testentscheidungen weiterhin zu berücksichtigen. Die Ergänzungen 354–371 sind als Assistentenvorschläge gekennzeichnet; daraus entsteht keine automatische Implementierungs- oder Konsensfreigabe. Bestehende Ideen dürfen nicht stillschweigend entfernt, umnummeriert, zusammengelegt oder durch neue Vorschläge ersetzt werden. Status, Abhängigkeiten und Abnahmekriterien sind vor jeder Umsetzung gegen die Originalidee zu prüfen.
+Der nummerierte Bestand ist auf sechs Dokumente verteilt: 1–294 (dieser Katalog), 295–350, 351–353, 354–371, 372–384 und 385–391. Die ursprünglichen Projektinhaber-Ideen 1–353 bleiben vollständig erhalten. Die Nummern 354–384 sind separat als Assistentenvorschläge gekennzeichnet. Die sieben Leitlinien 385–391 wurden vom Projektinhaber als Architekturprinzipien angenommen; sie ersetzen keine Originalidee und erteilen keine Implementierungs- oder Konsensfreigabe. Bestehende Ideen dürfen nicht stillschweigend entfernt, umnummeriert, zusammengelegt oder durch neue Vorschläge ersetzt werden. Status, Abhängigkeiten und Abnahmekriterien sind vor jeder Umsetzung gegen den jeweiligen Quelltext zu prüfen.
 
 ## Status-Legende
 
@@ -413,7 +413,9 @@ Drei zusätzliche Ideen sind in [IDEENKATALOG_ERWEITERUNG_351-353.md](IDEENKATAL
 - [x] **281–282 — keine On-Demand-Aktivierung und keine Wallet-Migration in v1.0:** als Ausschlüsse dokumentiert.
 - [x] **283 — kein Freeze vor Python-/Go-Cross-Verification:** als Sicherheits-/Release-Regel dokumentiert; der Cross-Check liegt vor, ein unabhängiges Review und formeller Freeze nicht.
 
-### 18.5 Technische Ergänzungen — Ideen 295–371
+### 18.5 Technische Ergänzungen — Ideen 295–384
+
+Die Einträge 354–384 sind Assistentenvorschläge. Die nachstehenden lokalen Testangaben beziehen sich auf die am 17.12.2026 nach Synchronisierung auf `main` ausgeführten Python- und Go-Prüfungen; sie ersetzen weder CI-Nachweise noch offene Produktions-/Upgrade-Gates.
 
 - [x] **354 — App-Level Production Genesis Round-Trip:** Integrationstest für Produktionsartefakte vorhanden und im lokalen vollständigen Go-Testlauf bestanden. Node-Level-Export/Import und Restore bleiben offen.
 - [~] **355 — Import Resource Budget:** Größen- und Dekompressionsgrenzen sowie negative Tests vorhanden; Betriebsprofiling und vollständige Failure-Injection offen.
@@ -422,11 +424,24 @@ Drei zusätzliche Ideen sind in [IDEENKATALOG_ERWEITERUNG_351-353.md](IDEENKATAL
 - [ ] **358–360 — unabhängige AppHash-Reproduzierbarkeit, Snapshot-Restore, Cross-Platform-Fixtures:** offen.
 - [x] **361 — Module Genesis Lifecycle Contract:** Default/Validate/Init/Export/Re-Import im App-Module-Manager für chain und pyramid getestet; fokussierter Test und vollständige Suite lokal bestanden.
 - [ ] **362–363 — Provenienzbericht und Consensus-Safe Diagnostics:** offen.
-- [~] **364 — Module State Invariant Registry:** alle zehn Tests (fünf fehlende und fünf beschädigte Genesis-State-Felder) lokal bestanden; vollständige Go-Suite und `go vet` ebenfalls bestanden. GitHub Actions für `a090574` erfolgreich. Modulübergreifender Harness bleibt offen.
-- [~] **365 — Block-to-Slot Consensus ADR:** `docs/ADR-0003-BLOCK-TO-SLOT.md` als Draft erstellt; Entscheidung und Implementierung bleiben offen.
-- [~] **366 — Versioned Merkle Commitment:** `docs/MERKLE_ENCODING_AUDIT.md` erstellt und gemeinsame Go-/Python-Draft-Vektoren ergänzt; neue Tests noch lokal/CI zu verifizieren. Merkle bleibt NOT FROZEN.
-- [~] **367 — Authority-/Parameter-Policy:** defensive Authority-Kopie und beide Negativ-/Isolationstests lokal bestanden; vollständige Go-Suite und `go vet` ebenfalls bestanden. GitHub Actions für `a090574` erfolgreich. Fachliche Params sind aktuell leer; Idee bleibt teilweise offen.
+- [~] **364 — Module State Invariant Registry:** zehn fehlende-/beschädigte-State-Feld-Tests lokal bestanden; vollständige Go-Suite, `go vet` und Build lokal bestanden. Modulübergreifender Harness bleibt offen.
+- [~] **365 — Block-to-Slot Consensus ADR:** `docs/ADR-0003-BLOCK-TO-SLOT.md` als Draft erstellt; Modellentscheidung und Transition-Tests bleiben offen.
+- [~] **366 — Versioned Merkle Commitment:** Draft-Audit und gemeinsame Go-/Python-Vektoren vorhanden; die aktuellen Python- und Go-Regressionsprüfungen bestanden. Unabhängiges Review und formeller Merkle-Freeze bleiben offen.
+- [~] **367 — Authority-/Parameter-Policy:** defensive Authority-Kopie und Negativ-/Isolationstests vorhanden; vollständige Go-Suite, `go vet` und Build lokal bestanden. Fachliche Params sind aktuell leer; Idee bleibt teilweise offen.
 - [ ] **368–371 — Supply-Invarianten, Migration Harness, Proof Contract, Validator Preflight:** offen.
+- [x] **372 — Minimaler Modul-Lifecycle:** lokale Go-Tests und vollständige Go-Suite bestanden; kein Begin-/End-Blocker-Hook ohne Lifecycle-Vertrag.
+- [x] **373 — Versionierter Genesis-Fingerprint:** Python- und Go-Identitätstests lokal bestanden; Fingerprint bleibt ein Konsistenznachweis, keine Authentizitätsgarantie.
+- [x] **374 — Eigenständiger Genesis-Integritätsaudit:** vollständige Go-Test-Suite lokal bestanden; Audit bleibt read-only und Merkle DRAFT.
+- [x] **375 — Begrenzte Ziffern-Range-Queries:** vollständige Go-Test-Suite einschließlich gRPC-/REST-Gateway-Tests lokal bestanden; Query bleibt read-only und auf 1.024 Ziffern begrenzt.
+- [ ] **376 — Getrennte Proof-Query-Schnittstelle:** BLOCKED bis Merkle-Freeze, unabhängiges Review, Proof-Vertrag und erforderliche ADR-Freigabe.
+- [x] **377 — Kanonischer Genesis-Exportvergleich:** vollständige Go-Test-Suite einschließlich App-Produktions-Genesis-Fixture lokal bestanden; Node-Level-Round-Trip und Restore bleiben offen.
+- [~] **378 — Manifest-Provenienzprüfung:** Python-Artefakt- und Mutationstests lokal bestanden; zusätzliche Manifestfelder bleiben ohne Schemaentscheidung ausgeschlossen.
+- [x] **379 — Query-Kompatibilitätsvertrag:** Dokumentation sowie Go-Tests für Query-/Gateway-Verhalten in der vollständigen Suite lokal bestanden.
+- [ ] **380 — Pyramid-State-Migrationsprüfer:** BLOCKED bis eine reale Vorgänger-State-Version und ein Migrationsvertrag existieren.
+- [x] **381 — Offline-Genesis-Preflight:** positive Prüfung und Python-Negativtests lokal bestanden; der aktuelle Produktionsartefakt-Preflight meldete PASS.
+- [x] **382 — Pyramid Identity Certificate:** Python-/Go-Identitätsprüfungen lokal bestanden; PIC bleibt unsigned und ist kein eigenständiger Authentizitätsbeweis.
+- [x] **383 — Deterministische Genesis-Regeneration:** Python-/Go-Root-Regressionsprüfungen lokal bestanden; Merkle bleibt DRAFT_NOT_FROZEN.
+- [x] **384 — Genesis-Provenance-Trail:** Python-Determinismus-, Schema- und Tamper-Tests lokal bestanden; Provenienz-Trail bleibt unsigned.
 
 ### 18.6 Noch ausstehende vollständige Einzelprüfung
 
