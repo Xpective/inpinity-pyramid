@@ -1,0 +1,245 @@
+# INPinity Pyramid — Implementierungs-Blueprint
+
+- **Stand:** 17.12.2026
+- **Branch:** `main`
+- **Geltungsbereich:** Architektur- und Umsetzungsstruktur für den Ideenkatalog 1–353
+- **Kanonischer Chain-Quellbaum:** `chain/`
+- **Leitentscheidung:** PYRAMID-FIRST gemäß [ADR-0001](ADR-0001-PYRAMID-FIRST.md)
+- **Status:** Strukturvorschlag zur schrittweisen Umsetzung; keine pauschale Freigabe aller Ideen
+
+> Dieses Dokument übersetzt die Ideenkataloge in eine technische Struktur. Die drei ursprünglichen Ideenkatalog-Dateien bleiben die unveränderten Quellen. Eine Idee ist erst dann implementierungsreif, wenn sie einen klaren Status, eine Spezifikation, Abnahmekriterien und – bei Konsenswirkung – eine ADR und deterministische Testvektoren besitzt.
+
+## 1. Architekturregeln
+
+1. **Eine Chain, ein Quellbaum:** Cosmos-SDK-App und alle konsensrelevanten Module liegen unter `chain/`.
+2. **Pyramid-first:** `chain/x/pyramid/` definiert die kanonische Genesis-Identität. Andere Domänen dürfen diese Identität referenzieren, aber nicht umschreiben.
+3. **Keine parallelen Implementierungen:** Kein zweites Chain-Scaffold, keine zweite Pyramid-State-Implementierung und keine konkurrierende Genesis-Wahrheit.
+4. **On-chain nur, was Konsens benötigt:** Suche, Medien, Analytics, Monitoring, Witness-Sammlung und Explorer-Projektionen bleiben off-chain, solange keine zwingende Konsensanforderung begründet ist.
+5. **Modulgrenzen vor Code:** Neue `x/*`-Module erst anlegen, wenn Spezifikation, Abhängigkeiten, State-Owner, Genesis-Verhalten und Tests definiert sind.
+6. **Konsensänderungen sind explizite Entscheidungen:** Kein Block-/Slot-Mapping, Claim-, Gebühren-, Emissions- oder Guardian-Konsenscode allein aus einem Ideeneintrag ableiten.
+7. **Keine vorzeitige Bereinigung:** `x/chain` bleibt bestehen, bis seine App-Wiring- und Abhängigkeitsprüfung abgeschlossen und die Ablösung separat freigegeben ist.
+
+## 2. Bestehende technische Struktur
+
+Der tatsächlich vorhandene Chain-Quellbaum ist:
+
+```text
+chain/
+├── app/                 # Cosmos-SDK-App, Depinject und Modul-Wiring
+├── cmd/chaind/          # Node-CLI
+├── proto/               # versionierte Protobuf-Definitionen
+├── x/
+│   ├── pyramid/         # projektspezifisches Kernmodul
+│   │   ├── keeper/      # kanonischer Genesis-State und Queries
+│   │   ├── merkle/      # Genesis-Merkle-Berechnung
+│   │   ├── geometry/    # Reihen, Positionen und Indizes
+│   │   ├── module/      # SDK-/Gateway-Registrierung
+│   │   └── types/       # Genesis- und Modul-Typen
+│   └── chain/           # generisches Scaffold, derzeit noch integriert
+├── go.mod
+└── Makefile
+```
+
+### 2.1 Was `x/pyramid` heute tatsächlich besitzt
+
+- kanonische Genesis-Validierung und Keeper-Persistenz;
+- Pi-/Phi-Ziffern, Reihenanzahl, Slot-Anzahl und Genesis-Merkle-Root;
+- Geometrie- und Merkle-Funktionen;
+- Genesis-Export-/Import-Validierung;
+- read-only `GenesisInfo`-gRPC-Query und REST-Gateway;
+- Unit-Tests für Keeper-Queries und Merkle-Verhalten.
+
+### 2.2 Was noch nicht implementiert ist
+
+- Proof-/Slot-Queries und ein eingefrorenes externes Proof-Format;
+- mutable Slot-Zuweisung, Ownership und Claims;
+- Block-zu-Slot-Semantik;
+- Creator-/Projekt-Registry;
+- INPI-Emission, Fees, Vesting und Tokenfactory-Funktionen;
+- Recovery-/Guardian-Konsensfunktionen;
+- Proof-of-Contribution als Einfluss auf Voting Power;
+- produktive IBC-Verbindungen oder EVM-Ausführung.
+
+Diese Liste ist die Grenze zwischen vorhandenem Code und zukünftigen Ideen. Ein Eintrag im Katalog ändert diese Grenze nicht.
+
+## 3. Zielarchitektur nach Domänen
+
+| Domäne | Zielverantwortung | Zielort | Status / Freigabebedingung |
+|---|---|---|---|
+| Pyramid Identity | Genesis, Geometrie, Ziffern, Root, unveränderliche Identität | `chain/x/pyramid` | Bestehendes Kernmodul; Produktions-Gates und Proof-Spezifikation offen |
+| Creator & Ownership | Creator-Identität, Projekt-Registry, Claims, Konflikte | später `chain/x/creator` | SPÄTER; erst nach Slot-/Claim-Spezifikation |
+| Asset Provenance | Hash-Referenzen, Herkunft, Revisionen, Lizenzdeklarationen | zunächst off-chain; optionale Referenz in Chain | SPÄTER; keine Urheberrechtsentscheidung durch Hash |
+| Emission & Economics | INPI-Supply, Rewards, Fees, Burn, Vesting | später `chain/x/emission` bzw. klar abgegrenzte Module | OFFEN; ökonomische Regeln und Denomination nicht freigegeben |
+| Recovery | Checkpoints, Snapshot-Metadaten, Recovery-Protokoll | später `chain/x/recovery` plus Off-chain-Operator-Werkzeuge | SPÄTER; Hash- und Finalitätsformate offen |
+| Guardians / Witnesses | externe Attestationen, unabhängige Witness-Belege | off-chain | Kein Konsens-Gatekeeper; kein automatischer Chain-State-Eingriff |
+| Contribution / Reputation | Beitragsbelege, Reviews, Einsprüche, Analysen | zunächst off-chain | Forschung/SPÄTER; niemals ungeprüft Voting Power ändern |
+| Interoperability | IBC-Clients, Asset-Mapping, Relayer-Betrieb | SDK/IBC erst nach konkreter Integration; Betrieb off-chain | SPÄTER; IBC-Go-Abhängigkeit allein bedeutet keine aktive Verbindung |
+| Explorer / Data Intelligence | Indexer, Such-API, Proof-Viewer, Dashboards | off-chain | Nach stabiler Query-/Proof-Schnittstelle |
+
+**Wichtig:** Das sind Zielgrenzen, keine Anweisung, alle genannten Module jetzt anzulegen. Ein Modul wird erst angelegt, wenn mindestens ein vollständiger vertikaler Anwendungsfall spezifiziert und testbar ist.
+
+## 4. Technische Abhängigkeitsreihenfolge
+
+```text
+chain/app + CometBFT + Cosmos SDK
+             |
+             v
+       x/pyramid Genesis
+             |
+             v
+   Produktions-Genesis-Abnahme
+             |
+             v
+ Merkle-/Proof-Spezifikation + ADR Block/Slot
+             |
+       +-----+-------------------+
+       |                         |
+       v                         v
+ x/creator                 Explorer / Indexer
+       |                         |
+       v                         v
+ Asset Provenance          Proof-Verifikation
+       |
+       +-------------------------+
+                 |
+                 v
+       Recovery / Witness
+                 |
+                 v
+   Interoperability / IBC
+                 |
+                 v
+    Emission / Governance-Erweiterungen
+```
+
+Die Skizze ist eine Abhängigkeitsübersicht, keine endgültige Reihenfolge für alle späteren Releases. Ökonomische Module können unabhängig entwickelt und simuliert werden, dürfen aber nicht vor ihrer Freigabe in den Konsenspfad integriert werden.
+
+## 5. Umsetzungsphasen und Abnahmekriterien
+
+### Phase A — Chain-Basis reproduzierbar machen
+
+- [x] Cosmos-SDK-Anwendung unter `chain/` versioniert.
+- [x] `x/pyramid` in App und Depinject integriert.
+- [x] GenesisInfo Query und REST-Gateway implementiert.
+- [ ] Protobuf-Neugenerierung aus Clean Checkout byte-reproduzierbar nachweisen.
+- [ ] Clean-Checkout-Build und CI vollständig grün nachweisen.
+- [ ] Direkten gRPC-Client-Aufruf für GenesisInfo dokumentieren.
+
+**Gate A:** Keine ungeklärte Scaffold-Doppelstruktur; reproduzierbare Build-/Proto-Toolchain; vollständige Tests auf `main`.
+
+### Phase B — Produktions-Genesis und State-Recovery
+
+- [ ] Vollständige Produktions-Genesis mit 1.000.000 Slots in isoliertem Node-Home laden.
+- [ ] ExportGenesis → neue Genesis → InitGenesis Round-Trip.
+- [ ] Pi-/Phi-Längen, SHA-256 und Merkle-Root unabhängig vergleichen.
+- [ ] Mindestens 100 aufeinanderfolgende Blöcke nachweisen.
+- [ ] Kontrollierten Neustart und Restore durchführen.
+- [ ] AppHash und Zustand auf unabhängiger Node-Umgebung vergleichen.
+
+**Gate B:** Gleiche kanonische Genesis-Daten und reproduzierbarer Zustand nach Export/Import, Blockproduktion und Restore. Bestehende Node-Homes bleiben unangetastet.
+
+### Phase C — Pyramid-Protokoll vervollständigen
+
+- [ ] Merkle-Encoding unabhängig prüfen, Testvektoren vervollständigen und erst danach einfrieren.
+- [ ] Proof-Format und Slot-/Proof-Queries spezifizieren.
+- [ ] Block-zu-Slot-Semantik in eigener ADR entscheiden.
+- [ ] Fehlerfälle, Replay-Schutz, Mehrfachtransaktionen und Gas-/Speichergrenzen festlegen.
+- [ ] Python-/Go-Cross-Tests und deterministische Replay-Tests ergänzen.
+
+**Gate C:** Keine offene Konsenssemantik in den implementierten Pyramid-Operationen.
+
+### Phase D — Creator und digitale Herkunft
+
+- [ ] Creator-/Projektzustandsmaschine definieren.
+- [ ] Claim-Receipt, Konflikt- und Einspruchsprozess spezifizieren.
+- [ ] Mehrere Slots pro Creator und getrennte Projektlimits festlegen.
+- [ ] Asset-Hashes, Revisionen, Herkunftsbelege und Lizenzdeklarationen modellieren.
+- [ ] Off-chain große Medien speichern; Chain nur für notwendige verifizierbare Referenzen verwenden.
+
+**Gate D:** Creator-State verändert niemals Genesis-Identität oder Genesis-Root; jede Berechtigung und jeder Zustandsübergang ist getestet.
+
+### Phase E — Recovery, Witness und Betrieb
+
+- [ ] Checkpoint-Serialisierung und AppHash-Bezug festlegen.
+- [ ] Snapshot-Manifest und Chunk-Hash-Konzept testen.
+- [ ] Unabhängige Restore-Drills durchführen.
+- [ ] Witness-Finalität netzwerkspezifisch definieren.
+- [ ] Guardian-Verfahren off-chain halten, bis eine separate Sicherheitsentscheidung etwas anderes beschließt.
+
+**Gate E:** Wiederherstellung ist reproduzierbar und ersetzt niemals stillschweigend Genesis-Identität oder Chain-Historie.
+
+### Phase F — Interoperability und Ökonomie
+
+- [ ] IBC-Verbindungen mit konkreten Light-Client- und Upgrade-Annahmen spezifizieren.
+- [ ] Asset-Mapping, Mint-/Burn-Verantwortung und Replay-Schutz definieren.
+- [ ] INPI-Cap, Emission, Rundung, Fees und Vesting in Integer-Arithmetik simulieren.
+- [ ] Denomination und Genesis-Konfiguration ausdrücklich entscheiden.
+- [ ] Tokenomics erst nach eigener ADR und Freigabe in Module überführen.
+
+**Gate F:** Keine unbestätigten Tokenomics-Parameter im Konsenscode; jede Cross-chain-Verbindung besitzt ein Threat Model.
+
+## 6. Ideenkatalog-Zuordnung (1–353)
+
+Die Nummern bleiben in den Originaldateien maßgeblich. Die folgende Übersicht ist eine erste Architekturzuordnung; sie ersetzt keine Einzelprüfung jedes Eintrags.
+
+| Ideen | Domäne | Erste Einordnung |
+|---|---|---|
+| 1–16 | Geometrie, Pi/Phi, Spiegelrelation | V1-KERN / BESTÄTIGT gemäß bestehender Spezifikation |
+| 17–25 | Muster und Rarität | SPÄTER / OFFEN; niemals Teil des Genesis-Leaf |
+| 26–29 | Slot-Zuweisung | OFFEN; keine Implementierung ohne Block-/Slot-ADR |
+| 30–33 | Genesis-Daten und Unendlichkeit | V1-KERN mit klaren v1.0-Grenzen |
+| 34–60 | INPI-Tokenomics | SPÄTER / OFFEN; Werte nicht freigegeben |
+| 61–84 | Anti-Scam und Creator-Schutz | SPÄTER; Oracles, Einspruch und False Positives nötig |
+| 85–120 | Recovery und Witnesses | SPÄTER; Guardians bleiben off-chain |
+| 121–133 | Ökonomie-Erweiterungen | SPÄTER / OFFEN |
+| 134–156 | Community, Guardians, Evolution und PoC | SPÄTER / FORSCHUNG |
+| 157–178 | Konsens, Module und PrepareProposal | technische Leitplanken; konsensrelevante Vorschläge benötigen ADR |
+| 179–190 | Genesis und Merkle | V1-KERN; Encoding bleibt bis Freeze DRAFT |
+| 191–205 | Tokenfactory, IBC, EVM, DePIN und RWA | SPÄTER / optional |
+| 206–213 | Versionierung und Invarianten | V1-KERN als technische Sicherheitsregeln; Claim-/Supply-Invarianten erst mit Modulen |
+| 214–237 | Sicherheit und Schlüsselhygiene | BESTÄTIGTE Betriebsleitplanken bzw. konkrete Sicherheitsmaßnahmen |
+| 238–265 | Infrastruktur und Betrieb | Betriebsplanung; Werte müssen Lasttests und Betriebserfahrung standhalten |
+| 266–276 | Roadmap | mit den tatsächlichen Gates in diesem Dokument abgleichen |
+| 277–283 | Architekturentscheidungen | BESTÄTIGT gemäß ADRs und Projektentscheidungen |
+| 284–290 | v1.0-Ausschlüsse | AUS V1.0 AUSGESCHLOSSEN |
+| 291–294 | Vesting und Achsenrechte | OFFEN; keine Code-Annahme |
+| 295–302 | Genesis-Integrität und Proof-Format | teilweise V1-KERN; Proof-Bundle/Format erst nach Spezifikation |
+| 303–310 | Ownership und Creator Registry | SPÄTER |
+| 311–318 | Provenance und digitale Assets | SPÄTER; überwiegend off-chain |
+| 319–326 | Reputation und Contribution | SPÄTER / FORSCHUNG; kein Voting-Power-Einfluss |
+| 327–334 | Recovery und Witness Network | SPÄTER |
+| 335–342 | Interoperability | SPÄTER |
+| 343–350 | Explorer und Data Intelligence | SPÄTER; off-chain Projektionen |
+| 351 | Genesis-Provenienz-Paket | ASSISTANT-/KATALOGVORSCHLAG; OFFEN |
+| 352 | Batch-Merkle-Proofs | KATALOGVORSCHLAG; nach Merkle-Freeze |
+| 353 | Validator-Genesis-Preflight | KATALOGVORSCHLAG; off-chain vor öffentlichem Testnet |
+
+### Statusregeln für die spätere Einzelmatrix
+
+Jede einzelne Nummer 1–353 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix mit:
+
+- Originalnummer und Kurzbezeichnung;
+- Status: BESTÄTIGT, V1-KERN, SPÄTER, OFFEN, AUS V1.0 AUSGESCHLOSSEN oder VERWORFEN;
+- Layer: on-chain, off-chain, Betrieb oder Forschung;
+- Abhängigkeiten und Konflikte;
+- zugehöriger ADR-/Spezifikationsverweis;
+- betroffener Codepfad oder explizit „noch kein Code“;
+- Test-/Abnahmekriterium und Freigabebedarf.
+
+Gruppierte Nummern im Ursprungskatalog werden in der Einzelmatrix getrennt aufgelöst. Die Gruppierung hier ist nur eine erste Navigationshilfe.
+
+## 7. Repository-Regeln für die Weiterentwicklung
+
+- Ausschließlich Branch `main`; keine neuen Branches.
+- Chain-Code ausschließlich unter `chain/`.
+- Vor jeder Codeänderung vorhandene Implementierung und alle Aufrufer prüfen.
+- Keine Dateien blind ersetzen oder löschen.
+- Kein `x/*`-Modul nur als leeres Scaffold anlegen.
+- Jede konsensrelevante Änderung benötigt ADR, Testvektoren, Migration/Upgrade-Analyse und Review.
+- Jede Änderung erhält einen kleinen, thematisch geschlossenen Commit.
+- Nach jedem Commit GitHub Actions prüfen; ein abgebrochener Lauf ist kein bestandener Test.
+- Nutzer synchronisiert lokal per `git pull --ff-only origin main`; Remote-Erfolg wird nicht als lokaler Test ausgegeben.
+
+## 8. Nächster konkreter Entwicklungsschritt
+
+Nach diesem Blueprint wird die Einzel-Statusmatrix 1–353 erstellt. Anschließend wird die bestehende Chain-Struktur gegen die Matrix geprüft und nur die Phase-A-/Phase-B-Lücken werden technisch bearbeitet. Neue Module und spätere Funktionen bleiben gesperrt, bis ihre Abhängigkeiten und Spezifikationen vorliegen.
