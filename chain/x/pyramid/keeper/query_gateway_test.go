@@ -27,6 +27,7 @@ func TestGenesisInfoRESTGateway(t *testing.T) {
 	request := httptest.NewRequest(http.MethodGet, "/inpinity/pyramid/v1/genesis_info", nil)
 	recorder := httptest.NewRecorder()
 	mux.ServeHTTP(recorder, request)
+	t.Logf("REST RESPONSE: status=%d body=%q", recorder.Code, recorder.Body.String())
 
 	require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 	require.NotEmpty(t, recorder.Body.Bytes(), "REST gateway returned an empty response body")
