@@ -53,8 +53,9 @@ def install(stage: Path, target: Path, replace: bool = False) -> None:
         if destination.exists() and destination.read_bytes() == source.read_bytes():
             print(f"UNCHANGED: {destination}")
         else:
+            existed = destination.exists()
             shutil.copy2(source, destination)
-            print(f"{'UPDATED' if destination.exists() else 'INSTALLED'}: {destination}")
+            print(f"{'UPDATED' if existed else 'INSTALLED'}: {destination}")
 
 
 def main() -> None:
