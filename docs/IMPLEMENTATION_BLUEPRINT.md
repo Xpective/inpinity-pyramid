@@ -183,7 +183,7 @@ Die Skizze ist eine Abhängigkeitsübersicht, keine endgültige Reihenfolge für
 
 ## 6. Ideenkatalog-Zuordnung (1–371)
 
-Die Nummern 1–360 bleiben der maßgebliche Projektideenbestand und werden nicht durch spätere Assistentenvorschläge ersetzt. Die folgende Übersicht ist eine erste Architekturzuordnung; sie ersetzt keine Einzelprüfung jedes Eintrags. Die Originalideen 1–294 stehen in `IDEENKATALOG.md`, 295–350 in `IDEENKATALOG_ERWEITERUNG_295-350.md` und 351–353 in `IDEENKATALOG_ERWEITERUNG_351-353.md`. Die Nummern 354–360 sind im Ergänzungsdokument `IDEENKATALOG_ERWEITERUNG_354-363.md` enthalten. Die späteren Nummern 361–371 sind als Assistentenvorschläge gekennzeichnet und dürfen keine der Ideen 1–360 verdrängen.
+Alle Nummern 1–360 bleiben vollständig im Projektumfang der Ideenverfolgung; keine davon darf durch spätere Vorschläge verdrängt werden. Die folgende Übersicht ist eine erste Architekturzuordnung und ersetzt keine Einzelprüfung. Der vom Projektinhaber bereitgestellte Ursprungskatalog 1–294 steht in `IDEENKATALOG.md`. Die Ergänzungen 295–350 stehen in `IDEENKATALOG_ERWEITERUNG_295-350.md`, 351–353 in `IDEENKATALOG_ERWEITERUNG_351-353.md`. Die Nummern 354–360 sind – wie 361–363 – ausdrücklich als frühere Assistentenvorschläge im Dokument `IDEENKATALOG_ERWEITERUNG_354-363.md` gekennzeichnet. Die zusätzlichen Vorschläge 364–371 stehen ebenfalls dort. Herkunft und Status müssen in der Einzelmatrix getrennt erfasst werden; Nummern allein bedeuten keine Zustimmung oder Implementierungsfreigabe.
 
 | Ideen | Domäne | Erste Einordnung |
 |---|---|---|
