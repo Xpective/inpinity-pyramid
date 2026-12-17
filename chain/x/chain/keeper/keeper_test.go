@@ -54,3 +54,23 @@ func initFixture(t *testing.T) *fixture {
 		addressCodec: addressCodec,
 	}
 }
+
+func TestNewKeeperCopiesAuthority(t *testing.T) {
+	encCfg := moduletestutil.MakeTestEncodingConfig(module.AppModule{})
+	addressCodec := addresscodec.NewBech32Codec(sdk.GetConfig().GetBech32AccountAddrPrefix())
+	storeKey := storetypes.NewKVStoreKey(types.StoreKey)
+	authority := authtypes.NewModuleAddress(types.GovModuleName)
+	expectedAuthority := append([]byte(nil), authority...)
+
+	k := keeper.NewKeeper(
+		runtime.NewKVStoreService(storeKey),
+		encCfg.Codec,
+		addressCodec,
+		authority,
+	)
+
+	// Mutating the caller-owned input must not change the keeper's authority.
+	authority[0] ^= 0xff
+
+	require.Equal(t, expectedAuthority, k.GetAuthority())
+}
