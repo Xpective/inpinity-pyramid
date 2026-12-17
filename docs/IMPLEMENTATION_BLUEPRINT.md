@@ -216,10 +216,15 @@ Alle Nummern 1–360 bleiben vollständig im Projektumfang der Ideenverfolgung; 
 | 351 | Genesis-Provenienz-Paket | ASSISTANT-/KATALOGVORSCHLAG; OFFEN |
 | 352 | Batch-Merkle-Proofs | KATALOGVORSCHLAG; nach Merkle-Freeze |
 | 353 | Validator-Genesis-Preflight | KATALOGVORSCHLAG; off-chain vor öffentlichem Testnet |
-| 354 | Production Genesis Round-Trip Gate | ASSISTENTENVORSCHLAG; Testimplementierung ergänzt, Ausführung offen |
+| 354 | Production Genesis Round-Trip Gate | TEILWEISE UMGESETZT; Produktions-App-Round-Trip lokal getestet, Node-Level-Gate offen |
 | 355–357 | Import-Ressourcenbudget, Kompatibilitätsmatrix, Failure Injection | ASSISTENTENVORSCHLÄGE; OFFEN |
-| 358–361 | AppHash-Reproduzierbarkeit, Snapshot-Restore, Cross-Platform-Fixtures, Modul-Lifecycle-Vertrag | ASSISTENTENVORSCHLÄGE; OFFEN |
+| 358–360 | AppHash-Reproduzierbarkeit, Snapshot-Restore, Cross-Platform-Fixtures | ASSISTENTENVORSCHLÄGE; OFFEN |
+| 361 | Module Genesis Lifecycle Contract | APP-LEVEL TEST BESTANDEN; lokale Ausführung und vollständige Suite bestätigt, Node-/Restore-Gates offen |
 | 362–363 | Genesis-Provenienzbericht und Consensus-Safe Diagnostics | ASSISTENTENVORSCHLÄGE; OFFEN |
+| 364 | Module State Invariant Registry | TEILWEISE; zehn neue fehlende-/beschädigte-State-Feld-Testfälle angelegt, Ausführung ausstehend |
+| 365–366 | Block-to-Slot ADR und versioniertes Merkle Commitment | ASSISTENTENVORSCHLÄGE; OFFEN; keine Konsensentscheidung vorwegnehmen |
+| 367 | Module Authority & Parameter Change Policy | TEILWEISE; defensive Authority-Kopie und Negativtests angelegt, Ausführung ausstehend; Params derzeit leer |
+| 368–371 | Supply-Invarianten, Migration Harness, Proof Contract, Validator Preflight | ASSISTENTENVORSCHLÄGE; OFFEN |
 | 364 | Module State Invariant Registry | ASSISTENTENVORSCHLAG; OFFEN |
 | 365 | Block-to-Slot Consensus ADR | ASSISTENTENVORSCHLAG; OFFEN; keine Slot-Regel beschlossen |
 | 366 | Versioned Merkle Commitment | ASSISTENTENVORSCHLAG; OFFEN; Merkle bleibt DRAFT |
