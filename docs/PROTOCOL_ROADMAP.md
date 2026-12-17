@@ -84,6 +84,8 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 
 ## Gate 6 — Pyramiden-Protokoll
 
+**Aktualisierung 17.12.2026:** Die sieben Architektur-Leitlinien 385–391 wurden angenommen; siehe [IDEENKATALOG_ERWEITERUNG_385-391.md](IDEENKATALOG_ERWEITERUNG_385-391.md). DEC-002 bleibt OPEN. Die Leitlinien entscheiden weder Modell A–D noch eine EndBlock-/Slot-Aktivierungsregel.
+
 - [x] Go-Geometriebibliothek und Invarianten-Tests.
 - [x] `x/pyramid` als Cosmos-SDK-Modul integriert.
 - [x] Genesis-Validierung, Keeper-State und ExportGenesis implementiert.
@@ -94,7 +96,8 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [ ] Direkten gRPC-Client-Aufruf separat nachweisen.
 - [ ] Query-Verhalten mit vollständiger Produktions-Genesis prüfen.
 - [ ] Proof-Services separat spezifizieren und implementieren.
-- [ ] Block-zu-Slot-Semantik entscheiden und deterministisch testen.
+- [ ] DEC-002: konkretes Block-/Slot-Modell, Startblock, Referenz-vs.-Verbrauch, leere Blöcke, Fehler-/Replay-Semantik und Kapazitätsende entscheiden und deterministisch testen.
+- [ ] Slot-Identität, Blockreferenz und mutable Slot-State strikt getrennt halten; kein EndBlock-Hook in x/pyramid ohne Lifecycle-Vertrag.
 - [ ] Zwei unabhängige Nodes mit identischer Genesis und identischen Blöcken auf denselben AppHash prüfen.
 
 **Abnahme:** Modul und Genesis-Kern sind integriert; Konsens-Format-Freeze, Proof-Queries, Slot-Zuordnung und Mehrknoten-AppHash bleiben offen.
