@@ -48,7 +48,7 @@ Diese Regel ändert keine Tokenomics-Parameter und erteilt keine Freigabe zur Ak
 
 ## 2.2 Deterministische Pyramid-Analyse
 
-Ideen 17–19 sind als read-only Referenz unter `chain/x/pyramid/analysis` umgesetzt; siehe `PYRAMID_ANALYSIS.md`. Die Berechnung verändert weder Genesis noch Konsenszustand. Raritätswerte 20–25 bleiben offen.
+Ideen 17–25 sind als versionierte read-only Referenz unter `chain/x/pyramid/analysis` umgesetzt; siehe `PYRAMID_ANALYSIS.md`. Der Rarity-Score bleibt off-chain und verändert weder Genesis noch Konsenszustand; on-chain Aktivierung und wirtschaftliche Nutzung bleiben ADR-/Freigabe-pflichtig.
 
 ## 3. Die zwölf Ökonomie-Erweiterungen 122–133
 
