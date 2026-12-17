@@ -3,8 +3,8 @@
 - Repository: `Xpective/inpinity-pyramid`
 - Target branch: `main`
 - Chain source tree: `chain/`
-- Status: proposal and implementation roadmap. Phase A source changes are included in the accompanying commit but require local verification.
-- Scope: extends the existing catalog; it does not replace or complete ideas 1–391.
+- Status: proposals and implementation roadmap, updated 17.12.2026. The local Python suite (29/29), full Go test suite, `go vet ./...`, and `go build ./...` passed after synchronization on `main`.
+- Scope: adds ideas 372–384 to the catalog; it does not replace earlier ideas or imply that all ideas 1–391 are implemented or fully audited.
 
 ## Context and invariants
 
@@ -171,18 +171,18 @@ A hash-linked trail detects later changes to the record but does not prove decla
 | Idea | Status | Primary location | Required test / acceptance | Invariant |
 |---:|---|---|---|---|
 | 372 | IMPLEMENTED; local tests passed | `chain/x/pyramid/module`, `chain/app/app_config.go` | No blocker interfaces; app wiring tests | Genesis unchanged |
-| 373 | IMPLEMENTED; local Go test correction pending | `chain/x/pyramid/types/identity.go`; `scripts/genesis_identity.py`; `docs/GENESIS_IDENTITY_FINGERPRINT_V1.md` | Cross-language canonical fingerprint vectors | Root unchanged |
-| 374 | IMPLEMENTED; local verification passed | `chain/x/pyramid/keeper/audit.go`, `audit_test.go` | Audit tests, full chain tests, `go vet ./...`, and `go build ./...` passed locally | Read-only; Merkle remains DRAFT_NOT_FROZEN |
-| 375 | IMPLEMENTED; local verification passed | `chain/proto/inpinity/pyramid/v1/query.proto`, generated sources, `chain/x/pyramid/keeper/query.go` | Unit, gRPC, REST gateway, full chain tests, vet, and build passed locally | Read-only, bounded to 1,024 digits |
+| 373 | IMPLEMENTED; Python and Go identity tests passed locally on 17.12.2026 | `chain/x/pyramid/types/identity.go`; `scripts/genesis_identity.py`; `docs/GENESIS_IDENTITY_FINGERPRINT_V1.md` | Cross-language canonical fingerprint vectors | Root unchanged |
+| 374 | IMPLEMENTED; included in locally passing full Go suite on 17.12.2026 | `chain/x/pyramid/keeper/audit.go`, `audit_test.go` | Audit tests, full chain tests, `go vet ./...`, and `go build ./...` passed locally | Read-only; Merkle remains DRAFT_NOT_FROZEN |
+| 375 | IMPLEMENTED; gRPC/REST gateway and full Go suite passed locally on 17.12.2026 | `chain/proto/inpinity/pyramid/v1/query.proto`, generated sources, `chain/x/pyramid/keeper/query.go` | Unit, gRPC, REST gateway, full chain tests, vet, and build passed locally | Read-only, bounded to 1,024 digits |
 | 376 | BLOCKED | Future proof-query contract | Merkle freeze, independent review, ADR gate | No unapproved consensus semantics |
-| 377 | IMPLEMENTED; targeted local verification passed | `chain/x/pyramid/keeper/roundtrip_test.go`, `chain/app/pyramid_production_genesis_test.go` | Keeper semantic round-trip and production App import/export/import/export tests passed locally | Canonical Pi/Phi bytes, lengths, hashes, geometry, and root preserved; raw JSON/gzip bytes are not the semantic contract |
-| 378 | PARTIALLY IMPLEMENTED; artifact verifier foundation exists, explicit mutation tests remain | `scripts/genesis_merkle.py`; `scripts/build_provenance.py` | Manifest/artifact mutation tests | No competing Genesis truth |
-| 379 | IMPLEMENTED; full Go suite and REST/gRPC compatibility tests passed locally | `docs/API_CONTRACT.md`; `chain/x/pyramid/keeper/query_gateway_test.go` | Response fields, Base64 bytes, REST mapping, and protobuf compatibility | Protobuf fields stable |
+| 377 | IMPLEMENTED; full Go suite, including app production-Genesis fixture, passed locally on 17.12.2026 | `chain/x/pyramid/keeper/roundtrip_test.go`, `chain/app/pyramid_production_genesis_test.go` | Keeper semantic round-trip and production App import/export/import/export tests passed locally | Canonical Pi/Phi bytes, lengths, hashes, geometry, and root preserved; raw JSON/gzip bytes are not the semantic contract |
+| 378 | PARTIALLY IMPLEMENTED; Python artifact and mutation tests passed locally on 17.12.2026; manifest schema expansion remains unapproved | `scripts/genesis_merkle.py`; `scripts/build_provenance.py` | Manifest/artifact mutation tests | No competing Genesis truth |
+| 379 | IMPLEMENTED; query compatibility and full Go suite passed locally on 17.12.2026 | `docs/API_CONTRACT.md`; `chain/x/pyramid/keeper/query_gateway_test.go` | Response fields, Base64 bytes, REST mapping, and protobuf compatibility | Protobuf fields stable |
 | 380 | BLOCKED; no documented prior store-state version exists | Future test-only migration fixture | Requires a real predecessor schema and migration contract | No invented migration or ConsensusVersion bump |
-| 381 | IMPLEMENTED; positive CLI run and negative-path tests added | `scripts/preflight.py`; `scripts/test_preflight.py` | Offline PASS plus missing-directory and malformed-manifest FAIL paths | No secrets or consensus mutation |
-| 382 | IMPLEMENTED; Go/Python synthetic vector and production identity checks passed locally | `scripts/export_identity.py`; `scripts/genesis_identity.py`; `chain/x/pyramid/types/identity_test.go` | PIC schema, shared 228-byte vector, deterministic production fingerprint | Export only |
-| 383 | IMPLEMENTED as DRAFT reference regression; Go and Python independently pin the same production root | `scripts/genesis_merkle.py`; `scripts/test_genesis_merkle.py`; Go Merkle tests | Production root equality plus existing independent leaf/padding/internal-node vectors | Existing root unchanged; Merkle remains DRAFT_NOT_FROZEN |
-| 384 | IMPLEMENTED; strict envelope, six-step order, links, terminal hash, and root binding covered by tests | `scripts/build_provenance.py`; `scripts/test_provenance.py` | Determinism, tampering, reordering, metadata/root mismatch, malformed input | No circular hash or root mutation |
+| 381 | IMPLEMENTED; positive preflight and Python negative-path tests passed locally on 17.12.2026 | `scripts/preflight.py`; `scripts/test_preflight.py` | Offline PASS plus missing-directory and malformed-manifest FAIL paths | No secrets or consensus mutation |
+| 382 | IMPLEMENTED; Go/Python synthetic vector and production identity checks passed locally on 17.12.2026 | `scripts/export_identity.py`; `scripts/genesis_identity.py`; `chain/x/pyramid/types/identity_test.go` | PIC schema, shared 228-byte vector, deterministic production fingerprint | Export only |
+| 383 | IMPLEMENTED as DRAFT reference regression; Go and Python production-root tests passed locally on 17.12.2026 | `scripts/genesis_merkle.py`; `scripts/test_genesis_merkle.py`; Go Merkle tests | Production root equality plus existing independent leaf/padding/internal-node vectors | Existing root unchanged; Merkle remains DRAFT_NOT_FROZEN |
+| 384 | IMPLEMENTED; strict envelope, six-step order, links, terminal hash, and root binding tests passed locally on 17.12.2026 | `scripts/build_provenance.py`; `scripts/test_provenance.py` | Determinism, tampering, reordering, metadata/root mismatch, malformed input | No circular hash or root mutation |
 
 ## Delivery order
 
