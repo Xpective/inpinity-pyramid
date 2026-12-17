@@ -13,6 +13,8 @@ from scripts.genesis_merkle import (
     load_genesis_artifacts,
     merkle_root,
     slot_leaf_hash,
+    internal_hash,
+    PADDING_HASH,
 )
 
 
@@ -122,6 +124,32 @@ class GenesisMerkleTests(unittest.TestCase):
             self._write_fixture(directory, pi=b"141592650", declared_n=8)
             with self.assertRaisesRegex(GenesisValidationError, "inconsistent with N|exceeds declared length"):
                 load_genesis_artifacts(directory)
+
+    def test_padding_hash_shared_draft_vector(self):
+        self.assertEqual(
+            PADDING_HASH.hex(),
+            "fcb22d99aa5649921473be2b1046ecac6540a47e9e9f80113ba9aff6499c2864",
+        )
+
+    def test_internal_hash_shared_draft_vector_is_order_sensitive(self):
+        left = bytes(range(32))
+        right = bytes(range(32, 64))
+        self.assertEqual(
+            internal_hash(left, right).hex(),
+            "b9831511ce2fc577a5492edd77de55fc78762f84fd7d457cfa237960bfecbf2e",
+        )
+        self.assertNotEqual(internal_hash(right, left), internal_hash(left, right))
+
+    def test_three_genesis_leaf_root_matches_go_draft_vector(self):
+        leaves = [
+            slot_leaf_hash(1, 1, 3, 1),
+            slot_leaf_hash(2, 1, 1, 6),
+            slot_leaf_hash(2, 2, 4, 1),
+        ]
+        self.assertEqual(
+            merkle_root(leaves, expected_leaf_count=3).hex(),
+            "3b0de0e9d4329457a107a9d7a53dfc6bf4898961604a9fc9a6aaf1e2b46755b1",
+        )
 
 
 if __name__ == "__main__":
