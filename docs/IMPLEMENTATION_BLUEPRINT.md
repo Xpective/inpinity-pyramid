@@ -188,7 +188,7 @@ Die Skizze ist eine Abhängigkeitsübersicht, keine endgültige Reihenfolge für
 
 ## 6. Ideenkatalog-Zuordnung (1–371)
 
-Alle Nummern 1–360 bleiben vollständig im Projektumfang der Ideenverfolgung; keine davon darf durch spätere Vorschläge verdrängt werden. Die folgende Übersicht ist eine erste Architekturzuordnung und ersetzt keine Einzelprüfung. Der vom Projektinhaber bereitgestellte Ursprungskatalog 1–294 steht in `IDEENKATALOG.md`. Die Ergänzungen 295–350 stehen in `IDEENKATALOG_ERWEITERUNG_295-350.md`, 351–353 in `IDEENKATALOG_ERWEITERUNG_351-353.md`. Die Nummern 354–371 sind ausdrücklich als Assistentenvorschläge im Dokument `IDEENKATALOG_ERWEITERUNG_354-371.md` gekennzeichnet. Die Zielmodul-Zuordnung und die zwölf Ökonomieideen 122–133 sind zusätzlich in `MODULE_ARCHITECTURE.md` zusammengeführt. Herkunft und Status müssen in der Einzelmatrix getrennt erfasst werden; Nummern allein bedeuten keine Zustimmung oder Implementierungsfreigabe.
+Die Katalogideen 1–353 bleiben vollständig erhalten. Die Nummern 354–371 sind separat als Assistentenvorschläge gekennzeichnet; keine davon darf bestehende Katalogideen verdrängen oder als vom Projektinhaber bestätigt gelten. Die folgende Übersicht ist eine erste Architekturzuordnung und ersetzt keine Einzelprüfung. Der vom Projektinhaber bereitgestellte Ursprungskatalog 1–294 steht in `IDEENKATALOG.md`. Die Ergänzungen 295–350 stehen in `IDEENKATALOG_ERWEITERUNG_295-350.md`, 351–353 in `IDEENKATALOG_ERWEITERUNG_351-353.md`. Die Nummern 354–371 sind ausdrücklich als Assistentenvorschläge im Dokument `IDEENKATALOG_ERWEITERUNG_354-371.md` gekennzeichnet. Die Zielmodul-Zuordnung und die zwölf Ökonomieideen 122–133 sind zusätzlich in `MODULE_ARCHITECTURE.md` zusammengeführt. Herkunft und Status müssen in der Einzelmatrix getrennt erfasst werden; Nummern allein bedeuten keine Zustimmung oder Implementierungsfreigabe.
 
 | Ideen | Domäne | Erste Einordnung |
 |---|---|---|
@@ -238,7 +238,7 @@ Alle Nummern 1–360 bleiben vollständig im Projektumfang der Ideenverfolgung; 
 
 ### Statusregeln für die spätere Einzelmatrix
 
-Jede einzelne Nummer 1–360 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix mit. Diese Einzelmatrix ist noch zu erstellen und wird gegen die Originaltexte geprüft; die Gruppierung in dieser Übersicht gilt ausdrücklich nicht als abgeschlossene Einzelbewertung. Die Ideen 361–371 werden separat als Assistentenvorschläge geführt; die zwölf Ideen 122–133 sind bereits im Ursprungskatalog enthalten und werden nicht erneut nummeriert. Jede Zeile enthält:
+Jede einzelne Nummer 1–353 erhält zusätzlich eine eigene Zeile in einer separaten Statusmatrix. Die Ideen 354–371 werden ebenfalls einzeln geführt, aber als Assistentenvorschläge gekennzeichnet. Die Einzelmatrix ist noch zu erstellen und wird gegen die Originaltexte geprüft; die Gruppierung in dieser Übersicht gilt ausdrücklich nicht als abgeschlossene Einzelbewertung. die zwölf Ideen 122–133 sind bereits im Ursprungskatalog enthalten und werden nicht erneut nummeriert. Jede Zeile enthält:
 
 - Originalnummer und Kurzbezeichnung;
 - Status: BESTÄTIGT, V1-KERN, SPÄTER, OFFEN, AUS V1.0 AUSGESCHLOSSEN oder VERWORFEN;
