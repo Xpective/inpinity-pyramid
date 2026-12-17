@@ -95,11 +95,13 @@ Die Datenhaltungsentscheidung ist in [ADR-0002](ADR-0002-GENESIS-DATA-AVAILABILI
 
 Die vollständigen Produktionsartefakte wurden Python-/Go-seitig über 1.000.000 Slots cross-verifiziert. Der lokale Chain-Export wurde bisher nur für die kleine DefaultGenesis (2 Reihen, 4 Slots) geprüft. Das Laden und Exportieren der vollständigen Produktions-Genesis in einer lokalen Chain bleibt ein eigenes Abnahme-Gate.
 
-## 6. Block-zu-Slot-Zuordnung
+## 6. Block-/Slot-Semantik und State-Grenzen
 
-Die bestätigte Architektur verlangt, dass Blockzustandsübergänge in der Pyramidenidentität verankert werden. Die genaue Zuordnung von Block, Transaktion oder Zustandsänderung zu einem Slot oder Slot-Bereich ist noch OPEN.
+Die sieben Architektur-Leitlinien 385–391 sind vom Projektinhaber angenommen; siehe [IDEENKATALOG_ERWEITERUNG_385-391.md](IDEENKATALOG_ERWEITERUNG_385-391.md). Sie unterscheiden drei Ebenen: (1) unveränderliche Genesis-Slot-Identität, (2) mögliche Referenz eines committed Blocks auf eine Slot-ID und (3) getrennte mutable Zustände wie Aktivierung, Claim oder Creator-Zuordnung.
 
-Vor einer Konsensimplementierung müssen Blockreihenfolge, mehrere Transaktionen pro Block, abgewiesene Transaktionen, Replay-Schutz, Kollisionen und die Zustandsfortschreibung präzise spezifiziert werden. Es darf keine zufällige oder clientseitige Slotzuweisung geben.
+Eine Blockreferenz verbraucht oder aktiviert keinen Slot automatisch. DEC-002 bleibt OPEN; Modell A–D, erste slot-tragende Höhe, leere Blöcke, Transaktions-/Nachrichtenreihenfolge, Fehler-/Rollback-Semantik und Kapazitätsende sind nicht beschlossen. Keine Block-zu-Slot-Transition, kein Cursor und kein EndBlock-Hook in x/pyramid vor formaler ADR-Freigabe und SDK-versionierten Tests.
+
+Die Geometrieabbildung für einen bereits bestimmten globalen 1-basierten Slotindex s ist row = floor(sqrt(s - 1)) + 1, position = s - (row - 1)^2. Daraus folgt nicht, dass die Blockhöhe selbst der Slotindex ist. Die Genesis-Grenze von 1.000.000 Slots wird nicht durch Wrap-around oder On-Demand-Aktivierung überschritten.
 
 ## 7. Determinismus
 
