@@ -17,7 +17,7 @@ Nicht Ziel von v1.0: Tokenökonomie, Creator-Claims, Anti-Scam-Sanktionen, Guard
 Arbeitsverzeichnis auf dem Entwicklungs-Mac:
 
 ```bash
-cd ~/Desktop/inpinity-pyramid/inpinity-pyramid-main
+cd ~/Desktop/inpinity-pyramid-main
 ```
 
 Zunächst nur lesende Bestandsaufnahme:
@@ -76,22 +76,26 @@ Unabhängig von der Lösung gelten:
 
 **Gate 2:** Datenhaltung ist durch ADR-0002 entschieden und im Keeper umgesetzt. Offen bleibt der vollständige Produktions-Genesis-Round-Trip in einer lokalen Chain.
 
-## Phase 3 — Block-zu-Slot-Semantik entscheiden
+## Phase 3 — Block-/Slot-Semantik und State-Grenzen spezifizieren
 
-Die Aussage „jeder Block schreibt in einen Slot“ braucht eine präzise Konsensregel. Zu beantworten:
+Die sieben Architektur-Leitlinien 385–391 wurden vom Projektinhaber angenommen und sind in [IDEENKATALOG_ERWEITERUNG_385-391.md](IDEENKATALOG_ERWEITERUNG_385-391.md) dokumentiert. Sie trennen strikt: (1) unveränderliche Genesis-Slot-Identität, (2) mögliche Block-Slot-Referenz und (3) spätere Slot-Aktivierung, Claims und Creator-State.
 
-- Ein Slot pro Block oder eine Slot-Gruppe?
-- Ist der Slotindex direkt aus Blockhöhe ableitbar?
-- Wie beginnt die Zuordnung nach Genesis?
-- Was geschieht nach Erreichen der 1.000.000 Genesis-Slots?
-- Können mehrere Transaktionen denselben Slot im selben Block verändern?
-- Was geschieht mit abgelehnten Transaktionen?
-- Sind Slot-Identität und Slot-State getrennt?
-- Wie bleibt die Zuordnung unabhängig von Proposer, Zufall, lokaler Zeit und externen Diensten?
+DEC-002 bleibt OPEN. Zu beantworten sind weiterhin:
 
-Hash-Modulo, Linear Probing und zufällige Achsen-Anker werden nicht verwendet, solange die Regel nicht formal festgelegt und von mehreren Implementierungen identisch getestet ist.
+- Modell A, B, C oder D aus ADR-0003 – oder keine automatische Blockreferenz;
+- reine Referenz oder tatsächlicher Slot-State-Übergang;
+- erste slot-tragende committed Höhe unter Berücksichtigung von CometBFT initial_height;
+- Verhalten leerer Blöcke und von Blöcken ohne Pyramid-Nachricht;
+- Reihenfolge mehrerer Transaktionen und Nachrichten;
+- Fehler, Ante-Ablehnung, atomare Rollbacks, Replay und Idempotenz;
+- Verhalten nach Slot 1.000.000 ohne Wrap-around oder Stopp der Chain;
+- State-Owner und benötigte SDK-Lifecycle-Phase.
 
-**Gate 3:** Eine deterministische Spezifikation plus Testvektoren liegt vor.
+Die Geometrie-Inversabbildung für einen bereits festgelegten globalen 1-basierten Slotindex s lautet row = floor(sqrt(s - 1)) + 1, position = s - (row - 1)^2. Sie ist keine Festlegung Blockhöhe = Slotindex; eine mögliche lineare Referenz bräuchte zuerst einen beschlossenen Startwert H0.
+
+Hash-Modulo, Linear Probing und zufällige Achsen-Anker sind für v1.0 nicht angenommen. Kein Cursor, EndBlock-Hook, Claim- oder Ownership-Code vor ausdrücklicher DEC-002-Freigabe.
+
+**Gate 3:** Normative Spezifikation, SDK-versionierte Testvektoren, Replay-/Restart-/Multi-Validator-Nachweise und ausdrückliche Entscheidung des Projektinhabers liegen vor.
 
 ## Phase 4 — x/pyramid-Modul: vorhandene Basis und offene Erweiterungen
 
