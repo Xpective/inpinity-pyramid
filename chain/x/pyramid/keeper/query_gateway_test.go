@@ -1,6 +1,8 @@
 package keeper_test
 
 import (
+	"crypto/sha256"
+	"encoding/base64"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -44,15 +46,17 @@ func TestGenesisInfoRESTGateway(t *testing.T) {
 
 	var piHash string
 	require.NoError(t, json.Unmarshal(response["pi_digits_sha256"], &piHash))
-	require.NotEmpty(t, piHash)
+	expectedPiHash := sha256.Sum256([]byte("141"))
+		require.Equal(t, base64.StdEncoding.EncodeToString(expectedPiHash[:]), piHash)
 
 	var phiHash string
 	require.NoError(t, json.Unmarshal(response["phi_digits_sha256"], &phiHash))
-	require.NotEmpty(t, phiHash)
+	expectedPhiHash := sha256.Sum256([]byte("618"))
+		require.Equal(t, base64.StdEncoding.EncodeToString(expectedPhiHash[:]), phiHash)
 
 	var root string
 	require.NoError(t, json.Unmarshal(response["genesis_slot_root"], &root))
-	require.NotEmpty(t, root)
+	require.Equal(t, base64.StdEncoding.EncodeToString(validTestGenesis(t).GenesisSlotRoot), root)
 }
 
 func TestDigitsRESTGateway(t *testing.T) {
