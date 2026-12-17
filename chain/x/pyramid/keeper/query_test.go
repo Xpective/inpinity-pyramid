@@ -208,5 +208,4 @@ func TestDigitsQueryDoesNotMutateCanonicalState(t *testing.T) {
 	require.Equal(t, beforePi, afterPi)
 	require.Equal(t, beforePhi, afterPhi)
 
-	_ = sha256.Size
 }
