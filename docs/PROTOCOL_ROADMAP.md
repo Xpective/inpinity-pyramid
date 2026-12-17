@@ -20,7 +20,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Pi/Phi-Pyramiden-Geometrie dokumentiert.
 - [x] INPI-Supply- und Präzisionsziel dokumentiert.
 - [x] Sicherheits- und Determinismus-Leitplanken dokumentiert.
-- [ ] Alle Dokumente auf widersprüchliche Begriffe und Statusangaben prüfen; GenesisInfo-Implementierungsstatus ist inzwischen dokumentiert, die vollständige Dokumentationsbereinigung bleibt offen.
+- [~] Zielgerichteter Konsistenzabgleich der Block-/Slot-Dokumente durchgeführt: ADR-0001 bis ADR-0003, DEC-002, Pyramid-Spezifikation, Claim-Entwurf, Recovery-Checkpoint-Grenze, Modularchitektur und Traceability-Matrix sind auf die Leitlinien 385–391 abgestimmt. Der vollständige Dokumentationsabgleich der übrigen Domänen bleibt offen.
 - [ ] Protokollentscheidungen versionieren und offene Punkte als ADRs führen.
 
 **Abnahme:** README, Master-Konzept, Konfigurations- und Pyramiden-Spezifikation widersprechen einander nicht.
