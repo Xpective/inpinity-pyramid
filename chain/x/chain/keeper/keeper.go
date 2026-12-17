@@ -56,5 +56,5 @@ func NewKeeper(
 
 // GetAuthority returns the module's authority.
 func (k Keeper) GetAuthority() []byte {
-	return k.authority
+	return append([]byte(nil), k.authority...)
 }
