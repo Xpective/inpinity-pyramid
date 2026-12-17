@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Safely install Pyramid query protobuf outputs.
+"""Install only the expected generated Pyramid query protobuf outputs.
 
-Only the two explicitly expected query files are accepted.
-Existing files are never overwritten if their contents differ.
+By default, conflicting files are preserved and the install aborts. The
+--replace flag explicitly permits replacing the two generated query files.
 """
 from __future__ import annotations
 
@@ -16,7 +16,7 @@ EXPECTED = (
 )
 
 
-def install(stage: Path, target: Path) -> None:
+def install(stage: Path, target: Path, replace: bool = False) -> None:
     stage = stage.resolve()
     target = target.resolve()
 
@@ -39,29 +39,35 @@ def install(stage: Path, target: Path) -> None:
         if destination.exists() and destination.read_bytes() != source.read_bytes():
             conflicts.append(str(destination))
 
-    if conflicts:
+    if conflicts and not replace:
         raise SystemExit(
-            "ERROR: Existing files differ; nothing was installed:\n"
-            + "\n".join(conflicts)
+            "ERROR: Existing files differ; nothing was installed. "
+            "Pass --replace only when intentionally regenerating these "
+            "generated query files:\n" + "\n".join(conflicts)
         )
 
     target.mkdir(parents=True, exist_ok=True)
 
     for relative, source in sources.items():
         destination = target / relative.name
-        if destination.exists():
+        if destination.exists() and destination.read_bytes() == source.read_bytes():
             print(f"UNCHANGED: {destination}")
         else:
             shutil.copy2(source, destination)
-            print(f"INSTALLED: {destination}")
+            print(f"{'UPDATED' if destination.exists() else 'INSTALLED'}: {destination}")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--stage", required=True, type=Path)
     parser.add_argument("--target", required=True, type=Path)
+    parser.add_argument(
+        "--replace",
+        action="store_true",
+        help="replace only the two expected generated Pyramid query files",
+    )
     args = parser.parse_args()
-    install(args.stage, args.target)
+    install(args.stage, args.target, replace=args.replace)
 
 
 if __name__ == "__main__":
