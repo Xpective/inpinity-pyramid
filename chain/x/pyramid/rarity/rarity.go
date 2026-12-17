@@ -12,14 +12,14 @@ import (
 const SpecVersion = "v0.1"
 
 const (
-	PiMirrorWeight          uint32 = 30
-	PhiMirrorWeight         uint32 = 30
-	PiPhiMatchWeight        uint32 = 100
-	KnownPatternWeight      uint32 = 25
-	AxisAnchorWeight        uint32 = 10
-	EdgeSlotWeight          uint32 = 5
-	ConsecutiveMatchWeight  uint32 = 15
-	CrossConstantRunWeight  uint32 = 20
+	PiMirrorWeight         uint32 = 30
+	PhiMirrorWeight        uint32 = 30
+	PiPhiMatchWeight       uint32 = 100
+	KnownPatternWeight     uint32 = 25
+	AxisAnchorWeight       uint32 = 10
+	EdgeSlotWeight         uint32 = 5
+	ConsecutiveMatchWeight uint32 = 15
+	CrossConstantRunWeight uint32 = 20
 
 	PiPalindromeRowWeight  uint32 = 40
 	PhiPalindromeRowWeight uint32 = 40

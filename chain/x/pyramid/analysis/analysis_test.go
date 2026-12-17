@@ -81,7 +81,6 @@ func TestAnalyzeRowRejectsWorkAboveLimit(t *testing.T) {
 	}
 }
 
-
 func TestAnalyzeRowFindsPhiMirrorEquality(t *testing.T) {
 	result, err := AnalyzeRow(2, []byte("141"), []byte("616"))
 	if err != nil {

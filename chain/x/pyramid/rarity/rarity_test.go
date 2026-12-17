@@ -223,7 +223,6 @@ func TestRowRarityRejectsInsufficientDigits(t *testing.T) {
 	}
 }
 
-
 func TestAnalyzeSlotKnownPatternListV01(t *testing.T) {
 	tests := []struct {
 		name string
@@ -303,7 +302,6 @@ func TestAnalyzeSlotCanonicalRowFourCenterPiPhiMatch(t *testing.T) {
 		t.Fatalf("unexpected row-four center score: %+v", got.Rarity)
 	}
 }
-
 
 func TestAnalyzeSlotDetectsPhiMirror(t *testing.T) {
 	got, err := AnalyzeSlot(2, 1, []byte("141"), []byte("616"))
