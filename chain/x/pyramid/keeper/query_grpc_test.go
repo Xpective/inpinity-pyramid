@@ -6,9 +6,12 @@ import (
 	"testing"
 	"time"
 
+	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 	"google.golang.org/grpc/test/bufconn"
 
 	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/keeper"
@@ -17,11 +20,21 @@ import (
 
 const grpcBufferSize = 1024 * 1024
 
-func startPyramidQueryGRPCServer(t *testing.T, k keeper.Keeper) types.QueryClient {
+func startPyramidQueryGRPCServer(t *testing.T, storeCtx context.Context, k keeper.Keeper) types.QueryClient {
 	t.Helper()
 
+	// Cosmos SDK keepers require the SDK context to be present in the
+	// context passed to gRPC query handlers. A plain gRPC server context
+	// does not contain it, so the test interceptor restores it while
+	// retaining the incoming RPC context's cancellation and metadata.
+	sdkCtx := sdk.UnwrapSDKContext(storeCtx)
 	listener := bufconn.Listen(grpcBufferSize)
-	server := grpc.NewServer()
+	server := grpc.NewServer(grpc.UnaryInterceptor(
+		func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+			rpcSDKContext := sdkCtx.WithContext(ctx)
+			return handler(sdk.WrapSDKContext(rpcSDKContext), req)
+		},
+	))
 	types.RegisterQueryServer(server, keeper.NewQueryServerImpl(k))
 
 	go func() {
@@ -55,10 +68,10 @@ func startPyramidQueryGRPCServer(t *testing.T, k keeper.Keeper) types.QueryClien
 }
 
 func TestGenesisInfoGRPCTransport(t *testing.T) {
-	ctx, k := newFixture(t)
-	require.NoError(t, k.InitGenesis(ctx, validTestGenesis(t)))
+	storeCtx, k := newFixture(t)
+	require.NoError(t, k.InitGenesis(storeCtx, validTestGenesis(t)))
 
-	client := startPyramidQueryGRPCServer(t, k)
+	client := startPyramidQueryGRPCServer(t, storeCtx, k)
 	response, err := client.GenesisInfo(context.Background(), &types.QueryGenesisInfoRequest{})
 	require.NoError(t, err)
 	require.NotNil(t, response)
@@ -73,11 +86,11 @@ func TestGenesisInfoGRPCTransport(t *testing.T) {
 }
 
 func TestGenesisInfoGRPCTransportRejectsUninitializedState(t *testing.T) {
-	_, k := newFixture(t)
-	client := startPyramidQueryGRPCServer(t, k)
+	storeCtx, k := newFixture(t)
+	client := startPyramidQueryGRPCServer(t, storeCtx, k)
 
 	response, err := client.GenesisInfo(context.Background(), &types.QueryGenesisInfoRequest{})
 	require.Nil(t, response)
 	require.Error(t, err)
-	require.Equal(t, "FailedPrecondition", grpc.Code(err).String())
+	require.Equal(t, codes.FailedPrecondition, status.Code(err))
 }
