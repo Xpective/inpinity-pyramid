@@ -47,12 +47,12 @@ func TestGenesisInfoRESTGateway(t *testing.T) {
 	var piHash string
 	require.NoError(t, json.Unmarshal(response["pi_digits_sha256"], &piHash))
 	expectedPiHash := sha256.Sum256([]byte("141"))
-		require.Equal(t, base64.StdEncoding.EncodeToString(expectedPiHash[:]), piHash)
+	require.Equal(t, base64.StdEncoding.EncodeToString(expectedPiHash[:]), piHash)
 
 	var phiHash string
 	require.NoError(t, json.Unmarshal(response["phi_digits_sha256"], &phiHash))
 	expectedPhiHash := sha256.Sum256([]byte("618"))
-		require.Equal(t, base64.StdEncoding.EncodeToString(expectedPhiHash[:]), phiHash)
+	require.Equal(t, base64.StdEncoding.EncodeToString(expectedPhiHash[:]), phiHash)
 
 	var root string
 	require.NoError(t, json.Unmarshal(response["genesis_slot_root"], &root))
