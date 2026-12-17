@@ -1,7 +1,6 @@
 package keeper_test
 
 import (
-	"context"
 	"crypto/sha256"
 	"testing"
 
@@ -60,7 +59,7 @@ func TestGenesisInfoDoesNotExposeMutableKeeperBytes(t *testing.T) {
 	response.GenesisSlotRoot[0] ^= 0xff
 	response.PiDigitsSha256[0] ^= 0xff
 
-	pi, err := k.PiDigits.Get(context.Background())
+	pi, err := k.PiDigits.Get(ctx)
 	require.NoError(t, err)
 	require.Equal(t, []byte("141"), pi)
 
