@@ -59,14 +59,15 @@ Requirements:
 
 ### 374 – Independent Genesis integrity audit
 
-A read-only audit re-reads canonical keeper state and verifies lengths, digit constraints, SHA-256 hashes, geometry metadata, and a recomputed Genesis root.
+A read-only audit re-reads canonical keeper state through the existing export/validation path and reports exact stored lengths, SHA-256 digests derived from the canonical bytes, geometry metadata, and the recomputed Genesis root.
 
-It must not repair or rewrite state. Errors identify the failed check without leaking secrets. Root recomputation must report that the current algorithm remains draft.
+The audit must not repair or rewrite state. Errors identify the failed validation without exposing stored digit contents. Root recomputation must report that the current algorithm remains draft.
 
-**Implementation:** `chain/x/pyramid/keeper/audit.go` exposes a deterministic read-only audit report. It reuses the full export/Genesis validator and explicitly labels the Merkle algorithm `DRAFT_NOT_FROZEN`.
+**Digest semantics:** the keeper stores canonical Pi/Phi bytes but no separate expected Pi/Phi digest fields. The audit computes and reports SHA-256 digests for independent comparison; it must not claim those derived digests were verified against an independently persisted reference. Authenticity or comparison against committed source artifacts belongs to the separate off-chain provenance workflow.
 
-**Acceptance:** Positive initialized-state test, corrupted digits, missing/incomplete state, malformed root, and before/after export equality. Stored root and source artifacts remain unchanged.
+**Implementation:** `chain/x/pyramid/keeper/audit.go` exposes a deterministic read-only audit report. It reuses `ExportGenesis`, which performs the full Genesis validation, and avoids a second full Merkle-root computation. The report labels the Merkle algorithm `DRAFT_NOT_FROZEN`.
 
+**Acceptance:** Positive initialized-state test, changed decimal digit, non-ASCII digit, missing/incomplete state, malformed root, deterministic repeated report, and before/after export equality. Stored root and source artifacts remain unchanged.
 ### 377 – Canonical export comparison
 
 Prove that ExportGenesis → fresh InitGenesis → ExportGenesis preserves the complete Genesis semantics.
