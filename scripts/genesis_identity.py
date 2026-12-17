@@ -68,7 +68,7 @@ def canonical_bytes(record: dict) -> bytes:
         raise IdentityError("complete row count is invalid")
     if not isinstance(slots, int) or isinstance(slots, bool) or slots != rows * rows:
         raise IdentityError("slot count must equal complete rows squared")
-    if (not isinstance(pi_length, int) or isinstance(pi_length, bool) or\n            not isinstance(phi_length, int) or isinstance(phi_length, bool) or\n            slots == 0 or pi_length != slots - 1 or phi_length != slots - 1):
+    if (not isinstance(pi_length, int) or isinstance(pi_length, bool) or not isinstance(phi_length, int) or isinstance(phi_length, bool) or slots == 0 or pi_length != slots - 1 or phi_length != slots - 1):
         raise IdentityError("stored Pi and Phi lengths must each equal slot count minus one")
 
     root = _digest(record.get("genesis_slot_root"), "genesis_slot_root")
