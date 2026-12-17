@@ -1,49 +1,47 @@
-# chain
-**chain** is a blockchain built using Cosmos SDK and Tendermint and created with [Ignite CLI](https://ignite.com/cli).
+# INPinity Cosmos-SDK-Chain
 
-## Get started
+Der kanonische Cosmos-SDK-Anwendungsquellbaum liegt in diesem Verzeichnis. Das Repository wird auf dem Branch `main` entwickelt. Das Modul `x/pyramid` ist in der App registriert; das generische `x/chain`-Modul bleibt bis zu einer gesonderten Ablösungsentscheidung bestehen.
 
-```
-ignite cosmos chain serve
-```
+## Voraussetzungen
 
-`serve` command installs dependencies, builds, initializes, and starts your blockchain in development.
+- Go gemäß `go.mod` (aktuelle Direktive: 1.26.11; lokal wurde Go 1.27.4 verwendet).
+- Buf für Proto-Prüfungen; die zuletzt dokumentierte lokale Prüfung verwendete Buf 1.50.0.
+- Python-Abhängigkeiten für Genesis-Artefaktprüfungen stehen in der Repository-Root-`requirements.txt`.
 
-### Configure
+## Lokale Prüfungen
 
-Your blockchain in development can be configured with `config.yml`. To learn more, see the [Ignite CLI docs](https://docs.ignite.com).
+Aus dem Verzeichnis `chain/`:
 
-### Web Frontend
-
-Additionally, Ignite CLI offers a frontend scaffolding feature (based on Vue) to help you quickly build a web frontend for your blockchain:
-
-Use: `ignite cosmos scaffold vue`
-This command can be run within your scaffolded blockchain project.
-
-
-For more information see the [monorepo for Ignite front-end development](https://github.com/ignite/web).
-
-## Release
-To release a new version of your blockchain, create and push a new tag with `v` prefix. A new draft release with the configured targets will be created.
-
-```
-git tag v0.1
-git push origin v0.1
+```bash
+go test -mod=readonly ./... -count=1
+go vet -mod=readonly ./...
+$HOME/go/bin/buf lint
+$HOME/go/bin/buf build
 ```
 
-After a draft release is created, make your final changes from the release page and publish it.
+Die Buf-Befehle prüfen Proto-Quellen. Sie generieren keine Go-Dateien und beweisen keine Query-Server-Implementierung.
 
-### Install
-To install the latest version of your blockchain node's binary, execute the following command on your machine:
+## Quellstruktur
 
-```
-curl https://get.ignite.com/inpinity-pyramid/chain@latest! | sudo bash
-```
-`inpinity-pyramid/chain` should match the `username` and `repo_name` of the Github repository to which the source code was pushed. Learn more about [the install process](https://github.com/ignite/installer).
+- `app/` — Cosmos-SDK-App, Modulregistrierung und App-Konfiguration.
+- `cmd/chaind/` — Node-CLI.
+- `x/pyramid/` — kanonischer Pyramid-Genesis-State, Keeper, Validierung und Export/Import.
+- `x/chain/` — generisches Modul; Ablösung ist noch nicht freigegeben.
+- `proto/inpinity/pyramid/v1/` — Pyramid-Protobuf-Definitionen.
 
-## Learn more
+## Aktueller Query-Status
 
-- [Ignite CLI](https://ignite.com/cli)
-- [Tutorials](https://docs.ignite.com/guide)
-- [Ignite CLI docs](https://docs.ignite.com)
-- [Cosmos SDK docs](https://docs.cosmos.network)
+`proto/inpinity/pyramid/v1/query.proto` definiert den read-only RPC `GenesisInfo` und die REST-Route `/inpinity/pyramid/v1/genesis_info`. Die Proto-Definition besteht Buf lint/build. Generierte Query-Go-Dateien, Query-Server, App-/gRPC-/REST-Registrierung und RPC-Tests sind noch nicht implementiert.
+
+## Genesis- und Node-Sicherheit
+
+- `DefaultGenesis()` ist eine kleine Test-Genesis (2 Reihen, 4 Slots), keine Produktions-Genesis.
+- Der lokale Produktions-Genesis-Kandidat wurde in einem separaten Home unter `$HOME/inpinity-genesis-validation-1` gestartet.
+- Das kleine Test-Home `$HOME/inpinity-localnet` ist davon getrennt.
+- Bestehende Node-Homes, Validator-Schlüssel und Datenbanken niemals durch Setup-/Reset-Befehle überschreiben oder löschen.
+- Node-Homes, private Schlüssel, Mnemonics, Datenbanken und Laufzeitlogs gehören nicht ins Git-Repository.
+- Ein lokaler Ein-Validator-Start ist kein öffentliches Testnet und kein Mainnet.
+
+## Noch offene Abnahme-Gates
+
+Produktions-Genesis Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore, unabhängige Multi-Node-AppHash-Reproduzierbarkeit, reproduzierbare Protobuf-Codegenerierung, Clean-Checkout-Build/CI, Query-/Proof-Implementierung und Block-zu-Slot-Semantik sind offen.
