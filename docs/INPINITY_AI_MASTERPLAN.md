@@ -892,3 +892,7 @@ AIC-047 CI and local reports confirmed at 9e87790 (410 CI tests). [Specializatio
 ### P1 actual learning preparation — 2026-12-18
 
 Specialization local/Python CI accepted at d032c7c, 426 tests; isolated Go job failed at checkout twice, not executed. [Dictionary practice V1](AI_DICTIONARY_PRACTICE_V1.md) connects explicit context batches, existing Word DNA and human-confirmed dialog. 444 tests expected; actual personal lookup, independent exam and recovery open. No authority change.
+
+### Dictionary Practice V1 acceptance (2026-12-18)
+
+444/444 local tests and both GitHub workflows passed at b0a8bb0. All twelve real dictionary-backed practice contexts are ready for human review, personal lesson version remains one. Next: explicitly confirmed lessons and independent evaluation. See [practice specification](AI_DICTIONARY_PRACTICE_V1.md).
