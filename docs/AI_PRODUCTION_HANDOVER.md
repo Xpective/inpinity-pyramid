@@ -87,3 +87,13 @@ were 7/13, 28/44 and 11/27 respectively. V2 bridge commitments
 Next run [candidate alignment](AI_SENSE_ALIGNMENT_V1.md) twice. 92 tests passed
 in isolation. Production evidence for the seven proposed groups remains pending.
 Review label separation, spelling variants and local sense IDs before promotion.
+
+## Update 2026-12-18 — S09 replay and numeric baseline
+Mac confirmed 92 tests at e046f49, clean 0/0, seven matching groups on replay.
+Batch 4952e3923a314e3490f02a1db8caf7c5c0378864668c019d1550f2868d44b073
+was reconstructed from the seven user-reported commitments. No missing or
+truncated lookups. 16 shared labels including variants, two all-three-exact
+labels (word and truth). Hebrew wisdom and Greek light need local gloss review.
+Run [alignment numbers](AI_ALIGNMENT_NUMBERS_V1.md) twice to verify private
+reports and numeric replay. 98 tests passed in isolation. Keep lexical review
+separate from numeric controls. Genome V3 and chain integration remain open.

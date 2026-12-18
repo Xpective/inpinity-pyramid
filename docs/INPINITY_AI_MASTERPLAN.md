@@ -708,3 +708,8 @@ bleiben separate Prüfhinweise. Die drei lokalen V1-Referenzläufe sind hinterle
 S09 – Die [Prüfung von sieben Bedeutungsgruppen](AI_SENSE_ALIGNMENT_V1.md)
 trennt gemeinsame Bedeutungsangaben innerhalb eines englischen Eintrags von
 lokalen Glossen und Schreibvarianten. Eine unabhängige Prüfung bleibt offen.
+
+M02/P – Die [numerische Auswertung der S09-Gruppen](AI_ALIGNMENT_NUMBERS_V1.md)
+vergleicht Buchstabenwerte mit den ersten 30 Pyramidenzeilen und kontrolliert
+336 Suchvarianten mit paarweisen Permutationen und Bonferroni-Korrektur.
+Die Prüfung der Wortbedeutungen bleibt davon unabhängig.
