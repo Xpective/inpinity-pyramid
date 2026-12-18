@@ -507,3 +507,11 @@ The graphic designer and negative determiner probes were unsupported.
 [V7](AI_SYNTAX_CONTRAST_V7.md) separates dictionary coverage, negation
 markers and article-based case readings. Development tests passed 516 cases.
 Local diagnostics and independent evaluation remain open.
+
+## 2026-12-18 — V7 Mac diagnostics and V8 review questions
+
+The Mac passed 516 tests at 66b7563. The local German lookup lacked Grafiker.
+The four practice sentences passed dictionary checks. Two allowed both
+case assignments. [V8](AI_SYNTAX_QUESTIONS_V8.md) optionally adds local
+questions to the Curiosity queue. Development suite passed 524 tests.
+No automatic answers, dictionary patches or activation.

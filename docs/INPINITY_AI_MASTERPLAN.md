@@ -940,3 +940,9 @@ semantic correctness. Further work includes case ambiguity and unseen tests.
 [Syntax contrast V7](AI_SYNTAX_CONTRAST_V7.md) compares V6 positions with
 possible nominative and accusative readings, including fronted objects.
 Review dictionary gaps before considering broader syntax or activation.
+
+### 2026-12-18 — Syntax questions in Curiosity
+
+[V8](AI_SYNTAX_QUESTIONS_V8.md) combines syntax questions with existing
+review tasks in one budget. Validate question relevance locally. A future
+answer workflow must distinguish dictionary evidence from role judgments.

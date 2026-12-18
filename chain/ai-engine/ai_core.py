@@ -166,6 +166,13 @@ def run(args):
         return dream.run(path, args.limit, args.minutes, args.expected, args.expected_links)
     if args.command == "curiosity":
         from knowledge import curiosity
+        if args.syntax:
+            if args.demo:
+                raise ValueError("--syntax cannot use demo")
+            from knowledge import syntax_questions
+            return syntax_questions.run(path, args.home / "dictionaries.sqlite", args)
+        if args.word is not None or args.sentence is not None:
+            raise ValueError("--word and --sentence require --syntax")
         if args.demo:
             if args.expected is not None or args.expected_links is not None:
                 raise ValueError("curiosity demo uses only synthetic fixtures")
@@ -339,6 +346,10 @@ def main():
         if name in ("counter", "truth"):
             p.add_argument("--demo", action="store_true")
             p.add_argument("--word")
+        if name == "curiosity":
+            p.add_argument("--syntax", action="store_true", help="Include local German syntax questions")
+            p.add_argument("--word")
+            p.add_argument("--sentence")
         if name in ("curiosity", "dream"):
             p.add_argument("--demo", action="store_true")
             p.add_argument("--limit", type=int, default=12)

@@ -31,10 +31,14 @@ def validate_budget(limit, minutes):
 
 
 def build(core, graph, limit=12, minutes=60):
+    return _plan(core, graph, limit, minutes, {}, POLICY, {})
+
+
+def _plan(core, graph, limit, minutes, extra_tasks, policy, metadata):
     validate_budget(limit, minutes)
     plan = study.plan(core, graph)
     critique = counter_mind.build(core, graph)
-    candidates = {}
+    candidates = dict(extra_tasks)
 
     def add(kind, refs, flags=()):
         priority, cost, question = RULES[kind]
@@ -80,7 +84,7 @@ def build(core, graph, limit=12, minutes=60):
         used += task["estimated_review_minutes"]
     counts = Counter(task["kind"] for task in ordered)
     report = {
-        "schema": 1, "kind": POLICY["kind"], "policy_sha256": commitment(POLICY),
+        "schema": 1, "kind": policy["kind"], "policy_sha256": commitment(policy), **metadata,
         "lesson_head": core.head, "link_head": graph.head,
         "study_sha256": plan["plan_sha256"], "counter_sha256": critique["report_sha256"],
         "budget": {"max_tasks": limit, "max_review_minutes": minutes,
