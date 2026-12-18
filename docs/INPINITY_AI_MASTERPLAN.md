@@ -733,3 +733,7 @@ Prüfaufgaben bleiben bis zur Auswertung unbewertet.
 S02/S06/S11 – [Historische Prüfaufgaben](AI_GAP_REVIEW_V1.md) gruppieren
 überlappende Fundstellen, markieren mögliche Querverweise und halten
 menschliche Bewertungen getrennt von den ursprünglichen Quellen fest.
+
+D05/S11 – Der [historische Beleggraph](AI_HISTORICAL_REVISION_V1.md)
+verknüpft OCR-Fundstellen mit Prüfaufgaben und Scan-Seiten. Lesefragen
+und versionierte Bewertungen bleiben getrennt vom Originaltext.

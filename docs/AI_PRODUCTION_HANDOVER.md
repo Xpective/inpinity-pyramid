@@ -151,3 +151,12 @@ on page 298 needs scan review. Preserve raw text.
 [Gap review V1](AI_GAP_REVIEW_V1.md) passed 134 tests in isolation.
 Run twice on the Mac and compare the plan digest and six expected tasks.
 No human reviews, memory promotions or chain changes in this increment.
+
+## Update 2026-12-18 — historical evidence graph
+Mac confirmed 134 tests, clean 0/0 at 3d72815 and two identical plans
+cb6ed68eb03f2967b883b944027c5fd1082acd6a1613c80feddbd614182ae2d7.
+Seven occurrences grouped into six cases with two POS mismatches, three
+possible references and one same-entry question. [Historical revisions](AI_HISTORICAL_REVISION_V1.md)
+passed the 142-test suite in isolation. Next run twice on Mac. Verify the
+graph digest and scan page 298 before any reading decision. No historical
+reading has been accepted or original text changed.
