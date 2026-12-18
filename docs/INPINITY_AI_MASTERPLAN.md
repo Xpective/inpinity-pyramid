@@ -725,3 +725,7 @@ Die zeitliche Einordnung und die Bedeutungsprüfung bleiben offen.
 S09/D05 – Die [Variantenprüfung](AI_VARIANT_REVIEW_V1.md) trennt explizite
 Schreibverweise, griechische Quantitätszeichen und zitierte Bedeutungen.
 Sie prüft alt- und mittelhochdeutsche Suchkandidaten im historischen Index.
+
+S02/S09 – Die [historische Kontextprüfung V2](AI_CONTEXT_REVIEW_V2.md)
+trennt Wortarten, Bedeutungsangaben und Textumgebung. Die erzeugten
+Prüfaufgaben bleiben bis zur Auswertung unbewertet.

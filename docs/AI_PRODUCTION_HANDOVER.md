@@ -128,3 +128,15 @@ Greek φῶς mentions light in a gloss and links to φᾰ́ος with zero parse
 The [variant review](AI_VARIANT_REVIEW_V1.md) passed the 119-test suite
 in isolation. Next run twice locally and review the Greek quantity fallback,
 Hebrew spelling components and historical leads before context evaluation.
+
+## Update 2026-12-18 — variant replay and context review
+Mac clean 0/0 at eb57fd1 with 119 tests. Two identical variant reviews
+19d468749f43d6b09597943a2f9e235621992ea79ac9e42b2abbe53470798ea5.
+1582 pages, 426 distinct modern pages, six distinct variant pages.
+Hebrew alternative חוכמה had one parser hit and five listing components.
+Greek φᾰ́ος had no entry, φάος had one entry and three parser hits.
+The English lead enzünden had zero gloss hits and two OCR pages, ferah one
+gloss hit and four pages. Neither is confirmed as an ancestor or equivalent.
+[Context review V2](AI_CONTEXT_REVIEW_V2.md) separates POS, sense labels and
+nearby target occurrences. 126 tests passed in isolation. Next run twice on
+Mac and review routes and OCR samples before labelling any learning cases.
