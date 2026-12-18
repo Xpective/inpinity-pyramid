@@ -53,10 +53,14 @@ def relations(source, target, en):
 
 
 def report(core, db, word, sentence):
+    return compare(core, db, word, sentence, POLICY, pivots, relations)
+
+
+def compare(core, db, word, sentence, policy, extract, connect):
     if not word or not sentence:
         raise ValueError("--pivot requires --word and --sentence")
     prev = v3.report(core, db, word, sentence)
-    body = dict(kind=POLICY["kind"], policy_sha256=commitment(POLICY),
+    body = dict(kind=policy["kind"], policy_sha256=commitment(policy),
                 lesson_head=core.head, query_sha256=prev["query_sha256"],
                 v3_sha256=prev["report_sha256"], v3_reason=prev["reason"],
                 baseline=prev["baseline"], learned=prev["learned"], activated=False,
@@ -77,15 +81,15 @@ def report(core, db, word, sentence):
             if v["contexts"] >= lc.POLICY["min_contexts"]}
     neighbors = set(words) - {focus} - lc.STOP - set(cues)
     for term in sorted(neighbors | set(cues) | {focus}):
-        de[term] = lookup(db, term, "de", POLICY["entries"])
-    terms = {t: list(pivots(de[t])) for t in sorted(neighbors | set(cues))}
+        de[term] = lookup(db, term, "de", policy["entries"])
+    terms = {t: list(extract(de[t])) for t in sorted(neighbors | set(cues))}
     body["checked"] = {t: sorted({p for p, _ in items}) for t, items in terms.items()}
     keys = sorted({p for items in terms.values() for p, _ in items})
-    if len(keys) > POLICY["max_terms"]:
+    if len(keys) > policy["max_terms"]:
         return finish("pivot_term_limit")
     for key in keys:
-        en[key] = lookup(db, key, "en", POLICY["entries"] + 1, lexical_links=True)
-        if len(en[key]) > POLICY["entries"]:
+        en[key] = lookup(db, key, "en", policy["entries"] + 1, lexical_links=True)
+        if len(en[key]) > policy["entries"]:
             return finish("pivot_entry_limit")
     body["english_samples"] = {key: [g[:140] for e in nouns(en[key]) for s in e["senses"]
                                       for g in s.get("glosses", []) if isinstance(g, str)][:2]
@@ -99,12 +103,19 @@ def report(core, db, word, sentence):
             for src, start in terms[neighbor]:
                 for dst, end in terms[cue]:
                     pairs += 1
-                    if pairs > POLICY["max_pairs"]:
+                    if pairs > policy["max_pairs"]:
                         return finish("pivot_pair_limit")
-                    if src == dst or not nouns(en[src]) or not nouns(en[dst]):
+                    if not nouns(en[src]) or not nouns(en[dst]):
                         continue
-                    for edge in relations(src, dst, en):
-                        if len(body["paths"]) >= POLICY["max_paths"]:
+                    if src == dst:
+                        if not policy.get("shared_gloss") or (bool(start.get("rule")) == bool(end.get("rule"))):
+                            continue
+                        edges = [dict(field="shared_gloss", origin=gloss_bridge._origin(nouns(en[src])[0]),
+                                      sense_alignment="unverified")]
+                    else:
+                        edges = connect(src, dst, en)
+                    for edge in edges:
+                        if len(body["paths"]) >= policy["max_paths"]:
                             return finish("pivot_path_limit")
                         labels.add(cues[cue]["label"])
                         body["paths"].append(dict(neighbor=neighbor, cue=cue, start=start,

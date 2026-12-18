@@ -482,3 +482,11 @@ hypotheses. The eagle probes lacked a direct path, including the concert
 hall distractor. [V4](AI_PIVOT_CONTRAST_V4.md) adds an opt-in English noun
 comparison. All 491 development tests passed. Local English coverage and
 independent evaluation remain open. No reimport or policy activation.
+
+## 2026-12-18 — V4 Mac observations and V5 comparison
+
+Mac at 6719204 passed 491 tests. Twelve development probes produced
+three English hyponym hypotheses, two retained morphological hypotheses,
+one conflict and six missing paths. [V5](AI_EXPANDED_CONTRAST_V5.md)
+compares expanded gloss rules against V4 on these same probes.
+Development suite passed 499 tests. V5 Mac coverage remains unverified.

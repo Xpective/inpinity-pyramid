@@ -922,3 +922,9 @@ on separate cases before considering activation. The active policy is unchanged.
 [Pivot contrast V4](AI_PIVOT_CONTRAST_V4.md) checks English noun relations
 between German glosses and repeated cues. Review the local evidence and
 test distractors on separate cases before considering a policy change.
+
+### 2026-12-18 — Expanded English gloss candidates
+
+[Expanded contrast V5](AI_EXPANDED_CONTRAST_V5.md) records changes in
+suggestion coverage on known examples. Shared English terms require
+sense review. Keep independent evaluation separate from these probes.
