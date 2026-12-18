@@ -16,7 +16,11 @@ class KnowledgeTests(unittest.TestCase):
         self.assertEqual(hits[0]["slots"], [2,3,4])
         self.assertEqual(hits[0]["sources"], ["pi","pi","phi"])
         self.assertEqual(list(search("3141","1618","148",2,source="pi")), [])
-        self.assertEqual(list(search("3141","1618","814",2,reverse=True))[0]["slots"], [4,3,2])
+        reverse_hits = list(search("3141","1618","841",2,reverse=True))
+        self.assertEqual(len(reverse_hits), 1)
+        self.assertEqual(reverse_hits[0]["slots"], [4,3,2])
+        self.assertEqual(reverse_hits[0]["sources"], ["phi","pi","pi"])
+        self.assertEqual(list(search("3141","1618","814",2,reverse=True)), [])
 
     def test_memory(self):
         m = Memory(":memory:")
