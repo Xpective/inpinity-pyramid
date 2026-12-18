@@ -934,3 +934,9 @@ sense review. Keep independent evaluation separate from these probes.
 [Role contrast V6](AI_ROLE_CONTRAST_V6.md) checks two distinct partner
 nouns and tests reversed word order. Separate structural support from
 semantic correctness. Further work includes case ambiguity and unseen tests.
+
+### 2026-12-18 — German case diagnostics
+
+[Syntax contrast V7](AI_SYNTAX_CONTRAST_V7.md) compares V6 positions with
+possible nominative and accusative readings, including fronted objects.
+Review dictionary gaps before considering broader syntax or activation.

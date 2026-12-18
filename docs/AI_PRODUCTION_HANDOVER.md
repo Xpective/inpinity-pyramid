@@ -498,3 +498,12 @@ on twelve known probes, with none lost or changed. [V6](AI_ROLE_CONTRAST_V6.md)
 compares focus positions around verbs. Its optional practice packet requires
 individual confirmation. Development tests passed 507 cases. Personal
 dictionary coverage and independent evaluation remain open.
+
+## 2026-12-18 — V6 Mac observations and V7 case diagnostics
+
+Mac passed 507 tests at a659f8e. Four confirmed lessons supported the
+cat query via two hunting examples. The reversal lacked positional support.
+The graphic designer and negative determiner probes were unsupported.
+[V7](AI_SYNTAX_CONTRAST_V7.md) separates dictionary coverage, negation
+markers and article-based case readings. Development tests passed 516 cases.
+Local diagnostics and independent evaluation remain open.
