@@ -28,6 +28,14 @@ trap cleanup EXIT
 
 cd "$CHAIN_DIR"
 
+# Match the module's canonical Go release for both Buf and its local plugins.
+# Do not inherit a newer host toolchain: gzip descriptor bytes can differ.
+export GOTOOLCHAIN=go1.26.11
+if [[ "$(go env GOVERSION)" != "$GOTOOLCHAIN" ]]; then
+  echo "ERROR: Expected generator toolchain $GOTOOLCHAIN" >&2
+  exit 1
+fi
+
 echo "Generating Pyramid Query protobuf sources..."
 echo "Buf: v1.50.0"
 go version

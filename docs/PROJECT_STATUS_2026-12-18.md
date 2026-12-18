@@ -1,6 +1,6 @@
 # Inpinity Pyramid — konsolidierter Projektstatus 18.12.2026
 
-Referenzstand d040853 (vor Diagnostik-Änderung). Historische Nachweise vom 17.12. bleiben in [PROJECT_STATUS_2026-12-17.md](PROJECT_STATUS_2026-12-17.md). Keine Behauptung über aktuell laufende lokale Nodes.
+Referenzstand 67e401b, mit anschließender Generator-Pin-Korrektur (Abnahme offen). Historische Nachweise vom 17.12. bleiben in [PROJECT_STATUS_2026-12-17.md](PROJECT_STATUS_2026-12-17.md). Keine Behauptung über aktuell laufende lokale Nodes.
 
 | Bereich | Nachweis / Grenze |
 |---|---|
@@ -10,13 +10,13 @@ Referenzstand d040853 (vor Diagnostik-Änderung). Historische Nachweise vom 17.1
 | Audit / Identität | AuditGenesis verwendet validiertes ExportGenesis, kein unabhängiger gespeicherter Digest-Vergleich; off-chain Identity-Fingerprint und Production-Preflight vorhanden. |
 | Rarity | v0.1 in chain/x/pyramid/rarity, deterministisch und read-only, keine Konsens-/Wirtschaftsintegration. Vollstatistik und DEC-003 offen; Achsenkonflikt mit Leitlinie 387 nicht aufgelöst. |
 | AI | 344 Python-Tests lokal bestanden; sieben partielle V1-Module und Integration abgenommen. V3 bleibt manifestgebunden. Keine allgemeine Kompetenzbehauptung. |
-| Go AI | 14 Keeper- und 3 App-Haupttests einschließlich synthetischer Governance lokal bestanden, temporärer Overlay; keine produktive Governance-Aktivierung. |
-| CI | repository-checks bei d040853 grün, regulärer Go-Build/Test/Vet grün; Linux-Query-Protobuf-Check rot, isolierter AI-CI-Test übersprungen. Siehe AI_P0_CI_GATES.md. |
+| Go AI | 14 Keeper- und 3 App-Haupttests einschließlich synthetischer Governance lokal und CI bestanden (67e401b), temporärer Overlay; keine produktive Governance-Aktivierung. |
+| CI | repository-checks bei 67e401b grün, regulärer Go-Build/Test/Vet und isolierter AI-Schritt grün; Query-Protobuf-Check wegen Go-gzip-Darstellung rot. Generator-Pin korrigiert, erneute Abnahme offen. Siehe AI_P0_CI_GATES.md. |
 | Lokale Nodes | Historisch: kleiner 4-Slot-Node, separater 1m-Slot-Kandidat (Höhe 61), kleiner REST-Test (Höhe 88). Kein aktueller Node-Status, kein öffentlicher Testnet-/Mainnet-Nachweis. |
 
 ## Weiteres Vorgehen
 
-1. Linux-Protobuf-Differenz diagnostizieren und unabhängig AI-CI-Nachweis erhalten; keine Abschwächung des Bytevergleichs.
+1. Generator-Pin und identischen Descriptor auf Mac und Linux erneut abnehmen; isolierter AI-CI-Nachweis erbracht. Keine Abschwächung des Bytevergleichs.
 2. Produktions-Node Export/Import, 100 Blöcke, Restart/Restore und unabhängiger Multi-Node-AppHash; Live-gRPC/REST separat. Bestehende Node-Homes nicht ändern ohne Freigabe.
 3. Vollständige Protobuf-/Build-Reproduzierbarkeit, Merkle-Freeze, DEC-002/003/005/008 und weitere Protokoll-Gates separat.
 4. Off-chain AI: Truth Triangulation, unabhängige Evidenz/Holdouts, Sprachprüfung, Lizenzen und Backup/Restore. P2–P5 erst nach jeweils getrennten Abnahmen.

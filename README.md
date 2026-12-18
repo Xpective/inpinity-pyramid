@@ -45,7 +45,7 @@ Die Genesis-Artefakte liegen unter **artifacts/genesis/**. Der Explorer unter **
 
 ## Aktueller Status — 18.12.2026
 
-[Projektstatus 18.12.2026](docs/PROJECT_STATUS_2026-12-18.md) und [P0 CI-Gates](docs/AI_P0_CI_GATES.md) enthalten den neueren Abgleich: 344 AI-Tests, isolierte Go-AI-Tests und Produktions-Preflight lokal bestanden; regulärer Go-CI-Build erfolgreich, Linux-Protobuf-Abweichung noch offen. Digits ist implementiert, x/ai nicht produktiv aktiviert. Die folgenden älteren Beobachtungen bleiben historische Nachweise.
+[Projektstatus 18.12.2026](docs/PROJECT_STATUS_2026-12-18.md) und [P0 CI-Gates](docs/AI_P0_CI_GATES.md) enthalten den neueren Abgleich: 344 AI-Tests, isolierte Go-AI-Tests und Produktions-Preflight lokal bestanden; regulärer Go-CI-Build und isolierte AI-CI erfolgreich; Query-Generator auf Go 1.26.11 vereinheitlicht (gzip-Descriptor-Differenz verifiziert, neue Abnahme offen). Digits ist implementiert, x/ai nicht produktiv aktiviert. Die folgenden älteren Beobachtungen bleiben historische Nachweise.
 
 ## Technischer Ist-Stand — 17.12.2026
 

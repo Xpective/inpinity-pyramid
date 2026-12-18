@@ -386,3 +386,15 @@ GitHub: [repository-checks](https://github.com/Xpective/inpinity-pyramid/actions
 Diagnostik-Änderung: --check meldet Go-Version, OS/Architektur und Unified Diff für jede abweichende der beiden Dateien, behält Fehlerstatus und verändert nichts. Der isolierte AI-Test läuft auch nach einem fehlgeschlagenen Protobuf-Schritt, sofern dieser gestartet wurde und der Job nicht abgebrochen ist. Fehler werden nicht als Erfolg gewertet. Keine Änderung an generierten Dateien, Go-Abhängigkeiten, Genesis oder App-Wiring. Erneute CI-Abnahme erforderlich. Lokal zusätzlich mit GOTOOLCHAIN=go1.26.11 prüfen, um den Versionsfaktor einzugrenzen; keine Toolchain-Änderung am Projekt.
 
 Gezielter Statusabgleich: PROJECT_STATUS_2026-12-18.md, CHAIN_MODULE_INVENTORY, PROTOCOL_ROADMAP, README, Traceability 8/32. Nächster Schritt: tatsächliche Linux-Diff prüfen, keine automatische Protobuf-Ersetzung; erst nach CI-Abnahme AIC-040. Governance bleibt pausiert.
+
+## Go-Generator-Pin und verifizierte Descriptor-Differenz — 18.12.2026
+
+Nachweis bei 67e401b: macOS amd64 mit Go 1.27.4 reproduzierte beide Dateien; Go 1.26.11 auf demselben Mac und Linux amd64 in CI erzeugte exakt dieselbe Abweichung ausschließlich im gzip-Descriptor von query.pb.go (523 -> 526 Bytes). query.pb.gw.go war in allen Fällen byteidentisch. Die aus dem bisherigen Git-Blob und dem beobachteten Diff rekonstruierten gzip-Streams wurden unabhängig mit Python dekomprimiert: beide ergeben dieselben 1.057 Bytes, SHA-256 8e3054cec357e1eb450eaa12cec21e9c5f8c98918abf46432df16f94a503454a. Keine Schema-, Feld-, RPC- oder Genesis-Änderung.
+
+CI bei 67e401b: repository-checks 50355750752 erfolgreich; go-ci 50355750632 weiterhin rot wegen Bytevergleich, regulärer Go-Job erfolgreich; isolierter AI-Schritt in Job 155344495855 erfolgreich (14 Keeper-/3 App-Haupttests einschließlich Governance-Untertests). Checkout unverändert. AI-CI-Gate damit für diesen Stand nachgewiesen, keine produktive Governance-Aktivierung.
+
+Entscheidung für diesen Generator: scripts/proto_gen.sh setzt GOTOOLCHAIN explizit auf go1.26.11 (wie chain/go.mod), überprüft GOVERSION und vererbt den Pin an Buf und dessen lokale Go-Plugins. Buf bleibt v1.50.0; Plugin-Versionen unverändert. Host-Go und go.mod bleiben unverändert. Der Pin gilt auch bei expliziter Regeneration; externe GOTOOLCHAIN-Werte werden für dieses Skript bewusst überschrieben. Versionserhöhung künftig als gezielte Toolchain-Änderung mit neuem Vergleich.
+
+query.pb.go übernimmt ausschließlich die zwei Zeilen aus dem übereinstimmenden Mac-/Linux-Generator-Diff. Kein manuelles Ändern der dekomprimierten Protobuf-Daten. --check bleibt strikt bytegenau, ohne Installation. Neue Mac-/CI-Abnahme erforderlich. Kein Nachweis vollständiger Protobuf- oder Binary-Reproduzierbarkeit.
+
+Nächster Schritt: erneute Abnahme des gepinnten Query-Generators und CI, danach AIC-040. Kein produktiver AI-Governance-Start.
