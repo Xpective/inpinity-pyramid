@@ -97,3 +97,13 @@ labels (word and truth). Hebrew wisdom and Greek light need local gloss review.
 Run [alignment numbers](AI_ALIGNMENT_NUMBERS_V1.md) twice to verify private
 reports and numeric replay. 98 tests passed in isolation. Keep lexical review
 separate from numeric controls. Genome V3 and chain integration remain open.
+
+## Update 2026-12-18 — multidirectional controls
+Mac confirmed 98 tests and clean 0/0 at a5c058a. Three V1 runs reproduced
+4e66899c1dc23f4d76137e76bc2efdacac1aa4e721b6fc8f8bb5f575482fcd3f
+with 152/336 queries having hits and none passing adjusted 0.05.
+[Alignment Paths V2](AI_ALIGNMENT_PATHS_V2.md) ran in isolation against the
+reconstructed parent. 104 tests passed. All 1344 counts checked via search.
+Run alignment_paths_lab.py twice locally to check private artifacts and replay.
+Next review Hebrew wisdom and Greek light gloss gaps, historical evidence
+and independent context cases before Genome V3. No chain changes.

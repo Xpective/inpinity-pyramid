@@ -713,3 +713,7 @@ M02/P – Die [numerische Auswertung der S09-Gruppen](AI_ALIGNMENT_NUMBERS_V1.md
 vergleicht Buchstabenwerte mit den ersten 30 Pyramidenzeilen und kontrolliert
 336 Suchvarianten mit paarweisen Permutationen und Bonferroni-Korrektur.
 Die Prüfung der Wortbedeutungen bleibt davon unabhängig.
+
+M02/P08 – [Alignment Paths V2](AI_ALIGNMENT_PATHS_V2.md) erweitert den
+Vergleich auf vertikale und diagonale Pfade mit 29.999 gemeinsamen
+Zufallsanordnungen und Korrektur über alle vier Pfadrichtungen.
