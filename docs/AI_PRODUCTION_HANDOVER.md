@@ -170,3 +170,14 @@ Mac confirmed 142 tests and clean 0/0 at b3cacc5. Two identical graph runs
 Expected root 71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8.
 Run twice on Mac, then --verify graph. Private artifact replay outstanding.
 Keep the reference snapshot fixed. No consensus or Go changes.
+
+## 2026-12-18 — V3 Mac replay and offline Go verifier
+
+Mac at 13123a8 reported clean 0/0, 150 passing tests, 26 verified proofs
+and identical replay. Individual checks passed for graph, dna.he,
+alignment.truth and numeric.paths. Genome digest
+fbcf6827bb06628e6b18cc460e659720df5d3f516c809a11ca780af988457707.
+[Go verifier](AI_COMMITMENT_BRIDGE_V1.md) adds a shared reference bundle.
+152 Python tests passed in isolation. Independent Node SHA-256 checks
+reproduced the bundle digest and all 26 paths. Go compilation, Go tests
+and CLI replay on the local Mac bundle remain pending. No node changes.

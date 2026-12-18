@@ -1,0 +1,823 @@
+{
+  "genome": "fbcf6827bb06628e6b18cc460e659720df5d3f516c809a11ca780af988457707",
+  "kind": "genome-v3-proofs",
+  "proofs": {
+    "alignment.batch": {
+      "count": 26,
+      "index": 0,
+      "record": [
+        "inpinity-genome-v3",
+        "alignment.batch",
+        "4952e3923a314e3490f02a1db8caf7c5c0378864668c019d1550f2868d44b073"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "right",
+          "9cf439d25d3ece2f6a84f5776c15b5b71df0bf40a13182ca5943a6f802893f38"
+        ],
+        [
+          "right",
+          "8ca89c9f9cf8f0b2baac14c81a2e05e3c15840d270c148cbf0324add8cf06ac1"
+        ],
+        [
+          "right",
+          "bbfc2d76b369795607cdd0c364139fecbdc230135ca2afbf8e6b9c850fee9f1d"
+        ],
+        [
+          "right",
+          "53e18ec006395402d18f4e6b197df59a02afd60a69c0e28af992cc6cfc361692"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "alignment.life": {
+      "count": 26,
+      "index": 1,
+      "record": [
+        "inpinity-genome-v3",
+        "alignment.life",
+        "6976362aa0d384052beedd917b4e753621c5f2de533ee557ece814cb983f880e"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "left",
+          "bab9340b2672c1f5842e4389bbaf23af619df2d6431117a57dbefc0a7e7c6536"
+        ],
+        [
+          "right",
+          "8ca89c9f9cf8f0b2baac14c81a2e05e3c15840d270c148cbf0324add8cf06ac1"
+        ],
+        [
+          "right",
+          "bbfc2d76b369795607cdd0c364139fecbdc230135ca2afbf8e6b9c850fee9f1d"
+        ],
+        [
+          "right",
+          "53e18ec006395402d18f4e6b197df59a02afd60a69c0e28af992cc6cfc361692"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "alignment.light": {
+      "count": 26,
+      "index": 2,
+      "record": [
+        "inpinity-genome-v3",
+        "alignment.light",
+        "eea4e0044f9977001bb3875551b7e0ed7fac0f7cfdc12933d963920de3bdcf97"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "right",
+          "8b06c4173df4553efd2035b3eabbba56f3bb4bca13fa686efd0da2e94073fd0d"
+        ],
+        [
+          "left",
+          "a40a53f01106847a4f80e6cd344ce469784e0bc5ff565c153daa2fd254eaf32d"
+        ],
+        [
+          "right",
+          "bbfc2d76b369795607cdd0c364139fecbdc230135ca2afbf8e6b9c850fee9f1d"
+        ],
+        [
+          "right",
+          "53e18ec006395402d18f4e6b197df59a02afd60a69c0e28af992cc6cfc361692"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "alignment.love": {
+      "count": 26,
+      "index": 3,
+      "record": [
+        "inpinity-genome-v3",
+        "alignment.love",
+        "99bf030e7e9a2821effe7f4c364bdbb239224af95f300790ea5dbc065d4ce0f4"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "left",
+          "90f4e309e933f6ff1a4ca57b24a459b4f523cde93a376103437b4cb9197dc722"
+        ],
+        [
+          "left",
+          "a40a53f01106847a4f80e6cd344ce469784e0bc5ff565c153daa2fd254eaf32d"
+        ],
+        [
+          "right",
+          "bbfc2d76b369795607cdd0c364139fecbdc230135ca2afbf8e6b9c850fee9f1d"
+        ],
+        [
+          "right",
+          "53e18ec006395402d18f4e6b197df59a02afd60a69c0e28af992cc6cfc361692"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "alignment.peace": {
+      "count": 26,
+      "index": 4,
+      "record": [
+        "inpinity-genome-v3",
+        "alignment.peace",
+        "c66d0978c37282d5e6993bc641c879ba8245aebbeb3c7ec9b2263b52c34f968f"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "right",
+          "46ac817a9e54a90410e2815aa1dd6437d5a3cfb8a50387d6ba33e59f9bc72f3c"
+        ],
+        [
+          "right",
+          "c53ad1ac0b2ff59b13be6d608e7b9259c48a101ceb3e2ca0b9791f975bddad41"
+        ],
+        [
+          "left",
+          "2db2e64f08a9375a5fc533ca467a3269f076c98e4bd65e29008d7c3ecf19e604"
+        ],
+        [
+          "right",
+          "53e18ec006395402d18f4e6b197df59a02afd60a69c0e28af992cc6cfc361692"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "alignment.truth": {
+      "count": 26,
+      "index": 5,
+      "record": [
+        "inpinity-genome-v3",
+        "alignment.truth",
+        "c77846ef1eb9569fdae2cc8b1023233cd8259ebb653b318ec39ac4ef572d2361"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "left",
+          "19a1d8fd3e94a7902ba7d995bead263ae4fdf0b8cb46ec66b262fc8b08dc92c7"
+        ],
+        [
+          "right",
+          "c53ad1ac0b2ff59b13be6d608e7b9259c48a101ceb3e2ca0b9791f975bddad41"
+        ],
+        [
+          "left",
+          "2db2e64f08a9375a5fc533ca467a3269f076c98e4bd65e29008d7c3ecf19e604"
+        ],
+        [
+          "right",
+          "53e18ec006395402d18f4e6b197df59a02afd60a69c0e28af992cc6cfc361692"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "alignment.wisdom": {
+      "count": 26,
+      "index": 6,
+      "record": [
+        "inpinity-genome-v3",
+        "alignment.wisdom",
+        "a51c7f86408a7d1a8dcfca795ff932d2bfe72c34618d90939390f07c16d128c1"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "right",
+          "1f99e7bf11be9431e07e74048442f9ce42f51e55a8cc3cf9277a3425e86decf7"
+        ],
+        [
+          "left",
+          "b6961dd28f7da0faa83d9e9956e0a4d962d50b51847ee1d047bb792257358c9e"
+        ],
+        [
+          "left",
+          "2db2e64f08a9375a5fc533ca467a3269f076c98e4bd65e29008d7c3ecf19e604"
+        ],
+        [
+          "right",
+          "53e18ec006395402d18f4e6b197df59a02afd60a69c0e28af992cc6cfc361692"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "alignment.word": {
+      "count": 26,
+      "index": 7,
+      "record": [
+        "inpinity-genome-v3",
+        "alignment.word",
+        "49cb3e6cb6abc4efedca414453b895fb762baf54ce86a32e773eb38b983220a5"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "left",
+          "62d61abe4622785341489a02a91d593f0150447cbb22a3b681fc9951a7b2ec71"
+        ],
+        [
+          "left",
+          "b6961dd28f7da0faa83d9e9956e0a4d962d50b51847ee1d047bb792257358c9e"
+        ],
+        [
+          "left",
+          "2db2e64f08a9375a5fc533ca467a3269f076c98e4bd65e29008d7c3ecf19e604"
+        ],
+        [
+          "right",
+          "53e18ec006395402d18f4e6b197df59a02afd60a69c0e28af992cc6cfc361692"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "audit": {
+      "count": 26,
+      "index": 8,
+      "record": [
+        "inpinity-genome-v3",
+        "audit",
+        "6ba24d04d8ba4cf122c3a5c07f343fa62cea32c60b51f261cf791febc696270c"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "right",
+          "d180c030af508c70820820459cb7fbe5f38f73150a4c0059901b4c51d3adda0c"
+        ],
+        [
+          "right",
+          "6c51f5c4b58a6b444515c9c57597dd1fb75e4eca7d528a3377ffbe09cc153983"
+        ],
+        [
+          "right",
+          "7d618b2e03aee9d0681f194d8362be2056447f93a5e18d0eb5522f356b21a2d5"
+        ],
+        [
+          "left",
+          "82f0d6a38464a89b6349d9bc5fa58a6fbb08a3a7ff4cac1aecdf547bc656b369"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "bridge1.de": {
+      "count": 26,
+      "index": 9,
+      "record": [
+        "inpinity-genome-v3",
+        "bridge1.de",
+        "2edcde9b41383dbafe2311b78f8048b3144811b0c2bba2148dfdeae34ff97f15"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "left",
+          "b8c209469af7a418bd9251335f4f3335d229c7af1a931ad3813dbb9e739a418f"
+        ],
+        [
+          "right",
+          "6c51f5c4b58a6b444515c9c57597dd1fb75e4eca7d528a3377ffbe09cc153983"
+        ],
+        [
+          "right",
+          "7d618b2e03aee9d0681f194d8362be2056447f93a5e18d0eb5522f356b21a2d5"
+        ],
+        [
+          "left",
+          "82f0d6a38464a89b6349d9bc5fa58a6fbb08a3a7ff4cac1aecdf547bc656b369"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "bridge1.grc": {
+      "count": 26,
+      "index": 10,
+      "record": [
+        "inpinity-genome-v3",
+        "bridge1.grc",
+        "7418edc9c070b47bc581b30a95ced365623b0694798eca696fff3046e5b345e3"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "right",
+          "10e7361b1cf030749e6f3a0babd50f2ad36e80943040ba16fcdeb5676e8a6753"
+        ],
+        [
+          "left",
+          "69f6103b440c1b2b9b7bbeb2ae003bbabc49ab9d65773491e173593b2e64c026"
+        ],
+        [
+          "right",
+          "7d618b2e03aee9d0681f194d8362be2056447f93a5e18d0eb5522f356b21a2d5"
+        ],
+        [
+          "left",
+          "82f0d6a38464a89b6349d9bc5fa58a6fbb08a3a7ff4cac1aecdf547bc656b369"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "bridge1.he": {
+      "count": 26,
+      "index": 11,
+      "record": [
+        "inpinity-genome-v3",
+        "bridge1.he",
+        "bd1acfc10ba80249978889a0a75f5ed20739b51e1c7ed81b6fd8c20e423e32ca"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "left",
+          "06251d23be70f2a71bb12760d8a6c232061ae70822eb1722e485b7a81bd94326"
+        ],
+        [
+          "left",
+          "69f6103b440c1b2b9b7bbeb2ae003bbabc49ab9d65773491e173593b2e64c026"
+        ],
+        [
+          "right",
+          "7d618b2e03aee9d0681f194d8362be2056447f93a5e18d0eb5522f356b21a2d5"
+        ],
+        [
+          "left",
+          "82f0d6a38464a89b6349d9bc5fa58a6fbb08a3a7ff4cac1aecdf547bc656b369"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "bridge2.de": {
+      "count": 26,
+      "index": 12,
+      "record": [
+        "inpinity-genome-v3",
+        "bridge2.de",
+        "48d8445ab66cd40dd52c5d19d0031cb6904e4a15a97d9ae41cc5f1c4822739e4"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "right",
+          "2517ffcf1b73836c694413f28d9650020195f0da756da98b84ed0473f2bbcb36"
+        ],
+        [
+          "right",
+          "6ed987b6fef02ed2207050f4aeea9d10d4e1b385689d68ee15ee9f51eedcc5cf"
+        ],
+        [
+          "left",
+          "a408b0364094765c32dafcbb63de964e63d24d7ff25105cf8b382faf0171b373"
+        ],
+        [
+          "left",
+          "82f0d6a38464a89b6349d9bc5fa58a6fbb08a3a7ff4cac1aecdf547bc656b369"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "bridge2.grc": {
+      "count": 26,
+      "index": 13,
+      "record": [
+        "inpinity-genome-v3",
+        "bridge2.grc",
+        "2619f88f460447b12b1facd2c6522f07897ee91e34739bc7ecc8ab4ba3690cb3"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "left",
+          "35da05ceb9216228da591dd25c48f2d68805ce7d09dbf45a6bc10454d8ac723b"
+        ],
+        [
+          "right",
+          "6ed987b6fef02ed2207050f4aeea9d10d4e1b385689d68ee15ee9f51eedcc5cf"
+        ],
+        [
+          "left",
+          "a408b0364094765c32dafcbb63de964e63d24d7ff25105cf8b382faf0171b373"
+        ],
+        [
+          "left",
+          "82f0d6a38464a89b6349d9bc5fa58a6fbb08a3a7ff4cac1aecdf547bc656b369"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "bridge2.he": {
+      "count": 26,
+      "index": 14,
+      "record": [
+        "inpinity-genome-v3",
+        "bridge2.he",
+        "b768acc7fdbf6bffa53fe1783faed79e5e5acd46dd3d01c7c1d3f0cdba3544e4"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "right",
+          "332ce637ba8d1a4a54e7efd601a883071b52c1944b77e4fcc36023b0157bad04"
+        ],
+        [
+          "left",
+          "4d2c075ee0ac22a403b9f9e8e771a1725aa555a680d69e84e04848ed06c69a7e"
+        ],
+        [
+          "left",
+          "a408b0364094765c32dafcbb63de964e63d24d7ff25105cf8b382faf0171b373"
+        ],
+        [
+          "left",
+          "82f0d6a38464a89b6349d9bc5fa58a6fbb08a3a7ff4cac1aecdf547bc656b369"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "context": {
+      "count": 26,
+      "index": 15,
+      "record": [
+        "inpinity-genome-v3",
+        "context",
+        "cdddddbe66799c44db39c99ec0eeda1fa6517cb97b66c0d1dd7e439aaec1bd46"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "left",
+          "df7b6e3b47be91766b3875ddf02e36c47f3646d0036aa6251087ae8ca64c1970"
+        ],
+        [
+          "left",
+          "4d2c075ee0ac22a403b9f9e8e771a1725aa555a680d69e84e04848ed06c69a7e"
+        ],
+        [
+          "left",
+          "a408b0364094765c32dafcbb63de964e63d24d7ff25105cf8b382faf0171b373"
+        ],
+        [
+          "left",
+          "82f0d6a38464a89b6349d9bc5fa58a6fbb08a3a7ff4cac1aecdf547bc656b369"
+        ],
+        [
+          "right",
+          "926443dbd28e1c408c96d6741e5437c82b751312dd1b39370343ab81433051fa"
+        ]
+      ]
+    },
+    "dna.de": {
+      "count": 26,
+      "index": 16,
+      "record": [
+        "inpinity-genome-v3",
+        "dna.de",
+        "1d33bab681728dc711fa09ec4bf97ab444dd498f4f9d87cee80ea428a83fb466"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "right",
+          "c00d5953acdfc4dc786a0e59c27f59ad3caaf08568ee1c9095e89ea852381628"
+        ],
+        [
+          "right",
+          "bf3558451d9c426a12aa4bb38ecfda81e55ef02bb865e28b2562644ff494bc39"
+        ],
+        [
+          "right",
+          "67165a2a59d24e8b6d17dd1fe8bc410ee6f7e205c1276b9490a61733b0c0058f"
+        ],
+        [
+          "right",
+          "1eab0c9272a85ecf7eb0aaa927e27892a5f441900066f8afb21ca9550f252e40"
+        ],
+        [
+          "left",
+          "dbdeae776ccaafc8922ce96d96706c643f808769911d27bb00e474a3b0fca874"
+        ]
+      ]
+    },
+    "dna.grc": {
+      "count": 26,
+      "index": 17,
+      "record": [
+        "inpinity-genome-v3",
+        "dna.grc",
+        "4c8c08419b01d455e32434abfc00512ec267f733c029451640411028ca400ce5"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "left",
+          "3d9d2b728e281dbc2dfcc2778ab357e6c24be4ef1b3fe43b31d0d038df785204"
+        ],
+        [
+          "right",
+          "bf3558451d9c426a12aa4bb38ecfda81e55ef02bb865e28b2562644ff494bc39"
+        ],
+        [
+          "right",
+          "67165a2a59d24e8b6d17dd1fe8bc410ee6f7e205c1276b9490a61733b0c0058f"
+        ],
+        [
+          "right",
+          "1eab0c9272a85ecf7eb0aaa927e27892a5f441900066f8afb21ca9550f252e40"
+        ],
+        [
+          "left",
+          "dbdeae776ccaafc8922ce96d96706c643f808769911d27bb00e474a3b0fca874"
+        ]
+      ]
+    },
+    "dna.he": {
+      "count": 26,
+      "index": 18,
+      "record": [
+        "inpinity-genome-v3",
+        "dna.he",
+        "1c12e424ef8088364113841374e3f52d6819de2a7d263dfad6f6f26adaa4226a"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "right",
+          "7537d8bbde0c2e7e532e52bf6dd5721e23257944d566e6734e86c169e830e7a2"
+        ],
+        [
+          "left",
+          "2f8e5840e191368d73bf2fd1f1d29a43e8eaf03298a3ad1f0680d35049592396"
+        ],
+        [
+          "right",
+          "67165a2a59d24e8b6d17dd1fe8bc410ee6f7e205c1276b9490a61733b0c0058f"
+        ],
+        [
+          "right",
+          "1eab0c9272a85ecf7eb0aaa927e27892a5f441900066f8afb21ca9550f252e40"
+        ],
+        [
+          "left",
+          "dbdeae776ccaafc8922ce96d96706c643f808769911d27bb00e474a3b0fca874"
+        ]
+      ]
+    },
+    "genome.v1": {
+      "count": 26,
+      "index": 19,
+      "record": [
+        "inpinity-genome-v3",
+        "genome.v1",
+        "5c96f8a854c9c4c1d285f541b03d0704aa3e9ce97752dba989d30dd81748c8ed"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "left",
+          "a7f0ce85c5bd28357023bb49478d47f2a0c97dcb65d1fcbe82889b93c75f3cc0"
+        ],
+        [
+          "left",
+          "2f8e5840e191368d73bf2fd1f1d29a43e8eaf03298a3ad1f0680d35049592396"
+        ],
+        [
+          "right",
+          "67165a2a59d24e8b6d17dd1fe8bc410ee6f7e205c1276b9490a61733b0c0058f"
+        ],
+        [
+          "right",
+          "1eab0c9272a85ecf7eb0aaa927e27892a5f441900066f8afb21ca9550f252e40"
+        ],
+        [
+          "left",
+          "dbdeae776ccaafc8922ce96d96706c643f808769911d27bb00e474a3b0fca874"
+        ]
+      ]
+    },
+    "genome.v2": {
+      "count": 26,
+      "index": 20,
+      "record": [
+        "inpinity-genome-v3",
+        "genome.v2",
+        "ed6868a01a1c7553d512aa20ce9281316601eff66e268fbd654cce3ab00781d9"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "right",
+          "c460f39174fda12c901ba0b624a6d1d0fb85f3347709c428287e22afa6e79e69"
+        ],
+        [
+          "right",
+          "2eaa850e600cbe837366e754b7a78e4252f83fc98c66cf6b95fd97a22582c8e8"
+        ],
+        [
+          "left",
+          "00341316ed6fa933097d959d42647f0df7895b04f5d39340bc1ba28161c42ec0"
+        ],
+        [
+          "right",
+          "1eab0c9272a85ecf7eb0aaa927e27892a5f441900066f8afb21ca9550f252e40"
+        ],
+        [
+          "left",
+          "dbdeae776ccaafc8922ce96d96706c643f808769911d27bb00e474a3b0fca874"
+        ]
+      ]
+    },
+    "graph": {
+      "count": 26,
+      "index": 21,
+      "record": [
+        "inpinity-genome-v3",
+        "graph",
+        "0fd0293c329a7a3757a2973ef5b0add92969802f28e87f7da944570582d5ea1a"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "left",
+          "f632e40845b76ae7af135dd3f823ce0bc953ec9a2abad5e5f5ce3a69412ca7fc"
+        ],
+        [
+          "right",
+          "2eaa850e600cbe837366e754b7a78e4252f83fc98c66cf6b95fd97a22582c8e8"
+        ],
+        [
+          "left",
+          "00341316ed6fa933097d959d42647f0df7895b04f5d39340bc1ba28161c42ec0"
+        ],
+        [
+          "right",
+          "1eab0c9272a85ecf7eb0aaa927e27892a5f441900066f8afb21ca9550f252e40"
+        ],
+        [
+          "left",
+          "dbdeae776ccaafc8922ce96d96706c643f808769911d27bb00e474a3b0fca874"
+        ]
+      ]
+    },
+    "numeric.paths": {
+      "count": 26,
+      "index": 22,
+      "record": [
+        "inpinity-genome-v3",
+        "numeric.paths",
+        "dcdd0fbe26176dd745b295241c266d98a3a3f41c7e8840fe56da357c545cf893"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "right",
+          "4b050f56f440a4bdc4f41d50e2d4ee7399ff3d05cc6508cc0db17742e6c4bd21"
+        ],
+        [
+          "left",
+          "b2b9fc68b7618f250fc0c34aa40e756013a6c2620823337b119fe94429880ac0"
+        ],
+        [
+          "left",
+          "00341316ed6fa933097d959d42647f0df7895b04f5d39340bc1ba28161c42ec0"
+        ],
+        [
+          "right",
+          "1eab0c9272a85ecf7eb0aaa927e27892a5f441900066f8afb21ca9550f252e40"
+        ],
+        [
+          "left",
+          "dbdeae776ccaafc8922ce96d96706c643f808769911d27bb00e474a3b0fca874"
+        ]
+      ]
+    },
+    "numeric.rows": {
+      "count": 26,
+      "index": 23,
+      "record": [
+        "inpinity-genome-v3",
+        "numeric.rows",
+        "4e66899c1dc23f4d76137e76bc2efdacac1aa4e721b6fc8f8bb5f575482fcd3f"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "left",
+          "82f6d4223fd193d6cfd7bf6c706fc1933db8ec24a320fab962e7fa92fc270abc"
+        ],
+        [
+          "left",
+          "b2b9fc68b7618f250fc0c34aa40e756013a6c2620823337b119fe94429880ac0"
+        ],
+        [
+          "left",
+          "00341316ed6fa933097d959d42647f0df7895b04f5d39340bc1ba28161c42ec0"
+        ],
+        [
+          "right",
+          "1eab0c9272a85ecf7eb0aaa927e27892a5f441900066f8afb21ca9550f252e40"
+        ],
+        [
+          "left",
+          "dbdeae776ccaafc8922ce96d96706c643f808769911d27bb00e474a3b0fca874"
+        ]
+      ]
+    },
+    "plan": {
+      "count": 26,
+      "index": 24,
+      "record": [
+        "inpinity-genome-v3",
+        "plan",
+        "cb6ed68eb03f2967b883b944027c5fd1082acd6a1613c80feddbd614182ae2d7"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "right",
+          "bc496615f3d8e1b8e7406ea31e43f2dffd943a4e620f075894655b2833b06444"
+        ],
+        [
+          "left",
+          "c08ad0baacecf901152af3da2c0c14273fdbc5ef29275129beff1f0b56b66267"
+        ],
+        [
+          "left",
+          "dbdeae776ccaafc8922ce96d96706c643f808769911d27bb00e474a3b0fca874"
+        ]
+      ]
+    },
+    "variants": {
+      "count": 26,
+      "index": 25,
+      "record": [
+        "inpinity-genome-v3",
+        "variants",
+        "19d468749f43d6b09597943a2f9e235621992ea79ac9e42b2abbe53470798ea5"
+      ],
+      "root": "71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8",
+      "siblings": [
+        [
+          "left",
+          "379d454441b91fa37fbc6144f2dc8d5d584b5c8ba23eaeffe0a5998fe215defa"
+        ],
+        [
+          "left",
+          "c08ad0baacecf901152af3da2c0c14273fdbc5ef29275129beff1f0b56b66267"
+        ],
+        [
+          "left",
+          "dbdeae776ccaafc8922ce96d96706c643f808769911d27bb00e474a3b0fca874"
+        ]
+      ]
+    }
+  },
+  "schema": 1
+}

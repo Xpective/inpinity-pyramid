@@ -742,3 +742,8 @@ E10/E11/S10 – [Knowledge Genome V3](AI_KNOWLEDGE_GENOME_V3.md) verbindet
 26 ausgewählte Berichte mit einem geordneten Merkle-Baum und Einzelbeweisen
 für die jeweiligen Berichtsprüfsummen. Der Abgleich mit den lokalen Dateien
 steht aus. Der historische Graph enthält weiterhin eine offene Lesefrage.
+
+E10/E11/S10 – Der Mac-Abgleich für Genome V3 bestätigte 26 Beweise.
+Der [Go-Prüfer](AI_COMMITMENT_BRIDGE_V1.md) prüft das Python-Paket offline
+gegen den festgelegten Root. Der Go-Testlauf steht aus. Die offene Lesefrage
+auf Scan-Seite 298 und der Konsens bleiben unverändert.
