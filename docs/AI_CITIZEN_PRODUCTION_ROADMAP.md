@@ -5,7 +5,8 @@ Stand 2026-12-18. Verbindliche Vorgehensweise ab Commit dieses Dokuments; besteh
 ## P0 — Konsolidieren (unmittelbar)
 
 - [x] V7 Mac-Abnahme: 236 Tests laut isolierter Übergabe erwartet, improve und improve --demo, tatsächliche Ausgabe dokumentieren. Keine persönlichen Daten neu importieren. Governance bleibt bis Abschluss der Lernkern-Priorität pausiert; isolierten Governance-Test als offenen Nachweis erhalten.
-- [ ] CI-Lücken schließen: Python AI suite, tagged Go AI --app, Production Preflight und reproduzierbare Protobuf-Gates; getrennte private Daten, keine echten Keys; bestehende CI grün bedeutet nicht diese Tests bestanden.
+- [x] Python AI suite in Root-CI (seit a0cce41; 332 Tests bei 65827d3 bestätigt).
+- [ ] Verbleibende CI-Lücken: tagged Go AI --app, Production Preflight und reproduzierbare Protobuf-Gates; getrennte private Daten, keine echten Keys; bestehende CI grün bedeutet nicht diese Tests bestanden.
 - [ ] Projektstatus vom 18.12. konsolidieren: Digits, gRPC-In-Memory, audit, identity, preflight, rarity und aktuelles Lifecycle-Wiring gegen ältere MD prüfen. Branch fix/genesis-canonical-digits nicht blind mergen; frühere Analyse fand identische Validierung und zusätzliche Tests in main.
 - [ ] AIC-001–072 einzeln gegen bestehende 391 und AI-Masterplan prüfen; frühere 34 Lebendigkeit-/Infrastrukturideen im Original wiederfinden. Keine erfundenen IDs/Inhalte.
 - [ ] Bestehende Genesis- und Sicherheits-Gates nicht überspringen: Node-Level Export/Import, 100 Blöcke, Restart/Restore, unabhängiger Multi-Node AppHash, direkte Live-gRPC/REST, Proto-Reproduzierbarkeit.
@@ -77,3 +78,9 @@ Mac evidence at 3faeee8: Dream 14/14, total 300/300 (5.402 s), main clean 0/0. S
 Mac evidence at be408cc: Evolution DNA 16/16, total 316/316 (5.375 s), main clean 0/0. Synthetic generation 2 with one added lesson and link; personal initial checkpoint generation 1, 1 lesson/3 links, 6 review tasks, Genome V3 manifest 26 commitments unchanged. No promotion, execution or authorization; no private hashes stored. Both GitHub workflows success (go-ci 50350176149, repository-checks 50350176171). Dream 3faeee8 also both workflows success (50349348309/50349349114).
 
 [Watchdog V1](AI_CONSTITUTIONAL_WATCHDOG_V1.md): read-only declared scenario arithmetic and safeguards, no live enforcement. 16 tests added, 332 expected, acceptance pending. After acceptance consolidate the first seven partial V1 packages and remaining P0 gates; Truth Triangulation and independent evaluation follow. Governance remains paused.
+
+## P1 milestone — seven V1 packages accepted; integration candidate
+
+Mac evidence at 65827d3: Watchdog 16/16, total 332/332 (5.496 s), main clean 0/0. Synthetic scenario reported six violations, no approval, activation or execution. Reference-only command returned no_scenario_submitted, not a live audit. Both GitHub workflows success (repository-checks 50351123794, go-ci 50351123915). All first seven partial AIC V1 packages now Mac/CI accepted; P1 is not complete. No private hashes stored.
+
+[Integration V1](AI_AIC_INTEGRATION_V1.md) checks shared ledger heads and report bindings. 12 tests added, 344 expected, acceptance pending. After acceptance close remaining P0 CI/preflight/protobuf and Chain gates, then Truth Triangulation and independent evaluation per P1. Governance paused.

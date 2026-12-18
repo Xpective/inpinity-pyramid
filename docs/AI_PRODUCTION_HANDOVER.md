@@ -364,3 +364,9 @@ New `knowledge/evolution_dna.py`, `test_evolution_dna.py`, `ai_core.py evolution
 Mac evidence at be408cc: Evolution DNA 16/16, total 316/316 (5.375 s), main clean 0/0. Synthetic generation 2 with one added lesson and link; personal initial checkpoint generation 1, 1 lesson/3 links, 6 review tasks, Genome V3 manifest 26 commitments unchanged. No promotion, execution or authorization; no private hashes stored. Both GitHub workflows success (go-ci 50350176149, repository-checks 50350176171). Dream 3faeee8 also both workflows success (50349348309/50349349114).
 
 New `knowledge/watchdog.py`, `test_watchdog.py`, `ai_core.py watchdog`. [Spec](AI_CONSTITUTIONAL_WATCHDOG_V1.md). Exact 37/63 and strict BFT bounds on declared aggregate weights, unknown not human, human-only rights and declared safeguards. Not a live audit, enforcement or approval. 16 new tests, 332 expected; Mac/CI pending. Governance paused.
+
+## 2026-12-18 — seven AIC V1 packages accepted; integration candidate
+
+Mac evidence at 65827d3: Watchdog 16/16, total 332/332 (5.496 s), main clean 0/0. Synthetic scenario reported six violations, no approval, activation or execution. Reference-only command returned no_scenario_submitted, not a live audit. Both GitHub workflows success (repository-checks 50351123794, go-ci 50351123915). All first seven partial AIC V1 packages now Mac/CI accepted; P1 is not complete. No private hashes stored.
+
+New `knowledge/integration.py`, `test_integration.py`, `ai_core.py integrate`. [Spec](AI_AIC_INTEGRATION_V1.md). Five shared snapshot reports plus optional Immune and Watchdog. Cross-binding and no-authority checks. 12 tests added, 344 expected; actual Mac/CI pending. Remaining P0 and P1 gates open.

@@ -112,3 +112,7 @@ AIC-037 V1 Mac/Python CI accepted at 3faeee8 (300 tests). AIC-043 [Evolution DNA
 ## AIC-043 / AIC-053 progress (2026-12-18)
 
 AIC-043 V1 Mac/CI accepted at be408cc (316 tests). AIC-053 [Watchdog V1](AI_CONSTITUTIONAL_WATCHDOG_V1.md) partial candidate, 16 tests, acceptance pending; advisory review of declared scenarios only, no veto or governance authority.
+
+## AIC-053 acceptance and initial integration (2026-12-18)
+
+AIC-053 V1 Mac/CI accepted at 65827d3 (332 tests). First seven partial V1 packages accepted. [Integration V1](AI_AIC_INTEGRATION_V1.md) is a consolidation candidate, not an additional AIC ID; 12 tests pending. No new rights.

@@ -35,3 +35,7 @@ Read-only local inventory: `python -B ai_core.py memory`. `python -B -m unittest
 ## AIC-053 Constitutional Watchdog V1
 
 `python -B ai_core.py watchdog` prints repository reference and a synthetic scenario template. `watchdog --demo` reports deliberately invalid control weights; `watchdog --file PATH` reviews a hypothetical scenario. No approval or live chain inspection. See [spec](../../docs/AI_CONSTITUTIONAL_WATCHDOG_V1.md).
+
+## Initial AIC integration V1
+
+`python -B ai_core.py integrate` checks shared local reports; `integrate --demo` evaluates all seven with synthetic inputs. Optional --candidate/--scenario for separate advisory reviews. See [spec](../../docs/AI_AIC_INTEGRATION_V1.md). No authority.

@@ -19,3 +19,7 @@ From chain/ai-engine:
     python -B ai_core.py watchdog
 
 Optional human-authored scenario: `python -B ai_core.py watchdog --file /path/to/scenario.json` (64 KiB decoder). Demo deliberately declares 38/62 citizen, 37/63 consensus, proposed 3700 bps and one AI rights vote; expect six violations, no approval. 16 new synthetic tests, 332 total expected (316 confirmed). Mac/CI acceptance pending. After acceptance, first seven P1 V1 packages locally accepted; this is not full P1 completion. Next review integration and remaining P0 gates, then Truth Triangulation/independent evidence and holdouts per roadmap. Governance remains paused.
+
+## Local and CI acceptance — 2026-12-18
+
+Mac evidence at 65827d3: Watchdog 16/16, total 332/332 (5.496 s), main clean 0/0. Synthetic scenario reported six violations, no approval, activation or execution. Reference-only command returned no_scenario_submitted, not a live audit. Both GitHub workflows success (repository-checks 50351123794, go-ci 50351123915). All first seven partial AIC V1 packages now Mac/CI accepted; P1 is not complete. No private hashes stored.

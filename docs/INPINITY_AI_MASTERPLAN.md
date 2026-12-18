@@ -856,3 +856,7 @@ Angenommene Entwicklungsrichtung: [AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.
 ### AIC-053 — Constitutional Watchdog V1 candidate (2026-12-18)
 
 [Spec](AI_CONSTITUTIONAL_WATCHDOG_V1.md): read-only declared scenario review, integer control bounds, human-only rights, reference commitments. No live chain or constitutional enforcement. AIC-043 Mac/CI confirmed at be408cc; AIC-053 pending.
+
+### Initial AIC V1 consolidation (2026-12-18)
+
+AIC-053 Mac/CI accepted at 65827d3; seven partial V1 packages accepted. [Integration V1](AI_AIC_INTEGRATION_V1.md) combines the reports without admission or execution. 344 tests expected; remaining P0 and P1 gates open.
