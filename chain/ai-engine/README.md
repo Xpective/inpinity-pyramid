@@ -1,0 +1,9 @@
+# INPinity AI Engine — off-chain language laboratory
+
+Python 3.11+, standard library only. Run from this directory:
+    python3 -m unittest -v
+    python3 run_lab.py --row 2 --limit 8
+
+Read-only genesis artifact verification; row r spans [(r-1)^2,r^2) in the integer-prefixed digit streams. No chain writes. Partitions are contiguous and bounded to groups of at most three digits; full theoretical count is 2^(n-1), not the number emitted. Leading zeros are retained in groups; numeral rendering may lose them. Hybrids choose Pi or Phi independently per position and deduplicate equal digits. Reverse reading is explicit. Hebrew standard gematria and Greek Milesian numerals are numeric conventions, not phonetic encodings. Lexical matching uses decimal concatenations of individual letter values, distinct from additive numeral rendering. No claim of semantic equivalence. Shuffled controls are exploratory, not statistical significance tests. Report hashes are off-chain only.
+
+Next: licensed lexicon with source and root annotations, held-out curriculum, matched control experiments, training and evaluation, speech and vision, knowledge graph, independent verification, keeper query/genesis/app integration. No trained model yet.
