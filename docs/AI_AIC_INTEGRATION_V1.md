@@ -13,3 +13,7 @@ From chain/ai-engine:
     python -B ai_core.py integrate
 
 Optional: integrate --candidate FILE --expected-digest TRUSTED_DIGEST --scenario FILE. Global --expected and subcommand --expected-links pin both ledgers. Synthetic demo evaluates seven modules, quarantines a conflicting lesson and reports two declared citizen control violations. Default personal report evaluates five and explicitly skips two. 12 synthetic tests added, 344 expected total (332 confirmed). Mac/CI acceptance pending. Next close remaining P0 CI gates before Truth Triangulation; no governance activation.
+
+## Local and CI acceptance — 2026-12-18
+
+Mac evidence at 19b106a: integration 12/12, total 344/344 (5.415 s), clean main 0/0. Synthetic demo: all seven components evaluated, 14/14 bindings, quarantine recommendation and two declared constitutional violations; personal report: five evaluated, two explicitly skipped, 12/12 bindings, four active memories, two inferences requiring review, six tasks/40 estimated minutes. No execution, promotion, approval or activation. Both CI workflows success (repository-checks 50351832174, go-ci 50351832221). No private hashes stored.

@@ -860,3 +860,7 @@ Angenommene Entwicklungsrichtung: [AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.
 ### Initial AIC V1 consolidation (2026-12-18)
 
 AIC-053 Mac/CI accepted at 65827d3; seven partial V1 packages accepted. [Integration V1](AI_AIC_INTEGRATION_V1.md) combines the reports without admission or execution. 344 tests expected; remaining P0 and P1 gates open.
+
+### Integration accepted / P0 CI extension (2026-12-18)
+
+344/344 local tests and both workflows at 19b106a confirmed. [P0 CI gates](AI_P0_CI_GATES.md): isolated checks for preflight, tagged AI app and Pyramid query protobuf outputs, acceptance pending; no production wiring.

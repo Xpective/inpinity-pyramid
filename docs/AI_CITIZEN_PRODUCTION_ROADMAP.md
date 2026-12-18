@@ -6,7 +6,7 @@ Stand 2026-12-18. Verbindliche Vorgehensweise ab Commit dieses Dokuments; besteh
 
 - [x] V7 Mac-Abnahme: 236 Tests laut isolierter Übergabe erwartet, improve und improve --demo, tatsächliche Ausgabe dokumentieren. Keine persönlichen Daten neu importieren. Governance bleibt bis Abschluss der Lernkern-Priorität pausiert; isolierten Governance-Test als offenen Nachweis erhalten.
 - [x] Python AI suite in Root-CI (seit a0cce41; 332 Tests bei 65827d3 bestätigt).
-- [ ] Verbleibende CI-Lücken: tagged Go AI --app, Production Preflight und reproduzierbare Protobuf-Gates; getrennte private Daten, keine echten Keys; bestehende CI grün bedeutet nicht diese Tests bestanden.
+- [ ] CI-Erweiterung implementiert, Abnahme offen: tagged Go AI --app, Production Preflight und bytegenauer Vergleich der zwei Pyramid Query-Protobuf-Dateien. Siehe [CI gates](AI_P0_CI_GATES.md). Vollständige Protobuf-Reproduzierbarkeit bleibt offen.
 - [ ] Projektstatus vom 18.12. konsolidieren: Digits, gRPC-In-Memory, audit, identity, preflight, rarity und aktuelles Lifecycle-Wiring gegen ältere MD prüfen. Branch fix/genesis-canonical-digits nicht blind mergen; frühere Analyse fand identische Validierung und zusätzliche Tests in main.
 - [ ] AIC-001–072 einzeln gegen bestehende 391 und AI-Masterplan prüfen; frühere 34 Lebendigkeit-/Infrastrukturideen im Original wiederfinden. Keine erfundenen IDs/Inhalte.
 - [ ] Bestehende Genesis- und Sicherheits-Gates nicht überspringen: Node-Level Export/Import, 100 Blöcke, Restart/Restore, unabhängiger Multi-Node AppHash, direkte Live-gRPC/REST, Proto-Reproduzierbarkeit.
@@ -84,3 +84,9 @@ Mac evidence at be408cc: Evolution DNA 16/16, total 316/316 (5.375 s), main clea
 Mac evidence at 65827d3: Watchdog 16/16, total 332/332 (5.496 s), main clean 0/0. Synthetic scenario reported six violations, no approval, activation or execution. Reference-only command returned no_scenario_submitted, not a live audit. Both GitHub workflows success (repository-checks 50351123794, go-ci 50351123915). All first seven partial AIC V1 packages now Mac/CI accepted; P1 is not complete. No private hashes stored.
 
 [Integration V1](AI_AIC_INTEGRATION_V1.md) checks shared ledger heads and report bindings. 12 tests added, 344 expected, acceptance pending. After acceptance close remaining P0 CI/preflight/protobuf and Chain gates, then Truth Triangulation and independent evaluation per P1. Governance paused.
+
+## P0 progress — integration accepted; CI extension candidate
+
+Mac evidence at 19b106a: integration 12/12, total 344/344 (5.415 s), clean main 0/0. Synthetic demo: all seven components evaluated, 14/14 bindings, quarantine recommendation and two declared constitutional violations; personal report: five evaluated, two explicitly skipped, 12/12 bindings, four active memories, two inferences requiring review, six tasks/40 estimated minutes. No execution, promotion, approval or activation. Both CI workflows success (repository-checks 50351832174, go-ci 50351832221). No private hashes stored.
+
+[CI gates](AI_P0_CI_GATES.md) implemented, first Mac/CI execution pending. Partial protobuf comparison covers two Pyramid query outputs only. Remaining full reproducibility and node gates stay open. Next status/traceability reconciliation and Truth Triangulation after CI acceptance.

@@ -4,6 +4,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 CHAIN_DIR="$ROOT/chain"
 
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "--check" ) ]]; then
+  echo "usage: bash scripts/proto_gen.sh [--check]" >&2
+  exit 2
+fi
+CHECK_MODE="${1:-}"
+
 if [[ ! -f "$CHAIN_DIR/go.mod" ]]; then
   echo "ERROR: Cosmos SDK module not found: $CHAIN_DIR/go.mod" >&2
   exit 1
@@ -34,6 +40,25 @@ go run github.com/bufbuild/buf/cmd/buf@v1.50.0 generate proto \
   --output "$STAGE"
 
 echo ""
+if [[ "$CHECK_MODE" == "--check" ]]; then
+  echo "Checking staged Pyramid query files without installing..."
+  for name in query.pb.go query.pb.gw.go; do
+    source="$STAGE/inpinity/pyramid/v1/$name"
+    target="$CHAIN_DIR/x/pyramid/types/$name"
+    if [[ ! -f "$source" || ! -f "$target" || -L "$target" ]]; then
+      echo "ERROR: Missing or invalid generated file: $name" >&2
+      exit 1
+    fi
+    if ! cmp -s "$source" "$target"; then
+      echo "ERROR: Generated file differs: $name" >&2
+      exit 1
+    fi
+    echo "MATCH: $name"
+  done
+  echo "Pyramid Query protobuf check passed (no installation)."
+  exit 0
+fi
+
 echo "Checking and installing generated Pyramid files..."
 
 python3 "$ROOT/scripts/install_pyramid_proto_outputs.py" \

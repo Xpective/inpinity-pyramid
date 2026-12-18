@@ -370,3 +370,9 @@ New `knowledge/watchdog.py`, `test_watchdog.py`, `ai_core.py watchdog`. [Spec](A
 Mac evidence at 65827d3: Watchdog 16/16, total 332/332 (5.496 s), main clean 0/0. Synthetic scenario reported six violations, no approval, activation or execution. Reference-only command returned no_scenario_submitted, not a live audit. Both GitHub workflows success (repository-checks 50351123794, go-ci 50351123915). All first seven partial AIC V1 packages now Mac/CI accepted; P1 is not complete. No private hashes stored.
 
 New `knowledge/integration.py`, `test_integration.py`, `ai_core.py integrate`. [Spec](AI_AIC_INTEGRATION_V1.md). Five shared snapshot reports plus optional Immune and Watchdog. Cross-binding and no-authority checks. 12 tests added, 344 expected; actual Mac/CI pending. Remaining P0 and P1 gates open.
+
+## 2026-12-18 — Integration accepted; P0 CI extension candidate
+
+Mac evidence at 19b106a: integration 12/12, total 344/344 (5.415 s), clean main 0/0. Synthetic demo: all seven components evaluated, 14/14 bindings, quarantine recommendation and two declared constitutional violations; personal report: five evaluated, two explicitly skipped, 12/12 bindings, four active memories, two inferences requiring review, six tasks/40 estimated minutes. No execution, promotion, approval or activation. Both CI workflows success (repository-checks 50351832174, go-ci 50351832221). No private hashes stored.
+
+[CI gates](AI_P0_CI_GATES.md): added root preflight unit and full artifact checks, isolated tagged Go AI --app, staged read-only Pyramid query protobuf comparison. 344 AI tests unchanged. New checks pending Mac/CI acceptance. No production governance activation. Remaining node-level and full protobuf reproducibility gates open.
