@@ -1,0 +1,38 @@
+[
+  {
+    "id": "gr-logos",
+    "script": "gr",
+    "word": "λόγος",
+    "lemma": "λόγος",
+    "root": null,
+    "pos": "noun",
+    "reading": "logos",
+    "reading_convention": "simplified transliteration",
+    "glosses": [
+      "word",
+      "speech",
+      "reason"
+    ],
+    "source": "editorial seed; external verification pending",
+    "status": "unreviewed"
+  },
+  {
+    "id": "gr-logou",
+    "script": "gr",
+    "word": "λόγου",
+    "lemma": "λόγος",
+    "root": null,
+    "pos": "noun",
+    "features": {
+      "case": "genitive",
+      "number": "singular"
+    },
+    "reading": "logou",
+    "reading_convention": "simplified transliteration",
+    "glosses": [
+      "of a word"
+    ],
+    "source": "editorial seed; external verification pending",
+    "status": "unreviewed"
+  }
+]

@@ -1,0 +1,32 @@
+[
+  {
+    "id": "he-shalom",
+    "script": "he",
+    "word": "שלום",
+    "lemma": "שלום",
+    "root": "שלם",
+    "pos": "noun",
+    "reading": "shalom",
+    "reading_convention": "simplified modern Hebrew transliteration",
+    "glosses": [
+      "peace"
+    ],
+    "source": "editorial seed; external verification pending",
+    "status": "unreviewed"
+  },
+  {
+    "id": "he-shalem",
+    "script": "he",
+    "word": "שלם",
+    "lemma": "שלם",
+    "root": "שלם",
+    "pos": "adjective",
+    "reading": "shalem",
+    "reading_convention": "simplified modern Hebrew transliteration",
+    "glosses": [
+      "whole"
+    ],
+    "source": "editorial seed; external verification pending",
+    "status": "unreviewed"
+  }
+]
