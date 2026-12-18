@@ -49,3 +49,7 @@ Mac terminal evidence at a0cce41: 10/10 Memory Pyramid tests, 246/246 total (5.2
 Mac terminal at 2b76da4: immune 14/14, full suite 260/260 (5.349s), clean main 0/0. Synthetic immune demo quarantined prospective_conflict/source_unverified with admitted=false, activated=false. Personal memory unchanged (4 records). V7 synthetic demo confirmed: development gain, no held-out test gain, reject_candidate, activated=false; V7 local tests and both diagnostics now confirmed. GitHub repository-checks 50347020223 and go-ci 50347020455 success. No private hashes stored.
 
 [Counter-Mind V1](AI_COUNTER_MIND_V1.md) reviews V6 hypotheses without promotion. 12 tests added, 272 expected, pending acceptance. Next AIC-038. P0 V7 Mac confirmation complete; other P0 gates remain open.
+
+## 2026-12-18 — AIC-041 demo correction (acceptance pending)
+
+Mac evidence at dc49975: 11/12 Counter-Mind tests and 271/272 total passed; one TypeError in synthetic demo because links.edge omitted target_language. repository-checks 50347622409 failed. Personal counter reported two needs_review, zero blocked; memory unchanged (4 records), no promotion/activation; clean main 0/0. Fixed synthetic denial with explicit keyword arguments and strengthened the existing CLI regression assertions. Test count remains 272; full Mac and CI rerun required before AIC-038. No private hashes stored.

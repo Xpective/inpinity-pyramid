@@ -114,5 +114,12 @@ class CounterMindTests(unittest.TestCase):
             output = StringIO()
             with patch("sys.argv", ["ai_core.py", "--home", work, "counter", "--demo"]), redirect_stdout(output):
                 ai_core.main()
-            self.assertEqual(json.loads(output.getvalue())["counts"]["blocked"], 1)
+            demo = json.loads(output.getvalue())
+            self.assertEqual(demo["counts"], {"blocked": 1, "needs_review": 0})
+            self.assertEqual(len(demo["cases"]), 1)
+            self.assertEqual(demo["cases"][0]["counter_count"], 1)
+            self.assertIn("explicit_counterevidence", demo["cases"][0]["flags"])
+            self.assertFalse(demo["activated"])
+            self.assertFalse(demo["promoted"])
+            self.assertEqual(demo, counter_mind.demo())
             self.assertEqual(before, network.read_bytes())

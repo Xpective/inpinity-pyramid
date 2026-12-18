@@ -336,3 +336,7 @@ New `knowledge/immune.py`, `test_immune.py`, `ai_core.py immune --demo/--file`. 
 Mac terminal at 2b76da4: immune 14/14, full suite 260/260 (5.349s), clean main 0/0. Synthetic immune demo quarantined prospective_conflict/source_unverified with admitted=false, activated=false. Personal memory unchanged (4 records). V7 synthetic demo confirmed: development gain, no held-out test gain, reject_candidate, activated=false; V7 local tests and both diagnostics now confirmed. GitHub repository-checks 50347020223 and go-ci 50347020455 success. No private hashes stored.
 
 New `knowledge/counter_mind.py`, `test_counter_mind.py`, `ai_core.py counter`. [Spec](AI_COUNTER_MIND_V1.md). Separate read-only critique of V6, no independent source authentication or automatic promotion. 12 new tests, 272 expected; Mac/CI pending. Governance paused.
+
+## 2026-12-18 — AIC-041 demo correction (acceptance pending)
+
+Mac evidence at dc49975: 11/12 Counter-Mind tests and 271/272 total passed; one TypeError in synthetic demo because links.edge omitted target_language. repository-checks 50347622409 failed. Personal counter reported two needs_review, zero blocked; memory unchanged (4 records), no promotion/activation; clean main 0/0. Fixed synthetic denial with explicit keyword arguments and strengthened the existing CLI regression assertions. Test count remains 272; full Mac and CI rerun required before AIC-038. No private hashes stored.

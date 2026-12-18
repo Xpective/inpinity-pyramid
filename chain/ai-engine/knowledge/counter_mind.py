@@ -110,6 +110,7 @@ def demo():
     for subject, predicate, value in (("A", "instance_of", "B"),
                                       ("B", "subclass_of", "C")):
         graph.append(links.edge("en", subject, predicate, "en", value, "fixture", "example"))
-    graph.append(links.edge("en", "A", "instance_of", "C", "reviewer", "counter",
-                            stance="denies"))
+    graph.append(links.edge(language="en", subject="A", predicate="instance_of",
+                            target_language="en", value="C", source="reviewer",
+                            locator="counter", stance="denies"))
     return build(core, graph)

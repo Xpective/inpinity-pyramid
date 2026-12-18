@@ -13,3 +13,7 @@ From chain/ai-engine:
     python -B ai_core.py counter
 
 Optional --word filter, global --expected lesson head, --expected-links link head. Demo is isolated and yields one blocked class hypothesis. Twelve synthetic tests added, expected full suite 272 (260 confirmed previously), actual Mac/CI pending. Next AIC-038 Curiosity Engine: bounded read-only review queue, reuse Study/Research, no scheduler or external actions.
+
+## 2026-12-18 — AIC-041 demo correction (acceptance pending)
+
+Mac evidence at dc49975: 11/12 Counter-Mind tests and 271/272 total passed; one TypeError in synthetic demo because links.edge omitted target_language. repository-checks 50347622409 failed. Personal counter reported two needs_review, zero blocked; memory unchanged (4 records), no promotion/activation; clean main 0/0. Fixed synthetic denial with explicit keyword arguments and strengthened the existing CLI regression assertions. Test count remains 272; full Mac and CI rerun required before AIC-038. No private hashes stored.
