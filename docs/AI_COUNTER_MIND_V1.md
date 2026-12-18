@@ -17,3 +17,7 @@ Optional --word filter, global --expected lesson head, --expected-links link hea
 ## 2026-12-18 — AIC-041 demo correction (acceptance pending)
 
 Mac evidence at dc49975: 11/12 Counter-Mind tests and 271/272 total passed; one TypeError in synthetic demo because links.edge omitted target_language. repository-checks 50347622409 failed. Personal counter reported two needs_review, zero blocked; memory unchanged (4 records), no promotion/activation; clean main 0/0. Fixed synthetic denial with explicit keyword arguments and strengthened the existing CLI regression assertions. Test count remains 272; full Mac and CI rerun required before AIC-038. No private hashes stored.
+
+## Local and Python CI acceptance — 2026-12-18
+
+Mac evidence at fa7d0d2: Counter-Mind 12/12, total 272/272 (5.262 s), main clean 0/0. Synthetic demo blocked one conclusion with one counterevidence; personal review two needs_review, zero blocked, activated=false, promoted=false. repository-checks 50348035118 success; go-ci 50348035327 in progress at verification. No private hashes stored. AIC-041 V1 local and Python CI acceptance confirmed.

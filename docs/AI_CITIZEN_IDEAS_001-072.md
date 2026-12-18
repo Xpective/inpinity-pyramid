@@ -96,3 +96,7 @@ AIC-042 local/CI acceptance at 2b76da4 (260 tests), partial preflight only. AIC-
 ## 2026-12-18 — AIC-041 demo correction (acceptance pending)
 
 Mac evidence at dc49975: 11/12 Counter-Mind tests and 271/272 total passed; one TypeError in synthetic demo because links.edge omitted target_language. repository-checks 50347622409 failed. Personal counter reported two needs_review, zero blocked; memory unchanged (4 records), no promotion/activation; clean main 0/0. Fixed synthetic denial with explicit keyword arguments and strengthened the existing CLI regression assertions. Test count remains 272; full Mac and CI rerun required before AIC-038. No private hashes stored.
+
+## AIC-041 / AIC-038 progress (2026-12-18)
+
+AIC-041 V1 Mac/Python CI acceptance at fa7d0d2 (272 tests). AIC-038 [Curiosity V1](AI_CURIOSITY_V1.md) partial candidate, 14 tests, acceptance pending; review suggestions only.

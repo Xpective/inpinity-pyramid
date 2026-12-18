@@ -840,3 +840,7 @@ Angenommene Entwicklungsrichtung: [AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.
 ### AIC-041 — Counter-Mind V1 candidate (2026-12-18)
 
 [Spec](AI_COUNTER_MIND_V1.md): scoped counterevidence, source-dependency warnings and missing direct support, read-only V6 review. AIC-042 and V7 Mac confirmation complete at 2b76da4; AIC-041 pending.
+
+### AIC-038 — Curiosity Engine V1 candidate (2026-12-18)
+
+[Spec](AI_CURIOSITY_V1.md): bounded local review suggestions using Study and Counter-Mind, human review required, no autonomous execution. AIC-041 Mac/Python CI confirmed at fa7d0d2, AIC-038 pending.

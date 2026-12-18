@@ -19,3 +19,7 @@ Read-only local inventory: `python -B ai_core.py memory`. `python -B -m unittest
 ## AIC-041 Counter-Mind V1
 
 `python -B ai_core.py counter` reviews local V6 hypotheses without writes. `counter --demo` uses synthetic fixtures. See [spec](../../docs/AI_COUNTER_MIND_V1.md).
+
+## AIC-038 Curiosity Engine V1
+
+`python -B ai_core.py curiosity --limit 12 --minutes 60` suggests local review tasks without execution. `curiosity --demo` is synthetic. See [spec](../../docs/AI_CURIOSITY_V1.md).
