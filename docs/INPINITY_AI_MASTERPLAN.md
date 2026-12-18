@@ -717,3 +717,7 @@ Die Prüfung der Wortbedeutungen bleibt davon unabhängig.
 M02/P08 – [Alignment Paths V2](AI_ALIGNMENT_PATHS_V2.md) erweitert den
 Vergleich auf vertikale und diagonale Pfade mit 29.999 gemeinsamen
 Zufallsanordnungen und Korrektur über alle vier Pfadrichtungen.
+
+S09/D02/D05 – Die [Belegprüfung](AI_EVIDENCE_AUDIT_V1.md) untersucht
+fehlende lokale Glossentreffer, explizite Verweise und historische Wortbelege.
+Die zeitliche Einordnung und die Bedeutungsprüfung bleiben offen.

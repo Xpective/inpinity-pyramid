@@ -107,3 +107,13 @@ reconstructed parent. 104 tests passed. All 1344 counts checked via search.
 Run alignment_paths_lab.py twice locally to check private artifacts and replay.
 Next review Hebrew wisdom and Greek light gloss gaps, historical evidence
 and independent context cases before Genome V3. No chain changes.
+
+## Update 2026-12-18 — paths replay and evidence audit
+Mac confirmed 104 tests, clean 0/0 at f1638ab and two matching path reports
+dcdd0fbe26176dd745b295241c266d98a3a3f41c7e8840fe56da357c545cf893.
+604 of 1344 queries had hits. None passed the adjusted threshold.
+The [evidence audit](AI_EVIDENCE_AUDIT_V1.md) passed 111 tests in isolation
+with the full suite. Next run evidence_audit_lab.py twice, inspect the Hebrew
+wisdom and Greek light reason maps, explicit links, candidate spellings and
+historical page coverage. Production audit results pending. Preserve the S09
+batch for numeric replay. Independent contextual evaluation remains open.
