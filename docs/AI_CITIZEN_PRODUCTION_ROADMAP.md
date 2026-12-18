@@ -132,3 +132,9 @@ Fix the producer by iterating only rows of the exact outer identity. Retain the 
 Mac evidence at 73ea499: V6 15/15, Counter-Mind 12/12, Truth 16/16, total 365/365 (5.483 s), clean main 0/0. Demo blocked/hypothesis/external review one each, zero verified truths; exact two premise groups for direct evidence. Personal report unchanged: one internal review and one hypothesis, integration digest reproduced, six review tasks. Both CI workflows success (repository-checks 50358935142, go-ci 50358935133). AIC-040 partial V1 accepted, no private hashes stored.
 
 [Holdout V1](AI_HOLDOUT_PROTOCOL_V1.md): separate questions/answer key and frozen predictions, all-history exact overlap check. 17 tests added, 382 expected, acceptance pending. Real independent examiner/dataset, source and language validation remain open. No skill or rights automatically granted.
+
+## P1 progress — Holdout accepted; examiner preparation candidate
+
+Mac evidence at bfe2928: 17/17 Holdout tests, 382/382 full AI suite (5.652 s), clean main 0/0. Synthetic counts: 1 correct answer, 0 wrong, 2 missed, 1 correct abstention. Personal status awaiting_external_exam, no competence attestation. Both CI workflows success (repository-checks 50360470828, go-ci 50360470368). Holdout V1 accepted, not an actual independent exam. No private hashes stored.
+
+[Examiner preflight V1](AI_EXAMINER_PREFLIGHT_V1.md): private rubric, per-question provenance/rights declarations, secret nonce key, separate preflight and prediction. Proposed pilot German sense disambiguation; actual human-authored external questions and review remain required. 12 tests added, 394 expected. Skill Tree may be designed separately but no skills granted without evidence.

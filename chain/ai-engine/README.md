@@ -47,3 +47,7 @@ Read-only local inventory: `python -B ai_core.py memory`. `python -B -m unittest
 ## Holdout protocol V1
 
 `python -B ai_core.py holdout` reports readiness; `holdout --demo` is synthetic. External two-stage pinned prediction and grading, separate answer key. See [spec](../../docs/AI_HOLDOUT_PROTOCOL_V1.md). No independent competence attestation.
+
+## Examiner preflight V1
+
+`python -B ai_core.py examiner --demo` is a synthetic end-to-end example; examiner-side real inputs require --questions, --answers, --rubric and global --expected HEAD. See [private workflow](../../docs/AI_EXAMINER_PREFLIGHT_V1.md). No independent attestation.

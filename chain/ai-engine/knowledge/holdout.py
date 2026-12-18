@@ -74,13 +74,15 @@ def predict(core, packet, question_pin, answer_pin, expected_head):
     return dict(body, report_sha256=commitment(body))
 
 
-def grade(packet, question_pin, predictions, prediction_pin, key, answer_pin, expected_head):
-    questions = questions_of(packet, question_pin)
+def answers_of(key, answer_pin, question_pin, questions, *, require_nonce=False):
     require_pin(key, answer_pin, "answer key")
-    if (not isinstance(key, dict) or set(key) != {"schema", "kind", "question_sha256", "answers"}
+    if (not isinstance(key, dict) or set(key) not in ({"schema", "kind", "question_sha256", "answers"},
+                                                            {"schema", "kind", "question_sha256", "answers", "nonce"})
             or type(key["schema"]) is not int or key["schema"] != 1
             or key["kind"] != "holdout-answer-key" or key["question_sha256"] != question_pin):
         raise ValueError("invalid answer key")
+    if ("nonce" in key or require_nonce) and (not is_digest(key.get("nonce")) or key.get("nonce") == "0"*64):
+        raise ValueError("answer key requires a nonzero 32-byte hexadecimal nonce")
     ids = {q["id"] for q in questions}
     labels = key["answers"]
     if not isinstance(labels, dict) or set(labels) != ids:
@@ -88,6 +90,12 @@ def grade(packet, question_pin, predictions, prediction_pin, key, answer_pin, ex
     for value in labels.values():
         if value is not None:
             learning_core.checked(value, 128)
+    return labels
+
+
+def grade(packet, question_pin, predictions, prediction_pin, key, answer_pin, expected_head):
+    questions = questions_of(packet, question_pin)
+    labels = answers_of(key, answer_pin, question_pin, questions)
     if not isinstance(predictions, dict):
         raise ValueError("invalid prediction report")
     body = {k: v for k, v in predictions.items() if k != "report_sha256"}

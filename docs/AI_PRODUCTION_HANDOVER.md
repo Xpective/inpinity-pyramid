@@ -418,3 +418,9 @@ Fix the producer by iterating only rows of the exact outer identity. Retain the 
 Mac evidence at 73ea499: V6 15/15, Counter-Mind 12/12, Truth 16/16, total 365/365 (5.483 s), clean main 0/0. Demo blocked/hypothesis/external review one each, zero verified truths; exact two premise groups for direct evidence. Personal report unchanged: one internal review and one hypothesis, integration digest reproduced, six review tasks. Both CI workflows success (repository-checks 50358935142, go-ci 50358935133). AIC-040 partial V1 accepted, no private hashes stored.
 
 New `knowledge/holdout.py`, `test_holdout.py`, `ai_core.py holdout`. [Spec](AI_HOLDOUT_PROTOCOL_V1.md). Two-stage read-only prediction and grading, precommitted pins, no claimed independence or competence. 17 new tests, 382 expected; Mac/CI pending. External exam still required. Governance paused.
+
+## 2026-12-18 — Holdout accepted; examiner preparation candidate
+
+Mac evidence at bfe2928: 17/17 Holdout tests, 382/382 full AI suite (5.652 s), clean main 0/0. Synthetic counts: 1 correct answer, 0 wrong, 2 missed, 1 correct abstention. Personal status awaiting_external_exam, no competence attestation. Both CI workflows success (repository-checks 50360470828, go-ci 50360470368). Holdout V1 accepted, not an actual independent exam. No private hashes stored.
+
+New `knowledge/examiner.py`, `test_examiner.py`, `ai_core.py examiner`; shared answer-key validator in holdout.py supports optional nonce (required in examiner preflight). [Spec](AI_EXAMINER_PREFLIGHT_V1.md). 12 tests added, 394 expected; Mac/CI pending. Independent exam not obtained. No rights or production activation.

@@ -24,3 +24,9 @@ Normal status only reports awaiting_external_exam, no skill evidence. Actual two
 PPIN is the independently retained report_sha256 from predictions, not the file hash. JSON reader bounded 64 KiB per file, rejects duplicates/nonfinite values. To compute QPIN/APIN in examiner environment: python -B -c 'from pathlib import Path; import sys; from knowledge.immune import read_candidate; from pyramid_language import commitment; print(commitment(read_candidate(Path(sys.argv[1]))))' FILE
 
 Demo intentionally synthetic: four questions, one expected correct answer, two missed answers, one correct abstention. 17 new regression tests, 382 total expected (365 confirmed). Actual Mac/CI acceptance pending. Next independent human-authored and held-out language evaluation, then Skill Tree foundations without automatically assigning ranks or rights. No on-chain changes.
+
+## Local and CI acceptance — 2026-12-18
+
+Mac evidence at bfe2928: 17/17 Holdout tests, 382/382 full AI suite (5.652 s), clean main 0/0. Synthetic counts: 1 correct answer, 0 wrong, 2 missed, 1 correct abstention. Personal status awaiting_external_exam, no competence attestation. Both CI workflows success (repository-checks 50360470828, go-ci 50360470368). Holdout V1 accepted, not an actual independent exam. No private hashes stored.
+
+[Examiner preflight V1](AI_EXAMINER_PREFLIGHT_V1.md) adds a private rubric and nonce-compatible answer-key validation. Legacy unsalted keys remain accepted; real exam preparation requires a secret random nonce.

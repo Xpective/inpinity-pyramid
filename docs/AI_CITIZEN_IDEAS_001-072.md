@@ -128,3 +128,7 @@ Mac at 0fe3285: 12/16 Truth tests, 356/360 total; CI repository-checks failed, g
 ## AIC-040 acceptance / AIC-047 prerequisite (2026-12-18)
 
 AIC-040 V1 accepted at 73ea499 (365 tests). [Holdout V1](AI_HOLDOUT_PROTOCOL_V1.md) candidate supports AIC-027/044/047/071; not a new AIC ID or verified skill. 17 synthetic tests pending. No new rights.
+
+## AIC-047 prerequisite — examiner preparation (2026-12-18)
+
+Holdout V1 accepted at bfe2928 (382 tests). [Examiner preflight](AI_EXAMINER_PREFLIGHT_V1.md) prepares private question/key/rubric commitments; 12 tests pending. No new AIC ID, actual independent assessment or rights.

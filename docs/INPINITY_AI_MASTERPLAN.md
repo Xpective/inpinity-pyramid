@@ -876,3 +876,7 @@ Truth V1 acceptance failed at 0fe3285 (four failures). Correct exact first-premi
 ### Independent evaluation preparation — 2026-12-18
 
 Truth V1 accepted at 73ea499. [Holdout V1](AI_HOLDOUT_PROTOCOL_V1.md) prepares precommitted external exams and separate grading of the existing context learner. 382 tests expected; independent authorship, actual external exams and competence remain unverified.
+
+### Independent evaluation preparation (2026-12-18)
+
+Holdout V1 accepted at bfe2928. [Examiner preflight V1](AI_EXAMINER_PREFLIGHT_V1.md): private per-item rubric and nonce-compatible answer key. 394 expected tests, pending acceptance. Real examiner and dataset required; no competency claim.
