@@ -721,3 +721,7 @@ Zufallsanordnungen und Korrektur über alle vier Pfadrichtungen.
 S09/D02/D05 – Die [Belegprüfung](AI_EVIDENCE_AUDIT_V1.md) untersucht
 fehlende lokale Glossentreffer, explizite Verweise und historische Wortbelege.
 Die zeitliche Einordnung und die Bedeutungsprüfung bleiben offen.
+
+S09/D05 – Die [Variantenprüfung](AI_VARIANT_REVIEW_V1.md) trennt explizite
+Schreibverweise, griechische Quantitätszeichen und zitierte Bedeutungen.
+Sie prüft alt- und mittelhochdeutsche Suchkandidaten im historischen Index.

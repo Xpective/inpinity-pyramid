@@ -117,3 +117,14 @@ with the full suite. Next run evidence_audit_lab.py twice, inspect the Hebrew
 wisdom and Greek light reason maps, explicit links, candidate spellings and
 historical page coverage. Production audit results pending. Preserve the S09
 batch for numeric replay. Independent contextual evaluation remains open.
+
+## Update 2026-12-18 — private audit replay and variant review
+Mac at e858c23 clean 0/0, 111 tests. Two identical evidence audits
+6ba24d04d8ba4cf122c3a5c07f343fa62cea32c60b51f261cf791febc696270c.
+1582 pages checked. Liebe 108, Wort 305, Frieden 16, Weisheit 24,
+Wahrheit 41, Licht 65, Leben 174 occurrences. Total 733 occurrences,
+480 word/page pairs. Hebrew חכמה points to חוכמה with one parser hit.
+Greek φῶς mentions light in a gloss and links to φᾰ́ος with zero parser hits.
+The [variant review](AI_VARIANT_REVIEW_V1.md) passed the 119-test suite
+in isolation. Next run twice locally and review the Greek quantity fallback,
+Hebrew spelling components and historical leads before context evaluation.
