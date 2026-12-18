@@ -757,3 +757,8 @@ E10/E11/S10 – Der Mac bestätigte die lokale Quittung für Version 1.
 Der [Knowledge Keeper](AI_KNOWLEDGE_KEEPER_V1.md) prüft intern die erste
 V3-Quittung und reserviert Präfix 6. Go-Tests und gemeinsamer Dateiabgleich
 stehen aus. Transaktion, Signaturprüfung, Export und Aktivierung bleiben offen.
+
+E10/E11/S10 – Der Mac bestätigte Keeper und gemeinsamen Dateiabgleich.
+Der [Protobuf-Dienst für Wissensquittungen](AI_KNOWLEDGE_TX_V1.md) liegt
+als isolierter Entwurf mit SDK-Signaturtest vor. Der Test mit generierten
+Go-Bindings steht aus. Die App registriert weiterhin keinen Schreibdienst.

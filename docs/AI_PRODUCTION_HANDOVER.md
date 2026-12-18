@@ -201,3 +201,13 @@ Joint Go CLI replay of the two private files was absent from the log.
 [Keeper V1](AI_KNOWLEDGE_KEEPER_V1.md) adds an internal transition only.
 159 Python tests passed in isolation. Go compilation, keeper tests, vet and
 joint Mac file verification remain pending. No submitted receipt or activation.
+
+## 2026-12-18 — keeper verification and candidate knowledge transaction
+
+Mac at a0e6275 reported clean 0/0, 159 Python tests, four keeper tests,
+AI vet, full Go tests, build without diagnostics and all modules verified.
+Joint CLI replay verified 26 proofs and local receipt 1 with matching pins.
+[Knowledge transaction](AI_KNOWLEDGE_TX_V1.md) adds an isolated SDK signing
+test and handler. The 159 Python tests, shell syntax and temporary overlay
+path checks passed here. Run bash scripts/test_ai_knowledge_tx.sh on Mac.
+Buf generation and tagged Go execution remain pending. No node activation.
