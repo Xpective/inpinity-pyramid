@@ -6,4 +6,4 @@ Reciprocal listing, target attestation and source-only evidence are distinct.
 Reciprocity is not independent corroboration, calibrated confidence or sense alignment.
 No inferred cognacy, automatic truth promotion or conflict resolution.
 Bounded source/target searches can omit evidence; empty results are not disproof.
-Read-only database, two new tests pending. No consensus changes.
+Read-only database, both original tests confirmed. Use --diagnose for raw field counts on stderr without changing valid V1 reports. No consensus changes.

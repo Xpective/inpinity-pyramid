@@ -4,7 +4,7 @@
 Repository https://github.com/Xpective/inpinity-pyramid. User authorizes direct writes to main for reviewed changes. Verify actual connector permissions and remote HEAD before writes; never create branches, force push, or overwrite concurrent changes. Local checkout ~/Desktop/inpinity-pyramid-main. All chain implementation under chain/; retain existing docs/ and scripts/ conventions. Pull --ff-only before work, push local approved changes to main, verify 0/0 and clean status. Do not create another checkout. German instructions, small changesets, actual commits and local verification. Read all existing MD idea catalogs, ADRs and specifications before implementation; preserve original IDs and distinguish partial implementations from completed features.
 
 ## Verified baseline
-9876745: 58 Python tests passed, local main clean 0/0. 71ccc21 adds cross-language relations and two tests, pending local verification (expected 60). No chain activation or genesis change in this step.
+9876745: 58 Python tests passed, local main clean 0/0. 71ccc21 adds cross-language relations and two tests, confirmed locally (60 tests at 489eb72). No chain activation or genesis change in this step.
 Local data under ~/.inpinity-ai; activate venv/bin/activate. 11 languages (he,el,grc,ru,de,en,la,arc,got,goh,gmh), 3,411,770 dictionary entries, one quarantined record, 1,582 historical Schade pages, 33 n-gram model artifacts. Do not re-download or re-import unnecessarily. Dictionary root 2a91d65bfbabd26ebf39a04c7759156a9f593be5ed15fcbd7153e195ed2d24b1.
 Data: dictionaries.sqlite, historical.sqlite, knowledge.sqlite; directories models, curricula, senses, morphology, phonetics, roots, genomes, genomes-v2, controller, adaptive. Inspect actual paths before use.
 Genome V1 5c96f8a854c9c4c1d285f541b03d0704aa3e9ce97752dba989d30dd81748c8ed.
@@ -25,7 +25,7 @@ Curricula: Logos b25b3f698d3a341f997ff445539e0e09f58e37c3e29bc32f72096b1c8b6409e
 Pyramid language engine, UKEE numeric search, alphabet/word/sentence curricula, source registry/import/rejections, historical page index, Merkle roots/proofs, baseline and higher n-gram models, semantic bridge and shuffled controls, genome V1/V2, sense graph, recall evaluation, adaptive learning, explicit sessions, consolidation and evolution controller, morphology, phonetics, root evolution, reciprocal translation evidence. Read corresponding AI_*.md for exact interfaces. No general-purpose neural language model training or independent semantic mastery demonstrated.
 
 ## Next production order
-1. Pull and run Python unittest; run word_relations_lab on Liebe with en/el/grc/he/ru targets, and Logos/Shalom with en/de targets. Missing translations are not disproof.
+1. Original probes completed. Run Word DNA diagnostics below. Missing translations are not disproof.
 2. S04 knowledge conflict: compare explicitly scoped claims, preserve conflicting sources; do not treat different senses as contradiction.
 3. S05 confidence: evidence tiers, source dependence, review provenance; no invented probabilities.
 4. S02 context intelligence: source examples, morphological ambiguity, held-out contextual evaluation.
@@ -40,3 +40,15 @@ Genesis draft root ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d
 Python: cd chain/ai-engine; PYTHONDONTWRITEBYTECODE=1 python -m unittest -v.
 Go: cd chain; GOMAXPROCS=2 go test ./... -count=1; GOMAXPROCS=2 go vet ./...; GOMAXPROCS=2 go build ./...; go mod verify.
 Do not claim tests passed until output is observed. Update docs and handover after each milestone.
+
+## Update 2026-12-18 — Word DNA V1
+User confirmed clean 0/0 at 489eb72 and 60 passing tests. Liebe, λόγος and שלום
+had 3, 1 and 4 entries with no requested explicit links. The empty V1 reports
+commit only counts and query parameters for those probes. Fixture reproduction
+does not identify the missing field or prove corpus identity.
+72 Python tests passed in the isolated test environment including CLI replay.
+Mac verification of this increment and actual payload diagnostics remain open.
+See [Word DNA V1](AI_WORD_DNA_V1.md) for S04/S05/S02/L01/S01 initial implementation.
+Next inspect diagnostics, align source claims, obtain independently labelled sentences
+and review the output before extending numerical tests or Genome V3. The roadmap
+above remains in effect for the outstanding work. No import, genesis or Go changes.

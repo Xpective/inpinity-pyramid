@@ -691,4 +691,8 @@ Die Pyramid bleibt die mathematische Grundlage. Die AI Engine erforscht und lern
 
 ## 15. Produktionsfortschritt 2026-12-18
 
-Aktueller verifizierter Stand, Artefakte, offene Arbeiten und verbindliche Fortsetzung: [AI_PRODUCTION_HANDOVER.md](AI_PRODUCTION_HANDOVER.md). Baseline 9876745: 58 Tests bestätigt; 71ccc21: Cross-Language Word Relations V1, zwei zusätzliche Tests noch offen. Die ursprünglichen Ideen und Sicherheitsgrenzen bleiben erhalten. Die Übergabe unterscheidet implementierte Teilfunktionen von offenen Zielen.
+Aktueller verifizierter Stand, Artefakte, offene Arbeiten und verbindliche Fortsetzung: [AI_PRODUCTION_HANDOVER.md](AI_PRODUCTION_HANDOVER.md). Baseline 9876745: 58 Tests bestätigt; 71ccc21: Cross-Language Word Relations V1, beide zusätzlichen Tests lokal bestätigt. Die ursprünglichen Ideen und Sicherheitsgrenzen bleiben erhalten. Die Übergabe unterscheidet implementierte Teilfunktionen von offenen Zielen.
+
+[Word DNA V1](AI_WORD_DNA_V1.md) verbindet erste Implementierungen für S04, S05,
+S02 und L01/S01. Offene Aufgaben sind die Prüfung der lokalen Übersetzungsfelder,
+unabhängige Kontextdaten, Quellenreview und die spätere Integration in Genome V3.
