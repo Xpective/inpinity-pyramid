@@ -221,3 +221,12 @@ test names entered as commands. The [receipt query](AI_KNOWLEDGE_QUERY_V1.md)
 adds three tests to the same script. Python tests, shell syntax and dual
 overlay checks passed here. The nine-test Mac run remains pending.
 Genesis import/export, app wiring and activation remain open.
+
+## 2026-12-18 — query leaf count conversion
+
+Mac at a95ba41 reported clean 0/0, 159 passing Python tests and successful
+ordinary Go checks. Tagged compilation stopped before tests because len(keys)
+has type int and the Protobuf field requires uint64. The query now converts
+at the response boundary. Snapshot and receipt bytes are unchanged.
+159 Python tests passed here. Re-run bash scripts/test_ai_knowledge_tx.sh
+on Mac to verify all nine tagged tests before proceeding to genesis work.

@@ -767,3 +767,7 @@ E10/E11/S10 – Der Mac bestätigte den isolierten SDK-Signaturtest.
 Der [Abfragedienst für Wissensquittungen](AI_KNOWLEDGE_QUERY_V1.md)
 liest eine bestimmte Registrierungsnummer und prüft den gespeicherten
 Eintrag. Der kombinierte Go-Test steht aus. Die Node bleibt unverändert.
+
+E10/E11/S10 – Der Abfragedienst wandelt die Blattzahl beim Erstellen
+der Protobuf-Antwort in uint64 um. Die neun Go-Tests mit generierten
+Bindings stehen nach dem Kompilierfehler bei a95ba41 erneut aus.

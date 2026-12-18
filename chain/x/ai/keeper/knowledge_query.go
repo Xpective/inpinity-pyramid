@@ -48,6 +48,6 @@ func (s knowledgeQueryServer) Receipt(ctx context.Context, req *types.QueryKnowl
 		GenomeSha256:     commitment.Genome,
 		ProofsSha256:     commitment.BundleID,
 		MerkleRoot:       commitment.Root,
-		LeafCount:        commitment.Count,
+		LeafCount:        uint64(commitment.Count),
 	}, nil
 }
