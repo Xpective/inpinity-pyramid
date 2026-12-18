@@ -946,3 +946,9 @@ Review dictionary gaps before considering broader syntax or activation.
 [V8](AI_SYNTAX_QUESTIONS_V8.md) combines syntax questions with existing
 review tasks in one budget. Validate question relevance locally. A future
 answer workflow must distinguish dictionary evidence from role judgments.
+
+### 2026-12-18 — Local syntax review history
+
+[V9](AI_SYNTAX_REVIEW_V9.md) separates sourced local answers from the
+dictionary and active lessons. Review disagreement, evidence changes
+and conditional replay before any future promotion or queue integration.

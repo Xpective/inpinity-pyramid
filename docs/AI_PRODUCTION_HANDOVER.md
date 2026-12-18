@@ -515,3 +515,11 @@ The four practice sentences passed dictionary checks. Two allowed both
 case assignments. [V8](AI_SYNTAX_QUESTIONS_V8.md) optionally adds local
 questions to the Curiosity queue. Development suite passed 524 tests.
 No automatic answers, dictionary patches or activation.
+
+## 2026-12-18 — V8 Mac results and local syntax reviews
+
+Mac passed 524 tests at 32d89bf. Seven syntax candidates added to 34
+ordinary candidates yielded 41 in the optional queue. Integration still
+uses the ordinary queue. [V9](AI_SYNTAX_REVIEW_V9.md) records explicitly
+confirmed local annotations and compares conditional syntax readings.
+Development suite passed 535 tests. Mac replay remains open.
