@@ -32,9 +32,9 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 3. [~] Go-Direktive 1.26.11 und lokale Go-Version 1.27.4 erfasst; verbindliches CI-Image und vollständige Toolchain-Matrix noch offen.
 4. [~] Protobuf-Quellen und generierte Typen sind im Repository vorhanden; reproduzierbare Neu-Generierung auf Clean Checkout noch nicht nachgewiesen.
 5. [x] Lokaler `go build ./...` und `go test ./... -count=1` bestanden.
-6. [ ] Clean-Checkout-Build und CI auf frischer Umgebung nachweisen.
+6. [x] Reguläre Go-Tests, Vet, Build und Module Verification im GitHub-CI-Checkout bestätigt (d040853, regulärer Job). Isolierte Protobuf-/AI-Gates getrennt bewerten.
 
-**Abnahme:** Teilweise bestanden. Lokale Build-/Testnachweise liegen vor; Clean-Checkout und reproduzierbare Protobuf-Generierung bleiben offen.
+**Abnahme:** Teilweise bestanden. Regulärer Go-CI-Build bestätigt; lokaler Bytevergleich beider Pyramid Query-Dateien bestanden, Linux-Abweichung bei query.pb.go offen. Keine vollständige Toolchain-Reproduzierbarkeit. Siehe [P0 CI-Gates](AI_P0_CI_GATES.md) und [Projektstatus 18.12.](PROJECT_STATUS_2026-12-18.md).
 
 ## Gate 2 — Native Denomination uinpi konsistent konfigurieren
 

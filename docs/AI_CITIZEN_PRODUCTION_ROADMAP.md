@@ -6,8 +6,9 @@ Stand 2026-12-18. Verbindliche Vorgehensweise ab Commit dieses Dokuments; besteh
 
 - [x] V7 Mac-Abnahme: 236 Tests laut isolierter Übergabe erwartet, improve und improve --demo, tatsächliche Ausgabe dokumentieren. Keine persönlichen Daten neu importieren. Governance bleibt bis Abschluss der Lernkern-Priorität pausiert; isolierten Governance-Test als offenen Nachweis erhalten.
 - [x] Python AI suite in Root-CI (seit a0cce41; 332 Tests bei 65827d3 bestätigt).
-- [ ] CI-Erweiterung implementiert, Abnahme offen: tagged Go AI --app, Production Preflight und bytegenauer Vergleich der zwei Pyramid Query-Protobuf-Dateien. Siehe [CI gates](AI_P0_CI_GATES.md). Vollständige Protobuf-Reproduzierbarkeit bleibt offen.
-- [ ] Projektstatus vom 18.12. konsolidieren: Digits, gRPC-In-Memory, audit, identity, preflight, rarity und aktuelles Lifecycle-Wiring gegen ältere MD prüfen. Branch fix/genesis-canonical-digits nicht blind mergen; frühere Analyse fand identische Validierung und zusätzliche Tests in main.
+- [x] Production Preflight lokal und Root-CI bestätigt bei d040853.
+- [ ] Tagged Go AI --app und beide Pyramid Query-Dateien lokal bestätigt; Linux-Protobuf-Abweichung, AI-CI übersprungen. Diagnostik und erneute CI-Abnahme offen. Siehe [CI gates](AI_P0_CI_GATES.md). Vollständige Protobuf-Reproduzierbarkeit bleibt offen.
+- [x] Gezielter [Statusabgleich 18.12.](PROJECT_STATUS_2026-12-18.md): Digits, gRPC-In-Memory, audit, identity, preflight, rarity und Lifecycle-Wiring. Keine vollständige Katalogprüfung. Branch fix/genesis-canonical-digits nicht blind mergen.
 - [ ] AIC-001–072 einzeln gegen bestehende 391 und AI-Masterplan prüfen; frühere 34 Lebendigkeit-/Infrastrukturideen im Original wiederfinden. Keine erfundenen IDs/Inhalte.
 - [ ] Bestehende Genesis- und Sicherheits-Gates nicht überspringen: Node-Level Export/Import, 100 Blöcke, Restart/Restore, unabhängiger Multi-Node AppHash, direkte Live-gRPC/REST, Proto-Reproduzierbarkeit.
 
@@ -90,3 +91,11 @@ Mac evidence at 65827d3: Watchdog 16/16, total 332/332 (5.496 s), main clean 0/0
 Mac evidence at 19b106a: integration 12/12, total 344/344 (5.415 s), clean main 0/0. Synthetic demo: all seven components evaluated, 14/14 bindings, quarantine recommendation and two declared constitutional violations; personal report: five evaluated, two explicitly skipped, 12/12 bindings, four active memories, two inferences requiring review, six tasks/40 estimated minutes. No execution, promotion, approval or activation. Both CI workflows success (repository-checks 50351832174, go-ci 50351832221). No private hashes stored.
 
 [CI gates](AI_P0_CI_GATES.md) implemented, first Mac/CI execution pending. Partial protobuf comparison covers two Pyramid query outputs only. Remaining full reproducibility and node gates stay open. Next status/traceability reconciliation and Truth Triangulation after CI acceptance.
+
+## Abnahme auf macOS und offener Linux-Befund — 18.12.2026
+
+Nachweis für `d040853` laut Terminalausgabe: 6/6 Preflight-Tests, Offline-Produktionsprofil PASS (1.000 Reihen, 1.000.000 Slots, 999.999 gespeicherte fraktionale Ziffern je Konstante), Root `ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356`, Merkle weiterhin DRAFT_NOT_FROZEN. Beide Pyramid-Query-Dateien lokal byteidentisch, 14 Go-Keeper- und 3 App-Haupttests einschließlich Governance-Untertests bestanden; 344/344 Python-AI-Tests (5.274 s); main 0/0, sauber.
+
+GitHub: [repository-checks](https://github.com/Xpective/inpinity-pyramid/actions/runs/50354698357) erfolgreich. [go-ci](https://github.com/Xpective/inpinity-pyramid/actions/runs/50354698318) fehlgeschlagen: regulärer Build/Test/Vet erfolgreich, isolierter Job 155340835272 scheiterte beim Vergleich von query.pb.go unter Go 1.26.11 linux/amd64. Der nachfolgende AI-Test wurde übersprungen; Checkout blieb sauber. Die genaue Differenz ist aus diesem Log nicht erkennbar. Eine Go-Versions- oder Plattformursache ist noch nicht nachgewiesen. Die lokale Toolchain war in der früheren Dokumentation Go 1.27.4 darwin/amd64; diese Terminalausgabe nennt keine aktuelle Version.
+
+Diagnostik-Änderung: --check meldet Go-Version, OS/Architektur und Unified Diff für jede abweichende der beiden Dateien, behält Fehlerstatus und verändert nichts. Der isolierte AI-Test läuft auch nach einem fehlgeschlagenen Protobuf-Schritt, sofern dieser gestartet wurde und der Job nicht abgebrochen ist. Fehler werden nicht als Erfolg gewertet. Keine Änderung an generierten Dateien, Go-Abhängigkeiten, Genesis oder App-Wiring. Erneute CI-Abnahme erforderlich. Lokal zusätzlich mit GOTOOLCHAIN=go1.26.11 prüfen, um den Versionsfaktor einzugrenzen; keine Toolchain-Änderung am Projekt.

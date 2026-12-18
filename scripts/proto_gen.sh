@@ -30,6 +30,8 @@ cd "$CHAIN_DIR"
 
 echo "Generating Pyramid Query protobuf sources..."
 echo "Buf: v1.50.0"
+go version
+go env GOOS GOARCH GOTOOLCHAIN
 echo "gogoproto: version pinned by chain/go.mod"
 echo "grpc-gateway: version pinned by chain/go.mod"
 echo "Staging directory: $STAGE"
@@ -42,19 +44,27 @@ go run github.com/bufbuild/buf/cmd/buf@v1.50.0 generate proto \
 echo ""
 if [[ "$CHECK_MODE" == "--check" ]]; then
   echo "Checking staged Pyramid query files without installing..."
+  failed=0
   for name in query.pb.go query.pb.gw.go; do
     source="$STAGE/inpinity/pyramid/v1/$name"
     target="$CHAIN_DIR/x/pyramid/types/$name"
     if [[ ! -f "$source" || ! -f "$target" || -L "$target" ]]; then
       echo "ERROR: Missing or invalid generated file: $name" >&2
-      exit 1
+      failed=1
+      continue
     fi
-    if ! cmp -s "$source" "$target"; then
+    if cmp -s "$source" "$target"; then
+      echo "MATCH: $name"
+    else
       echo "ERROR: Generated file differs: $name" >&2
-      exit 1
+      # Report differences without modifying or accepting generated output.
+      diff -u "$target" "$source" || true
+      failed=1
     fi
-    echo "MATCH: $name"
   done
+  if [[ "$failed" -ne 0 ]]; then
+    exit 1
+  fi
   echo "Pyramid Query protobuf check passed (no installation)."
   exit 0
 fi

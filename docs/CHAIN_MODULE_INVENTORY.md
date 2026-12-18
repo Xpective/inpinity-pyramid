@@ -1,7 +1,7 @@
 # Chain module inventory
 
 - **Status:** read-only architecture inventory
-- **Reviewed:** 2026-12-17
+- **Reviewed:** 2026-12-18 (targeted update at d040853; historical test evidence retained)
 - **Branch:** `main`
 - **Scope:** `chain/app`, `chain/x/chain`, `chain/x/pyramid`
 - **Rule:** this document records the current wiring. It does not authorize deleting or migrating a module.
@@ -40,7 +40,7 @@ The keeper currently stores five canonical state items through Collections:
 
 The Genesis keeper validates the complete input before its first write, rejects re-initialization, stores uncompressed canonical digit bytes, and reconstructs and revalidates the transport Genesis during export.
 
-The module is registered through Depinject and the app configuration. It is included in BeginBlockers, EndBlockers and InitGenesis ordering. In the current configuration, `x/pyramid` appears before `x/chain` in each of those custom-module lists.
+The module is registered through Depinject and app configuration. It is included in InitGenesis before `x/chain`. As reviewed at d040853 (2026-12-18), it is no longer included in BeginBlockers or EndBlockers and does not implement those hooks.
 
 ### GenesisInfo query
 
@@ -53,6 +53,15 @@ The `GenesisInfo` query is implemented and registered:
 - The module registers the gRPC query service and generated REST gateway route.
 - REST endpoint: `/inpinity/pyramid/v1/genesis_info`.
 - Unit tests cover canonical metadata, the uninitialized-state error and response-byte isolation.
+
+### Digits, audit and rarity (2026-12-18)
+
+- `Digits`: read-only gRPC/REST query, `/inpinity/pyramid/v1/digits/{sequence}/{start_index}/{limit}`; exactly pi/phi, zero-based fractional range, limit 1–1024; no proof. Keeper gRPC/gateway tests exist; independent live-node invocation remains open.
+- `AuditGenesis` uses validated ExportGenesis; no independent persisted digest comparison or repair.
+- `rarity` v0.1 is an off-chain reference only; no consensus, keeper, reward or Genesis wiring.
+- `x/ai` candidate exists but is not registered in the normal app. Tagged temporary overlay tests passed locally at d040853, not a production activation.
+
+See [current project status](PROJECT_STATUS_2026-12-18.md).
 
 ### Local end-to-end verification
 
