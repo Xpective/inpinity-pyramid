@@ -59,6 +59,10 @@ def run(args):
         return demo()
     path = args.home / "learning-core" / "lessons.sqlite"
     network = path.with_name("links.sqlite")
+    if args.command == "reason":
+        from knowledge import reasoning
+        core = learning_core.transact(path, expected=args.expected)[0]
+        return reasoning.run(network, core, args.word, args.review_as)
     if args.command == "research":
         from knowledge import research
         return research.run(network, args.word, args.expected)
@@ -134,7 +138,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -157,7 +161,9 @@ def main():
             p.add_argument("--sentence", default="")
             p.add_argument("--focus", default="")
             p.add_argument("--stance", choices=("supports", "denies", "withdraw"), default="supports")
-        if name == "research":
+        if name == "reason":
+            p.add_argument("--review-as")
+        if name in ("reason", "research"):
             p.add_argument("--word")
         if name == "study":
             p.add_argument("--source", required=True)

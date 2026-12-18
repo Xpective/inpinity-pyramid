@@ -814,3 +814,8 @@ A09/A11–A15 und P-Pfadsuche – [Lernkern V5](AI_RESEARCH_V5.md) leitet
 Suchfolgen aus aktiven numerischen Verbindungen ab und hält Treffer,
 Nullbefunde und gepaarte Kontrollen getrennt vom Lerngedächtnis fest.
 Die ersten 30 Reihen dienen der Exploration. Rarity bleibt unverändert.
+
+C03/C04 und S04–S06/S11 – [Lokale Schlussregeln V6](AI_REASONING_V6.md)
+prüfen Bezüge und Klassenzugehörigkeit anhand gespeicherter Prämissen.
+Explizite Gegenangaben blockieren Schlüsse. Die interaktive Bezugsprüfung
+bleibt getrennt von Zahlenexperimenten und externen Quellenprüfungen.

@@ -300,3 +300,11 @@ Mac confirmed 205 tests, one recalled sense, two active links and no missing
 sense. [V5](AI_RESEARCH_V5.md) reads local numeric links and records bounded
 paired controls. 213 Python tests passed here. Two runs over reconstructed
 input matched. Mac research replay pending. No lesson or chain writes.
+
+## 2026-12-18 — V5 replay confirmed and V6 scoped reasoning
+
+Mac confirmed 213 tests and identical V5 reports with 27 zero-hit tests
+and no adjusted threshold crossings. [V6](AI_REASONING_V6.md) adds scoped
+reference review, one-step inference and explicit local counterchecks.
+223 Python tests passed here. Reconstructed ledger heads matched in an
+isolated CLI run. Mac V6 test pending. Governance remains paused.
