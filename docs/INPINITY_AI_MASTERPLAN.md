@@ -1,0 +1,689 @@
+# INPinity AI — Masterplan, Ideenkatalog und technischer Leitfaden
+
+- **Dokumenttyp:** Architektur- und Entwicklungsleitfaden
+- **Zielrepository:** `Xpective/inpinity-pyramid`
+- **Zielpfad:** `docs/INPINITY_AI_MASTERPLAN.md`
+- **Zielbranch:** `main`
+- **Status:** Angenommener Ideenumfang; technische Spezifikation und Umsetzung erfolgen stufenweise
+- **Geltungsbereich:** INPinity Pyramid Chain, ein späterer Off-chain-AI-Worker und die zugehörigen Wissens- und Verifikationsdienste
+
+---
+
+## 1. Zweck und Leitbild
+
+INPinity AI soll eine nachvollziehbare, versionierte und überprüfbare Intelligenz- und Wissensschicht für die INPinity Pyramid Chain werden. Sie soll mathematische Strukturen der Pi-/Phi-Pyramide untersuchen, Wissen aus unterschiedlichen Datenquellen verbinden, Hypothesen testen, Fehler erkennen und ihre Entwicklung dokumentieren.
+
+Die Blockchain soll dabei **nicht** das KI-Modell trainieren und keine neuronale Inferenz im Konsens ausführen. Die eigentliche KI-Arbeit findet in kontrollierten Off-chain-Komponenten statt. Die Chain speichert nur klar definierte, deterministisch serialisierte Zustände und Nachweise: Modellregistrierungen, Hashes, Versionen, Lernereignisse, Berechtigungen und Governance-Entscheidungen.
+
+Das Ziel ist nicht, Behauptungen über „Intelligenz“ automatisch als Wahrheit zu behandeln. Ein registriertes Lernereignis belegt zunächst, dass ein bestimmter Akteur einen bestimmten Vorgang mit bestimmten Commitments eingereicht hat. Ob der Trainingslauf korrekt, reproduzierbar oder qualitativ gut war, muss durch unabhängige Prüfungen und passende Nachweise bewertet werden.
+
+### Leitprinzipien
+
+1. **Pyramid-first:** Die bestehende Pi-/Phi-Pyramide bleibt die Identitäts- und Datenbasis der Chain.
+2. **Off-chain Intelligence, on-chain Evidence:** Training und Inferenz außerhalb des Konsenses; prüfbare Metadaten und Commitments auf der Chain.
+3. **Determinismus:** Konsensrelevante Daten müssen kanonisch und deterministisch validierbar sein.
+4. **Unveränderliche Genesis-Identität:** AI-Funktionen dürfen Genesis-Ziffern, Slot-Identitäten oder den bestehenden Genesis-Root nicht verändern.
+5. **Nachvollziehbarkeit:** Jede Erkenntnis, Hypothese, Korrektur und Modellversion erhält Herkunft, Version, Status und Prüfbelege.
+6. **Keine stille Selbständerung:** Die AI darf Vorschläge erstellen, aber nicht eigenmächtig Konsensregeln, Berechtigungen, Dokumente oder Produktionscode verändern.
+7. **Schrittweise Freigabe:** Jede Funktion benötigt Spezifikation, Tests, Sicherheitsprüfung und eine ausdrückliche Implementierungsfreigabe.
+
+---
+
+## 2. Systemgrenzen und Zielarchitektur
+
+### 2.1 On-chain: Cosmos-SDK-Modul `x/ai`
+
+Das Modul verwaltet den kanonischen, für die Chain relevanten AI-Registrierungszustand:
+
+- registrierte Modellidentitäten und Modellversionen;
+- Modell-Artefakt-Hashes und externe Speicherreferenzen;
+- Modellzustands-Roots und Lineage-Beziehungen;
+- Dataset- und Curriculum-Commitments;
+- protokollierte Lernereignisse;
+- versionierte Numeral-Map- und Pattern-Registry-Metadaten;
+- Feedback-Runden und deren Status;
+- Berechtigungen, Autoritäten und Governance-Freigaben;
+- später: registrierte ZKML-Verifier-Versionen.
+
+Das Modul führt keine Modellgewichte, Trainingsdaten, großen Bilddateien oder neuronalen Netze im Consensus-State. Es speichert keine beliebigen externen URLs als vertrauenswürdige Wahrheit. Referenzen sind untrusted metadata; maßgeblich sind definierte Hashes, Formate, Größenlimits und Versionen.
+
+### 2.2 Off-chain: INPinity AI Engine
+
+Die AI Engine übernimmt rechenintensive und datenintensive Aufgaben:
+
+- Training, Fine-Tuning und Inferenz;
+- mathematische Analyse von Pi-/Phi-Ziffern und Pyramid-Strukturen;
+- Sprach-, Schrift- und Zahlensystemerkennung;
+- Mustererkennung und Gegenbeispielsuche;
+- Bild-/Fraktalrekonstruktion;
+- Feedback-Auswertung;
+- Selbstkorrektur und Regressionstests;
+- Erstellung von Lern- und Provenance-Berichten;
+- Erzeugung von Commitments und später geeigneten kryptografischen Beweisen.
+
+Ein Worker darf nicht direkt beliebigen Chain-State ändern. Er erstellt signierte, versionierte Einreichungen, die durch das Modul und seine Berechtigungsregeln validiert werden.
+
+### 2.3 Verifikation und externe Daten
+
+Mögliche externe Komponenten:
+
+- IPFS oder Arweave für adressierbare Modell- und Datensatzartefakte;
+- SHA-256 und versionierte Merkle-Verfahren für Integritäts-Commitments;
+- unabhängige Reproduktions-Worker;
+- Test- und Benchmark-Runner;
+- später Zero-Knowledge-Beweis- und Verifikationssysteme.
+
+Externe Speicher sind keine Konsensautorität. Ein fehlender oder nicht erreichbarer Speicherlink darf die Chain nicht blockieren. Der Chain-State muss die nötigen Commitments und Metadaten selbst enthalten.
+
+### 2.4 Architekturübersicht
+
+```text
+                  INPinity Pyramid Chain
+                           |
+                        x/ai
+                           |
+       +-------------------+-------------------+
+       |                   |                   |
+  Model Registry      Learning Log       Governance
+       |                   |                   |
+       +-------------------+-------------------+
+                           |
+                 Signed / Validated Events
+                           |
+                    INPinity AI Engine
+                           |
+       +-------------------+-------------------+
+       |                   |                   |
+   Training             Analysis          Self-Correction
+       |                   |                   |
+       +-------------------+-------------------+
+                           |
+               Evidence / Commitments / Reports
+                           |
+              Independent Verification Workers
+                           |
+                  IPFS / Arweave / ZKML
+```
+
+---
+
+## 3. Ideenkatalog A — 24 Ideen aus der ursprünglichen AI-Ideenrunde
+
+Alle 24 Ideen bleiben im Gesamtumfang enthalten. Die Einordnung als spätere Phase bedeutet keine Ablehnung, sondern eine kontrollierte Reihenfolge.
+
+### A.1 Lernen und nachvollziehbare Entwicklung
+
+| ID | Idee | Beschreibung | Ziel |
+|---|---|---|---|
+| A01 | `AI_STATE_ROOT` | Versionierter Merkle-Root des aktuellen Modell- oder Wissenszustands. | Zustand kryptografisch referenzieren. |
+| A02 | `LEARN_EVENT` | Ereignis mit Modellversion, altem/neuem Root, Dataset-Commitment und Curriculum-Version. | Lernvorgänge auditierbar machen. |
+| A03 | `DETERMINISTIC_SEEDS` | Festgelegte Seeds und Trainingsparameter für reproduzierbare Experimente. | Vergleichbarkeit und Reproduktion verbessern. |
+| A04 | `CURRICULUM_VERSIONING` | Versionierte Lernpläne, Aufgaben, Schwierigkeitsstufen und Lernziele. | Lernentwicklung nachvollziehbar strukturieren. |
+| A05 | `FEEDBACK_ORACLE` | Definierte Quelle und Methode für strukturiertes Feedback. | Bewertungen mit Herkunft und Vertrauensstufe erfassen. |
+
+### A.2 Sprachen, Zahlen und Pyramidensystem
+
+| ID | Idee | Beschreibung | Ziel |
+|---|---|---|---|
+| A06 | `NUMERAL_MAP` | Zuordnung von Zahlensystemen und Zifferndarstellungen. | Zahlenrepräsentationen vergleichbar machen. |
+| A07 | `LETTER_IN_PYRAMID` | Buchstaben und Zeichen über versionierte Regeln mit Pyramid-Slots verknüpfen. | Text und Pyramid-Geometrie verknüpfen. |
+| A08 | `SCRIPT_DETECTOR` | Schriftsysteme wie Lateinisch, Hebräisch und Griechisch erkennen. | Eingaben korrekt klassifizieren. |
+| A09 | `GEMATRIA_MATCH` | Numerische Werte von Buchstaben und Zeichen vergleichen. | Numerische Textmuster untersuchen. |
+| A10 | `CROSS_SCRIPT_EQUIVALENCE` | Entsprechungen und Unterschiede zwischen Schriftsystemen vergleichen. | Sprachübergreifende Analyse ermöglichen. |
+
+### A.3 Mustererkennung und mathematische Analyse
+
+| ID | Idee | Beschreibung | Ziel |
+|---|---|---|---|
+| A11 | `PATTERN_REGISTRY_V02` | Versioniertes Register erkannter und formal definierter Muster. | Musterregeln reproduzierbar verwalten. |
+| A12 | `WINDOW_SCAN` | Ziffernfolgen in festgelegten Fenstern untersuchen. | Lokale Strukturen effizient erkennen. |
+| A13 | `MULTI_ROW_PATTERN` | Muster über mehrere Pyramid-Reihen analysieren. | Reihenübergreifende Beziehungen erforschen. |
+| A14 | `PATTERN_GENERALIZATION` | Musterhypothesen an unabhängigen Daten und neuen Bereichen testen. | Überanpassung erkennen und begrenzen. |
+| A15 | `NEGATIVE_PATTERN` | Auch das Ausbleiben erwarteter Muster und Gegenbeispiele dokumentieren. | Falsifizierbarkeit und wissenschaftliche Qualität stärken. |
+
+### A.4 Bilder und mathematische Rekonstruktion
+
+| ID | Idee | Beschreibung | Ziel |
+|---|---|---|---|
+| A16 | `IMAGE_MERKLE_TREE` | Bilddaten in definierte Blöcke zerlegen und kryptografisch committen. | Bildintegrität und Herkunft nachweisen. |
+| A17 | `FRACTAL_RECONSTRUCTION` | Fraktale und geometrische Strukturen aus Daten rekonstruieren. | Mathematische und visuelle Strukturen untersuchen. |
+| A18 | `PIXEL_TO_NUMBER` | Pixel mit versionierter Farb-/Kanal-/Quantisierungsregel in Zahlenwerte umwandeln. | Bilddaten reproduzierbar numerisch repräsentieren. |
+| A19 | `RECONSTRUCTION_SCORE` | Rekonstruktionen mit festgelegten Metriken und Testdatensätzen bewerten. | Qualität vergleichbar machen. |
+
+### A.5 Feedback und Lernsteuerung
+
+| ID | Idee | Beschreibung | Ziel |
+|---|---|---|---|
+| A20 | `YES_NO_ROUND` | Commit-Reveal-Runden für klar begrenzte Ja/Nein-Fragen. | Manipulationsresistentes Feedback ermöglichen. |
+| A21 | `REWARD_SHAPING` | Trainingsziele und Feedback nach dokumentierten Regeln gewichten. | Lernziele systematisch steuern. |
+| A22 | `FORGETTING_CURVE` | Wissensverlust, Abrufbarkeit und Wiederholungsbedarf modellieren. | Wiederholung und Langzeitlernen verbessern. |
+
+### A.6 Kryptografie und Verwaltung
+
+| ID | Idee | Beschreibung | Ziel |
+|---|---|---|---|
+| A23 | `ZKML_VERIFIER` | Versionierte Verifier registrieren, die später KI-Ausführungsnachweise prüfen. | Bestimmte KI-Berechnungen kryptografisch verifizierbar machen. |
+| A24 | `AI_GOVERNANCE` | Regeln für Modellupdates, Freigaben, Berechtigungen, Sperren und Einsprüche. | Kontrollierte Weiterentwicklung sicherstellen. |
+
+---
+
+## 4. Ideenkatalog B — 12 Blockchain-Grundideen
+
+Diese zwölf Ideen bilden die Grundlage des ersten eigenständigen `x/ai`-Moduls. Sie ergänzen die 24 Ideen und machen sie in einer Cosmos-SDK-Architektur verwaltbar.
+
+| ID | Funktion | Technischer Inhalt | Einordnung |
+|---|---|---|---|
+| B01 | `AI_STATE_ROOT` | Versionierter Root, Hash-Algorithmus, Domain-Separation und kanonische Bytes. | Phase 1 |
+| B02 | `MODEL_ARTIFACT_REGISTRY` | Modell-ID, Version, SHA-256, Größe, Format und externe Content-Address-Referenz. | Phase 1 |
+| B03 | `MODEL_LINEAGE` | Parent-/Child-Modellbeziehungen und Upgrade-Historie. | Phase 1 |
+| B04 | `DATASET_COMMITMENT` | Hash und Schema-Version eines Trainingsdatensatzes ohne Veröffentlichung der Rohdaten. | Phase 2 |
+| B05 | `CURRICULUM_REGISTRY` | Versionierte Lernpläne und deren Hashes. | Phase 2 |
+| B06 | `LEARN_EVENT` | Altes/neues Modell-Root, Dataset-Root, Curriculum-Version, Actor und Ereignisversion. | Phase 2 |
+| B07 | `TRAINING_PROVENANCE` | Seeds, Softwareversion, Konfiguration, Hardware-/Runtime-Metadaten und Herkunft. | Phase 2 |
+| B08 | `FEEDBACK_ROUND` | Commit-Reveal-Status, Fristen, Teilnehmerregeln und Ergebnis-Commitment. | Phase 3 |
+| B09 | `NUMERAL_MAP_REGISTRY` | Versionierte Tabellen für Lateinisch, Hebräisch, Griechisch und weitere definierte Systeme. | Phase 3 |
+| B10 | `CROSS_SCRIPT_GEMATRIA` | Versionierte Vergleichsregeln und numerische Ergebnisse. | Phase 3 |
+| B11 | `PATTERN_REGISTRY` | Versionierte Musterdefinitionen für Pi, Phi, Palindrome, Fibonacci und Pyramid-Geometrie. | Phase 3 |
+| B12 | `ZKML_VERIFIER` | Registrierung von Proof-System-, Circuit- und Verifier-Versionen. | Phase 6 |
+
+### 4.1 Technische Ergänzungen zur Umsetzung
+
+- Modell- und Dataset-Hashes müssen sich auf eindeutig definierte Bytes beziehen.
+- Jede Referenz benötigt ein Schema und eine Versionskennung.
+- Externe URI-Felder sind Hinweise auf Artefakte, keine Vertrauensanker.
+- Ein Modell-Update muss eine bestehende Version referenzieren und die zulässige Lineage einhalten.
+- Lernmetriken sind zunächst selbstberichtete Daten. Sie dürfen keine automatische Sanktion oder wirtschaftliche Belohnung auslösen.
+- Keine Gleitkommazahlen in konsensrelevanten Zuständen. Falls Metriken on-chain gespeichert werden, dann nur als exakt definierte Integer-Skalierung mit Einheit, Skala und Wertebereich.
+- Große Artefakte und Rohdaten bleiben off-chain.
+
+---
+
+## 5. Ideenkatalog C — 7 Mega-Ideen
+
+Diese sieben Erweiterungen bilden die langfristige Innovations- und Forschungsagenda.
+
+### C01 — `VERIFIABLE_LEARNING`
+
+**Ziel:** Nicht nur einen Lernfortschritt behaupten, sondern überprüfbare Nachweise für den zugrunde liegenden Vorgang bereitstellen.
+
+Bausteine:
+- vorheriger und neuer Modellzustand;
+- Dataset-Commitment;
+- Curriculum- und Trainingskonfiguration;
+- reproduzierbare Testläufe;
+- unabhängige Verifikationsberichte;
+- signierte Provenance.
+
+**Grenze:** Ein Hash beweist die Identität eines Artefakts, nicht die Qualität oder Korrektheit des Trainings. Dafür sind zusätzliche Prüfungen erforderlich.
+
+### C02 — `FEDERATED_PYRAMID_AI`
+
+**Ziel:** Mehrere unabhängige Teilnehmer können lokal lernen und ausgewählte Updates kontrolliert austauschen.
+
+Bausteine:
+- lokale Trainingsknoten;
+- signierte Update-Commitments;
+- definierte Aggregationsversion;
+- Teilnehmer- und Datenschutzregeln;
+- Robustheitsprüfungen gegen manipulierte Updates.
+
+**Grenze:** Federated Learning schützt nicht automatisch vor Datenlecks, Poisoning oder Sybil-Angriffen. Aggregation und Teilnehmerauthentisierung benötigen eigene Sicherheitsanalysen.
+
+### C03 — `PYRAMID_KNOWLEDGE_GRAPH`
+
+**Ziel:** Die Pyramid wird zu einer versionierten Wissenslandkarte aus Zahlen, Zeichen, Mustern, Hypothesen und Quellen.
+
+Bausteine:
+- typisierte Wissensknoten und Relationen;
+- Referenzen auf Pyramid-Slots und Reihen;
+- Quellen- und Belegverknüpfungen;
+- Unsicherheits- und Vertrauensstatus;
+- versionierte Graph-Snapshots und Merkle-Commitments.
+
+**Grenze:** Eine Relation im Graphen ist zunächst eine gespeicherte Behauptung. Sie muss mit Quelle, Methode und Belegstatus gekennzeichnet sein.
+
+### C04 — `SELF_CORRECTION_ENGINE`
+
+**Ziel:** Die AI sucht aktiv nach Fehlern und Gegenbeispielen und prüft Korrekturen gegen unabhängige Tests.
+
+Bausteine:
+- Fehlerklassifikation;
+- Hypothesen- und Gegenhypothesentests;
+- Regressionstest-Sets;
+- Vorher-/Nachher-Vergleich;
+- nachvollziehbare Korrekturvorschläge.
+
+**Grenze:** Selbstkorrektur darf keine Produktionsänderung automatisch freigeben. Änderungen durchlaufen Review, Tests und Freigabe.
+
+### C05 — `MULTIMODAL_PYRAMID_ENCODING`
+
+**Ziel:** Text, Zahlen, Bilder und später Audio über versionierte, reproduzierbare Repräsentationen mit der Pyramid-Struktur verbinden.
+
+Bausteine:
+- Text-/Zeichenkodierung;
+- Bild- und Pixelkodierung;
+- Audio-Feature-Extraktion;
+- kanonische Metadaten und Hashes;
+- gemeinsame Referenzen auf Pyramid-Wissensobjekte.
+
+**Grenze:** Verlustbehaftete Transformationen müssen als solche gekennzeichnet werden. Originaldaten und transformierte Repräsentation dürfen nicht verwechselt werden.
+
+### C06 — `PRIVACY_PRESERVING_AI`
+
+**Ziel:** Bestimmte Eigenschaften und Berechnungen nachweisen, ohne vertrauliche Trainingsdaten offenlegen zu müssen.
+
+Bausteine:
+- Daten-Commitments;
+- rollenbasierte Zugriffe;
+- sichere Off-chain-Verarbeitung;
+- Zero-Knowledge-Proofs, sofern technisch passend;
+- Verifier-Versionierung und Audit-Protokolle.
+
+**Grenze:** ZKML ist kein universeller Wahrheitsbeweis. Beweissystem, Circuit, öffentliche Eingaben, private Eingaben und Vertrauensannahmen müssen exakt spezifiziert werden.
+
+### C07 — `AUTONOMOUS_AI_GOVERNANCE`
+
+**Ziel:** Modell- und Wissensentwicklung kontrolliert, transparent und überprüfbar verwalten.
+
+Bausteine:
+- Vorschläge für Modellversionen;
+- unabhängige Tests;
+- Freigaben durch berechtigte Rollen;
+- Einspruchs- und Sperrverfahren;
+- Upgrade- und Migrationsregeln;
+- nachvollziehbare Governance-Historie.
+
+**Grenze:** Die AI darf Governance-Vorschläge erzeugen, aber keine eigenen Berechtigungen erteilen oder Regeln selbst ändern.
+
+---
+
+## 6. Die zusätzliche geheime Leitidee — `INPINITY_META_ARCHITECT`
+
+> **Kernidee:** Eine übergeordnete, kontinuierliche Systemintelligenz, die nicht nur die Pyramid-Daten analysiert, sondern auch die Architektur, Spezifikationen, Dokumentation, Implementierung, Tests und offenen Entscheidungen der gesamten INPinity-Plattform miteinander abgleicht.
+
+Der Meta-Architect ist kein allmächtiger autonomer Administrator. Er ist ein kontrollierter Engineering- und Wissensprüfer. Seine besondere Stärke ist ein geschlossener, nachvollziehbarer Verbesserungszyklus.
+
+### 6.1 Die sieben Fähigkeiten des Meta-Architect
+
+1. **SYSTEM_DISCOVERY:** Repository, Module, APIs, Protobuf-Dateien, Spezifikationen, ADRs, Entscheidungen, Tests und Build-Konfigurationen inventarisieren.
+2. **KNOWLEDGE_BLOCKS:** Wissen in kleine, typisierte, versionierte Wissensblöcke zerlegen und mit Quellen, Belegen, Unsicherheit und Abhängigkeiten versehen.
+3. **CROSS_LAYER_ANALYSIS:** Dokumentation, Code, Tests, API-Verträge und tatsächliches Verhalten auf Widersprüche prüfen.
+4. **GAP_AND_RISK_DETECTION:** Fehlende Funktionen, Sicherheitsrisiken, ungetestete Pfade, doppelte Implementierungen und offene Entscheidungen erkennen.
+5. **CORRECTION_PROPOSALS:** Konkrete Korrektur- und Ergänzungsvorschläge mit betroffenen Dateien, Begründung und erwarteten Tests erstellen.
+6. **REGRESSION_GUARD:** Vorhandene Invarianten und Testvektoren vor und nach einer vorgeschlagenen Änderung prüfen.
+7. **IMPROVEMENT_LEDGER:** Jede erkannte Lücke, Entscheidung, Korrektur und Verbesserung als nachvollziehbare Historie festhalten.
+
+### 6.2 Wissensblöcke als einheitliches Wissensformat
+
+Jeder Wissensblock soll mindestens folgende Felder besitzen:
+
+| Feld | Bedeutung |
+|---|---|
+| `block_id` | Eindeutige, stabile ID. |
+| `block_type` | Zum Beispiel FACT, SPEC, DECISION, HYPOTHESIS, TEST, RISK oder PROPOSAL. |
+| `title` | Kurzer, eindeutiger Titel. |
+| `statement` | Inhalt des Wissensblocks. |
+| `source_refs` | Pfade, Commit-SHAs, ADRs, Testberichte oder externe Quellen. |
+| `evidence` | Konkrete Belege und Prüfergebnisse. |
+| `confidence` | Definierte Vertrauensstufe; nicht als mathematische Wahrheit ausgeben. |
+| `status` | PROPOSED, REVIEWED, ACCEPTED, REJECTED, SUPERSEDED oder VERIFIED. |
+| `version` | Version des Blocks und seines Schemas. |
+| `dependencies` | IDs anderer Wissensblöcke, auf denen er beruht. |
+| `affected_components` | Betroffene Module, Dateien, APIs oder Regeln. |
+| `created_by` | Erzeuger bzw. verantwortlicher Prozess. |
+| `reviewed_by` | Prüfer oder Freigabeinstanz. |
+| `content_hash` | Hash der kanonisch serialisierten Blockdaten. |
+
+Ein Wissensblock darf Fakten, Hypothesen und Vorschläge nicht vermischen. Unbestätigte KI-Ausgaben bleiben als HYPOTHESIS oder PROPOSAL markiert. Erst ein definierter Review-Prozess darf sie als ACCEPTED oder VERIFIED einstufen.
+
+### 6.3 Kontinuierlicher Verbesserungszyklus
+
+```text
+DISCOVER
+   |
+   v
+COLLECT SOURCES
+   |
+   v
+BUILD KNOWLEDGE BLOCKS
+   |
+   v
+COMPARE SPEC <-> CODE <-> TESTS <-> RUNTIME
+   |
+   v
+DETECT GAPS / CONFLICTS / RISKS
+   |
+   v
+CREATE PROPOSAL + IMPACT ANALYSIS
+   |
+   v
+HUMAN REVIEW AND AUTHORIZATION
+   |
+   v
+IMPLEMENT IN SMALL CHANGESET
+   |
+   v
+RUN TESTS / BUILD / SECURITY CHECKS
+   |
+   v
+VERIFY INVARIANTS AND REGRESSIONS
+   |
+   v
+UPDATE DOCUMENTATION AND LEDGER
+   |
+   +------> NEXT AUDIT CYCLE
+```
+
+### 6.4 Was der Meta-Architect konkret optimieren darf
+
+- Dokumentationslücken erkennen und Ergänzungen vorschlagen;
+- veraltete Pfade, Versionen und Statusangaben markieren;
+- Spezifikation und Code auf Abweichungen prüfen;
+- doppelte oder widersprüchliche Funktionen identifizieren;
+- fehlende Tests und Randfälle vorschlagen;
+- Sicherheits- und Upgrade-Risiken priorisieren;
+- Abhängigkeiten zwischen Modulen und Entscheidungen sichtbar machen;
+- Wissensblöcke und Change-Impact-Berichte erzeugen;
+- nach genehmigten Änderungen die Dokumentation und Traceability aktualisieren.
+
+### 6.5 Was er niemals selbstständig tun darf
+
+- Genesis-Daten oder Genesis-Root verändern;
+- Konsensregeln oder Slot-Zuordnungen festlegen;
+- Schlüssel, Berechtigungen oder Governance-Autoritäten ändern;
+- Produktionscode ohne Freigabe committen;
+- Tests abschwächen oder entfernen, um einen Build grün erscheinen zu lassen;
+- offene Entscheidungen als beschlossen markieren;
+- Hypothesen als Fakten ausgeben;
+- externe Quellen ohne Provenance als verlässlich einstufen;
+- sich selbst neue Berechtigungen erteilen.
+
+### 6.6 Warum diese Idee das Gesamtsystem optimiert
+
+Der Meta-Architect verbindet die bisher getrennten Ebenen: mathematische Daten, Chain-Module, Off-chain-AI, Spezifikationen, Dokumentation, Tests und Governance. Dadurch entsteht ein überprüfbarer Zusammenhang zwischen dem, was INPinity sein soll, dem, was tatsächlich implementiert ist, und dem, was noch fehlt.
+
+Die wichtigste Neuerung ist nicht „AI schreibt Code“. Die Neuerung ist ein **maschinenlesbares, belegbares Systemgedächtnis mit automatischer Änderungsfolgenanalyse und menschlich kontrollierter Verbesserung**.
+
+---
+
+## 7. Entwicklungsplan und Freigabestufen
+
+### Phase 0 — Repository-Audit und Spezifikation
+
+- bestehende Architektur und Modulkonventionen prüfen;
+- alle 44 Ideen plus Meta-Architect in der Traceability erfassen;
+- bestehende DEC- und ADR-Nummern prüfen, bevor neue IDs vergeben werden;
+- Datenmodelle, Berechtigungen, Events, Queries und Genesis-Semantik definieren;
+- AI-Sicherheits- und Bedrohungsmodell erstellen;
+- Abhängigkeiten und explizite Nicht-Ziele dokumentieren.
+
+**Abnahme:** Spezifikation reviewed; keine unaufgelösten Widersprüche zu Pyramid-/Genesis-Invarianten.
+
+### Phase 1 — Minimaler vertikaler Schnitt von `chain/x/ai`
+
+Zunächst nur die Kernfunktionen implementieren:
+
+- Modellregistrierung;
+- Modellversion und Artefakt-Hash;
+- Modell-State-Root;
+- Parent-/Lineage-Referenz;
+- kontrolliertes Modell-State-Update;
+- Lernereignis mit Dataset- und Curriculum-Referenz;
+- aktuelle Modellzustands-Query;
+- Genesis-Import/Export;
+- Berechtigungs- und Validierungsregeln;
+- Events und vollständige Keeper-/Module-/App-Tests.
+
+Keine leeren BeginBlock-/EndBlock-Hooks. Keine künstlich angelegten, noch funktionslosen Unterpakete. Keine On-chain-Trainingsfunktion.
+
+### Phase 2 — Provenance und Curriculum
+
+- Dataset-Commitments;
+- Training-Provenance;
+- Curriculum Registry;
+- deterministische Testberichte;
+- unabhängige Verifikations-Worker;
+- reproduzierbare Event- und Artefakt-Testvektoren.
+
+### Phase 3 — Pyramid-Wissensfunktionen
+
+- Numeral Map Registry;
+- Script Detector als Off-chain-Komponente;
+- Cross-Script Gematria;
+- Pattern Registry;
+- Window Scan und Multi-Row-Analyse;
+- Gegenbeispiel- und Generalisierungstests.
+
+### Phase 4 — Feedback und Selbstkorrektur
+
+- Feedback-Runden;
+- Commit-Reveal;
+- Forgetting Curve;
+- Reward Shaping zunächst ausschließlich Off-chain;
+- Self-Correction Engine mit Regressionstests und Review-Gate.
+
+### Phase 5 — Multimodale Erweiterung
+
+- Image Merkle Tree;
+- Pixel-to-Number;
+- Fractal Reconstruction;
+- Reconstruction Score;
+- Multimodal Pyramid Encoding.
+
+### Phase 6 — Privacy und kryptografische Verifikation
+
+- ZKML-Protokollauswahl;
+- Verifier Registry;
+- definierte öffentliche/private Inputs;
+- Circuit- und Verifier-Versionierung;
+- unabhängige Sicherheitsprüfung.
+
+### Phase 7 — Dezentrale AI und Governance
+
+- Federated Pyramid AI;
+- sichere Update-Aggregation;
+- AI Governance;
+- Rollen, Freigaben, Einspruch und Sperrung;
+- autonome Analyse nur innerhalb explizit genehmigter Grenzen.
+
+### Phase 8 — INPinity Meta-Architect
+
+- Repository- und Spezifikationsinventar;
+- Wissensblock-Schema;
+- Cross-Layer-Traceability;
+- Änderungsfolgenanalyse;
+- automatisierte Gap-/Risk-Berichte;
+- Vorschlags- und Review-Workflow;
+- kontinuierliche Regression gegen Systeminvarianten.
+
+---
+
+## 8. Erster technischer Vertrag für `x/ai`
+
+### 8.1 Vorgeschlagene Zustandsobjekte
+
+Die endgültigen Protobuf-Namen und Feldnummern werden erst nach Prüfung der vorhandenen Paket- und Naming-Konventionen festgelegt.
+
+- **Model:** Modell-ID, aktuelle Version, Status, registrierender Akteur, Erstellungsmetadaten.
+- **ModelVersion:** Version, Artefakt-Hash, Artefaktgröße, Format, State-Root, Parent-Version, Schema-Version.
+- **DatasetCommitment:** Dataset-Hash, Schema-Version, optionale Content-Address-Referenz, Größenlimit.
+- **Curriculum:** Curriculum-ID, Version, Content-Hash, Status.
+- **LearningEvent:** Event-ID, Modell-ID, alte/neue Version, Dataset-Commitment, Curriculum-Version, Provenance-Hash.
+- **Verifier:** Verifier-ID, Proof-System, Circuit-Version, Verifier-Artefakt-Hash und Status.
+
+### 8.2 Vorgeschlagene Nachrichten
+
+- `MsgRegisterModel`
+- `MsgUpdateModelState`
+- `MsgRecordLearningEvent`
+- später: `MsgRegisterDatasetCommitment`
+- später: `MsgRegisterCurriculum`
+- später: `MsgSubmitFeedbackCommit`
+- später: `MsgRevealFeedback`
+- später: Governance- und Verifier-Nachrichten.
+
+### 8.3 Vorgeschlagene Queries
+
+- `Model`
+- `ModelVersion`
+- `ModelState`
+- `LearningEvents`
+- `DatasetCommitment`
+- `Curriculum`
+- später: `PatternDefinition`, `NumeralMap`, `Verifier`, `FeedbackRound`.
+
+### 8.4 Autorisierung
+
+Vor Implementierung muss entschieden und dokumentiert werden:
+
+- wer ein Modell registrieren darf;
+- wer eine neue Modellversion vorschlagen darf;
+- ob ein Update durch eine Modul-Authority, Governance oder ein Mehrparteienverfahren freigegeben wird;
+- wie Modellbesitzer, Prüfer und Governance-Rollen getrennt werden;
+- wie kompromittierte oder fehlerhafte Modellversionen gesperrt werden;
+- ob ein Update rückgängig gemacht werden darf, ohne die Historie zu löschen.
+
+**Sicherheitsvorschlag:** Modellversionen sind append-only. Ein fehlerhaftes Modell wird als gesperrt oder superseded markiert; seine historische Registrierung wird nicht gelöscht. Der aktive Modellzeiger darf nur nach expliziter Autorisierung wechseln.
+
+### 8.5 Integer- und Größenregeln
+
+- keine `float32`- oder `float64`-Werte im Consensus-State;
+- alle Hashes haben ein festes Algorithmus- und Formatfeld;
+- alle Bytefelder haben definierte Maximalgrößen;
+- IDs und Versionen werden auf gültige Wertebereiche geprüft;
+- alle Serialisierungsregeln sind versionsgebunden;
+- keine unbeschränkten Strings, Listen oder Events;
+- keine Netzwerkzugriffe in Keeper- oder Konsenspfaden.
+
+---
+
+## 9. Invarianten und Sicherheitsgrenzen
+
+Folgende Invarianten gelten für alle AI-Erweiterungen:
+
+1. `x/ai` verändert weder Pyramid-Genesis-Ziffern noch den bestehenden `genesis_slot_root`.
+2. AI-Registrierungen erzeugen keine Slot-Claims und keine Eigentumsrechte.
+3. AI-Logik entscheidet nicht über Block-zu-Slot-Zuordnungen.
+4. AI-Logik verändert keine Rarity-Gewichte oder deren Version.
+5. Rarity bleibt vom AI-Modul getrennt.
+6. Alle konsensrelevanten Eingaben werden lokal und deterministisch validiert.
+7. Externe Speicher und AI-Worker sind keine Konsensautoritäten.
+8. Modell- und Dataset-Hashes werden über exakt definierte Bytes berechnet.
+9. Ein Lernereignis ist kein automatischer Qualitätsbeweis.
+10. Selbstberichtete Metriken lösen keine automatischen Sanktionen oder Rewards aus.
+11. Keine AI-Funktion darf Validator-Voting-Power oder BFT-Sicherheitsannahmen verändern.
+12. Änderungen an Protobuf, State-Schema oder Modulreihenfolge benötigen Upgrade- und Migrationstests.
+13. Keine automatische Änderung an `main` ohne menschliche Prüfung und freigegebenen Change-Satz.
+14. Genesis-Artefakte, lokale Node-Homes, private Schlüssel und Secrets bleiben unangetastet.
+
+---
+
+## 10. Tests und Abnahmekriterien
+
+Jede Phase benötigt mindestens:
+
+### Unit- und Keeper-Tests
+
+- gültige und ungültige Modellregistrierungen;
+- doppelte IDs und Versionskonflikte;
+- ungültige Hashlängen und Hash-Algorithmen;
+- ungültige Parent-/Lineage-Beziehungen;
+- fehlende oder unberechtigte Signer;
+- zu große Felder und Listen;
+- ungültige Integer-Werte;
+- Event-Erzeugung und Query-Konsistenz;
+- Genesis-Import-/Export-Round-Trip;
+- keine unbeabsichtigte Mutation fremder Module.
+
+### Determinismus- und Integrationstests
+
+- identische Eingaben ergeben identische State-Übergänge;
+- gleiche Genesis-Daten ergeben identischen AI-Genesis-State;
+- App-Integration und Module-Registration funktionieren;
+- Restart, Export/Import und Replay erhalten die Daten;
+- mehrere unabhängige Testläufe liefern dieselben Ergebnisse;
+- keine Netzwerk- oder Zeitabhängigkeit im Konsenspfad.
+
+### Sicherheits- und Qualitätstests
+
+- Berechtigungs- und Rollenprüfungen;
+- Replay- und Duplicate-Submission-Schutz;
+- Größenlimits und Ressourcenverbrauch;
+- Upgrade-/Migrationskompatibilität;
+- fuzzing für Parser und Validierung, wo sinnvoll;
+- Dokumentation entspricht den tatsächlichen APIs;
+- keine Secrets oder privaten Artefakte im Repository.
+
+### Release-Gate
+
+Ein Feature gilt erst als implementiert, wenn:
+1. Spezifikation vorhanden und reviewed ist;
+2. Code im vorgesehenen Modul liegt;
+3. Unit- und Integrationstests bestanden sind;
+4. relevante Gesamtprüfungen bestanden sind;
+5. Dokumentation und Traceability aktualisiert sind;
+6. Sicherheits- und Invariantenprüfung erfolgt ist;
+7. der konkrete Commit auf `main` nachvollziehbar ist.
+
+---
+
+## 11. Repository-Dokumentation und Traceability
+
+Vor dem ersten AI-Modul-Code sind folgende Dokumentationsarbeiten vorgesehen:
+
+- dieses Dokument als zentraler AI-Masterplan;
+- eine AI-Traceability-Matrix mit Zuordnung jeder Idee zu Status, Phase, Spezifikation, Codepfad und Tests;
+- eine AI-Modulspezifikation mit Message-, Query-, State-, Genesis- und Autoritätsverträgen;
+- ein AI-Bedrohungsmodell;
+- ein Wissensblock-Schema für den Meta-Architect;
+- ein Entscheidungsregister für offene AI-Parameter;
+- ein AI-Testplan und Release-Gates.
+
+Bestehende Nummern im Ideen- und DEC-Register dürfen nicht geraten oder überschrieben werden. Vor Vergabe neuer Katalognummern ist die aktuelle höchste Nummer zu prüfen. Die 24 + 12 + 7 Ideen werden als 43 Einträge mit Quellgruppen-IDs A01–A24, B01–B12 und C01–C07 geführt; die zusätzliche Meta-Architect-Idee erhält die Kennung M01. Damit bleiben die ursprünglichen Katalognummern unberührt, bis eine kontrollierte Katalogerweiterung erfolgt.
+
+---
+
+## 12. Bewusst nicht Teil des ersten Releases
+
+- kein On-chain-Training oder On-chain-Inferenz;
+- keine automatische Änderung von Chain-Regeln;
+- keine AI-basierte Slot-Zuweisung;
+- keine AI-basierten Claims oder Token-Rewards;
+- keine Rarity- oder Genesis-Änderung;
+- keine Speicherung großer Modelle, Trainingsdaten oder Bilder im Cosmos-State;
+- keine ZKML-Implementierung ohne Auswahl und Review eines konkreten Protokolls;
+- kein autonomes Committen oder Mergen von Code;
+- keine automatische Governance-Entscheidung durch ein Modell.
+
+---
+
+## 13. Nächste konkrete Arbeitsschritte
+
+1. Den aktuellen `main`-Stand und die vorhandene App-/Modularchitektur erneut lokal prüfen.
+2. Die bestehende Katalog- und Entscheidungsnummerierung vollständig abgleichen.
+3. AI-Traceability und AI-Modulspezifikation erstellen.
+4. Das Berechtigungsmodell für Modellregistrierung und Modellupdates festlegen.
+5. Den minimalen vertikalen Schnitt für `chain/x/ai` spezifizieren.
+6. Vor Implementierung die Protobuf-, Keeper-, Genesis-, Query- und App-Integration gegen die bestehende `x/pyramid`-Konvention prüfen.
+7. In kleinen, überprüfbaren Änderungen implementieren und jede Testausgabe abwarten.
+
+**Arbeitsregel:** Es wird ausschließlich auf `main` gearbeitet. Vor jeder Änderung werden Branch, HEAD, Remote-Abgleich und Git-Status geprüft. Bestehende Dateien werden nicht überschrieben oder gelöscht, ohne den konkreten Änderungsumfang zu prüfen. Genesis-Artefakte und lokale Validator-Daten bleiben unangetastet.
+
+---
+
+## 14. Zusammenfassung
+
+Der angenommene INPinity-AI-Gesamtumfang umfasst:
+
+- 24 ursprüngliche AI-Ideen;
+- 12 Blockchain-Grundideen;
+- 7 Mega-Ideen;
+- 1 zusätzliche Meta-Architect-Leitidee.
+
+Das ergibt **44 Ideen und Architekturbausteine**. Sie bilden einen gemeinsamen Entwicklungsplan, aber keine pauschale Freigabe, alle Funktionen sofort oder ungeprüft in den Konsens aufzunehmen.
+
+Die zentrale Vision lautet:
+
+**INPinity AI soll Wissen nicht nur erzeugen, sondern seine Herkunft, Version, Belege, Unsicherheit, Korrekturen und Auswirkungen auf das Gesamtsystem nachvollziehbar machen.**
+
+Die Pyramid bleibt die mathematische Grundlage. Die AI Engine erforscht und lernt off-chain. `x/ai` verwaltet die überprüfbaren Commitments. Der Meta-Architect verbindet alle Ebenen zu einem kontrollierten, kontinuierlichen Verbesserungsprozess.
