@@ -43,6 +43,8 @@ class CounterMindTests(unittest.TestCase):
         self.graph.append(self.direct)
         row = self.case()
         self.assertEqual(row["original_status"], "recorded")
+        self.assertEqual(row["premise_groups"], 2)
+        self.assertEqual(row["critical_declared_source_count"], 1)
         self.assertIn("single_declared_direct_source", row["flags"])
         self.assertFalse(self.report()["promoted"])
 

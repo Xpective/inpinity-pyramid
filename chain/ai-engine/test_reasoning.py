@@ -71,6 +71,53 @@ class ReasoningTests(unittest.TestCase):
         cases = reasoning.build(self.core, self.graph, "A")["cases"]
         self.assertEqual([c["value"] for c in cases], ["C"])
 
+    def add_class_edges(self, triples):
+        for a, predicate, b in triples:
+            self.graph.append(links.edge("en", a, predicate, "en", b, "test", "example"))
+
+    def test_direct_conclusion_not_a_premise(self):
+        self.add_class_edges([("A", "instance_of", "B"), ("B", "subclass_of", "C")])
+        self.graph.append(links.edge("en", "A", "instance_of", "en", "C", "other", "direct"))
+        case, = reasoning.build(self.core, self.graph, "A")["cases"]
+        self.assertEqual(case["value"], "C")
+        self.assertEqual(set(case["premise_versions"]), {2, 3})
+        self.assertEqual(case["direct_versions"], [4])
+        self.assertEqual(case["status"], "recorded")
+        self.assertTrue(set(case["premise_versions"]).isdisjoint(case["direct_versions"]))
+
+    def test_multiple_class_targets_keep_matching_premises(self):
+        self.add_class_edges([("A", "instance_of", "B"), ("A", "instance_of", "C"),
+                              ("B", "subclass_of", "D"), ("C", "subclass_of", "E")])
+        cases = {c["value"]: set(c["premise_versions"])
+                 for c in reasoning.build(self.core, self.graph, "A")["cases"]}
+        self.assertEqual(cases, {"D": {2, 4}, "E": {3, 5}})
+
+    def test_denial_only_relation_cannot_borrow_support(self):
+        self.graph.append(links.edge("en", "A", "instance_of", "en", "B",
+                                     "test", "example", stance="denies"))
+        self.add_class_edges([("A", "instance_of", "D"), ("B", "subclass_of", "C")])
+        self.assertEqual(reasoning.build(self.core, self.graph, "A")["cases"], [])
+
+    def test_multiple_reference_targets_keep_matching_premises(self):
+        graph = links.Graph()
+        for a, predicate, b in [("A", "refers_to", "B"), ("A", "refers_to", "C"),
+                                ("B", "ist", "D"), ("C", "ist", "E")]:
+            graph.append(links.edge("en", a, predicate, "en", b, "test", "example",
+                                    sentence="shared scope"))
+        cases = {c["value"]: set(c["premise_versions"])
+                 for c in reasoning.build(self.core, graph, "A")["cases"]}
+        self.assertEqual(cases, {"D": {1, 3}, "E": {2, 4}})
+
+    def test_valid_alternative_derivations_still_merge(self):
+        self.add_class_edges([("A", "instance_of", "B"), ("B", "subclass_of", "D"),
+                              ("A", "instance_of", "C"), ("C", "subclass_of", "D")])
+        self.graph.append(links.edge("en", "A", "instance_of", "en", "B", "other", "support"))
+        self.graph.append(links.edge("en", "A", "instance_of", "en", "D", "other", "direct"))
+        case, = reasoning.build(self.core, self.graph, "A")["cases"]
+        self.assertEqual(case["value"], "D")
+        self.assertEqual(set(case["premise_versions"]), {2, 3, 4, 5, 6})
+        self.assertEqual(case["direct_versions"], [7])
+
     def test_review(self):
         with tempfile.TemporaryDirectory() as d:
             network = Path(d) / "links.sqlite"

@@ -120,3 +120,7 @@ AIC-053 V1 Mac/CI accepted at 65827d3 (332 tests). First seven partial V1 packag
 ## AIC-040 progress (2026-12-18)
 
 [Truth Triangulation V1](AI_TRUTH_TRIANGULATION_V1.md) partial candidate; 16 synthetic tests pending. No verified truth or competence claim.
+
+## AIC-040 correction (2026-12-18)
+
+Mac at 0fe3285: 12/16 Truth tests, 356/360 total; CI repository-checks failed, go-ci succeeded. V6 premise-identity bug corrected at producer; see [regression and correction](AI_TRUTH_TRIANGULATION_V1.md). Five additional V6 tests, 365 expected total, acceptance pending. No new rights.

@@ -50,7 +50,11 @@ def build(core, graph, word=None):
         lang, subject, predicate, target, value, sentence = identity
         if lang != target or predicate not in ("ist", "instance_of", "refers_to"):
             continue
-        for row in (rows if predicate == "ist" else by_subject[lang, subject, predicate, sentence].values()):
+        # The outer identity fixes the subject, value, and scope of this
+        # premise. Iterating other identities of the same subject here
+        # would mix relation targets, including the conclusion itself.
+        # Only the second step uses the subject index.
+        for row in rows:
             if row["stance"] != "supports":
                 continue
             focus = row["focus"]

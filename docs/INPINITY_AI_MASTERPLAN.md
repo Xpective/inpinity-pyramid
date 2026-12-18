@@ -868,3 +868,7 @@ AIC-053 Mac/CI accepted at 65827d3; seven partial V1 packages accepted. [Integra
 ### AIC-040 — Truth Triangulation V1 candidate
 
 [Spec](AI_TRUTH_TRIANGULATION_V1.md): Pi/Phi/Axis local advisory review, counterevidence blocks, declared sources not authenticated. Pinned Query generator and expanded CI accepted at 517d9af. AIC-040 pending.
+
+### AIC-040 / V6 regression correction (2026-12-18)
+
+Truth V1 acceptance failed at 0fe3285 (four failures). Correct exact first-premise identity selection in V6 rather than changing the expected source distinctions. [Details](AI_TRUTH_TRIANGULATION_V1.md). 365 tests expected; Mac/CI acceptance pending.

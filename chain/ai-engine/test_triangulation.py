@@ -41,6 +41,7 @@ class TriangulationTests(unittest.TestCase):
     def test_distinct_source_not_verified(self):
         self.graph.append(self.direct)
         row = self.case()
+        self.assertEqual(row["pi"]["premise_groups"], 2)
         self.assertEqual(row["phi"]["status"], "distinct_declared_source")
         self.assertEqual(row["axis"]["status"], "external_evidence_review")
         self.assertFalse(row["phi"]["independence_verified"])
