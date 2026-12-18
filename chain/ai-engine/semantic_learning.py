@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 from curriculum.semantic import build,examine
 from knowledge_memory import Memory
+from curriculum.sessions import record_session
 from learning_cycle import persist
 from pyramid_language import commitment
 
@@ -20,7 +21,10 @@ def main():
     p.add_argument("--output",required=True)
     p.add_argument("--answers")
     p.add_argument("--memory")
+    p.add_argument("--session-id")
     a=p.parse_args()
+    if a.session_id and not (a.answers and a.memory):
+        p.error("--session-id requires --answers and --memory")
     curriculum=build(load(a.graph))
     digest=persist(a.output,curriculum)
     result={"curriculum_sha256":digest,"tasks":[{k:v for k,v in t.items() if k!="answer"} for t in curriculum["tasks"]]}
@@ -33,7 +37,11 @@ def main():
             memory=Memory(a.memory)
             try:
                 memory.checkpoint()
-                result["evidence"]=memory.append({"kind":"source_recall_attempt","evaluation_sha256":result["evaluation_sha256"]},"semantic_learning/v1")
+                if a.session_id:
+                    result["session_id"]=a.session_id
+                    result["evidence"]=record_session(memory,a.session_id,report)
+                else:
+                    result["evidence"]=memory.append({"kind":"source_recall_attempt","evaluation_sha256":result["evaluation_sha256"]},"semantic_learning/v1")
                 result["memory"]=memory.checkpoint()
             finally:
                 memory.close()

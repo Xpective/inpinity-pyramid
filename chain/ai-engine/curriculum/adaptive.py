@@ -3,19 +3,24 @@ from curriculum.semantic import examine
 from pyramid_language import commitment
 
 def plan(curriculum,reports):
+    from curriculum.sessions import claim_for
     tasks=curriculum["tasks"]
     if not tasks or len({t["id"] for t in tasks})!=len(tasks):
         raise ValueError("invalid curriculum")
     state={t["id"]:{"attempts":0,"errors":0,"streak":0,"due":0} for t in tasks}
-    seen=set()
+    seen={}
     cycle=0
-    for report in reports:
+    for item in reports:
+        session_id,report=item if isinstance(item,tuple) else (None,item)
         if examine(curriculum,report["answers"])!=report:
             raise ValueError("evaluation mismatch")
         digest=commitment(report)
-        if digest in seen:
+        key=("legacy",digest) if session_id is None else ("session",claim_for(session_id,report)["session_id"])
+        if key in seen:
+            if seen[key]!=digest:
+                raise ValueError("conflicting session replay")
             continue
-        seen.add(digest)
+        seen[key]=digest
         cycle+=1
         for result in report["results"]:
             tid=result["id"]

@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 from curriculum.adaptive import plan
+from curriculum.sessions import SOURCE, claim_for
 from semantic_learning import load
 from knowledge_memory import Memory
 from learning_cycle import persist
@@ -14,14 +15,18 @@ def history(memory,artifacts,curriculum):
     for (payload,) in memory.db.execute("SELECT payload FROM evidence ORDER BY seq"):
         record=json.loads(payload)
         claim=record["claim"]
-        if record["source"]!="semantic_learning/v1" or claim.get("kind")!="source_recall_attempt":
+        legacy=record["source"]=="semantic_learning/v1" and claim.get("kind")=="source_recall_attempt"
+        session=record["source"]==SOURCE and claim.get("kind")=="source_recall_session"
+        if not (legacy or session):
             continue
         digest=claim["evaluation_sha256"]
         if len(digest)!=64 or any(c not in "0123456789abcdef" for c in digest):
             raise ValueError("invalid evaluation digest")
         report=load(Path(artifacts)/(digest+".json"))
+        if session and claim_for(claim["session_id"],report)!=claim:
+            raise ValueError("session commitment mismatch")
         if report["curriculum_sha256"]==commitment(curriculum):
-            reports.append(report)
+            reports.append((claim["session_id"],report) if session else report)
     return reports
 
 def main():
