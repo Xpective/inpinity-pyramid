@@ -1,0 +1,42 @@
+# INPinity Chain — AI production handover (2026-12-18)
+
+## Mandatory workflow
+Repository https://github.com/Xpective/inpinity-pyramid. User authorizes direct writes to main for reviewed changes. Verify actual connector permissions and remote HEAD before writes; never create branches, force push, or overwrite concurrent changes. Local checkout ~/Desktop/inpinity-pyramid-main. All chain implementation under chain/; retain existing docs/ and scripts/ conventions. Pull --ff-only before work, push local approved changes to main, verify 0/0 and clean status. Do not create another checkout. German instructions, small changesets, actual commits and local verification. Read all existing MD idea catalogs, ADRs and specifications before implementation; preserve original IDs and distinguish partial implementations from completed features.
+
+## Verified baseline
+9876745: 58 Python tests passed, local main clean 0/0. 71ccc21 adds cross-language relations and two tests, pending local verification (expected 60). No chain activation or genesis change in this step.
+Local data under ~/.inpinity-ai; activate venv/bin/activate. 11 languages (he,el,grc,ru,de,en,la,arc,got,goh,gmh), 3,411,770 dictionary entries, one quarantined record, 1,582 historical Schade pages, 33 n-gram model artifacts. Do not re-download or re-import unnecessarily. Dictionary root 2a91d65bfbabd26ebf39a04c7759156a9f593be5ed15fcbd7153e195ed2d24b1.
+Data: dictionaries.sqlite, historical.sqlite, knowledge.sqlite; directories models, curricula, senses, morphology, phonetics, roots, genomes, genomes-v2, controller, adaptive. Inspect actual paths before use.
+Genome V1 5c96f8a854c9c4c1d285f541b03d0704aa3e9ce97752dba989d30dd81748c8ed.
+Genome V2 ed6868a01a1c7553d512aa20ce9281316601eff66e268fbd654cce3ab00781d9 reproduced twice. Learning Merkle 2418063ea0c7d1969cdb60f5e35781d585324a870013436145f5dcc0b306f917. Memory count 6, checkpoint a7efc972a26f87996e521c37a953f2ba0eef56763bbe77552fcc370a1dd6066d. Logos four attempts, six resolved error episodes, zero open; Shalom zero attempts. Synthetic recall tests are not model mastery.
+
+## Artifacts (filename = hash + .json)
+| Layer | Logos | Shalom | Liebe |
+|---|---|---|---|
+| senses | 0e2c806944d8ee5042ace9d79663215ca9378a742987f271c518d70164dd02be | 36dd418a4f463c1e5761c45d6e96e25e453793b3bed13e8e5f0f03bc6d7834c7 | cb06a572d434e823c7c5eefc71c9d21495709e49fcbb70809efae247c962f1ec |
+| morphology | a7385fc61abc46b213020664f143f03c3f698ccf5124e97789bd9c22003fe8b5 | 58a567fd3717cf9d8bb7b1b81794115d89ea6e201c4b4cef03c49933d554a794 | e1f21c09da3c9ce17742d06a41a6e8ed1c0bedc3a26c9165518d387af338f1f7 |
+| phonetics | b61d3d05659f0c2f1c358659f8a59bf68d181243c79910f8ddbf288dde6c5b27 | 1a1f9e33b2b70cd07a679cc3acb3bc884ae3cd9c0311eff1b0369d7ca646f250 | befdf126e689b0c1fdebaf9dd42464e11d7737e83e335df316fc4f3c13881867 |
+| roots | 8939c50062cf9838b2336e775a416d749179ffbadfeb4cc20f494b6c80ed7760 | 5a93cf28e9cb2255076ae935c760bf6528ef1b76c1673c90d96542fc5cc31e85 | cad0709388ae2463ee54095f7b70ba1f51aa62b12cef24a8c44798a2f409130d |
+
+Curricula: Logos b25b3f698d3a341f997ff445539e0e09f58e37c3e29bc32f72096b1c8b6409e8 (6 tasks), Shalom 24f407555af5dd50b9df81d9d0b29b2a15fc08cd595c8ce0443e0bca9a5cb80b (8 tasks).
+146 sense graph nodes, 138 edges, 25 sense entries, 51 morphology records, 39 IPA records. Historical Liebe report 24 query/page pairs, 22 distinct pages; literal OCR matches, not ancestry proof.
+
+## Implemented offchain layers
+Pyramid language engine, UKEE numeric search, alphabet/word/sentence curricula, source registry/import/rejections, historical page index, Merkle roots/proofs, baseline and higher n-gram models, semantic bridge and shuffled controls, genome V1/V2, sense graph, recall evaluation, adaptive learning, explicit sessions, consolidation and evolution controller, morphology, phonetics, root evolution, reciprocal translation evidence. Read corresponding AI_*.md for exact interfaces. No general-purpose neural language model training or independent semantic mastery demonstrated.
+
+## Next production order
+1. Pull and run Python unittest; run word_relations_lab on Liebe with en/el/grc/he/ru targets, and Logos/Shalom with en/de targets. Missing translations are not disproof.
+2. S04 knowledge conflict: compare explicitly scoped claims, preserve conflicting sources; do not treat different senses as contradiction.
+3. S05 confidence: evidence tiers, source dependence, review provenance; no invented probabilities.
+4. S02 context intelligence: source examples, morphological ambiguity, held-out contextual evaluation.
+5. L01/S01 unified Word DNA: validate artifact hashes and shared lexical provenance; include morphology, phonetics, roots, relations, context and numeric hypotheses.
+6. M02/P01-P10 numeric integration with negative controls and multiple-testing discipline; no linguistic inference from gematria alone.
+7. E11/S10 Genome V3 and inclusion proofs; preserve V1/V2 compatibility.
+8. K03/E10 blockchain commitment bridge; inspect Go keeper, bounded queries/index, full genesis validation/import/export, app wiring and migration tests. Do not activate without reviewed ADR.
+9. Continue remaining A/B/C/M/K/L/P/D/E/S ideas using original catalogs. Meta-Architect audit code/spec/tests and record gaps; prioritize actual implementation over new speculative catalogs.
+
+## Safety and verification
+Genesis draft root ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356, 1000 rows/1m slots. DEC-002 Block-to-Slot open, DEC-003 rarity open; verify current ADRs. No changes to genesis artifacts, node homes, keys, consensus, slot claims or rewards. AI offchain; chain stores bounded deterministic commitments only. Source licenses and independent linguistic review remain open.
+Python: cd chain/ai-engine; PYTHONDONTWRITEBYTECODE=1 python -m unittest -v.
+Go: cd chain; GOMAXPROCS=2 go test ./... -count=1; GOMAXPROCS=2 go vet ./...; GOMAXPROCS=2 go build ./...; go mod verify.
+Do not claim tests passed until output is observed. Update docs and handover after each milestone.
