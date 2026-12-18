@@ -1,0 +1,14 @@
+syntax = "proto3";
+package inpinity.ai.v1;
+import "inpinity/ai/v1/model.proto";
+option go_package = "github.com/xpective/inpinity-pyramid/chain/x/ai/types";
+
+// Large model artifacts, datasets and training outputs are never embedded here.
+message GenesisState {
+  uint32 schema_version = 1;
+  repeated Model models = 2;
+  repeated ModelVersion model_versions = 3;
+  repeated DatasetCommitment dataset_commitments = 4;
+  repeated Curriculum curriculums = 5;
+  repeated LearningEvent learning_events = 6;
+}

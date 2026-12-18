@@ -1,0 +1,63 @@
+syntax = "proto3";
+package inpinity.ai.v1;
+option go_package = "github.com/xpective/inpinity-pyramid/chain/x/ai/types";
+
+enum ModelStatus {
+  MODEL_STATUS_UNSPECIFIED = 0;
+  MODEL_STATUS_ACTIVE = 1;
+  MODEL_STATUS_SUSPENDED = 2;
+  MODEL_STATUS_RETIRED = 3;
+}
+
+message Model {
+  string model_id = 1;
+  string name = 2;
+  uint64 active_version = 3;
+  ModelStatus status = 4;
+  uint64 registered_height = 5;
+  string registered_by = 6;
+}
+
+message ModelVersion {
+  string model_id = 1;
+  uint64 version = 2;
+  bytes artifact_sha256 = 3;
+  uint64 artifact_size_bytes = 4;
+  string artifact_format = 5;
+  // Untrusted retrieval hint; never a source of consensus truth.
+  string artifact_uri = 6;
+  bytes state_root = 7;
+  uint64 parent_version = 8;
+  uint64 created_height = 9;
+  string created_by = 10;
+}
+
+message DatasetCommitment {
+  string dataset_id = 1;
+  bytes sha256 = 2;
+  uint32 schema_version = 3;
+  uint64 size_bytes = 4;
+  string media_type = 5;
+}
+
+message Curriculum {
+  string curriculum_id = 1;
+  uint64 version = 2;
+  bytes sha256 = 3;
+  uint32 schema_version = 4;
+}
+
+// A LearningEvent proves a committed submission, not training correctness.
+message LearningEvent {
+  string event_id = 1;
+  string model_id = 2;
+  uint64 previous_version = 3;
+  uint64 new_version = 4;
+  bytes previous_state_root = 5;
+  bytes new_state_root = 6;
+  bytes dataset_commitment_sha256 = 7;
+  bytes curriculum_sha256 = 8;
+  bytes provenance_sha256 = 9;
+  uint64 recorded_height = 10;
+  string actor = 11;
+}

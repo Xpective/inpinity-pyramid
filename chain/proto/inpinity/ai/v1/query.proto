@@ -1,0 +1,33 @@
+syntax = "proto3";
+package inpinity.ai.v1;
+import "cosmos/base/query/v1beta1/pagination.proto";
+import "google/api/annotations.proto";
+import "inpinity/ai/v1/model.proto";
+option go_package = "github.com/xpective/inpinity-pyramid/chain/x/ai/types";
+
+service Query {
+  rpc Model(QueryModelRequest) returns (QueryModelResponse) {
+    option (google.api.http).get = "/inpinity/ai/v1/models/{model_id}";
+  }
+  rpc Models(QueryModelsRequest) returns (QueryModelsResponse) {
+    option (google.api.http).get = "/inpinity/ai/v1/models";
+  }
+  rpc LearningEvents(QueryLearningEventsRequest) returns (QueryLearningEventsResponse) {
+    option (google.api.http).get = "/inpinity/ai/v1/models/{model_id}/learning_events";
+  }
+}
+message QueryModelRequest { string model_id = 1; }
+message QueryModelResponse { Model model = 1; repeated ModelVersion versions = 2; }
+message QueryModelsRequest { cosmos.base.query.v1beta1.PageRequest pagination = 1; }
+message QueryModelsResponse {
+  repeated Model models = 1;
+  cosmos.base.query.v1beta1.PageResponse pagination = 2;
+}
+message QueryLearningEventsRequest {
+  string model_id = 1;
+  cosmos.base.query.v1beta1.PageRequest pagination = 2;
+}
+message QueryLearningEventsResponse {
+  repeated LearningEvent events = 1;
+  cosmos.base.query.v1beta1.PageResponse pagination = 2;
+}
