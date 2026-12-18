@@ -809,3 +809,8 @@ A04/A05/A22 und S04/S06/S08/S11 – [Lernplanung V4](AI_STUDY_V4.md)
 vergleicht lokale Verbindungen mit expliziten Lektionen, gruppiert offene
 Wortbedeutungen und erzeugt Quellenfragen. Gezielte Wiederholung und
 Bestätigung bleiben beim Nutzer. Externe Quellenprüfung steht aus.
+
+A09/A11–A15 und P-Pfadsuche – [Lernkern V5](AI_RESEARCH_V5.md) leitet
+Suchfolgen aus aktiven numerischen Verbindungen ab und hält Treffer,
+Nullbefunde und gepaarte Kontrollen getrennt vom Lerngedächtnis fest.
+Die ersten 30 Reihen dienen der Exploration. Rarity bleibt unverändert.

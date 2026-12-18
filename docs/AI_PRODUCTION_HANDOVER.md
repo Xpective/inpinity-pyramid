@@ -293,3 +293,10 @@ Mac confirmed 195 tests at 24fe29d. Two persistent links shared a context
 without a saved sense. [Study V4](AI_STUDY_V4.md) groups this into one
 question. All 205 Python tests passed here including an isolated CLI test.
 Real Mac study confirmation pending. No data migration or chain changes.
+
+## 2026-12-18 — V4 recall confirmed and V5 path research
+
+Mac confirmed 205 tests, one recalled sense, two active links and no missing
+sense. [V5](AI_RESEARCH_V5.md) reads local numeric links and records bounded
+paired controls. 213 Python tests passed here. Two runs over reconstructed
+input matched. Mac research replay pending. No lesson or chain writes.
