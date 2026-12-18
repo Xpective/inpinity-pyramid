@@ -15,3 +15,7 @@ From chain/ai-engine:
     python -B ai_core.py dream --limit 12 --minutes 60
 
 Demo: one lesson label revision, one link stance revision, one withdrawal; only active lesson remains in memory. 14 synthetic tests added, expected full suite 300 (286 confirmed). Actual Mac/CI acceptance pending. Next AIC-043 Evolution DNA after acceptance, controlled version/provenance reports; no autonomous deployment.
+
+## Local and Python CI acceptance — 2026-12-18
+
+Mac evidence at 3faeee8: Dream 14/14, total 300/300 (5.402 s), main clean 0/0. Synthetic retrospective identified one lesson label revision, one link stance revision and one withdrawal, 5 events/1 active memory. Personal snapshot unchanged: 1 lesson, 3 links, 0 transitions, 6 tasks/40 estimated minutes, no execution/promotion/activation. Memory and Curiosity reports reproduced. repository-checks 50349348309 success; go-ci 50349349114 in progress at verification. No private hashes stored.

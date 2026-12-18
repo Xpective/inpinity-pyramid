@@ -104,3 +104,7 @@ AIC-041 V1 Mac/Python CI acceptance at fa7d0d2 (272 tests). AIC-038 [Curiosity V
 ## AIC-038 / AIC-037 progress (2026-12-18)
 
 AIC-038 V1 Mac/CI accepted at 730c06b (286 tests). AIC-037 [Dream V1](AI_DREAM_V1.md) partial candidate, 14 tests, acceptance pending; retrospective only, no automatic learning.
+
+## AIC-037 / AIC-043 progress (2026-12-18)
+
+AIC-037 V1 Mac/Python CI accepted at 3faeee8 (300 tests). AIC-043 [Evolution DNA V1](AI_EVOLUTION_DNA_V1.md) partial candidate, 16 tests, acceptance pending; one-edge local checkpoint lineage only, no competence/identity or deployment authority.

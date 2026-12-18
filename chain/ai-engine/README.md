@@ -27,3 +27,7 @@ Read-only local inventory: `python -B ai_core.py memory`. `python -B -m unittest
 ## AIC-037 Dream Engine V1
 
 `python -B ai_core.py dream` compares historical revisions and current review suggestions. `dream --demo` is isolated. See [spec](../../docs/AI_DREAM_V1.md). No autonomous execution.
+
+## AIC-043 Evolution DNA V1
+
+`python -B ai_core.py evolution` creates a read-only checkpoint report; `evolution --demo` is synthetic. Optional pinned parent checks append-only ledger continuity. See [spec](../../docs/AI_EVOLUTION_DNA_V1.md). No new genome, promotion or storage.

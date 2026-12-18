@@ -352,3 +352,9 @@ New `knowledge/curiosity.py`, `test_curiosity.py`, `ai_core.py curiosity`. [Spec
 Mac evidence at 730c06b: Curiosity 14/14, total 286/286 (5.270 s), clean main 0/0. Synthetic budget 2 tasks/20 estimated minutes selected from 4; conflict first, inference second. Personal queue 6 tasks/40 estimated minutes: 2 inference reviews, 3 source checks, 1 repetition; no deferred tasks, execution, promotion or activation. Both CI workflows success (repository-checks 50348625401, go-ci 50348625504). Earlier fix fa7d0d2 also both workflows success (50348035118/50348035327). No private hashes stored.
 
 New `knowledge/dream.py`, `test_dream.py`, `ai_core.py dream`. [Spec](AI_DREAM_V1.md). Retrospective lesson/link changes plus current review queue, no writes, new inference rules or promotion. 14 new tests, 300 expected, Mac/CI pending. Governance paused.
+
+## 2026-12-18 — AIC-037 acceptance and AIC-043 candidate
+
+Mac evidence at 3faeee8: Dream 14/14, total 300/300 (5.402 s), main clean 0/0. Synthetic retrospective identified one lesson label revision, one link stance revision and one withdrawal, 5 events/1 active memory. Personal snapshot unchanged: 1 lesson, 3 links, 0 transitions, 6 tasks/40 estimated minutes, no execution/promotion/activation. Memory and Curiosity reports reproduced. repository-checks 50349348309 success; go-ci 50349349114 in progress at verification. No private hashes stored.
+
+New `knowledge/evolution_dna.py`, `test_evolution_dna.py`, `ai_core.py evolution`. [Spec](AI_EVOLUTION_DNA_V1.md). Read-only checkpoint reports, one pinned parent, append-only prefix verification, existing Genome V3 reference (not full local artifact verification). 16 new tests, 316 expected; Mac/CI pending. Governance paused.

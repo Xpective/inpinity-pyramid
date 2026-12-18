@@ -848,3 +848,7 @@ Angenommene Entwicklungsrichtung: [AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.
 ### AIC-037 — Dream Engine V1 candidate (2026-12-18)
 
 [Spec](AI_DREAM_V1.md): local retrospective of same-source revisions, withdrawal and reinstatement, binding Memory and Curiosity. No autonomous reflection scheduler, training or promotion. AIC-038 Mac/CI confirmed at 730c06b; AIC-037 pending.
+
+### AIC-043 — Evolution DNA V1 candidate (2026-12-18)
+
+[Spec](AI_EVOLUTION_DNA_V1.md): local checkpoint lineage and Genome V3 reference; externally pinned parent, exact ledger prefixes, no new genome or self-upgrade. AIC-037 Mac/Python CI confirmed at 3faeee8; AIC-043 pending.
