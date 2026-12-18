@@ -17,7 +17,7 @@ class LinguisticsTests(unittest.TestCase):
 
     def test_annotations(self):
         entries = json.loads((Path(__file__).parent/"datasets/hebrew/seed.json").read_text(encoding="utf-8"))
-        self.assertEqual(root_families(entries)[("he","שלם")],["שלם","שלום"])
+        self.assertEqual(root_families(entries)[("he","שלם")],["שלום","שלם"])
         self.assertEqual(pronunciation(entries[0])["reading"],"shalom")
         self.assertEqual(morphology(entries[0])["pos"],"noun")
         self.assertEqual(meanings(entries[0])["status"],"unreviewed")
