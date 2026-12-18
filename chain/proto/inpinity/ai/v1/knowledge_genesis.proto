@@ -1,0 +1,21 @@
+syntax = "proto3";
+
+package inpinity.ai.v1;
+
+import "inpinity/ai/v1/genesis.proto";
+
+option go_package = "github.com/xpective/inpinity-pyramid/chain/x/ai/types";
+
+// KnowledgeGenesis preserves the original model registry wire format.
+message KnowledgeGenesis {
+  GenesisState registry = 1;
+  GenesisReceipt knowledge = 2;
+}
+
+// GenesisReceipt carries the exact stored bytes and original registration.
+message GenesisReceipt {
+  uint64 version = 1;
+  int64 registered_height = 2;
+  string authority = 3;
+  bytes receipt = 4;
+}

@@ -230,3 +230,13 @@ has type int and the Protobuf field requires uint64. The query now converts
 at the response boundary. Snapshot and receipt bytes are unchanged.
 159 Python tests passed here. Re-run bash scripts/test_ai_knowledge_tx.sh
 on Mac to verify all nine tagged tests before proceeding to genesis work.
+
+## 2026-12-18 — query confirmed and AI genesis candidate staged
+
+Mac at 447f464 reported clean 0/0 and all nine tagged tests passed,
+including the three receipt query tests. [AI genesis](AI_KNOWLEDGE_GENESIS_V1.md)
+adds five top-level tests and a temporary third Protobuf binding.
+159 Python tests, shell syntax and overlay path and conflict checks passed
+here. Go compilation and the 14-test tagged Mac run remain pending.
+The envelope covers the four implemented maps under a fixed authority.
+No app wiring or live genesis modification. Height resets remain unsupported.

@@ -771,3 +771,8 @@ Eintrag. Der kombinierte Go-Test steht aus. Die Node bleibt unverändert.
 E10/E11/S10 – Der Abfragedienst wandelt die Blattzahl beim Erstellen
 der Protobuf-Antwort in uint64 um. Die neun Go-Tests mit generierten
 Bindings stehen nach dem Kompilierfehler bei a95ba41 erneut aus.
+
+E10/E11/S10 – Der Mac bestätigte alle neun Tests einschließlich Abfrage.
+Der [AI-Genesis-Entwurf](AI_KNOWLEDGE_GENESIS_V1.md) erhält Modelle,
+Versionen, Lernereignisse und die erste Wissensquittung. Der kombinierte
+Testlauf mit 14 Haupttests steht aus. Die App verwendet das Format noch nicht.

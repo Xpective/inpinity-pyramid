@@ -10,6 +10,7 @@ go run github.com/bufbuild/buf/cmd/buf@v1.50.0 generate proto \
   --template proto/buf.gen.gogo.yaml \
   --path proto/inpinity/ai/v1/knowledge_tx.proto \
   --path proto/inpinity/ai/v1/knowledge_query.proto \
+  --path proto/inpinity/ai/v1/knowledge_genesis.proto \
   --output "$stage"
 
 python3 - "$stage" <<'PY'
@@ -19,7 +20,7 @@ from pathlib import Path
 
 stage = Path(sys.argv[1]).resolve()
 files = {}
-for name in ("knowledge_tx.pb.go", "knowledge_query.pb.go"):
+for name in ("knowledge_tx.pb.go", "knowledge_query.pb.go", "knowledge_genesis.pb.go"):
     source = stage / "inpinity/ai/v1" / name
     target = Path("x/ai/types").resolve() / name
     if not source.is_file():
