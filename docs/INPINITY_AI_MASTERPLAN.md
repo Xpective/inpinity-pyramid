@@ -747,3 +747,8 @@ E10/E11/S10 – Der Mac-Abgleich für Genome V3 bestätigte 26 Beweise.
 Der [Go-Prüfer](AI_COMMITMENT_BRIDGE_V1.md) prüft das Python-Paket offline
 gegen den festgelegten Root. Der Go-Testlauf steht aus. Die offene Lesefrage
 auf Scan-Seite 298 und der Konsens bleiben unverändert.
+
+E10/E11/S10 – Der Mac bestätigte die Go-Prüfung aller 26 Beweise für
+Referenz und lokalen Export. Die [lokale Registry](AI_KNOWLEDGE_REGISTRY_V1.md)
+verknüpft den V3-Stand mit der ersten versionierten Quittung. Die Prüfung
+der Quittung auf dem Mac steht aus. Die Blockchain bleibt unverändert.

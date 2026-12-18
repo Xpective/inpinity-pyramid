@@ -181,3 +181,12 @@ fbcf6827bb06628e6b18cc460e659720df5d3f516c809a11ca780af988457707.
 152 Python tests passed in isolation. Independent Node SHA-256 checks
 reproduced the bundle digest and all 26 paths. Go compilation, Go tests
 and CLI replay on the local Mac bundle remain pending. No node changes.
+
+## 2026-12-18 — commitment bridge replay and local registry
+
+Mac at de8fb37 reported clean 0/0, 152 Python tests and passing Go commitment
+tests on go1.27.4 darwin/amd64. Both Go CLI runs verified 26 proofs with
+identical root, genome and bundle commitments.
+[Registry V1](AI_KNOWLEDGE_REGISTRY_V1.md) adds an exclusive local receipt
+and optional Go receipt check. 159 Python tests passed in isolation.
+Mac registration, audit and updated Go tests remain pending. No on-chain entry.
