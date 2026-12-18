@@ -28,3 +28,14 @@ jobs:
       - run: python scripts/genesis_merkle.py
       - run: python -m py_compile scripts/gen_genesis.py scripts/test_pyramid_spec.py scripts/verify_genesis.py scripts/genesis_merkle.py scripts/genesis_identity.py scripts/export_identity.py scripts/preflight.py scripts/build_provenance.py scripts/test_genesis_identity.py scripts/test_export_identity.py scripts/test_genesis_manifest.py scripts/test_provenance.py tests/test_genesis_merkle.py
       - run: bash -n setup.sh scripts/scaffold_chain.sh scripts/proto_gen.sh scripts/deploy_testnet.sh
+
+  ai-python-checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Synthetic AI engine tests
+        working-directory: chain/ai-engine
+        run: python -B -m unittest -v

@@ -33,3 +33,7 @@ DEC-008/025/026, native uinpi, Supply, Treasury und alle Spending-Pfade. Standar
 ## Dauerhafte Abschlussregel
 
 Jeder Arbeitsschritt nennt Idee/DEC, Codepfade, Tests, Beobachtung, Restarbeiten und Freigabestatus. Markdown-Dokumentation und Handover nach jedem Milestone aktualisieren. Kein Konsenscode aus einem unbestätigten Vorschlag. Das off-chain Lernen kann parallel zur Chain-Stabilisierung fortgeführt werden, ohne deren Sicherheits-Gates zu umgehen.
+
+## P1 candidate 2026-12-18 — AIC-039
+
+[Memory Pyramid V1](AI_MEMORY_PYRAMID_V1.md) adds a read-only five-layer inventory of existing lesson/link ledgers. It is partial: raw corpus, independent insight review and genome validation are not implemented in this view. Ten synthetic tests added; local/CI acceptance pending. P0 V7 Mac gate remains open. Next P1 candidate after acceptance: AIC-042, reuse existing evidence and provenance.

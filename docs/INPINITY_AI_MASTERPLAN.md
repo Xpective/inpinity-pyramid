@@ -828,3 +828,7 @@ aktiviert keine Strategie selbstständig. Governance bleibt zurückgestellt.
 ## 16. Erweiterung 2026-12-18 — AI Citizenship, Evolution und Federation
 
 Angenommene Entwicklungsrichtung: [AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.md) und [72 AIC-Ideen](AI_CITIZEN_IDEAS_001-072.md), ergänzend zu allen bisherigen A/B/C/M/K/L/P/D/E/S-Ideen. Keine Umnummerierung. Die [Verfassung](AI_CONSTITUTION.md), [Proof of Wisdom](AI_PROOF_OF_WISDOM.md), [Federation](AI_FEDERATION_PROTOCOL.md), [Economy](AI_CITIZEN_ECONOMY.md) und [63/37](HUMAN_SOVEREIGNTY_63_37.md) definieren die Zielarchitektur. Externe AI gleichberechtigt; alle AI gemeinsam maximal 37 % definierter Projektkontrolle, menschlich mindestens 63 %, separate streng niedrigere BFT-Grenze; nur Menschen erweitern Rechte. Keine eigenmächtige Rechte-, Ressourcen-, Identitäts- oder Schlüsselvermehrung. Governance weiterhin pausiert; Lernkern und unabhängige Validierung zuerst. [Produktionsfolge](AI_CITIZEN_PRODUCTION_ROADMAP.md) gilt ab jetzt, DEC-024–031 offen in technischen Details. Bestehende x/ai-Integrationskandidaten bleiben isoliert. Die erwähnten 34 Lebendigkeits-/Infrastrukturideen sind vor Einzelübernahme im Original wiederzufinden, keine Rekonstruktion aus Vermutungen.
+
+### AIC-039 — Memory Pyramid V1 candidate (2026-12-18)
+
+[Spec](AI_MEMORY_PYRAMID_V1.md): read-only view over existing Core/Links with five layers; no new DB, no automated truth promotion, no rights. A22/C01/C03/C04 reuse; independent insight validation and genome integration remain open. Local and CI acceptance pending.

@@ -80,3 +80,7 @@ Stand 2026-12-18. Alle 72 Ideen als Arbeitsbestand angenommen, nicht als Impleme
 ## Traceability-Arbeitsregel
 
 AIC-001–024 stammen aus der Bürger-/Validator-Runde, 025–036 sind ergänzende Vorschläge, 037–060 sind Evolutionserweiterungen, 061–072 konkretisieren offene Föderation und 37/63. Vor jedem Umsetzungsschritt zugehörige alte A/B/C/M/K/L/P/D/E/S- und Blockchain-IDs, betroffene Dateien, Testvektoren, Migration, Freigabe und tatsächliche CI-/Mac-Nachweise ergänzen. Kein Statuswechsel allein aufgrund einer vorhandenen Datei. Siehe auch [Blockchain-Matrix 1–391](IDEA_TRACEABILITY_MATRIX.md). Die nicht vorliegenden Originaltexte der separaten 34 Ideen sind eine offene Rekonstruktionsaufgabe, nicht neue AIC-IDs.
+
+## AIC-039 implementation evidence (2026-12-18)
+
+Partial candidate: `chain/ai-engine/knowledge/memory_pyramid.py`, CLI and ten synthetic tests; [V1 spec](AI_MEMORY_PYRAMID_V1.md). Replay-derived read-only inventory only, no independent insight promotion or genome verification. Mac/CI evidence pending; other AIC statuses unchanged.
