@@ -737,3 +737,8 @@ menschliche Bewertungen getrennt von den ursprünglichen Quellen fest.
 D05/S11 – Der [historische Beleggraph](AI_HISTORICAL_REVISION_V1.md)
 verknüpft OCR-Fundstellen mit Prüfaufgaben und Scan-Seiten. Lesefragen
 und versionierte Bewertungen bleiben getrennt vom Originaltext.
+
+E10/E11/S10 – [Knowledge Genome V3](AI_KNOWLEDGE_GENOME_V3.md) verbindet
+26 ausgewählte Berichte mit einem geordneten Merkle-Baum und Einzelbeweisen
+für die jeweiligen Berichtsprüfsummen. Der Abgleich mit den lokalen Dateien
+steht aus. Der historische Graph enthält weiterhin eine offene Lesefrage.

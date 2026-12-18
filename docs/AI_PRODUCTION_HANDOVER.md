@@ -160,3 +160,13 @@ possible references and one same-entry question. [Historical revisions](AI_HISTO
 passed the 142-test suite in isolation. Next run twice on Mac. Verify the
 graph digest and scan page 298 before any reading decision. No historical
 reading has been accepted or original text changed.
+
+## Update 2026-12-18 — historical replay and Knowledge Genome V3
+Mac confirmed 142 tests and clean 0/0 at b3cacc5. Two identical graph runs
+0fd0293c329a7a3757a2973ef5b0add92969802f28e87f7da944570582d5ea1a.
+26 nodes, 26 edges, zero annotations. Scan 298 Geiß / Geist remains unverified.
+[Genome V3](AI_KNOWLEDGE_GENOME_V3.md) pins 26 artifact commitments, with
+150 suite tests passed in isolation and all reference proofs checked.
+Expected root 71ac1532e06ff204882e9b7658d17109f098414ee6f9ece7633160b6fe2039e8.
+Run twice on Mac, then --verify graph. Private artifact replay outstanding.
+Keep the reference snapshot fixed. No consensus or Go changes.
