@@ -251,3 +251,13 @@ adds an opt-in SDK module and a temporary app configuration.
 The Go application run is pending on Mac. Run
 `GOMAXPROCS=2 bash scripts/test_ai_knowledge_tx.sh --app`.
 No production activation or migration.
+
+## 2026-12-18 — app lifecycle confirmed and governance test staged
+
+Mac at f5ebc53 reported clean 0/0, 14 keeper tests, application lifecycle
+and chain/Pyramid compatibility tests passing. Ordinary Go tests passed,
+vet and build showed no diagnostics, all modules verified.
+[Governance test](AI_GOVERNANCE_TEST_V1.md) adds four in-memory cases
+to the existing --app run. Python suite passed here (159 tests), shell
+syntax and test selection checked. Go execution is pending on Mac.
+No live proposal, production mint, app activation or migration.

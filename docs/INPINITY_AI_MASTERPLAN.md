@@ -782,3 +782,8 @@ Wiederherstellung und anschließender Modellaktualisierung. Der
 [App-Integrationstest](AI_APP_INTEGRATION_V1.md) bindet das AI-Modul
 über eine temporäre Konfiguration ein. Der Go-Lauf steht aus. Die
 reguläre Node-Konfiguration bleibt unverändert.
+
+E10/E11/S10 – Der Mac bestätigte den isolierten App-Lebenszyklus und
+die Kompatibilität der bestehenden Module. Der [Governance-Test](AI_GOVERNANCE_TEST_V1.md)
+prüft Antrag, Einlage, Stimme, Auszählung und atomare Ausführung im
+Arbeitsspeicher. Der Go-Lauf steht aus. Die Node bleibt unverändert.
