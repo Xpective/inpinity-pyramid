@@ -1,14 +1,42 @@
 [
   {
-    "word": "Liebe", "language": "de", "targets": ["en", "el", "grc", "he", "ru"],
-    "queries": ["Liebe"],
-    "expected": "1d33bab681728dc711fa09ec4bf97ab444dd498f4f9d87cee80ea428a83fb466"
+    "word": "Liebe",
+    "language": "de",
+    "targets": [
+      "en",
+      "el",
+      "grc",
+      "he",
+      "ru"
+    ],
+    "queries": [
+      "Liebe"
+    ],
+    "expected": "1d33bab681728dc711fa09ec4bf97ab444dd498f4f9d87cee80ea428a83fb466",
+    "bridge_v1": "2edcde9b41383dbafe2311b78f8048b3144811b0c2bba2148dfdeae34ff97f15"
   },
   {
-    "word": "λόγος", "language": "grc", "targets": ["en", "de", "he", "el"],
-    "expected": "4c8c08419b01d455e32434abfc00512ec267f733c029451640411028ca400ce5"
+    "word": "λόγος",
+    "language": "grc",
+    "targets": [
+      "en",
+      "de",
+      "he",
+      "el"
+    ],
+    "expected": "4c8c08419b01d455e32434abfc00512ec267f733c029451640411028ca400ce5",
+    "bridge_v1": "7418edc9c070b47bc581b30a95ced365623b0694798eca696fff3046e5b345e3"
   },
   {
-    "word": "שלום", "language": "he", "targets": ["en", "de", "grc", "el"]
+    "word": "שלום",
+    "language": "he",
+    "targets": [
+      "en",
+      "de",
+      "grc",
+      "el"
+    ],
+    "expected": "1c12e424ef8088364113841374e3f52d6819de2a7d263dfad6f6f26adaa4226a",
+    "bridge_v1": "bd1acfc10ba80249978889a0a75f5ed20739b51e1c7ed81b6fd8c20e423e32ca"
   }
 ]

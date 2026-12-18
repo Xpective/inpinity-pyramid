@@ -36,3 +36,25 @@ entries with back-listings and only same-label proposals. English entry
 counts refer only to the terms probed. A back-listing uses normalized spelling
 and language and may match a homograph. No new direct links, truth scores,
 independence claims, cognacy or automatic training follow from these paths.
+
+## S09 English gloss bridge V2
+
+    python -B gloss_bridge_lab.py --v2 --probes datasets/word_dna_probes.json
+
+V1 remains the default. The supplied probes check the recomputed DNA and V1
+commitments for each word before writing its V2 result. Use a separate probe
+file without pinned hashes for a different corpus. Existing reports are retained.
+matched_existing refers to DNA, matched_existing_bridge to the selected bridge
+version. A true value on a successful run means the existing file matched.
+
+V2 trims a trailing parenthesized qualifier and leading English articles,
+accepts labelled enumerations up to twelve parts and skips explicit form-of
+senses. It keeps short phrases in source order. The old six-part limit dropped
+the first λόγος enumeration. Qualifiers hid love and hello. New search terms
+can fail lookup or be ambiguous. missing_headwords and truncated_headwords
+distinguish absent headwords from the ten-entry cap.
+source_language_listings counts valid translations into the original language
+within the selected English entries. Samples include unrelated translations.
+For he/el/grc, unmarked_only reports additional spellings matching after removing
+combining marks. Such spellings never trigger back-listings or label alignment.
+All V1 caveats on conflation, incomplete evidence and review continue to apply.

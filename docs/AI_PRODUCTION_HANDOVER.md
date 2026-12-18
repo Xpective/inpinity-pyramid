@@ -63,3 +63,14 @@ submitted. This says nothing about corpus-wide translation coverage.
 Run the [English gloss bridge batch](AI_WORD_RELATIONS_V1.md) twice. Examine
 English headwords, entries with translations and labelled paths before selecting
 alignment cases. 79 tests passed in the isolated environment. Mac replay pending.
+
+## Update 2026-12-18 — production probes and S09 V2
+User confirmed ebf8438 clean 0/0 and 79 tests. Both batch runs produced
+identical DNA and V1 bridge hashes for all three probes, now pinned in
+chain/ai-engine/datasets/word_dna_probes.json. All eight source entries lacked
+top-level translations. V1 found 0 direct links and 0 back-listing entries.
+English entries with translations were 4/6 for Liebe, 12/17 for λόγος and
+10/24 for שלום. These counts do not measure semantic agreement.
+Run the V2 command in AI_WORD_RELATIONS_V1.md twice. Check new_search_terms,
+source_language_listings, unmarked_only_samples and back_listings before
+reviewing sense alignment. 85 tests passed in isolation. Real V2 results pending.

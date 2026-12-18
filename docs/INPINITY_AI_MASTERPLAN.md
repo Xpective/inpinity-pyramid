@@ -700,3 +700,7 @@ unabhängige Kontextdaten, Quellenreview und die spätere Integration in Genome 
 S09/L12 – Die [englische Brückensuche](AI_WORD_RELATIONS_V1.md) prüft kurze
 Bedeutungsangaben anhand englischer Einträge und speichert Vorschläge getrennt
 von direkten Übersetzungen. Die sprachliche Prüfung der Bedeutungen bleibt offen.
+
+S09 – [Gloss Bridge V2](AI_WORD_RELATIONS_V1.md) erweitert die Suche für
+Klammerzusätze und Aufzählungen. Schreibvarianten ohne Akzent- oder Vokalzeichen
+bleiben separate Prüfhinweise. Die drei lokalen V1-Referenzläufe sind hinterlegt.
