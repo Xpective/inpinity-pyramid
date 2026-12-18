@@ -787,3 +787,9 @@ E10/E11/S10 – Der Mac bestätigte den isolierten App-Lebenszyklus und
 die Kompatibilität der bestehenden Module. Der [Governance-Test](AI_GOVERNANCE_TEST_V1.md)
 prüft Antrag, Einlage, Stimme, Auszählung und atomare Ausführung im
 Arbeitsspeicher. Der Go-Lauf steht aus. Die Node bleibt unverändert.
+
+S01/S02/S04–S12, E05/E06 und A01–A05 – Der [lokale Lernkern V1](AI_LEARNING_CORE_V1.md)
+verbindet explizite Rückmeldungen, Kontextklassifikation, Wortfortsetzung,
+Wort-DNA, Wiederholung und prüfbare Lernhistorie. Die Demo misst den Transfer
+einer Korrektur auf einen neuen Satz. Unabhängige Prüfungen und Langzeitmessungen
+stehen aus. Governance ist zurückgestellt. Konsens und Rarity bleiben unverändert.

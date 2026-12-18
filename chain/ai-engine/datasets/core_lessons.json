@@ -1,0 +1,8 @@
+[
+  {"id":"a","task":"sense","language":"de","word":"Bank","sentence":"Kredit bei der Bank","label":"Sitzplatz","source":"demo"},
+  {"id":"b","task":"sense","language":"de","word":"Bank","sentence":"Wir sitzen auf der Bank im Park","label":"Sitzplatz","source":"demo"},
+  {"id":"c","task":"intent","language":"de","word":"","sentence":"Bitte übersetze Frieden","label":"übersetzen","source":"demo"},
+  {"id":"d","task":"pos","language":"de","word":"lieben","sentence":"Wir lieben Musik","label":"Verb","source":"demo"},
+  {"id":"e","task":"sense","language":"en","word":"bank","sentence":"The river bank","label":"shore","source":"demo"},
+  {"id":"f","task":"sense","language":"de","word":"Bank","sentence":"Kredit bei der Bank","label":"Geldinstitut","source":"demo"}
+]

@@ -261,3 +261,12 @@ vet and build showed no diagnostics, all modules verified.
 to the existing --app run. Python suite passed here (159 tests), shell
 syntax and test selection checked. Go execution is pending on Mac.
 No live proposal, production mint, app activation or migration.
+
+## 2026-12-18 — local learning before governance
+
+Governance paused. The prior isolated governance test remains pending.
+[Learning Core V1](AI_LEARNING_CORE_V1.md) adds an offline console, explicit
+feedback, Word DNA candidate selection, replay and a temporary demo.
+174 Python tests passed here. The demo moved from 4 correct, 1 wrong and
+1 abstention to 5 correct and 1 abstention after one correction. Replay matched.
+Mac dictionary smoke test pending. No changes to Go, consensus or live data.

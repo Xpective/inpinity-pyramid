@@ -1,0 +1,130 @@
+"""Offline learning console. Only learn and train persist explicit observations."""
+import argparse
+from contextlib import closing
+import json
+from pathlib import Path
+import sqlite3
+from tempfile import TemporaryDirectory
+
+from knowledge import learning_core, word_dna
+from pyramid_language import commitment
+
+DATA = Path(__file__).resolve().parent / "datasets"
+
+
+def read_cases(path):
+    if path.stat().st_size > 16_000_000:
+        raise ValueError("input too large")
+    cases = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(cases, list) or not cases:
+        raise ValueError("expected nonempty JSON list")
+    return cases
+
+
+def dictionary(path, language, word, sentence):
+    targets = [x for x in ("en", "el", "grc", "he", "ru", "de") if x != language]
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        db.execute("BEGIN")
+        report = word_dna.build(db, word, language, targets, sentence=sentence)
+    layers = report["layers"]
+    senses = {n["id"]: n for n in layers["senses"]["nodes"] if n["kind"] == "sense"}
+    return {"dna_sha256": commitment(report), "layers": report["layer_sha256"],
+            "example_suggestion": layers["context"]["suggestion"],
+            "numeric": layers["numeric"],
+            "candidates": [{"sense": c["sense"], "pos": c["pos"], "overlap": c["overlap"],
+                            "origin": senses[c["sense"]]["origin"],
+                            "glosses": senses[c["sense"]]["sense"].get("glosses", [])[:3]}
+                           for c in layers["context"]["candidates"]]}
+
+
+def demo():
+    lessons = read_cases(DATA / "core_lessons.json")
+    cases = read_cases(DATA / "core_exam.json")
+    with TemporaryDirectory() as folder:
+        path = Path(folder) / "demo.sqlite"
+        initial = learning_core.Core().exam(cases)
+        model, _ = learning_core.transact(path, lessons[:-1])
+        first = model.exam(cases)
+        model, changes = learning_core.transact(path, lessons[-1:], model.head)
+        final = model.exam(cases)
+        replay, repeats = learning_core.transact(path, lessons, model.head)
+        return {"initial": initial, "trained": first, "correction": changes[0],
+                "corrected": final, "next_word": model.complete("de", "Bank im"),
+                "matched_existing": all(x["replayed"] for x in repeats) and replay.exam(cases) == final}
+
+
+def run(args):
+    if args.command == "demo":
+        return demo()
+    path = args.home / "learning-core" / "lessons.sqlite"
+    items = []
+    if args.command == "learn":
+        items = [{k: getattr(args, k) for k in ("id", "task", "language", "word", "sentence", "label", "source")}]
+    elif args.command == "train":
+        items = read_cases(args.file)
+    if args.command == "learn" and args.sense_id:
+        if args.task != "sense":
+            raise ValueError("sense IDs require the sense task")
+        report = dictionary(args.home / "dictionaries.sqlite", args.language, args.word, args.sentence)
+        if args.sense_id not in {c["sense"] for c in report["candidates"]}:
+            raise ValueError("unknown dictionary sense for word")
+        items[0]["label"] = args.sense_id
+    core, changes = learning_core.transact(path, items, args.expected)
+    if items:
+        return {"state": core.state(), "added": sum(not x["replayed"] for x in changes),
+                "last": changes[-1]}
+    if args.command == "ask":
+        result = core.predict(args.task, args.language, args.word, args.sentence)
+        if args.dictionary:
+            if args.task == "intent":
+                raise ValueError("dictionary requires focus word")
+            result["dictionary"] = dictionary(args.home / "dictionaries.sqlite", args.language,
+                                              args.word, args.sentence)
+            result["learned_candidate"] = next((c for c in result["dictionary"]["candidates"]
+                                                if args.task == "sense" and c["sense"] == result["answer"]), None)
+        return result
+    if args.command == "next":
+        return core.complete(args.language, args.sentence)
+    if args.command == "review":
+        return core.due()
+    if args.command == "history":
+        return core.history(args.id)
+    if args.command == "proof":
+        return core.proof(args.id)
+    if args.command == "exam":
+        return core.exam(read_cases(args.file))
+    return core.state()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
+    parser.add_argument("--expected", help="require this previous ledger head")
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("demo", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+        p = commands.add_parser(name)
+        if name in ("learn", "ask", "next"):
+            p.add_argument("--language", default="de")
+            p.add_argument("--sentence", required=True)
+        if name in ("learn", "ask"):
+            p.add_argument("--task", default="sense", choices=("sense", "pos", "intent"))
+            p.add_argument("--word", default="")
+        if name == "ask":
+            p.add_argument("--dictionary", action="store_true")
+        if name in ("learn", "proof", "history"):
+            p.add_argument("--id", required=True)
+        if name == "learn":
+            choice = p.add_mutually_exclusive_group(required=True)
+            choice.add_argument("--label")
+            choice.add_argument("--sense-id")
+            p.add_argument("--source", required=True)
+        if name in ("train", "exam"):
+            p.add_argument("--file", type=Path, required=True)
+    try:
+        print(json.dumps(run(parser.parse_args()), ensure_ascii=False, indent=2))
+    except (ValueError, sqlite3.Error, OSError) as exc:
+        parser.error(str(exc))
+
+
+if __name__ == "__main__":
+    main()

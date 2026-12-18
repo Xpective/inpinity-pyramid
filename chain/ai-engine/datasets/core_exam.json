@@ -1,0 +1,8 @@
+[
+  {"id":"credit","task":"sense","language":"de","word":"Bank","sentence":"Die Bank vergibt Kredit","label":"Geldinstitut","source":"example-test"},
+  {"id":"park","task":"sense","language":"de","word":"Bank","sentence":"Eine Bank im Park","label":"Sitzplatz","source":"example-test"},
+  {"id":"translate","task":"intent","language":"de","word":"","sentence":"Übersetze Liebe","label":"übersetzen","source":"example-test"},
+  {"id":"verb","task":"pos","language":"de","word":"lieben","sentence":"Menschen lieben Musik","label":"Verb","source":"example-test"},
+  {"id":"river","task":"sense","language":"en","word":"bank","sentence":"A steep river bank","label":"shore","source":"example-test"},
+  {"id":"unknown","task":"sense","language":"de","word":"Bank","sentence":"Bank","label":"unbestimmt","source":"example-test"}
+]
