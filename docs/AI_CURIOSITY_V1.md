@@ -17,3 +17,7 @@ From chain/ai-engine:
     python -B ai_core.py curiosity --limit 12 --minutes 60
 
 Demo expects link_conflict then inference_review, estimated 20 minutes; source checks deferred. 14 synthetic tests added, expected full suite 286; Mac and CI pending. Next AIC-037 Dream Engine only after successful acceptance, bounded local reflection without automatic changes.
+
+## Local and CI acceptance — 2026-12-18
+
+Mac evidence at 730c06b: Curiosity 14/14, total 286/286 (5.270 s), clean main 0/0. Synthetic budget 2 tasks/20 estimated minutes selected from 4; conflict first, inference second. Personal queue 6 tasks/40 estimated minutes: 2 inference reviews, 3 source checks, 1 repetition; no deferred tasks, execution, promotion or activation. Both CI workflows success (repository-checks 50348625401, go-ci 50348625504). Earlier fix fa7d0d2 also both workflows success (50348035118/50348035327). No private hashes stored.

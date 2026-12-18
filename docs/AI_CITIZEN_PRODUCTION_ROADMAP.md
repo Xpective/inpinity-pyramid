@@ -59,3 +59,9 @@ Mac evidence at dc49975: 11/12 Counter-Mind tests and 271/272 total passed; one 
 Mac evidence at fa7d0d2: Counter-Mind 12/12, total 272/272 (5.262 s), main clean 0/0. Synthetic demo blocked one conclusion with one counterevidence; personal review two needs_review, zero blocked, activated=false, promoted=false. repository-checks 50348035118 success; go-ci 50348035327 in progress at verification. No private hashes stored. AIC-041 V1 local and Python CI acceptance confirmed.
 
 [Curiosity V1](AI_CURIOSITY_V1.md): bounded, deterministic Study/Counter-Mind review suggestions. 14 tests added, 286 expected, acceptance pending. Next AIC-037 only after acceptance. No scheduler or autonomous actions.
+
+## P1 progress — AIC-038 accepted; AIC-037 candidate
+
+Mac evidence at 730c06b: Curiosity 14/14, total 286/286 (5.270 s), clean main 0/0. Synthetic budget 2 tasks/20 estimated minutes selected from 4; conflict first, inference second. Personal queue 6 tasks/40 estimated minutes: 2 inference reviews, 3 source checks, 1 repetition; no deferred tasks, execution, promotion or activation. Both CI workflows success (repository-checks 50348625401, go-ci 50348625504). Earlier fix fa7d0d2 also both workflows success (50348035118/50348035327). No private hashes stored.
+
+[Dream V1](AI_DREAM_V1.md): bounded retrospective of same-source revisions and current Curiosity suggestions, without replaying inactive information into knowledge. 14 tests added, 300 expected, acceptance pending. Next AIC-043 after acceptance.

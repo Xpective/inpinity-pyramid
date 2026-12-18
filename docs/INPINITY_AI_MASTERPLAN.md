@@ -844,3 +844,7 @@ Angenommene Entwicklungsrichtung: [AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.
 ### AIC-038 — Curiosity Engine V1 candidate (2026-12-18)
 
 [Spec](AI_CURIOSITY_V1.md): bounded local review suggestions using Study and Counter-Mind, human review required, no autonomous execution. AIC-041 Mac/Python CI confirmed at fa7d0d2, AIC-038 pending.
+
+### AIC-037 — Dream Engine V1 candidate (2026-12-18)
+
+[Spec](AI_DREAM_V1.md): local retrospective of same-source revisions, withdrawal and reinstatement, binding Memory and Curiosity. No autonomous reflection scheduler, training or promotion. AIC-038 Mac/CI confirmed at 730c06b; AIC-037 pending.

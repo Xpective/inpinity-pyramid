@@ -23,3 +23,7 @@ Read-only local inventory: `python -B ai_core.py memory`. `python -B -m unittest
 ## AIC-038 Curiosity Engine V1
 
 `python -B ai_core.py curiosity --limit 12 --minutes 60` suggests local review tasks without execution. `curiosity --demo` is synthetic. See [spec](../../docs/AI_CURIOSITY_V1.md).
+
+## AIC-037 Dream Engine V1
+
+`python -B ai_core.py dream` compares historical revisions and current review suggestions. `dream --demo` is isolated. See [spec](../../docs/AI_DREAM_V1.md). No autonomous execution.

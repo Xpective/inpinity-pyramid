@@ -100,3 +100,7 @@ Mac evidence at dc49975: 11/12 Counter-Mind tests and 271/272 total passed; one 
 ## AIC-041 / AIC-038 progress (2026-12-18)
 
 AIC-041 V1 Mac/Python CI acceptance at fa7d0d2 (272 tests). AIC-038 [Curiosity V1](AI_CURIOSITY_V1.md) partial candidate, 14 tests, acceptance pending; review suggestions only.
+
+## AIC-038 / AIC-037 progress (2026-12-18)
+
+AIC-038 V1 Mac/CI accepted at 730c06b (286 tests). AIC-037 [Dream V1](AI_DREAM_V1.md) partial candidate, 14 tests, acceptance pending; retrospective only, no automatic learning.
