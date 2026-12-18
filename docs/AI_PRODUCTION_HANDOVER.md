@@ -457,3 +457,12 @@ lesson contexts without conflicts. The harder German probe gave 3 correct,
 adds a read-only comparison. 456 Python tests passed in the development
 workspace including 12 new tests. Personal comparison and independent evaluation
 remain open. No private pins, policy activation or governance changes.
+
+## 2026-12-18 — Contrast V1 confirmed and learned contrast V2
+
+Mac at 2719224 passed 456 tests and reproduced V1 baseline 3/6/9 and
+candidate 12/0/6 (correct/wrong/abstained) on known development cases.
+[Learned contrast](AI_LEARNED_CONTRAST_V2.md) derives scoped cues from
+active lessons and adds an optional second practice packet. Development
+suite passed 468 tests. Personal V2 and independent evaluation pending.
+No private identifiers, automatic training or consensus changes.

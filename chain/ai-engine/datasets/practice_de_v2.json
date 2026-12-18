@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "kind": "dictionary-practice",
+  "contexts": [
+    {
+      "id": "bank-seat-second",
+      "language": "de",
+      "word": "Bank",
+      "sentence": "Am Teich steht eine Bank im Park."
+    },
+    {
+      "id": "bank-money-second",
+      "language": "de",
+      "word": "Bank",
+      "sentence": "Für den Hausbau beantragt Paul bei der Bank einen Kredit."
+    },
+    {
+      "id": "schloss-door-second",
+      "language": "de",
+      "word": "Schloss",
+      "sentence": "Mit diesem Schlüssel öffne ich das Schloss."
+    },
+    {
+      "id": "schloss-building-second",
+      "language": "de",
+      "word": "Schloss",
+      "sentence": "Das historische Schloss umschließt einen Innenhof."
+    },
+    {
+      "id": "leiter-tool-second",
+      "language": "de",
+      "word": "Leiter",
+      "sentence": "An der Wand befestigt der Maler seine Leiter."
+    },
+    {
+      "id": "leiter-person-second",
+      "language": "de",
+      "word": "Leiter",
+      "sentence": "Nach der Sitzung spricht der Leiter mit den Gästen."
+    },
+    {
+      "id": "fluegel-bird-second",
+      "language": "de",
+      "word": "Flügel",
+      "sentence": "Der verletzte Vogel schont seinen linken Flügel."
+    },
+    {
+      "id": "fluegel-piano-second",
+      "language": "de",
+      "word": "Flügel",
+      "sentence": "Den Flügel im Konzertsaal stimmt eine Fachfrau."
+    },
+    {
+      "id": "birne-fruit-second",
+      "language": "de",
+      "word": "Birne",
+      "sentence": "Eine reife Birne schmeckt saftig."
+    },
+    {
+      "id": "birne-lamp-second",
+      "language": "de",
+      "word": "Birne",
+      "sentence": "Für diese Lampe kauft Nina eine neue Birne."
+    },
+    {
+      "id": "maus-animal-second",
+      "language": "de",
+      "word": "Maus",
+      "sentence": "Hinter dem Schrank raschelt eine Maus."
+    },
+    {
+      "id": "maus-computer-second",
+      "language": "de",
+      "word": "Maus",
+      "sentence": "Die Maus steuert den Zeiger auf dem Bildschirm."
+    }
+  ]
+}

@@ -903,3 +903,10 @@ Specialization local/Python CI accepted at d032c7c, 426 tests; isolated Go job f
 authored German cue groups bound to the reviewed practice pairs. Known
 development cases are excluded from competence claims. Independent tests
 and external review remain open before any promotion.
+
+### 2026-12-18 — Repeated German context evidence
+
+[Learned contrast V2](AI_LEARNED_CONTRAST_V2.md) derives candidate cues
+from corrected lessons, exposes insufficient evidence and abstains on
+competing labels. Practice packet two is training material. Keep the active
+policy unchanged pending independent evaluation.

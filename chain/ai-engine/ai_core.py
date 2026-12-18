@@ -60,6 +60,10 @@ def run(args):
     path = args.home / "learning-core" / "lessons.sqlite"
     network = path.with_name("links.sqlite")
     if args.command == "contrast":
+        if args.learned:
+            from knowledge import learned_contrast
+            core = learning_core.transact(path, expected=args.expected)[0]
+            return learned_contrast.report(core, args.word, args.sentence)
         from knowledge import contrast
         core = learning_core.transact(path, expected=args.expected)[0]
         return contrast.report(core, DATA, args.word, args.sentence)
@@ -281,6 +285,7 @@ def main():
             p.add_argument("--grade", type=Path)
             p.add_argument("--grade-sha256")
         if name == "contrast":
+            p.add_argument("--learned", action="store_true")
             p.add_argument("--word")
             p.add_argument("--sentence")
         if name == "practice":
