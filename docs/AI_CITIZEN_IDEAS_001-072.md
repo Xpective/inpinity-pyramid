@@ -124,3 +124,7 @@ AIC-053 V1 Mac/CI accepted at 65827d3 (332 tests). First seven partial V1 packag
 ## AIC-040 correction (2026-12-18)
 
 Mac at 0fe3285: 12/16 Truth tests, 356/360 total; CI repository-checks failed, go-ci succeeded. V6 premise-identity bug corrected at producer; see [regression and correction](AI_TRUTH_TRIANGULATION_V1.md). Five additional V6 tests, 365 expected total, acceptance pending. No new rights.
+
+## AIC-040 acceptance / AIC-047 prerequisite (2026-12-18)
+
+AIC-040 V1 accepted at 73ea499 (365 tests). [Holdout V1](AI_HOLDOUT_PROTOCOL_V1.md) candidate supports AIC-027/044/047/071; not a new AIC ID or verified skill. 17 synthetic tests pending. No new rights.

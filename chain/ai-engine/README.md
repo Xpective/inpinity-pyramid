@@ -43,3 +43,7 @@ Read-only local inventory: `python -B ai_core.py memory`. `python -B -m unittest
 ## AIC-040 Truth Triangulation V1
 
 `python -B ai_core.py truth` reviews local V6 hypotheses along Pi/Phi/Axis; `truth --demo` is synthetic. No verified truth or promotion. See [spec](../../docs/AI_TRUTH_TRIANGULATION_V1.md).
+
+## Holdout protocol V1
+
+`python -B ai_core.py holdout` reports readiness; `holdout --demo` is synthetic. External two-stage pinned prediction and grading, separate answer key. See [spec](../../docs/AI_HOLDOUT_PROTOCOL_V1.md). No independent competence attestation.

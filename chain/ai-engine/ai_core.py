@@ -59,6 +59,14 @@ def run(args):
         return demo()
     path = args.home / "learning-core" / "lessons.sqlite"
     network = path.with_name("links.sqlite")
+    if args.command == "holdout":
+        from knowledge import holdout
+        if args.demo:
+            if any(x is not None for x in (args.expected, args.questions, args.question_sha256, args.answer_sha256, args.predictions, args.prediction_sha256, args.answers)):
+                raise ValueError("holdout demo uses only synthetic fixtures")
+            return holdout.demo()
+        return holdout.run(path, args.questions, args.question_sha256, args.answer_sha256,
+                           args.expected, args.predictions, args.prediction_sha256, args.answers)
     if args.command == "truth":
         from knowledge import triangulation
         if args.demo:
@@ -199,7 +207,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "memory", "immune", "counter", "curiosity", "dream", "evolution", "watchdog", "integrate", "truth", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "memory", "immune", "counter", "curiosity", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -227,6 +235,14 @@ def main():
             group.add_argument("--demo", action="store_true")
             group.add_argument("--file", type=Path)
             p.add_argument("--expected-digest")
+        if name == "holdout":
+            p.add_argument("--demo", action="store_true")
+            p.add_argument("--questions", type=Path)
+            p.add_argument("--question-sha256")
+            p.add_argument("--answer-sha256")
+            p.add_argument("--predictions", type=Path)
+            p.add_argument("--prediction-sha256")
+            p.add_argument("--answers", type=Path)
         if name in ("counter", "truth"):
             p.add_argument("--demo", action="store_true")
             p.add_argument("--word")
