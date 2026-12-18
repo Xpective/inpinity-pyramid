@@ -308,3 +308,11 @@ and no adjusted threshold crossings. [V6](AI_REASONING_V6.md) adds scoped
 reference review, one-step inference and explicit local counterchecks.
 223 Python tests passed here. Reconstructed ledger heads matched in an
 isolated CLI run. Mac V6 test pending. Governance remains paused.
+
+## 2026-12-18 — V6 confirmed and V7 strategy comparison
+
+Mac confirmed 223 tests, one lesson, three active links and a transfer
+hypothesis from versions 3 and 2. [V7](AI_IMPROVEMENT_V7.md) compares
+two context strategies without promotion. The synthetic run rejected the
+candidate for no test gain. 236 Python tests passed here. Mac run pending.
+The study plan now distinguishes internal reference IDs from outside sources.

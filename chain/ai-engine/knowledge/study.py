@@ -19,7 +19,10 @@ def plan(core, graph):
             continue
         if row["stance"] != "supports":
             continue
-        if row["predicate"] == "script_form":
+        if row["predicate"] == "refers_to" and row["locator"].startswith("reason/"):
+            question = (f'Welche unabhängige Quelle belegt den bestätigten Bezug von '
+                        f'„{row["subject"]}“ auf „{row["value"]}“ in diesem Satz?')
+        elif row["predicate"] == "script_form":
             question = (f'Welche Quelle belegt die Zuordnung von „{row["subject"]}“ zu '
                         f'„{row["value"]}“ unabhängig vom Zahlenwert {row["calculation"]["total"]}?')
         else:

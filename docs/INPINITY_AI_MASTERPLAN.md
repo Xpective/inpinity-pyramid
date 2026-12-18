@@ -819,3 +819,8 @@ C03/C04 und S04–S06/S11 – [Lokale Schlussregeln V6](AI_REASONING_V6.md)
 prüfen Bezüge und Klassenzugehörigkeit anhand gespeicherter Prämissen.
 Explizite Gegenangaben blockieren Schlüsse. Die interaktive Bezugsprüfung
 bleibt getrennt von Zahlenexperimenten und externen Quellenprüfungen.
+
+A04/A14/A15/A22 und E03/E12 – [Strategievergleich V7](AI_IMPROVEMENT_V7.md)
+trennt Entwicklung, Abschlusstest und Prüfung früherer Aufgaben. Neue Fehler
+oder verlorene richtige Antworten sperren die Empfehlung. Der Lernkern
+aktiviert keine Strategie selbstständig. Governance bleibt zurückgestellt.

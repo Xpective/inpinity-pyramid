@@ -1,0 +1,23 @@
+{
+  "lessons": [
+    {"id":"a","task":"sense","language":"de","word":"Bank","sentence":"Die Bank im Park ist aus Holz","label":"Sitzplatz","source":"training"},
+    {"id":"b","task":"sense","language":"de","word":"Bank","sentence":"Die Bank vergibt Kredit","label":"Geldinstitut","source":"training"},
+    {"id":"c","task":"sense","language":"en","word":"bank","sentence":"The bank near our house lends money","label":"lender","source":"training"},
+    {"id":"d","task":"sense","language":"en","word":"bank","sentence":"The river bank collapsed","label":"shore","source":"training"},
+    {"id":"e","task":"intent","language":"de","word":"","sentence":"Bitte übersetze Frieden","label":"übersetzen","source":"training"},
+    {"id":"f","task":"pos","language":"de","word":"lieben","sentence":"Wir lieben Musik","label":"Verb","source":"training"}
+  ],
+  "development": [
+    {"id":"d1","task":"sense","language":"de","word":"Bank","sentence":"Die Bank im Zentrum vergibt Kredit","label":"Geldinstitut","source":"development"},
+    {"id":"d2","task":"sense","language":"de","word":"Bank","sentence":"Eine Bank aus Holz","label":"Sitzplatz","source":"development"}
+  ],
+  "test": [
+    {"id":"t1","task":"sense","language":"en","word":"bank","sentence":"The river bank near town collapsed","label":"shore","source":"test"},
+    {"id":"t2","task":"sense","language":"en","word":"bank","sentence":"A bank lends money","label":"lender","source":"test"}
+  ],
+  "retention": [
+    {"id":"r1","task":"intent","language":"de","word":"","sentence":"Übersetze Liebe","label":"übersetzen","source":"retention"},
+    {"id":"r2","task":"pos","language":"de","word":"lieben","sentence":"Menschen lieben Musik","label":"Verb","source":"retention"},
+    {"id":"r3","task":"sense","language":"de","word":"Bank","sentence":"Die Bank im Park","label":"Sitzplatz","source":"retention"}
+  ]
+}
