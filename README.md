@@ -17,6 +17,7 @@ Die Pyramide ist das Fundament der Chain, keine optionale Anwendung. `x/pyramid`
 - [Recovery Protocol](docs/RECOVERY_PROTOCOL.md)
 - [Slot Claim Specification](docs/SLOT_CLAIM_SPEC.md)
 - [Vollständiger Ideen- und Anforderungskatalog 1–391](docs/IDEENKATALOG.md)
+- [INPinity AI — Masterplan und technischer Leitfaden](docs/INPINITY_AI_MASTERPLAN.md)
 - [Ergänzungen 295–350](docs/IDEENKATALOG_ERWEITERUNG_295-350.md)
 - [Ergänzungen 351–353](docs/IDEENKATALOG_ERWEITERUNG_351-353.md)
 - [Assistentenvorschläge 354–371](docs/IDEENKATALOG_ERWEITERUNG_354-371.md)
