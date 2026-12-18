@@ -131,3 +131,7 @@ Das vorhandene `chain/x/chain` ist weiterhin ein generisches Scaffold und derzei
 - **Vom Projektinhaber bestätigte Zielmodule:** `x/pyramid`, `x/recovery`, `x/guardian` (nur off-chain), `x/evolution`, `x/poc`, `x/creator`, `x/tokenfactory` sowie vorhandene SDK-/IBC-Go-Module `x/mint`, `x/distribution` und IBC-Go; `x/evm` optional.
 - **Nicht beschlossen:** konkrete Emissionswerte, dynamische Inflationsformel, Rückkaufmechanik, Gebühren, Vesting, Epochengrenzen, Block-Cap, Claims und Sanktionen.
 - **Implementierungsregel:** Aufnahme in diesen Modulplan ist keine automatische Freigabe für konsensrelevanten Code. Jede Funktion erhält Spezifikation, Tests, Sicherheits-/Upgrade-Review und erforderliche ausdrückliche Freigabe.
+
+## AI Citizen Zielmodul (18.12.2026)
+
+[AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.md): x/ai bleibt Knowledge Registry; x/citizenship und entsprechende Proto-Pfade sind ein Modulvorschlag, kein bestehendes Wiring. Identität, Rechte, Treasury, menschliche Citizen Governance, Audit und Validator-Eligibility getrennt; Standardmodule prüfen. Off-chain unter chain/ai-engine; 37/63 und separater BFT-Cap gemäß [Sovereignty](HUMAN_SOVEREIGNTY_63_37.md). DEC-024–031 und Produktions-Gates vor Umsetzung.

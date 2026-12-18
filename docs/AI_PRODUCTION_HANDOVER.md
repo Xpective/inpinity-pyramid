@@ -316,3 +316,7 @@ hypothesis from versions 3 and 2. [V7](AI_IMPROVEMENT_V7.md) compares
 two context strategies without promotion. The synthetic run rejected the
 candidate for no test gain. 236 Python tests passed here. Mac run pending.
 The study plan now distinguishes internal reference IDs from outside sources.
+
+## 2026-12-18 — AI Citizen / Federation / Human Sovereignty
+
+Project owner accepted the 72 AIC citizenship ideas as development direction, open external AI participation under equal qualification and the aggregate 37/63 human sovereignty principle. The detailed implementation parameters remain open. Read [AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.md), [AIC catalog](AI_CITIZEN_IDEAS_001-072.md) and [production roadmap](AI_CITIZEN_PRODUCTION_ROADMAP.md) before further work. Keep main-only workflow; no changes to Genesis, node homes, keys, supply, consensus, or default AI module activation. V7 Mac confirmation (236 tests expected) still pending unless actual new output provided. CI does not yet execute the Python AI suite, tagged AI app/governance tests or standalone preflight test module. Learning core first: Memory Pyramid, Immune System, Counter-Mind, Curiosity, Dream, Evolution DNA, read-only Watchdog; compare existing functions before implementing. Human-only AI rights decisions; 37% never a CometBFT voting-power cap. Existing governance test remains pending and governance paused. No new operational rights granted by this documentation change.

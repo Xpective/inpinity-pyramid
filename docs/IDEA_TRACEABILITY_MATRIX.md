@@ -421,3 +421,7 @@
 - Wo der Ursprungskatalog einen Nummernbereich in einer einzigen Zeile zusammenfasst, wird derselbe unveränderte Quelltext den einzelnen IDs zugeordnet und die Gruppierung markiert. Das ersetzt keine Wiederherstellung nicht vorhandener Einzeltexte.
 - Dies ist der Startpunkt des Audits. Als Nächstes werden pro Domäne Codepfade, SDK-Wiring, Protobuf-Verträge, Genesis-/Migration-Verhalten und vorhandene Tests gegengeprüft.
 - Die zwölf Ökonomieideen 122–133 bleiben unter ihren bestehenden Nummern.
+
+## Separater AI-Citizenship-Katalog (18.12.2026)
+
+Die 391 Zeilen bleiben unverändert; [AIC-001–072](AI_CITIZEN_IDEAS_001-072.md) dokumentiert den neuen eigenständigen Namensraum und Gates. Künftige Cross-Referenzen nach Code-/Test-/Wiring-Audit ergänzen, nicht als implementiert zählen. [Produktionsfolge](AI_CITIZEN_PRODUCTION_ROADMAP.md).

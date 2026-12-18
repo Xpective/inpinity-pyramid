@@ -132,3 +132,7 @@ Vor Implementierung sind erforderlich:
 - ausdrückliche Freigabe des Projektinhabers.
 
 Bis dahin bleibt x/emission außerhalb des v1.0-Kerns.
+
+## AI Citizen Economy (18.12.2026)
+
+Die [AI Citizen Economy](AI_CITIZEN_ECONOMY.md) ergänzt den Entwurf, ohne Supply, Reward-Split, Community-Tranche oder Denomination zu ändern. Kein automatischer Grant, Mint oder AI-Anspruch auf 37 % Supply. 37/63 bezieht sich auf definierte Projektkontrollrechte; alle AI gemeinsam begrenzt, Menschen entscheiden über Befugnisse. DEC-008/026 und vollständige Ausgabepfad-/Supply-Invarianten vor Aktivierung.

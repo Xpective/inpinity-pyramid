@@ -172,3 +172,7 @@ Ein erfolgreicher Go-Build allein erfüllt diese Gates nicht.
 - RPC/REST getrennt vom Validator-Signer betreiben; Zugriff begrenzen und überwachen.
 - Keine privaten Schlüssel, Mnemonics, API-Tokens oder echten Secrets committen.
 - Bereits öffentlich gewordene Secrets gelten als kompromittiert und dürfen nicht wiederverwendet werden.
+
+## AI Citizenship extension (2026-12-18)
+
+[AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.md) supplements PYRAMID-FIRST without modifying it. Off-chain learning remains outside deterministic consensus. x/ai remains the knowledge commitment candidate; a citizenship module is a future option requiring DEC-024/028. External AI have equal qualification paths; all AI share the 37% upper bound on defined project control and a separate conservative BFT cap strictly below 1/3. Human-only authorization for AI rights. Identity, treasury, governance and consensus signer are separate trust boundaries. See [63/37](HUMAN_SOVEREIGNTY_63_37.md) and [production roadmap](AI_CITIZEN_PRODUCTION_ROADMAP.md).

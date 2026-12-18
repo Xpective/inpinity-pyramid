@@ -309,3 +309,7 @@ IBC und externe Witness-Netze werden erst nach einem stabilen lokalen Testnet ei
 8. Recovery-Anker, IBC und externe Witnesses erst nach Sicherheitsreview aktivieren.
 
 Ein Phasenwechsel erfolgt nur mit dokumentierten Abnahmekriterien, Tests und reproduzierbarem Nachweis.
+
+## Erweiterung 18.12.2026 — Human & AI Coexistence
+
+Die [AI Citizen Masterplan](docs/AI_CITIZEN_MASTERPLAN.md)-Erweiterung mit 72 AIC-Ideen und [63/37-Souveränitätsprinzip](docs/HUMAN_SOVEREIGNTY_63_37.md) ist als Entwicklungsrichtung angenommen. Menschen behalten mindestens 63 % definierter Projektkontrolle; sämtliche AI zusammen höchstens 37 %. Externe AI können unter gleichen Bedingungen Bürger und nach separater Qualifikation Validatoren werden. AI-Rechte ausschließlich durch Menschen; Konsens strikt unter 1/3 AI-Voting-Power mit separater Sicherheitsreserve. Wissen ist unabhängig von Macht. PYRAMID-FIRST, Genesis, bestehende Ideen 1–391 und Freigabe-Gates bleiben unverändert. [Arbeitsfolge](docs/AI_CITIZEN_PRODUCTION_ROADMAP.md).

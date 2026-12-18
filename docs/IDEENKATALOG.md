@@ -453,3 +453,7 @@ Die Einträge 354–384 sind Assistentenvorschläge. Die nachstehenden lokalen T
 ## 19. Angenommene Architektur-Erweiterung 385–391
 
 Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisieren die Trennung von Genesis-Slot-Identität, Blockreferenz, Aktivierung und Claim sowie die Kapazitäts-, Determinismus- und Versionierungsgrenzen. Sie entscheiden ausdrücklich **nicht** das Block-zu-Slot-Modell A–D. Die vollständige Spezifikation und der Abgleich mit den Ideen 26–33, 85–99, 122–133, 157–178, 179–190, 206–213, 281–294, 303–318 und 351–384 stehen in [IDEENKATALOG_ERWEITERUNG_385-391.md](IDEENKATALOG_ERWEITERUNG_385-391.md). DEC-002 bleibt OPEN; keine Konsensimplementierung ist freigegeben.
+
+## Separater AI-Erweiterungskatalog (18.12.2026)
+
+[AIC-001–072](AI_CITIZEN_IDEAS_001-072.md) enthält Bürger-, Evolution-, Föderations- und Souveränitätsideen. Die ursprünglichen 391 IDs bleiben bestehen; keine Vermischung oder Aussage einer Fertigstellungsquote. [AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.md) und [Roadmap](AI_CITIZEN_PRODUCTION_ROADMAP.md).

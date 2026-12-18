@@ -76,3 +76,7 @@ go vet und Build.
 Kein On-chain-Training/-Inferenz, keine automatischen Rewards oder Slashing,
 keine Pyramid-Genesis-/Root-/Slot-Änderung, keine Block-zu-Slot-Zuordnung,
 Claims, Ownership oder Rarity, kein ZKML in Stufe 1, kein autonomes Committen.
+
+## Future citizenship boundary (2026-12-18)
+
+The [AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.md) does not activate this module or broaden the current keeper authority. Knowledge receipt is not a citizen right, voting weight or treasury permission. DEC-024–031 govern future identity, rights, governance, federation and treasury; a separate module remains a proposal. All AI jointly at most 37% defined project control; separate BFT cap strictly below one third; human-only rights decisions. Preserve deterministic, bounded commitments and current isolated integration until reviewed migration.

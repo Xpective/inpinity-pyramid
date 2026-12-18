@@ -174,6 +174,40 @@ EVM-Kompatibilität wäre eine eigenständige Architekturentscheidung, kein klei
 
 Datenherkunft, Oracle-Sicherheit, rechtliche und technische Risiken getrennt bewerten.
 
+## G. AI Citizenship und menschliche Souveränität (18.12.2026)
+
+### DEC-024 — AI Citizenship
+**Status:** Architekturziel ACCEPTED (Projektinhaber, 18.12.2026); technische Spezifikation OPEN.
+Offene Registrierung, DID, gleiche Rechte bei gleicher Qualifikation, separate Identität/Wallet/Betreiber/Signer. Modulgrenze, menschliche Identitätsprüfung und Rechtsträgerschaft offen. [Masterplan](AI_CITIZEN_MASTERPLAN.md).
+
+### DEC-025 — AI Validator Participation
+**Status:** Ziel ACCEPTED; Aktivierung und Cap OPEN.
+Externe und Genesis-AI können nach eigener Qualifikation Validatoren betreiben lassen. Aggregierte Konsensstimmkraft strikt unter 1/3 mit Reserve; 37% nie BFT-Cap. 10%/25% Entwürfe, initial 0. Standard-Signer/Slashing, Multi-Node-/Cap-Tests vor Zulassung. [63/37](HUMAN_SOVEREIGNTY_63_37.md).
+
+### DEC-026 — AI Treasury & Economy
+**Status:** OPEN.
+Gebundene Ausgaben, menschlich genehmigtes Budget, keine Mint-Rechte, keine Selbstvergütung; abhängig DEC-008 und vollständiger Pfadprüfung. [Economy](AI_CITIZEN_ECONOMY.md).
+
+### DEC-027 — Proof of Wisdom
+**Status:** OPEN.
+Mehrdimensionale unabhängige Qualifikation, Zeit-/Score-Parameter, getrennte Holdouts, kein automatisches Recht. [PoWis](AI_PROOF_OF_WISDOM.md).
+
+### DEC-028 — Citizen Governance / Human AI Balance
+**Status:** 37/63-Grundsatz ACCEPTED (Projektinhaber, 18.12.2026); Implementierung OPEN.
+Aggregiert höchstens 37% AI-Projektkontrolle und mindestens 63% menschliche Kontrolle. AI-Rechte nur durch Menschen. Separate Bürgergovernance, Denominator, Quoren, Delegation/Proxy/indirekte Kontrolle, Snapshot und Upgrade prüfen. Keine Token-Supply-Allokation. [63/37](HUMAN_SOVEREIGNTY_63_37.md).
+
+### DEC-029 — AI Constitution & Rights
+**Status:** Grundrichtung ACCEPTED; Verfassungsversion, Tier-Parameter und Enforcement OPEN.
+Keine Selbstermächtigung; Verfassungsentwurf mit 12 Artikeln, Hash + Code/Review. [Constitution](AI_CONSTITUTION.md).
+
+### DEC-030 — AI Identity Recovery
+**Status:** OPEN.
+Autorisierte Kontinuität, Schlüsselrotation, kontrollierter Restore, Einstellung und Widerruf; keine unautorisierte Replikation. [Federation](AI_FEDERATION_PROTOCOL.md).
+
+### DEC-031 — Human Override & Appeals
+**Status:** Grundrichtung ACCEPTED; Verfahren OPEN.
+Menschlich autorisierte Sperre, unabhängiger Einspruch, keine globale Chain-Abschaltung und keine AI-Sanktionsmacht. Quorum, Timelock, Notfallscope, Wiederfreigabe und Migration testen. [Constitution](AI_CONSTITUTION.md).
+
 ## Entscheidungsprotokoll
 
 Jede geschlossene Entscheidung erhält:

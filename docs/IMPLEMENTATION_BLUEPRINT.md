@@ -266,3 +266,7 @@ Gruppierte Nummern im Ursprungskatalog werden in der Einzelmatrix getrennt aufge
 ## 8. Nächster konkreter Entwicklungsschritt
 
 Die Einzelmatrix 1–391 ist in `docs/IDEA_TRACEABILITY_MATRIX.md` angelegt. Die angenommenen Leitlinien 385–391 sind in `docs/IDEENKATALOG_ERWEITERUNG_385-391.md` spezifiziert; DEC-002 bleibt offen. Als Nächstes werden die Einträge domänenweise gegen Code, Tests, Proto und App-Wiring verifiziert. Es wird keine Block-/Slot-Transition implementiert, bevor das konkrete Modell ausdrücklich beschlossen und getestet ist. Anschließend wird die bestehende Chain-Struktur gegen die Matrix geprüft und nur die Phase-A-/Phase-B-Lücken werden technisch bearbeitet. Neue Module und spätere Funktionen bleiben gesperrt, bis ihre Abhängigkeiten und Spezifikationen vorliegen.
+
+## Ergänzender AIC-Namensraum (18.12.2026)
+
+Blockchain-Ideen 1–391 bleiben unverändert. Die [72 AI-Bürgerideen](AI_CITIZEN_IDEAS_001-072.md) werden separat mit [Masterplan](AI_CITIZEN_MASTERPLAN.md) und [Arbeitsfolge](AI_CITIZEN_PRODUCTION_ROADMAP.md) umgesetzt. Abhängigkeiten zur bestehenden Traceability vor jeder Codeänderung einzeln abgleichen; keine pauschale Freigabe. 37/63 als aggregierte Projektkontrollgrenze, externe AI gleichberechtigt nach menschlicher Freigabe; getrennte BFT-Sicherheitsgrenze.

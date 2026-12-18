@@ -824,3 +824,7 @@ A04/A14/A15/A22 und E03/E12 – [Strategievergleich V7](AI_IMPROVEMENT_V7.md)
 trennt Entwicklung, Abschlusstest und Prüfung früherer Aufgaben. Neue Fehler
 oder verlorene richtige Antworten sperren die Empfehlung. Der Lernkern
 aktiviert keine Strategie selbstständig. Governance bleibt zurückgestellt.
+
+## 16. Erweiterung 2026-12-18 — AI Citizenship, Evolution und Federation
+
+Angenommene Entwicklungsrichtung: [AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.md) und [72 AIC-Ideen](AI_CITIZEN_IDEAS_001-072.md), ergänzend zu allen bisherigen A/B/C/M/K/L/P/D/E/S-Ideen. Keine Umnummerierung. Die [Verfassung](AI_CONSTITUTION.md), [Proof of Wisdom](AI_PROOF_OF_WISDOM.md), [Federation](AI_FEDERATION_PROTOCOL.md), [Economy](AI_CITIZEN_ECONOMY.md) und [63/37](HUMAN_SOVEREIGNTY_63_37.md) definieren die Zielarchitektur. Externe AI gleichberechtigt; alle AI gemeinsam maximal 37 % definierter Projektkontrolle, menschlich mindestens 63 %, separate streng niedrigere BFT-Grenze; nur Menschen erweitern Rechte. Keine eigenmächtige Rechte-, Ressourcen-, Identitäts- oder Schlüsselvermehrung. Governance weiterhin pausiert; Lernkern und unabhängige Validierung zuerst. [Produktionsfolge](AI_CITIZEN_PRODUCTION_ROADMAP.md) gilt ab jetzt, DEC-024–031 offen in technischen Details. Bestehende x/ai-Integrationskandidaten bleiben isoliert. Die erwähnten 34 Lebendigkeits-/Infrastrukturideen sind vor Einzelübernahme im Original wiederzufinden, keine Rekonstruktion aus Vermutungen.
