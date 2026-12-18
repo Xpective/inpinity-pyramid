@@ -15,3 +15,7 @@ Read-only local inventory: `python -B ai_core.py memory`. `python -B -m unittest
 ## AIC-042 Knowledge Immune V1
 
 `python -B ai_core.py immune --demo` is a synthetic preflight, `immune --file PATH` inspects one candidate without admission. See [spec](../../docs/AI_KNOWLEDGE_IMMUNE_V1.md). Existing writes remain unchanged.
+
+## AIC-041 Counter-Mind V1
+
+`python -B ai_core.py counter` reviews local V6 hypotheses without writes. `counter --demo` uses synthetic fixtures. See [spec](../../docs/AI_COUNTER_MIND_V1.md).

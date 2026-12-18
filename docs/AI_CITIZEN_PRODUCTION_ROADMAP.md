@@ -4,7 +4,7 @@ Stand 2026-12-18. Verbindliche Vorgehensweise ab Commit dieses Dokuments; besteh
 
 ## P0 — Konsolidieren (unmittelbar)
 
-- [ ] V7 Mac-Abnahme: 236 Tests laut isolierter Übergabe erwartet, improve und improve --demo, tatsächliche Ausgabe dokumentieren. Keine persönlichen Daten neu importieren. Governance bleibt bis Abschluss der Lernkern-Priorität pausiert; isolierten Governance-Test als offenen Nachweis erhalten.
+- [x] V7 Mac-Abnahme: 236 Tests laut isolierter Übergabe erwartet, improve und improve --demo, tatsächliche Ausgabe dokumentieren. Keine persönlichen Daten neu importieren. Governance bleibt bis Abschluss der Lernkern-Priorität pausiert; isolierten Governance-Test als offenen Nachweis erhalten.
 - [ ] CI-Lücken schließen: Python AI suite, tagged Go AI --app, Production Preflight und reproduzierbare Protobuf-Gates; getrennte private Daten, keine echten Keys; bestehende CI grün bedeutet nicht diese Tests bestanden.
 - [ ] Projektstatus vom 18.12. konsolidieren: Digits, gRPC-In-Memory, audit, identity, preflight, rarity und aktuelles Lifecycle-Wiring gegen ältere MD prüfen. Branch fix/genesis-canonical-digits nicht blind mergen; frühere Analyse fand identische Validierung und zusätzliche Tests in main.
 - [ ] AIC-001–072 einzeln gegen bestehende 391 und AI-Masterplan prüfen; frühere 34 Lebendigkeit-/Infrastrukturideen im Original wiederfinden. Keine erfundenen IDs/Inhalte.
@@ -43,3 +43,9 @@ Jeder Arbeitsschritt nennt Idee/DEC, Codepfade, Tests, Beobachtung, Restarbeiten
 Mac terminal evidence at a0cce41: 10/10 Memory Pyramid tests, 246/246 total (5.244 s); main synchronized 0/0 and clean. Read-only report: 1 explicit lesson, 3 links, 4 active records, no recorded conflicts, no independently reviewed insights in this view. V7 personal diagnostic need_external_cases, activated=false. GitHub go-ci 50346186055 and repository-checks 50346186820 both success; no private hashes persisted. V7 demo separately still open.
 
 [Knowledge Immune V1](AI_KNOWLEDGE_IMMUNE_V1.md) adds read-only candidate preflight, not persistent quarantine or enforcement. 14 tests added, expected total 260; actual acceptance pending. After acceptance, AIC-041 Counter-Mind; do not activate any rights or write gate without review.
+
+## P1 progress — AIC-042 accepted; AIC-041 candidate
+
+Mac terminal at 2b76da4: immune 14/14, full suite 260/260 (5.349s), clean main 0/0. Synthetic immune demo quarantined prospective_conflict/source_unverified with admitted=false, activated=false. Personal memory unchanged (4 records). V7 synthetic demo confirmed: development gain, no held-out test gain, reject_candidate, activated=false; V7 local tests and both diagnostics now confirmed. GitHub repository-checks 50347020223 and go-ci 50347020455 success. No private hashes stored.
+
+[Counter-Mind V1](AI_COUNTER_MIND_V1.md) reviews V6 hypotheses without promotion. 12 tests added, 272 expected, pending acceptance. Next AIC-038. P0 V7 Mac confirmation complete; other P0 gates remain open.

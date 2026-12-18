@@ -836,3 +836,7 @@ Angenommene Entwicklungsrichtung: [AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.
 ### AIC-042 — Knowledge Immune V1 (2026-12-18)
 
 [Spec](AI_KNOWLEDGE_IMMUNE_V1.md): bounded local input, schema and commitment checks, exact conflicts, replay/revision detection, unverified provenance. Read-only recommendation, not automatic promotion or write gate. AIC-039 local/CI confirmed at a0cce41; AIC-042 acceptance pending.
+
+### AIC-041 — Counter-Mind V1 candidate (2026-12-18)
+
+[Spec](AI_COUNTER_MIND_V1.md): scoped counterevidence, source-dependency warnings and missing direct support, read-only V6 review. AIC-042 and V7 Mac confirmation complete at 2b76da4; AIC-041 pending.

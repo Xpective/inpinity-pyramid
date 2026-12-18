@@ -88,3 +88,7 @@ Partial candidate: `chain/ai-engine/knowledge/memory_pyramid.py`, CLI and ten sy
 ## AIC-039 / AIC-042 progress (2026-12-18)
 
 AIC-039 V1 local and CI acceptance at a0cce41 (246 tests); still partial per spec. AIC-042 V1 partial candidate: read-only preflight and 14 synthetic tests, [spec](AI_KNOWLEDGE_IMMUNE_V1.md). No persistent quarantine, automatic admission or source authentication; acceptance pending.
+
+## AIC-042 / AIC-041 progress (2026-12-18)
+
+AIC-042 local/CI acceptance at 2b76da4 (260 tests), partial preflight only. AIC-041 [Counter-Mind V1](AI_COUNTER_MIND_V1.md) partial candidate, 12 tests, pending acceptance; no rights or learning activation.

@@ -330,3 +330,9 @@ New `chain/ai-engine/knowledge/memory_pyramid.py`, `test_memory_pyramid.py`, `ai
 Mac terminal evidence at a0cce41: 10/10 Memory Pyramid tests, 246/246 total (5.244 s); main synchronized 0/0 and clean. Read-only report: 1 explicit lesson, 3 links, 4 active records, no recorded conflicts, no independently reviewed insights in this view. V7 personal diagnostic need_external_cases, activated=false. GitHub go-ci 50346186055 and repository-checks 50346186820 both success; no private hashes persisted. V7 demo separately still open.
 
 New `knowledge/immune.py`, `test_immune.py`, `ai_core.py immune --demo/--file`. [Spec](AI_KNOWLEDGE_IMMUNE_V1.md). Reuses validation/provenance, catches exact conflicts and revisions; reports quarantine only, no actual write gating. 14 new tests, 260 expected, Mac and CI pending. Governance remains paused.
+
+## 2026-12-18 — AIC-042 acceptance and AIC-041 candidate
+
+Mac terminal at 2b76da4: immune 14/14, full suite 260/260 (5.349s), clean main 0/0. Synthetic immune demo quarantined prospective_conflict/source_unverified with admitted=false, activated=false. Personal memory unchanged (4 records). V7 synthetic demo confirmed: development gain, no held-out test gain, reject_candidate, activated=false; V7 local tests and both diagnostics now confirmed. GitHub repository-checks 50347020223 and go-ci 50347020455 success. No private hashes stored.
+
+New `knowledge/counter_mind.py`, `test_counter_mind.py`, `ai_core.py counter`. [Spec](AI_COUNTER_MIND_V1.md). Separate read-only critique of V6, no independent source authentication or automatic promotion. 12 new tests, 272 expected; Mac/CI pending. Governance paused.
