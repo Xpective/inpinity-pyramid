@@ -1,0 +1,47 @@
+[
+  {
+    "id": "kaikki-he",
+    "language": "he",
+    "homepage": "https://kaikki.org/dictionary/",
+    "format": "jsonl",
+    "license_status": "verify exact snapshot and attribution before import"
+  },
+  {
+    "id": "kaikki-el",
+    "language": "el",
+    "homepage": "https://kaikki.org/dictionary/",
+    "format": "jsonl",
+    "license_status": "verify exact snapshot and attribution before import"
+  },
+  {
+    "id": "kaikki-grc",
+    "language": "grc",
+    "homepage": "https://kaikki.org/dictionary/",
+    "format": "jsonl",
+    "license_status": "verify exact snapshot and attribution before import"
+  },
+  {
+    "id": "kaikki-ru",
+    "language": "ru",
+    "homepage": "https://kaikki.org/dictionary/",
+    "format": "jsonl",
+    "license_status": "verify exact snapshot and attribution before import"
+  },
+  {
+    "id": "kaikki-de",
+    "language": "de",
+    "homepage": "https://kaikki.org/dictionary/",
+    "format": "jsonl",
+    "license_status": "verify exact snapshot and attribution before import"
+  },
+  {
+    "id": "schade-1882",
+    "language": "goh",
+    "title": "Altdeutsches Wörterbuch",
+    "author": "Oskar Schade",
+    "edition": "2nd edition, volume 2, 1882",
+    "format": "pdf",
+    "license_status": "verify digitization terms",
+    "homepage": "https://digital.staatsbibliothek-berlin.de/"
+  }
+]
