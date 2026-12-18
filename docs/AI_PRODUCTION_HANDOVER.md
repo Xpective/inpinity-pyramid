@@ -211,3 +211,13 @@ Joint CLI replay verified 26 proofs and local receipt 1 with matching pins.
 test and handler. The 159 Python tests, shell syntax and temporary overlay
 path checks passed here. Run bash scripts/test_ai_knowledge_tx.sh on Mac.
 Buf generation and tagged Go execution remain pending. No node activation.
+
+## 2026-12-18 — signed transaction test confirmed and receipt query staged
+
+Mac at c8e4b97 reported clean 0/0, 159 Python tests, six tagged Go tests
+including message guards and direct signing, full Go tests, AI vet and build
+without diagnostics, and verified modules. The shell errors after PASS were
+test names entered as commands. The [receipt query](AI_KNOWLEDGE_QUERY_V1.md)
+adds three tests to the same script. Python tests, shell syntax and dual
+overlay checks passed here. The nine-test Mac run remains pending.
+Genesis import/export, app wiring and activation remain open.

@@ -762,3 +762,8 @@ E10/E11/S10 – Der Mac bestätigte Keeper und gemeinsamen Dateiabgleich.
 Der [Protobuf-Dienst für Wissensquittungen](AI_KNOWLEDGE_TX_V1.md) liegt
 als isolierter Entwurf mit SDK-Signaturtest vor. Der Test mit generierten
 Go-Bindings steht aus. Die App registriert weiterhin keinen Schreibdienst.
+
+E10/E11/S10 – Der Mac bestätigte den isolierten SDK-Signaturtest.
+Der [Abfragedienst für Wissensquittungen](AI_KNOWLEDGE_QUERY_V1.md)
+liest eine bestimmte Registrierungsnummer und prüft den gespeicherten
+Eintrag. Der kombinierte Go-Test steht aus. Die Node bleibt unverändert.
