@@ -1,5 +1,6 @@
 import argparse
 import json
+import sys
 from pathlib import Path
 from dictionaries.registry import Registry
 from importers.split_snapshot import LANGUAGES
@@ -17,9 +18,9 @@ def ingest_snapshot(directory,db):
         if s["count"]==0:
             continue
         source="wiktextract-"+lang+"-"+m["original_sha256"]
-        count=db.ingest(directory/s["file"],source,lang,s["sha256"],m["attribution"]+" | "+m["source_url"])
-        if count!=s["count"]:
-            raise ValueError("subset count mismatch")
+        print(f"{lang}: checking {s['count']} records",file=sys.stderr,flush=True)
+        count=db.ingest(directory/s["file"],source,lang,s["sha256"],m["attribution"]+" | "+m["source_url"],expected_count=s["count"])
+        print(f"{lang}: {count} valid, {s['count']-count} rejected",file=sys.stderr,flush=True)
         results[lang]=count
     return results
 
