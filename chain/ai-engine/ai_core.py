@@ -1,4 +1,4 @@
-"""Offline learning console. Learn, train and confirmed dialog choices can persist lessons."""
+"""Offline learning console. Learn, train, link and confirmed dialog choices can persist data."""
 import argparse
 from contextlib import closing
 import json
@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 
-from knowledge import dialog, learning_core, word_dna
+from knowledge import dialog, learning_core, links, word_dna
 from pyramid_language import commitment
 
 DATA = Path(__file__).resolve().parent / "datasets"
@@ -58,6 +58,18 @@ def run(args):
     if args.command == "demo":
         return demo()
     path = args.home / "learning-core" / "lessons.sqlite"
+    network = path.with_name("links.sqlite")
+    if args.command == "number":
+        return links.number(args.language, args.word)
+    if args.command == "links":
+        graph = links.load(network, expected=args.expected)
+        if args.proof is not None:
+            return graph.proof(args.proof)
+        return graph.query(args.word, args.language, args.total, args.history)
+    if args.command == "link":
+        item = links.edge(args.language, args.subject, args.predicate, args.target_language or args.language,
+                          args.value, args.source, args.locator, args.stance, args.sentence, focus=args.focus)
+        return links.load(network, item, args.expected).query(args.subject, args.language, history=True)
     if args.command == "dialog":
         if args.expected is not None:
             raise ValueError("dialog checks the current head separately for each answer")
@@ -82,6 +94,8 @@ def run(args):
                 "last": changes[-1]}
     if args.command == "ask":
         result = core.predict(args.task, args.language, args.word, args.sentence)
+        if args.task == "sense":
+            result["links"] = links.load(network).query(args.word, args.language)["links"]
         if args.dictionary:
             if args.task == "intent":
                 raise ValueError("dictionary requires focus word")
@@ -100,7 +114,10 @@ def run(args):
         return core.proof(args.id)
     if args.command == "exam":
         return core.exam(read_cases(args.file))
-    return core.state()
+    state = core.state()
+    if network.exists():
+        state["network"] = {k: v for k, v in links.load(network).query().items() if k != "links"}
+    return state
 
 
 def main():
@@ -108,7 +125,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -116,6 +133,21 @@ def main():
         if name in ("learn", "ask"):
             p.add_argument("--task", default="sense", choices=("sense", "pos", "intent"))
             p.add_argument("--word", default="")
+        if name in ("number", "links"):
+            p.add_argument("--word", required=name == "number")
+            p.add_argument("--language", required=name == "number")
+        if name == "links":
+            p.add_argument("--proof", type=int)
+            p.add_argument("--total", type=int)
+            p.add_argument("--history", action="store_true")
+        if name == "link":
+            for key in ("subject", "predicate", "value", "source", "locator"):
+                p.add_argument("--" + key, required=True)
+            p.add_argument("--language", default="de")
+            p.add_argument("--target-language")
+            p.add_argument("--sentence", default="")
+            p.add_argument("--focus", default="")
+            p.add_argument("--stance", choices=("supports", "denies", "withdraw"), default="supports")
         if name == "dialog":
             p.add_argument("--source", required=True)
             p.add_argument("--sandbox", action="store_true")

@@ -798,3 +798,9 @@ S01/S02/S04/S06/S08/S11 – [Lerndialog V2](AI_DIALOG_V2.md) verbindet
 Bedeutungswahl, Rückfrage und bestätigte Korrektur. Artikel allein tragen
 in den erfassten Sprachen keine Bedeutungsübertragung. Der Probelauf
 verwendet das vorhandene Wörterbuch und ein temporäres Gedächtnis.
+
+A06/A08–A10, B09/B10, C03/C04 und S04–S11 – [Lernkern V3](AI_LINKS_V3.md)
+speichert bestätigte Schreibweisen mit nachgerechneten Buchstabenwerten
+und Aussagen mit Fundstellen. Das lokale Netz führt eine eigene Historie
+mit Rücknahmen und Merkle-Belegen. Zahlentreffer beeinflussen keine
+Bedeutungswahl, Rarity oder Konsensregel.

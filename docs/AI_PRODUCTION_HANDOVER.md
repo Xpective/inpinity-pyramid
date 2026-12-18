@@ -278,3 +278,11 @@ for Liebe, λόγος and שלום. Personal ledger empty. The only overlap for
 ὁ λόγος was the article. [Dialog V2](AI_DIALOG_V2.md) separates raw and
 filtered hints and adds a temporary practice mode. 183 Python tests passed
 here with a synthetic dictionary. Mac dialog check pending. Governance paused.
+
+## 2026-12-18 — local statement graph and numeric feedback
+
+Mac reported 183 tests at b41c95e. The old menu rejected 888 and saved
+nothing. [V3](AI_LINKS_V3.md) adds explicit numeric and statement feedback
+with a separate local ledger. All 195 Python tests passed here, including
+an isolated German dialog with a synthetic dictionary. Demo replay matched.
+Real Mac V3 run pending. No node, governance or consensus changes.

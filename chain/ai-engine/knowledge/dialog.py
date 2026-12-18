@@ -2,6 +2,9 @@
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+import re
+
+from knowledge import links
 from knowledge.learning_core import ARTICLES, checked, transact
 from pyramid_language import commitment
 
@@ -20,6 +23,47 @@ def display(value):
 
 def describe(c):
     return display(f'{c["pos"]} · {" / ".join(c["glosses"])} · Zeile {c["origin"]["line"]}')
+
+
+def link_turn(path, lookup, source, language, word, sentence, report, answer, read, write):
+    path = path.with_name("links.sqlite")
+    current = links.load(path)
+    if answer == "satz":
+        subject, sep, value = sentence.partition(" ist ") if language == "de" else ("", "", "")
+        if not sep or " ist " in value:
+            write("Für andere Satzformen bitte ai_core.py link verwenden.")
+            return False
+        write(f'Vorschlag · {subject} → ist → {value}')
+        locator = read("Belegstelle oder Enter zum Abbrechen > ").strip()
+        if not locator:
+            return False
+        item = links.edge(language, subject, "ist", language, value, source, locator,
+                          sentence=sentence, dna=report["dna_sha256"], focus=word)
+    else:
+        raw = answer.removeprefix("zahl ").strip()
+        if not raw.isascii() or not raw.isdecimal() or len(raw) > 8:
+            write("Bitte Nummer, zahl N, satz oder Enter eingeben.")
+            return False
+        options = links.proposals(language, word)
+        matches = [c for c in options if c["total"] == int(raw)]
+        if len(matches) != 1:
+            write("Keine eindeutige Schreibweise für diesen Wert. " +
+                  " · ".join(f'{c["form"]} = {c["total"]}' for c in options))
+            return False
+        c = matches[0]
+        write(f'{word} → {c["form"]} ({c["language"]}) · ' +
+              " + ".join(str(v) for _, v in c["letters"]) + f' = {c["total"]}')
+        write("Die Rechnung gilt für diese Schreibweise. Die Zuordnung bestätigst du selbst.")
+        item = links.edge(language, word, "script_form", c["language"], c["form"], source,
+                          "dialog/script_form", sentence=sentence, dna=report["dna_sha256"], focus=word)
+    if read("Als eigene Verbindung speichern? [ja/N] > ").strip().casefold() != "ja":
+        return False
+    if lookup(language, word, sentence)["dna_sha256"] != report["dna_sha256"]:
+        raise ValueError("Wörterbuch geändert, bitte erneut prüfen")
+    new = links.load(path, item, current.head)
+    write(f'Wissensnetz · Version {len(new.events)} · ' +
+          ("bereits gespeichert" if new.head == current.head else "gespeichert"))
+    return True
 
 
 def turn(path, lookup, source, language, word, sentence, read, write):
@@ -42,17 +86,20 @@ def turn(path, lookup, source, language, word, sentence, read, write):
         if c["sense"] == pred["answer"]:
             flags.append("gelernt" if pred["reason"] == "recall" else "aus Kontext")
         if c["sense"] == report["example_suggestion"]:
-            flags.append("Beispielhinweis")
+            variant = any("alternative letter-case form" in g for g in c["glosses"])
+            flags.append("Beispiel für Schreibvariante" if variant else "Beispielhinweis")
         write(f'{i}. {describe(c)}' + (" [" + ", ".join(flags) + "]" if flags else ""))
     if report["raw_example_suggestion"] and not report["example_suggestion"]:
         write("Nach dem Artikelfilter bleibt kein eindeutiger Beispielhinweis.")
+    write("Zahlen außerhalb der Liste prüfen einen Buchstabenwert. satz prüft einen deutschen ist-Satz.")
     while True:
-        answer = read("Welche Bedeutung passt? Nummer oder Enter zum Überspringen > ").strip()
+        answer = read("Bedeutung Nr. | zahl N | satz | Enter zurück > ").strip()
         if not answer:
             return
         if answer.isascii() and answer.isdecimal() and len(answer) <= 6 and 1 <= int(answer) <= len(options):
             break
-        write("Bitte eine angezeigte Nummer wählen.")
+        if link_turn(path, lookup, source, language, word, sentence, report, answer, read, write):
+            write("Die Wortbedeutung kannst du jetzt getrennt auswählen oder mit Enter offenlassen.")
     selected = options[int(answer)-1]
     write(f'{sentence} → {describe(selected)}')
     if read("Als Lektion speichern? [ja/N] > ").strip().casefold() != "ja":
@@ -78,6 +125,9 @@ def session(path, lookup, source, read=input, write=print):
             language = read("Sprache [de/grc/he/…] oder Enter zum Beenden > ").strip()
             if not language:
                 break
+            if not re.fullmatch("[a-z]{2,3}", language):
+                write("Nur Sprachcode eingeben. Für Terminalbefehle zuerst mit Enter beenden.")
+                continue
             word = read("Wort > ").strip()
             sentence = read("Satz > ").strip()
             try:
@@ -86,7 +136,9 @@ def session(path, lookup, source, read=input, write=print):
                 write("Eingabe nicht gespeichert · " + display(exc))
     except (EOFError, KeyboardInterrupt):
         write("Dialog beendet.")
-    return transact(path)[0].state()
+    state = transact(path)[0].state()
+    state["link_version"] = len(links.load(path.with_name("links.sqlite")).events)
+    return state
 
 
 def start(path, lookup, source, sandbox):
