@@ -140,3 +140,14 @@ gloss hit and four pages. Neither is confirmed as an ancestor or equivalent.
 [Context review V2](AI_CONTEXT_REVIEW_V2.md) separates POS, sense labels and
 nearby target occurrences. 126 tests passed in isolation. Next run twice on
 Mac and review routes and OCR samples before labelling any learning cases.
+
+## Update 2026-12-18 — context replay and historical review tasks
+Mac at c33c29b confirmed 126 tests, clean 0/0 and two matching reports
+cdddddbe66799c44db39c99ec0eeda1fa6517cb97b66c0d1dd7e439aaec1bd46.
+Seven occurrences over six pages. The two enzünden contexts refer to an
+English verb route. Five ferah occurrences include overlapping windows on
+page 298 and a likely cross-entry neighbor on page 317. The OCR excerpt
+on page 298 needs scan review. Preserve raw text.
+[Gap review V1](AI_GAP_REVIEW_V1.md) passed 134 tests in isolation.
+Run twice on the Mac and compare the plan digest and six expected tasks.
+No human reviews, memory promotions or chain changes in this increment.
