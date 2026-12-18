@@ -2,31 +2,13 @@
 package main
 
 import (
-	"crypto/sha256"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"os"
 
 	"github.com/xpective/inpinity-pyramid/chain/x/ai/commitment"
 )
-
-func verifyReceipt(r io.Reader) (string, error) {
-	// All strings are fixed ASCII constants. Match Python's sorted keys and final LF.
-	expected := fmt.Sprintf(`{"algorithm":"sha256-ordered-v1","count":%d,"genome_schema":3,`+
-		`"genome_sha256":"%s","kind":"inpinity-knowledge-receipt-v1","previous_sha256":null,`+
-		`"proofs_sha256":"%s","root":"%s","version":1}`+"\n",
-		commitment.Count, commitment.Genome, commitment.BundleID, commitment.Root)
-	raw, err := io.ReadAll(io.LimitReader(r, int64(len(expected)+1)))
-	if err != nil {
-		return "", err
-	}
-	if string(raw) != expected {
-		return "", errors.New("unexpected registry receipt for V3")
-	}
-	return fmt.Sprintf("%x", sha256.Sum256(raw)), nil
-}
 
 func run(args []string, out io.Writer) error {
 	f, err := os.Open(args[0])
@@ -47,7 +29,7 @@ func run(args []string, out io.Writer) error {
 			return err
 		}
 		defer file.Close()
-		digest, err := verifyReceipt(file)
+		digest, err := commitment.VerifyReceipt(file)
 		if err != nil {
 			return err
 		}

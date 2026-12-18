@@ -190,3 +190,14 @@ identical root, genome and bundle commitments.
 [Registry V1](AI_KNOWLEDGE_REGISTRY_V1.md) adds an exclusive local receipt
 and optional Go receipt check. 159 Python tests passed in isolation.
 Mac registration, audit and updated Go tests remain pending. No on-chain entry.
+
+## 2026-12-18 — local registration and knowledge keeper draft
+
+Mac at 54c3c5e reported clean 0/0, 159 Python tests, successful Go commitment
+and CLI tests and registry version 1 with 26 proofs. Registration, repeat
+and audit returned the same receipt digest
+03abff8ff54bda9d3e83c7499055d87f50577f9aa27830c719de77d43c00e6ad.
+Joint Go CLI replay of the two private files was absent from the log.
+[Keeper V1](AI_KNOWLEDGE_KEEPER_V1.md) adds an internal transition only.
+159 Python tests passed in isolation. Go compilation, keeper tests, vet and
+joint Mac file verification remain pending. No submitted receipt or activation.

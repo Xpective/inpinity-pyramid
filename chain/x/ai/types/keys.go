@@ -15,4 +15,5 @@ var (
 	LearningEventsKey     = collections.NewPrefix(3)
 	DatasetCommitmentsKey = collections.NewPrefix(4)
 	CurriculaKey          = collections.NewPrefix(5)
+	KnowledgeReceiptsKey  = collections.NewPrefix(6)
 )

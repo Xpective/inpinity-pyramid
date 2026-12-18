@@ -752,3 +752,8 @@ E10/E11/S10 – Der Mac bestätigte die Go-Prüfung aller 26 Beweise für
 Referenz und lokalen Export. Die [lokale Registry](AI_KNOWLEDGE_REGISTRY_V1.md)
 verknüpft den V3-Stand mit der ersten versionierten Quittung. Die Prüfung
 der Quittung auf dem Mac steht aus. Die Blockchain bleibt unverändert.
+
+E10/E11/S10 – Der Mac bestätigte die lokale Quittung für Version 1.
+Der [Knowledge Keeper](AI_KNOWLEDGE_KEEPER_V1.md) prüft intern die erste
+V3-Quittung und reserviert Präfix 6. Go-Tests und gemeinsamer Dateiabgleich
+stehen aus. Transaktion, Signaturprüfung, Export und Aktivierung bleiben offen.

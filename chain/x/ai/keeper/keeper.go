@@ -18,6 +18,7 @@ type Keeper struct {
 	authority    []byte
 	models       collections.Map[string, types.Model]
 	versions     collections.Map[collections.Pair[string, uint64], types.ModelVersion]
+	knowledge    collections.Map[uint64, []byte]
 	events       collections.Map[string, types.LearningEvent]
 }
 
@@ -34,6 +35,7 @@ func NewKeeper(service corestore.KVStoreService, cdc codec.Codec, ac address.Cod
 		authority:    append([]byte(nil), authority...),
 		models:       collections.NewMap(sb, types.ModelsKey, "models", collections.StringKey, codec.CollValue[types.Model](cdc)),
 		versions:     collections.NewMap(sb, types.ModelVersionsKey, "versions", collections.PairKeyCodec(collections.StringKey, collections.Uint64Key), codec.CollValue[types.ModelVersion](cdc)),
+		knowledge:    collections.NewMap(sb, types.KnowledgeReceiptsKey, "knowledge_receipts", collections.Uint64Key, collections.BytesValue),
 		events:       collections.NewMap(sb, types.LearningEventsKey, "learning_events", collections.StringKey, codec.CollValue[types.LearningEvent](cdc)),
 	}
 	var err error
