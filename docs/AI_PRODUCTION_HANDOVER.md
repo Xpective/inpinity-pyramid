@@ -240,3 +240,14 @@ adds five top-level tests and a temporary third Protobuf binding.
 here. Go compilation and the 14-test tagged Mac run remain pending.
 The envelope covers the four implemented maps under a fixed authority.
 No app wiring or live genesis modification. Height resets remain unsupported.
+
+## 2026-12-18 — genesis tests confirmed and app harness staged
+
+Mac at d5b5e27 reported clean 0/0, 14 tagged tests with 13 rejection
+subtests, 159 Python tests, ordinary Go tests, AI vet and build without
+diagnostics and verified modules. The [app harness](AI_APP_INTEGRATION_V1.md)
+adds an opt-in SDK module and a temporary app configuration.
+159 Python tests, shell syntax and overlay selection passed here.
+The Go application run is pending on Mac. Run
+`GOMAXPROCS=2 bash scripts/test_ai_knowledge_tx.sh --app`.
+No production activation or migration.

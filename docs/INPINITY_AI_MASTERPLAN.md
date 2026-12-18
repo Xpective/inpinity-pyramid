@@ -776,3 +776,9 @@ E10/E11/S10 – Der Mac bestätigte alle neun Tests einschließlich Abfrage.
 Der [AI-Genesis-Entwurf](AI_KNOWLEDGE_GENESIS_V1.md) erhält Modelle,
 Versionen, Lernereignisse und die erste Wissensquittung. Der kombinierte
 Testlauf mit 14 Haupttests steht aus. Die App verwendet das Format noch nicht.
+
+E10/E11/S10 – Der Mac bestätigte den Genesis-Testlauf einschließlich
+Wiederherstellung und anschließender Modellaktualisierung. Der
+[App-Integrationstest](AI_APP_INTEGRATION_V1.md) bindet das AI-Modul
+über eine temporäre Konfiguration ein. Der Go-Lauf steht aus. Die
+reguläre Node-Konfiguration bleibt unverändert.
