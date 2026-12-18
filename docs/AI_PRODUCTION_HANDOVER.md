@@ -286,3 +286,10 @@ nothing. [V3](AI_LINKS_V3.md) adds explicit numeric and statement feedback
 with a separate local ledger. All 195 Python tests passed here, including
 an isolated German dialog with a synthetic dictionary. Demo replay matched.
 Real Mac V3 run pending. No node, governance or consensus changes.
+
+## 2026-12-18 — local study queue
+
+Mac confirmed 195 tests at 24fe29d. Two persistent links shared a context
+without a saved sense. [Study V4](AI_STUDY_V4.md) groups this into one
+question. All 205 Python tests passed here including an isolated CLI test.
+Real Mac study confirmation pending. No data migration or chain changes.

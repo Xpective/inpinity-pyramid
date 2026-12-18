@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 
-from knowledge import dialog, learning_core, links, word_dna
+from knowledge import dialog, learning_core, links, study, word_dna
 from pyramid_language import commitment
 
 DATA = Path(__file__).resolve().parent / "datasets"
@@ -59,6 +59,12 @@ def run(args):
         return demo()
     path = args.home / "learning-core" / "lessons.sqlite"
     network = path.with_name("links.sqlite")
+    if args.command == "plan":
+        return study.plan(learning_core.transact(path, expected=args.expected)[0], links.load(network))
+    if args.command == "study":
+        def lookup(language, word, sentence):
+            return dictionary(args.home / "dictionaries.sqlite", language, word, sentence)
+        return study.study(path, lookup, args.source, args.expected, args.review, pick=args.pick)
     if args.command == "number":
         return links.number(args.language, args.word)
     if args.command == "links":
@@ -125,7 +131,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -148,6 +154,10 @@ def main():
             p.add_argument("--sentence", default="")
             p.add_argument("--focus", default="")
             p.add_argument("--stance", choices=("supports", "denies", "withdraw"), default="supports")
+        if name == "study":
+            p.add_argument("--source", required=True)
+            p.add_argument("--review", action="store_true")
+            p.add_argument("--pick", type=int, default=1)
         if name == "dialog":
             p.add_argument("--source", required=True)
             p.add_argument("--sandbox", action="store_true")

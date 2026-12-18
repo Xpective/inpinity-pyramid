@@ -804,3 +804,8 @@ speichert bestätigte Schreibweisen mit nachgerechneten Buchstabenwerten
 und Aussagen mit Fundstellen. Das lokale Netz führt eine eigene Historie
 mit Rücknahmen und Merkle-Belegen. Zahlentreffer beeinflussen keine
 Bedeutungswahl, Rarity oder Konsensregel.
+
+A04/A05/A22 und S04/S06/S08/S11 – [Lernplanung V4](AI_STUDY_V4.md)
+vergleicht lokale Verbindungen mit expliziten Lektionen, gruppiert offene
+Wortbedeutungen und erzeugt Quellenfragen. Gezielte Wiederholung und
+Bestätigung bleiben beim Nutzer. Externe Quellenprüfung steht aus.

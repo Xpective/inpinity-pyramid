@@ -66,8 +66,8 @@ def link_turn(path, lookup, source, language, word, sentence, report, answer, re
     return True
 
 
-def turn(path, lookup, source, language, word, sentence, read, write):
-    core, _ = transact(path)
+def turn(path, lookup, source, language, word, sentence, read, write, *, lesson_only=False, expected=None):
+    core, _ = transact(path, expected=expected)
     pred = core.predict("sense", language, word, sentence)
     report = lookup(language, word, sentence)
     options = report["candidates"]
@@ -91,13 +91,19 @@ def turn(path, lookup, source, language, word, sentence, read, write):
         write(f'{i}. {describe(c)}' + (" [" + ", ".join(flags) + "]" if flags else ""))
     if report["raw_example_suggestion"] and not report["example_suggestion"]:
         write("Nach dem Artikelfilter bleibt kein eindeutiger Beispielhinweis.")
-    write("Zahlen außerhalb der Liste prüfen einen Buchstabenwert. satz prüft einen deutschen ist-Satz.")
+    if not lesson_only:
+        write("Zahlen außerhalb der Liste prüfen einen Buchstabenwert. satz prüft einen deutschen ist-Satz.")
     while True:
-        answer = read("Bedeutung Nr. | zahl N | satz | Enter zurück > ").strip()
+        prompt = "Nur die Nummer der Bedeutung oder Enter zum Überspringen > " if lesson_only else (
+            "Bedeutung Nr. | zahl N | satz | Enter zurück > ")
+        answer = read(prompt).strip()
         if not answer:
             return
         if answer.isascii() and answer.isdecimal() and len(answer) <= 6 and 1 <= int(answer) <= len(options):
             break
+        if lesson_only or re.match(r"^[0-9]+\s+.", answer):
+            write(f"Bitte nur eine Zahl von 1 bis {len(options)} eingeben. Beispiel: 1")
+            continue
         if link_turn(path, lookup, source, language, word, sentence, report, answer, read, write):
             write("Die Wortbedeutung kannst du jetzt getrennt auswählen oder mit Enter offenlassen.")
     selected = options[int(answer)-1]
