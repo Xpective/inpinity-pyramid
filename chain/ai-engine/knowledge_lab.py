@@ -23,6 +23,8 @@ def main():
     p.add_argument("--numeric",action="store_true")
     p.add_argument("--rows",type=int,default=30)
     p.add_argument("--trials",type=int,default=99)
+    p.add_argument("--summary",action="store_true")
+    p.add_argument("--save",help="directory for immutable full reports")
     a=p.parse_args()
     with closing(connect(a.db)) as db:
         db.execute("BEGIN")
@@ -40,7 +42,18 @@ def main():
         pi,phi=load_genesis()
         report["encoding"]=encoding
         report["control"]=experiment(pi,phi,encoding["digits"],rows=a.rows,trials=a.trials)
-    print(json.dumps({"report":report,"sha256":commitment(report)},ensure_ascii=False,indent=2))
+    digest=commitment(report)
+    if a.save:
+        from learning_cycle import persist
+        persist(a.save,report)
+    if a.summary:
+        summary={"word":a.word,"language":a.language,"entries":len(report["entries"]),"translations":len(report.get("translations",[])),"historical_matches":len(report.get("historical_literal_matches",[]))}
+        if "encoding" in report:
+            summary["encoding"]=report["encoding"]
+            summary["control"]={k:v for k,v in report["control"].items() if k!="controls"}
+        print(json.dumps({"summary":summary,"sha256":digest},ensure_ascii=False,indent=2))
+    else:
+        print(json.dumps({"report":report,"sha256":digest},ensure_ascii=False,indent=2))
 
 if __name__=="__main__":
     main()
