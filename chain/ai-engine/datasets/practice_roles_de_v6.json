@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "kind": "dictionary-practice",
+  "contexts": [
+    {"id":"role-01","language":"de","word":"Maus","sentence":"Die Eule jagt eine Maus."},
+    {"id":"role-02","language":"de","word":"Maus","sentence":"Der Fuchs jagt die Maus."},
+    {"id":"role-03","language":"de","word":"Maus","sentence":"Die Programmiererin benutzt eine Maus."},
+    {"id":"role-04","language":"de","word":"Maus","sentence":"Der Informatiker benutzt die Maus."}
+  ]
+}

@@ -928,3 +928,9 @@ test distractors on separate cases before considering a policy change.
 [Expanded contrast V5](AI_EXPANDED_CONTRAST_V5.md) records changes in
 suggestion coverage on known examples. Shared English terms require
 sense review. Keep independent evaluation separate from these probes.
+
+### 2026-12-18 — Position-sensitive German practice
+
+[Role contrast V6](AI_ROLE_CONTRAST_V6.md) checks two distinct partner
+nouns and tests reversed word order. Separate structural support from
+semantic correctness. Further work includes case ambiguity and unseen tests.

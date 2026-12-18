@@ -490,3 +490,11 @@ three English hyponym hypotheses, two retained morphological hypotheses,
 one conflict and six missing paths. [V5](AI_EXPANDED_CONTRAST_V5.md)
 compares expanded gloss rules against V4 on these same probes.
 Development suite passed 499 tests. V5 Mac coverage remains unverified.
+
+## 2026-12-18 — V5 Mac comparison and V6 positional review
+
+The Mac passed 499 tests at 92fa6ee. V5 added one shared-gloss suggestion
+on twelve known probes, with none lost or changed. [V6](AI_ROLE_CONTRAST_V6.md)
+compares focus positions around verbs. Its optional practice packet requires
+individual confirmation. Development tests passed 507 cases. Personal
+dictionary coverage and independent evaluation remain open.
