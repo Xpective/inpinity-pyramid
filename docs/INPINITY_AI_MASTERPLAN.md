@@ -916,3 +916,9 @@ policy unchanged pending independent evaluation.
 [Semantic contrast V3](AI_SEMANTIC_CONTRAST_V3.md) traces one dictionary
 relation to a repeated learned cue. Compare coverage, errors and abstentions
 on separate cases before considering activation. The active policy is unchanged.
+
+### 2026-12-18 — Cross-language contrast review
+
+[Pivot contrast V4](AI_PIVOT_CONTRAST_V4.md) checks English noun relations
+between German glosses and repeated cues. Review the local evidence and
+test distractors on separate cases before considering a policy change.

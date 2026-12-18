@@ -60,6 +60,10 @@ def run(args):
     path = args.home / "learning-core" / "lessons.sqlite"
     network = path.with_name("links.sqlite")
     if args.command == "contrast":
+        if args.pivot:
+            from knowledge import pivot_contrast
+            core = learning_core.transact(path, expected=args.expected)[0]
+            return pivot_contrast.run(core, args.home / "dictionaries.sqlite", args.word, args.sentence)
         if args.semantic:
             from knowledge import semantic_contrast
             core = learning_core.transact(path, expected=args.expected)[0]
@@ -292,6 +296,7 @@ def main():
             mode = p.add_mutually_exclusive_group()
             mode.add_argument("--learned", action="store_true")
             mode.add_argument("--semantic", action="store_true")
+            mode.add_argument("--pivot", action="store_true", help="Review German cues via English noun glosses")
             p.add_argument("--word")
             p.add_argument("--sentence")
         if name == "practice":

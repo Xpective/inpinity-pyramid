@@ -474,3 +474,11 @@ target words had repeated cues for both meanings. Three probes agreed with
 the baseline. [V3](AI_SEMANTIC_CONTRAST_V3.md) adds opt-in dictionary
 hypotheses. Development suite passed 481 tests with synthetic V3 fixtures.
 Local dictionary coverage and independent evaluation remain open.
+
+## 2026-12-18 — V3 Mac results and V4 English pivot
+
+The Mac passed 481 tests at 8c7e95e. Two plural probes produced V3
+hypotheses. The eagle probes lacked a direct path, including the concert
+hall distractor. [V4](AI_PIVOT_CONTRAST_V4.md) adds an opt-in English noun
+comparison. All 491 development tests passed. Local English coverage and
+independent evaluation remain open. No reimport or policy activation.
