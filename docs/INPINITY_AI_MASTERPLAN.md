@@ -910,3 +910,9 @@ and external review remain open before any promotion.
 from corrected lessons, exposes insufficient evidence and abstains on
 competing labels. Practice packet two is training material. Keep the active
 policy unchanged pending independent evaluation.
+
+### 2026-12-18 — Dictionary evidence for German contrast
+
+[Semantic contrast V3](AI_SEMANTIC_CONTRAST_V3.md) traces one dictionary
+relation to a repeated learned cue. Compare coverage, errors and abstentions
+on separate cases before considering activation. The active policy is unchanged.

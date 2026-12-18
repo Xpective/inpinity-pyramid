@@ -466,3 +466,11 @@ candidate 12/0/6 (correct/wrong/abstained) on known development cases.
 active lessons and adds an optional second practice packet. Development
 suite passed 468 tests. Personal V2 and independent evaluation pending.
 No private identifiers, automatic training or consensus changes.
+
+## 2026-12-18 — V2 practice completed and V3 dictionary probes
+
+Mac at 5763102 passed 468 tests. After the second practice packet all six
+target words had repeated cues for both meanings. Three probes agreed with
+the baseline. [V3](AI_SEMANTIC_CONTRAST_V3.md) adds opt-in dictionary
+hypotheses. Development suite passed 481 tests with synthetic V3 fixtures.
+Local dictionary coverage and independent evaluation remain open.

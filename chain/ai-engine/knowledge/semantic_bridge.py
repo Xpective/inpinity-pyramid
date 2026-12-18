@@ -2,7 +2,7 @@
 import json
 from dictionaries.normalization import normalize
 
-def lookup(db,word,language=None,limit=20):
+def lookup(db,word,language=None,limit=20, *, lexical_links=False):
     if not normalize(word) or not 1<=limit<=100:
         raise ValueError("invalid lookup")
     sql="SELECT e.source,e.line,e.payload,s.language,s.digest,s.attribution FROM dictionary_entries e JOIN dictionary_sources s ON s.id=e.source WHERE e.normalized=?"
@@ -15,6 +15,9 @@ def lookup(db,word,language=None,limit=20):
     for source,line,payload,lang,digest,attribution in rows:
         entry=json.loads(payload)
         out.append({"source":source,"line":line,"language":lang,"source_sha256":digest,"attribution":attribution,"word":entry["word"],"pos":entry.get("pos"),"senses":entry.get("senses",[]),"translations":entry.get("translations",[]),"etymology_text":entry.get("etymology_text"),"sounds":entry.get("sounds",[]),"forms":entry.get("forms",[]),"status":"source assertion"})
+        if lexical_links:
+            for field in ("synonyms", "hypernyms", "hyponyms"):
+                out[-1][field] = entry.get(field, [])
     return out
 
 def bridge(db,word,language,target,limit=20):
