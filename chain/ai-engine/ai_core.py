@@ -1,4 +1,4 @@
-"""Offline learning console. Only learn and train persist explicit observations."""
+"""Offline learning console. Learn, train and confirmed dialog choices can persist lessons."""
 import argparse
 from contextlib import closing
 import json
@@ -6,7 +6,7 @@ from pathlib import Path
 import sqlite3
 from tempfile import TemporaryDirectory
 
-from knowledge import learning_core, word_dna
+from knowledge import dialog, learning_core, word_dna
 from pyramid_language import commitment
 
 DATA = Path(__file__).resolve().parent / "datasets"
@@ -29,7 +29,8 @@ def dictionary(path, language, word, sentence):
     layers = report["layers"]
     senses = {n["id"]: n for n in layers["senses"]["nodes"] if n["kind"] == "sense"}
     return {"dna_sha256": commitment(report), "layers": report["layer_sha256"],
-            "example_suggestion": layers["context"]["suggestion"],
+            "raw_example_suggestion": layers["context"]["suggestion"],
+            "example_suggestion": dialog.suggestion(language, layers["context"]["candidates"]),
             "numeric": layers["numeric"],
             "candidates": [{"sense": c["sense"], "pos": c["pos"], "overlap": c["overlap"],
                             "origin": senses[c["sense"]]["origin"],
@@ -57,6 +58,12 @@ def run(args):
     if args.command == "demo":
         return demo()
     path = args.home / "learning-core" / "lessons.sqlite"
+    if args.command == "dialog":
+        if args.expected is not None:
+            raise ValueError("dialog checks the current head separately for each answer")
+        def lookup(language, word, sentence):
+            return dictionary(args.home / "dictionaries.sqlite", language, word, sentence)
+        return dialog.start(path, lookup, args.source, args.sandbox)
     items = []
     if args.command == "learn":
         items = [{k: getattr(args, k) for k in ("id", "task", "language", "word", "sentence", "label", "source")}]
@@ -101,7 +108,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -109,6 +116,9 @@ def main():
         if name in ("learn", "ask"):
             p.add_argument("--task", default="sense", choices=("sense", "pos", "intent"))
             p.add_argument("--word", default="")
+        if name == "dialog":
+            p.add_argument("--source", required=True)
+            p.add_argument("--sandbox", action="store_true")
         if name == "ask":
             p.add_argument("--dictionary", action="store_true")
         if name in ("learn", "proof", "history"):

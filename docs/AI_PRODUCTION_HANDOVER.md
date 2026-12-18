@@ -270,3 +270,11 @@ feedback, Word DNA candidate selection, replay and a temporary demo.
 174 Python tests passed here. The demo moved from 4 correct, 1 wrong and
 1 abstention to 5 correct and 1 abstention after one correction. Replay matched.
 Mac dictionary smoke test pending. No changes to Go, consensus or live data.
+
+## 2026-12-18 — guided sense feedback
+
+Mac confirmed cfafb80 at 0/0, 174 tests, demo replay and 11/6/8 candidates
+for Liebe, λόγος and שלום. Personal ledger empty. The only overlap for
+ὁ λόγος was the article. [Dialog V2](AI_DIALOG_V2.md) separates raw and
+filtered hints and adds a temporary practice mode. 183 Python tests passed
+here with a synthetic dictionary. Mac dialog check pending. Governance paused.

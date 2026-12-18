@@ -13,6 +13,14 @@ POLICY = {"kind": "inpinity-learning-core", "schema": 1, "features": "unique-con
           "prediction": "positive-unique-maximum", "next": "two-token-backoff-v1"}
 LIMIT = 4096
 
+# Narrow, versioned exclusion for sense transfer. Keep the original text for recall.
+ARTICLES = {lang: frozenset(word_dna.tokens(text)) for lang, text in {
+    "grc": "ὁ ἡ τό τὸ τοῦ τῆς τῷ τῇ τόν τὸν τήν τὴν οἱ αἱ τά τὰ τῶν τοῖς ταῖς τούς τοὺς τάς τὰς",
+    "el": "ο η το του της τον την οι τα των τους τις",
+    "de": "der die das den dem des ein eine einer einen einem eines",
+    "en": "a an the",
+}.items()}
+
 
 def checked(value, size):
     if not isinstance(value, str) or not 0 < len(value) <= size or value.strip() != value or not value.isprintable():
@@ -81,10 +89,12 @@ class Core:
     def labels(self, key):
         return {self.events[i]["label"] for i in self.active.get(key, {}).values()}
 
-    def predict(self, task, language, word, sentence):
+    def predict(self, task, language, word, sentence, *, legacy=False):
         key = context(task, language, word, sentence)
         scope, words = key
         query = features(scope, words)
+        blocked = ARTICLES.get(language, ()) if task == "sense" and not legacy else ()
+        query = {f for f in query if f.partition(":")[2] not in blocked}
         scores = Counter()
         evidence = []
         candidates = {}
@@ -110,7 +120,8 @@ class Core:
         else:
             answer = winners[0] if len(winners) == 1 else None
             reason = "context" if answer else "tie" if winners else "unknown"
-        return {"answer": answer, "reason": reason, "votes": dict(scores),
+        return {"prediction_policy": "v1" if legacy else "article-filter-v2",
+                "answer": answer, "reason": reason, "votes": dict(scores),
                 "support": evidence[:12], "support_count": len(evidence), "head": self.head}
 
     def apply(self, item):
@@ -122,7 +133,10 @@ class Core:
             return {"replayed": True, **self.state()}
         if len(self.events) >= LIMIT:
             raise ValueError("ledger limit reached")
-        before = self.predict(item["task"], item["language"], item["word"], item["sentence"])
+        # V1 review intervals must replay identically for pre-dialog ledgers.
+        args = item["task"], item["language"], item["word"], item["sentence"]
+        before = self.predict(*args)
+        scheduling_answer = self.predict(*args, legacy=True)["answer"] if args[0] == "sense" else before["answer"]
         if key not in self.active:
             for feature in features(*key):
                 self.index[key[0], feature][key] = None
@@ -136,7 +150,7 @@ class Core:
         self.head = commitment([self.head, self.tree.root(), len(self.events)])
         # Only a new explicit review advances the schedule, never a prediction alone.
         prior = self.schedule.get(key)
-        correct = before["answer"] == item["label"] and len(self.labels(key)) == 1
+        correct = scheduling_answer == item["label"] and len(self.labels(key)) == 1
         self.schedule[key] = repetition.review(prior, correct, len(self.events))
         return {"replayed": False, "previous": before["answer"], "previous_head": before["head"],
                 "previous_root": previous_root, "supersedes": old, "lesson_sha256": commitment(item), **self.state()}
@@ -199,7 +213,7 @@ class Core:
                             "correct": p["answer"] == item["label"]})
         correct = sum(r["correct"] for r in results)
         skipped = sum(r["answer"] is None for r in results)
-        return {"exam_sha256": commitment(cases), "head": self.head, "correct": correct,
+        return {"prediction_policy": "article-filter-v2", "exam_sha256": commitment(cases), "head": self.head, "correct": correct,
                 "wrong": len(results)-correct-skipped, "abstained": skipped, "results": results}
 
 

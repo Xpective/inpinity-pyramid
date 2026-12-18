@@ -793,3 +793,8 @@ verbindet explizite Rückmeldungen, Kontextklassifikation, Wortfortsetzung,
 Wort-DNA, Wiederholung und prüfbare Lernhistorie. Die Demo misst den Transfer
 einer Korrektur auf einen neuen Satz. Unabhängige Prüfungen und Langzeitmessungen
 stehen aus. Governance ist zurückgestellt. Konsens und Rarity bleiben unverändert.
+
+S01/S02/S04/S06/S08/S11 – [Lerndialog V2](AI_DIALOG_V2.md) verbindet
+Bedeutungswahl, Rückfrage und bestätigte Korrektur. Artikel allein tragen
+in den erfassten Sprachen keine Bedeutungsübertragung. Der Probelauf
+verwendet das vorhandene Wörterbuch und ein temporäres Gedächtnis.
