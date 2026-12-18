@@ -704,3 +704,7 @@ von direkten Übersetzungen. Die sprachliche Prüfung der Bedeutungen bleibt off
 S09 – [Gloss Bridge V2](AI_WORD_RELATIONS_V1.md) erweitert die Suche für
 Klammerzusätze und Aufzählungen. Schreibvarianten ohne Akzent- oder Vokalzeichen
 bleiben separate Prüfhinweise. Die drei lokalen V1-Referenzläufe sind hinterlegt.
+
+S09 – Die [Prüfung von sieben Bedeutungsgruppen](AI_SENSE_ALIGNMENT_V1.md)
+trennt gemeinsame Bedeutungsangaben innerhalb eines englischen Eintrags von
+lokalen Glossen und Schreibvarianten. Eine unabhängige Prüfung bleibt offen.

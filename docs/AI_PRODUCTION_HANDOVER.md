@@ -74,3 +74,16 @@ English entries with translations were 4/6 for Liebe, 12/17 for λόγος and
 Run the V2 command in AI_WORD_RELATIONS_V1.md twice. Check new_search_terms,
 source_language_listings, unmarked_only_samples and back_listings before
 reviewing sense alignment. 85 tests passed in isolation. Real V2 results pending.
+
+## Update 2026-12-18 — V2 replay and S09 alignment
+Mac at c35ea4c confirmed clean 0/0, 85 tests and identical DNA and bridge
+commitments on both V2 runs. No direct links. English entries with translations
+were 7/13, 28/44 and 11/27 respectively. V2 bridge commitments
+
+- Liebe 48d8445ab66cd40dd52c5d19d0031cb6904e4a15a97d9ae41cc5f1c4822739e4 (love line 2114)
+- λόγος 2619f88f460447b12b1facd2c6522f07897ee91e34739bc7ecc8ab4ba3690cb3 (word 22, speech 18394, story 24827)
+- שלום b768acc7fdbf6bffa53fe1783faed79e5e5acd46dd3d01c7c1d3f0cdba3544e4 (five unmarked-only matches across peace, hello, goodbye and shalom)
+
+Next run [candidate alignment](AI_SENSE_ALIGNMENT_V1.md) twice. 92 tests passed
+in isolation. Production evidence for the seven proposed groups remains pending.
+Review label separation, spelling variants and local sense IDs before promotion.
