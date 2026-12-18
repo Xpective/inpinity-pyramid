@@ -880,3 +880,7 @@ Truth V1 accepted at 73ea499. [Holdout V1](AI_HOLDOUT_PROTOCOL_V1.md) prepares p
 ### Independent evaluation preparation (2026-12-18)
 
 Holdout V1 accepted at bfe2928. [Examiner preflight V1](AI_EXAMINER_PREFLIGHT_V1.md): private per-item rubric and nonce-compatible answer key. 394 expected tests, pending acceptance. Real examiner and dataset required; no competency claim.
+
+### AIC-047 — Skill Tree V1 candidate
+
+Examiner accepted at 33f09a5. [Skill Tree](AI_SKILL_TREE_V1.md) separates planned competencies from declared scoped exam evidence and citizen rights. 410 tests expected, acceptance pending. No independent competence attestation or production activation.

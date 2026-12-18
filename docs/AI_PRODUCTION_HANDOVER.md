@@ -424,3 +424,9 @@ New `knowledge/holdout.py`, `test_holdout.py`, `ai_core.py holdout`. [Spec](AI_H
 Mac evidence at bfe2928: 17/17 Holdout tests, 382/382 full AI suite (5.652 s), clean main 0/0. Synthetic counts: 1 correct answer, 0 wrong, 2 missed, 1 correct abstention. Personal status awaiting_external_exam, no competence attestation. Both CI workflows success (repository-checks 50360470828, go-ci 50360470368). Holdout V1 accepted, not an actual independent exam. No private hashes stored.
 
 New `knowledge/examiner.py`, `test_examiner.py`, `ai_core.py examiner`; shared answer-key validator in holdout.py supports optional nonce (required in examiner preflight). [Spec](AI_EXAMINER_PREFLIGHT_V1.md). 12 tests added, 394 expected; Mac/CI pending. Independent exam not obtained. No rights or production activation.
+
+## 2026-12-18 — Examiner accepted; Skill Tree candidate
+
+Mac evidence at 33f09a5: Holdout 17/17, Examiner 12/12, total 394/394 (5.658 s), clean main 0/0. Nonce-bound synthetic preflight and grade: 1 correct answer, 0 wrong, 2 missed, 1 correct abstention. Personal status awaiting_external_exam, no competence attestation. Both CI workflows success (repository-checks 50361764111, go-ci 50361764053). Examiner V1 accepted, no real independent exam yet. No private hashes stored.
+
+New `knowledge/skill_tree.py`, `test_skill_tree.py`, `ai_core.py skills`; [spec](AI_SKILL_TREE_V1.md). Read-only 21-node proposed catalog and 33 language scopes, single pinned preflight/grade pair, counts and checkpoint binding. No verified or unlocked skill, no actual independent evidence. 16 new tests, 410 expected; acceptance pending. Governance paused.

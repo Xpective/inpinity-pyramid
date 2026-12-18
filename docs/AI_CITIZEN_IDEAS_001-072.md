@@ -132,3 +132,7 @@ AIC-040 V1 accepted at 73ea499 (365 tests). [Holdout V1](AI_HOLDOUT_PROTOCOL_V1.
 ## AIC-047 prerequisite — examiner preparation (2026-12-18)
 
 Holdout V1 accepted at bfe2928 (382 tests). [Examiner preflight](AI_EXAMINER_PREFLIGHT_V1.md) prepares private question/key/rubric commitments; 12 tests pending. No new AIC ID, actual independent assessment or rights.
+
+## AIC-047 progress (2026-12-18)
+
+Examiner V1 accepted at 33f09a5 (394 tests). [Skill Tree V1](AI_SKILL_TREE_V1.md) partial candidate, proposed catalog and scoped pinned evidence; 16 new tests pending. No credential, political rights or automatic unlock. AIC-044 profiles next, actual external exams open.

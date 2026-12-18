@@ -138,3 +138,9 @@ Mac evidence at 73ea499: V6 15/15, Counter-Mind 12/12, Truth 16/16, total 365/36
 Mac evidence at bfe2928: 17/17 Holdout tests, 382/382 full AI suite (5.652 s), clean main 0/0. Synthetic counts: 1 correct answer, 0 wrong, 2 missed, 1 correct abstention. Personal status awaiting_external_exam, no competence attestation. Both CI workflows success (repository-checks 50360470828, go-ci 50360470368). Holdout V1 accepted, not an actual independent exam. No private hashes stored.
 
 [Examiner preflight V1](AI_EXAMINER_PREFLIGHT_V1.md): private rubric, per-question provenance/rights declarations, secret nonce key, separate preflight and prediction. Proposed pilot German sense disambiguation; actual human-authored external questions and review remain required. 12 tests added, 394 expected. Skill Tree may be designed separately but no skills granted without evidence.
+
+## P1 progress — Examiner accepted; AIC-047 candidate
+
+Mac evidence at 33f09a5: Holdout 17/17, Examiner 12/12, total 394/394 (5.658 s), clean main 0/0. Nonce-bound synthetic preflight and grade: 1 correct answer, 0 wrong, 2 missed, 1 correct abstention. Personal status awaiting_external_exam, no competence attestation. Both CI workflows success (repository-checks 50361764111, go-ci 50361764053). Examiner V1 accepted, no real independent exam yet. No private hashes stored.
+
+[Skill Tree V1](AI_SKILL_TREE_V1.md): 7 tracks, 21 proposed nodes and 33 language/task scopes. Pinned preflight/grade pair, scoped evidence only, zero verified/unlocked skills. 16 tests added, 410 expected, Mac/CI pending. Real external exams and human-reviewed criteria remain required. Next AIC-044 profiles, not credentials.

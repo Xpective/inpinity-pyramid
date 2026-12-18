@@ -41,3 +41,7 @@ Allowed declared rights: original, public_domain, licensed, permission. Nonempty
     python -B ai_core.py holdout
 
 12 added tests (394 total expected, 382 confirmed). Synthetic preflight and grade should match the existing 1 correct/0 wrong/2 missed/1 correct abstention distribution. No real exam, no independent attestation. Local/CI acceptance pending.
+
+## Local and CI acceptance — 2026-12-18
+
+Mac evidence at 33f09a5: Holdout 17/17, Examiner 12/12, total 394/394 (5.658 s), clean main 0/0. Nonce-bound synthetic preflight and grade: 1 correct answer, 0 wrong, 2 missed, 1 correct abstention. Personal status awaiting_external_exam, no competence attestation. Both CI workflows success (repository-checks 50361764111, go-ci 50361764053). Examiner V1 accepted, no real independent exam yet. No private hashes stored.

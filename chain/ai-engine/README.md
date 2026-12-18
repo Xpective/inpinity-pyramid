@@ -51,3 +51,7 @@ Read-only local inventory: `python -B ai_core.py memory`. `python -B -m unittest
 ## Examiner preflight V1
 
 `python -B ai_core.py examiner --demo` is a synthetic end-to-end example; examiner-side real inputs require --questions, --answers, --rubric and global --expected HEAD. See [private workflow](../../docs/AI_EXAMINER_PREFLIGHT_V1.md). No independent attestation.
+
+## AIC-047 Skill Tree V1
+
+`python -B ai_core.py skills` shows the proposed competency catalog; `skills --demo` attaches synthetic scoped evidence. Optional pinned preflight/grade pair. See [spec](../../docs/AI_SKILL_TREE_V1.md). No skill or rights automatically granted.
