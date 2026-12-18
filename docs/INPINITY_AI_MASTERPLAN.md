@@ -864,3 +864,7 @@ AIC-053 Mac/CI accepted at 65827d3; seven partial V1 packages accepted. [Integra
 ### Integration accepted / P0 CI extension (2026-12-18)
 
 344/344 local tests and both workflows at 19b106a confirmed. [P0 CI gates](AI_P0_CI_GATES.md): isolated checks for preflight, tagged AI app and Pyramid query protobuf outputs, acceptance pending; no production wiring.
+
+### AIC-040 — Truth Triangulation V1 candidate
+
+[Spec](AI_TRUTH_TRIANGULATION_V1.md): Pi/Phi/Axis local advisory review, counterevidence blocks, declared sources not authenticated. Pinned Query generator and expanded CI accepted at 517d9af. AIC-040 pending.

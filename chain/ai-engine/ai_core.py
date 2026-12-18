@@ -59,6 +59,13 @@ def run(args):
         return demo()
     path = args.home / "learning-core" / "lessons.sqlite"
     network = path.with_name("links.sqlite")
+    if args.command == "truth":
+        from knowledge import triangulation
+        if args.demo:
+            if any(x is not None for x in (args.expected, args.expected_links, args.word)):
+                raise ValueError("truth demo uses only synthetic fixtures")
+            return triangulation.demo()
+        return triangulation.run(path, args.word, args.expected, args.expected_links)
     if args.command == "integrate":
         from knowledge import integration
         if args.demo:
@@ -192,7 +199,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "memory", "immune", "counter", "curiosity", "dream", "evolution", "watchdog", "integrate", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "memory", "immune", "counter", "curiosity", "dream", "evolution", "watchdog", "integrate", "truth", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -220,7 +227,7 @@ def main():
             group.add_argument("--demo", action="store_true")
             group.add_argument("--file", type=Path)
             p.add_argument("--expected-digest")
-        if name == "counter":
+        if name in ("counter", "truth"):
             p.add_argument("--demo", action="store_true")
             p.add_argument("--word")
         if name in ("curiosity", "dream"):
@@ -240,7 +247,7 @@ def main():
             p.add_argument("--demo", action="store_true")
             p.add_argument("--parent", type=Path)
             p.add_argument("--parent-sha256")
-        if name in ("memory", "immune", "counter", "curiosity", "dream", "evolution", "integrate"):
+        if name in ("memory", "immune", "counter", "curiosity", "dream", "evolution", "integrate", "truth"):
             p.add_argument("--expected-links", help="require this link ledger head")
         if name == "improve":
             group = p.add_mutually_exclusive_group()

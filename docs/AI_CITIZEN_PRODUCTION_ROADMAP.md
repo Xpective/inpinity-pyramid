@@ -8,7 +8,7 @@ Stand 2026-12-18. Verbindliche Vorgehensweise ab Commit dieses Dokuments; besteh
 - [x] Python AI suite in Root-CI (seit a0cce41; 332 Tests bei 65827d3 bestätigt).
 - [x] Production Preflight lokal und Root-CI bestätigt bei d040853.
 - [x] Tagged Go AI --app lokal und CI bestätigt (67e401b, isolierter Schritt erfolgreich).
-- [ ] Pyramid Query-Generator auf Go 1.26.11 gepinnt; Descriptor-Dekomprimierung identisch, neue bytegenaue Mac-/CI-Abnahme offen. Siehe [CI gates](AI_P0_CI_GATES.md). Vollständige Protobuf-Reproduzierbarkeit bleibt offen.
+- [x] Pyramid Query-Generator Go 1.26.11: beide Dateien bytegenau auf Mac und Linux bestätigt (517d9af). [CI gates](AI_P0_CI_GATES.md). Vollständige Protobuf-Reproduzierbarkeit bleibt offen.
 - [x] Gezielter [Statusabgleich 18.12.](PROJECT_STATUS_2026-12-18.md): Digits, gRPC-In-Memory, audit, identity, preflight, rarity und Lifecycle-Wiring. Keine vollständige Katalogprüfung. Branch fix/genesis-canonical-digits nicht blind mergen.
 - [ ] AIC-001–072 einzeln gegen bestehende 391 und AI-Masterplan prüfen; frühere 34 Lebendigkeit-/Infrastrukturideen im Original wiederfinden. Keine erfundenen IDs/Inhalte.
 - [ ] Bestehende Genesis- und Sicherheits-Gates nicht überspringen: Node-Level Export/Import, 100 Blöcke, Restart/Restore, unabhängiger Multi-Node AppHash, direkte Live-gRPC/REST, Proto-Reproduzierbarkeit.
@@ -110,3 +110,9 @@ CI bei 67e401b: repository-checks 50355750752 erfolgreich; go-ci 50355750632 wei
 Entscheidung für diesen Generator: scripts/proto_gen.sh setzt GOTOOLCHAIN explizit auf go1.26.11 (wie chain/go.mod), überprüft GOVERSION und vererbt den Pin an Buf und dessen lokale Go-Plugins. Buf bleibt v1.50.0; Plugin-Versionen unverändert. Host-Go und go.mod bleiben unverändert. Der Pin gilt auch bei expliziter Regeneration; externe GOTOOLCHAIN-Werte werden für dieses Skript bewusst überschrieben. Versionserhöhung künftig als gezielte Toolchain-Änderung mit neuem Vergleich.
 
 query.pb.go übernimmt ausschließlich die zwei Zeilen aus dem übereinstimmenden Mac-/Linux-Generator-Diff. Kein manuelles Ändern der dekomprimierten Protobuf-Daten. --check bleibt strikt bytegenau, ohne Installation. Neue Mac-/CI-Abnahme erforderlich. Kein Nachweis vollständiger Protobuf- oder Binary-Reproduzierbarkeit.
+
+## P0 CI accepted; P1 AIC-040 candidate
+
+Mac evidence at 517d9af: pinned Go 1.26.11 darwin/amd64 reproduces both Pyramid Query files byte-for-byte; host remains Go 1.27.4. Regular Go tests, module verification, isolated 14 keeper and 3 app main tests passed; no vet/build errors reported. Python AI 344/344 (5.265 s), main clean 0/0. Both GitHub workflows success: repository-checks 50357104108, go-ci 50357103544. Recently added CI gates accepted, not full P0 completion. No production governance activation or private hashes stored.
+
+[Truth Triangulation V1](AI_TRUTH_TRIANGULATION_V1.md): local rule, declared evidence and critical reconciliation; 16 tests added, 360 expected; acceptance pending. Next independent evidence/holdouts. Remaining node, full protobuf and catalog gates open.

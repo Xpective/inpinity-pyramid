@@ -39,3 +39,7 @@ Read-only local inventory: `python -B ai_core.py memory`. `python -B -m unittest
 ## Initial AIC integration V1
 
 `python -B ai_core.py integrate` checks shared local reports; `integrate --demo` evaluates all seven with synthetic inputs. Optional --candidate/--scenario for separate advisory reviews. See [spec](../../docs/AI_AIC_INTEGRATION_V1.md). No authority.
+
+## AIC-040 Truth Triangulation V1
+
+`python -B ai_core.py truth` reviews local V6 hypotheses along Pi/Phi/Axis; `truth --demo` is synthetic. No verified truth or promotion. See [spec](../../docs/AI_TRUTH_TRIANGULATION_V1.md).

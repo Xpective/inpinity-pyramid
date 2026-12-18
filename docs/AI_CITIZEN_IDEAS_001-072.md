@@ -116,3 +116,7 @@ AIC-043 V1 Mac/CI accepted at be408cc (316 tests). AIC-053 [Watchdog V1](AI_CONS
 ## AIC-053 acceptance and initial integration (2026-12-18)
 
 AIC-053 V1 Mac/CI accepted at 65827d3 (332 tests). First seven partial V1 packages accepted. [Integration V1](AI_AIC_INTEGRATION_V1.md) is a consolidation candidate, not an additional AIC ID; 12 tests pending. No new rights.
+
+## AIC-040 progress (2026-12-18)
+
+[Truth Triangulation V1](AI_TRUTH_TRIANGULATION_V1.md) partial candidate; 16 synthetic tests pending. No verified truth or competence claim.

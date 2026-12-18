@@ -398,3 +398,9 @@ Entscheidung für diesen Generator: scripts/proto_gen.sh setzt GOTOOLCHAIN expli
 query.pb.go übernimmt ausschließlich die zwei Zeilen aus dem übereinstimmenden Mac-/Linux-Generator-Diff. Kein manuelles Ändern der dekomprimierten Protobuf-Daten. --check bleibt strikt bytegenau, ohne Installation. Neue Mac-/CI-Abnahme erforderlich. Kein Nachweis vollständiger Protobuf- oder Binary-Reproduzierbarkeit.
 
 Nächster Schritt: erneute Abnahme des gepinnten Query-Generators und CI, danach AIC-040. Kein produktiver AI-Governance-Start.
+
+## 2026-12-18 — pinned generator accepted; AIC-040 candidate
+
+Mac evidence at 517d9af: pinned Go 1.26.11 darwin/amd64 reproduces both Pyramid Query files byte-for-byte; host remains Go 1.27.4. Regular Go tests, module verification, isolated 14 keeper and 3 app main tests passed; no vet/build errors reported. Python AI 344/344 (5.265 s), main clean 0/0. Both GitHub workflows success: repository-checks 50357104108, go-ci 50357103544. Recently added CI gates accepted, not full P0 completion. No production governance activation or private hashes stored.
+
+New `knowledge/triangulation.py`, `test_triangulation.py`, `ai_core.py truth`. [Spec](AI_TRUTH_TRIANGULATION_V1.md). Existing V6 and Counter-Mind, scoped source distinctions, no truth promotion or external verification. 16 tests, 360 expected, Mac/CI pending. Governance paused.
