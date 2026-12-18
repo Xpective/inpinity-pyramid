@@ -1,0 +1,14 @@
+[
+  {
+    "word": "Liebe", "language": "de", "targets": ["en", "el", "grc", "he", "ru"],
+    "queries": ["Liebe"],
+    "expected": "1d33bab681728dc711fa09ec4bf97ab444dd498f4f9d87cee80ea428a83fb466"
+  },
+  {
+    "word": "λόγος", "language": "grc", "targets": ["en", "de", "he", "el"],
+    "expected": "4c8c08419b01d455e32434abfc00512ec267f733c029451640411028ca400ce5"
+  },
+  {
+    "word": "שלום", "language": "he", "targets": ["en", "de", "grc", "el"]
+  }
+]

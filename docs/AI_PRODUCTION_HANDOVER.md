@@ -52,3 +52,14 @@ See [Word DNA V1](AI_WORD_DNA_V1.md) for S04/S05/S02/L01/S01 initial implementat
 Next inspect diagnostics, align source claims, obtain independently labelled sentences
 and review the output before extending numerical tests or Genome V3. The roadmap
 above remains in effect for the outstanding work. No import, genesis or Go changes.
+
+## Update 2026-12-18 — S09
+Mac confirmed 72 tests and clean 0/0 at 30b53b1. Two runs each of Liebe
+(3 entries, 11 senses) and λόγος (1 entry, 6 senses) reproduced the DNA hashes
+pinned in chain/ai-engine/datasets/word_dna_probes.json. All four entries lacked
+top-level translations and had zero senses with nonempty translations.
+No explicit --verify run or new שלום DNA output was supplied. No claims were
+submitted. This says nothing about corpus-wide translation coverage.
+Run the [English gloss bridge batch](AI_WORD_RELATIONS_V1.md) twice. Examine
+English headwords, entries with translations and labelled paths before selecting
+alignment cases. 79 tests passed in the isolated environment. Mac replay pending.

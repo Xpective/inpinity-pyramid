@@ -696,3 +696,7 @@ Aktueller verifizierter Stand, Artefakte, offene Arbeiten und verbindliche Forts
 [Word DNA V1](AI_WORD_DNA_V1.md) verbindet erste Implementierungen für S04, S05,
 S02 und L01/S01. Offene Aufgaben sind die Prüfung der lokalen Übersetzungsfelder,
 unabhängige Kontextdaten, Quellenreview und die spätere Integration in Genome V3.
+
+S09/L12 – Die [englische Brückensuche](AI_WORD_RELATIONS_V1.md) prüft kurze
+Bedeutungsangaben anhand englischer Einträge und speichert Vorschläge getrennt
+von direkten Übersetzungen. Die sprachliche Prüfung der Bedeutungen bleibt offen.
