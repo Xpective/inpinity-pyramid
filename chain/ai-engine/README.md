@@ -55,3 +55,7 @@ Read-only local inventory: `python -B ai_core.py memory`. `python -B -m unittest
 ## AIC-047 Skill Tree V1
 
 `python -B ai_core.py skills` shows the proposed competency catalog; `skills --demo` attaches synthetic scoped evidence. Optional pinned preflight/grade pair. See [spec](../../docs/AI_SKILL_TREE_V1.md). No skill or rights automatically granted.
+
+## AIC-044 Specialization V1
+
+`python -B ai_core.py specialize` proposes learning goals and assessment designs for the seven existing tracks. Optional `--track linguist --language de` or `--track guardian`; `--demo` is synthetic. Reuses pinned Skill Tree evidence. See [spec](../../docs/AI_SPECIALIZATION_V1.md). No credentials or execution.

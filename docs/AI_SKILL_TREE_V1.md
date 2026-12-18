@@ -35,3 +35,7 @@ Optional explicit local evidence:
 All four evidence arguments required together; pins are report_sha256 from independent custody, not file SHA-256. The global expected head checks current local lesson state (optional). No writes or external calls. Synthetic demo attaches the two existing de/en sense scopes, no skill unlocked. Personal status without evidence: 7 tracks, 21 nodes, 33 language scopes, zero scopes with evidence, zero verified/unlocked skills. 16 new synthetic tests, 410 total expected (394 confirmed). Mac/CI acceptance pending.
 
 Next AIC-044 specialization profiles should consume the catalog without awarding credentials. A real German pilot exam and independently reviewed competence criteria remain open. No on-chain changes or new permissions.
+
+## CI and local report acceptance — 2026-12-18
+
+Mac output at 9e87790 confirms synthetic skill report (7 tracks, 21 nodes, 33 language/task scopes, 2 scopes with synthetic evidence, 0 verified/unlocked), personal report (0 evidence, 0 verified/unlocked), clean main 0/0. Local unittest summaries were not included and are not claimed. Both CI workflows succeeded: repository-checks 50373972673, go-ci 50373972676. AI job 155407925697 logs independently confirm 16/16 Skill Tree tests, 410/410 total (3.797 s). AIC-047 V1 CI/report acceptance, full local test summary still to confirm. No real competence attestation; no private hashes stored.

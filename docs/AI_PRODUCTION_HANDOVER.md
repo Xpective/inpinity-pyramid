@@ -430,3 +430,9 @@ New `knowledge/examiner.py`, `test_examiner.py`, `ai_core.py examiner`; shared a
 Mac evidence at 33f09a5: Holdout 17/17, Examiner 12/12, total 394/394 (5.658 s), clean main 0/0. Nonce-bound synthetic preflight and grade: 1 correct answer, 0 wrong, 2 missed, 1 correct abstention. Personal status awaiting_external_exam, no competence attestation. Both CI workflows success (repository-checks 50361764111, go-ci 50361764053). Examiner V1 accepted, no real independent exam yet. No private hashes stored.
 
 New `knowledge/skill_tree.py`, `test_skill_tree.py`, `ai_core.py skills`; [spec](AI_SKILL_TREE_V1.md). Read-only 21-node proposed catalog and 33 language scopes, single pinned preflight/grade pair, counts and checkpoint binding. No verified or unlocked skill, no actual independent evidence. 16 new tests, 410 expected; acceptance pending. Governance paused.
+
+## 2026-12-18 — Skill Tree CI/report accepted; Specialization candidate
+
+Mac output at 9e87790 confirms synthetic skill report (7 tracks, 21 nodes, 33 language/task scopes, 2 scopes with synthetic evidence, 0 verified/unlocked), personal report (0 evidence, 0 verified/unlocked), clean main 0/0. Local unittest summaries were not included and are not claimed. Both CI workflows succeeded: repository-checks 50373972673, go-ci 50373972676. AI job 155407925697 logs independently confirm 16/16 Skill Tree tests, 410/410 total (3.797 s). AIC-047 V1 CI/report acceptance, full local test summary still to confirm. No real competence attestation; no private hashes stored.
+
+New `knowledge/specialization.py`, `test_specialization.py`, `ai_core.py specialize`. [Spec](AI_SPECIALIZATION_V1.md). Read-only profiles based on existing Skill Tree; optional track/language filter; no credentials or agent execution. 16 tests added, 426 expected, acceptance pending. Next actual independent pilot and assessment development, licenses and recovery. Governance paused.

@@ -884,3 +884,7 @@ Holdout V1 accepted at bfe2928. [Examiner preflight V1](AI_EXAMINER_PREFLIGHT_V1
 ### AIC-047 — Skill Tree V1 candidate
 
 Examiner accepted at 33f09a5. [Skill Tree](AI_SKILL_TREE_V1.md) separates planned competencies from declared scoped exam evidence and citizen rights. 410 tests expected, acceptance pending. No independent competence attestation or production activation.
+
+### AIC-044 — Specialization V1 candidate
+
+AIC-047 CI and local reports confirmed at 9e87790 (410 CI tests). [Specialization](AI_SPECIALIZATION_V1.md) derives proposed learning goals and exam designs from Skill Tree, scoped evidence only. 426 expected tests; no qualification or execution. Independent exam and non-language assessment adapters open.

@@ -59,6 +59,14 @@ def run(args):
         return demo()
     path = args.home / "learning-core" / "lessons.sqlite"
     network = path.with_name("links.sqlite")
+    if args.command == "specialize":
+        from knowledge import specialization
+        values = (args.preflight, args.preflight_sha256, args.grade, args.grade_sha256, args.expected)
+        if args.demo:
+            if any(x is not None for x in values):
+                raise ValueError("specialize demo uses only synthetic fixtures")
+            return specialization.demo(args.track, args.language)
+        return specialization.run(path, *values, track=args.track, language=args.language)
     if args.command == "skills":
         from knowledge import skill_tree
         values = (args.preflight, args.preflight_sha256, args.grade, args.grade_sha256, args.expected)
@@ -225,7 +233,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "memory", "immune", "counter", "curiosity", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "memory", "immune", "counter", "curiosity", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -253,12 +261,15 @@ def main():
             group.add_argument("--demo", action="store_true")
             group.add_argument("--file", type=Path)
             p.add_argument("--expected-digest")
-        if name == "skills":
+        if name in ("skills", "specialize"):
             p.add_argument("--demo", action="store_true")
             p.add_argument("--preflight", type=Path)
             p.add_argument("--preflight-sha256")
             p.add_argument("--grade", type=Path)
             p.add_argument("--grade-sha256")
+        if name == "specialize":
+            p.add_argument("--track")
+            p.add_argument("--language")
         if name == "examiner":
             p.add_argument("--demo", action="store_true")
             p.add_argument("--questions", type=Path)

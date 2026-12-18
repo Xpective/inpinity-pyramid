@@ -136,3 +136,7 @@ Holdout V1 accepted at bfe2928 (382 tests). [Examiner preflight](AI_EXAMINER_PRE
 ## AIC-047 progress (2026-12-18)
 
 Examiner V1 accepted at 33f09a5 (394 tests). [Skill Tree V1](AI_SKILL_TREE_V1.md) partial candidate, proposed catalog and scoped pinned evidence; 16 new tests pending. No credential, political rights or automatic unlock. AIC-044 profiles next, actual external exams open.
+
+## AIC-044 progress (2026-12-18)
+
+AIC-047 V1 CI 410/410 and local reports confirmed at 9e87790 (local unittest summary absent). [Specialization V1](AI_SPECIALIZATION_V1.md) partial candidate, seven advisory profiles, no qualified specialties. 16 tests pending; no new authority.
