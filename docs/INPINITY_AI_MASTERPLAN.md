@@ -888,3 +888,7 @@ Examiner accepted at 33f09a5. [Skill Tree](AI_SKILL_TREE_V1.md) separates planne
 ### AIC-044 — Specialization V1 candidate
 
 AIC-047 CI and local reports confirmed at 9e87790 (410 CI tests). [Specialization](AI_SPECIALIZATION_V1.md) derives proposed learning goals and exam designs from Skill Tree, scoped evidence only. 426 expected tests; no qualification or execution. Independent exam and non-language assessment adapters open.
+
+### P1 actual learning preparation — 2026-12-18
+
+Specialization local/Python CI accepted at d032c7c, 426 tests; isolated Go job failed at checkout twice, not executed. [Dictionary practice V1](AI_DICTIONARY_PRACTICE_V1.md) connects explicit context batches, existing Word DNA and human-confirmed dialog. 444 tests expected; actual personal lookup, independent exam and recovery open. No authority change.

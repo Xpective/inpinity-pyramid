@@ -140,3 +140,7 @@ Examiner V1 accepted at 33f09a5 (394 tests). [Skill Tree V1](AI_SKILL_TREE_V1.md
 ## AIC-044 progress (2026-12-18)
 
 AIC-047 V1 CI 410/410 and local reports confirmed at 9e87790 (local unittest summary absent). [Specialization V1](AI_SPECIALIZATION_V1.md) partial candidate, seven advisory profiles, no qualified specialties. 16 tests pending; no new authority.
+
+## AIC-044 / actual learning (2026-12-18)
+
+Specialization V1 local 426/426 and Python CI passed at d032c7c; isolated Go CI blocked at checkout twice. AIC-047 local regression 16/16 confirmed. [Dictionary practice V1](AI_DICTIONARY_PRACTICE_V1.md) prepares reviewed contextual learning (AIC-044/047 prerequisite), not new AIC ID or credentials. 18 tests pending.

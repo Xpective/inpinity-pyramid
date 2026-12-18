@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "kind": "dictionary-practice",
+  "contexts": [
+    {
+      "id": "bank-seat",
+      "language": "de",
+      "word": "Bank",
+      "sentence": "Auf der Bank im Park sitzen zwei Kinder."
+    },
+    {
+      "id": "bank-money",
+      "language": "de",
+      "word": "Bank",
+      "sentence": "Die Bank vergibt einen Kredit."
+    },
+    {
+      "id": "schloss-door",
+      "language": "de",
+      "word": "Schloss",
+      "sentence": "Der Schlüssel passt in das Schloss."
+    },
+    {
+      "id": "schloss-building",
+      "language": "de",
+      "word": "Schloss",
+      "sentence": "Das Schloss hat einen großen Innenhof."
+    },
+    {
+      "id": "leiter-tool",
+      "language": "de",
+      "word": "Leiter",
+      "sentence": "Die Leiter steht an der Wand."
+    },
+    {
+      "id": "leiter-person",
+      "language": "de",
+      "word": "Leiter",
+      "sentence": "Der Leiter eröffnet die Sitzung."
+    },
+    {
+      "id": "fluegel-bird",
+      "language": "de",
+      "word": "Flügel",
+      "sentence": "Der Vogel breitet seinen Flügel aus."
+    },
+    {
+      "id": "fluegel-piano",
+      "language": "de",
+      "word": "Flügel",
+      "sentence": "Im Konzertsaal steht ein Flügel."
+    },
+    {
+      "id": "birne-fruit",
+      "language": "de",
+      "word": "Birne",
+      "sentence": "Die Birne schmeckt süß."
+    },
+    {
+      "id": "birne-lamp",
+      "language": "de",
+      "word": "Birne",
+      "sentence": "Die Birne in der Lampe ist kaputt."
+    },
+    {
+      "id": "maus-animal",
+      "language": "de",
+      "word": "Maus",
+      "sentence": "Die Maus versteckt sich unter dem Schrank."
+    },
+    {
+      "id": "maus-computer",
+      "language": "de",
+      "word": "Maus",
+      "sentence": "Mit der Maus bewegt sie den Zeiger."
+    }
+  ]
+}

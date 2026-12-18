@@ -59,3 +59,7 @@ Read-only local inventory: `python -B ai_core.py memory`. `python -B -m unittest
 ## AIC-044 Specialization V1
 
 `python -B ai_core.py specialize` proposes learning goals and assessment designs for the seven existing tracks. Optional `--track linguist --language de` or `--track guardian`; `--demo` is synthetic. Reuses pinned Skill Tree evidence. See [spec](../../docs/AI_SPECIALIZATION_V1.md). No credentials or execution.
+
+## Dictionary practice V1
+
+`python -B ai_core.py practice` previews up to 20 contexts (default: 12 public German training sentences); `practice --demo` is temporary synthetic learning. Review one eligible context using `--review N --plan-sha256 PLAN_PIN --source personal-review`. Only the existing explicit dialog confirmation saves. See [spec](../../docs/AI_DICTIONARY_PRACTICE_V1.md).
