@@ -37,3 +37,9 @@ Jeder Arbeitsschritt nennt Idee/DEC, Codepfade, Tests, Beobachtung, Restarbeiten
 ## P1 candidate 2026-12-18 — AIC-039
 
 [Memory Pyramid V1](AI_MEMORY_PYRAMID_V1.md) adds a read-only five-layer inventory of existing lesson/link ledgers. It is partial: raw corpus, independent insight review and genome validation are not implemented in this view. Ten synthetic tests added; local/CI acceptance pending. P0 V7 Mac gate remains open. Next P1 candidate after acceptance: AIC-042, reuse existing evidence and provenance.
+
+## P1 progress — AIC-039 accepted locally; AIC-042 candidate
+
+Mac terminal evidence at a0cce41: 10/10 Memory Pyramid tests, 246/246 total (5.244 s); main synchronized 0/0 and clean. Read-only report: 1 explicit lesson, 3 links, 4 active records, no recorded conflicts, no independently reviewed insights in this view. V7 personal diagnostic need_external_cases, activated=false. GitHub go-ci 50346186055 and repository-checks 50346186820 both success; no private hashes persisted. V7 demo separately still open.
+
+[Knowledge Immune V1](AI_KNOWLEDGE_IMMUNE_V1.md) adds read-only candidate preflight, not persistent quarantine or enforcement. 14 tests added, expected total 260; actual acceptance pending. After acceptance, AIC-041 Counter-Mind; do not activate any rights or write gate without review.

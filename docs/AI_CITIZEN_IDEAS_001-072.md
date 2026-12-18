@@ -84,3 +84,7 @@ AIC-001–024 stammen aus der Bürger-/Validator-Runde, 025–036 sind ergänzen
 ## AIC-039 implementation evidence (2026-12-18)
 
 Partial candidate: `chain/ai-engine/knowledge/memory_pyramid.py`, CLI and ten synthetic tests; [V1 spec](AI_MEMORY_PYRAMID_V1.md). Replay-derived read-only inventory only, no independent insight promotion or genome verification. Mac/CI evidence pending; other AIC statuses unchanged.
+
+## AIC-039 / AIC-042 progress (2026-12-18)
+
+AIC-039 V1 local and CI acceptance at a0cce41 (246 tests); still partial per spec. AIC-042 V1 partial candidate: read-only preflight and 14 synthetic tests, [spec](AI_KNOWLEDGE_IMMUNE_V1.md). No persistent quarantine, automatic admission or source authentication; acceptance pending.

@@ -25,3 +25,7 @@ python -B ai_core.py memory
 ```
 
 Optional: `python -B ai_core.py --expected LESSON_HEAD memory --expected-links LINK_HEAD`. Keine echten Daten an CI übergeben. Neue Tests: leeres Home, aktive Lektion ohne Wahrheitsbeförderung, Historie, Konflikte, Rücknahme, Gegenbeleg, stabile Digests/Read-only, beide Heads, beschädigter Ledger, CLI. Zehn neue synthetische Tests; vorherige 236 laut Handover, erwartete Gesamtsumme 246, tatsächlicher Mac-/CI-Nachweis noch offen. Nächster Baustein: Knowledge Immune System als getrennte, menschlich überprüfte Eingangsprüfung; bestehende Evidence/Provenance/Quarantäne zuerst auditieren.
+
+## Local and CI acceptance — 2026-12-18
+
+Mac terminal evidence at a0cce41: 10/10 Memory Pyramid tests, 246/246 total (5.244 s); main synchronized 0/0 and clean. Read-only report: 1 explicit lesson, 3 links, 4 active records, no recorded conflicts, no independently reviewed insights in this view. V7 personal diagnostic need_external_cases, activated=false. GitHub go-ci 50346186055 and repository-checks 50346186820 both success; no private hashes persisted. V7 demo separately still open.

@@ -11,3 +11,7 @@ Next: licensed lexicon with source and root annotations, held-out curriculum, ma
 ## AIC-039 Memory Pyramid V1
 
 Read-only local inventory: `python -B ai_core.py memory`. `python -B -m unittest test_memory_pyramid -v` uses temporary synthetic ledgers. See [spec](../../docs/AI_MEMORY_PYRAMID_V1.md). No automatic promotion, new storage or AI rights.
+
+## AIC-042 Knowledge Immune V1
+
+`python -B ai_core.py immune --demo` is a synthetic preflight, `immune --file PATH` inspects one candidate without admission. See [spec](../../docs/AI_KNOWLEDGE_IMMUNE_V1.md). Existing writes remain unchanged.

@@ -324,3 +324,9 @@ Project owner accepted the 72 AIC citizenship ideas as development direction, op
 ## 2026-12-18 — AIC-039 Memory Pyramid V1 candidate
 
 New `chain/ai-engine/knowledge/memory_pyramid.py`, `test_memory_pyramid.py`, `ai_core.py memory`. Reuses replay-validated local ledgers, does not persist or promote knowledge. Five layers, explicit conflicts/counterevidence/withdrawal, separate lesson and link heads; insights and DNA verification not yet integrated. Ten synthetic tests added; 246 expected total from prior 236, actual Mac/CI confirmation pending. See [spec](AI_MEMORY_PYRAMID_V1.md). Governance remains paused; no Genesis, consensus, keys or economics changes.
+
+## 2026-12-18 — AIC-039 acceptance and AIC-042 candidate
+
+Mac terminal evidence at a0cce41: 10/10 Memory Pyramid tests, 246/246 total (5.244 s); main synchronized 0/0 and clean. Read-only report: 1 explicit lesson, 3 links, 4 active records, no recorded conflicts, no independently reviewed insights in this view. V7 personal diagnostic need_external_cases, activated=false. GitHub go-ci 50346186055 and repository-checks 50346186820 both success; no private hashes persisted. V7 demo separately still open.
+
+New `knowledge/immune.py`, `test_immune.py`, `ai_core.py immune --demo/--file`. [Spec](AI_KNOWLEDGE_IMMUNE_V1.md). Reuses validation/provenance, catches exact conflicts and revisions; reports quarantine only, no actual write gating. 14 new tests, 260 expected, Mac and CI pending. Governance remains paused.

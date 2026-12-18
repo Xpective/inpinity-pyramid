@@ -49,3 +49,7 @@ Review; Upgrade-/Migrationsprüfungen für alle gespeicherten Schemaänderungen.
 ## Citizenship und Federation — zusätzliche Threats (2026-12-18)
 
 Siehe [AI Constitution](AI_CONSTITUTION.md), [63/37](HUMAN_SOVEREIGNTY_63_37.md) und [Federation](AI_FEDERATION_PROTOCOL.md). Neue Trust Boundaries: menschliche Identität/Attestation, AI-Operator, unabhängiger Reviewer, Policy-Treasury, isolierter Konsenssigner. Bedrohungen: Sybil/Tochterinstanzen, Proxy- und Delegationsumgehung, kolludierende AI/Reviewer, Benchmark-Gaming, indirekte Treasury-Kontrolle, Key-Kompromittierung, Rechte-Replay, unautorisierte Replikation/Recovery, korrelierte Validatorausfälle. Gegenmaßnahmen: aggregierte Caps, unabhängige menschliche Autorisierung, Default-deny aller Ausgabepfade, keine Modell-Konsenssignaturen, begrenzte Sandbox, Policy-/Schema-Versionen, Schutz von Bürgerdaten, Quarantäne, Widerruf und wirksame menschliche Abschaltung. Kein globaler Chain-Kill-Switch. Sicherheitsprüfung und rechtliche Verantwortlichkeit vor Aktivierung offen.
+
+## AIC-042 preflight boundary (2026-12-18)
+
+[Knowledge Immune V1](AI_KNOWLEDGE_IMMUNE_V1.md) reports malformed or conflicting proposals and unverified provenance. It is not an enforced ingestion policy, authenticated review or generalized poisoning detector. Direct existing learning paths remain; never claim they are protected by this candidate. No untrusted input is executed.
