@@ -448,3 +448,12 @@ New `knowledge/practice.py`, `test_practice.py`, `datasets/practice_de_v1.json`,
 Mac evidence at b0a8bb0: Practice 18/18, full AI suite 444/444 (5.897 s), clean main 0/0. Synthetic temporary demo learned two explicit contexts and transferred expected labels in two new sentences. Personal read-only plan: 12/12 ready_for_review, zero already_labeled, zero lesson_conflict, zero no_candidates, all prediction reasons unknown. Candidate counts per word (two contexts each): Bank 6, Schloss 6, Leiter 3, Flügel 7, Birne 3, Maus 5. Personal lesson version remains 1; no new personal lesson has yet been confirmed. Both CI workflows succeeded at this exact revision: repository-checks 50379226223, go-ci 50379226153. The previously blocked isolated Go CI gate has now passed on this newer revision; do not retroactively mark the failed older run successful. No private commitments stored here. Dictionary Practice V1 technical and real lookup acceptance complete; actual human-reviewed learning and independent competence evaluation remain open.
 
 Next operational step: first human-confirmed dictionary practice lesson, then replan and verify the learned stable sense ID. No additional code required for the initial round. Preserve private ledger and do not commit personal reports or pins. Independent examiner and recovery remain open.
+
+## 2026-12-18 — German practice and contrast diagnostics
+
+Mac logs show 12 practice contexts reviewed, five revisions and 13 active
+lesson contexts without conflicts. The harder German probe gave 3 correct,
+6 wrong and 9 abstentions under the intended readings. [Contrast V1](AI_CONTRAST_DE_V1.md)
+adds a read-only comparison. 456 Python tests passed in the development
+workspace including 12 new tests. Personal comparison and independent evaluation
+remain open. No private pins, policy activation or governance changes.

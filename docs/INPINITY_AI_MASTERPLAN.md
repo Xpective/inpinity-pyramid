@@ -896,3 +896,10 @@ Specialization local/Python CI accepted at d032c7c, 426 tests; isolated Go job f
 ### Dictionary Practice V1 acceptance (2026-12-18)
 
 444/444 local tests and both GitHub workflows passed at b0a8bb0. All twelve real dictionary-backed practice contexts are ready for human review, personal lesson version remains one. Next: explicitly confirmed lessons and independent evaluation. See [practice specification](AI_DICTIONARY_PRACTICE_V1.md).
+
+### 2026-12-18 — Contrastive German practice diagnostics
+
+[Contrast V1](AI_CONTRAST_DE_V1.md) compares active context predictions with
+authored German cue groups bound to the reviewed practice pairs. Known
+development cases are excluded from competence claims. Independent tests
+and external review remain open before any promotion.

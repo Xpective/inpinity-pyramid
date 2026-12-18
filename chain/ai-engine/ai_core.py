@@ -59,6 +59,10 @@ def run(args):
         return demo()
     path = args.home / "learning-core" / "lessons.sqlite"
     network = path.with_name("links.sqlite")
+    if args.command == "contrast":
+        from knowledge import contrast
+        core = learning_core.transact(path, expected=args.expected)[0]
+        return contrast.report(core, DATA, args.word, args.sentence)
     if args.command == "practice":
         from knowledge import practice
         if args.demo:
@@ -242,7 +246,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "memory", "immune", "counter", "curiosity", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "memory", "immune", "counter", "curiosity", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -276,6 +280,9 @@ def main():
             p.add_argument("--preflight-sha256")
             p.add_argument("--grade", type=Path)
             p.add_argument("--grade-sha256")
+        if name == "contrast":
+            p.add_argument("--word")
+            p.add_argument("--sentence")
         if name == "practice":
             p.add_argument("--demo", action="store_true")
             p.add_argument("--file", type=Path)

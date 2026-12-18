@@ -1,0 +1,20 @@
+[
+  ["bank-seat", "Die Rentner ruhen sich auf einer Bank aus."],
+  ["bank-money", "Ich überweise Geld an meine Bank."],
+  ["schloss-door", "Der Einbrecher knackt das Schloss."],
+  ["schloss-building", "Die Königin wohnt in einem Schloss."],
+  ["leiter-tool", "Der Handwerker steigt die Leiter hinauf."],
+  ["leiter-person", "Der Leiter trägt die Verantwortung für das Team."],
+  ["fluegel-bird", "Der Adler verletzt seinen rechten Flügel."],
+  ["fluegel-piano", "Der Musiker spielt Beethoven auf dem Flügel."],
+  ["birne-fruit", "Ich pflücke eine Birne vom Baum."],
+  ["birne-lamp", "Die Birne leuchtet nicht mehr."],
+  ["maus-animal", "Die Katze jagt eine Maus."],
+  ["maus-computer", "Ich klicke mit der Maus auf das Symbol."],
+  ["bank-money", "Der Mitarbeiter der Bank sitzt im Park."],
+  ["schloss-building", "Der König verliert seinen Schlüssel im Schloss."],
+  ["leiter-person", "Der Leiter hängt ein Bild an die Wand."],
+  ["fluegel-piano", "Ein Vogel landet auf dem Flügel des Pianisten."],
+  ["birne-fruit", "Neben der Lampe liegt eine essbare Birne."],
+  ["maus-computer", "Die Katze schläft neben meiner kabellosen Maus."]
+]
