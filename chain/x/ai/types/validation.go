@@ -9,11 +9,11 @@ import (
 )
 
 const (
-	MaxIDBytes = 64
-	MaxNameBytes = 128
+	MaxIDBytes     = 64
+	MaxNameBytes   = 128
 	MaxFormatBytes = 64
-	MaxURIBytes = 512
-	HashBytes = 32
+	MaxURIBytes    = 512
+	HashBytes      = 32
 )
 
 func ValidateID(s string) error {
@@ -49,29 +49,53 @@ func validateText(s string, max int, optional bool) error {
 }
 
 func ValidateArtifact(hash []byte, size uint64, format, uri string, root []byte) error {
-	if err := ValidateHash(hash); err != nil { return err }
-	if err := ValidateHash(root); err != nil { return err }
-	if size == 0 { return fmt.Errorf("%w: empty artifact", ErrInvalidInput) }
-	if err := validateText(format, MaxFormatBytes, false); err != nil { return err }
+	if err := ValidateHash(hash); err != nil {
+		return err
+	}
+	if err := ValidateHash(root); err != nil {
+		return err
+	}
+	if size == 0 {
+		return fmt.Errorf("%w: empty artifact", ErrInvalidInput)
+	}
+	if err := validateText(format, MaxFormatBytes, false); err != nil {
+		return err
+	}
 	return validateText(uri, MaxURIBytes, true)
 }
 
 // ValidateRegisterModel checks payload shape, not signer authorization.
 func ValidateRegisterModel(m *MsgRegisterModel) error {
-	if m == nil { return ErrInvalidInput }
-	if err := ValidateID(m.ModelId); err != nil { return err }
-	if err := validateText(m.Name, MaxNameBytes, false); err != nil { return err }
+	if m == nil {
+		return ErrInvalidInput
+	}
+	if err := ValidateID(m.ModelId); err != nil {
+		return err
+	}
+	if err := validateText(m.Name, MaxNameBytes, false); err != nil {
+		return err
+	}
 	return ValidateArtifact(m.ArtifactSha256, m.ArtifactSizeBytes, m.ArtifactFormat, m.ArtifactUri, m.StateRoot)
 }
 
 // ValidateUpdateModelState checks payload shape; the keeper must check stored state and authority.
 func ValidateUpdateModelState(m *MsgUpdateModelState) error {
-	if m == nil { return ErrInvalidInput }
-	if err := ValidateID(m.ModelId); err != nil { return err }
-	if err := ValidateID(m.EventId); err != nil { return err }
-	if m.ExpectedCurrentVersion == 0 || m.ExpectedCurrentVersion == math.MaxUint64 { return ErrVersionConflict }
+	if m == nil {
+		return ErrInvalidInput
+	}
+	if err := ValidateID(m.ModelId); err != nil {
+		return err
+	}
+	if err := ValidateID(m.EventId); err != nil {
+		return err
+	}
+	if m.ExpectedCurrentVersion == 0 || m.ExpectedCurrentVersion == math.MaxUint64 {
+		return ErrVersionConflict
+	}
 	for _, h := range [][]byte{m.DatasetCommitmentSha256, m.CurriculumSha256, m.ProvenanceSha256} {
-		if err := ValidateHash(h); err != nil { return err }
+		if err := ValidateHash(h); err != nil {
+			return err
+		}
 	}
 	return ValidateArtifact(m.ArtifactSha256, m.ArtifactSizeBytes, m.ArtifactFormat, m.ArtifactUri, m.NewStateRoot)
 }

@@ -3,16 +3,16 @@ package types
 import "cosmossdk.io/collections"
 
 const (
-	ModuleName = "ai"
-	StoreKey = ModuleName
-	GovModuleName = "gov"
+	ModuleName                  = "ai"
+	StoreKey                    = ModuleName
+	GovModuleName               = "gov"
 	GenesisSchemaVersion uint32 = 1
 )
 
 var (
-	ModelsKey = collections.NewPrefix(1)
-	ModelVersionsKey = collections.NewPrefix(2)
-	LearningEventsKey = collections.NewPrefix(3)
+	ModelsKey             = collections.NewPrefix(1)
+	ModelVersionsKey      = collections.NewPrefix(2)
+	LearningEventsKey     = collections.NewPrefix(3)
 	DatasetCommitmentsKey = collections.NewPrefix(4)
-	CurriculaKey = collections.NewPrefix(5)
+	CurriculaKey          = collections.NewPrefix(5)
 )
