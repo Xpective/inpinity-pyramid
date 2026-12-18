@@ -852,3 +852,7 @@ Angenommene Entwicklungsrichtung: [AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.
 ### AIC-043 — Evolution DNA V1 candidate (2026-12-18)
 
 [Spec](AI_EVOLUTION_DNA_V1.md): local checkpoint lineage and Genome V3 reference; externally pinned parent, exact ledger prefixes, no new genome or self-upgrade. AIC-037 Mac/Python CI confirmed at 3faeee8; AIC-043 pending.
+
+### AIC-053 — Constitutional Watchdog V1 candidate (2026-12-18)
+
+[Spec](AI_CONSTITUTIONAL_WATCHDOG_V1.md): read-only declared scenario review, integer control bounds, human-only rights, reference commitments. No live chain or constitutional enforcement. AIC-043 Mac/CI confirmed at be408cc; AIC-053 pending.

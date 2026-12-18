@@ -31,3 +31,7 @@ Read-only local inventory: `python -B ai_core.py memory`. `python -B -m unittest
 ## AIC-043 Evolution DNA V1
 
 `python -B ai_core.py evolution` creates a read-only checkpoint report; `evolution --demo` is synthetic. Optional pinned parent checks append-only ledger continuity. See [spec](../../docs/AI_EVOLUTION_DNA_V1.md). No new genome, promotion or storage.
+
+## AIC-053 Constitutional Watchdog V1
+
+`python -B ai_core.py watchdog` prints repository reference and a synthetic scenario template. `watchdog --demo` reports deliberately invalid control weights; `watchdog --file PATH` reviews a hypothetical scenario. No approval or live chain inspection. See [spec](../../docs/AI_CONSTITUTIONAL_WATCHDOG_V1.md).

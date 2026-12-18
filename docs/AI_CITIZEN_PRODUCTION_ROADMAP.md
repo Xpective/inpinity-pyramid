@@ -71,3 +71,9 @@ Mac evidence at 730c06b: Curiosity 14/14, total 286/286 (5.270 s), clean main 0/
 Mac evidence at 3faeee8: Dream 14/14, total 300/300 (5.402 s), main clean 0/0. Synthetic retrospective identified one lesson label revision, one link stance revision and one withdrawal, 5 events/1 active memory. Personal snapshot unchanged: 1 lesson, 3 links, 0 transitions, 6 tasks/40 estimated minutes, no execution/promotion/activation. Memory and Curiosity reports reproduced. repository-checks 50349348309 success; go-ci 50349349114 in progress at verification. No private hashes stored.
 
 [Evolution DNA V1](AI_EVOLUTION_DNA_V1.md): local checkpoint lineage referencing the existing Genome V3 manifest, externally pinned parent and ledger-prefix replay. 16 tests added, 316 expected; Mac/CI pending. Next AIC-053 after acceptance. No automatic deployment or rights.
+
+## P1 progress — AIC-043 accepted; AIC-053 candidate
+
+Mac evidence at be408cc: Evolution DNA 16/16, total 316/316 (5.375 s), main clean 0/0. Synthetic generation 2 with one added lesson and link; personal initial checkpoint generation 1, 1 lesson/3 links, 6 review tasks, Genome V3 manifest 26 commitments unchanged. No promotion, execution or authorization; no private hashes stored. Both GitHub workflows success (go-ci 50350176149, repository-checks 50350176171). Dream 3faeee8 also both workflows success (50349348309/50349349114).
+
+[Watchdog V1](AI_CONSTITUTIONAL_WATCHDOG_V1.md): read-only declared scenario arithmetic and safeguards, no live enforcement. 16 tests added, 332 expected, acceptance pending. After acceptance consolidate the first seven partial V1 packages and remaining P0 gates; Truth Triangulation and independent evaluation follow. Governance remains paused.

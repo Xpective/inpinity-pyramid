@@ -22,3 +22,7 @@ Demo: generation 2, one added lesson and link; real default view: generation 1 c
     python -B ai_core.py evolution --parent /path/to/previous-report.json --parent-sha256 TRUSTED_DIGEST
 
 Only after a legitimate new ledger event; same state intentionally rejected. Optional global --expected lesson head and --expected-links link head. Sixteen synthetic tests added, expected full suite 316 (300 confirmed). Mac/CI pending. Next AIC-053 read-only Constitutional Watchdog after acceptance; no governance activation.
+
+## Local and CI acceptance — 2026-12-18
+
+Mac evidence at be408cc: Evolution DNA 16/16, total 316/316 (5.375 s), main clean 0/0. Synthetic generation 2 with one added lesson and link; personal initial checkpoint generation 1, 1 lesson/3 links, 6 review tasks, Genome V3 manifest 26 commitments unchanged. No promotion, execution or authorization; no private hashes stored. Both GitHub workflows success (go-ci 50350176149, repository-checks 50350176171). Dream 3faeee8 also both workflows success (50349348309/50349349114).

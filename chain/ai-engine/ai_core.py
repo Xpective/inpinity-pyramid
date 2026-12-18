@@ -59,6 +59,11 @@ def run(args):
         return demo()
     path = args.home / "learning-core" / "lessons.sqlite"
     network = path.with_name("links.sqlite")
+    if args.command == "watchdog":
+        from knowledge import watchdog
+        if args.expected is not None:
+            raise ValueError("watchdog does not use lesson ledger pins")
+        return watchdog.demo() if args.demo else watchdog.run(args.file)
     if args.command == "evolution":
         from knowledge import evolution_dna
         if args.demo:
@@ -179,7 +184,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "memory", "immune", "counter", "curiosity", "dream", "evolution", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "memory", "immune", "counter", "curiosity", "dream", "evolution", "watchdog", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -214,6 +219,10 @@ def main():
             p.add_argument("--demo", action="store_true")
             p.add_argument("--limit", type=int, default=12)
             p.add_argument("--minutes", type=int, default=60)
+        if name == "watchdog":
+            group = p.add_mutually_exclusive_group()
+            group.add_argument("--demo", action="store_true")
+            group.add_argument("--file", type=Path)
         if name == "evolution":
             p.add_argument("--demo", action="store_true")
             p.add_argument("--parent", type=Path)

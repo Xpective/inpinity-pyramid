@@ -358,3 +358,9 @@ New `knowledge/dream.py`, `test_dream.py`, `ai_core.py dream`. [Spec](AI_DREAM_V
 Mac evidence at 3faeee8: Dream 14/14, total 300/300 (5.402 s), main clean 0/0. Synthetic retrospective identified one lesson label revision, one link stance revision and one withdrawal, 5 events/1 active memory. Personal snapshot unchanged: 1 lesson, 3 links, 0 transitions, 6 tasks/40 estimated minutes, no execution/promotion/activation. Memory and Curiosity reports reproduced. repository-checks 50349348309 success; go-ci 50349349114 in progress at verification. No private hashes stored.
 
 New `knowledge/evolution_dna.py`, `test_evolution_dna.py`, `ai_core.py evolution`. [Spec](AI_EVOLUTION_DNA_V1.md). Read-only checkpoint reports, one pinned parent, append-only prefix verification, existing Genome V3 reference (not full local artifact verification). 16 new tests, 316 expected; Mac/CI pending. Governance paused.
+
+## 2026-12-18 — AIC-043 acceptance and AIC-053 candidate
+
+Mac evidence at be408cc: Evolution DNA 16/16, total 316/316 (5.375 s), main clean 0/0. Synthetic generation 2 with one added lesson and link; personal initial checkpoint generation 1, 1 lesson/3 links, 6 review tasks, Genome V3 manifest 26 commitments unchanged. No promotion, execution or authorization; no private hashes stored. Both GitHub workflows success (go-ci 50350176149, repository-checks 50350176171). Dream 3faeee8 also both workflows success (50349348309/50349349114).
+
+New `knowledge/watchdog.py`, `test_watchdog.py`, `ai_core.py watchdog`. [Spec](AI_CONSTITUTIONAL_WATCHDOG_V1.md). Exact 37/63 and strict BFT bounds on declared aggregate weights, unknown not human, human-only rights and declared safeguards. Not a live audit, enforcement or approval. 16 new tests, 332 expected; Mac/CI pending. Governance paused.

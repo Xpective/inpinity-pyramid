@@ -108,3 +108,7 @@ AIC-038 V1 Mac/CI accepted at 730c06b (286 tests). AIC-037 [Dream V1](AI_DREAM_V
 ## AIC-037 / AIC-043 progress (2026-12-18)
 
 AIC-037 V1 Mac/Python CI accepted at 3faeee8 (300 tests). AIC-043 [Evolution DNA V1](AI_EVOLUTION_DNA_V1.md) partial candidate, 16 tests, acceptance pending; one-edge local checkpoint lineage only, no competence/identity or deployment authority.
+
+## AIC-043 / AIC-053 progress (2026-12-18)
+
+AIC-043 V1 Mac/CI accepted at be408cc (316 tests). AIC-053 [Watchdog V1](AI_CONSTITUTIONAL_WATCHDOG_V1.md) partial candidate, 16 tests, acceptance pending; advisory review of declared scenarios only, no veto or governance authority.

@@ -53,3 +53,7 @@ Siehe [AI Constitution](AI_CONSTITUTION.md), [63/37](HUMAN_SOVEREIGNTY_63_37.md)
 ## AIC-042 preflight boundary (2026-12-18)
 
 [Knowledge Immune V1](AI_KNOWLEDGE_IMMUNE_V1.md) reports malformed or conflicting proposals and unverified provenance. It is not an enforced ingestion policy, authenticated review or generalized poisoning detector. Direct existing learning paths remain; never claim they are protected by this candidate. No untrusted input is executed.
+
+## AIC-053 advisory boundary (2026-12-18)
+
+[Watchdog V1](AI_CONSTITUTIONAL_WATCHDOG_V1.md) checks hypothetical declared weights and flags, not actual control attribution, live consensus, code changes or verified human identity. Local reference files are not independent trust anchors. Never treat a review report as approval or enforcement; unknown control conservatively counts against the AI cap and not towards human weight.
