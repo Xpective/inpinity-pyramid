@@ -488,6 +488,33 @@
     layers.append(integrity);card.append(layers);
     return card;
   }
+  function wordPreflight(q,query,saved){
+    const panel=make('section','','dna-source');
+    const run=make('button','Knowledge Immune · Vorprüfung starten','live-refresh');run.type='button';
+    const out=make('div','');out.setAttribute('role','status');
+    panel.append(run,out);
+    run.addEventListener('click',async()=>{
+      if(busy)return;lock(true);run.disabled=true;
+      out.replaceChildren(make('p','Gespeicherte Antwort und Forschungsgrundlage werden erneut geprüft…'));
+      try{
+        const r=await request('research-word-preflight',{...query,question_id:q.id,answer_id:saved.answer_sha256});
+        if(r.kind!=='inpinity-pyramid-word-preflight'||r.question_id!==q.id||
+           r.answer_sha256!==saved.answer_sha256||r.local_only!==true||r.requires_human_review!==true||
+           !Array.isArray(r.checks)||['learning_mutated','consensus_mutated','reward_reserved','semantic_admitted','real_payment','source_verified','answer_verified'].some(k=>r[k]!==false)||
+           !['human_review_required','blocked_stale_report'].includes(r.decision))
+          throw new Error('Ungültiger Prüfbericht');
+        out.replaceChildren(make('h5',r.decision==='human_review_required'?'Technische Vorprüfung bestanden · fachliche Prüfung offen':'Blockiert · Forschungsstand geändert oder nicht verfügbar'));
+        const labels={pass:'Bestanden',blocked:'Blockiert',not_confirmed:'Nicht bestätigt',human_required:'Menschliche Prüfung',not_assessed:'Nicht untersucht'};
+        for(const c of r.checks){
+          const item=make('div','','dna-layer-item');
+          item.append(make('strong',labels[c.status]||c.status),make('p',c.text));out.append(item);
+        }
+        const raw=make('details','');raw.append(make('summary','Technischer Prüfbericht'),make('pre',JSON.stringify(r,null,2),'ai-json'));out.append(raw);
+      }catch(e){out.replaceChildren(make('p',e.message+' · keine Vorprüfung bestätigt.'));}
+      finally{run.disabled=false;lock(false);}
+    });
+    return panel;
+  }
   function wordAnswerForm(q,query,reportId){
     const detail=make('details','');
     detail.append(make('summary','Antwort abgeben / gespeicherte Antwort lesen'));
@@ -509,7 +536,7 @@
       if(saved.question_id!==q.id||saved.status!=='pending_review')throw new Error('Falscher Antwortbezug');
       form.hidden=true;message.replaceChildren(make('strong','Gespeichert · Prüfung offen'),
         make('p',saved.answer),make('p','Quelle: '+saved.source),
-        make('small','Noch kein Lernwissen oder INPI gutgeschrieben.'));
+        make('small','Noch kein Lernwissen oder INPI gutgeschrieben.'),wordPreflight(q,query,saved));
     }
     let loaded=false;
     detail.addEventListener('toggle',async()=>{

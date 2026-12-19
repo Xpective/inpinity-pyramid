@@ -57,6 +57,16 @@ def arguments(operation, data=None):
                 or len(set(languages))!=len(languages)):
             raise ValueError('invalid decoder languages')
         return ['pyramid-decoder','--slots='+','.join(map(str,slots)),'--source-mode='+mode,'--languages',*languages]
+    if operation == 'research-word-preflight':
+        required={'question_id','answer_id','language','word'}
+        if not isinstance(data,dict) or set(data) not in (required,required|{'related','related_language'}):
+            raise ValueError('invalid preflight request')
+        for key in ('question_id','answer_id'):
+            if not isinstance(data[key],str) or not re.fullmatch('[a-f0-9]{64}',data[key]):
+                raise ValueError('invalid preflight ID')
+        query={k:data[k] for k in ('language','word','related','related_language') if k in data}
+        return ['pyramid-word-preflight','--question-id='+data['question_id'],
+                '--answer-id='+data['answer_id'],*arguments('research-word-dna',query)[1:]]
     if operation in ('research-word-answer-status','research-word-answer-submit'):
         if not isinstance(data,dict):
             raise ValueError('invalid word answer request')

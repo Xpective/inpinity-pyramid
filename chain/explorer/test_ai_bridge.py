@@ -175,6 +175,21 @@ class AIStudioTests(unittest.TestCase):
         self.assertEqual(self.request(base+'research-prepare','POST',{},self.headers)[0],405)
         self.assertEqual(self.calls,[('research-status',None),('research-show',data)])
 
+    def test_word_preflight_route(self):
+        path='/api/v1/ai/research-word-preflight'
+        data=dict(question_id='a'*64,answer_id='b'*64,language='de',word='Japan')
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],405)
+        self.server.research_review_enabled=True
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],200)
+        self.assertEqual(self.request(path,'POST',data,dict(self.headers,Origin='https://evil.test'))[0],403)
+        for bad in (dict(data,answer_id='bad'),dict(data,question_id=[]),dict(data,confirm=True),
+                    dict(data,home='/tmp'),dict(data,related='Japans'),dict(data,word='')):
+            self.assertEqual(self.request(path,'POST',bad,self.headers)[0],400)
+        self.assertEqual(self.calls,[('research-word-preflight',data)])
+        self.assertEqual(ai_bridge.arguments('research-word-preflight',data),
+                         ['pyramid-word-preflight','--question-id='+'a'*64,'--answer-id='+'b'*64,
+                          '--language=de','--word=Japan'])
+
     def test_word_answer_routes(self):
         status='/api/v1/ai/research-word-answer-status'
         submit='/api/v1/ai/research-word-answer-submit'
