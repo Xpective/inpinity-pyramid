@@ -6,6 +6,8 @@ import gzip
 import hashlib
 import http.client
 import json
+import subprocess
+import ai_bridge
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -14,6 +16,9 @@ ROOT = Path(__file__).resolve().parents[2]
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
+    "/explorer/ai.html": ("explorer/ai.html", "text/html; charset=utf-8"),
+    "/explorer/ai.css": ("explorer/ai.css", "text/css; charset=utf-8"),
+    "/explorer/modules/ai.js": ("explorer/modules/ai.js", "text/javascript; charset=utf-8"),
     "/explorer/": ("explorer/index.html", "text/html; charset=utf-8"),
     "/explorer/index.html": ("explorer/index.html", "text/html; charset=utf-8"),
     "/explorer/styles.css": ("explorer/styles.css", "text/css; charset=utf-8"),
@@ -120,6 +125,12 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, EOFError, ValueError, KeyError, TypeError):
                 self.reply_json(503, {"error": "local production reference unavailable or invalid"})
             return
+        if path in ("/api/v1/ai/memory", "/api/v1/ai/audit"):
+            if self.headers.get_all("X-Inpinity-AI") != ["1"]:
+                self.reply_json(403, {"error": "local AI request header required"})
+                return
+            self.ai_query(path.rsplit("/", 1)[-1])
+            return
         if path in ROUTES:
             try:
                 data = self.server.reader(*ROUTES[path])
@@ -143,18 +154,61 @@ class Handler(BaseHTTPRequestHandler):
             return
         self.reply_json(404, {"error": "route not allowed"})
 
-    def do_POST(self) -> None:
+    def ai_query(self, operation, data=None):
+        try:
+            ai_bridge.arguments(operation, data)
+        except ValueError:
+            self.reply_json(400, {"error": "invalid AI query"})
+            return
+        try:
+            result = self.server.ai_reader(self.server.root, operation, data)
+        except RuntimeError:
+            self.reply_json(429, {"error": "AI busy"})
+            return
+        except (OSError, ValueError, subprocess.SubprocessError):
+            self.reply_json(503, {"error": "local AI unavailable or invalid"})
+            return
+        self.reply_json(200, result)
+
+    def reject_write(self):
         self.reply_json(405, {"error": "read-only bridge"})
 
-    do_PUT = do_PATCH = do_DELETE = do_OPTIONS = do_POST
+    def do_POST(self) -> None:
+        if self.path != "/api/v1/ai/ask":
+            self.reject_write()
+            return
+        port = self.server.server_address[1]
+        hosts = self.headers.get_all("Host")
+        if (hosts not in ([f"127.0.0.1:{port}"], [f"localhost:{port}"])
+                or self.headers.get_all("Origin") != ["http://" + hosts[0]]
+                or self.headers.get_all("X-Inpinity-AI") != ["1"]):
+            self.reply_json(403, {"error": "same-origin local AI request required"})
+            return
+        sizes = self.headers.get_all("Content-Length") or []
+        if (self.headers.get_all("Transfer-Encoding") or len(sizes) != 1
+                or not sizes[0].isascii() or not sizes[0].isdigit()
+                or len(sizes[0]) > 5 or not 1 <= int(sizes[0]) <= ai_bridge.MAX_BODY
+                or self.headers.get_content_type() != "application/json"):
+            self.reply_json(400, {"error": "bounded JSON body required"})
+            return
+        self.connection.settimeout(5)
+        try:
+            data = json.loads(self.rfile.read(int(sizes[0])))
+        except (OSError, ValueError):
+            self.reply_json(400, {"error": "invalid JSON body"})
+            return
+        self.ai_query("ask", data)
+
+    do_PUT = do_PATCH = do_DELETE = do_OPTIONS = reject_write
 
 
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream):
+    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run):
         self.root = root.resolve()
         self.reader = reader
+        self.ai_reader = ai_reader
         super().__init__(("127.0.0.1", port), Handler)
 
 

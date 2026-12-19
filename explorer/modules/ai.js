@@ -1,0 +1,48 @@
+(() => {
+  'use strict';
+  const el = id => document.getElementById(id);
+  const text = (id, value) => { el(id).textContent = String(value ?? '—'); };
+  const status = (id, message, mode) => { text(id, message); el(id).dataset.mode = mode; };
+  const make = (tag, value, cls) => { const n = document.createElement(tag); n.textContent = String(value ?? '—'); if (cls) n.className = cls; return n; };
+  async function request(op, body) {
+    const headers = {'X-Inpinity-AI':'1'};
+    const options = {headers, cache:'no-store', signal:AbortSignal.timeout(45000)};
+    if (body !== undefined) { headers['Content-Type']='application/json'; options.method='POST'; options.body=JSON.stringify(body); }
+    const r = await fetch('/api/v1/ai/'+op, options);
+    if (!r.ok) throw new Error('AI endpoint returned HTTP '+r.status);
+    return r.json();
+  }
+  let busy = false;
+  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; }
+  function metric(label, value) { const d=make('div','','live-metric'); d.append(make('span',label),make('strong',value)); return d; }
+  async function refresh() {
+    if (busy) return; lock(true);
+    status('ai-memory-status','Reading local ledgers…','info');
+    el('ai-metrics').replaceChildren(); text('ai-memory-json','—');
+    try {
+      const memory=await request('memory'); const audit=await request('audit');
+      const l=memory.layers;
+      if (String(memory.lesson_head)!==String(audit.head) || Number(memory.lesson_version)!==Number(audit.version) || (audit.network && memory.link_head!==audit.network.head)) throw new Error('Ledger changed between reads; refresh again');
+      el('ai-metrics').replaceChildren(metric('Lesson version',memory.lesson_version),metric('Link version',memory.link_version),metric('Experiences',l.experiences.count),metric('Active local records',l.long_term_memory.count),metric('Learned contexts',audit.contexts),metric('Context conflicts',audit.conflicts),metric('Source references',l.raw_sources.count),metric('Independent insights',l.insights.count));
+      text('ai-memory-json',JSON.stringify({memory,audit},null,2));
+      status('ai-memory-status','Local memory available · not a chain attestation','ok');
+    } catch(e) { status('ai-memory-status',e.message+' · check the local AI environment','warn'); }
+    finally { lock(false); }
+  }
+  el('ai-form').addEventListener('submit',async event=>{
+    event.preventDefault(); if(busy)return; lock(true);
+    const answer=el('ai-answer'); answer.hidden=true; answer.replaceChildren(); el('ai-candidates').replaceChildren(); text('ai-answer-json','—');
+    status('ai-answer-status','Analyzing locally…','info');
+    try {
+      const r=await request('ask',{language:el('ai-language').value,word:el('ai-word').value,sentence:el('ai-sentence').value});
+      const candidates=r.dictionary?.candidates ?? [];
+      const known=r.answer!==null && r.answer!==undefined;
+      answer.append(make('strong',known?'Learned answer':'No confirmed prediction'),make('p',known?(r.learned_candidate?.glosses?.join(' · ') || r.answer):'The engine abstained. Dictionary candidates below are not learned answers.'),make('p','Reason: '+String(r.reason ?? 'unspecified')+' · support: '+String(r.support_count ?? '—')));
+      answer.hidden=false;
+      for(const c of candidates){const d=make('article','','ai-candidate'); d.append(make('h3',(c.glosses ?? []).join(' · ') || 'Unlabelled sense'),make('p','Word class: '+(c.pos ?? '—')+' · matching cues: '+((c.overlap ?? []).join(', ') || 'none')),make('p','Sense: '+c.sense),make('p','Source: '+(c.origin?.source ?? '—')+' · line '+(c.origin?.line ?? '—')));el('ai-candidates').append(d);}
+      text('ai-answer-json',JSON.stringify(r,null,2));
+      status('ai-answer-status',candidates.length+' dictionary candidates · read-only result','ok');
+    }catch(e){status('ai-answer-status',e.message,'warn');}finally{lock(false);}
+  });
+  el('ai-refresh').addEventListener('click',refresh); refresh();
+})();

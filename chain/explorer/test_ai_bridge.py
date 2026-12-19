@@ -1,0 +1,67 @@
+import http.client
+import json
+from pathlib import Path
+import tempfile
+import threading
+import unittest
+from unittest.mock import patch
+import subprocess
+import ai_bridge
+from server import Server
+
+
+class AIStudioTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.calls = []
+        def reader(root, op, data):
+            self.calls.append((op,data))
+            if op == 'audit': raise OSError()
+            return {'operation':op}
+        self.server = Server(0, Path(self.temp.name), ai_reader=reader)
+        thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        thread.start()
+        self.addCleanup(self.temp.cleanup)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(thread.join)
+        self.addCleanup(self.server.shutdown)
+        self.headers = {'X-Inpinity-AI':'1','Origin':f'http://127.0.0.1:{self.server.server_port}','Content-Type':'application/json'}
+        self.data = {'language':'de','word':'Maus','sentence':'Die Maus frisst Käse.'}
+
+    def request(self, path, method='GET', data=None, headers=None):
+        c=http.client.HTTPConnection('127.0.0.1',self.server.server_port,timeout=5)
+        try:
+            c.request(method,path,body=None if data is None else json.dumps(data),headers=headers or {})
+            r=c.getresponse(); return r.status,json.loads(r.read())
+        finally: c.close()
+
+    def test_reads_and_offline(self):
+        self.assertEqual(self.request('/api/v1/ai/memory',headers=self.headers)[0],200)
+        self.assertEqual(self.request('/api/v1/ai/audit',headers=self.headers)[0],503)
+        self.assertEqual(self.request('/api/v1/ai/memory')[0],403)
+        self.assertEqual(self.request('/api/v1/ai/memory?home=/tmp',headers=self.headers)[0],400)
+        self.assertEqual(self.calls,[('memory',None),('audit',None)])
+
+    def test_query_and_write_rejection(self):
+        self.assertEqual(self.request('/api/v1/ai/ask','POST',self.data,self.headers)[0],200)
+        self.assertEqual(self.request('/api/v1/ai/learn','POST',self.data,self.headers)[0],405)
+        self.assertEqual(self.request('/api/v1/ai/ask','PUT',self.data,self.headers)[0],405)
+        self.assertEqual(self.request('/api/v1/ai/ask','POST',dict(self.data,home='/tmp'),self.headers)[0],400)
+        self.assertEqual(self.request('/api/v1/ai/ask','POST',dict(self.data,sentence='x'*1001),self.headers)[0],400)
+        self.assertEqual(self.request('/api/v1/ai/ask','POST',self.data,dict(self.headers,Origin='https://evil.test'))[0],403)
+        self.assertEqual(self.calls,[('ask',self.data)])
+
+    def test_fixed_cli_arguments(self):
+        args=ai_bridge.arguments('ask',dict(self.data,word='--home=/tmp'))
+        self.assertIn('--word=--home=/tmp',args)
+        self.assertNotIn('--home=/tmp',args)
+        with self.assertRaises(ValueError): ai_bridge.arguments('train',self.data)
+        with self.assertRaises(ValueError): ai_bridge.arguments('ask',dict(self.data,language='--home'))
+
+    def test_subprocess_contract(self):
+        root=Path(self.temp.name); engine=root/'chain/ai-engine'; engine.mkdir(parents=True)
+        (engine/'ai_core.py').touch(); home=root/'home'; folder=home/'.inpinity-ai/learning-core'; folder.mkdir(parents=True)
+        (folder/'lessons.sqlite').touch(); (folder.parent/'dictionaries.sqlite').touch()
+        with patch.object(ai_bridge.Path,'home',return_value=home), patch.object(ai_bridge.subprocess,'run',return_value=subprocess.CompletedProcess([],0,b'{"answer":null}',b'')) as run:
+            self.assertEqual(ai_bridge.run(root,'ask',self.data),{'answer':None})
+            args,kw=run.call_args; self.assertIn('--home',args[0]); self.assertIn('--word=Maus',args[0]); self.assertNotIn('shell',kw); self.assertEqual(kw['timeout'],40)
