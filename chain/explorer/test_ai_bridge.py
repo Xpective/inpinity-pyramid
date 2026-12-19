@@ -175,6 +175,26 @@ class AIStudioTests(unittest.TestCase):
         self.assertEqual(self.request(base+'research-prepare','POST',{},self.headers)[0],405)
         self.assertEqual(self.calls,[('research-status',None),('research-show',data)])
 
+    def test_research_word_dna_read_only(self):
+        path='/api/v1/ai/research-word-dna'
+        single={'language':'de','word':'Japan'}
+        pair=dict(single,related='Japans',related_language='de')
+        self.assertEqual(self.request(path,'POST',single,self.headers)[0],405)
+        self.server.research_review_enabled=True
+        for data in (single,pair):
+            self.assertEqual(self.request(path,'POST',data,self.headers)[0],200)
+            self.assertEqual(self.request(path,'POST',data,dict(self.headers,Origin='https://evil.test'))[0],403)
+        for bad in (dict(single,related='Japans'),dict(single,word=' '),
+                    dict(single,word='x'*65),dict(single,language='arc'),
+                    dict(single,word=[]),dict(pair,related_language=[]),
+                    dict(pair,home='/tmp'),dict(pair,related='a\nb')):
+            self.assertEqual(self.request(path,'POST',bad,self.headers)[0],400)
+        self.assertEqual(self.calls,[('research-word-dna',single),('research-word-dna',pair)])
+        self.assertEqual(ai_bridge.arguments('research-word-dna',single),
+                         ['pyramid-word-dna','--language=de','--word=Japan'])
+        self.assertEqual(ai_bridge.arguments('research-word-dna',pair),
+                         ['pyramid-word-dna','--language=de','--word=Japan','--related=Japans','--related-language=de'])
+
     def test_research_word_network_read_only(self):
         path='/api/v1/ai/research-word-network'
         data={'languages':['de','grc','he'],'word':'Japan'}

@@ -43,6 +43,22 @@ def arguments(operation, data=None):
                 raise ValueError('invalid register cursor')
             args+=['--after-code='+cursor]
         return args
+    if operation == 'research-word-dna':
+        if not isinstance(data,dict) or set(data) not in (
+                {'language','word'},{'language','word','related','related_language'}):
+            raise ValueError('invalid DNA request')
+        for key in ('language','related_language'):
+            if key in data and data[key] not in ('de','en','la','he','el','grc','ru'):
+                raise ValueError('invalid DNA language')
+        for key in ('word','related'):
+            if key in data:
+                value=data[key]
+                if not isinstance(value,str) or not 1<=len(value)<=64 or not value.strip() or not value.isprintable():
+                    raise ValueError('invalid DNA word')
+        args=['pyramid-word-dna','--language='+data['language'],'--word='+data['word']]
+        if 'related' in data:
+            args+=['--related='+data['related'],'--related-language='+data['related_language']]
+        return args
     if operation == 'research-word-network':
         if not isinstance(data,dict) or set(data) not in ({'languages'},{'languages','word'}):
             raise ValueError('invalid network request')

@@ -426,6 +426,92 @@
   let networkReport=null;
   const networkLabels={identical:'Identisch',contained:'Enthalten',partial:'Teilweise überlappend',reversed:'Umgekehrt',reverse_contained:'Umgekehrt enthalten'};
   const networkLanguages={de:'Deutsch',grc:'Altgriechisch',he:'Hebräisch',en:'Englisch',la:'Lateinisch',el:'Griechisch',ru:'Russisch'};
+  const dnaLayerNames={senses:'Bedeutungen',morphology:'Wortformen',phonetics:'Aussprache',roots:'Herkunft',relations:'Übersetzungsbeziehungen',diagnostics:'Diagnostik',inventory:'Quelleninventar',review:'Prüfung',context:'Kontext',numeric:'Zahlenwerte'};
+  function dnaProfile(p){
+    const card=make('article','','network-word dna-profile');
+    const heading=make('h4',p.word);heading.dir='auto';
+    card.append(heading,make('p',(networkLanguages[p.language]||p.language)+' · Σ '+p.encoding.sum+' · Code '+p.code));
+    const letters=make('div','','research-letters');
+    for(const l of p.letters){
+      const chip=make('span','','research-letter');chip.append(make('b',l.letter),make('small',l.value));letters.append(chip);
+    }
+    card.append(letters);
+    for(const s of p.source_records){
+      const source=make('section','','dna-source');
+      source.append(make('h5','Wörterbucheintrag · Zeile '+s.line),make('p','Wortart: '+(s.pos||'nicht angegeben')));
+      const glosses=s.senses.flatMap(sense=>sense.glosses);
+      source.append(make('strong','Bedeutungen laut Quelle'));
+      if(glosses.length){const list=make('ul','');for(const g of glosses){const item=make('li',g);item.dir='auto';list.append(item);}source.append(list);}
+      else source.append(make('p','Keine Bedeutung im Auszug vorhanden.'));
+      const forms=[...new Set([...s.forms,...s.senses.flatMap(sense=>sense.form_of)])];
+      if(forms.length)source.append(make('p','Wortformen / Grundformen: '+forms.join(' · ')));
+      source.append(make('strong','Herkunft laut Quelle'),make('p',s.etymology||'Keine Herkunftsangabe im Eintrag.'));
+      if(s.translations.length){
+        const translations=make('details','');translations.append(make('summary','Übersetzungen im Auszug'));
+        for(const t of s.translations)translations.append(make('p',t.language+': '+t.word+(t.sense?' · '+t.sense:'')));
+        source.append(translations);
+      }
+      const ref=make('details','');ref.append(make('summary','Quellennachweis'),make('p',s.source),make('p','Zeile '+s.line+' · '+s.attribution),make('p','Quellendigest: '+s.source_sha256),make('p','Eintragsdigest: '+s.payload_sha256));source.append(ref);
+      card.append(source);
+    }
+    const path=make('details','');path.append(make('summary','Buchstabenblöcke & Fundstelle'),pathView(p.sample,[p]));card.append(path);
+    const layers=make('details','');layers.append(make('summary','Word DNA · '+Object.keys(p.layer_sha256).length+' Schichten'));
+    for(const [key,value] of Object.entries(p.layer_sha256))layers.append(make('p',(dnaLayerNames[key]||key)+': '+value));
+    layers.append(make('p','Word-DNA-Hash: '+p.dna_sha256),make('p',p.dna_scope),make('p','Fundstellenbericht: '+p.report_sha256));card.append(layers);
+    return card;
+  }
+  function dnaControls(a,b=null){
+    const wrap=make('div','','dna-panel');
+    const controls=make('div','','network-tags');
+    const selectWord=n=>{
+      const s=make('select','');
+      n.words.forEach((w,i)=>{const o=make('option',w.word);o.value=String(i);s.append(o);});
+      s.setAttribute('aria-label','Schreibweise auswählen ('+n.language+')');return s;
+    };
+    const first=selectWord(a),second=b?selectWord(b):null;
+    const run=make('button',b?'Word DNA vergleichen':'Word DNA öffnen','live-refresh');run.type='button';
+    controls.append(first);if(second)controls.append(second);controls.append(run);
+    const out=make('div','','dna-output');
+    wrap.append(controls,out);
+    run.addEventListener('click',async()=>{
+      if(busy)return;
+      const word=a.words[Number(first.value)].word;
+      const data={language:a.language,word};
+      if(b){data.related=b.words[Number(second.value)].word;data.related_language=b.language;}
+      lock(true);run.disabled=true;first.disabled=true;if(second)second.disabled=true;
+      out.replaceChildren(make('p','Lokale Wörterbuchbelege werden gelesen…'));
+      try{
+        const r=await request('research-word-dna',data);
+        const expected=b?[[a,word],[b,data.related]]:[[a,word]];
+        if(r.kind!=='inpinity-pyramid-word-dna'||r.local_only!==true||
+           ['learning_mutated','consensus_mutated','reward_reserved','semantic_evidence','real_payment','source_verified'].some(k=>r[k]!==false)||
+           !Array.isArray(r.profiles)||r.profiles.length!==expected.length||!Array.isArray(r.source_listed_relations))
+          throw new Error('Ungültiger DNA-Bericht');
+        expected.forEach(([n,w],i)=>{
+          const p=r.profiles[i];
+          if(p.word!==w||p.language!==n.language||p.code!==n.code||p.index_snapshot!==n.index_snapshot||p.report_sha256!==n.report_sha256)
+            throw new Error('Fundstelle oder Indexstand geändert. Wortnetzwerk erneut laden.');
+        });
+        out.replaceChildren(make('p','Lokale Wörterbuchauszüge · Originalsprache · keine unabhängige Quellenprüfung. Begrenzte Vorschau.'));
+        const cards=make('div','',b?'network-pair':'');for(const p of r.profiles)cards.append(dnaProfile(p));out.append(cards);
+        if(b){
+          const evidence=make('section','','dna-source');
+          evidence.append(make('h4','Sprachliche Quellenbeziehungen (getrennt vom Zahlencode)'));
+          if(!r.source_listed_relations.length)evidence.append(make('p','Keine direkte Beziehung in den begrenzten Quellenauszügen gefunden. Weitere Belege sind möglich.'));
+          for(const link of r.source_listed_relations){
+            const name={listed_form:'Aufgeführte Wortform',form_of:'Grundform laut Quelle',listed_translation:'Aufgeführte Übersetzung'}[link.kind]||link.kind;
+            evidence.append(make('p',link.first+' → '+link.second+' · '+name+' · Zeile '+link.line),make('small',link.source));
+          }
+          out.append(evidence);
+        }
+        const raw=make('details','');raw.append(make('summary','Technischer DNA-Bericht'),make('pre',JSON.stringify(r,null,2),'ai-json'));out.append(raw);
+      }catch(e){out.replaceChildren(make('p',e.message+' · gespeicherte Fundstelle, Wörterbuch und Forschungsfreigabe prüfen.'));}
+      finally{run.disabled=false;first.disabled=false;if(second)second.disabled=false;lock(false);}
+    });
+    first.addEventListener('change',()=>out.replaceChildren());
+    if(second)second.addEventListener('change',()=>out.replaceChildren());
+    return wrap;
+  }
   function networkWord(n,shared=[]){
     const card=make('div','','network-word');
     const title=make('strong',n.words.map(w=>w.word).join(' / '));title.dir='auto';
@@ -446,7 +532,7 @@
       detail.append(pathView(n.sample,n.words));
       const ref=make('details','');ref.append(make('summary','Wörterbuch und Bericht'),make('p',n.source),make('p','Bericht: '+n.report_sha256),make('p','Wörterbuchzeilen: '+n.words.flatMap(w=>w.entry_lines).join(', ')));detail.append(ref);
     }});
-    card.append(detail);return card;
+    card.append(detail,dnaControls(n));return card;
   }
   function displayNetwork(){
     const out=el('ai-network-results');out.replaceChildren();
@@ -475,7 +561,7 @@
         card.append(make('p',(e.geometry.direction==='same'?'Gleiche':'Entgegengesetzte')+' Leserichtung · '+e.geometry.equal_digit_slots+'/'+e.geometry.length+' übereinstimmende Ziffern in den gemeinsamen Slots. Hervorgehoben sind die gemeinsamen physischen Slots.'));
         const detail=make('details','');detail.append(make('summary','Gemeinsame Slots und Ziffern'),make('p',e.geometry.slots.join(' · ')),make('p',e.geometry.first_digits+' / '+e.geometry.second_digits));card.append(detail);
       }else card.append(make('p','Keine zusammenhängende Überlappung von mindestens drei Slots in diesen Beispielpfaden nachgewiesen.'));
-      out.append(card);
+      card.append(dnaControls(a,b));out.append(card);
     }
   }
   el('ai-network-filter').addEventListener('change',()=>displayNetwork());
