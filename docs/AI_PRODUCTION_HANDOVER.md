@@ -544,3 +544,10 @@ Mac passed 554 tests at 6bd3c4d. V11 found the reviewed probe for both
 word orders and preserved the negation question. [V12](AI_ROLE_MEANING_V12.md)
 compares V11 readings with active lessons in a separate diagnostic.
 Development suite passed 566 tests. Mac dictionary validation pending.
+
+## 2026-12-19 — Role sensitivity checks
+
+Mac passed 566 tests at d7f97d7. Eight proposals in twelve development
+cases all relied on two partners including one unambiguous partner.
+[V13](AI_ROLE_CHECK_V13.md) checks those counts and optional contextual
+cues. Development suite passed 577 tests. Mac validation pending.

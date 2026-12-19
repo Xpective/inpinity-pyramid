@@ -60,6 +60,11 @@ def run(args):
     path = args.home / "learning-core" / "lessons.sqlite"
     network = path.with_name("links.sqlite")
     if args.command == "contrast":
+        if args.role_check:
+            from knowledge import role_check
+            return role_check.run(path, args.home / "dictionaries.sqlite", args)
+        if args.cue is not None:
+            raise ValueError("--cue requires --role-check")
         if args.syntax:
             from knowledge import syntax_contrast
             core = learning_core.transact(path, expected=args.expected)[0]
@@ -324,6 +329,8 @@ def main():
             mode.add_argument("--learned", action="store_true")
             mode.add_argument("--semantic", action="store_true")
             mode.add_argument("--syntax", action="store_true", help="Inspect German article cases and dictionary coverage")
+            mode.add_argument("--role-check", action="store_true", help="Check sensitivity of V12 role suggestions")
+            p.add_argument("--cue", help="One extra context word for --role-check")
             mode.add_argument("--role-meaning", action="store_true", help="Compare reviewed roles with active sense lessons")
             mode.add_argument("--roles", action="store_true", help="Review German noun positions around a verb")
             mode.add_argument("--expanded", action="store_true", help="Compare V4 and V5 on known cases or one query")

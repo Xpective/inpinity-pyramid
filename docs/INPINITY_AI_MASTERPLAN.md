@@ -970,3 +970,9 @@ texts and test role meaning separately from grammar.
 [V12](AI_ROLE_MEANING_V12.md) distinguishes unique and compatible lesson
 roles. Evaluate abstentions and wrong suggestions on independent cases
 before considering any change to default predictions.
+
+### 2026-12-19 — Evidence sensitivity
+
+[V13](AI_ROLE_CHECK_V13.md) compares V12 proposals with partner omissions
+and additional cues. Measure the cost of abstention on independently
+labelled sentences before considering any activation.
