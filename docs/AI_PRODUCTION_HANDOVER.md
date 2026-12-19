@@ -670,3 +670,9 @@ tests. Full Mac comparison pending.
 Mac V29 showed distinct coin and particle readings for lepton.
 [V30](AI_ROLE_CONTINUITY_V30.md) flags exclusive lexical cues and
 incomplete evidence. Development suite passed 756 tests. Mac replay pending.
+
+## 2026-12-19 — Additional review pass
+
+Mac V30 showed a truncated imago context and a lepton negation flag.
+[V31](AI_ROLE_DEEPEN_V31.md) reports marker locations and before/after
+statuses. Development suite passed 766 tests. Mac replay pending.

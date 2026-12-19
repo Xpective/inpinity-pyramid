@@ -19,13 +19,13 @@ def tokens(text):
     return set(re.findall(r"[a-z]+", normalize(text)))
 
 
-def compare(term, middle, context, readings, limited=False):
+def compare(term, middle, context, readings, limited=False, *, full_context=False):
     excluded = STOP | tokens(term) | tokens(middle)
     words = tokens(context)
     cues = {w for w in words - excluded if len(w) >= 3}
     alternatives = []
     hits = []
-    incomplete = limited or len(context) >= role_definitions.POLICY["preview"]
+    incomplete = limited or (not full_context and len(context) >= role_definitions.POLICY["preview"])
     negative = bool(words & NEGATIVE)
     for ref, (texts, ends) in sorted(readings.items()):
         vocabulary = tokens(" ".join(texts))

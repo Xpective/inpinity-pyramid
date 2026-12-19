@@ -81,7 +81,9 @@ def generate(conn, tasks, used, reviews):
 
 
 def run(path, home, packet, plan, export, *, assess=False, relations=False, pivots=False, alignment=False,
-        definitions=False, paths=False, continuity=False):
+        definitions=False, paths=False, continuity=False, deep=None):
+    if deep is not None and not continuity:
+        raise ValueError("deepen requires continuity")
     if continuity and not paths:
         raise ValueError("continuity requires paths")
     if paths and not (assess and definitions):
@@ -116,7 +118,11 @@ def run(path, home, packet, plan, export, *, assess=False, relations=False, pivo
                             routes = role_paths.build(conn, report)
                             if continuity:
                                 from knowledge import role_continuity
-                                return role_continuity.build(conn, report, routes)
+                                baseline = role_continuity.build(conn, report, routes)
+                                if deep is not None:
+                                    from knowledge import role_deepen
+                                    return role_deepen.build(conn, report, routes, baseline, *deep)
+                                return baseline
                             return routes
                         return report
                     if alignment:

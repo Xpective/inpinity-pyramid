@@ -1077,3 +1077,9 @@ intermediate meanings before proposing any transitive relationship.
 [V30](AI_ROLE_CONTINUITY_V30.md) compares visible definition words for
 alternative readings and separates shared from exclusive cues. Evaluate
 on fresh cases before considering downstream use.
+
+### 2026-12-19 — Targeted dictionary review
+
+[V31](AI_ROLE_DEEPEN_V31.md) spends a separate review allowance on
+unresolved V30 groups and reports where negation markers occur.
+Evaluate changes before considering integration into the shared queue.
