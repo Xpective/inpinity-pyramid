@@ -5,6 +5,7 @@
   const state = { manifest: null, pi: "", phi: "", verified: false, rows: 7, startRow: 1, row: 2, position: 1, layer: "both", mirrorOverlay: true };
   let researchPath=null;
   const researchPoints=new Map();
+  let decoderSlots=[],decoderBusy=false;
   const byId = (id) => document.getElementById(id);
   const el = {
     status: byId("data-status"), source: byId("source-note"), pyramid: byId("pyramid"),
@@ -177,6 +178,12 @@
         button.type = "button";
         button.className = "slot";
         button.setAttribute("aria-label", "Row " + row + ", position " + position + ", Pi " + data.pi + ", Phi " + data.phi + (data.isAxis ? ", axis" : "") + ", mirror position " + data.mirrorPosition);
+        const chosen=decoderSlots.indexOf(data.globalIndex+1);
+        if(chosen>=0){
+          button.classList.add("decoder-selected");
+          const mark=document.createElement("span");mark.className="decoder-order";mark.textContent=String(chosen+1);button.append(mark);
+          button.setAttribute("aria-label",button.getAttribute("aria-label")+", Decoder-Schritt "+(chosen+1));
+        }
         const point=researchPoints.get(data.globalIndex+1);
         if(point){
           button.classList.add("research-hit","research-"+point.source);
@@ -208,14 +215,88 @@
           mark.setAttribute("aria-hidden", "true");
           button.append(mark);
         }
-        button.addEventListener("click", () => { state.row = row; state.position = position; render(); });
+        button.addEventListener("click", () => {
+          state.row = row; state.position = position;
+          if(byId("decoder-select").checked&&!decoderBusy){
+            const slot=data.globalIndex+1;
+            const i=decoderSlots.indexOf(slot);
+            if(i>=0)decoderSlots.splice(i,1);
+            else if(decoderSlots.length<32)decoderSlots.push(slot);
+            byId("decoder-results").replaceChildren();
+          }
+          render();
+        });
         rowElement.append(button);
       }
       el.pyramid.append(rowElement);
     }
     renderInspector();
     renderResearchPath();
+    renderDecoder();
   }
+
+  function decoderText(tag,value,cls){
+    const e=document.createElement(tag);e.textContent=String(value);if(cls)e.className=cls;return e;
+  }
+  function renderDecoder(){
+    const out=byId("decoder-slots"),mode=byId("decoder-mode").value;
+    out.replaceChildren();
+    let branches=0;
+    for(const [i,s] of decoderSlots.entries()){
+      const row=Math.floor(Math.sqrt(s-1))+1,pos=s-(row-1)**2;
+      const a=digitAt("pi",row,pos),b=digitAt("phi",row,pos);
+      if(a!==b)branches++;
+      const chip=decoderText("button",(i+1)+". π "+a+" / φ "+b+" · #"+s+" ×","research-step");
+      chip.type="button";chip.disabled=decoderBusy;
+      chip.setAttribute("aria-label","Slot "+s+" aus Auswahl entfernen");
+      chip.addEventListener("click",()=>{decoderSlots.splice(i,1);byId("decoder-results").replaceChildren();render();});out.append(chip);
+    }
+    byId("decoder-use-path").disabled=decoderBusy||!researchPath||researchPath.points.length>32||!state.verified;
+    byId("decoder-run").disabled=decoderBusy||!state.verified||!decoderSlots.length||mode==="hybrid"&&branches>12;
+    if(!decoderBusy)byId("decoder-status").textContent=decoderSlots.length+" / 32 Slots · "+branches+" unterschiedliche Paare"+(!state.verified?" · verifizierte Genesis erforderlich":mode==="hybrid"&&branches>12?" · Hybridlimit überschritten: Auswahl kürzen oder Pi/Phi wählen":"");
+  }
+  byId("decoder-clear").addEventListener("click",()=>{if(decoderBusy)return;decoderSlots=[];byId("decoder-results").replaceChildren();render();});
+  byId("decoder-use-path").addEventListener("click",()=>{if(decoderBusy||!researchPath||researchPath.points.length>32||!state.verified)return;decoderSlots=researchPath.points.map(p=>p.slot);byId("decoder-select").checked=true;byId("decoder-results").replaceChildren();render();});
+  for(const id of ["decoder-mode","decoder-language"])byId(id).addEventListener("change",()=>{byId("decoder-results").replaceChildren();renderDecoder();});
+  byId("decoder-run").addEventListener("click",async()=>{
+    if(decoderBusy||byId("decoder-run").disabled)return;
+    const out=byId("decoder-results"),slots=decoderSlots.slice(),mode=byId("decoder-mode").value,language=byId("decoder-language").value;
+    decoderBusy=true;for(const id of ["decoder-mode","decoder-language","decoder-clear","decoder-select"])byId(id).disabled=true;
+    renderDecoder();out.replaceChildren(decoderText("p","Lokaler Wörterbuchabgleich läuft…"));
+    try{
+      const response=await fetch("/api/v1/ai/research-decoder",{method:"POST",headers:{"X-Inpinity-AI":"1","Content-Type":"application/json"},body:JSON.stringify({slots,source_mode:mode,languages:language==="all"?["de","grc","he"]:[language]}),signal:AbortSignal.timeout(45000),cache:"no-store"});
+      if(!response.ok)throw new Error("HTTP "+response.status+" · lokalen Explorer mit --enable-research-review starten und Wörterbuchindex prüfen");
+      const r=await response.json();
+      if(r.kind!=="inpinity-pyramid-decoder"||r.local_only!==true||r.source_mode!==mode||
+         JSON.stringify(r.slots)!==JSON.stringify(slots)||!Array.isArray(r.groups)||
+         ["learning_mutated","consensus_mutated","reward_reserved","semantic_evidence","real_payment","source_verified"].some(k=>r[k]!==false))throw new Error("Ungültiger Decoder-Bericht");
+      out.replaceChildren(decoderText("p",r.candidate_codes_per_direction+" mögliche vollständige Codes je Leserichtung · manuelle Auswahl · keine Bedeutungsbehauptung"));
+      const api=window.InpinityResearchPath;
+      for(const g of r.groups){
+        const section=decoderText("section","","decoder-group");section.append(decoderText("h4",g.language.toUpperCase()));
+        if(!g.available){section.append(decoderText("p","Kein lokaler Index verfügbar."));out.append(section);continue;}
+        section.append(decoderText("p",g.index_progress.indexed+" indexierte Einträge · "+(g.index_progress.complete?"vollständig":"Teilindex")));
+        for(const d of g.directions){
+          const detail=decoderText("details","");detail.open=d.matched_codes>0;
+          detail.append(decoderText("summary",(d.reverse?"Rückwärts":"Vorwärts")+" · "+d.matched_codes+" Codes"+(d.truncated?" · erste 8 angezeigt":"")));
+          for(const hit of d.results){
+            for(const word of hit.words){
+              const groups=api.letterGroups(word,hit.code),href=api.link(hit.sample,undefined,groups);
+              if(!href||!groups)continue;
+              // Revalidate the returned digit path against the browser's loaded Genesis.
+              api.decode(new URL(href,location.href).search,Math.floor(Math.sqrt(state.pi.length+1)),digitAt);
+              const link=decoderText("a",word.word+" · "+groups.map(g=>g.letter+"="+g.value).join(" | ")+" · Σ "+word.encoding.sum,"decoder-word");
+              link.href=href;link.target="_blank";link.rel="noopener";detail.append(link);
+              detail.append(decoderText("small",hit.code+" · Wörterbuchzeilen "+word.entry_lines.join(", ")));
+            }
+          }
+          section.append(detail);
+        }
+        out.append(section);
+      }
+    }catch(error){out.replaceChildren(decoderText("p",error.message));}
+    finally{decoderBusy=false;for(const id of ["decoder-mode","decoder-language","decoder-clear","decoder-select"])byId(id).disabled=false;renderDecoder();}
+  });
 
   function renderResearchPath(){
     if(!researchPath)return;

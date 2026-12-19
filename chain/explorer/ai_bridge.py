@@ -43,6 +43,20 @@ def arguments(operation, data=None):
                 raise ValueError('invalid register cursor')
             args+=['--after-code='+cursor]
         return args
+    if operation == 'research-decoder':
+        if not isinstance(data,dict) or set(data)!={'slots','source_mode','languages'}:
+            raise ValueError('invalid decoder request')
+        slots,mode,languages=data['slots'],data['source_mode'],data['languages']
+        if (not isinstance(slots,list) or not 1<=len(slots)<=32 or
+                any(type(s) is not int or not 1<=s<=1000000 for s in slots) or len(set(slots))!=len(slots)):
+            raise ValueError('invalid decoder slots')
+        if mode not in ('pi','phi','hybrid'):
+            raise ValueError('invalid decoder mode')
+        if (not isinstance(languages,list) or not 1<=len(languages)<=3 or
+                any(not isinstance(l,str) or l not in ('de','en','la','he','el','grc','ru') for l in languages)
+                or len(set(languages))!=len(languages)):
+            raise ValueError('invalid decoder languages')
+        return ['pyramid-decoder','--slots='+','.join(map(str,slots)),'--source-mode='+mode,'--languages',*languages]
     if operation == 'research-word-dna':
         if not isinstance(data,dict) or set(data) not in (
                 {'language','word'},{'language','word','related','related_language'}):

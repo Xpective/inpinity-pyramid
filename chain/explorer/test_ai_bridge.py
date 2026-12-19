@@ -195,6 +195,21 @@ class AIStudioTests(unittest.TestCase):
         self.assertEqual(ai_bridge.arguments('research-word-dna',pair),
                          ['pyramid-word-dna','--language=de','--word=Japan','--related=Japans','--related-language=de'])
 
+    def test_research_decoder_read_only(self):
+        path='/api/v1/ai/research-decoder'
+        data={'slots':[75,92,111,132,155,180],'source_mode':'hybrid','languages':['de','grc','he']}
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],405)
+        self.server.research_review_enabled=True
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],200)
+        for bad in (dict(data,slots=[]),dict(data,slots=[1,1]),dict(data,slots=[True]),
+                    dict(data,slots=[1000001]),dict(data,slots=list(range(1,34))),
+                    dict(data,source_mode='both'),dict(data,languages=[[]]),dict(data,home='/tmp')):
+            self.assertEqual(self.request(path,'POST',bad,self.headers)[0],400)
+        self.assertEqual(self.request(path,'POST',data,dict(self.headers,Origin='https://evil.test'))[0],403)
+        self.assertEqual(self.calls,[('research-decoder',data)])
+        self.assertEqual(ai_bridge.arguments('research-decoder',data),
+                         ['pyramid-decoder','--slots=75,92,111,132,155,180','--source-mode=hybrid','--languages','de','grc','he'])
+
     def test_research_word_network_read_only(self):
         path='/api/v1/ai/research-word-network'
         data={'languages':['de','grc','he'],'word':'Japan'}
