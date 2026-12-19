@@ -1,20 +1,66 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b0d18"><title>INPINITY AI Studio</title><link rel="icon" href="./assets/logo.png"><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./live.css"><link rel="stylesheet" href="./ai.css"><script src="./modules/research-path.js" defer></script><script src="./modules/research-confirm.js" defer></script><script src="./modules/ai.js" defer></script></head>
-<body><header class="topbar"><a class="brand" href="./"><img class="brand-logo" src="./assets/logo.png" alt=""><span>INPINITY <small>AI STUDIO</small></span></a><span class="top-meta">Local knowledge laboratory</span></header>
-<main class="shell"><nav class="explorer-nav" aria-label="Explorer navigation"><a href="./#live-overview">Overview</a><a href="./#pyramid-view">Pyramid</a><a href="./ai.html" aria-current="page">AI Studio</a><a href="#word-coach">Lerndialog</a><a href="#ai-curiosity">AI Questions</a><a href="#ai-vault">Test Vault</a><a href="#ai-contribution-vault">Knowledge Vault</a><a href="#ai-research-control">Research Control</a><a href="#ai-pyramid-lab">Pyramid Lab</a><a href="#ai-dictionary-discovery">Wortentdeckung</a><a href="#ai-word-network">Word Network</a><a href="#ai-research-archive">Forschungsarchiv</a><a href="./#live-diagnostics">Diagnostics</a></nav>
-<section class="hero ai-hero"><div class="eyebrow">INTELLIGENCE · KNOWLEDGE · EVOLUTION</div><h1>INPINITY <span>AI Studio</span></h1><p class="hero-copy">Inspect the existing local learning engine. Your queries and memory stay on this computer.</p></section>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b0d18"><title>INPINITY AI Studio</title><link rel="icon" href="./assets/logo.png"><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./live.css"><link rel="stylesheet" href="./ai.css"><script src="./modules/research-path.js" defer></script><script src="./modules/research-confirm.js" defer></script><script src="./modules/ai.js" defer></script><script src="./modules/image-lab.js" defer></script></head>
+<body><header class="topbar"><a class="brand" href="./"><img class="brand-logo" src="./assets/logo.png" alt=""><span>INPINITY <small>KI-STUDIO</small></span></a><a href="./" class="back">← Zum Chain-Explorer</a></header>
+<main class="shell studio">
+<button id="studio-mobile" aria-controls="studio-nav" aria-expanded="true">Bereich wählen</button>
+<nav id="studio-nav" aria-label="Arbeitsbereiche">
+<strong>Lernen</strong>
+<a href="#word-coach">Lerndialog</a>
+<a href="#ai-curiosity">Fragen der KI</a>
+<a href="#ai-memory">Gedächtnis &amp; Module</a>
+<a href="#ai-ask">Lernkern befragen</a>
+<strong>Forschen</strong>
+<a href="#ai-dictionary-discovery">Wortentdeckung</a>
+<a href="#ai-word-network">Wortnetz</a>
+<a href="#ai-pyramid-lab">Pyramidenlabor</a>
+<a href="#ai-image">Bildwerkstatt</a>
+<strong>Prüfen</strong>
+<a href="#ai-research-control">Forschungsstand</a>
+<a href="#ai-research-archive">Archiv</a>
+<a href="#ai-contribution-vault">Beiträge</a>
+<a href="#ai-vault">INPI-Simulation</a>
+<a href="#ai-teach">Lernhilfe</a>
+</nav>
+<div class="desk">
+<header class="overview">
+<div class="live-header"><div><div class="eyebrow">INPINITY · LOKAL</div><h1>KI-Studio</h1></div>
+<button type="button" class="live-refresh" id="studio-refresh">↻ Stand prüfen</button></div>
+<div class="signals">
+<a href="./#live-diagnostics">Testchain<b id="studio-chain">Prüfung läuft …</b></a>
+<a href="#ai-memory">Lernkern<b id="studio-memory">Prüfung läuft …</b></a>
+<a href="#ai-memory">Modulabgleich<b id="studio-check">Prüfung läuft …</b></a>
+<a href="#ai-curiosity">Prüfvorschläge<b id="studio-queue">Wird geladen …</b></a>
+</div><p id="studio-flags" class="live-note" role="status">Serveroptionen werden gelesen …</p>
+</header>
+<section class="panel live-panel" id="ai-image" aria-labelledby="image-title">
+<div class="eyebrow">BILD &amp; ZAHLEN · LOKAL</div>
+<h2 id="image-title">Bildwerkstatt</h2>
+<p class="live-note">Wähle ein PNG oder JPEG bis 12 MiB, 8 Megapixel und 8192 Pixel pro Seite. Das Bild bleibt im Browser. Das Original bleibt erhalten.</p>
+<label class="pick-file">Bild öffnen <input type="file" id="image-open" accept="image/png,image/jpeg"></label>
+<p class="live-status" role="status" id="image-status">Noch kein Bild geöffnet.</p>
+<p class="live-note" id="image-link"></p><button id="unlink" class="live-refresh" hidden>Wortzuordnung entfernen</button>
+<div id="image-tools" hidden>
+<div class="pictures"><figure>Original<canvas id="original"></canvas></figure><figure>Bearbeitung<canvas id="edited"></canvas></figure></div>
+<div class="ai-form"><label>Helligkeit <output id="light-value">0</output><input type="range" id="light" min="-100" max="100" value="0"></label>
+<label>Farben<select id="colors"><option value="color">Originalfarben</option><option value="gray">Graustufen</option><option value="invert">Negativ</option></select></label></div>
+<div class="actions"><button id="rotate" class="live-refresh">90° drehen</button><button id="restore" class="live-refresh">Zurücksetzen</button><button id="save-image" class="primary-button">PNG speichern</button><button id="save-data" class="live-refresh">Protokoll speichern</button></div>
+<h3>Pixel untersuchen</h3><p class="live-note">Klicke in die Bearbeitung oder gib eine Position ein. Jede Farbe hat drei Werte von 0 bis 255. Der Farbcode enthält je drei Ziffern für Rot, Grün und Blau.</p>
+<div class="ai-form"><label>Spalte<input type="number" id="pixel-x" min="1" value="1"></label><label>Zeile<input type="number" id="pixel-y" min="1" value="1"></label></div>
+<p id="pixel-info" role="status"></p><button class="live-refresh" id="pixel-lab">Farbcode in π und φ suchen</button>
+<p class="live-note">Ein Treffer ist ein Zahlenmuster. Er sagt nichts über den Bildinhalt aus. Das Protokoll enthält Prüfsummen, Einstellungen und gegebenenfalls das zugeordnete Wort.</p>
+</div></section>
 <section id="word-coach" class="panel live-panel" lang="de" aria-labelledby="coach-title">
 <div class="eyebrow">WORTWISSEN · LOKAL</div>
 <h2 id="coach-title">Was bedeutet das Wort hier?</h2>
 <p class="live-note">Ich vergleiche deine Lektionen, das Wörterbuch und lokale Buchstellen. Berechnete π/φ-Messwerte speichere ich automatisch. Eine persönliche Erklärung übernehme ich erst nach deiner Bestätigung.</p>
 <form class="ai-form" id="coach-form">
 <label>Sprache<select id="coach-language"><option value="de">Deutsch</option><option value="en">Englisch</option><option value="he">Hebräisch</option><option value="el">Griechisch</option><option value="grc">Altgriechisch</option><option value="la">Latein</option><option value="ru">Russisch</option><option value="goh">Althochdeutsch</option><option value="gmh">Mittelhochdeutsch</option><option value="arc">Aramäisch</option><option value="got">Gotisch</option></select></label>
-<label>Wort<input id="coach-word" required maxlength="64" value="Japan" dir="auto"></label>
-<label class="ai-wide">Satz mit genau einer Nennung des Wortes<input id="coach-sentence" required maxlength="512" value="Japan ist ein Land." dir="auto"></label>
-<button type="submit" class="primary-button">Erklären und nachfragen</button>
-<button type="button" class="live-refresh" id="coach-discover">Offene Wörter aus der Pyramide</button>
+<label>Wort<input id="coach-word" required maxlength="64" value="Maus" dir="auto"></label>
+<label class="ai-wide">Beispielsatz · verwende das Wort genau einmal<input id="coach-sentence" required maxlength="512" value="Die Maus bewegt den Zeiger." dir="auto"></label>
+<button type="submit" class="primary-button">Wort erklären</button>
+<button type="button" class="live-refresh" id="coach-discover">Wörter aus der Pyramide finden</button>
 </form>
-<p id="coach-status" class="live-status" role="status">Bereit mit der Serveroption --enable-word-coach.</p>
+<p id="coach-status" class="live-status" role="status">Probiere den Beispielsatz aus oder entdecke ein Wort.</p>
 <div id="coach-picks" class="research-letters"></div>
 <div id="coach-results" class="ai-candidates"></div>
 <details><summary>Quellen und Datenspeicherung</summary>
@@ -23,37 +69,37 @@
 python3 -B ai_core.py coach-index --file "$HOME/Downloads/Band1.txt" --source "Band 1"</pre>
 </details>
 </section>
-<section class="panel live-panel" aria-labelledby="memory-title"><div class="live-header"><div><div class="eyebrow">OFF-CHAIN · READ ONLY</div><h2 id="memory-title">Memory &amp; learning</h2></div><button id="ai-refresh" type="button" class="live-refresh">Refresh memory</button></div><p id="ai-memory-status" class="live-status" role="status">Checking local engine…</p><div class="live-grid" id="ai-metrics"></div><p class="live-note">Active local records are not independently verified truth. The on-chain AI registry is not activated by this release.</p><details><summary>Memory and audit JSON</summary><pre id="ai-memory-json" class="ai-json">—</pre></details></section>
+<section id="ai-memory" class="panel live-panel" aria-labelledby="memory-title"><div class="live-header"><div><div class="eyebrow">LOKAL · LESEZUGRIFF</div><h2 id="memory-title">Gedächtnis und Module</h2></div><button id="ai-refresh" type="button" class="live-refresh">Neu prüfen</button></div><p id="ai-memory-status" class="live-status" role="status">Prüfung läuft …</p><div class="live-grid" id="ai-metrics"></div><p class="live-note">Die Prüfung vergleicht lokale Speicherstände und Modulberichte. Sie bestätigt keine inhaltliche Wahrheit oder Freigabe auf der Chain.</p><h3>Zusammenspiel der Module</h3><div id="modules" class="ai-candidates"></div><details><summary>Gedächtnis, Prüfung und Integration als JSON</summary><pre id="ai-memory-json" class="ai-json">—</pre></details></section>
 <section class="panel live-panel" id="ai-curiosity" aria-labelledby="curiosity-title">
-<div class="live-header"><div><div class="eyebrow">AIC-038 · LEARNING QUESTIONS</div><h2 id="curiosity-title">INPINITY AI asks you</h2></div><button id="ai-curiosity-refresh" class="live-refresh" type="button">Load review questions</button></div>
-<p class="live-note">Concrete questions resolved from the local Curiosity Engine and reviewed ledgers. Read the original sentence, claim and declared sources before answering. These are review suggestions, not independent truth or approved tasks.</p>
-<p id="ai-curiosity-status" class="live-status" role="status">Load questions when ready.</p>
+<div class="live-header"><div><div class="eyebrow">AIC-038 · LERNFRAGEN</div><h2 id="curiosity-title">Fragen der KI</h2></div><button id="ai-curiosity-refresh" class="live-refresh" type="button">Fragen laden</button></div>
+<p class="live-note">Prüfe den Satz und die Quellen, bevor du antwortest. Die KI schlägt offene Fragen aus dem lokalen Gedächtnis vor.</p>
+<p id="ai-curiosity-status" class="live-status" role="status">Lade die offenen Fragen aus deinem Gedächtnis.</p>
 <div class="live-grid" id="ai-curiosity-metrics"></div><div class="ai-candidates" id="ai-curiosity-tasks"></div>
-<div class="ai-answer"><strong>Learning reward proposal</strong><p>1 simulated INPI per reviewed contribution is tested separately in the <a href="#ai-vault">Test Vault</a>. Actual review questions have no reserved reward or payment entitlement yet.</p></div>
-<p class="live-note">Questions contain private local text and source references. Do not publish them. When the local answer inbox is enabled, you may submit an answer for later review. It is saved in plaintext only on this computer; no learning or reward is triggered.</p>
-<details><summary>Local question report JSON</summary><pre class="ai-json" id="ai-curiosity-json">—</pre></details>
+<div class="ai-answer"><strong>Vergütung im Test</strong><p>Die <a href="#ai-vault">Simulation</a> testet 1 INPI je geprüftem Beitrag. Für deine Antworten wird kein Guthaben reserviert.</p></div>
+<p class="live-note">Private Antworten bleiben lokal im Klartext und warten auf Prüfung. Das Speichern löst weder Lernen noch eine Vergütung aus.</p>
+<details><summary>Fragenbericht als JSON</summary><pre class="ai-json" id="ai-curiosity-json">—</pre></details>
 </section>
 <section class="panel live-panel" id="ai-vault" aria-labelledby="vault-title">
-<div class="live-header"><div><div class="eyebrow">POLT · SYNTHETIC INPI ONLY</div><h2 id="vault-title">AI Test Vault</h2></div><button id="ai-vault-run" class="live-refresh" type="button">Run simulated settlement</button></div>
-<p class="live-note">A fresh, isolated fixture starts with 100 simulated INPI. No real coins, wallet, ledger mutations, or human identity verification. The example uses fixed synthetic participants; it is not an offer to pay for answers.</p>
-<p id="ai-vault-status" class="live-status" role="status">Ready for a synthetic simulation.</p><div id="ai-vault-metrics" class="live-grid"></div><div id="ai-vault-stages" class="ai-candidates"></div>
-<details><summary>Simulation receipt and replay JSON</summary><pre class="ai-json" id="ai-vault-json">—</pre></details>
+<div class="live-header"><div><div class="eyebrow">POLT · NUR SIMULIERTE INPI</div><h2 id="vault-title">INPI-Simulation</h2></div><button id="ai-vault-run" class="live-refresh" type="button">Simulation starten</button></div>
+<p class="live-note">Separater Test mit 100 simulierten INPI und fiktiven Teilnehmern. Keine Zahlung, keine Wallet und keine Lernänderung.</p>
+<p id="ai-vault-status" class="live-status" role="status">Bereit für den Test.</p><div id="ai-vault-metrics" class="live-grid"></div><div id="ai-vault-stages" class="ai-candidates"></div>
+<details><summary>Simulationsprotokoll als JSON</summary><pre class="ai-json" id="ai-vault-json">—</pre></details>
 </section>
 <section class="panel live-panel" id="ai-research-control" aria-labelledby="research-control-title">
-<div class="live-header"><div><div class="eyebrow">LOKAL · RESEARCH CONTROL</div><h2 id="research-control-title">Forschungszentrale</h2></div><button id="ai-control-refresh" class="live-refresh" type="button">Forschungsstand laden</button></div>
+<div class="live-header"><div><div class="eyebrow">LOKAL · FORSCHUNG</div><h2 id="research-control-title">Forschungszentrale</h2></div><button id="ai-control-refresh" class="live-refresh" type="button">Forschungsstand laden</button></div>
 <p class="live-note">Gespeicherte Wortantworten, menschliche Prüfungen, aktive Lernlektionen und lokale Simulationsnachweise. Keine erneute Quellenprüfung, kein neuer Scan, keine Freigabe durch diese Ansicht. Lesende Bestandsaufnahme über getrennte Datenbanken.</p>
 <p id="ai-control-status" class="live-status" role="status">Bereit.</p><div id="ai-control-metrics" class="live-grid"></div>
 <label>Arbeitsstand <select id="ai-control-filter"><option value="all">Alle Beiträge</option><option value="open">Offene Schritte</option><option value="completed">Abgeschlossene Beiträge</option></select></label>
 <div id="ai-control-items" class="ai-candidates"></div>
 </section>
 <section class="panel live-panel" id="ai-contribution-vault" aria-labelledby="contribution-vault-title">
-<div class="live-header"><div><div class="eyebrow">LOKAL · SIMULATED INPI</div><h2 id="contribution-vault-title">Knowledge Vault · Forschungsbeiträge</h2></div><button id="ai-contribution-refresh" class="live-refresh" type="button">Lokalen Stand abrufen</button></div>
+<div class="live-header"><div><div class="eyebrow">LOKAL · SIMULIERTE INPI</div><h2 id="contribution-vault-title">Forschungsbeiträge</h2></div><button id="ai-contribution-refresh" class="live-refresh" type="button">Lokalen Stand abrufen</button></div>
 <p class="live-note">Dauerhafte lokale Simulationsnachweise aus dem geprüften Forschungszyklus. Nicht der separate Maus-Testlauf. Keine echten Token, kein Anspruch, keine Einlösung. Keine unabhängige Prüferauthentifizierung. Diese Ansicht schreibt nichts.</p>
 <p id="ai-contribution-status" class="live-status" role="status">Bereit. Lokale Forschungsfreigabe erforderlich.</p>
 <div id="ai-contribution-metrics" class="live-grid"></div><div id="ai-contribution-receipts" class="ai-candidates"></div>
 </section>
 <section class="panel live-panel" id="ai-pyramid-lab" aria-labelledby="pyramid-lab-title">
-<div class="eyebrow">PI · PHI · GEMATRIA · PATHS</div><h2 id="pyramid-lab-title">Pyramid Research Lab</h2>
+<div class="eyebrow">PI · PHI · GEMATRIA · PFADE</div><h2 id="pyramid-lab-title">Pyramidenlabor</h2>
 <p class="live-note">Vorschau: erste 30 vollständige Genesis-Reihen (900 Slots). Für jeden Zahlencode ist eine exakte Gesamtsuche über 1.000 Reihen verfügbar (bis 128 Ziffern, lokale Forschungsfreigabe). Exakte Zahlenmuster, keine sprachliche oder religiöse Beweisführung. Keine statistische Signifikanzprüfung in dieser Ansicht.</p>
 <form id="ai-pyramid-form" class="ai-form"><label>Wort oder Ziffernfolge<input id="ai-pyramid-input" maxlength="384" value="Ἰησοῦς"></label><label>Zahlensystem<select id="ai-pyramid-system"><option value="gr">Griechisch</option><option value="he">Hebräisch</option><option value="latin-ordinal">Lateinisch A1–Z26</option><option value="russian-ordinal">Russisch ordinal</option><option value="digits">Ziffern → Wörter erkennen</option></select></label><button id="ai-pyramid-run" class="primary-button ai-wide" type="submit">Pyramide durchsuchen</button><button id="ai-pyramid-discover" class="live-refresh ai-wide" type="button">Aus gelerntem Wortschatz entdecken</button></form>
 <p id="ai-pyramid-status" class="live-status" role="status">Bereit.</p><div id="ai-pyramid-results" class="ai-candidates"></div><details><summary>Koordinaten, Pfade und technische Daten</summary><pre id="ai-pyramid-json" class="ai-json">—</pre></details>
@@ -66,9 +112,9 @@ python3 -B ai_core.py coach-index --file "$HOME/Downloads/Band1.txt" --source "B
 <p id="ai-discovery-status" role="status" class="live-status">Bereit.</p><div id="ai-discovery-results" class="ai-candidates"></div>
 </section>
 <section class="panel live-panel" id="ai-word-network" aria-labelledby="word-network-title">
-<div class="eyebrow">GENESIS · WORTNETZWERK</div><h2 id="word-network-title">Word Network</h2>
+<div class="eyebrow">GENESIS · WORTNETZWERK</div><h2 id="word-network-title">Wortnetz</h2>
 <p class="live-note">Vergleicht gespeicherte Wortcodes und beispielhafte Pfade ohne erneute Genesis-Suche. Erste zwei gespeicherte Seiten je ausgewählter Sprache im aktuellen Indexstand. Zahlenähnlichkeit ist kein Beweis für gemeinsame Bedeutung oder Herkunft. Über Word DNA kannst du einzelne Wörter oder beide Wörter einer Beziehung anhand ihrer gespeicherten Quellen vergleichen.</p>
-<form id="ai-network-form" class="ai-form"><label>Wort (optional)<input id="ai-network-word" maxlength="64" placeholder="z. B. Japan"></label><label>Sprachraum<select id="ai-network-language"><option value="all">Deutsch · Altgriechisch · Hebräisch</option><option value="de">Deutsch</option><option value="grc">Altgriechisch</option><option value="he">Hebräisch</option><option value="en">Englisch</option><option value="la">Lateinisch</option><option value="el">Griechisch</option><option value="ru">Russisch</option></select></label><button id="ai-network-load" class="primary-button ai-wide" type="submit">Wortnetzwerk laden</button></form>
+<form id="ai-network-form" class="ai-form"><label>Wort (optional)<input id="ai-network-word" maxlength="64" placeholder="z. B. Maus"></label><label>Sprachraum<select id="ai-network-language"><option value="all">Deutsch · Altgriechisch · Hebräisch</option><option value="de">Deutsch</option><option value="grc">Altgriechisch</option><option value="he">Hebräisch</option><option value="en">Englisch</option><option value="la">Lateinisch</option><option value="el">Griechisch</option><option value="ru">Russisch</option></select></label><button id="ai-network-load" class="primary-button ai-wide" type="submit">Wortnetzwerk laden</button></form>
 <p id="ai-network-status" class="live-status" role="status">Bereit.</p><div id="ai-network-metrics" class="live-grid"></div><p id="ai-network-scope" class="live-note"></p>
 <label class="network-filter">Beziehungsfilter <select id="ai-network-filter"><option value="all">Alle angezeigten Beziehungen</option><option value="geometry">Gemeinsame Pfade</option><option value="code">Zahlencodes</option><option value="sum">Gleiche Summen</option><option value="cross">Sprachübergreifend</option></select></label>
 <div id="ai-network-results" class="ai-candidates"></div><details><summary>Technischer Netzwerkbericht</summary><pre id="ai-network-json" class="ai-json">—</pre></details>
@@ -80,9 +126,9 @@ python3 -B ai_core.py coach-index --file "$HOME/Downloads/Band1.txt" --source "B
 <p id="ai-research-status" class="live-status" role="status">Bereit.</p>
 <div id="ai-research-reports" class="ai-candidates"></div><div id="ai-research-questions" class="ai-candidates"></div>
 </section>
-<section class="panel live-panel" aria-labelledby="ask-title"><div class="eyebrow">LANGUAGE · CONTEXT · WORD DNA</div><h2 id="ask-title">Ask INPINITY AI</h2><p class="live-note">Choose a focus word and a sentence. This is a structured sense query, not an open-ended chat. Nothing is learned or saved by submitting.</p>
-<form id="ai-form" class="ai-form"><label>Language<select id="ai-language"><option value="de">Deutsch</option><option value="en">English</option><option value="el">Ελληνικά</option><option value="grc">Ancient Greek</option><option value="he">Hebrew</option><option value="ru">Русский</option><option value="la">Latin</option><option value="arc">Aramaic</option><option value="got">Gothic</option><option value="goh">Old High German</option><option value="gmh">Middle High German</option></select></label><label>Focus word<input id="ai-word" required maxlength="128" value="Maus" autocomplete="off"></label><label class="ai-wide">Sentence<input id="ai-sentence" required maxlength="1000" value="Die Maus frisst Käse." autocomplete="off"></label><button class="primary-button ai-wide" id="ai-submit" type="submit">Analyze sentence</button></form>
-<p id="ai-answer-status" role="status" class="live-status">Ready for a local query.</p><div id="ai-answer" class="ai-answer" hidden></div><div id="ai-candidates" class="ai-candidates"></div><details><summary>Raw AI response and Word DNA hashes</summary><pre id="ai-answer-json" class="ai-json">—</pre></details></section>
-<section class="panel live-panel"><div class="eyebrow">NEXT STEP · EXPLICIT HUMAN REVIEW</div><h2>Teach &amp; correct</h2><p class="live-note">Der Lerndialog speichert bestätigte persönliche Beispiele separat. Der bisherige Lernkern ist über die Konsole erreichbar. The browser may save pending answers in a separate opt-in local inbox. It does not submit lessons, change knowledge ledgers, register on-chain receipts or sign transactions.</p><pre class="ai-json">cd ~/Desktop/inpinity-pyramid-main/chain/ai-engine
+<section id="ai-ask" class="panel live-panel" aria-labelledby="ask-title"><div class="eyebrow">SPRACHE · KONTEXT · WORT-DNA</div><h2 id="ask-title">Lernkern befragen</h2><p class="live-note">Prüfe einen Satz im zentralen Lernkern. Persönliche Lektionen aus dem Lerndialog werden hier nicht berücksichtigt.</p>
+<form id="ai-form" class="ai-form"><label>Sprache<select id="ai-language"><option value="de">Deutsch</option><option value="en">Englisch</option><option value="el">Ελληνικά</option><option value="grc">Altgriechisch</option><option value="he">Hebräisch</option><option value="ru">Русский</option><option value="la">Lateinisch</option><option value="arc">Aramäisch</option><option value="got">Gotisch</option><option value="goh">Althochdeutsch</option><option value="gmh">Mittelhochdeutsch</option></select></label><label>Wort<input id="ai-word" required maxlength="128" value="Maus" autocomplete="off"></label><label class="ai-wide">Satz<input id="ai-sentence" required maxlength="1000" value="Die Maus frisst Käse." autocomplete="off"></label><button class="primary-button ai-wide" id="ai-submit" type="submit">Satz prüfen</button></form>
+<p id="ai-answer-status" role="status" class="live-status">Bereit für eine lokale Abfrage.</p><div id="ai-answer" class="ai-answer" hidden></div><div id="ai-candidates" class="ai-candidates"></div><details><summary>Antwort und Wort-DNA als JSON</summary><pre id="ai-answer-json" class="ai-json">—</pre></details></section>
+<section id="ai-teach" class="panel live-panel"><div class="eyebrow">LERNHILFE</div><h2>Lehren und korrigieren</h2><p class="live-note">Der Lerndialog speichert bestätigte persönliche Beispiele separat. Der bisherige Lernkern ist über die Konsole erreichbar. Der lokale Posteingang sammelt Antworten zur Prüfung. Er signiert keine Transaktionen.</p><pre class="ai-json">cd ~/Desktop/inpinity-pyramid-main/chain/ai-engine
 python -B ai_core.py dialog --source personal-review</pre></section>
-<footer class="footer"><span>INPINITY AI Studio · local preview</span><span>No external AI service · no chain writes</span></footer></main></body></html>
+<footer class="footer"><span>INPINITY AI Studio · lokale Vorschau</span><span>Keine externe KI · keine Schreibzugriffe auf die Chain</span></footer></div></main></body></html>

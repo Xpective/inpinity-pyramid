@@ -1,0 +1,91 @@
+"""Optional Playwright smoke test against an isolated Explorer and synthetic ledger."""
+import hashlib
+import json
+import os
+from pathlib import Path
+import struct
+import subprocess
+import sys
+import tempfile
+import threading
+import zlib
+
+from playwright.sync_api import sync_playwright
+from server import ROOT, Server
+
+
+def chunk(kind, data):
+    return struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+
+
+def check(browser, port):
+    # Two opaque sRGB pixels, red and green.
+    image = (b"\x89PNG\r\n\x1a\n" +
+             chunk(b"IHDR", struct.pack(">IIBBBBB", 2, 1, 8, 2, 0, 0, 0)) +
+             chunk(b"IDAT", zlib.compress(bytes([0, 255, 0, 0, 0, 255, 0]))) +
+             chunk(b"IEND", b""))
+    page = browser.new_page(viewport={"width": 1270, "height": 860})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.goto(f"http://127.0.0.1:{port}/explorer/ai.html", wait_until="domcontentloaded")
+    page.wait_for_selector("#studio-refresh:enabled")
+    assert "Verbindungen geprüft" in page.inner_text("#studio-check")
+    page.click("#coach-form button[type=submit]")
+    page.get_by_text("Mit Bild verbinden", exact=True).click()
+    page.wait_for_selector("#ai-image")
+    assert "Maus" in page.inner_text("#image-link")
+    for width in (1270, 390):
+        page.set_viewport_size(dict(width=width, height=820))
+        for target in page.locator("#studio-nav a").evaluate_all("links=>links.map(a=>a.hash)"):
+            if width == 390:
+                page.click("#studio-mobile")
+            page.click(f'#studio-nav a[href="{target}"]')
+            page.wait_for_selector(target)
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), target
+    page.click("#studio-mobile")
+    page.click('#studio-nav a[href="#ai-image"]')
+    page.set_input_files("#image-open", dict(name="test.png", mimeType="image/png", buffer=image))
+    page.wait_for_selector("#edited")
+    assert "255000000" in page.inner_text("#pixel-info")
+    page.select_option("#colors", "gray")
+    assert "076076076" in page.inner_text("#pixel-info")
+    page.click("#rotate")
+    assert page.locator("#edited").get_attribute("height") == "2"
+    page.click("#restore")
+    with page.expect_download() as grab:
+        page.click("#save-data")
+    report = json.loads(grab.value.path().read_bytes())
+    assert report["association"]["word"] == "Maus"
+    assert report["source_sha256"] == hashlib.sha256(image).hexdigest()
+    rgba = bytes([255, 0, 0, 255, 0, 255, 0, 255])
+    assert report["rgba_sha256"] == hashlib.sha256(rgba).hexdigest()
+    with page.expect_download() as grab:
+        page.click("#save-image")
+    assert grab.value.path().read_bytes()[:8] == image[:8]
+    page.click("#pixel-lab")
+    page.wait_for_selector('#ai-pyramid-status[data-mode="ok"]')
+    assert page.input_value("#ai-pyramid-input") == "255000000"
+    assert "255000000" in page.inner_text("#ai-pyramid-results")
+    assert not errors, errors
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory() as home:
+        os.environ["HOME"] = home
+        subprocess.run([sys.executable, "-B", str(ROOT / "chain/ai-engine/ai_core.py"),
+                        "--home", str(Path(home) / ".inpinity-ai"), "learn", "--word", "Maus",
+                        "--language", "de", "--sentence", "Die Maus frisst Käse.",
+                        "--label", "Tier", "--source", "fixture", "--id", "fixture-a"],
+                       check=True, stdout=subprocess.DEVNULL)
+        with Server(0, word_coach_enabled=True, research_review_enabled=True) as server:
+            worker = threading.Thread(target=server.serve_forever, daemon=True)
+            worker.start()
+            try:
+                with sync_playwright() as pw:
+                    chromium = pw.chromium.launch(executable_path=os.getenv("STUDIO_CHROMIUM"))
+                    check(chromium, server.server_port)
+                    chromium.close()
+            finally:
+                server.shutdown()
+                worker.join()
+    print("KI-Studio · Browsertest bestanden")

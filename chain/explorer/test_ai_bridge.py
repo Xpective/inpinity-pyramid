@@ -35,6 +35,33 @@ class AIStudioTests(unittest.TestCase):
             r=c.getresponse(); return r.status,json.loads(r.read())
         finally: c.close()
 
+    def test_studio_capabilities_and_integration(self):
+        for op in ("studio", "chain-check", "integrate"):
+            self.assertEqual(self.request("/api/v1/ai/"+op)[0], 403)
+        fetch = lambda op: self.request("/api/v1/ai/"+op, headers=self.headers)
+        self.assertEqual(fetch("studio"), (200, dict(coach=False, research=False, inbox=False)))
+        self.server.word_coach_enabled = True
+        self.assertTrue(fetch("studio")[1]["coach"])
+        self.assertEqual(fetch("integrate")[0], 200)
+        self.assertEqual(ai_bridge.arguments("integrate"), ["integrate"])
+        with self.assertRaises(ValueError):
+            ai_bridge.arguments("integrate", {"candidate": "/tmp/x"})
+        self.assertEqual(fetch("integrate?scenario=x")[0], 400)
+
+    def test_studio_uses_live_chain_checks(self):
+        from test_local_check import fixture
+        from server import ROUTES
+        data = fixture()
+        routes = {route: name.split("/", 3)[-1] for name, route in ROUTES.items()}
+        self.server.reader = lambda port, path: data[routes[port, path]]
+        check = lambda: self.request("/api/v1/ai/chain-check", headers=self.headers)
+        with patch("server.reference", return_value=data["reference"]):
+            self.assertEqual(check(), (200, dict(height="2154", validators=1, slots=1000000)))
+            data["genesis"]["slot_count"] = 10
+            self.assertEqual(check()[0], 409)
+            del data["genesis"]
+            self.assertEqual(check()[0], 503)
+
     def test_coach_requires_opt_in_and_explicit_confirmation(self):
         path = '/api/v1/ai/coach'
         self.assertEqual(self.request(path,'POST',self.data,self.headers)[0],405)

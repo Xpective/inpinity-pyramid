@@ -9,12 +9,123 @@
     const options = {headers, cache:'no-store', signal:AbortSignal.timeout(45000)};
     if (body !== undefined) { headers['Content-Type']='application/json'; options.method='POST'; options.body=JSON.stringify(body); }
     const r = await fetch('/api/v1/ai/'+op, options);
-    if (!r.ok) throw new Error('AI endpoint returned HTTP '+r.status);
+    if (!r.ok) throw new Error('KI-Abfrage fehlgeschlagen · HTTP '+r.status);
     return r.json();
+  }
+  const links=[...document.querySelectorAll('#studio-nav a')];
+  const panels=links.map(a=>el(a.hash.slice(1)));
+  const menu=el("studio-mobile");
+  menu.onclick=()=>menu.setAttribute("aria-expanded",String(menu.getAttribute("aria-expanded")!=="true"));
+  el("studio-nav").onclick=()=>menu.setAttribute("aria-expanded","false");
+  function route(){
+    const target=el(location.hash.slice(1))?.closest('.desk > section')||el('word-coach');
+    menu.setAttribute("aria-expanded","false");
+    menu.textContent="☰   "+links[panels.indexOf(target)].textContent+"   ·   Bereich wählen";
+    panels.forEach((p,i)=>{
+      p.hidden=p!==target;
+      if(p===target)links[i].setAttribute('aria-current','page');
+      else links[i].removeAttribute('aria-current');
+    });
+    if(location.hash) window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange',route);
+  route();
+  function openPanel(id){
+    location.hash=id;
+    route();
+  }
+  const action=(title,run)=>{
+    const button=make('button',title,'live-refresh');
+    button.type='button';
+    button.onclick=()=>{if(!busy)run();};
+    return button;
+  };
+  function transfer(card,data,r){
+    const row=make('div','','actions');
+    const {word,language,sentence}=data;
+    row.append(action('Lernkern vergleichen',()=>{
+      el('ai-language').value=language;
+      el('ai-word').value=word;
+      el('ai-sentence').value=sentence;
+      openPanel('ai-ask');
+      el('ai-form').requestSubmit();
+    }));
+    if([...el('ai-network-language').options].some(o=>o.value===language)){
+      row.append(action('Wortnetz öffnen',()=>{
+        el('ai-network-language').value=language;
+        el('ai-network-word').value=word;
+        openPanel('ai-word-network');
+        el('ai-network-form').requestSubmit();
+      }));
+    }
+    if(r.measurement)row.append(action('Zahlencode prüfen',()=>digitsLab(r.measurement.digits)));
+    row.append(action('Mit Bild verbinden',()=>{
+      document.dispatchEvent(new CustomEvent('studio-word',{detail:{word,language,digits:r.measurement?.digits??null}}));
+      openPanel('ai-image');
+    }));
+    card.append(row);
+  }
+  function digitsLab(digits){
+    if(busy)return;
+    el('ai-pyramid-system').value='digits';
+    el('ai-pyramid-input').value=digits;
+    openPanel('ai-pyramid-lab');
+    el('ai-pyramid-form').requestSubmit();
+  }
+  document.addEventListener('studio-pixel',e=>digitsLab(e.detail));
+  async function checkChain(){
+    text('studio-chain','Prüfung läuft …');
+    try{
+      const c=await request('chain-check');
+      text('studio-chain','Block '+Number(c.height).toLocaleString('de-DE'));
+      el('studio-chain').title=c.slots.toLocaleString('de-DE')+' Slots · Validatoren '+c.validators+' · Referenz geprüft';
+    }catch(e){
+      el('studio-chain').title='Diagnose im Explorer öffnen';
+      text('studio-chain',e.message.includes('409')?'Abgleich fehlgeschlagen':'Nicht erreichbar');
+    }
+  }
+  async function flags(){
+    try{
+      const f=await request('studio');
+      text('studio-flags',[['Lerndialog',f.coach],['Forschungsprüfung',f.research],['Posteingang',f.inbox]]
+        .map(([name,on])=>name+(on?' aktiv':' aus')).join('   ·   '));
+    }catch{ text('studio-flags','Serveroptionen nicht abrufbar. Prüfe die Explorer-Version.'); }
+  }
+  const modules={memory:'Gedächtnis',counter:'Gegenprüfung',curiosity:'Lernfragen',dream:'Reflexion',
+    evolution:'Entwicklungsstand',immune:'Quellenprüfung',watchdog:'Regelprüfung'};
+  async function integrate(memory,audit){
+    const report=await request('integrate');
+    const {lesson,link}=report.checkpoint;
+    const checks=Object.values(report.binding_checks);
+    if(report.kind!=='inpinity-aic-integration'||report.scope!=='local_consistency_only'||
+      report.authorization!=='none'||report.activated!==false||report.executed!==false||
+      lesson.head!==audit.head||lesson.version!==audit.version||link.head!==memory.link_head||
+      link.version!==memory.link_version||!checks.length||checks.some(v=>v!==true)||
+      !['memory','counter','curiosity','dream','evolution'].every(k=>report.components[k]?.status==='evaluated'))
+      throw Error('Abweichende Modulstände');
+    const good=report.decision==='snapshot_consistent'&&!report.warnings.length;
+    text('studio-check',good?checks.length+' Verbindungen geprüft':'Prüfung nötig');
+    text('studio-queue',report.review.selected_count+' von '+report.review.candidate_count+' ausgewählt');
+    el('modules').replaceChildren(...Object.entries(modules).map(([id,label])=>{
+      const state=report.components[id]?.status;
+      const msg=state==='evaluated'?'Ausgewertet':state==='not_evaluated_no_candidate'?
+        'Kein Prüfkandidat':state==='not_evaluated_no_scenario'?'Kein Szenario':'Offen';
+      const row=make('div','','module-row');
+      row.append(make('strong',label),make('span',msg));
+      return row;
+    }),make('p','Blockierte Schlüsse · '+report.inference_counts.blocked+
+      '   /   Zur Prüfung · '+report.inference_counts.needs_review+
+      '   /   Zurückgestellte Aufgaben · '+report.review.deferred_count),
+      action('Fragen der KI laden',()=>{openPanel('ai-curiosity');loadCuriosity();}));
+    text('ai-memory-json',JSON.stringify({memory,audit,report},null,2));
   }
   let busy = false;
   let discoveryCursor=null, discoveryLanguage=null;
-  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; el('ai-contribution-refresh').disabled=value; el('ai-control-refresh').disabled=value; el('ai-pyramid-run').disabled=value; el('ai-pyramid-discover').disabled=value; el('ai-research-refresh').disabled=value; el('ai-discovery-start').disabled=value; el('ai-discovery-language').disabled=value; el('ai-discovery-next').disabled=value||!discoveryCursor; el('ai-network-load').disabled=value; el('ai-network-word').disabled=value; el('ai-network-language').disabled=value; }
+  function lock(value) { busy=value;
+    el('studio-refresh').disabled=value;
+    el('pixel-lab').disabled=value;
+    document.querySelectorAll('.actions button.live-refresh:not(#ai-image button)').forEach(b=>b.disabled=value);
+     el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; el('ai-contribution-refresh').disabled=value; el('ai-control-refresh').disabled=value; el('ai-pyramid-run').disabled=value; el('ai-pyramid-discover').disabled=value; el('ai-research-refresh').disabled=value; el('ai-discovery-start').disabled=value; el('ai-discovery-language').disabled=value; el('ai-discovery-next').disabled=value||!discoveryCursor; el('ai-network-load').disabled=value; el('ai-network-word').disabled=value; el('ai-network-language').disabled=value; }
   // Optional private dialogue. Use the same single-flight lock as research.
   const coachForm = el('coach-form');
   const results = el('coach-results');
@@ -26,14 +137,15 @@
     return {language:el('coach-language').value, word:el('coach-word').value.trim(),
       sentence:el('coach-sentence').value.trim()};
   }
-  function focusCoach(language, word) {
+  function focusCoach(language, word, sentence='') {
     if (busy) return;
     el('coach-language').value=language;
     el('coach-word').value=word;
-    el('coach-sentence').value='';
+    el('coach-sentence').value=sentence;
+    picks.replaceChildren();
     results.replaceChildren();
-    coachStatus('Schreibe einen Beispielsatz mit „'+word+'“.');
-    el('word-coach').scrollIntoView({block:'start'});
+    coachStatus(sentence?'Prüfe den übernommenen Satz und wähle „Wort erklären“.':'Schreibe einen Beispielsatz mit „'+word+'“.');
+    openPanel('word-coach');
     el('coach-sentence').focus({preventScroll:true});
   }
   function showCoach(r, data) {
@@ -59,6 +171,7 @@
       card.append(make('p','Wissensnetz · '+edge.subject+' '+edge.predicate+' '+edge.value+
         (edge.contested?' (umstritten)':edge.stance==='supports'?' (gestützt)':' (Gegenbeleg)')));
     }
+    transfer(card,data,r);
     results.replaceChildren(card);
     if(r.measurement){
       const fact=r.measurement;
@@ -165,37 +278,57 @@
     }
   }
   coachForm.oninput=()=>{results.replaceChildren();coachStatus('Bereit für eine neue Abfrage.');};
-  el('coach-language').onchange=()=>picks.replaceChildren();
+  el('coach-language').onchange=()=>{
+    picks.replaceChildren();
+    const available=['de','en','la','ru','el','grc','he'].includes(coachInput().language);
+    el('coach-discover').hidden=!available;
+    if(!available)coachStatus('Für diese Sprache kannst du ein Wort und einen Satz direkt eingeben.');
+  };
   coachForm.onsubmit=e=>{e.preventDefault();coachRequest('coach',coachInput());};
   el('coach-discover').onclick=()=>coachRequest('coach-discover',{language:coachInput().language});
   function metric(label, value) { const d=make('div','','live-metric'); d.append(make('span',label),make('strong',value)); return d; }
+  let chainPending;
   async function refresh() {
     if (busy) return; lock(true);
-    status('ai-memory-status','Reading local ledgers…','info');
+    flags();
+    if(!chainPending)chainPending=checkChain().finally(()=>{chainPending=null;});
+    for(const id of ['studio-memory','studio-check','studio-queue'])text(id,'Offen');
+    el('modules').replaceChildren();
+    status('ai-memory-status','Prüfe lokale Speicherstände …','info');
     el('ai-metrics').replaceChildren(); text('ai-memory-json','—');
     try {
       const memory=await request('memory'); const audit=await request('audit');
       const l=memory.layers;
       if (String(memory.lesson_head)!==String(audit.head) || Number(memory.lesson_version)!==Number(audit.version) || (audit.network && memory.link_head!==audit.network.head)) throw new Error('Ledger changed between reads; refresh again');
-      el('ai-metrics').replaceChildren(metric('Lesson version',memory.lesson_version),metric('Link version',memory.link_version),metric('Experiences',l.experiences.count),metric('Active local records',l.long_term_memory.count),metric('Learned contexts',audit.contexts),metric('Context conflicts',audit.conflicts),metric('Source references',l.raw_sources.count),metric('Independent insights',l.insights.count));
+      el('ai-metrics').replaceChildren(metric('Lektionsversion',memory.lesson_version),metric('Netzversion',memory.link_version),metric('Erfahrungen',l.experiences.count),metric('Aktive lokale Einträge',l.long_term_memory.count),metric('Gelernte Kontexte',audit.contexts),metric('Konflikte',audit.conflicts),metric('Quellenverweise',l.raw_sources.count),metric('Unabhängige Erkenntnisse',l.insights.count));
       text('ai-memory-json',JSON.stringify({memory,audit},null,2));
-      status('ai-memory-status','Local memory available · not a chain attestation','ok');
-    } catch(e) { status('ai-memory-status',e.message+' · check the local AI environment','warn'); }
+      text('studio-memory',audit.contexts+(audit.contexts===1?' Kontext':' Kontexte'));
+      status('ai-memory-status','Lernkern und Gedächtnis stimmen überein.','ok');
+      try{await integrate(memory,audit);}
+      catch{
+        text('studio-check','Nicht bestätigt');
+        text('modules','Modulabgleich nicht bestätigt. Bitte erneut prüfen oder ai_core.py integrate ausführen.');
+      }
+    } catch(e) { status('ai-memory-status','Lernkern nicht bestätigt. Prüfe den lokalen Speicher und starte die Prüfung erneut.','warn'); }
     finally { lock(false); }
   }
   el('ai-form').addEventListener('submit',async event=>{
     event.preventDefault(); if(busy)return; lock(true);
     const answer=el('ai-answer'); answer.hidden=true; answer.replaceChildren(); el('ai-candidates').replaceChildren(); text('ai-answer-json','—');
-    status('ai-answer-status','Analyzing locally…','info');
+    status('ai-answer-status','Lokale Analyse läuft …','info');
     try {
-      const r=await request('ask',{language:el('ai-language').value,word:el('ai-word').value,sentence:el('ai-sentence').value});
+      const submitted={language:el('ai-language').value,word:el('ai-word').value,sentence:el('ai-sentence').value};
+      const r=await request('ask',submitted);
       const candidates=r.dictionary?.candidates ?? [];
       const known=r.answer!==null && r.answer!==undefined;
-      answer.append(make('strong',known?'Learned answer':'No confirmed prediction'),make('p',known?(r.learned_candidate?.glosses?.join(' · ') || r.answer):'The engine abstained. Dictionary candidates below are not learned answers.'),make('p','Reason: '+String(r.reason ?? 'unspecified')+' · support: '+String(r.support_count ?? '—')));
+      answer.append(make('strong',known?'Gelernte Antwort':'Keine bestätigte Vorhersage'),make('p',known?(r.learned_candidate?.glosses?.join(' · ') || r.answer):'Die Wörterbuchvorschläge sind noch nicht gelernt.'),make('p','Grund · '+String(r.reason ?? 'unbekannt')+' · Belege · '+String(r.support_count ?? '—')));
+      const input=submitted;
+      if(input.word.length<=64&&input.sentence.length<=512)
+        answer.append(action('Im Lerndialog prüfen',()=>focusCoach(input.language,input.word,input.sentence)));
       answer.hidden=false;
-      for(const c of candidates){const d=make('article','','ai-candidate'); d.append(make('h3',(c.glosses ?? []).join(' · ') || 'Unlabelled sense'),make('p','Word class: '+(c.pos ?? '—')+' · matching cues: '+((c.overlap ?? []).join(', ') || 'none')),make('p','Sense: '+c.sense),make('p','Source: '+(c.origin?.source ?? '—')+' · line '+(c.origin?.line ?? '—')));el('ai-candidates').append(d);}
+      for(const c of candidates){const d=make('article','','ai-candidate'); d.append(make('h3',(c.glosses ?? []).join(' · ') || 'Unbenannte Lesart'),make('p','Wortart · '+(c.pos ?? '—')+' · Hinweise · '+((c.overlap ?? []).join(', ') || 'none')),make('p','Lesart · '+c.sense),make('p','Quelle · '+(c.origin?.source ?? '—')+' · Zeile '+(c.origin?.line ?? '—')));el('ai-candidates').append(d);}
       text('ai-answer-json',JSON.stringify(r,null,2));
-      status('ai-answer-status',candidates.length+' dictionary candidates · read-only result','ok');
+      status('ai-answer-status',candidates.length+' Wörterbuchvorschläge · nur gelesen','ok');
     }catch(e){status('ai-answer-status',e.message,'warn');}finally{lock(false);}
   });
   function reviewControl(record) {
@@ -249,25 +382,28 @@
   }
   async function loadCuriosity() {
     if (busy) return; lock(true);
-    status('ai-curiosity-status','Building local review queue…','info');
+    status('ai-curiosity-status','Lernfragen werden zusammengestellt …','info');
     el('ai-curiosity-metrics').replaceChildren();
     el('ai-curiosity-tasks').replaceChildren();
     text('ai-curiosity-json','—');
     try {
       const report=await request('contextual-questions');
-      if(report.kind!=='inpinity-contextual-questions' || report.local_only!==true || report.learning_mutated!==false || report.reward_reserved!==false || !Array.isArray(report.questions)) throw new Error('Invalid contextual report');
+      if(report.kind!=='inpinity-contextual-questions' || report.local_only!==true || report.learning_mutated!==false || report.reward_reserved!==false || !Array.isArray(report.questions)) throw new Error('Ungültiger Kontextbericht');
       const r=report.queue;
       const inbox=await request('answer-inbox');
       const saved=new Map(inbox.answers.map(a=>[a.task_id,a]));
       const questions=new Map(report.questions.map(q=>[q.id,q]));
-      if (r.kind !== 'inpinity-curiosity' || r.schema !== 1 || r.executed !== false || r.activated !== false || r.promoted !== false || !Array.isArray(r.tasks) || r.tasks.length > 10 || !r.budget || r.budget.max_tasks !== 10 || r.budget.max_review_minutes !== 60) throw new Error('Unexpected curiosity report');
+      if (r.kind !== 'inpinity-curiosity' || r.schema !== 1 || r.executed !== false || r.activated !== false || r.promoted !== false || !Array.isArray(r.tasks) || r.tasks.length > 10 || !r.budget || r.budget.max_tasks !== 10 || r.budget.max_review_minutes !== 60) throw new Error('Ungültiger Fragenbericht');
       const cards = r.tasks.map(task => {
-        if (typeof task.question !== 'string' || typeof task.kind !== 'string' || typeof task.id !== 'string' || task.requires_human_review !== true || !Number.isInteger(task.estimated_review_minutes)) throw new Error('Invalid review suggestion');
+        if (typeof task.question !== 'string' || typeof task.kind !== 'string' || typeof task.id !== 'string' || task.requires_human_review !== true || !Number.isInteger(task.estimated_review_minutes)) throw new Error('Ungültiger Prüfvorschlag');
         const d=make('article','','ai-candidate');
         const q=questions.get(task.id);
-        if(!q || q.resolved!==true || typeof q.question!=='string' || !q.context || !Array.isArray(q.evidence)) throw new Error('Unresolved question context');
-        d.append(make('h3',q.question),make('p',task.kind.replaceAll('_',' ')+' · priority '+task.priority+' · '+task.estimated_review_minutes+' min estimated review'));
+        if(!q || q.resolved!==true || typeof q.question!=='string' || !q.context || !Array.isArray(q.evidence)) throw new Error('Kontext der Frage fehlt');
+        d.append(make('h3',q.question),make('p',task.kind.replaceAll('_',' ')+' · Priorität '+task.priority+' · '+task.estimated_review_minutes+' Minuten Prüfzeit'));
         const c=q.context;
+        if(c.task==='sense'&&c.word&&c.sentence&&c.word.length<=64&&c.sentence.length<=512&&
+           [...el('coach-language').options].some(o=>o.value===c.language))
+          d.append(action('Im Lerndialog prüfen',()=>focusCoach(c.language,c.word,c.sentence)));
         if(c.sentence) d.append(make('p','Satz: '+c.sentence));
         if(c.subject) d.append(make('p','Aussage: '+c.subject+' '+c.predicate+' '+c.value));
         if(Array.isArray(c.learned_labels)) for(const label of c.learned_labels) d.append(make('p','Bisher gespeichert: '+label.text));
@@ -299,7 +435,7 @@
             lock(true); send.disabled=true; result.textContent='Saving locally…';
             try{
               const rec=await request('answer-inbox',{task_id:task.id,snapshot_sha256:q.snapshot_sha256,answer:answer.value,source:source.value});
-              if(rec.status!=='pending_review'||rec.learning_mutated!==false||rec.reward_reserved!==false) throw new Error('Invalid inbox receipt');
+              if(rec.status!=='pending_review'||rec.learning_mutated!==false||rec.reward_reserved!==false) throw new Error('Ungültige Eingangsbestätigung');
               result.textContent='Gespeichert · wartet auf Prüfung · keine Vergütung';
               answer.readOnly=true; source.readOnly=true;
               d.append(reviewControl(rec));
@@ -307,32 +443,32 @@
             finally{lock(false);}
           });
           d.append(form);
-        }else d.append(make('p','Answer inbox disabled · start Explorer with --enable-answer-inbox'));
+        }else d.append(make('p','Posteingang aus · starte den Explorer mit --enable-answer-inbox'));
         return d;
       });
-      el('ai-curiosity-metrics').replaceChildren(metric('Questions selected',r.tasks.length),metric('Estimated review minutes',r.budget.estimated_minutes_selected),metric('Deferred',r.deferred_count));
+      el('ai-curiosity-metrics').replaceChildren(metric('Ausgewählte Fragen',r.tasks.length),metric('Prüfzeit in Minuten',r.budget.estimated_minutes_selected),metric('Zurückgestellt',r.deferred_count));
       el('ai-curiosity-tasks').replaceChildren(...cards);
       text('ai-curiosity-json',JSON.stringify(report,null,2));
-      status('ai-curiosity-status',r.tasks.length ? 'Local review suggestions · nothing executed or paid' : 'No questions selected · '+r.decision,'ok');
-    }catch(e){status('ai-curiosity-status',e.message+' · retry when the local AI is ready','warn');}
+      status('ai-curiosity-status',r.tasks.length ? 'Lokale Vorschläge · keine Ausführung oder Vergütung' : 'Keine Fragen ausgewählt · '+r.decision,'ok');
+    }catch(e){status('ai-curiosity-status',e.message+' · bitte später erneut versuchen','warn');}
     finally{lock(false);}
   }
   el('ai-curiosity-refresh').addEventListener('click',loadCuriosity);
   async function simulateVault() {
     if (busy) return; lock(true);
-    status('ai-vault-status','Running synthetic fixture…','info');
+    status('ai-vault-status','Simulation läuft …','info');
     el('ai-vault-metrics').replaceChildren(); el('ai-vault-stages').replaceChildren(); text('ai-vault-json','—');
     try {
       const r=await request('vault-demo');
-      if (r.mode !== 'SIMULATED INPI' || r.fixture_only !== true || r.real_payment !== false || r.learning_mutated !== false || r.replay_verified !== true || !Array.isArray(r.stages) || r.available+r.reserved+r.paid !== r.initial) throw new Error('Invalid simulation report');
-      el('ai-vault-metrics').replaceChildren(metric('Available simulated INPI',r.available),metric('Reserved simulated INPI',r.reserved),metric('Paid simulated INPI',r.paid),metric('Daily simulation limit',r.daily_limit));
+      if (r.mode !== 'SIMULATED INPI' || r.fixture_only !== true || r.real_payment !== false || r.learning_mutated !== false || r.replay_verified !== true || !Array.isArray(r.stages) || r.available+r.reserved+r.paid !== r.initial) throw new Error('Ungültiger Simulationsbericht');
+      el('ai-vault-metrics').replaceChildren(metric('Verfügbare Test-INPI',r.available),metric('Reservierte Test-INPI',r.reserved),metric('Ausgezahlte Test-INPI',r.paid),metric('Tageslimit im Test',r.daily_limit));
       for (const stage of r.stages) {
         const d=make('article','','ai-candidate');
-        d.append(make('h3',stage.stage),make('p','Available '+stage.available+' · Reserved '+stage.reserved+' · Paid '+stage.paid+' simulated INPI'));
+        d.append(make('h3',stage.stage),make('p','Verfügbar '+stage.available+' · Reserviert '+stage.reserved+' · Ausgezahlt '+stage.paid+' Test-INPI'));
         el('ai-vault-stages').append(d);
       }
       text('ai-vault-json',JSON.stringify(r,null,2));
-      status('ai-vault-status','Simulation passed · replay verified · no real payment or learning','ok');
+      status('ai-vault-status','Simulation geprüft · keine echte Zahlung oder Lernänderung','ok');
     }catch(e){status('ai-vault-status',e.message,'warn');}finally{lock(false);}
   }
   el('ai-vault-run').addEventListener('click',simulateVault);
@@ -410,7 +546,7 @@
           for(const l of w.letters){const chip=make('span','','research-letter');chip.append(make('b',l.letter),make('small',l.value));chips.append(chip);}
           d.append(chips,make('p','Summe '+w.encoding.sum+' · vollständiger Code '+w.code));
           const go=make('button','Vollständigen Wortpfad suchen','live-refresh');go.type='button';
-          go.addEventListener('click',()=>{if(busy)return;el('ai-pyramid-input').value=w.word;el('ai-pyramid-system').value=w.system;el('ai-pyramid-lab').scrollIntoView({block:'start'});pyramidLab({word:w.word,system:w.system});});
+          go.addEventListener('click',()=>{if(busy)return;el('ai-pyramid-input').value=w.word;el('ai-pyramid-system').value=w.system;openPanel('ai-pyramid-lab');pyramidLab({word:w.word,system:w.system});});
           const ref=make('details','');ref.append(make('summary','Wörterbuchquelle'),make('p',g.source+' · Zeilen '+w.entry_lines.join(', ')),make('p',g.attribution));d.append(go,ref);section.append(d);
         }
         out.append(section);
@@ -453,7 +589,7 @@
     el('ai-pyramid-results').replaceChildren();text('ai-pyramid-json','—');
     try{
       const r=await request('pyramid-lab',data);
-      if(r.kind!=='inpinity-pyramid-lab'||r.learning_mutated!==false||r.consensus_mutated!==false||r.reward_reserved!==false||!Array.isArray(r.results))throw new Error('Invalid pyramid report');
+      if(r.kind!=='inpinity-pyramid-lab'||r.learning_mutated!==false||r.consensus_mutated!==false||r.reward_reserved!==false||!Array.isArray(r.results))throw new Error('Ungültiger Pyramidenbericht');
       const out=el('ai-pyramid-results');
       for(const w of r.words){
         out.append(make('p',w.word+' · '+w.system+' · '+w.encoding.values.join(' + ')+' = '+w.encoding.sum+' · Ziffernfolge '+w.encoding.digits));
@@ -675,7 +811,7 @@
         make('p',r.active_uncontested_lesson?'Aktiver, konfliktfreier Kontext':'Aktiver Kontext nicht bestätigt'));
       if(r.receipt)d.append(make('p','Beleg #'+r.receipt.seq+' · '+r.receipt.amount+' SIMULATED INPI · '+r.receipt.day+' UTC'));
       const raw=make('details','');raw.append(make('summary','Technische Referenzen'),make('pre',JSON.stringify(r,null,2),'ai-json'));d.append(raw);item.append(d);
-      const link=make('a','Zum Word Network');link.href='#ai-word-network';item.append(link);
+      const link=make('a','Zum Wortnetz');link.href='#ai-word-network';item.append(link);
       out.append(item);
     }
     if(!items.length)out.append(make('p','Keine Beiträge in dieser Ansicht.'));
@@ -1178,5 +1314,6 @@
     catch(e){status('ai-research-status',e.message+' · Explorer mit --enable-research-review starten','warn');}
     finally{lock(false);}
   });
+  el('studio-refresh').onclick=refresh;
   el('ai-refresh').addEventListener('click',refresh); refresh();
 })();

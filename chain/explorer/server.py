@@ -8,6 +8,7 @@ import http.client
 import json
 import subprocess
 import ai_bridge
+import local_check
 import reward_sim
 import answer_inbox
 import answer_review
@@ -21,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
+    "/explorer/modules/image-lab.js": ("explorer/modules/image-lab.js", "text/javascript; charset=utf-8"),
     "/explorer/modules/research-confirm.js": ("explorer/modules/research-confirm.js", "text/javascript; charset=utf-8"),
     "/explorer/ai.html": ("explorer/ai.html", "text/html; charset=utf-8"),
     "/explorer/ai.css": ("explorer/ai.css", "text/css; charset=utf-8"),
@@ -158,7 +160,39 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.reply_json(200, reward_sim.demo())
             return
-        if path in ("/api/v1/ai/memory", "/api/v1/ai/audit", "/api/v1/ai/curiosity", "/api/v1/ai/contextual-questions"):
+        if path in ("/api/v1/ai/studio", "/api/v1/ai/chain-check"):
+            if self.headers.get_all("X-Inpinity-AI") != ["1"]:
+                self.reply_json(403, {"error": "local AI request header required"})
+                return
+            if path.endswith("/studio"):
+                self.reply_json(200, {
+                    "coach": self.server.word_coach_enabled,
+                    "research": self.server.research_review_enabled,
+                    "inbox": self.server.answer_inbox is not None,
+                })
+                return
+            snapshots = {}
+
+            def read(name):
+                if name == "reference":
+                    return reference(self.server.root)
+                snapshots[name] = self.server.reader(*ROUTES["/api/v1/" + name])
+                return snapshots[name]
+
+            try:
+                local_check.check_chain(read)
+                sync = snapshots["status"]["result"]["sync_info"]
+                report = {"height": str(sync["latest_block_height"]),
+                          "validators": int(snapshots["validators"]["result"]["total"]),
+                          "slots": int(snapshots["genesis"]["slot_count"])}
+            except local_check.CheckError:
+                self.reply_json(409, {"error": "chain check failed"})
+            except (OSError, EOFError, http.client.HTTPException, ValueError, TypeError, KeyError, OverflowError):
+                self.reply_json(503, {"error": "chain or reference unavailable"})
+            else:
+                self.reply_json(200, report)
+            return
+        if path in ("/api/v1/ai/integrate", "/api/v1/ai/memory", "/api/v1/ai/audit", "/api/v1/ai/curiosity", "/api/v1/ai/contextual-questions"):
             if self.headers.get_all("X-Inpinity-AI") != ["1"]:
                 self.reply_json(403, {"error": "local AI request header required"})
                 return

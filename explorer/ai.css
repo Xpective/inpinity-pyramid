@@ -8,3 +8,56 @@
 .dna-panel{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);min-width:0}.dna-panel select{max-width:100%;background:#121322;color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px;font:inherit}.dna-output{margin-top:8px;overflow-wrap:anywhere;min-width:0}.dna-source{padding:10px;margin:10px 0;border:1px solid var(--line);border-radius:8px}.dna-source h5,.dna-profile h4{margin:0 0 8px}.dna-profile details{overflow-wrap:anywhere}.dna-profile .research-slots{overflow:auto}
 
 .dna-knowledge{margin-top:16px}.dna-layer{padding:10px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.dna-layer h5{font-size:15px;margin:0 0 6px}.dna-layer p{margin:6px 0}.dna-layer-item{padding:8px 10px;margin:7px 0;border-left:2px solid #44c7d9;background:#121b2b;border-radius:4px}.dna-layer-item strong{font-size:12px}.dna-layer-item details{font-size:12px}.dna-layer-item p{white-space:pre-wrap}
+
+/* Arbeitsbereiche */
+.studio [hidden]{display:none!important}
+.studio{display:grid;grid-template-columns:212px minmax(0,1fr);gap:clamp(20px,4vw,60px);padding-top:32px;max-width:1320px}
+.back,.studio a{color:var(--pi);text-decoration:none}
+.back{font-size:14px}
+#studio-nav{display:flex;flex-direction:column;gap:2px;align-self:start;position:sticky;top:10px;max-height:96vh;overflow:auto}
+#studio-nav strong{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:2px;padding:18px 13px 7px}
+#studio-nav a{color:#c1cee1;font-size:14px;padding:10px 13px;border-radius:8px}
+#studio-nav a:hover,.signals a:hover{background:#1b3043}
+#studio-nav a[aria-current]{background:#143342;color:#94eff8;box-shadow:inset 3px 0 var(--pi);font-weight:650}
+.desk,.desk section,.studio .ai-form>*{min-width:0}
+.desk h1{font-size:clamp(28px,4vw,40px);margin:5px 0;letter-spacing:-.04em}
+.desk h2{font-size:clamp(22px,3vw,29px);letter-spacing:-.025em;margin:8px 0 14px}
+.overview{margin-bottom:20px}
+.signals{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:12px 0}
+.signals a{padding:14px;border:1px solid var(--line);border-radius:11px;background:#101b2c;color:#aabbd0;font-size:12px}
+.signals b{display:block;color:var(--text);margin-top:7px;font-size:15px}
+.signals a:first-child b{color:var(--pi)}
+.studio .live-note,.studio .ai-candidate p{font-size:14px;line-height:1.55;color:#b1bfd4}
+.studio .live-panel{margin:0;padding:clamp(16px,3vw,32px);overflow-wrap:anywhere}
+.studio .ai-form{grid-template-columns:repeat(2,minmax(0,1fr))}
+.studio .ai-form input,.studio .ai-form select{font-size:16px;background:#0b1424}
+.studio button,.studio summary{cursor:pointer;min-height:40px}
+.studio button:disabled{cursor:wait;opacity:.65}
+.studio :focus-visible{outline:2px solid var(--pi);outline-offset:3px}
+.actions,#coach-picks,.module-row{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}
+.module-row{justify-content:space-between;margin:0;padding:10px;border-bottom:1px solid var(--line)}
+.module-row span{color:var(--pi)}
+.pictures{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.pictures figure{margin:16px 0;color:var(--muted)}
+.pictures canvas{display:block;width:100%;margin-top:10px;background:#081121}
+#edited{cursor:crosshair}
+.pick-file{display:grid;gap:12px;padding:20px;border:1px dashed #53849b;border-radius:10px}
+.pick-file input{max-width:100%}
+#studio-mobile{display:none}
+@media(max-width:900px){
+.studio{display:block;padding-top:14px}
+#studio-nav{position:static;display:grid;grid-template-columns:1fr 1fr}
+#studio-nav strong{grid-column:1/-1}
+#studio-mobile{display:block;width:100%;padding:12px;background:#142639;border:1px solid var(--line);border-radius:10px;color:var(--text);text-align:left;margin-bottom:16px}
+#studio-mobile[aria-expanded=false]+#studio-nav{display:none}
+.signals{grid-template-columns:1fr 1fr}
+}
+@media(max-width:580px){
+.studio .ai-form{grid-template-columns:minmax(0,1fr)}
+.signals a{padding:10px}.signals b{font-size:13px}
+.studio .live-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between}
+.studio .footer{flex-wrap:wrap;gap:10px}
+}
+.pick-file{grid-template-columns:minmax(0,1fr)}
+.pick-file input{min-width:0;width:100%}
+.studio .primary-button{font-size:15px}

@@ -715,3 +715,7 @@ Siehe [AI_WORD_COACH_V1](AI_WORD_COACH_V1.md). Der Explorer nutzt den
 bestehenden Sinnkatalog, Wort-DNA und ein separates persönliches Lernprotokoll.
 Offen bleiben der Test mit den privaten Bänden, ein unabhängiger Transfervergleich
 sowie die fachliche Quellenprüfung. Bestehende Node-Homes bleiben unverändert.
+
+## KI-Studio und Bildwerkstatt
+
+[Modulabgleich, Katalogzuordnung, Pixelkodierung und Browserprüfung](AI_STUDIO_V1.md). Persönliche Lektionen, Forschungsprüfung und simulierte Vergütung bleiben getrennt.

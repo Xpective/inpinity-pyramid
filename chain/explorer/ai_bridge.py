@@ -47,7 +47,7 @@ def coach_arguments(operation, data):
 def arguments(operation, data=None):
     if operation in ("coach","coach-confirm","coach-discover"):
         return coach_arguments(operation, data)
-    if operation in ('memory', 'audit', 'contextual-questions') and data is None:
+    if operation in ('memory', 'audit', 'integrate', 'contextual-questions') and data is None:
         return [operation]
     if operation == 'curiosity' and data is None:
         return ['curiosity', '--limit', '10', '--minutes', '60']
