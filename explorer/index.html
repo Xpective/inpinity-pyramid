@@ -5,13 +5,45 @@
   <meta name="theme-color" content="#090d18">
   <meta name="description" content="Explore the deterministic geometry and verified Pi/Phi genesis digits of the Inpinity Pyramid.">
   <title>INPinity Pyramid Explorer</title>
-  <link rel="stylesheet" href="./styles.css"><script src="./app.js" defer></script>
+  <link rel="icon" type="image/png" href="./assets/logo.png">
+  <link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./live.css"><script src="./app.js" defer></script><script src="./modules/live.js" defer></script>
 </head>
 <body>
-<header class="topbar"><a class="brand" href="./"><span class="brand-mark">πφ</span><span>INPINITY <small>PYRAMID EXPLORER</small></span></a><div class="top-meta"><span class="network-dot"></span><span id="data-status" role="status" aria-live="polite">Checking genesis data…</span></div></header>
+<header class="topbar"><a class="brand" href="./"><img class="brand-logo" src="./assets/logo.png" alt=""><span>INPINITY <small>PYRAMID EXPLORER</small></span></a><div class="top-meta"><span class="network-dot"></span><span id="data-status" role="status" aria-live="polite">Checking genesis data…</span></div></header>
 <main class="shell">
 <section class="hero"><div class="eyebrow">DETERMINISTIC GEOMETRY · PI / PHI GENESIS</div><h1>Explore the <span>Pyramid.</span></h1><p class="hero-copy">Every row has an odd number of positions. The centre is the axis; every position has a mathematically defined mirror.</p><div class="hero-facts"><div><strong>2n − 1</strong><span>positions per row</span></div><div><strong>n²</strong><span>total positions through row n</span></div><div><strong>2n − p</strong><span>mirror position</span></div></div></section>
-<section class="workspace" aria-label="Pyramid explorer">
+<nav class="explorer-nav" aria-label="Explorer navigation"><a href="#live-overview">Overview</a><a href="#pyramid-view">Pyramid</a><a href="#live-diagnostics">Diagnostics</a><a href="#reference-vectors">Reference vectors</a></nav>
+<section id="live-overview" class="panel live-panel" aria-labelledby="live-title">
+  <div class="live-header"><div><div class="eyebrow">LOCAL CHAIN · READ ONLY</div><h2 id="live-title">Network overview</h2></div><button type="button" class="live-refresh" id="live-refresh">Refresh now</button></div>
+  <p id="live-status" class="live-status" role="status">Checking local API bridge…</p>
+  <div class="live-grid">
+    <div class="live-metric"><span>Chain ID</span><strong id="live-chain">—</strong></div>
+    <div class="live-metric"><span>Reported block height</span><strong id="live-height">—</strong></div>
+    <div class="live-metric"><span>Genesis slots</span><strong id="live-slots">—</strong></div>
+    <div class="live-metric"><span>Pyramid rows</span><strong id="live-rows">—</strong></div>
+    <div class="live-metric"><span>Validators (latest query)</span><strong id="live-validators">—</strong></div>
+    <div class="live-metric"><span>Local validator voting power</span><strong id="live-voting-power">—</strong></div>
+    <div class="live-metric"><span>Pi · first 10 fractional digits</span><strong id="live-pi">—</strong></div>
+    <div class="live-metric"><span>Phi · first 10 fractional digits</span><strong id="live-phi">—</strong></div>
+  </div>
+  <dl class="live-detail">
+    <div><dt>Latest block time (UTC)</dt><dd id="live-time">—</dd></div>
+    <div><dt>Validator query height</dt><dd id="live-validator-height">—</dd></div>
+    <div class="wide"><dt>Latest reported block hash</dt><dd id="live-block-hash">—</dd></div>
+    <div class="wide"><dt>Latest reported AppHash (RPC)</dt><dd id="live-app-hash">—</dd></div>
+  </dl>
+  <h3 id="live-diagnostics">Genesis diagnostics</h3>
+  <p id="live-integrity" class="live-status" role="status">Checking reference…</p>
+  <dl class="live-detail">
+    <div class="wide"><dt>Reported genesis Merkle root (draft protocol)</dt><dd id="live-root">—</dd></div>
+    <div><dt>Pi stored fractional digits</dt><dd id="live-pi-length">—</dd></div>
+    <div><dt>Phi stored fractional digits</dt><dd id="live-phi-length">—</dd></div>
+    <div class="wide"><dt>Pi stored-prefix SHA-256</dt><dd id="live-pi-hash">—</dd></div>
+    <div class="wide"><dt>Phi stored-prefix SHA-256</dt><dd id="live-phi-hash">—</dd></div>
+  </dl>
+  <p class="live-note">Last browser check: <span id="live-checked">—</span>. Node responses are read-only and may be from different heights. The local archive contains 1,000,000 fractional digits per constant; the full pyramid uses 999,999 plus the integer digit. A reference match is not an independent state proof, a Merkle protocol freeze, or a public network attestation. The geometry below continues to use the local genesis artifacts. AI registry activation is not part of this release.</p>
+</section>
+<section id="pyramid-view" class="workspace" aria-label="Pyramid explorer">
 <div class="visual-panel panel"><div class="panel-heading"><div><div class="eyebrow">GEOMETRY VIEW</div><h2>The living grid</h2></div><span class="soft-pill" id="row-count-label">7 rows</span></div>
 <div class="controls"><label class="control-group"><span>Digit layer</span><select id="layer-select"><option value="both">Pi + Phi</option><option value="pi">Pi only</option><option value="phi">Phi only</option></select></label><label class="control-group rows-control"><span>Visible depth <output id="rows-output">7</output></span><input id="rows-range" type="range" min="2" max="20" value="7"></label><label class="control-group rows-control"><span>Start row <output id="start-output">1</output></span><input id="start-range" type="range" min="1" max="994" value="1"></label><label class="toggle-control"><input id="mirror-toggle" type="checkbox" checked><span class="toggle-ui"></span><span>Mirror overlay</span></label></div>
 <div class="legend"><span><i class="legend-pi"></i> Pi digit</span><span><i class="legend-phi"></i> Phi digit</span><span><i class="legend-axis"></i> Axis</span><span><i class="legend-mirror"></i> Mirror pair</span></div>
@@ -20,6 +52,6 @@
 <div class="digit-pair" id="digit-pair"><div class="digit-card pi-card"><span>π</span><strong>1</strong><small>Pi</small></div><div class="digit-card phi-card"><span>φ</span><strong>6</strong><small>Phi</small></div></div>
 <dl class="facts-list"><div><dt>Global slot index</dt><dd id="global-index">1</dd></div><div><dt>Decimal index (0-based)</dt><dd id="decimal-index">0</dd></div><div><dt>Mirror position</dt><dd id="mirror-position">3</dd></div><div><dt>Axis position</dt><dd id="axis-position">No</dd></div><div><dt>Pi mirror match</dt><dd id="pi-mirror-match">Yes</dd></div><div><dt>Phi mirror match</dt><dd id="phi-mirror-match">No</dd></div><div><dt>Pi = Phi</dt><dd id="digit-match">No</dd></div></dl>
 <div class="inspector-actions"><button id="copy-json" class="primary-button" type="button">Copy slot JSON</button><span id="copy-status" class="copy-status" role="status" aria-live="polite"></span></div><div class="source-note" id="source-note">Genesis source: checking manifest…</div></aside></section>
-<section class="principles"><div class="eyebrow">REFERENCE VECTORS</div><h2>The first two rows are fixed.</h2><div class="reference-grid"><article class="reference-card"><span class="reference-label">ROW 01 · INTEGER DIGITS</span><div class="reference-values"><span class="pi-text">π 3</span><span class="phi-text">φ 1</span></div><p>The genesis slot stores the integer digits: Pi = 3 and Phi = 1.</p></article><article class="reference-card"><span class="reference-label">ROW 02 · DECIMAL DIGITS</span><div class="reference-values"><span class="pi-text">π 1 · 4 · 1</span><span class="phi-text">φ 6 · 1 · 8</span></div><p>Pi is mirror-symmetric in this row. Phi is not. The digit sequence itself is never rearranged.</p></article></div></section>
-<footer class="footer"><span>INPinity Pyramid · Explorer preview</span><span id="chain-status">Chain RPC: not connected · no live chain state claimed</span></footer>
+<section id="reference-vectors" class="principles"><div class="eyebrow">REFERENCE VECTORS</div><h2>The first two rows are fixed.</h2><div class="reference-grid"><article class="reference-card"><span class="reference-label">ROW 01 · INTEGER DIGITS</span><div class="reference-values"><span class="pi-text">π 3</span><span class="phi-text">φ 1</span></div><p>The genesis slot stores the integer digits: Pi = 3 and Phi = 1.</p></article><article class="reference-card"><span class="reference-label">ROW 02 · DECIMAL DIGITS</span><div class="reference-values"><span class="pi-text">π 1 · 4 · 1</span><span class="phi-text">φ 6 · 1 · 8</span></div><p>Pi is mirror-symmetric in this row. Phi is not. The digit sequence itself is never rearranged.</p></article></div></section>
+<footer class="footer"><span>INPINITY Chain · Explorer V2 local preview</span><span id="chain-status">Chain RPC: not connected · no live chain state claimed</span></footer>
 </main></body></html>

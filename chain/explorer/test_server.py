@@ -1,0 +1,85 @@
+import gzip
+import hashlib
+import http.client
+import json
+from pathlib import Path
+import tempfile
+import threading
+import unittest
+from server import Server, reference
+
+
+class BridgeTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.root = Path(self.temp.name)
+        (self.root / "explorer").mkdir()
+        (self.root / "explorer/index.html").write_text("Explorer")
+        (self.root / "private.txt").write_text("not public")
+        self.calls = []
+        def reader(port, path):
+            self.calls.append((port, path))
+            if path == "/validators":
+                raise ConnectionRefusedError()
+            return {"result": {"path": path}}
+        self.server = Server(0, self.root, reader)
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+        self.thread.start()
+        self.addCleanup(self.temp.cleanup)
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.thread.join)
+        self.addCleanup(self.server.shutdown)
+
+    def request(self, path, method="GET", headers=None):
+        c = http.client.HTTPConnection("127.0.0.1", self.server.server_port, timeout=5)
+        try:
+            c.request(method, path, headers=headers or {})
+            r = c.getresponse()
+            return r.status, r.read(), dict(r.getheaders())
+        finally:
+            c.close()
+
+    def test_allowed_routes(self):
+        self.assertEqual(self.request("/api/v1/status")[0], 200)
+        self.assertEqual(self.request("/api/v1/genesis")[0], 200)
+        self.assertEqual(self.request("/api/v1/digits/pi")[0], 200)
+        self.assertEqual(self.request("/api/v1/digits/phi")[0], 200)
+        self.assertEqual(self.calls, [(26657, "/status"), (1317, "/inpinity/pyramid/v1/genesis_info"), (1317, "/inpinity/pyramid/v1/digits/pi/0/10"), (1317, "/inpinity/pyramid/v1/digits/phi/0/10")])
+
+    def test_offline_is_not_success(self):
+        self.assertEqual(self.request("/api/v1/validators")[0], 502)
+
+    def test_no_arbitrary_rpc_or_private_files(self):
+        for path in ("/api/v1/broadcast_tx_commit", "/private.txt", "/.git/config", "/explorer/../private.txt", "/explorer/%2e%2e/private.txt"):
+            self.assertEqual(self.request(path)[0], 404)
+        self.assertEqual(self.request("/api/v1/status?url=http://evil.test")[0], 400)
+        self.assertEqual(self.request("/api/v1/status", "POST")[0], 405)
+        self.assertEqual(self.calls, [])
+
+    def test_host_and_static(self):
+        self.assertEqual(self.request("/explorer/", headers={"Host": "evil.test"})[0], 403)
+        status, data, headers = self.request("/explorer/")
+        self.assertEqual((status, data), (200, b"Explorer"))
+        self.assertNotIn("Access-Control-Allow-Origin", headers)
+        self.assertEqual(headers["X-Content-Type-Options"], "nosniff")
+
+    def test_reference_prefix(self):
+        base = self.root / "artifacts/genesis"
+        base.mkdir(parents=True)
+        m = {"schema_version": 1, "N": 1000000, "genesis_complete_rows": 1000, "genesis_slot_count": 1000000}
+        for seq, raw in (("pi", b"1" * 1000000), ("phi", b"2" * 1000000)):
+            (base / f"{seq}_dec.bin.gz").write_bytes(gzip.compress(raw))
+            m[f"{seq}_dec_sha256"] = hashlib.sha256(raw).hexdigest()
+            m[f"{seq}_dec_first_10"] = raw[:10].decode()
+        (base / "manifest.json").write_text(json.dumps(m))
+        r = reference(self.root)
+        self.assertEqual(r["pi_stored_sha256"], hashlib.sha256(b"1" * 999999).hexdigest())
+        self.assertNotEqual(r["pi_stored_sha256"], m["pi_dec_sha256"])
+        self.assertEqual(self.request("/api/v1/reference")[0], 200)
+        m["pi_dec_sha256"] = "bad"
+        (base / "manifest.json").write_text(json.dumps(m))
+        self.assertEqual(self.request("/api/v1/reference")[0], 503)
+
+
+if __name__ == "__main__":
+    unittest.main()
