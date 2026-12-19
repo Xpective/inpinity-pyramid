@@ -156,7 +156,7 @@ Allgemeine OCR und unabhängige Bild-/Texttests bleiben offen.
 V2 ergänzt richtungsbezogene TRP1-Höhendifferenzen (A17/A19),
 explizite Schriftregion-Markierung (A08) sowie bestätigte lokale
 Strukturbeispiele (C03/C05). [Word Coach V3](AI_WORD_COACH_V1.md)
-zeigt lesbare Definitionen und quellengel istete Übersetzungen (A10)
+zeigt lesbare Definitionen und quellengelistete Übersetzungen (A10)
 und erlaubt ausdrücklich bestätigte Einzelwort-Lektionen. Audio bleibt
 eine spätere getrennte Modalität.
 

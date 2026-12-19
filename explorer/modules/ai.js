@@ -152,7 +152,7 @@
   document.addEventListener('studio-shape',({detail})=>{
     if(!busy&&detail&&typeof detail.word==='string'&&
        [...el('coach-language').options].some(o=>o.value===detail.language))
-      focusCoach(detail.language,detail.word);
+      focusCoach(detail.language,detail.word,detail.word);
   });
   function showCoach(r, data) {
     if(r.kind!=='word-coach'||r.word!==data.word||r.sentence!==data.sentence||
@@ -254,7 +254,9 @@
           focusCoach(t.language,t.word,t.word);
           coachRequest('coach',coachInput());
         };
-        row.append(button);section.append(row);
+        if(t.lookup_available)row.append(button);
+        else row.append(make('small','Mehrwort-Ausdruck: derzeit nur als Wörterbuchtext verfügbar.'));
+        section.append(row);
       }
       section.append(make('small','Übersetzungen sind Quellenangaben, keine automatisch bestätigte Gleichheit aller Bedeutungen.'));
       results.append(section);

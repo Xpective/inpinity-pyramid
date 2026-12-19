@@ -172,11 +172,17 @@
         for(let k=0;k<q.length;k++){
           const j=q[k],x=j%sw,y=Math.floor(j/sw);
           x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
-          for(const z of [x?j-1:-1,x<sw-1?j+1:-1,y?j-sw:-1,y<sh-1?j+sw:-1])
-            if(z>=0&&mask[z]&&!visited[z]){visited[z]=1;q.push(z);}
+          // Diagonal strokes belong to the same glyph (M, N, S, etc.).
+          for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){
+            if(!dx&&!dy)continue;
+            const nx=x+dx,ny=y+dy;
+            if(nx<0||nx>=sw||ny<0||ny>=sh)continue;
+            const z=ny*sw+nx;
+            if(mask[z]&&!visited[z]){visited[z]=1;q.push(z);}
+          }
         }
         const bw=x1-x0+1,bh=y1-y0+1;
-        if(x0===0||y0===0||x1===sw-1||y1===sh-1||bh<7||bh>sh*.45||
+        if(x0===0||y0===0||x1===sw-1||y1===sh-1||bh<7||bh>sh*.9||
            bw<2||bw/bh>1.3||q.length<8||q.length>bw*bh*.96)continue;
         parts.push({x0,y0,x1,y1,bh});
       }

@@ -74,7 +74,7 @@ Old examples remain readable; no existing classifier is overwritten.
 Distance is neither a probability nor proof of an object identity.
 
 Explicit scan: sample at up to 768x768, use fixed light/dark thresholds,
-find connected components and group similarly sized horizontally aligned
+find eight-connected components (diagonal glyph strokes) and group similarly sized horizontally aligned
 components. Bound proposals, reject giant/edge-touching regions, rank
 by the fixed reader's result. Highlight up to 12 regions on a local
 preview. Select a region to read and confirm it using the existing

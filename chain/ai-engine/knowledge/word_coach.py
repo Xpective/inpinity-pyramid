@@ -240,6 +240,7 @@ def dictionary_bundle(home, language, word):
                                 definitions.append(dict(text=text,origin=origin(other)))
                 translations.append(dict(language=code,word=target,sense=sense[:240],
                     origin=origin(entry),definitions=definitions,
+                    lookup_available=len(tokens(target))==1,
                     status="source_listed_translation"))
     return dict(status="found" if entries else "not_found",options=options[:32],
                 entries=readable,translations=translations)
@@ -270,7 +271,9 @@ def explain_text(word, preferred, conflict, exact, books, options):
     if len(options) == 1:
         return f"Das Wörterbuch nennt für „{word}“ die Lesart „{options[0]['text']}“. Passt sie hier?"
     if options:
-        return f"Für „{word}“ finde ich mehrere Lesarten. Ich brauche den Unterschied im Gebrauch."
+        shortlist = " / ".join(o["text"][:160] for o in options[:3])
+        return (f"Für „{word}“ finde ich mehrere Lesarten, zum Beispiel: {shortlist}. "
+                "Ich brauche den Unterschied im Gebrauch.")
     return f"Für „{word}“ finde ich in meinen lokalen Quellen noch keine Erklärung."
 
 
