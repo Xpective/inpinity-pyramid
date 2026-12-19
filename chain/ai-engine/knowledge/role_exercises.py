@@ -81,7 +81,9 @@ def generate(conn, tasks, used, reviews):
 
 
 def run(path, home, packet, plan, export, *, assess=False, relations=False, pivots=False, alignment=False,
-        definitions=False, paths=False, continuity=False, deep=None, gain=False):
+        definitions=False, paths=False, continuity=False, deep=None, gain=False, phrase_queue=None):
+    if phrase_queue is not None and not gain:
+        raise ValueError("phrases requires gain")
     if gain and deep is None:
         raise ValueError("gain requires deepen")
     if deep is not None and not continuity:
@@ -108,7 +110,8 @@ def run(path, home, packet, plan, export, *, assess=False, relations=False, pivo
                                               items, groups, digest)
             if relations or pivots or alignment or definitions:
                 from knowledge import role_relations, links
-                result = role_relations.report(conn, links.load(path.with_name("links.sqlite")), review)
+                graph = links.load(path.with_name("links.sqlite"))
+                result = role_relations.report(conn, graph, review)
                 if pivots or alignment or definitions:
                     from knowledge import role_pivots
                     probes = role_pivots.build(conn, result)
@@ -122,12 +125,8 @@ def run(path, home, packet, plan, export, *, assess=False, relations=False, pivo
                                 from knowledge import role_continuity
                                 baseline = role_continuity.build(conn, report, routes)
                                 if deep is not None:
-                                    from knowledge import role_deepen
-                                    expanded = role_deepen.build(conn, report, routes, baseline, *deep)
-                                    if gain:
-                                        from knowledge import role_gain
-                                        return role_gain.build(baseline, expanded)
-                                    return expanded
+                                    return finish_review(conn, core, graph, report, routes, baseline,
+                                                         deep, gain, phrase_queue)
                                 return baseline
                             return routes
                         return report
@@ -153,3 +152,17 @@ def run(path, home, packet, plan, export, *, assess=False, relations=False, pivo
                 automatic_learning=False, activated=False, independent_exam=False,
                 requires_human_review=True, plausibility_verified=False, privacy="local_only")
     return dict(body, report_sha256=commitment(body))
+
+
+def finish_review(conn, core, graph, report, routes, baseline, deep, gain, phrase_queue):
+    from knowledge import role_deepen, role_gain
+    contexts = {} if phrase_queue is not None else None
+    expanded = role_deepen.build(conn, report, routes, baseline, *deep, contexts=contexts)
+    if not gain:
+        return expanded
+    changes = role_gain.build(baseline, expanded)
+    if phrase_queue is None:
+        return changes
+    from knowledge import role_priority, role_phrases
+    queue = role_priority.build(core, graph, changes, *phrase_queue)
+    return role_phrases.build(conn, queue, expanded, changes, contexts)

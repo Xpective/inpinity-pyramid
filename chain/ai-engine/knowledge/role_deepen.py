@@ -15,7 +15,7 @@ def rank(row):
             row["term"], row["group"])
 
 
-def inspect(row, candidate, lookup):
+def inspect(row, candidate, lookup, contexts=None):
     term, middle = row["term"], row["middle"]
     origins = lookup(term)
     entry = next(e for e in origins if e["source"] == candidate["source"] and e["line"] == candidate["line"])
@@ -28,6 +28,8 @@ def inspect(row, candidate, lookup):
     if len(context) > cap:
         limits.add("context")
     context = context[:cap]
+    if contexts is not None:
+        contexts[term, row["group"], middle] = context
     records = lookup(middle)
     if len(records) > POLICY["entries"]:
         limits.add("entries")
@@ -73,7 +75,7 @@ def inspect(row, candidate, lookup):
                 status_changed=row["status"] != result["status"])
 
 
-def build(db, definitions, paths, baseline, limit, minutes):
+def build(db, definitions, paths, baseline, limit, minutes, *, contexts=None):
     curiosity.validate_budget(limit, minutes)
     if (baseline.get("policy_sha256") != POLICY["parent"]
             or baseline.get("report_sha256") != commitment({k:v for k,v in baseline.items() if k != "report_sha256"})
@@ -91,7 +93,7 @@ def build(db, definitions, paths, baseline, limit, minutes):
             cache[term] = semantic_bridge.lookup(db, term, "en", POLICY["entries"]+1)
         return cache[term]
 
-    rows = [inspect(r, origins[r["term"]][r["group"]-1], lookup) for r in selected]
+    rows = [inspect(r, origins[r["term"]][r["group"]-1], lookup, contexts) for r in selected]
     body = dict(kind=POLICY["kind"], policy_sha256=commitment(POLICY),
                 continuity_sha256=baseline["report_sha256"], lookup_sha256=commitment(cache),
                 lesson_head=baseline["lesson_head"], link_head=baseline["link_head"],

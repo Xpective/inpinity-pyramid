@@ -688,3 +688,8 @@ Use role-exam prioritize with the V32 settings and separate queue limits.
 Compare gain_sha256 with V32. Inspect deferred_before_gain separately from
 combined deferred_count. The opt-in report is local and read-only.
 See AI_ROLE_PRIORITY_V33.md.
+
+## V34 — local phrase review
+Run role-exam phrases with all three V33 budgets. Check priority_sha256
+and inspect cross_reading, noun_entries, skipped and truncated together.
+No import or memory change is required. See AI_ROLE_PHRASES_V34.md.

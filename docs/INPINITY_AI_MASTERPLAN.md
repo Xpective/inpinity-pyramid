@@ -1095,3 +1095,8 @@ Feed selected V32 cue changes to the Curiosity planner under one queue
 budget. Preserve inference and integrity priorities, human decisions and
 the default integration snapshot. Independent evaluation remains open.
 See AI_ROLE_PRIORITY_V33.md.
+
+## V34 — adjacent cues in English definitions
+Check selected groups for locally listed two- and three-word nouns.
+Preserve competing readings and negation flags for human review.
+Translation and independent evaluation remain open. See AI_ROLE_PHRASES_V34.md.
