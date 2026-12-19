@@ -411,6 +411,14 @@
       triangleCount:triangles.length,comparisons,obj,sourceIds:VIEW_NAMES.map(v=>group.views[v][0].id)};
   }
 
+  // Only actual reviewed visual models are candidates. A dictionary word
+  // by itself cannot create a visual model. Use the existing exact label scope.
+  function generationSources(rows,language,word,languages){
+    const checked=validateExamples(rows,languages);
+    if(!languages.includes(language)||typeof word!=='string')throw Error('Ungültige Motivabfrage');
+    const wanted=word.trim().normalize('NFC');
+    return checked.filter(r=>r.language===language&&r.word.normalize('NFC')===wanted&&(r.model||valid(r.mask)));
+  }
   function regionOrigin(r){
     if(!r||!(/^[a-f0-9]{64}$/.test(r.parentRoot))||
        !['x','y','width','height','parentWidth','parentHeight'].every(k=>Number.isInteger(r[k]))||
@@ -820,7 +828,7 @@
     return {state:text.includes('?')?'partial':'candidate',text,characters,polarity};
   }
 
-  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions,glyphTraining,relatedExamples,rememberModel,construct,blendMasks,assignView,perspectiveGroups,visualHull};
+  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions,glyphTraining,relatedExamples,rememberModel,construct,blendMasks,assignView,perspectiveGroups,visualHull,generationSources};
   if(typeof module!=='undefined')module.exports=api;
   else window.InpinityVision=api;
 })();

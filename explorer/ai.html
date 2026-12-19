@@ -14,6 +14,7 @@
 <a href="#ai-word-network">Wortnetz</a>
 <a href="#ai-pyramid-lab">Pyramidenlabor</a>
 <a href="#ai-image">Bildwerkstatt</a>
+<a href="#ai-generate">Bild generieren</a>
 <strong>Prüfen</strong>
 <a href="#ai-research-control">Forschungsstand</a>
 <a href="#ai-research-archive">Archiv</a>
@@ -32,6 +33,22 @@
 <a href="#ai-curiosity">Prüfvorschläge<b id="studio-queue">Wird geladen …</b></a>
 </div><p id="studio-flags" class="live-note" role="status">Serveroptionen werden gelesen …</p>
 </header>
+<section class="panel live-panel" id="ai-generate" aria-labelledby="generate-title">
+<div class="eyebrow">CONSTRUCTION DNA · LOKALES BILDGEDÄCHTNIS</div>
+<h2 id="generate-title">Bild generieren</h2>
+<p class="live-note">Erzeuge ein Bild aus deinen bestätigten Farbmodellen oder Silhouetten. Kein Originalbild nötig. Die Engine rekonstruiert vorhandenes Bildwissen und berechnet geometrische Varianten; sie erfindet keine unbekannten Motive aus Wörterbuchtext.</p>
+<form class="ai-form" id="generate-form">
+<label>Sprache<select id="generate-language"></select></label>
+<label>Motiv / gelerntes Wort<input id="generate-word" maxlength="64" required dir="auto" list="generate-known" placeholder="z. B. Zitrone"></label>
+<datalist id="generate-known"></datalist>
+<button type="submit" class="primary-button">Bildwissen abrufen</button>
+</form>
+<p class="live-note" id="generate-inventory"></p>
+<p class="live-status" id="generate-status" role="status">Wähle ein gelerntes Motiv.</p>
+<div id="generate-sources" hidden><label>Bestätigtes Vorbild<select id="generate-source"></select></label></div>
+<div id="generate-result"></div>
+<p class="live-note">Noch kein Bildwissen? <a href="#ai-image">Bildwerkstatt öffnen und ein Beispiel bestätigen.</a> Die erzeugten Varianten verändern dein Lerngedächtnis nicht.</p>
+</section>
 <section class="panel live-panel" id="ai-image" aria-labelledby="image-title">
 <div class="eyebrow">BILD &amp; ZAHLEN · LOKAL</div>
 <h2 id="image-title">Bildwerkstatt</h2>

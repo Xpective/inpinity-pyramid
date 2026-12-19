@@ -204,3 +204,17 @@ have incompatible scales, hidden concavities cannot be recovered, and
 no color or physical depth is inferred. No automatic learning or chain
 changes. Synthetic cube and assignment tests; browser partial-group
 check; full real-world photographic evaluation remains open.
+
+## V10 – standalone local image generator
+
+The new Studio route #ai-generate retrieves explicitly reviewed visual
+examples by exact NFC word and language. The word inventory includes only
+rows with a reconstructible colour model or silhouette. Choose a source,
+then use the existing construction controls, including interpolation of
+compatible selected same-word examples and PNG/SVG exports. Unknown words
+are reported as lacking visual evidence; dictionary text is not a visual
+model. No new store, external model, image upload or automatic lesson.
+The browser check now scopes its reconstruction panel selectors so that
+perspective assignment and generation controls cannot collide. Tests
+cover unknown words, retrieval after reload, PNG and unchanged memory.
+Full local browser acceptance pending.

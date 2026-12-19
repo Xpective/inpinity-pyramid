@@ -143,16 +143,16 @@
   const percent=value=>value<1&&value>0.995?'> 99 %':Math.round(100*value)+' %';
   const language=el('shape-language'),labelInput=el('shape-label'),noteInput=el('shape-explanation');
   const languages=()=>[...language.options].map(o=>o.value);
-  for(const opt of el('coach-language').options){language.append(opt.cloneNode(true));el('region-language').append(opt.cloneNode(true));}
+  for(const opt of el('coach-language').options){language.append(opt.cloneNode(true));el('region-language').append(opt.cloneNode(true));el('generate-language').append(opt.cloneNode(true));}
   function maskCanvas(canvas,mask,ink){
     const c=canvas.getContext('2d');
     c.fillStyle='#07101e';c.fillRect(0,0,320,320);
     c.fillStyle=ink;
     for(let i=0;i<1024;i++)if(mask[i]==='1')c.fillRect((i%32)*9+16,Math.floor(i/32)*9+16,9,9);
   }
-  function constructionPanel(item,index,rows){
+  function constructionPanel(item,index,rows,generator=false){
     const panel=document.createElement('details');panel.className='construction-panel';
-    const title=document.createElement('summary');title.textContent='Aus Erinnerung nachkonstruieren';
+    const title=document.createElement('summary');title.textContent=generator?'Generierungsparameter':'Aus Erinnerung nachkonstruieren';
     const controls=document.createElement('div');controls.className='ai-form';
     const field=(name,choices)=>{
       const label=document.createElement('label');label.textContent=name;
@@ -176,7 +176,7 @@
     const status=document.createElement('p');status.className='live-note';
     const actions=document.createElement('div');actions.className='actions';
     const button=text=>{const b=document.createElement('button');b.type='button';b.className='live-refresh';b.textContent=text;actions.append(b);return b;};
-    const draw=button('Form konstruieren'),png=button('Konstruktion als PNG'),svg=button('Dreiecksnetz als SVG');
+    const draw=button(generator?'Bild generieren':'Form konstruieren'),png=button('Konstruktion als PNG'),svg=button('Dreiecksnetz als SVG');
     png.disabled=svg.disabled=true;let result=null;
     const reset=()=>{result=null;canvas.hidden=true;png.disabled=svg.disabled=true;peer.parentElement.hidden=weight.parentElement.hidden=mode.value!=='blend';status.textContent='Neue Parameter: bitte konstruieren.';};
     for(const input of [mode,rotation,stretch,scale,peer,weight])input.onchange=reset;
@@ -192,6 +192,7 @@
           source={mask:mixed.mask};
         }
         result=vision.construct(source,{mode:mixed?'silhouette':mode.value,rotation:Number(rotation.value),stretch:Number(stretch.value),scale:Number(scale.value)});
+        if(!canvas.isConnected)panel.insertBefore(canvas,status);
         canvas.width=result.width;canvas.height=result.height;
         canvas.getContext('2d').putImageData(new ImageData(result.rgba,result.width,result.height),0,0);
         canvas.hidden=false;png.disabled=svg.disabled=false;
@@ -266,7 +267,65 @@
     }
     return section;
   }
+  let generatorSnapshot;
+  function resetGenerator(message='Motiv eingeben und Bildwissen abrufen.'){
+    el('generate-sources').hidden=true;
+    el('generate-source').replaceChildren();
+    el('generate-result').replaceChildren();
+    el('generate-status').textContent=message;
+  }
+  function refreshGenerator(force=false){
+    try{
+      const snapshot=localStorage.getItem(key);
+      if(!force&&snapshot===generatorSnapshot)return;
+      generatorSnapshot=snapshot;
+      resetGenerator('Bildwissen aktualisiert. Motiv eingeben und abrufen.');
+      const rows=examples().filter(r=>r.language===el('generate-language').value&&(r.model||vision.valid(r.mask)));
+      const names=[...new Set(rows.map(r=>r.word.normalize('NFC')))].sort((a,b)=>a.localeCompare(b));
+      const list=el('generate-known');
+      list.replaceChildren(...names.map(word=>{
+        const option=document.createElement('option');option.value=word;return option;
+      }));
+      el('generate-inventory').textContent=names.length+' konstruierbare Motive · '+rows.length+' bestätigte Bildbeispiele in dieser Sprache.';
+    }catch{
+      resetGenerator('Lokales Bildgedächtnis konnte nicht gelesen werden.');
+      el('generate-known').replaceChildren();el('generate-inventory').textContent='';
+    }
+  }
+  el('generate-language').onchange=()=>refreshGenerator(true);
+  el('generate-word').oninput=()=>resetGenerator();
+  el('generate-form').onsubmit=e=>{
+    e.preventDefault();
+    resetGenerator();
+    try{
+      const rows=examples(),word=el('generate-word').value,lang=el('generate-language').value;
+      const matches=vision.generationSources(rows,lang,word,languages());
+      if(!matches.length){
+        el('generate-status').textContent='Kein bestätigtes Bildmodell für dieses Wort. Bitte zuerst ein Bildbeispiel lernen.';
+        return;
+      }
+      const source=el('generate-source');
+      source.replaceChildren(...matches.map((item,i)=>{
+        const option=document.createElement('option');option.value=item.id;
+        option.textContent=(i+1)+' · '+(item.note||item.word)+' · '+(item.model?'Farbmodell':'Silhouette')+' · '+item.id.slice(0,8);
+        return option;
+      }));
+      el('generate-sources').hidden=false;
+      el('generate-status').textContent=matches.length+' bestätigte Vorbilder für „'+word.trim()+'“. Wähle die Konstruktion und generiere dein Bild.';
+      const show=()=>{
+        // Re-read storage at selection time and refuse outdated source lists.
+        if(localStorage.getItem(key)!==generatorSnapshot){refreshGenerator(true);return;}
+        const item=matches.find(r=>r.id===source.value);
+        if(!item){resetGenerator('Vorbild nicht mehr verfügbar.');return;}
+        const panel=constructionPanel(item,matches.indexOf(item),rows,true);
+        panel.open=true;
+        el('generate-result').replaceChildren(panel);
+      };
+      source.onchange=show;show();
+    }catch(error){resetGenerator(error.message||'Motivabfrage fehlgeschlagen.');}
+  };
   function recall(){
+    refreshGenerator();
     const out=el('coach-shapes');
     out.replaceChildren();
     out.hidden=true;

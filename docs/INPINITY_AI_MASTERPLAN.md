@@ -1149,3 +1149,9 @@ exports (A17/A19/C05). Unseen views and actual facet inference remain open.
 associations and a bounded orthographic visual hull with OBJ export.
 Calibration, actual depth, color transfer and novel-view evaluation
 remain open. Baseline 4f42722 Mac browser/JS and live height 8793 passed.
+
+## 2026-12-20 — Image generator interface
+[Visual Layers V10](AI_VISUAL_LAYERS_V1.md) exposes the existing reviewed
+memory construction workflow directly from the Studio menu, with an
+inventory, source selection and geometric variants (A17/A19/C05).
+Open-ended text-to-image generation and novel details remain open.

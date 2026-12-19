@@ -219,6 +219,16 @@ console.log({layers:'PASS',crop:'PASS',fixedGlyphReading:read.text,triangleStruc
   assert.throws(()=>vision.construct(row,{scale:100}));
   assert.throws(()=>vision.saveExample([],{...sample,model:{...model,cells:'<script>'}},languages));
   assert.throws(()=>vision.construct({...sample,mask:undefined},{mode:'silhouette'}));
+  const sourceRows=[row,{...row,id:'e'.repeat(64),word:'Andere Form'}];
+  assert.deepEqual(vision.generationSources(sourceRows,row.language,row.word,languages),[row]);
+  assert.deepEqual(vision.generationSources(sourceRows,row.language,'UnbekanntesMotiv',languages),[]);
+  assert.deepEqual(vision.generationSources(sourceRows,'en',row.word,languages),[]);
+  const withoutModel={...row,mask:undefined,model:undefined};
+  assert.deepEqual(vision.generationSources([withoutModel],row.language,row.word,languages),[]);
+  const sourceSnapshot=JSON.stringify(sourceRows);
+  assert.equal(vision.construct(vision.generationSources(sourceRows,row.language,row.word,languages)[0],{scale:2}).svg,restored.svg);
+  assert.equal(JSON.stringify(sourceRows),sourceSnapshot);
+  console.log('Standalone generation sources: PASS');
   console.log('Remembered colour geometry & variants: PASS');
   const a=Array.from({length:1024},(_,i)=>i%32>=4&&i%32<28&&Math.floor(i/32)>=4&&Math.floor(i/32)<28?'1':'0').join('');
   const b=Array.from({length:1024},(_,i)=>i%32>=7&&i%32<25&&Math.floor(i/32)>=4&&Math.floor(i/32)<28?'1':'0').join('');

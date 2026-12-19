@@ -146,7 +146,8 @@ def check(browser, port):
     assert page.input_value("#coach-word") == "Scheibe"
     page.click("#coach-shapes summary")
     assert page.locator(".shape-gallery canvas").count() == 2
-    first_panel = page.locator(".construction-panel").first
+    first_panel = page.locator("#coach-shapes .construction-panel").filter(
+        has=page.get_by_text("Aus Erinnerung nachkonstruieren", exact=True)).first
     first_panel.locator("summary").click()
     first_panel.locator("select").nth(0).select_option("blend")
     first_panel.get_by_role("button", name="Form konstruieren").click()
@@ -179,7 +180,9 @@ def check(browser, port):
     if not page.locator("#coach-shapes").evaluate("e=>e.open"):
         page.click("#coach-shapes summary")
     page.get_by_text("Aus Erinnerung nachkonstruieren", exact=True).click()
-    panel = page.locator(".construction-panel")
+    panel = page.locator("#coach-shapes .construction-panel").filter(
+        has=page.get_by_text("Aus Erinnerung nachkonstruieren", exact=True))
+    assert panel.count() == 1
     panel.locator("select").nth(1).select_option("90")
     panel.locator("select").nth(2).select_option("125")
     panel.get_by_role("button", name="Form konstruieren").click()
@@ -191,6 +194,27 @@ def check(browser, port):
     assert reconstructed.startswith("<svg ")
     assert "<path " in reconstructed and "<image" not in reconstructed
     assert "Scheibe" not in reconstructed
+    # Standalone generator, after reload, without an open original image.
+    page.click("#studio-mobile")
+    page.click('#studio-nav a[href="#ai-generate"]')
+    page.fill("#generate-word", "UnbekanntesMotiv")
+    page.click("#generate-form button")
+    assert "Kein bestätigtes Bildmodell" in page.inner_text("#generate-status")
+    assert page.locator("#generate-result canvas").count() == 0
+    before = page.evaluate("localStorage.getItem('inpinity.tripixel.examples.v1')")
+    page.fill("#generate-word", "Scheibe")
+    page.click("#generate-form button")
+    assert "1 bestätigte Vorbilder" in page.inner_text("#generate-status")
+    generator = page.locator("#generate-result .construction-panel")
+    generator.get_by_role("button", name="Bild generieren", exact=True).click()
+    assert generator.locator("canvas").is_visible()
+    assert "Keine neue Lektion" in generator.inner_text()
+    with page.expect_download() as grab:
+        generator.get_by_role("button", name="Konstruktion als PNG").click()
+    assert grab.value.path().read_bytes().startswith(image[:8])
+    assert page.evaluate("localStorage.getItem('inpinity.tripixel.examples.v1')") == before
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    print("Bildgenerator · Abruf, PNG und unverändertes Bildgedächtnis bestanden")
     # Explicit, nested text region: test the fixed bitmap alphabet, not real OCR.
     page.click("#studio-mobile")
     page.click('#studio-nav a[href="#ai-image"]')
