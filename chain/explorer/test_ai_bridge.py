@@ -82,6 +82,28 @@ class AIStudioTests(unittest.TestCase):
         self.assertEqual(self.request(path+'?home=/tmp',headers=self.headers)[0],400)
         self.assertEqual(self.calls,[('contextual-questions',None)])
 
+    def test_answer_inbox_opt_in(self):
+        path = '/api/v1/ai/answer-inbox'
+        self.assertEqual(self.request(path,headers=self.headers),(200,{'enabled':False,'answers':[]}))
+        self.assertEqual(self.request(path)[0],403)
+        self.assertEqual(self.request(path,'POST',{},self.headers)[0],405)
+
+    def test_answer_inbox_submission(self):
+        from answer_inbox import Inbox
+        from test_answer_inbox import fixture
+        self.server.answer_inbox = Inbox(Path(self.temp.name)/'private'/'inbox.sqlite')
+        self.server.ai_reader = lambda root,op,data: fixture()
+        path = '/api/v1/ai/answer-inbox'
+        report = self.request('/api/v1/ai/contextual-questions',headers=self.headers)[1]
+        data = {'task_id':'a'*64,'snapshot_sha256':report['questions'][0]['snapshot_sha256'],
+                'answer':'Sitzplatz','source':'Beispiel'}
+        self.assertEqual(self.request(path,'POST',data,dict(self.headers,Origin='https://evil.test'))[0],403)
+        status,rec=self.request(path,'POST',data,self.headers)
+        self.assertEqual(status,200)
+        self.assertEqual(rec['status'],'pending_review')
+        self.assertEqual(self.request(path,headers=self.headers)[1]['answers'],[rec])
+        self.assertEqual(self.request(path,'POST',dict(data,answer='Other'),self.headers)[0],409)
+
     def test_vault_demo_only(self):
         path = '/api/v1/ai/vault-demo'
         status, result = self.request(path, headers=self.headers)

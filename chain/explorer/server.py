@@ -1,4 +1,4 @@
-"""Loopback-only read-only INPINITY Explorer bridge (stdlib, no node writes)."""
+"""Loopback-only INPINITY Explorer bridge; optional local answer inbox, no node writes."""
 from __future__ import annotations
 
 import argparse
@@ -9,6 +9,8 @@ import json
 import subprocess
 import ai_bridge
 import reward_sim
+import answer_inbox
+import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -126,6 +128,17 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, EOFError, ValueError, KeyError, TypeError):
                 self.reply_json(503, {"error": "local production reference unavailable or invalid"})
             return
+        if path == "/api/v1/ai/answer-inbox":
+            if self.headers.get_all("X-Inpinity-AI") != ["1"]:
+                self.reply_json(403, {"error": "local AI request header required"})
+                return
+            try:
+                inbox = self.server.answer_inbox
+                self.reply_json(200, {"enabled": inbox is not None,
+                                      "answers": inbox.list() if inbox else []})
+            except (OSError, ValueError, sqlite3.Error):
+                self.reply_json(503, {"error": "private answer inbox unavailable"})
+            return
         if path == "/api/v1/ai/vault-demo":
             if self.headers.get_all("X-Inpinity-AI") != ["1"]:
                 self.reply_json(403, {"error": "local AI request header required"})
@@ -169,6 +182,8 @@ class Handler(BaseHTTPRequestHandler):
             return
         try:
             result = self.server.ai_reader(self.server.root, operation, data)
+            if operation == "contextual-questions" and result.get("kind") == "inpinity-contextual-questions":
+                result = answer_inbox.annotate(result)
         except RuntimeError:
             self.reply_json(429, {"error": "AI busy"})
             return
@@ -181,7 +196,7 @@ class Handler(BaseHTTPRequestHandler):
         self.reply_json(405, {"error": "read-only bridge"})
 
     def do_POST(self) -> None:
-        if self.path != "/api/v1/ai/ask":
+        if self.path not in ("/api/v1/ai/ask", "/api/v1/ai/answer-inbox") or (self.path == "/api/v1/ai/answer-inbox" and self.server.answer_inbox is None):
             self.reject_write()
             return
         port = self.server.server_address[1]
@@ -204,6 +219,22 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, ValueError):
             self.reply_json(400, {"error": "invalid JSON body"})
             return
+        if self.path == "/api/v1/ai/answer-inbox":
+            try:
+                data = answer_inbox.validate(data)
+                report = self.server.ai_reader(self.server.root, "contextual-questions", None)
+                record = self.server.answer_inbox.submit(data, report)
+            except ValueError:
+                self.reply_json(409, {"error": "invalid, changed or previously submitted answer; reload questions"})
+                return
+            except RuntimeError:
+                self.reply_json(429, {"error": "AI busy"})
+                return
+            except (OSError, KeyError, TypeError, sqlite3.Error, subprocess.SubprocessError):
+                self.reply_json(503, {"error": "local answer inbox or AI unavailable"})
+                return
+            self.reply_json(200, record)
+            return
         self.ai_query("ask", data)
 
     do_PUT = do_PATCH = do_DELETE = do_OPTIONS = reject_write
@@ -212,18 +243,20 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run):
+    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None):
         self.root = root.resolve()
         self.reader = reader
         self.ai_reader = ai_reader
+        self.answer_inbox = inbox
         super().__init__(("127.0.0.1", port), Handler)
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--enable-answer-inbox", action="store_true", help="allow private local answer submissions, no learning or payments")
     args = parser.parse_args()
-    with Server(args.port) as server:
+    with Server(args.port, inbox=answer_inbox.default() if args.enable_answer_inbox else None) as server:
         print(f"INPINITY Explorer: http://127.0.0.1:{server.server_port}/explorer/", flush=True)
         try:
             server.serve_forever()

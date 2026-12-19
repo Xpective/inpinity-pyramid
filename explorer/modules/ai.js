@@ -54,6 +54,8 @@
       const report=await request('contextual-questions');
       if(report.kind!=='inpinity-contextual-questions' || report.local_only!==true || report.learning_mutated!==false || report.reward_reserved!==false || !Array.isArray(report.questions)) throw new Error('Invalid contextual report');
       const r=report.queue;
+      const inbox=await request('answer-inbox');
+      const saved=new Map(inbox.answers.map(a=>[a.task_id,a]));
       const questions=new Map(report.questions.map(q=>[q.id,q]));
       if (r.kind !== 'inpinity-curiosity' || r.schema !== 1 || r.executed !== false || r.activated !== false || r.promoted !== false || !Array.isArray(r.tasks) || r.tasks.length > 10 || !r.budget || r.budget.max_tasks !== 10 || r.budget.max_review_minutes !== 60) throw new Error('Unexpected curiosity report');
       const cards = r.tasks.map(task => {
@@ -76,7 +78,33 @@
         d.append(make('p','Human review required · no reward reserved'));
         const details=document.createElement('details');
         details.append(make('summary','Local references'),make('pre',JSON.stringify({task_id:task.id,references:task.references,flags:task.flags},null,2),'ai-json'));
-        d.append(details); return d;
+        d.append(details);
+        const previous=saved.get(task.id);
+        if(previous){
+          d.append(make('p','Gespeicherte Antwort: '+previous.answer),make('p','Status: wartet auf Prüfung · keine Vergütung'));
+        }else if(inbox.enabled===true){
+          const form=document.createElement('form'); form.className='ai-form';
+          const answer=document.createElement('textarea'); answer.required=true; answer.maxLength=1000; answer.rows=4;
+          const source=document.createElement('input'); source.maxLength=300;
+          const aLabel=make('label','Deine Antwort (lokal gespeichert)','ai-wide'); aLabel.append(answer);
+          const sLabel=make('label','Quelle oder Begründung (optional)','ai-wide'); sLabel.append(source);
+          const send=make('button','Zur Prüfung einreichen','primary-button ai-wide'); send.type='submit';
+          const result=make('p','','live-status ai-wide'); result.setAttribute('role','status');
+          form.append(aLabel,sLabel,send,result);
+          form.addEventListener('submit',async event=>{
+            event.preventDefault(); if(busy||send.disabled)return;
+            lock(true); send.disabled=true; result.textContent='Saving locally…';
+            try{
+              const rec=await request('answer-inbox',{task_id:task.id,snapshot_sha256:q.snapshot_sha256,answer:answer.value,source:source.value});
+              if(rec.status!=='pending_review'||rec.learning_mutated!==false||rec.reward_reserved!==false) throw new Error('Invalid inbox receipt');
+              result.textContent='Gespeichert · wartet auf Prüfung · keine Vergütung';
+              answer.readOnly=true; source.readOnly=true;
+            }catch(e){result.textContent=e.message+' · Frage ggf. neu laden';send.disabled=false;}
+            finally{lock(false);}
+          });
+          d.append(form);
+        }else d.append(make('p','Answer inbox disabled · start Explorer with --enable-answer-inbox'));
+        return d;
       });
       el('ai-curiosity-metrics').replaceChildren(metric('Questions selected',r.tasks.length),metric('Estimated review minutes',r.budget.estimated_minutes_selected),metric('Deferred',r.deferred_count));
       el('ai-curiosity-tasks').replaceChildren(...cards);
