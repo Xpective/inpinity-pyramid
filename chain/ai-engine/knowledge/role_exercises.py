@@ -81,7 +81,9 @@ def generate(conn, tasks, used, reviews):
 
 
 def run(path, home, packet, plan, export, *, assess=False, relations=False, pivots=False, alignment=False,
-        definitions=False, paths=False):
+        definitions=False, paths=False, continuity=False):
+    if continuity and not paths:
+        raise ValueError("continuity requires paths")
     if paths and not (assess and definitions):
         raise ValueError("paths requires definition review")
     core = learning_core.transact(path, expected=plan["lesson_head"])[0]
@@ -111,7 +113,11 @@ def run(path, home, packet, plan, export, *, assess=False, relations=False, pivo
                         report = role_definitions.build(conn, result, probes)
                         if paths:
                             from knowledge import role_paths
-                            return role_paths.build(conn, report)
+                            routes = role_paths.build(conn, report)
+                            if continuity:
+                                from knowledge import role_continuity
+                                return role_continuity.build(conn, report, routes)
+                            return routes
                         return report
                     if alignment:
                         from knowledge import role_alignment

@@ -664,3 +664,9 @@ Mac V28 showed three routes to animal and distinct lepton entries.
 [V29](AI_ROLE_CONVERGENCE_V29.md) compares visible endpoints, collapses
 duplicate routes and flags alternatives. Development suite passed 746
 tests. Full Mac comparison pending.
+
+## 2026-12-19 — Intermediate definition overlap
+
+Mac V29 showed distinct coin and particle readings for lepton.
+[V30](AI_ROLE_CONTINUITY_V30.md) flags exclusive lexical cues and
+incomplete evidence. Development suite passed 756 tests. Mac replay pending.

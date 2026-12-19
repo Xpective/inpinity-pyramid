@@ -1071,3 +1071,9 @@ snapshot. Review intermediate senses before drawing conclusions from paths.
 [V29](AI_ROLE_CONVERGENCE_V29.md) separates shared endpoints from reused
 intermediate words and retains sense alternatives for review. Check
 intermediate meanings before proposing any transitive relationship.
+
+### 2026-12-19 — Intermediate sense review
+
+[V30](AI_ROLE_CONTINUITY_V30.md) compares visible definition words for
+alternative readings and separates shared from exclusive cues. Evaluate
+on fresh cases before considering downstream use.
