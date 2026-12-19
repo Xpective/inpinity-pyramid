@@ -1,6 +1,8 @@
 """Bounded read-only reverse lookup in existing local dictionary snapshots."""
 from contextlib import closing
 from pathlib import Path
+from itertools import combinations
+import unicodedata
 import sqlite3
 
 from knowledge import pyramid_lab as lab, research
@@ -12,6 +14,57 @@ PAGE = 1000
 DISPLAY = 24
 MIN_CODE = 4
 MAX_CODE = 24
+
+
+def group_entries(entries):
+    """Preserve distinct capitalization and all source line references."""
+    groups = {}
+    for c in entries:
+        key = (unicodedata.normalize("NFC", c["word"]), c["code"], tuple(c["fields"]))
+        if key not in groups:
+            groups[key] = dict(c, entry_lines=[], spellings=[])
+        group = groups[key]
+        group["entry_lines"].append(c["line"])
+        if c["word"] not in group["spellings"]:
+            group["spellings"].append(c["word"])
+    return list(groups.values())
+
+
+def geometry(pi, phi, rows, code):
+    """Count physical chains once, irrespective of direction or mode.
+
+    Hybrid includes pure matches. Classify availability, not probability.
+    For the 30-row bound each mode has at most 900 windows.
+    """
+    physical = {}
+    for mode in lab.PATHS:
+        for reverse in (False, True):
+            for hit in search(pi, phi, code, rows=rows, mode=mode,
+                              source="hybrid", reverse=reverse, limit=1000):
+                slots = tuple(hit["slots"])
+                key = min(slots, slots[::-1])
+                item = physical.setdefault(key, {"pi":False,"phi":False})
+                item["pi"] |= all(s in ("pi","both") for s in hit["sources"])
+                item["phi"] |= all(s in ("phi","both") for s in hit["sources"])
+    return physical
+
+
+def geometry_summary(physical):
+    return {"unique_physical_paths":len(physical),
+            "pi_possible":sum(p["pi"] for p in physical.values()),
+            "phi_possible":sum(p["phi"] for p in physical.values()),
+            "hybrid_only":sum(not p["pi"] and not p["phi"] for p in physical.values())}
+
+
+def shared_geometry(by_code):
+    """Compare displayed distinct codes only; exact full chains, not partial overlaps."""
+    result = []
+    for a,b in combinations(sorted(by_code),2):
+        shared = sorted(by_code[a].keys() & by_code[b].keys())
+        if shared:
+            result.append({"codes":[a,b],"shared_physical_paths":len(shared),
+                           "example_slots":list(shared[0]),"reverse_code":a==b[::-1]})
+    return result
 
 
 def build(db, pi, phi, language, source=None, after_line=0, digits=None, rows=30):
@@ -77,9 +130,10 @@ def build(db, pi, phi, language, source=None, after_line=0, digits=None, rows=30
         hits = [p for p in paths if p["hits"]]
         found[code] = {"positive_queries":len(hits), "first":hits[0] if hits else None}
     matched = [c for c in candidates if found[c["code"]]["first"] is not None]
-    ordered = sorted(candidates if digits is not None else matched,
-                     key=lambda c:(-len(c["code"]),c["line"]))
+    groups = group_entries(candidates if digits is not None else matched)
+    ordered = sorted(groups,key=lambda c:(-len(c["code"]),c["line"]))
     examples = []
+    by_code = {}
     for c in ordered[:DISPLAY]:
         info = found[c["code"]]
         p = info["first"]
@@ -89,10 +143,13 @@ def build(db, pi, phi, language, source=None, after_line=0, digits=None, rows=30
                             reverse=p["reverse"],limit=1))
             sample = dict(m,coordinates=[dict(lab.coordinate(s),pi=int(pi[s-1]),phi=int(phi[s-1]))
                                          for s in m["slots"]])
-        examples.append(dict(c,positive_queries=info["positive_queries"],sample=sample))
+        if c["code"] not in by_code:
+            by_code[c["code"]] = geometry(pi,phi,rows,c["code"]) if p else {}
+        examples.append(dict(c,positive_queries=info["positive_queries"],sample=sample,
+                             geometry=geometry_summary(by_code[c["code"]])))
     target_paths = (lab.examine(pi,phi,rows,tables,digits,with_samples=True)
                     if digits is not None else None)
-    report = dict(schema=1,kind="inpinity-dictionary-reverse",mode="target" if digits is not None else "discover",
+    report = dict(schema=2,kind="inpinity-dictionary-reverse",mode="target" if digits is not None else "discover",
                   language=language,system=system,source=selected,source_sha256=sha,attribution=attribution,
                   available_sources=[{"id":s[0],"sha256":s[1]} for s in sources],
                   rows=rows,slots=rows**2,prefix_sha256=commitment([pi[:rows**2],phi[:rows**2]]),
@@ -100,8 +157,13 @@ def build(db, pi, phi, language, source=None, after_line=0, digits=None, rows=30
                   scanned=len(entries),skipped=skipped,eligible_candidates=len(candidates),
                   distinct_codes=len(codes),path_queries=30*len(codes),matched_entries=len(matched),
                   matching_dictionary_entries=len(candidates) if digits is not None else None,
+                  distinct_matched_codes=len({c["code"] for c in matched}),
+                  unique_matched_words=len(group_entries(matched)),
+                  unique_display_candidates=len(groups),
                   display_truncated=len(ordered)>DISPLAY,results=examples,target_paths=target_paths,
-                  selection="source line page; display longer codes first then source line",
+                  shared_display_paths=shared_geometry(by_code),
+                  geometry_scope="displayed codes only; exact chains canonicalized under reversal",
+                  selection="source line page; group exact NFC spelling and code; display longer codes first then source line",
                   statistical_control="not_run; descriptive screening only",
                   learning_mutated=False,consensus_mutated=False,reward_reserved=False,
                   source_verified=False,local_only=True)

@@ -53,6 +53,39 @@ class ReverseTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 dr.build(self.db,self.pi,self.phi,"de",**kwargs)
 
+    def test_duplicate_entries_grouped_with_provenance(self):
+        self.db.execute("INSERT INTO dictionary_entries VALUES(?,?,?,?,?)",
+                        ("a",5,"cabd","cabd","{}"))
+        self.db.commit()
+        r=dr.build(self.db,self.pi,self.phi,"de",rows=3)
+        hits=[x for x in r["results"] if x["word"]=="cabd"]
+        self.assertEqual(len(hits),1)
+        self.assertEqual(hits[0]["entry_lines"],[1,5])
+        self.assertEqual(r["matched_entries"],2)
+        self.assertEqual(r["unique_matched_words"],1)
+        self.assertEqual(r["distinct_matched_codes"],1)
+
+    def test_case_preserved(self):
+        rows=[dict(line=1,word="Haus",code="812119",fields=["digits"]),
+              dict(line=2,word="haus",code="812119",fields=["digits"])]
+        self.assertEqual(len(dr.group_entries(rows)),2)
+
+    def test_geometry_deduplicates_row_stream_and_reverse(self):
+        g=dr.geometry("123456789","123456789",3,"23")
+        self.assertEqual(set(g),{(2,3)})
+        self.assertEqual(dr.geometry_summary(g),
+                         dict(unique_physical_paths=1,pi_possible=1,phi_possible=1,hybrid_only=0))
+        reverse=dr.geometry("123456789","123456789",3,"32")
+        self.assertEqual(g,reverse)
+        self.assertEqual(dr.shared_geometry({"23":g,"32":reverse}),
+                         [dict(codes=["23","32"],shared_physical_paths=1,
+                               example_slots=[2,3],reverse_code=True)])
+
+    def test_hybrid_only_and_palindrome(self):
+        g=dr.geometry("123456789","132456789",3,"22")
+        self.assertEqual(dr.geometry_summary(g),
+                         dict(unique_physical_paths=1,pi_possible=0,phi_possible=0,hybrid_only=1))
+
     def test_absent_word_still_checks_target(self):
         r=dr.build(self.db,self.pi,self.phi,"de",digits="312",rows=3)
         self.assertEqual(r["matching_dictionary_entries"],0)
