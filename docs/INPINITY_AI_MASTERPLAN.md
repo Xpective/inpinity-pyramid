@@ -1036,3 +1036,9 @@ as probes until their context is established.
 [V23](AI_ROLE_RELATIONS_V23.md) separates dictionary senses from local
 claims about events. Inspect coverage and provenance before considering
 any inference or training from those claims.
+
+### 2026-12-19 — Evidence gaps
+
+[V24](AI_ROLE_GAPS_V24.md) identifies missing lexical relations per visible
+sense and missing exact local claims per exercise. Keep negation, direction
+and source review separate when gathering evidence.

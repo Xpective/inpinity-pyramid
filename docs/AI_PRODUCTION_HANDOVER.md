@@ -622,3 +622,10 @@ Mac passed 671 tests and reproduced eleven V22 review cases.
 [V23](AI_ROLE_RELATIONS_V23.md) lists sense-specific lexical candidates
 and checks directional local assertions. Development suite passed 681
 tests. Mac dictionary and graph coverage pending.
+
+## 2026-12-19 — Evidence gaps
+
+Mac passed 681 tests with 19 visible noun senses and no exact local
+claims for eleven V23 exercises. [V24](AI_ROLE_GAPS_V24.md) adds a
+read-only gap report. Development suite passed 696 tests including
+the contextual questions changes. Mac replay pending.
