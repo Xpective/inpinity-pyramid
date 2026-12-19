@@ -12,7 +12,7 @@ BUSY = threading.BoundedSemaphore(1)
 
 
 def arguments(operation, data=None):
-    if operation in ('memory', 'audit') and data is None:
+    if operation in ('memory', 'audit', 'contextual-questions') and data is None:
         return [operation]
     if operation == 'curiosity' and data is None:
         return ['curiosity', '--limit', '10', '--minutes', '60']

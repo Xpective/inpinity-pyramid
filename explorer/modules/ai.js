@@ -51,19 +51,36 @@
     el('ai-curiosity-tasks').replaceChildren();
     text('ai-curiosity-json','—');
     try {
-      const r=await request('curiosity');
+      const report=await request('contextual-questions');
+      if(report.kind!=='inpinity-contextual-questions' || report.local_only!==true || report.learning_mutated!==false || report.reward_reserved!==false || !Array.isArray(report.questions)) throw new Error('Invalid contextual report');
+      const r=report.queue;
+      const questions=new Map(report.questions.map(q=>[q.id,q]));
       if (r.kind !== 'inpinity-curiosity' || r.schema !== 1 || r.executed !== false || r.activated !== false || r.promoted !== false || !Array.isArray(r.tasks) || r.tasks.length > 10 || !r.budget || r.budget.max_tasks !== 10 || r.budget.max_review_minutes !== 60) throw new Error('Unexpected curiosity report');
       const cards = r.tasks.map(task => {
         if (typeof task.question !== 'string' || typeof task.kind !== 'string' || typeof task.id !== 'string' || task.requires_human_review !== true || !Number.isInteger(task.estimated_review_minutes)) throw new Error('Invalid review suggestion');
         const d=make('article','','ai-candidate');
-        d.append(make('h3',task.question),make('p',task.kind.replaceAll('_',' ')+' · priority '+task.priority+' · '+task.estimated_review_minutes+' min estimated review'),make('p','Task reference: '+task.id),make('p','Human review required · no reward reserved'));
+        const q=questions.get(task.id);
+        if(!q || q.resolved!==true || typeof q.question!=='string' || !q.context || !Array.isArray(q.evidence)) throw new Error('Unresolved question context');
+        d.append(make('h3',q.question),make('p',task.kind.replaceAll('_',' ')+' · priority '+task.priority+' · '+task.estimated_review_minutes+' min estimated review'));
+        const c=q.context;
+        if(c.sentence) d.append(make('p','Satz: '+c.sentence));
+        if(c.subject) d.append(make('p','Aussage: '+c.subject+' '+c.predicate+' '+c.value));
+        if(Array.isArray(c.learned_labels)) for(const label of c.learned_labels) d.append(make('p','Bisher gespeichert: '+label.text));
+        for(const e of q.evidence) {
+          const note=make('div','','ai-candidate');
+          note.append(make('p','Beleg '+e.version+' · '+e.stance+': '+e.subject+' '+e.predicate+' '+e.value),make('p','Quelle: '+e.source+' · '+e.locator));
+          if(e.sentence) note.append(make('p','Kontext: '+e.sentence));
+          d.append(note);
+        }
+        if(q.evidence_total>q.evidence.length) d.append(make('p','Weitere Belege nicht angezeigt: '+(q.evidence_total-q.evidence.length)));
+        d.append(make('p','Human review required · no reward reserved'));
         const details=document.createElement('details');
-        details.append(make('summary','Local references'),make('pre',JSON.stringify({references:task.references,flags:task.flags},null,2),'ai-json'));
+        details.append(make('summary','Local references'),make('pre',JSON.stringify({task_id:task.id,references:task.references,flags:task.flags},null,2),'ai-json'));
         d.append(details); return d;
       });
       el('ai-curiosity-metrics').replaceChildren(metric('Questions selected',r.tasks.length),metric('Estimated review minutes',r.budget.estimated_minutes_selected),metric('Deferred',r.deferred_count));
       el('ai-curiosity-tasks').replaceChildren(...cards);
-      text('ai-curiosity-json',JSON.stringify(r,null,2));
+      text('ai-curiosity-json',JSON.stringify(report,null,2));
       status('ai-curiosity-status',r.tasks.length ? 'Local review suggestions · nothing executed or paid' : 'No questions selected · '+r.decision,'ok');
     }catch(e){status('ai-curiosity-status',e.message+' · retry when the local AI is ready','warn');}
     finally{lock(false);}

@@ -73,6 +73,15 @@ class AIStudioTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ai_bridge.arguments('curiosity', {'demo':True})
 
+    def test_contextual_questions_route(self):
+        path = '/api/v1/ai/contextual-questions'
+        self.assertEqual(ai_bridge.arguments('contextual-questions'), ['contextual-questions'])
+        self.assertEqual(self.request(path,headers=self.headers)[0],200)
+        self.assertEqual(self.request(path)[0],403)
+        self.assertEqual(self.request(path,'POST',{},self.headers)[0],405)
+        self.assertEqual(self.request(path+'?home=/tmp',headers=self.headers)[0],400)
+        self.assertEqual(self.calls,[('contextual-questions',None)])
+
     def test_vault_demo_only(self):
         path = '/api/v1/ai/vault-demo'
         status, result = self.request(path, headers=self.headers)

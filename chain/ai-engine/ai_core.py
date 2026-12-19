@@ -190,6 +190,10 @@ def run(args):
     if args.command == "syntax-review":
         from knowledge import syntax_review
         return syntax_review.run(path, args.home / "dictionaries.sqlite", args)
+    if args.command == "contextual-questions":
+        from knowledge import contextual_questions
+        lookup = lambda language, word, sentence: dictionary(args.home / "dictionaries.sqlite", language, word, sentence)
+        return contextual_questions.run(path, lookup)
     if args.command == "curiosity":
         from knowledge import curiosity
         if (args.reviewed_from is not None or args.auto_review) and not args.syntax:
@@ -305,7 +309,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "contextual-questions", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")

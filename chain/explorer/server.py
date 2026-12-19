@@ -132,7 +132,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.reply_json(200, reward_sim.demo())
             return
-        if path in ("/api/v1/ai/memory", "/api/v1/ai/audit", "/api/v1/ai/curiosity"):
+        if path in ("/api/v1/ai/memory", "/api/v1/ai/audit", "/api/v1/ai/curiosity", "/api/v1/ai/contextual-questions"):
             if self.headers.get_all("X-Inpinity-AI") != ["1"]:
                 self.reply_json(403, {"error": "local AI request header required"})
                 return
