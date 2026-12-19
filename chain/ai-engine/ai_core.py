@@ -195,6 +195,11 @@ def run(args):
         if args.expected is not None:
             raise ValueError("pyramid-decoder is read-only research")
         return pyramid_decoder.run(args.home,pyramid_decoder.parse_slots(args.slots),args.source_mode,args.languages)
+    if args.command == "research-control":
+        from knowledge import research_control
+        if args.expected is not None:
+            raise ValueError("research control is read-only")
+        return research_control.run(args.home)
     if args.command == "pyramid-word-reward":
         from knowledge import pyramid_word_reward
         if args.expected is not None:
@@ -424,7 +429,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "contextual-questions", "pyramid-lab", "dictionary-reverse", "numeric-index", "indexed-pyramid", "pyramid-arithmetic", "pyramid-patterns", "pyramid-controls", "pyramid-review", "pyramid-archive", "pyramid-word-context", "pyramid-scan", "pyramid-discovery", "pyramid-register", "pyramid-word-network", "pyramid-word-dna", "pyramid-word-answers", "pyramid-word-preflight", "pyramid-word-review", "pyramid-word-lesson", "pyramid-word-reward", "pyramid-decoder", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "contextual-questions", "pyramid-lab", "dictionary-reverse", "numeric-index", "indexed-pyramid", "pyramid-arithmetic", "pyramid-patterns", "pyramid-controls", "pyramid-review", "pyramid-archive", "pyramid-word-context", "pyramid-scan", "pyramid-discovery", "pyramid-register", "pyramid-word-network", "pyramid-word-dna", "pyramid-word-answers", "pyramid-word-preflight", "pyramid-word-review", "pyramid-word-lesson", "pyramid-word-reward", "research-control", "pyramid-decoder", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")

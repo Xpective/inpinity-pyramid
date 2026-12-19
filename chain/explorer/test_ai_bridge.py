@@ -205,6 +205,18 @@ class AIStudioTests(unittest.TestCase):
                 ai_bridge.arguments(op,data)
         self.assertEqual(self.calls,[(operations[0],data),(operations[1],data),(operations[2],{})])
 
+    def test_research_control_read_only(self):
+        path='/api/v1/ai/research-control'
+        self.assertEqual(self.request(path,'POST',{},self.headers)[0],405)
+        self.server.research_review_enabled=True
+        self.assertEqual(self.request(path,'POST',{},self.headers)[0],200)
+        self.assertEqual(self.request(path,'POST',{},dict(self.headers,Origin='https://evil.test'))[0],403)
+        for bad in (dict(confirm=True),dict(home='/tmp'),dict(action='apply'),[]):
+            self.assertEqual(self.request(path,'POST',bad,self.headers)[0],400)
+        self.assertEqual(self.request(path,'PUT',{},self.headers)[0],405)
+        self.assertEqual(self.calls,[('research-control',{})])
+        self.assertEqual(ai_bridge.arguments('research-control',{}),['research-control'])
+
     def test_word_review_routes(self):
         status='/api/v1/ai/research-word-review-status'
         decide='/api/v1/ai/research-word-review-decide'

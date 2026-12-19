@@ -57,6 +57,10 @@ def arguments(operation, data=None):
                 or len(set(languages))!=len(languages)):
             raise ValueError('invalid decoder languages')
         return ['pyramid-decoder','--slots='+','.join(map(str,slots)),'--source-mode='+mode,'--languages',*languages]
+    if operation == 'research-control':
+        if data != {}:
+            raise ValueError('invalid research control request')
+        return ['research-control']
     if operation == 'research-word-reward-status':
         if data != {}:
             raise ValueError('invalid simulation status request')

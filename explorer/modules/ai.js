@@ -14,7 +14,7 @@
   }
   let busy = false;
   let discoveryCursor=null, discoveryLanguage=null;
-  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; el('ai-contribution-refresh').disabled=value; el('ai-pyramid-run').disabled=value; el('ai-pyramid-discover').disabled=value; el('ai-research-refresh').disabled=value; el('ai-discovery-start').disabled=value; el('ai-discovery-language').disabled=value; el('ai-discovery-next').disabled=value||!discoveryCursor; el('ai-network-load').disabled=value; el('ai-network-word').disabled=value; el('ai-network-language').disabled=value; }
+  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; el('ai-contribution-refresh').disabled=value; el('ai-control-refresh').disabled=value; el('ai-pyramid-run').disabled=value; el('ai-pyramid-discover').disabled=value; el('ai-research-refresh').disabled=value; el('ai-discovery-start').disabled=value; el('ai-discovery-language').disabled=value; el('ai-discovery-next').disabled=value||!discoveryCursor; el('ai-network-load').disabled=value; el('ai-network-word').disabled=value; el('ai-network-language').disabled=value; }
   function metric(label, value) { const d=make('div','','live-metric'); d.append(make('span',label),make('strong',value)); return d; }
   async function refresh() {
     if (busy) return; lock(true);
@@ -184,6 +184,8 @@
   }
   el('ai-vault-run').addEventListener('click',simulateVault);
   el('ai-contribution-refresh').addEventListener('click',contributionVault);
+  el('ai-control-refresh').addEventListener('click',loadControl);
+  el('ai-control-filter').addEventListener('change',renderControl);
   const familyLabel = {row:'Reihe',vertical:'Spalte',left:'Linksdiagonale',right:'Rechtsdiagonale',stream:'Fortlaufend',zigzag_plus:'Zickzack rechts',zigzag_minus:'Zickzack links'};
   function pathView(m,words=[],selected=0) {
     const wrap=make('div','','research-path');
@@ -488,6 +490,62 @@
     integrity.append(make('p','Word-DNA-Hash: '+p.dna_sha256),make('p',p.dna_scope),make('p','Fundstellenbericht: '+p.report_sha256));
     layers.append(integrity);card.append(layers);
     return card;
+  }
+  let controlReport=null;
+  const controlStages={
+    inconsistent:['Klärung erforderlich','Historische Nachweise und aktiven Lernkontext abgleichen.'],
+    review_pending:['Menschliche Prüfung offen','Originale Word DNA und Vorprüfung öffnen.'],
+    lesson_pending:['Lernvorschau offen','Originalen Forschungsbericht und Lernvorschau prüfen.'],
+    simulation_pending:['Simulationsnachweis offen','Aktuelle Vergütungsvorschau prüfen; nur lokale Simulation.'],
+    revision_required:['Überarbeitung erforderlich','Korrekturverfahren noch nicht verfügbar.'],
+    rejected:['Abgelehnt','Keine Übernahme vorgesehen.'],
+    unsupported_transfer:['Transfer nicht unterstützt','V1 unterstützt nur Wortart-Lektionen.'],
+    completed:['Lokaler Zyklus abgeschlossen','Aktive Lektion und passender historischer Simulationsnachweis vorhanden.']
+  };
+  function renderControl(){
+    const out=el('ai-control-items');out.replaceChildren();
+    if(!controlReport)return;
+    const filter=el('ai-control-filter').value;
+    const items=controlReport.items.filter(r=>filter==='all'||(filter==='completed'?r.stage==='completed':r.stage!=='completed'&&r.stage!=='rejected'));
+    for(const r of items){
+      const item=make('article','','ai-candidate'),stage=controlStages[r.stage];
+      item.append(make('strong',r.title),make('p',stage[0]),make('small',stage[1]));
+      const words=r.words.map(w=>w.word+' ('+w.language+') · '+w.code).join(' / ');
+      item.append(make('p',words));
+      const d=make('details','');
+      d.append(make('summary','Antwort, Prüfung und Lernstatus'),make('p',r.answer),make('p','Quelle: '+r.source));
+      if(r.review)d.append(make('p','Entscheidung: '+r.review.decision),make('p',r.review.note));
+      if(r.lesson)d.append(make('p','Lektion: '+r.lesson.sentence+' · '+r.lesson.label),
+        make('p',r.active_uncontested_lesson?'Aktiver, konfliktfreier Kontext':'Aktiver Kontext nicht bestätigt'));
+      if(r.receipt)d.append(make('p','Beleg #'+r.receipt.seq+' · '+r.receipt.amount+' SIMULATED INPI · '+r.receipt.day+' UTC'));
+      const raw=make('details','');raw.append(make('summary','Technische Referenzen'),make('pre',JSON.stringify(r,null,2),'ai-json'));d.append(raw);item.append(d);
+      const link=make('a','Zum Word Network');link.href='#ai-word-network';item.append(link);
+      out.append(item);
+    }
+    if(!items.length)out.append(make('p','Keine Beiträge in dieser Ansicht.'));
+  }
+  async function loadControl(){
+    if(busy)return;lock(true);
+    controlReport=null;el('ai-control-items').replaceChildren();el('ai-control-metrics').replaceChildren();
+    status('ai-control-status','Gespeicherte Forschungsdaten werden abgeglichen…','info');
+    try{
+      const r=await request('research-control',{});
+      if(r.kind!=='inpinity-research-control'||r.scope!=='stored_word_answers_only'||
+        r.local_only!==true||r.current_sources_rechecked!==false||r.cross_store_atomic!==false||
+        ['learning_mutated','consensus_mutated','real_payment','redeemable','reward_reserved'].some(k=>r[k]!==false)||
+        !Array.isArray(r.items)||r.items.length!==r.total||r.items.length>100||
+        r.items.some(i=>!Object.hasOwn(controlStages,i.stage)||!Array.isArray(i.words)))
+        throw new Error('Ungültiger Forschungsstand');
+      controlReport=r;
+      el('ai-control-metrics').append(metric('Gespeicherte Antworten',r.total),
+        metric('Prüfung offen',r.counts.review_pending),metric('Abgeschlossen',r.counts.completed),
+        metric('Aktive Lernkontexte gesamt',r.learning.contexts),metric('Klärung erforderlich',r.counts.inconsistent),
+        metric('Simuliert gutgeschrieben',r.vault.credited));
+      renderControl();
+      status('ai-control-status','Lokale Bestandsaufnahme geladen · Quellen nicht neu geprüft','ok');
+    }catch(e){controlReport=null;el('ai-control-items').replaceChildren();el('ai-control-metrics').replaceChildren();
+      status('ai-control-status',e.message+' · keine Bestandsaufnahme bestätigt','warn');
+    }finally{lock(false);}
   }
   function simulationReadOnly(r){
     if(r.local_only!==true||r.mode!=='SIMULATED INPI'||
