@@ -137,6 +137,18 @@ const detected=vision.textRegions(raster,tw,th);
 assert.ok(detected.candidates.some(t=>t.text==='LEMONS'&&t.polarity==='light'),JSON.stringify(detected.candidates));
 assert.ok(vision.textRegions(inverse,tw,th).candidates.some(t=>t.text==='LEMONS'&&t.polarity==='dark'));
 assert.equal(vision.textRegions(new Uint8ClampedArray(128*128*4),128,128).candidates.length,0);
-console.log({layers:'PASS',crop:'PASS',fixedGlyphReading:read.text,triangleStructure:'PASS',textRegions:'PASS'});
+// Touching strokes: a one-pixel bridge across a narrow gap.
+const joined=raster.slice();
+for(let x=21;x<=26;x++)joined.set([250,250,250,255],4*(17*tw+x));
+const joinedRead=vision.readText(joined,tw,th,'light');
+assert.equal(joinedRead.characters.length,6,JSON.stringify(joinedRead));
+const learnedGlyphs=vision.glyphTraining(read,'LEMONS');
+const withGlyphs=vision.saveExample([],{...sample,word:'LEMONS',region:origin,glyphs:learnedGlyphs},languages);
+const recalled=vision.readText(raster,tw,th,'light',withGlyphs.rows);
+assert.equal(recalled.text,'LEMONS');
+assert.ok(recalled.characters.every(c=>c.personal));
+assert.throws(()=>vision.glyphTraining(read,'LEMON'));
+assert.throws(()=>vision.saveExample([],{...sample,word:'ABC',glyphs:learnedGlyphs},languages));
+console.log({layers:'PASS',crop:'PASS',fixedGlyphReading:read.text,triangleStructure:'PASS',textRegions:'PASS',glyphMemory:'PASS'});
 console.log({total,correct:total,colorOnlyCorrect:colors,colorWrong,colorAbstained,
   geometry:'PASS',alternatives:'PASS',reviewedExamples:'PASS',backup:'PASS'});

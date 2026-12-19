@@ -187,6 +187,7 @@ def check(browser, port):
     assert page.input_value("#region-word") == "LEMONS"
     page.select_option("#region-language", "en")
     page.fill("#region-note", "Synthetic lettering")
+    page.check("#region-glyph-learn")
     page.once("dialog", lambda dialog: dialog.accept())
     page.click("#region-learn")
     page.locator("#region-learning").filter(has_text="Region gespeichert").wait_for()
@@ -198,6 +199,9 @@ def check(browser, port):
     assert region["region"]["x"] == 6 and region["region"]["width"] == 148
     assert len(region["region"]["parentRoot"]) == 64
     assert len(region["structure"]) == 64
+    assert "".join(g["letter"] for g in region["glyphs"]) == "LEMONS"
+    page.click("#region-read")
+    assert "6 mit persönlicher Vergleichsform" in page.inner_text("#region-text")
     page.click("#region-coach")
     assert page.input_value("#coach-word") == "LEMONS"
     assert not errors, errors

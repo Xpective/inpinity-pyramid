@@ -241,9 +241,9 @@
     maskCanvas(el('shape-mask'),analysis.mask,'#75deeb');
     reconstruct();
   }
-  let region=null,regionText=null,regionConfirmed=null;
+  let region=null,regionText=null,regionConfirmed=null,regionReading=null;
   function clearRegion(){
-    region=null;regionText=null;regionConfirmed=null;
+    region=null;regionText=null;regionConfirmed=null;regionReading=null;
     el('layer-results').hidden=true;el('region-result').hidden=true;
     el('region-text-use').hidden=true;el('region-coach').hidden=true;
     el('text-overlay').hidden=true;el('text-candidates').replaceChildren();el('text-scan-status').textContent='';
@@ -277,7 +277,7 @@
     }catch{message('Innere Bildstrukturen konnten nicht ausgewertet werden.');}
   }
   function setRegion(box){
-    region=null;regionConfirmed=null;regionText=null;
+    region=null;regionConfirmed=null;regionText=null;regionReading=null;
     el('region-result').hidden=true;el('region-coach').hidden=true;el('region-text-use').hidden=true;
     try{
       const part=vision.crop(restored,frame.w,frame.h,box);
@@ -293,6 +293,7 @@
         (shape.geometry?' · Fläche '+shape.geometry.area+' Rasterzellen · Löcher '+shape.geometry.holes:'');
       el('region-text').textContent='';el('region-word').value='';el('region-note').value='';el('region-learning').textContent='';
       el('region-language').value=language.value;
+      el('region-glyph-learn').checked=false;
       const list=el('region-alternatives');list.replaceChildren();
       try{
         const rows=examples();
@@ -319,7 +320,7 @@
     const canvas=el('text-overlay'),buttons=el('text-candidates');
     buttons.replaceChildren();canvas.hidden=true;
     try{
-      const r=vision.textRegions(restored,frame.w,frame.h);
+      const r=vision.textRegions(restored,frame.w,frame.h,examples());
       canvas.width=r.width;canvas.height=r.height;
       const c=canvas.getContext('2d');
       c.putImageData(new ImageData(r.preview,r.width,r.height),0,0);
@@ -348,34 +349,40 @@
   };
   el('region-read').onclick=()=>{
     if(!region)return;
-    const result=vision.readText(region.rgba,region.width,region.height,el('region-polarity').value);
+    let result;
+    try{result=vision.readText(region.rgba,region.width,region.height,el('region-polarity').value,examples());}
+    catch{el('region-text').textContent='Lesetest oder Bildgedächtnis nicht verfügbar.';return;}
+    regionReading=result;
+    el('region-glyph-learn').checked=false;
     regionText=result.state==='candidate'?result.text:null;
     el('region-text-use').hidden=!regionText;
     el('region-text').textContent=result.text?'Lesekandidat: '+result.text+' · '+result.state+
-      ' · Bitte Zeichen prüfen.':'Keine belastbare Buchstabenfolge. Schrift enger zuschneiden oder Kontrast ändern.';
+      ' · '+result.characters.length+' Segmente · '+result.characters.filter(c=>c.personal&&c.letter!=='?').length+' mit persönlicher Vergleichsform · Bitte Zeichen prüfen.':'Keine belastbare Buchstabenfolge. Schrift enger zuschneiden oder Kontrast ändern.';
   };
-  el('region-polarity').onchange=()=>{regionText=null;el('region-text-use').hidden=true;el('region-text').textContent='';};
+  el('region-polarity').onchange=()=>{regionText=null;regionReading=null;el('region-glyph-learn').checked=false;el('region-text-use').hidden=true;el('region-text').textContent='';};
   el('region-text-use').onclick=()=>{if(regionText)el('region-word').value=regionText;};
   el('region-learn').onclick=async()=>{
     const r=region,word=el('region-word').value.trim(),note=el('region-note').value.trim(),lang=el('region-language').value;
     if(!r||!word||r.parent!==frame)return;
     if(r.width===frame.w&&r.height===frame.h){el('region-learning').textContent='Für das Gesamtbild bitte die normale Bestätigung verwenden.';return;}
+    const teachGlyphs=el('region-glyph-learn').checked,reading=regionReading;
     const button=el('region-learn');button.disabled=true;
     try{
+      const glyphs=teachGlyphs?vision.glyphTraining(reading,word):undefined;
       const [id,parentRoot]=await Promise.all([tri.root(tri.encode(r.rgba,r.width,r.height)),tri.root(r.parent)]).then(values=>values.map(tri.hex));
-      if(region!==r||frame!==r.parent||word!==el('region-word').value.trim()||note!==el('region-note').value.trim()||lang!==el('region-language').value)return;
+      if(region!==r||frame!==r.parent||word!==el('region-word').value.trim()||note!==el('region-note').value.trim()||lang!==el('region-language').value||teachGlyphs!==el('region-glyph-learn').checked||reading!==regionReading)return;
       const snapshot=localStorage.getItem(key);
       const origin={parentRoot,...r.box,parentWidth:r.parent.w,parentHeight:r.parent.h};
-      const result=vision.saveExample(examples(),{id,word,language:lang,vector:r.features,mask:r.shape.mask,note,region:origin,structure:r.structure.signature},languages());
+      const result=vision.saveExample(examples(),{id,word,language:lang,vector:r.features,mask:r.shape.mask,note,region:origin,structure:r.structure.signature,glyphs},languages());
       if(result.changed){
-        if(!window.confirm('Nur diesen Bildausschnitt als „'+word+'“ bestätigen? Eine frühere Zuordnung desselben Raster-Roots wird ersetzt. Die Gesamtbild-Zuordnung bleibt getrennt.'))return;
+        if(!window.confirm('Nur diesen Bildausschnitt als „'+word+'“ bestätigen? Eine frühere Zuordnung desselben Raster-Roots wird ersetzt. Die Gesamtbild-Zuordnung bleibt getrennt.'+(glyphs?' '+glyphs.length+' Buchstabenformen werden als persönliche Beispiele gespeichert.':'')))return;
         if(snapshot!==localStorage.getItem(key))throw Error();
         localStorage.setItem(key,JSON.stringify(result.rows));
       }
       regionConfirmed={word,language:lang};el('region-coach').hidden=false;
       recall();suggest();
       el('region-learning').textContent=result.changed?'Region gespeichert · '+result.rows.length+' Bildraster im Gedächtnis.':'Region bereits identisch gespeichert.';
-    }catch{el('region-learning').textContent='Region nicht gespeichert. Bitte Eingabe und Speicher prüfen.';}
+    }catch(error){el('region-learning').textContent='Region nicht gespeichert. '+(error.message||'Bitte Eingabe und Speicher prüfen.');}
     finally{button.disabled=false;}
   };
   el('region-coach').onclick=()=>{

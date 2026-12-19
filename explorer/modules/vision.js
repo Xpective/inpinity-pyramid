@@ -158,7 +158,7 @@
 
   // Bounded horizontal text proposals from similarly sized foreground
   // components. No semantic label; both polarities and fixed thresholds.
-  function textRegions(rgba,w,h){
+  function textRegions(rgba,w,h,rows=[]){
     const s=sampleRaster(rgba,w,h,768,768),sw=s.width,sh=s.height,n=sw*sh;
     const gray=new Uint8Array(n),results=[];
     for(let i=0;i<n;i++)gray[i]=Math.round((299*s.data[4*i]+587*s.data[4*i+1]+114*s.data[4*i+2])/1000);
@@ -183,7 +183,7 @@
         }
         const bw=x1-x0+1,bh=y1-y0+1;
         if(x0===0||y0===0||x1===sw-1||y1===sh-1||bh<7||bh>sh*.9||
-           bw<2||bw/bh>1.3||q.length<8||q.length>bw*bh*.96)continue;
+           bw<2||bw/bh>2.8||q.length<8||q.length>bw*bh*.96)continue;
         parts.push({x0,y0,x1,y1,bh});
       }
       // Avoid quadratic grouping on highly textured input.
@@ -211,7 +211,7 @@
           if(results.some(r=>r.polarity===polarity&&Math.abs(r.box.x-x)<=2*w/sw&&
              Math.abs(r.box.y-y)<=2*h/sh&&Math.abs(r.box.width-box.width)<=4*w/sw&&
              Math.abs(r.box.height-box.height)<=4*h/sh))return;
-          const region=crop(rgba,w,h,box),read=readText(region.rgba,region.width,region.height,polarity);
+          const region=crop(rgba,w,h,box),read=readText(region.rgba,region.width,region.height,polarity,rows);
           results.push({box,polarity,components:run.length,state:read.state,text:read.text,
             known:[...read.text].filter(c=>c!=='?').length});
         }
@@ -228,6 +228,16 @@
     return {width:sw,height:sh,preview:s.data,candidates:results.slice(0,12)};
   }
 
+  function checkedGlyphs(word,items){
+    if(!/^[A-Z]{1,32}$/.test(word)||!Array.isArray(items)||items.length!==word.length||
+       items.some((g,i)=>!g||g.letter!==word[i]||!(/^[01]{35}$/.test(g.bits))||
+         !g.bits.includes('0')||!g.bits.includes('1')))throw Error('Buchstaben müssen einzeln getrennt und bestätigt sein');
+    return items.map(g=>({letter:g.letter,bits:g.bits}));
+  }
+  function glyphTraining(read,word){
+    if(!read||!Array.isArray(read.characters))throw Error('Zuerst Schrift lesen');
+    return checkedGlyphs(word,read.characters.map((g,i)=>({letter:word[i],bits:g.bits})));
+  }
   function regionOrigin(r){
     if(!r||!(/^[a-f0-9]{64}$/.test(r.parentRoot))||
        !['x','y','width','height','parentWidth','parentHeight'].every(k=>Number.isInteger(r[k]))||
@@ -257,7 +267,8 @@
       return {id:r.id,word:r.word,language:r.language,vector:r.vector.slice(),
         ...(r.mask===undefined?{}:{mask:r.mask}),note:r.note||'',reviews:r.reviews??1,
         ...(r.region===undefined?{}:{region:regionOrigin(r.region)}),
-        ...(r.structure===undefined?{}:{structure:r.structure.slice()})};
+        ...(r.structure===undefined?{}:{structure:r.structure.slice()}),
+        ...(r.glyphs===undefined?{}:{glyphs:checkedGlyphs(r.word,r.glyphs)})};
     });
   }
   function saveExample(rows,item,languages){
@@ -475,7 +486,7 @@
     W:'10001/10001/10001/10101/10101/11011/10001',X:'10001/10001/01010/00100/01010/10001/10001',
     Y:'10001/10001/01010/00100/00100/00100/00100',Z:'11111/00001/00010/00100/01000/10000/11111'
   };
-  function readText(rgba,w,h,polarity='light'){
+  function readText(rgba,w,h,polarity='light',rows=[]){
     if(!['light','dark'].includes(polarity))throw Error('Ungültiger Schriftkontrast');
     const s=sampleRaster(rgba,w,h,1024,256),sw=s.width,sh=s.height;
     const gray=new Uint8Array(sw*sh);
@@ -502,8 +513,30 @@
       spans.push([start,x]);
     }
     if(!spans.length||spans.length>32)return unknown('segments');
+    // Wide runs may contain two touching glyphs. Split only at a pronounced
+    // low-ink valley, not by guessing a desired word or number of letters.
+    const lineHeight=bottom-top+1,segmented=[];
+    function split(left,right,depth=0){
+      const width=right-left;
+      if(width>1.3*lineHeight&&depth<3){
+        const minWidth=Math.max(2,Math.ceil(lineHeight*.35));
+        let best=-1,bestInk=Infinity;
+        for(let x=left+minWidth;x<=right-minWidth;x++){
+          const ink=columns[x-1]+columns[x];
+          if(ink<bestInk||(ink===bestInk&&Math.abs(x-(left+right)/2)<Math.abs(best-(left+right)/2))){
+            best=x;bestInk=ink;
+          }
+        }
+        if(best>left&&best<right&&bestInk<=lineHeight*.4){
+          split(left,best,depth+1);split(best,right,depth+1);return;
+        }
+      }
+      segmented.push([left,right]);
+    }
+    for(const [left,right] of spans)split(left,right);
+    if(segmented.length>32)return unknown('segments');
     const characters=[];
-    for(const [left,right] of spans){
+    for(const [left,right] of segmented){
       let y0=sh,y1=-1;
       for(let y=top;y<=bottom;y++)for(let x=left;x<right;x++)if(mask[y*sw+x]){y0=Math.min(y0,y);y1=Math.max(y1,y);}
       const bw=right-left,bh=y1-y0+1;
@@ -516,16 +549,25 @@
         for(let v=c;v<d;v++)for(let u=a;u<b;u++){filled+=mask[v*sw+u];count++;}
         bits+=filled*2>=count?'1':'0';
       }
-      const scores=Object.entries(glyphs).map(([letter,pattern])=>({letter,distance:[...pattern.replaceAll('/','')].reduce((n,v,i)=>n+(v!==bits[i]),0)}))
-        .sort((a,b)=>a.distance-b.distance||a.letter.localeCompare(b.letter));
+      const distance=pattern=>[...pattern].reduce((n,v,i)=>n+(v!==bits[i]),0);
+      const scores=Object.entries(glyphs).map(([letter,pattern])=>({letter,distance:distance(pattern.replaceAll('/','')),personal:false}));
+      for(const row of rows){
+        for(const glyph of row.glyphs||[]){
+          if(!/^[A-Z]$/.test(glyph.letter)||!(/^[01]{35}$/.test(glyph.bits)))continue;
+          const score=scores.find(s=>s.letter===glyph.letter),d=distance(glyph.bits);
+          if(d<score.distance){score.distance=d;score.personal=true;}
+          else if(d===score.distance)score.personal=true;
+        }
+      }
+      scores.sort((a,b)=>a.distance-b.distance||a.letter.localeCompare(b.letter));
       const [best,second]=scores,margin=second.distance-best.distance;
-      characters.push({letter:best.distance<=5&&margin>=2?best.letter:'?',distance:best.distance,margin});
+      characters.push({letter:best.distance<=5&&margin>=2?best.letter:'?',distance:best.distance,margin,bits,personal:best.personal});
     }
     const text=characters.map(c=>c.letter).join('');
     return {state:text.includes('?')?'partial':'candidate',text,characters,polarity};
   }
 
-  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions};
+  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions,glyphTraining};
   if(typeof module!=='undefined')module.exports=api;
   else window.InpinityVision=api;
 })();

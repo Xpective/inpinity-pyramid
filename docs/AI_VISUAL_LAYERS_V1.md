@@ -83,3 +83,19 @@ remain possible; no automatic recognition of full real-world images.
 No external OCR, network, automatic lessons or chain changes.
 Tests use synthetic positive/inverse and blank controls. Browser and
 local acceptance pending; adad36d base live height 8205 PASS.
+
+## V3 – Glyph memory and touching-character pilot
+
+A diagnostic of the supplied decorative lettering crop at 345x59 found
+five occupied column runs; the M/O run was merged. No user image was
+committed. A wide run may now split at a narrow low-ink valley, without
+forcing a word length. Bounded recursive splitting and uncertainty remain.
+Explicit checkbox + confirmation accepts A–Z labels only when each
+segmented character has a valid 35-bit sample and lengths agree. This
+is manually labelled template memory, not learned language inference.
+Keep samples inside the existing reviewed region row; correction replaces
+that row and backup retains glyph samples. The reader compares the fixed
+and reviewed samples per letter, retaining the existing distance/margin
+abstention. Conflicting equal scores stay unknown. No text is learned
+without explicit user confirmation. Synthetic connected-glyph and recall
+regressions; real decorative-font acceptance still open.
