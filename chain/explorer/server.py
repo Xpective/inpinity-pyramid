@@ -198,7 +198,7 @@ class Handler(BaseHTTPRequestHandler):
         self.reply_json(405, {"error": "read-only bridge"})
 
     def do_POST(self) -> None:
-        if self.path not in ("/api/v1/ai/ask", "/api/v1/ai/answer-inbox", "/api/v1/ai/answer-review", "/api/v1/ai/followup-reply") or (self.path != "/api/v1/ai/ask" and self.server.answer_inbox is None):
+        if self.path not in ("/api/v1/ai/pyramid-lab", "/api/v1/ai/ask", "/api/v1/ai/answer-inbox", "/api/v1/ai/answer-review", "/api/v1/ai/followup-reply") or (self.path not in ("/api/v1/ai/ask", "/api/v1/ai/pyramid-lab") and self.server.answer_inbox is None):
             self.reject_write()
             return
         port = self.server.server_address[1]
@@ -261,7 +261,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.reply_json(200, record)
             return
-        self.ai_query("ask", data)
+        self.ai_query("pyramid-lab" if self.path == "/api/v1/ai/pyramid-lab" else "ask", data)
 
     do_PUT = do_PATCH = do_DELETE = do_OPTIONS = reject_write
 

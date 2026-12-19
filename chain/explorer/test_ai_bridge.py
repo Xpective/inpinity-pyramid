@@ -151,6 +151,16 @@ class AIStudioTests(unittest.TestCase):
         self.server.answer_inbox=None
         self.assertEqual(self.request(path,'POST',data,self.headers)[0],405)
 
+    def test_pyramid_lab_route(self):
+        path='/api/v1/ai/pyramid-lab'
+        data={'digits':'00888'}
+        self.assertEqual(ai_bridge.arguments('pyramid-lab',data),['pyramid-lab','--digits=00888'])
+        self.assertEqual(ai_bridge.arguments('pyramid-lab',{}),['pyramid-lab'])
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],200)
+        self.assertEqual(self.request(path,'POST',data,dict(self.headers,Origin='https://evil.test'))[0],403)
+        self.assertEqual(self.request(path,'POST',dict(data,home='/tmp'),self.headers)[0],400)
+        self.assertEqual(self.calls,[('pyramid-lab',data)])
+
     def test_vault_demo_only(self):
         path = '/api/v1/ai/vault-demo'
         status, result = self.request(path, headers=self.headers)

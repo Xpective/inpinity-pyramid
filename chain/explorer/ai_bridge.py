@@ -16,6 +16,22 @@ def arguments(operation, data=None):
         return [operation]
     if operation == 'curiosity' and data is None:
         return ['curiosity', '--limit', '10', '--minutes', '60']
+    if operation == 'pyramid-lab':
+        if data == {}:
+            return ['pyramid-lab']
+        if not isinstance(data, dict):
+            raise ValueError('invalid pyramid request')
+        if set(data) == {'digits'}:
+            digits = data['digits']
+            if not isinstance(digits,str) or not 1<=len(digits)<=384 or not digits.isascii() or not digits.isdigit():
+                raise ValueError('invalid digits')
+            return ['pyramid-lab','--digits='+digits]
+        if set(data) == {'word','system'}:
+            word, system = data['word'],data['system']
+            if not isinstance(word,str) or not 1<=len(word)<=64 or not word.isprintable() or system not in ('latin-ordinal','russian-ordinal','he','gr'):
+                raise ValueError('invalid word or system')
+            return ['pyramid-lab','--word='+word,'--system='+system]
+        raise ValueError('invalid pyramid request')
     if operation != 'ask' or not isinstance(data, dict) or set(data) != {'language','word','sentence'}:
         raise ValueError('unsupported AI request')
     lang, word, sentence = (data[k] for k in ('language','word','sentence'))

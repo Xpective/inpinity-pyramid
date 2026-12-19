@@ -13,7 +13,7 @@
     return r.json();
   }
   let busy = false;
-  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; }
+  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; el('ai-pyramid-run').disabled=value; el('ai-pyramid-discover').disabled=value; }
   function metric(label, value) { const d=make('div','','live-metric'); d.append(make('span',label),make('strong',value)); return d; }
   async function refresh() {
     if (busy) return; lock(true);
@@ -182,5 +182,33 @@
     }catch(e){status('ai-vault-status',e.message,'warn');}finally{lock(false);}
   }
   el('ai-vault-run').addEventListener('click',simulateVault);
+  async function pyramidLab(data) {
+    if(busy)return;lock(true);
+    status('ai-pyramid-status','Suche in der Genesis-Pyramide…','info');
+    el('ai-pyramid-results').replaceChildren();text('ai-pyramid-json','—');
+    try{
+      const r=await request('pyramid-lab',data);
+      if(r.kind!=='inpinity-pyramid-lab'||r.learning_mutated!==false||r.consensus_mutated!==false||r.reward_reserved!==false||!Array.isArray(r.results))throw new Error('Invalid pyramid report');
+      const out=el('ai-pyramid-results');
+      for(const w of r.words){
+        out.append(make('p',w.word+' · '+w.system+' · '+w.encoding.values.join(' + ')+' = '+w.encoding.sum+' · Ziffernfolge '+w.encoding.digits));
+      }
+      for(const t of r.results){
+        const d=make('article','','ai-candidate');
+        d.append(make('h3',t.digits),make('p',t.origins.map(o=>o.word+' ('+o.field+')').join(' · ')||'Kein exakt passendes bekanntes Wort'));
+        const hits=t.paths.filter(p=>p.hits>0);
+        if(!hits.length)d.append(make('p','Keine Treffer im untersuchten Bereich.'));
+        for(const p of hits){
+          d.append(make('p',p.mode+' · '+p.source+' · '+(p.reverse?'rückwärts':'vorwärts')+' · '+p.hits+' / '+p.windows+' Fenster'));
+          for(const m of p.sample)d.append(make('p',m.coordinates.map((c,i)=>'R'+c.row+'/P'+c.position+' ['+c.pi+'/'+c.phi+'; '+m.sources[i]+']').join(' → ')));
+        }
+        out.append(d);
+      }
+      text('ai-pyramid-json',JSON.stringify(r,null,2));
+      status('ai-pyramid-status',r.slots+' Slots · '+r.known_vocabulary_count+' bekannte Wörter · '+r.candidate_count+' Kandidaten'+(r.discovery_truncated?' (Auswahl begrenzt)':'')+' · rein explorativ, keine Lernänderung','ok');
+    }catch(e){status('ai-pyramid-status',e.message,'warn');}finally{lock(false);}
+  }
+  el('ai-pyramid-form').addEventListener('submit',e=>{e.preventDefault();const v=el('ai-pyramid-input').value.trim(),s=el('ai-pyramid-system').value;pyramidLab(s==='digits'?{digits:v}:{word:v,system:s});});
+  el('ai-pyramid-discover').addEventListener('click',()=>pyramidLab({}));
   el('ai-refresh').addEventListener('click',refresh); refresh();
 })();
