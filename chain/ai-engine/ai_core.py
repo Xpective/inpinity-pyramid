@@ -374,6 +374,7 @@ def main():
         if name == "role-exam":
             p.add_argument("stage", choices=("prepare", "predict", "grade", "analyze", "plan", "exercises", "plausibility", "relations", "gaps", "pivots", "alignment", "definitions", "paths", "convergence", "continuity", "deepen", "gain", "prioritize", "phrases", "composition"))
             p.add_argument("--exam-id", required=True)
+            p.add_argument("--transfer", action="store_true", help="Separate V36 German negation trial")
             p.add_argument("--export-practice", action="store_true")
             p.add_argument("--limit", type=int, help="Maximum plan tasks")
             p.add_argument("--minutes", type=int, help="Plan review budget")

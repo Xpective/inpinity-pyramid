@@ -71,7 +71,9 @@ def score(rows, labels):
                 correct_withheld=changes["correct_withheld"], errors_avoided=changes["errors_avoided"])
 
 
-def run(path, db, args, *, analyze=False):
+def run(path, db, args, *, analyze=False, transfer=False):
+    if transfer and (analyze or args.demo):
+        raise ValueError("transfer requires a private exam")
     grading = (args.predictions, args.prediction_sha256, args.answers)
     if analyze and not all(grading):
         raise ValueError("analysis requires grading")
@@ -93,16 +95,27 @@ def run(path, db, args, *, analyze=False):
     sh, syntax = syntax_review.ledger(path.with_name("syntax-reviews.sqlite"))
     rh, roles = syntax_review.ledger(path.with_name("role-reviews.sqlite"), start=role_review.START)
     if not args.demo:
-        screen(core, questions, {e["query"] for e in syntax + roles})
+        if not transfer:
+            screen(core, questions, {e["query"] for e in syntax + roles})
+    if transfer:
+        from knowledge import role_transfer
+        folder = args.questions.parent
+        role_transfer.screen(core, questions, {e["query"] for e in syntax + roles},
+                             role_transfer.exclusions(folder.parent.parent, folder))
     with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
         conn.execute("BEGIN")
         rows = predict(conn, core, questions)
+        if transfer:
+            role_transfer.extend(conn, core, questions, rows)
     body = dict(kind=POLICY["kind"], policy_sha256=commitment(POLICY), lesson_head=core.head,
                 syntax_head=sh, role_head=rh, question_sha256=args.question_sha256,
                 answer_key_sha256=args.answer_sha256, total=len(rows), activated=False,
                 automatic_learning=False, independent_exam=False, authorization="none",
                 examiner_independence_verified=False, competence_attestation="not_performed",
                 privacy="local_only", mode="prediction_only", rows=rows)
+    if transfer:
+        body.update(kind=role_transfer.POLICY["kind"], policy_sha256=commitment(role_transfer.POLICY),
+                    scope="lexical_sense_only", requires_human_review=True)
     if args.demo:
         body.update(mode="development_demo", sentences=list(DEMO))
     if args.answers is not None:
@@ -115,7 +128,8 @@ def run(path, db, args, *, analyze=False):
         if any(v is not None and not is_digest(v) for v in labels.values()):
             raise ValueError("expected dictionary sense IDs or null")
         body.pop("rows")
-        body.update(mode="graded", prediction_sha256=args.prediction_sha256, **score(rows, labels))
+        scores = role_transfer.score(rows, labels) if transfer else score(rows, labels)
+        body.update(mode="graded", prediction_sha256=args.prediction_sha256, **scores)
     report = dict(body, report_sha256=commitment(body))
     if analyze:
         from knowledge import role_analysis

@@ -27,6 +27,9 @@ def prepare(path, args, folder, read, write):
     _, syntax = syntax_review.ledger(path.with_name("syntax-reviews.sqlite"))
     _, roles = syntax_review.ledger(path.with_name("role-reviews.sqlite"), start=role_review.START)
     reviews = {e["query"] for e in syntax + roles}
+    if getattr(args, "transfer", False):
+        from knowledge import role_transfer
+        excluded = role_transfer.exclusions(args.home, folder)
     db = args.home / "dictionaries.sqlite"
     with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
         senses = [n for n in sense_graph.query(conn, word, "de")["nodes"] if n["kind"] == "sense"]
@@ -47,7 +50,10 @@ def prepare(path, args, folder, read, write):
             tokens = learning_core.context("sense", "de", word, sentence)[1]
             if tokens in seen:
                 raise ValueError("duplicate sentence")
-            role_holdout.screen(core, [q], reviews)
+            if getattr(args, "transfer", False):
+                role_transfer.screen(core, [q], reviews, excluded)
+            else:
+                role_holdout.screen(core, [q], reviews)
         except ValueError as exc:
             write(f"Bitte anderen Satz eingeben ({exc}).")
             continue
@@ -88,7 +94,10 @@ def prompt(text):
 def run(path, args, read=prompt, write=None):
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", args.exam_id):
         raise ValueError("invalid exam ID")
-    folder = args.home / "role-exams" / args.exam_id
+    transfer = getattr(args, "transfer", False)
+    if transfer and args.stage not in ("prepare", "predict", "grade"):
+        raise ValueError("--transfer requires prepare, predict or grade")
+    folder = args.home / ("role-transfer" if transfer else "role-exams") / args.exam_id
     assess = args.stage in ("plausibility", "relations", "gaps", "pivots", "alignment", "definitions", "paths", "convergence", "continuity", "deepen", "gain", "prioritize", "phrases", "composition")
     deep = getattr(args, "deep_limit", None), getattr(args, "deep_minutes", None)
     if args.stage in ("deepen", "gain", "prioritize", "phrases", "composition"):
@@ -143,7 +152,7 @@ def run(path, args, read=prompt, write=None):
                               prediction_sha256=args.prediction_sha256,
                               answers=folder / "answers.json" if grading else None)
     result = role_holdout.run(path, args.home / "dictionaries.sqlite", request,
-                              analyze=planning or args.stage == "analyze")
+                              analyze=planning or args.stage == "analyze", transfer=transfer)
     if grading:
         rubric = immune.read_candidate(folder / "rubric.json")
         if examiner.prepare(packet, immune.read_candidate(request.answers), rubric, head) != manifest:

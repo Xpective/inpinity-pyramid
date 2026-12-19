@@ -698,3 +698,8 @@ No import or memory change is required. See AI_ROLE_PHRASES_V34.md.
 Run role-exam composition with V34 budgets. Compare phrases_sha256
 and inspect missing component readings, limits and markers before using
 any visible overlap. See AI_ROLE_COMPOSITION_V35.md.
+
+## V36 — private negation trial
+Use role-exam prepare, predict and grade with --transfer and a fresh ID.
+Keep the prediction pin. Inspect new wrong answers and regressions before
+interpreting gains. See AI_ROLE_TRANSFER_V36.md. No production activation.

@@ -1105,3 +1105,8 @@ Translation and independent evaluation remain open. See AI_ROLE_PHRASES_V34.md.
 Inspect visible lexical differences in selected English glosses.
 Keep origin terms separate and preserve evidence boundaries.
 Independent German transfer evaluation remains open. See AI_ROLE_COMPOSITION_V35.md.
+
+## V36 — paired German transfer evaluation
+Compare V12 against an isolated negative-object fallback on new local
+examiner-authored cases. Keep V13 as reference. Independence and
+generalization remain unverified. See AI_ROLE_TRANSFER_V36.md.
