@@ -1100,3 +1100,8 @@ See AI_ROLE_PRIORITY_V33.md.
 Check selected groups for locally listed two- and three-word nouns.
 Preserve competing readings and negation flags for human review.
 Translation and independent evaluation remain open. See AI_ROLE_PHRASES_V34.md.
+
+## V35 — compare phrase cues with component readings
+Inspect visible lexical differences in selected English glosses.
+Keep origin terms separate and preserve evidence boundaries.
+Independent German transfer evaluation remains open. See AI_ROLE_COMPOSITION_V35.md.

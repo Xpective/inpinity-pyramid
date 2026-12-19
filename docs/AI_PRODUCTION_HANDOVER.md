@@ -693,3 +693,8 @@ See AI_ROLE_PRIORITY_V33.md.
 Run role-exam phrases with all three V33 budgets. Check priority_sha256
 and inspect cross_reading, noun_entries, skipped and truncated together.
 No import or memory change is required. See AI_ROLE_PHRASES_V34.md.
+
+## V35 — phrase and component review
+Run role-exam composition with V34 budgets. Compare phrases_sha256
+and inspect missing component readings, limits and markers before using
+any visible overlap. See AI_ROLE_COMPOSITION_V35.md.

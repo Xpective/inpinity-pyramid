@@ -50,7 +50,7 @@ def inspect(db, context, candidates, cache):
                 skipped=max(0, len(options)-POLICY["per_task"]), findings=checked)
 
 
-def build(db, queue, expanded, gain, contexts):
+def build(db, queue, expanded, gain, contexts, *, cache=None):
     role_gain.check(queue, role_priority.POLICY)
     role_gain.check(expanded, role_deepen.POLICY)
     role_gain.check(gain, role_gain.POLICY)
@@ -58,7 +58,10 @@ def build(db, queue, expanded, gain, contexts):
             or gain["deepen_sha256"] != expanded["report_sha256"]):
         raise ValueError("different phrase review inputs")
     groups = {(r["term"], r["group"], r["middle"]):r for r in expanded["rows"]}
-    cache = {}
+    if cache is None:
+        cache = {}
+    elif cache:
+        raise ValueError("expected fresh phrase cache")
     rows = []
     for task in queue["tasks"]:
         if task["kind"] not in role_priority.RULES:

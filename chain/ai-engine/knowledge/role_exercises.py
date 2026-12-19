@@ -81,7 +81,10 @@ def generate(conn, tasks, used, reviews):
 
 
 def run(path, home, packet, plan, export, *, assess=False, relations=False, pivots=False, alignment=False,
-        definitions=False, paths=False, continuity=False, deep=None, gain=False, phrase_queue=None):
+        definitions=False, paths=False, continuity=False, deep=None, gain=False, phrase_queue=None,
+        composition=False):
+    if composition and phrase_queue is None:
+        raise ValueError("composition requires phrases")
     if phrase_queue is not None and not gain:
         raise ValueError("phrases requires gain")
     if gain and deep is None:
@@ -126,7 +129,7 @@ def run(path, home, packet, plan, export, *, assess=False, relations=False, pivo
                                 baseline = role_continuity.build(conn, report, routes)
                                 if deep is not None:
                                     return finish_review(conn, core, graph, report, routes, baseline,
-                                                         deep, gain, phrase_queue)
+                                                         deep, gain, phrase_queue, composition)
                                 return baseline
                             return routes
                         return report
@@ -154,7 +157,7 @@ def run(path, home, packet, plan, export, *, assess=False, relations=False, pivo
     return dict(body, report_sha256=commitment(body))
 
 
-def finish_review(conn, core, graph, report, routes, baseline, deep, gain, phrase_queue):
+def finish_review(conn, core, graph, report, routes, baseline, deep, gain, phrase_queue, composition):
     from knowledge import role_deepen, role_gain
     contexts = {} if phrase_queue is not None else None
     expanded = role_deepen.build(conn, report, routes, baseline, *deep, contexts=contexts)
@@ -165,4 +168,9 @@ def finish_review(conn, core, graph, report, routes, baseline, deep, gain, phras
         return changes
     from knowledge import role_priority, role_phrases
     queue = role_priority.build(core, graph, changes, *phrase_queue)
-    return role_phrases.build(conn, queue, expanded, changes, contexts)
+    cache = {}
+    phrases = role_phrases.build(conn, queue, expanded, changes, contexts, cache=cache)
+    if not composition:
+        return phrases
+    from knowledge import role_composition
+    return role_composition.build(conn, phrases, contexts, cache)
