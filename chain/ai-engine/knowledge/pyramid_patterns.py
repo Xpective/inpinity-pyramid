@@ -14,7 +14,7 @@ AGGREGATES = ("vertical", "left", "right")
 
 def zigzag_paths(rows, mode):
     """Zero-based maximal paths; step alternates by absolute row parity."""
-    if type(rows) is not int or not 1 <= rows <= 30 or mode not in ZIGZAG:
+    if type(rows) is not int or not 1 <= rows <= 1000 or mode not in ZIGZAG:
         raise ValueError("invalid zigzag layout")
     sign = 1 if mode == "zigzag_plus" else -1
 

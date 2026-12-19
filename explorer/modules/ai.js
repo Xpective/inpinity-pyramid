@@ -207,10 +207,10 @@
     wrap.append(make('p',spatial?'Geometrischer Ausschnitt · Nummern zeigen die Leserichtung. Slot anklicken.':'Leserichtung → · Slot anklicken, um ihn in der Pyramide zu öffnen.'),points);
     return wrap;
   }
-  async function wordContext(target,out) {
+  async function wordContext(target,out,provided=null) {
     out.replaceChildren(make('p','Wörterbuchindex wird gelesen…'));
     try{
-      const r=await request('research-words',{digits:target});
+      const r=provided||await request('research-words',{digits:target});
       if(r.kind!=='inpinity-pyramid-word-context'||r.target!==target||r.local_only!==true||
         ['learning_mutated','consensus_mutated','reward_reserved','semantic_evidence'].some(k=>r[k]!==false)||!Array.isArray(r.groups))throw new Error('Ungültiger Wortkontext');
       out.replaceChildren(make('h4','Welche Wörter passen zur Zahl '+target+'?'),
@@ -238,6 +238,32 @@
       }
     }catch(e){out.replaceChildren(make('p','Wortkontext nicht verfügbar: '+e.message+' · lokalen numerischen Index und Explorer prüfen.'));}
   }
+  function renderScanPaths(out,target,paths) {
+    const hits=paths.filter(p=>p.hits>0);
+    out.append(make('p',hits.length?hits.length+' Pfadvarianten mit Treffern (überlappende Varianten möglich).':'Kein exakter Treffer in den untersuchten Pfadfamilien.'));
+    for(const p of hits){
+      const detail=make('details','');
+      detail.append(make('summary',(familyLabel[p.mode]||p.mode)+' · '+p.source+' · '+(p.reverse?'rückwärts':'vorwärts')+' · '+p.hits+' Treffer'));
+      for(const m of p.sample)detail.append(pathView(m));
+      out.append(detail);
+    }
+  }
+  async function fullScan(target,out){
+    if(busy)return;lock(true);
+    out.replaceChildren(make('p','Suche in allen 1.000 Genesis-Reihen…'));
+    try{
+      const r=await request('research-scan',{digits:target});
+      if(r.kind!=='inpinity-pyramid-scan'||r.target!==target||r.slots!==1000000||r.query_count!==42||
+        ['learning_mutated','consensus_mutated','reward_reserved','semantic_evidence'].some(k=>r[k]!==false))throw new Error('Ungültiger Suchbericht');
+      out.replaceChildren(make('h4','Gesamte Genesis · 1.000.000 Slots · 42 Varianten'));
+      renderScanPaths(out,target,r.paths);
+      for(const w of r.known_words)out.append(make('p','Bekannter Wortschatz: '+w.word+' · '+w.fields.map(f=>f==='digits'?'vollständiger Code':'Buchstabensumme').join(' / ')));
+      if(r.word_context){const words=make('div','');out.append(words);await wordContext(target,words,r.word_context);}
+      else out.append(make('p','Kein lokaler Wörterbuchindex verfügbar.'));
+      out.append(make('p','Exakte Ziffernfolge; keine statistische oder semantische Bestätigung. Je Variante eine Beispielfundstelle.'));
+    }catch(e){out.replaceChildren(make('p','Gesamtsuche nicht verfügbar: '+e.message+' · Explorer mit --enable-research-review prüfen.'));}
+    finally{lock(false);}
+  }
   async function pyramidLab(data) {
     if(busy)return;lock(true);
     status('ai-pyramid-status','Suche in der Genesis-Pyramide…','info');
@@ -262,13 +288,19 @@
           paths.append(detail);
         }
         if(hits.length)d.append(paths);
+        if(t.digits.length<=128){
+          const scanButton=make('button','Gesamte Genesis nach '+t.digits+' durchsuchen','live-refresh');scanButton.type='button';
+          const scanResult=make('div','','research-word-context');
+          scanButton.addEventListener('click',()=>fullScan(t.digits,scanResult));d.append(scanButton,scanResult);
+        }
+        if(data.digits){const words=make('div','','research-word-context');d.append(words);await wordContext(t.digits,words);}
         out.append(d);
       }
       text('ai-pyramid-json',JSON.stringify(r,null,2));
       status('ai-pyramid-status',r.slots+' Slots · '+r.known_vocabulary_count+' bekannte Wörter · '+r.candidate_count+' Kandidaten'+(r.discovery_truncated?' (Auswahl begrenzt)':'')+' · rein explorativ, keine Lernänderung','ok');
     }catch(e){status('ai-pyramid-status',e.message,'warn');}finally{lock(false);}
   }
-  el('ai-pyramid-form').addEventListener('submit',e=>{e.preventDefault();const v=el('ai-pyramid-input').value.trim(),s=el('ai-pyramid-system').value;pyramidLab(s==='digits'?{digits:v}:{word:v,system:s});});
+  el('ai-pyramid-form').addEventListener('submit',e=>{e.preventDefault();const v=el('ai-pyramid-input').value.trim(),s=el('ai-pyramid-system').value;pyramidLab(s==='digits'||/^[0-9]+$/.test(v)?{digits:v}:{word:v,system:s});});
   el('ai-pyramid-discover').addEventListener('click',()=>pyramidLab({}));
   const decisionLabels={confirmed_observation:'Beobachtung bestätigt',needs_revision:'Weitere Prüfung erforderlich',rejected:'Zurückgewiesen'};
   function checkResearch(r,action) {
