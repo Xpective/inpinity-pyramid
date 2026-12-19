@@ -15,6 +15,6 @@ page; URL input validated and converted to row/position; original inspector
 global index remains zero-based. Archive results/IDs unchanged; live index
 context is supplemental and not part of archived commitment. Browser
 context route is research opt-in only, read-only, no simulation or reward.
-Collapse details and review forms; group words by language. No new DB.
+Collapse individual word cards, details and review forms; group words by language. For small sample paths, place clickable slots at actual relative row/column coordinates and number reading order; larger paths use a linear list. No new DB.
 Three AI tests and one Explorer test expected (892 and 48). Browser
 and Mac suite acceptance pending. No new knowledge or chain writes.

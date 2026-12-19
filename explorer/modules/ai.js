@@ -187,16 +187,22 @@
     const wrap=make('div','','research-path');
     if(!Array.isArray(m.coordinates)||!m.coordinates.length)return wrap;
     const points=make('div','','research-slots');
+    const rows=m.coordinates.map(c=>c.row), cols=m.coordinates.map(c=>c.column);
+    const minRow=Math.min(...rows), minCol=Math.min(...cols);
+    const height=Math.max(...rows)-minRow+1, width=Math.max(...cols)-minCol+1;
+    const spatial=height<=12&&width<=12&&m.coordinates.every(c=>Number.isInteger(c.row)&&Number.isInteger(c.column));
+    if(spatial){points.classList.add('research-spatial');points.style.gridTemplateColumns='repeat('+width+',minmax(96px,1fr))';}
     for(const [i,c] of m.coordinates.entries()){
       if(!Number.isInteger(c.slot)||c.slot<1||c.slot>1000000)continue;
       const a=make('a','','research-slot');a.href='./?slot='+c.slot+'#pyramid-view';a.target='_blank';a.rel='noopener';
       const source=m.sources?.[i];
-      a.append(make('small','Slot '+c.slot+' · R'+c.row+'/P'+c.position),
+      if(spatial){a.style.gridRow=String(c.row-minRow+1);a.style.gridColumn=String(c.column-minCol+1);}
+      a.append(make('small',(i+1)+'. Slot '+c.slot+' · R'+c.row+'/P'+c.position),
         make('strong',source==='phi'?c.phi:c.pi,source==='phi'?'phi-text':'pi-text'),
         make('small','π '+c.pi+' / φ '+c.phi+' · '+(source||'Paar')));
       points.append(a);
     }
-    wrap.append(make('p','Leserichtung → · Slot anklicken, um ihn in der Pyramide zu öffnen.'),points);
+    wrap.append(make('p',spatial?'Geometrischer Ausschnitt · Nummern zeigen die Leserichtung. Slot anklicken.':'Leserichtung → · Slot anklicken, um ihn in der Pyramide zu öffnen.'),points);
     return wrap;
   }
   async function wordContext(target,out) {
@@ -216,8 +222,9 @@
         section.append(make('p',g.index_progress.indexed+' indexierte Einträge · '+(g.index_progress.complete?'vollständig':'Teilindex')+(g.truncated?' · weitere Treffer möglich':'')));
         if(!g.displayed_words.length)section.append(make('p','Keine Übereinstimmung im aktuellen Indexausschnitt.'));
         for(const w of g.displayed_words){
-          const d=make('div','','research-word');
-          d.append(make('strong',w.word),make('p',w.fields.map(f=>f==='sum'?'Gleiche Summe':'Gleiche vollständige Ziffernfolge').join(' · ')));
+          const d=make('details','','research-word');
+          d.append(make('summary',w.word+' · '+w.fields.map(f=>f==='sum'?'Summe '+w.encoding.sum:'Code '+w.code).join(' · ')));
+          d.append(make('p',w.fields.map(f=>f==='sum'?'Gleiche Summe':'Gleiche vollständige Ziffernfolge').join(' · ')));
           const chips=make('div','','research-letters');
           for(const l of w.letters){const chip=make('span','','research-letter');chip.append(make('b',l.letter),make('small',l.value));chips.append(chip);}
           d.append(chips,make('p','Summe '+w.encoding.sum+' · vollständiger Code '+w.code));
@@ -242,7 +249,7 @@
       }
       for(const t of r.results){
         const d=make('article','','ai-candidate');
-        d.append(make('h3',t.digits),make('p',t.origins.map(o=>o.word+' ('+o.field+')').join(' · ')||'Kein exakt passendes bekanntes Wort'));
+        d.append(make('h3',t.digits),make('p',t.origins.map(o=>o.word+' ('+(o.field==='sum'?'Buchstabensumme':'vollständige Buchstabenwertfolge')+')').join(' · ')||'Kein exakt passendes bekanntes Wort'));
         const hits=t.paths.filter(p=>p.hits>0);
         if(!hits.length)d.append(make('p','Keine Treffer im untersuchten Bereich.'));
         const paths=make('details','');paths.append(make('summary',hits.length+' Pfadvarianten mit Treffern · anklicken'));
