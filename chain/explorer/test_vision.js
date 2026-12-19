@@ -118,6 +118,25 @@ assert.equal(lShape.area,112);
 assert.ok(lShape.hullArea>lShape.area);
 assert.ok(lShape.coverage<1);
 assert.ok(lShape.triangles.length>2);
+assert.equal(lShape.rasterMesh.area,112);
+assert.equal(lShape.rasterMesh.triangleCount,4);
+assert.equal(leaf.rasterMesh.triangleCount,2);
+{
+  const meshRing=new Uint8ClampedArray(32*32*4);
+  for(let y=0;y<32;y++)for(let x=0;x<32;x++)
+    meshRing.set(x>=4&&x<20&&y>=4&&y<20&&!(x>=8&&x<16&&y>=8&&y<16)?[240,192,20,255]:[0,0,0,255],4*(y*32+x));
+  const rg=vision.layers(meshRing,32,32).regions.find(r=>r.label===3).geometry;
+  assert.equal(rg.rasterMesh.area,192);
+  assert.equal(rg.hullArea,256);
+  const seenCells=new Set();
+  for(const r of rg.rasterMesh.rectangles)for(let y=r.y;y<r.y+r.height;y++)for(let x=r.x;x<r.x+r.width;x++){
+    assert.ok(!(x>=8&&x<16&&y>=8&&y<16));
+    const k=y*32+x;assert.ok(!seenCells.has(k));seenCells.add(k);
+    assert.equal(meshRing[4*k],240);
+  }
+  assert.equal(seenCells.size,192);
+}
+console.log('Exact sampled mesh: PASS (hole preserved)');
 console.log('Polygon geometry: PASS (rectangle and concave control)');
 const piece=vision.crop(card,128,128,{x:45,y:14,width:35,height:14});
 assert.deepEqual([...piece.rgba.slice(0,4)],[25,180,40,255]);

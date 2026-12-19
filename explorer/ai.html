@@ -74,8 +74,9 @@
 <div><h4>Innere Kanten</h4><canvas id="layer-edges" aria-label="RGB-Kanten"></canvas></div></div>
 <p class="live-note" id="layer-status"></p><div class="actions" id="layer-choices"></div>
 <h4>Teilflächen · Polygon-Netz</h4>
-<p class="live-note">Die nummerierten Flächen sind Farbkomponenten, keine automatisch erkannten Gegenstände. Dreiecke zeigen die konvexe Hülle, nicht die tatsächlichen Facetten oder Tiefe.</p>
-<canvas id="layer-polygons" aria-label="Farbkomponenten mit nummerierten Polygonhüllen"></canvas>
+<p class="live-note">Die nummerierten Flächen sind Farbkomponenten, keine automatisch erkannten Gegenstände. Die Hülle überbrückt Lücken; das Raster-Dreiecksnetz erhält die belegten Rasterzellen. Keine realen 3D-Facetten oder Tiefenmessung.</p>
+<label>Polygon-Ansicht<select id="layer-mesh-mode"><option value="hull">Konvexe Hülle</option><option value="raster">Flächentreues Raster-Dreiecksnetz</option></select></label>
+<canvas id="layer-polygons" aria-label="Farbkomponenten mit nummerierten Polygonen"></canvas>
 <p id="layer-polygon-detail" class="live-note" role="status"></p>
 <p class="live-note" id="internal-structure"></p>
 <button type="button" class="live-refresh" id="scan-text">Schriftregionen suchen und markieren</button>

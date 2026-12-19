@@ -178,6 +178,10 @@ def check(browser, port):
     assert page.locator("#layer-polygons").is_visible()
     page.locator("#layer-choices button").first.click()
     assert "Hüllendreiecke" in page.inner_text("#layer-polygon-detail")
+    assert "Raster-Netz" in page.inner_text("#layer-polygon-detail")
+    page.select_option("#layer-mesh-mode", "raster")
+    assert page.locator("#layer-polygons").is_visible()
+    page.select_option("#layer-mesh-mode", "hull")
     page.click("#scan-text")
     assert page.locator("#text-overlay").is_visible()
     assert page.locator("#text-candidates button").filter(has_text="LEMONS").count() > 0

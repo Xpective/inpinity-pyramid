@@ -1132,3 +1132,9 @@ generalization remain unverified. See AI_ROLE_TRANSFER_V36.md.
 Six affirmative and negative pairs plus three ambiguity controls exercise
 the private V36 protocol automatically. Keep synthetic outcomes separate
 from independent examiner results. See AI_ROLE_TRANSFER_V36.md.
+
+## 2026-12-20 — Internal polygon geometry
+[Visual Layers V5/V6](AI_VISUAL_LAYERS_V1.md) adds component measurements,
+convex hull triangulation and exact sampled-cell coverage via rectangular
+triangle pairs (A17/A19/C05). Real facet inference and independent
+photographic generalization remain open. No new learning authority.

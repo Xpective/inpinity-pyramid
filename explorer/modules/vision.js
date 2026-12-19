@@ -442,6 +442,28 @@
   // Geometry of the sampled colour component, not a reconstruction of 3D depth.
   // Boundary edges count the actual raster outline; the convex hull is an
   // explicitly separate approximation that may bridge holes and concavities.
+  // Exact sampled component coverage, preserving holes and concavities.
+  function rasterMesh(cells,w){
+    const ordered=cells.slice().sort((a,b)=>a-b),rectangles=[];
+    let active=new Map(),index=0,previous=-2;
+    while(index<ordered.length){
+      const y=Math.floor(ordered[index]/w),next=new Map();
+      if(y!==previous+1)active=new Map();
+      while(index<ordered.length&&Math.floor(ordered[index]/w)===y){
+        const x=ordered[index]%w;let end=x+1;index++;
+        while(index<ordered.length&&Math.floor(ordered[index]/w)===y&&ordered[index]%w===end){end++;index++;}
+        const key=x+':'+end;
+        let rect=active.get(key);
+        if(rect)rect.height++;
+        else{rect={x,y,width:end-x,height:1};rectangles.push(rect);}
+        next.set(key,rect);
+      }
+      active=next;previous=y;
+    }
+    const area=rectangles.reduce((n,r)=>n+r.width*r.height,0);
+    if(area!==cells.length)throw Error('Rasterflächenprüfung fehlgeschlagen');
+    return {rectangles,area,triangleCount:rectangles.length*2};
+  }
   function componentGeometry(cells,labels,label,w,h){
     const points=[],seen=new Set();let perimeter=0,sx=0,sy=0;
     const add=(x,y)=>{const k=y*(w+1)+x;if(!seen.has(k)){seen.add(k);points.push([x,y]);}};
@@ -472,7 +494,7 @@
       return Math.round(Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/(Math.hypot(...u)*Math.hypot(...v)))))*180/Math.PI*10)/10;
     });
     return {area:cells.length,perimeter,centroid:[sx/cells.length,sy/cells.length],
-      hull,hullArea,triangles,angles,coverage:hullArea?cells.length/hullArea:0};
+      hull,hullArea,triangles,angles,coverage:hullArea?cells.length/hullArea:0,rasterMesh:rasterMesh(cells,w)};
   }
   function layers(rgba,w,h){
     const s=sampleRaster(rgba,w,h,256,256),sw=s.width,sh=s.height,n=sw*sh;

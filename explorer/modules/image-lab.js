@@ -289,30 +289,44 @@
       const mesh=el('layer-polygons');
       mesh.width=result.width;mesh.height=result.height;
       const mc=mesh.getContext('2d');
+      let selected=-1;
       function drawMesh(active=-1){
         mc.putImageData(new ImageData(result.map,result.width,result.height),0,0);
         result.regions.forEach((r,i)=>{
           const g=r.geometry;
           if(active>=0&&i!==active)return;
           mc.strokeStyle=i===active?'#ffffff':'#75deeb';mc.lineWidth=.8;
-          for(const face of g.triangles){
-            mc.beginPath();
-            face.forEach((j,k)=>{const [x,y]=g.hull[j];if(k)mc.lineTo(x,y);else mc.moveTo(x,y);});
-            mc.closePath();mc.stroke();
+          if(el('layer-mesh-mode').value==='raster'){
+            if(i===active&&g.rasterMesh.rectangles.length<=2048){
+              for(const {x,y,width,height} of g.rasterMesh.rectangles){
+                mc.strokeRect(x,y,width,height);
+                mc.beginPath();mc.moveTo(x,y);mc.lineTo(x+width,y+height);mc.stroke();
+              }
+            }
+          }else{
+            for(const face of g.triangles){
+              mc.beginPath();
+              face.forEach((j,k)=>{const [x,y]=g.hull[j];if(k)mc.lineTo(x,y);else mc.moveTo(x,y);});
+              mc.closePath();mc.stroke();
+            }
           }
           mc.fillStyle='#07101e';mc.fillRect(g.centroid[0]-6,g.centroid[1]-6,15,12);
           mc.fillStyle='#ffffff';mc.font='10px sans-serif';mc.fillText(String(i+1),g.centroid[0]-4,g.centroid[1]+3);
         });
       }
       drawMesh();
+      el('layer-mesh-mode').onchange=()=>{
+        if(!frame||el('layer-results').hidden)return;
+        drawMesh(selected);
+      };
       el('layer-polygon-detail').textContent='Wähle eine nummerierte Teilfläche für Flächenmaß, Randlänge, Eckwinkel und Dreiecke.';
       for(const [i,r] of result.regions.entries()){
         const button=document.createElement('button');button.type='button';button.className='live-refresh';
         button.textContent=(i+1)+' · '+r.name+' · '+r.cells+' Zellen';
         button.onclick=()=>{
-          drawMesh(i);
+          selected=i;drawMesh(i);
           const g=r.geometry;
-          el('layer-polygon-detail').textContent=(i+1)+' · '+r.name+' · Fläche '+g.area+' Rasterzellen · Rand '+g.perimeter+' Rasterkanten · '+g.hull.length+' Hüllenecken · '+g.triangles.length+' Hüllendreiecke · Hüllenfüllung '+percent(g.coverage)+' · Eckwinkel '+g.angles.slice(0,12).join('°, ')+'°'+(g.angles.length>12?' …':'');
+          el('layer-polygon-detail').textContent=(i+1)+' · '+r.name+' · Fläche '+g.area+' Rasterzellen · Rand '+g.perimeter+' Rasterkanten · '+g.hull.length+' Hüllenecken · '+g.triangles.length+' Hüllendreiecke · Hüllenfüllung '+percent(g.coverage)+' · Eckwinkel '+g.angles.slice(0,12).join('°, ')+'°'+(g.angles.length>12?' …':'')+' · Raster-Netz '+g.rasterMesh.triangleCount+' Dreiecke · '+g.rasterMesh.area+' belegte Zellen'+(g.rasterMesh.rectangles.length>2048?' · zu dicht für Drahtgitteransicht':'');
           const b=r.box,pad=Math.ceil(Math.max(b.width,b.height)*.04);
           const x=Math.max(0,b.x-pad),y=Math.max(0,b.y-pad);
           setRegion({x,y,width:Math.min(frame.w,b.x+b.width+pad)-x,height:Math.min(frame.h,b.y+b.height+pad)-y});

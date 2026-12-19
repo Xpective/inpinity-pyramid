@@ -132,3 +132,17 @@ Rechteck und konkave Kontrollform testen Flächen und Hüllen getrennt.
 Basis c3b7b27: Mac-Browser- und JavaScript-Abnahme bestanden.
 Neue vollständige Browser-Abnahme offen. A17/A19/C05: erste messbare
 Polygonhüllen als Vorbereitung auf echte innere Konturen und Facetten.
+
+## V6 – flächentreues Raster-Dreiecksnetz
+
+Je Komponente werden zusammenhängende horizontale Zellenläufe gebildet.
+Identische Läufe in direkt aufeinanderfolgenden Zeilen werden zu
+Rechtecken zusammengefasst. Jedes Rechteck entspricht zwei Dreiecken.
+Die Flächensumme muss exakt der Zellenanzahl entsprechen; die Zerlegung
+überdeckt weder Löcher noch konkave Lücken. Das gilt für das abgetastete
+Analyseraster (bis 256x256), nicht für alle Originalpixel. Das Drahtgitter
+wird bei ausgewählter Region bis 2048 Rechtecken dargestellt, darüber
+nur die Farbkarte und Zahlen. Hülle und Raster-Netz bleiben getrennte
+Messungen. Rechteck, L-Form und Lochkontrolle sind Testfälle. Es handelt
+sich nicht um die ursprünglichen künstlerischen Facetten und nicht um
+physische Tiefe. Keine Änderung des Lernspeichers oder der Chain.
