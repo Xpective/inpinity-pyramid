@@ -1,0 +1,27 @@
+# Local INPINITY system acceptance
+
+Use the existing isolated production-candidate node home and the AI Studio server.
+Do not reset or initialize a node. Start the node and Explorer in separate terminals.
+
+From the repository root, in a third terminal:
+
+```sh
+python3 -B chain/explorer/local_check.py
+python3 -B chain/explorer/local_check.py --only ai
+python3 -B chain/explorer/local_check.py --only chain
+python3 -B -m unittest discover -s chain/explorer -v
+```
+
+The check retries connection errors and HTTP 502/503 for a bounded readiness
+window per request (default 60 seconds; configurable with --wait). A 404/405
+indicates an incompatible server version rather than readiness. Chain and AI
+checks report independently; either failure makes the full check exit nonzero.
+The AI query is read-only and checks lesson and link ledger consistency before
+and after the request. Abstention is allowed; dictionary coverage is required
+for the fixed German test word. Do not treat this as an AI competence test.
+
+The chain check compares the reported genesis geometry, stored-prefix hashes,
+draft Merkle reference, initial digits and synchronization state. It is not a
+state proof, an export/import or restore test, or a multi-validator attestation.
+No writes, secrets, private ledger content or full AI reports are exported.
+The tests use synthetic fixtures, not the user's local AI databases.
