@@ -45,9 +45,14 @@ class Client:
                     if not isinstance(payload, dict) or payload.get("error") is not None:
                         raise CheckError(f"{path}: invalid response")
                     return payload
-                if response.status not in (502, 503):
+                # Only the acceptance check's read-only AI operations may
+                # retry the bridge's nonblocking busy response. No write retries.
+                if response.status == 429 and route in ("ai/memory", "ai/audit", "ai/ask"):
+                    reason = "HTTP 429; AI busy (another request is running)"
+                elif response.status in (502, 503):
+                    reason = f"HTTP {response.status}"
+                else:
                     raise CheckError(f"{path}: HTTP {response.status}; check Explorer version")
-                reason = f"HTTP {response.status}"
             except (OSError, http.client.HTTPException) as exc:
                 reason = type(exc).__name__
             finally:
@@ -56,6 +61,8 @@ class Client:
             if remaining <= 0:
                 raise CheckError(f"{path}: not ready ({reason})")
             time.sleep(min(2, remaining))
+            if time.monotonic() >= deadline:
+                raise CheckError(f"{path}: not ready ({reason})")
 
 
 def require(condition, label):

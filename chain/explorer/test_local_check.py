@@ -1,7 +1,8 @@
 """Synthetic acceptance-check fixtures; never read the user's AI ledger."""
 import base64
 import unittest
-from local_check import CheckError, ROOT, check_ai, check_chain, run
+from unittest.mock import Mock, patch
+from local_check import Client, CheckError, ROOT, check_ai, check_chain, run
 
 
 def b64(value):
@@ -32,6 +33,51 @@ def fixture():
         "ai/ask": {"answer": None, "reason": "unknown", "head": "lesson",
                    "dictionary": {"candidates": [{"glosses": ["mouse (animal)"]}]}},
     }
+
+
+class ClientRetryTests(unittest.TestCase):
+    def simulate(self, statuses, route="ai/memory", wait=5):
+        clock=[0.0]
+        conn=Mock()
+        responses=[]
+        for status in statuses:
+            response=Mock(status=status)
+            response.read.return_value=b'{"ok":true}'
+            responses.append(response)
+        conn.getresponse.side_effect=responses
+        def sleep(seconds):
+            clock[0]+=seconds
+        with patch("local_check.http.client.HTTPConnection",return_value=conn), \
+             patch("local_check.time.monotonic",side_effect=lambda:clock[0]), \
+             patch("local_check.time.sleep",side_effect=sleep):
+            try:
+                result=Client(wait=wait).get(route)
+            except CheckError as exc:
+                result=exc
+        self.assertEqual(conn.close.call_count,conn.request.call_count)
+        return result,conn.request.call_count,clock[0]
+
+    def test_ai_busy_then_ready(self):
+        result,count,elapsed=self.simulate([429,200])
+        self.assertEqual(result,{"ok":True})
+        self.assertEqual((count,elapsed),(2,2.0))
+
+    def test_busy_deadline(self):
+        result,count,elapsed=self.simulate([429,429,429])
+        self.assertIsInstance(result,CheckError)
+        self.assertIn("HTTP 429; AI busy",str(result))
+        self.assertEqual((count,elapsed),(3,5.0))
+
+    def test_no_retry_unexpected_status_or_route(self):
+        for status,route in ((400,"ai/memory"),(429,"status"),(429,"ai/research-word-answer-submit")):
+            result,count,elapsed=self.simulate([status],route)
+            self.assertIsInstance(result,CheckError)
+            self.assertEqual((count,elapsed),(1,0.0))
+
+    def test_readiness_retry_unchanged(self):
+        result,count,elapsed=self.simulate([502,503,200],route="status")
+        self.assertEqual(result,{"ok":True})
+        self.assertEqual((count,elapsed),(3,4.0))
 
 
 class LocalCheckTests(unittest.TestCase):
