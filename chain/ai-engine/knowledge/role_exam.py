@@ -89,16 +89,22 @@ def run(path, args, read=prompt, write=None):
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", args.exam_id):
         raise ValueError("invalid exam ID")
     folder = args.home / "role-exams" / args.exam_id
-    assess = args.stage in ("plausibility", "relations", "gaps", "pivots", "alignment", "definitions", "paths", "convergence", "continuity", "deepen", "gain")
+    assess = args.stage in ("plausibility", "relations", "gaps", "pivots", "alignment", "definitions", "paths", "convergence", "continuity", "deepen", "gain", "prioritize")
     deep = getattr(args, "deep_limit", None), getattr(args, "deep_minutes", None)
-    if args.stage in ("deepen", "gain"):
+    if args.stage in ("deepen", "gain", "prioritize"):
         from knowledge import curiosity
         deep = (5 if deep[0] is None else deep[0], 25 if deep[1] is None else deep[1])
         curiosity.validate_budget(*deep)
     elif deep != (None, None):
-        raise ValueError("--deep-limit and --deep-minutes require deepen or gain")
+        raise ValueError("--deep-limit and --deep-minutes require deepen, gain or prioritize")
     else:
         deep = None
+    queue = getattr(args, "queue_limit", None), getattr(args, "queue_minutes", None)
+    if args.stage == "prioritize":
+        queue = (12 if queue[0] is None else queue[0], 60 if queue[1] is None else queue[1])
+        curiosity.validate_budget(*queue)
+    elif queue != (None, None):
+        raise ValueError("--queue-limit and --queue-minutes require prioritize")
     exercises = args.stage == "exercises"
     export = getattr(args, "export_practice", False)
     if export and not exercises:
@@ -106,7 +112,7 @@ def run(path, args, read=prompt, write=None):
     planning = args.stage == "plan" or exercises or assess
     limit, minutes = getattr(args, "limit", None), getattr(args, "minutes", None)
     if not planning and (limit is not None or minutes is not None):
-        raise ValueError("--limit and --minutes require plan, exercises, plausibility, relations, gaps, pivots, alignment, definitions, paths, convergence, continuity, deepen or gain")
+        raise ValueError("--limit and --minutes require plan, exercises, plausibility, relations, gaps, pivots, alignment, definitions, paths, convergence, continuity, deepen, gain or prioritize")
     if args.stage == "prepare":
         if not args.word or not args.source or args.prediction_sha256 or folder.exists():
             raise ValueError("prepare requires --word, --source and a fresh exam ID")
@@ -116,7 +122,7 @@ def run(path, args, read=prompt, write=None):
             return dict(decision="cancelled", activated=False)
     grading = planning or args.stage in ("grade", "analyze")
     if args.source or args.word or grading != (args.prediction_sha256 is not None):
-        raise ValueError("use --prediction-sha256 only and always for grade, analyze, plan, exercises, plausibility, relations, gaps, pivots, alignment, definitions, paths, convergence, continuity, deepen or gain")
+        raise ValueError("use --prediction-sha256 only and always for grade, analyze, plan, exercises, plausibility, relations, gaps, pivots, alignment, definitions, paths, convergence, continuity, deepen, gain or prioritize")
     manifest = immune.read_candidate(folder / "manifest.json")
     if not isinstance(manifest, dict):
         raise ValueError("invalid exam manifest")
@@ -151,10 +157,13 @@ def run(path, args, read=prompt, write=None):
                                             relations=args.stage in ("relations", "gaps"),
                                             pivots=args.stage == "pivots",
                                             alignment=args.stage == "alignment",
-                                            definitions=args.stage in ("definitions", "paths", "convergence", "continuity", "deepen", "gain"),
-                                            paths=args.stage in ("paths", "convergence", "continuity", "deepen", "gain"),
-                                            continuity=args.stage in ("continuity", "deepen", "gain"), deep=deep,
-                                            gain=args.stage == "gain")
+                                            definitions=args.stage in ("definitions", "paths", "convergence", "continuity", "deepen", "gain", "prioritize"),
+                                            paths=args.stage in ("paths", "convergence", "continuity", "deepen", "gain", "prioritize"),
+                                            continuity=args.stage in ("continuity", "deepen", "gain", "prioritize"), deep=deep,
+                                            gain=args.stage in ("gain", "prioritize"))
+                if args.stage == "prioritize":
+                    from knowledge import role_priority
+                    return role_priority.run(path, review, *queue)
                 if args.stage == "convergence":
                     from knowledge import role_convergence
                     return role_convergence.build(review)

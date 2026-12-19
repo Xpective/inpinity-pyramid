@@ -1089,3 +1089,9 @@ Compare V30 and V31 per selected group. Separate additional data, exclusive
 cue changes, emerging ambiguity and human review candidates. Preserve
 negation safeguards and local-only review. Independent examples are still
 needed to measure transfer. See AI_ROLE_GAIN_V32.md.
+
+## V33 — prioritize sense reviews alongside local tasks
+Feed selected V32 cue changes to the Curiosity planner under one queue
+budget. Preserve inference and integrity priorities, human decisions and
+the default integration snapshot. Independent evaluation remains open.
+See AI_ROLE_PRIORITY_V33.md.

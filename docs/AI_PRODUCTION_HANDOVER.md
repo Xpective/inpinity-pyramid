@@ -682,3 +682,9 @@ Run role-exam gain with the V31 packet, prediction pin and both budgets.
 Check the deepen_sha256 against the equivalent V31 replay. Inspect lost
 and shifted cues and newly competing readings before interpreting a status
 change. See AI_ROLE_GAIN_V32.md. No activation or database migration.
+
+## V33 — combined Curiosity queue
+Use role-exam prioritize with the V32 settings and separate queue limits.
+Compare gain_sha256 with V32. Inspect deferred_before_gain separately from
+combined deferred_count. The opt-in report is local and read-only.
+See AI_ROLE_PRIORITY_V33.md.
