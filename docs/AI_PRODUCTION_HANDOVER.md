@@ -703,3 +703,8 @@ any visible overlap. See AI_ROLE_COMPOSITION_V35.md.
 Use role-exam prepare, predict and grade with --transfer and a fresh ID.
 Keep the prediction pin. Inspect new wrong answers and regressions before
 interpreting gains. See AI_ROLE_TRANSFER_V36.md. No production activation.
+
+## V36 synthetic batch
+Run python -B maus02.py from chain/ai-engine to prepare and grade 15
+synthetic cases without prompts. Keep manual exams under separate IDs.
+See AI_ROLE_TRANSFER_V36.md for storage and replay behavior.

@@ -1110,3 +1110,8 @@ Independent German transfer evaluation remains open. See AI_ROLE_COMPOSITION_V35
 Compare V12 against an isolated negative-object fallback on new local
 examiner-authored cases. Keep V13 as reference. Independence and
 generalization remain unverified. See AI_ROLE_TRANSFER_V36.md.
+
+## Reproducible V36 demonstration
+Six affirmative and negative pairs plus three ambiguity controls exercise
+the private V36 protocol automatically. Keep synthetic outcomes separate
+from independent examiner results. See AI_ROLE_TRANSFER_V36.md.

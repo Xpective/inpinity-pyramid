@@ -36,3 +36,21 @@ match including correct abstention. New wrong answers also include
 previously missed questions answered incorrectly. Always inspect both.
 Controls include unsupported forms. No changed cases give no evidence of
 improvement. No lesson or link is written and no rule is activated.
+
+## Automatic synthetic batch
+
+From chain/ai-engine run `python -B maus02.py`. The default data root
+is ~/.inpinity-ai. The script creates role-transfer/maus02 with local
+plaintext questions, answer key, rubric, manifest and predictions. It
+grades via the regular V36 replay and prints the sentences in case order.
+Repeated runs reuse an identical packet and replay the saved predictions.
+A conflicting or incomplete packet stops the run without replacement.
+
+The fixed partner pools supply three device pairs, three prey pairs
+and three ambiguous controls. The latter include two negated controls.
+Eligibility uses overlap screening and dictionary syntax before prediction.
+The expected labels are template intentions. The script resolves the two
+German Maus sense IDs by exact gloss, independently of dictionary order.
+Synthetic labels are public design choices. This demonstration cannot
+certify examiner independence or transfer to unseen natural sentences.
+No training command is run.
