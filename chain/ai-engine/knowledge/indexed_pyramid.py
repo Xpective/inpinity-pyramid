@@ -4,6 +4,7 @@ from pathlib import Path
 
 from knowledge import numeric_index as ni, pyramid_lab as lab, dictionary_reverse as dr, research
 from linguistics.numeral_systems import encode
+from knowledge.pyramid_relations import overlaps
 from knowledge_search import search
 from pyramid_language import commitment, load_genesis
 
@@ -90,6 +91,8 @@ def build(dictionary,index,info,pi,phi,digits=None,after_code="",snapshot=None,r
                       matched_index_entries=sum(row[1] for row in found),
                       display_truncated=len(found)>DISPLAY,results=examples,
                       shared_display_paths=dr.shared_geometry(physical),
+                      sample_overlaps=overlaps(examples),
+                      overlap_scope="representative displayed paths only; minimum contiguous length three",
                       selection="lexicographic code page; longest matched codes displayed first",
                       geometry_scope="displayed codes only; exact physical chains canonicalized under reversal")
     return dict(report,report_sha256=commitment(report))

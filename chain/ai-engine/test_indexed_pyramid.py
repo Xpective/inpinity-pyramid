@@ -41,6 +41,17 @@ class IndexedPyramidTests(unittest.TestCase):
         self.assertEqual(hit["geometry"]["unique_physical_paths"],1)
         self.assertEqual(r["report_sha256"],commitment({k:v for k,v in r.items() if k!="report_sha256"}))
 
+    def test_arithmetic_join(self):
+        from knowledge import pyramid_relations as pr
+        with closing(ni.readonly(self.home/"dictionaries.sqlite")) as d, \
+             closing(ni.readonly(self.home/"numeric-index"/"index.sqlite")) as i:
+            r=pr.build(d,i,ni.source_info(d,"de"),self.pi,self.phi,"10",rows=3)
+        self.assertEqual(r["query_count"],62)
+        self.assertEqual(len(r["dictionary_matches"]["results"]),3)
+        self.assertFalse(r["learning_mutated"])
+        self.assertFalse(r["reward_reserved"])
+        self.assertEqual(r["report_sha256"],commitment({k:v for k,v in r.items() if k!="report_sha256"}))
+
     def test_target_sum_separate(self):
         r=self.report(digits="10")
         self.assertEqual(len(r["dictionary_matches"]["results"]),3)
