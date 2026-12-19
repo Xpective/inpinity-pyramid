@@ -184,10 +184,25 @@
   }
   el('ai-vault-run').addEventListener('click',simulateVault);
   const familyLabel = {row:'Reihe',vertical:'Spalte',left:'Linksdiagonale',right:'Rechtsdiagonale',stream:'Fortlaufend',zigzag_plus:'Zickzack rechts',zigzag_minus:'Zickzack links'};
-  function pathView(m) {
+  function pathView(m,words=[],selected=0) {
     const wrap=make('div','','research-path');
     if(!Array.isArray(m.coordinates)||!m.coordinates.length)return wrap;
-    const fullLink=window.InpinityResearchPath.link(m);
+    const api=window.InpinityResearchPath;
+    const choices=api.wordChoices(m.target,words);
+    const chosen=choices[selected]||choices[0];
+    const groups=chosen?.groups||null;
+    const labels=groups?api.annotate(m.target,groups):null;
+    if(chosen){
+      wrap.append(make('h4',chosen.word+' · '+groups.map(g=>g.value).join(' | ')));
+      if(choices.length>1){
+        const label=make('label','Buchstabenaufteilung: ');
+        const select=make('select','');
+        choices.forEach((choice,i)=>{const o=make('option',choice.word+' · '+choice.groups.map(g=>g.value).join(' | '));o.value=String(i);select.append(o);});
+        select.value=String(selected);select.addEventListener('change',()=>wrap.replaceWith(pathView(m,words,Number(select.value))));
+        label.append(select);wrap.append(label);
+      }
+    }
+    const fullLink=api.link(m,undefined,groups);
     if(fullLink){const a=make('a','Gesamten Pfad in der Pyramide öffnen','live-refresh');a.href=fullLink;a.target='_blank';a.rel='noopener';wrap.append(a);}
     const points=make('div','','research-slots');
     const rows=m.coordinates.map(c=>c.row), cols=m.coordinates.map(c=>c.column);
@@ -197,15 +212,22 @@
     if(spatial){points.classList.add('research-spatial');points.style.gridTemplateColumns='repeat('+width+',minmax(96px,1fr))';}
     for(const [i,c] of m.coordinates.entries()){
       if(!Number.isInteger(c.slot)||c.slot<1||c.slot>1000000)continue;
-      const a=make('a','','research-slot');a.href=window.InpinityResearchPath.link(m,c.slot)||'./?slot='+c.slot+'#pyramid-view';a.target='_blank';a.rel='noopener';
+      const a=make('a','','research-slot');a.href=api.link(m,c.slot,groups)||'./?slot='+c.slot+'#pyramid-view';a.target='_blank';a.rel='noopener';
       const source=m.sources?.[i];
       if(spatial){a.style.gridRow=String(c.row-minRow+1);a.style.gridColumn=String(c.column-minCol+1);}
+      const letter=labels?.[i];
+      if(letter){
+        a.classList.add('research-group-'+(letter.group%2));
+        const tag=make('span','','research-letter-tag');
+        tag.append(make('b',letter.letter),make('small',letter.value+' · '+letter.part+'/'+letter.length));
+        a.append(tag);
+      }
       a.append(make('small',(i+1)+'. Slot '+c.slot+' · R'+c.row+'/P'+c.position),
         make('strong',source==='phi'?c.phi:c.pi,source==='phi'?'phi-text':'pi-text'),
         make('small','π '+c.pi+' / φ '+c.phi+' · '+(source||'Paar')));
       points.append(a);
     }
-    wrap.append(make('p',spatial?'Geometrischer Ausschnitt · Nummern zeigen die Leserichtung. Slot anklicken.':'Leserichtung → · Slot anklicken, um ihn in der Pyramide zu öffnen.'),points);
+    wrap.append(make('p',(spatial?'Geometrischer Ausschnitt · Nummern zeigen die Leserichtung.':'Leserichtung →')+(labels?' Gleiche Gruppenfarbe innerhalb eines Buchstabenwerts; 1/2 und 2/2 kennzeichnen seine Ziffern.':'')+' Slot anklicken.'),points);
     return wrap;
   }
   async function wordContext(target,out,provided=null) {
@@ -237,19 +259,23 @@
         }
         out.append(section);
       }
-    }catch(e){out.replaceChildren(make('p','Wortkontext nicht verfügbar: '+e.message+' · lokalen numerischen Index und Explorer prüfen.'));}
+      return r;
+    }catch(e){out.replaceChildren(make('p','Wortkontext nicht verfügbar: '+e.message+' · lokalen numerischen Index und Explorer prüfen.'));return null;}
   }
-  function renderScanPaths(out,target,paths) {
+  function contextWords(r){
+    return (r?.groups||[]).flatMap(g=>(g.displayed_words||[]).filter(w=>w.fields.includes('digits')));
+  }
+  function renderScanPaths(out,target,paths,words=[]) {
     const hits=paths.filter(p=>p.hits>0);
     out.append(make('p',hits.length?hits.length+' Pfadvarianten mit Treffern (überlappende Varianten möglich).':'Kein exakter Treffer in den untersuchten Pfadfamilien.'));
     for(const p of hits){
       const detail=make('details','');
       detail.append(make('summary',(familyLabel[p.mode]||p.mode)+' · '+p.source+' · '+(p.reverse?'rückwärts':'vorwärts')+' · '+p.hits+' Treffer'));
-      for(const m of p.sample)detail.append(pathView(m));
+      for(const m of p.sample)detail.append(pathView(m,words));
       out.append(detail);
     }
   }
-  async function fullScan(target,out){
+  async function fullScan(target,out,words=[]){
     if(busy)return;lock(true);
     out.replaceChildren(make('p','Suche in allen 1.000 Genesis-Reihen…'));
     try{
@@ -257,7 +283,7 @@
       if(r.kind!=='inpinity-pyramid-scan'||r.target!==target||r.slots!==1000000||r.query_count!==42||
         ['learning_mutated','consensus_mutated','reward_reserved','semantic_evidence'].some(k=>r[k]!==false))throw new Error('Ungültiger Suchbericht');
       out.replaceChildren(make('h4','Gesamte Genesis · 1.000.000 Slots · 42 Varianten'));
-      renderScanPaths(out,target,r.paths);
+      renderScanPaths(out,target,r.paths,[...words,...r.known_words.filter(w=>w.fields.includes('digits')),...contextWords(r.word_context)]);
       for(const w of r.known_words)out.append(make('p','Bekannter Wortschatz: '+w.word+' · '+w.fields.map(f=>f==='digits'?'vollständiger Code':'Buchstabensumme').join(' / ')));
       if(r.word_context){const words=make('div','');out.append(words);await wordContext(target,words,r.word_context);}
       else out.append(make('p','Kein lokaler Wörterbuchindex verfügbar.'));
@@ -279,22 +305,25 @@
       for(const t of r.results){
         const d=make('article','','ai-candidate');
         d.append(make('h3',t.digits),make('p',t.origins.map(o=>o.word+' ('+(o.field==='sum'?'Buchstabensumme':'vollständige Buchstabenwertfolge')+')').join(' · ')||'Kein exakt passendes bekanntes Wort'));
+        const wordPanel=make('div','','research-word-context');
+        const context=data.digits?await wordContext(t.digits,wordPanel):null;
+        const words=[...r.words.filter(w=>w.encoding.digits===t.digits),...contextWords(context)];
         const hits=t.paths.filter(p=>p.hits>0);
         if(!hits.length)d.append(make('p','Keine Treffer im untersuchten Bereich.'));
         const paths=make('details','');paths.append(make('summary',hits.length+' Pfadvarianten mit Treffern · anklicken'));
         paths.open=hits.length>0;
         for(const p of hits){
           const detail=make('details','');detail.append(make('summary',(familyLabel[p.mode]||p.mode)+' · '+p.source+' · '+(p.reverse?'rückwärts':'vorwärts')+' · '+p.hits+' Treffer'));
-          for(const m of p.sample)detail.append(pathView(m));
+          for(const m of p.sample)detail.append(pathView(m,words));
           paths.append(detail);
         }
         if(hits.length)d.append(paths);
         if(t.digits.length<=128){
           const scanButton=make('button','Gesamte Genesis nach '+t.digits+' durchsuchen','live-refresh');scanButton.type='button';
           const scanResult=make('div','','research-word-context');
-          scanButton.addEventListener('click',()=>fullScan(t.digits,scanResult));d.append(scanButton,scanResult);
+          scanButton.addEventListener('click',()=>fullScan(t.digits,scanResult,words));d.append(scanButton,scanResult);
         }
-        if(data.digits){const words=make('div','','research-word-context');d.append(words);await wordContext(t.digits,words);}
+        if(data.digits)d.append(wordPanel);
         out.append(d);
       }
       text('ai-pyramid-json',JSON.stringify(r,null,2));
@@ -328,7 +357,7 @@
           for(const l of w.letters){const chip=make('span','','research-letter');chip.append(make('b',l.letter),make('small',l.value));chips.append(chip);}
           d.append(chips,make('p','Vollständiger Code '+w.code+' · Buchstabensumme '+w.encoding.sum+' · Wörterbuchzeilen '+w.entry_lines.join(', ')));
         }
-        d.append(pathView(hit.sample));
+        d.append(pathView(hit.sample,hit.words));
         const meta=make('details','');meta.append(make('summary','Weitere Trefferzahlen und Quelle'),make('p',r.source+' · '+r.attribution+(hit.references_truncated?' · weitere Wörterbuchzeilen vorhanden':'')),make('pre',JSON.stringify(hit.paths,null,2),'ai-json'));d.append(meta);
         out.append(d);
       }

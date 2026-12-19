@@ -182,6 +182,12 @@
           button.classList.add("research-hit","research-"+point.source);
           button.setAttribute("aria-label",button.getAttribute("aria-label")+", Pfadschritt "+point.order+", Wert "+point.digit);
           const mark=document.createElement("span");mark.className="research-order";mark.textContent=String(point.order);button.append(mark);
+          if(point.letter){
+            const l=point.letter;
+            button.classList.add("research-letter-hit","research-group-"+(l.group%2));
+            const tag=document.createElement("span");tag.className="research-letter-label";tag.textContent=l.letter+(l.length>1?"·"+l.part:"");button.append(tag);
+            button.setAttribute("aria-label",button.getAttribute("aria-label")+", Buchstabe "+l.letter+", Wert "+l.value+", Ziffer "+l.part+" von "+l.length);
+          }
         }
         if (state.layer === "pi") button.classList.add("pi-only");
         if (state.layer === "phi") button.classList.add("phi-only");
@@ -218,9 +224,14 @@
     const visible=researchPath.points.filter(p=>p.row>=state.startRow&&p.row<state.startRow+state.rows).length;
     byId("research-path-summary").textContent="Ziffernfolge "+researchPath.target+" · "+visible+"/"+researchPath.points.length+" Slots sichtbar · "+(state.verified?"Genesis-Hash geprüft":"Genesis-Hash nicht verifiziert");
     steps.replaceChildren();
+    if(researchPath.groups){
+      const legend=document.createElement("p");legend.className="research-letter-legend";
+      legend.textContent="Übergebene Buchstabenaufteilung: "+researchPath.groups.map(g=>g.letter+" = "+g.value).join(" | ")+" · Ziffern geprüft; Wortzuordnung aus dem Suchlink.";
+      steps.append(legend);
+    }
     for(const point of researchPath.points){
       const b=document.createElement("button");b.type="button";b.className="research-step research-"+point.source;
-      b.textContent=point.order+". "+point.digit+" · "+({p:"π",f:"φ",b:"π/φ"})[point.source]+" · Slot "+point.slot;
+      b.textContent=point.order+". "+(point.letter?point.letter.letter+" ["+point.letter.part+"/"+point.letter.length+"] · ":"")+point.digit+" · "+({p:"π",f:"φ",b:"π/φ"})[point.source]+" · Slot "+point.slot;
       b.setAttribute("aria-pressed",String(point.row===state.row&&point.position===state.position));
       b.addEventListener("click",()=>{
         state.row=point.row;state.position=point.position;
