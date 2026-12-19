@@ -184,22 +184,69 @@ def discover(home, language):
                 learning_mutated=False, real_payment=False)
 
 
-def dictionary(home, language, word):
+def dictionary_bundle(home, language, word):
+    """Bounded, source-linked readable dictionary data. No guessed translations."""
     path = home / "dictionaries.sqlite"
+    empty = dict(status="not_installed", options=[], entries=[], translations=[])
     if not path.is_file():
-        return []
-    with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True)) as db:
+        return empty
+    def strings(values, limit=6, size=240):
+        return [v[:size] for v in values if isinstance(v,str) and v.strip()][:limit]
+    def glosses(sense):
+        return strings(sense.get("glosses", []), 6, 400)
+    def origin(entry):
+        return {k:entry[k] for k in ("source","line","source_sha256","language","word","attribution")}
+    with closing(ni.readonly(path)) as db:
         entries = lookup(db, word, language, 20)
-    options = []
-    for node in graph(entries)["nodes"]:
-        if node["kind"] != "sense":
-            continue
-        glosses = [g for g in node["sense"].get("glosses", []) if isinstance(g, str) and g.strip()]
-        if glosses:
-            text = " · ".join(glosses)
-            options.append(dict(id=node["id"], text=text[:400], truncated=len(text)>400,
-                                origin=node["origin"]))
-    return options[:32]
+        options, readable, translations = [], [], []
+        seen = set()
+        for entry in entries:
+            for node in graph([entry])["nodes"]:
+                if node["kind"] != "sense":
+                    continue
+                sense = node["sense"]
+                full = " · ".join(g for g in sense.get("glosses", []) if isinstance(g,str) and g.strip())
+                if full:
+                    examples = strings([e.get("text") if isinstance(e,dict) else e
+                                        for e in sense.get("examples",[])], 3, 400)
+                    options.append(dict(id=node["id"], text=full[:400], truncated=len(full)>400,
+                                        origin=node["origin"], pos=entry.get("pos"), examples=examples))
+            if len(readable)<8:
+                etymology=entry.get("etymology_text")
+                readable.append(dict(origin=origin(entry), pos=entry.get("pos"),
+                    forms=strings([f.get("form") for f in entry["forms"] if isinstance(f,dict)]),
+                    pronunciations=strings([s.get("ipa") for s in entry["sounds"] if isinstance(s,dict)]),
+                    etymology=etymology[:600] if isinstance(etymology,str) else None))
+            for t in entry["translations"]:
+                if len(translations)>=12:
+                    break
+                if not isinstance(t,dict):
+                    continue
+                code, target = t.get("code"), t.get("word")
+                if (code not in {"de","en","el","grc","he","ru","la","arc","got","goh","gmh"}
+                        or code==language or not isinstance(target,str) or not target.strip()
+                        or len(target)>64 or not target.isprintable() or not tokens(target)):
+                    continue
+                sense=t.get("sense") if isinstance(t.get("sense"),str) else ""
+                key=(code,target,sense)
+                if key in seen:
+                    continue
+                seen.add(key)
+                definitions=[]
+                for other in lookup(db,target,code,3):
+                    for definition in other["senses"]:
+                        for text in glosses(definition):
+                            if len(definitions)<3:
+                                definitions.append(dict(text=text,origin=origin(other)))
+                translations.append(dict(language=code,word=target,sense=sense[:240],
+                    origin=origin(entry),definitions=definitions,
+                    status="source_listed_translation"))
+    return dict(status="found" if entries else "not_found",options=options[:32],
+                entries=readable,translations=translations)
+
+
+def dictionary(home, language, word):
+    return dictionary_bundle(home, language, word)["options"]
 
 
 def teaching_context(core, language, word, sentence):
@@ -240,7 +287,9 @@ def explain(home, language, word, sentence, *, pin=None, choice=None, experience
     human = learning_core.transact(personal)[0]
     network = links.load(official.with_name("links.sqlite"))
     claims = network.query(word, language)["links"][:8]
-    options = dictionary(home, language, word)
+    dictionary_data = dictionary_bundle(home, language, word)
+    options = dictionary_data["options"]
+    word_only = len(context[1]) == 1
     board = genesis()
     with closing(store(home)) as db, db:
         books = search_books(db, word)
@@ -254,8 +303,8 @@ def explain(home, language, word, sentence, *, pin=None, choice=None, experience
     books.sort(key=lambda b: -len(b["matches"]))
     predicted = core.predict(*args)
     feedback = human.predict(*args)
-    preview = commitment(["word-coach-v2", args, core.head, human.head, network.head,
-                          options, books, fact and fact["id"], archive])
+    preview = commitment(["word-coach-v3", args, core.head, human.head, network.head,
+                          dictionary_data, books, fact and fact["id"], archive])
     if pin is not None:
         if pin != preview or bool(choice) == bool(experience):
             raise ValueError("changed preview or invalid selection")
@@ -322,7 +371,7 @@ def explain(home, language, word, sentence, *, pin=None, choice=None, experience
                 explanation=explain_text(word, preferred, conflict, exact, books, options),
                 support=primary + personal_examples,
                 preview=None if pin else preview, options=options, books=books, measurement=fact,
-                archive=archive,
+                archive=archive, word_only=word_only, dictionary_data=dictionary_data,
                 links=claims, learned=learned, reason=predicted["reason"], local=local,
                 personal_reason=feedback["reason"], conflict=conflict, question=question,
                 fields=subjects(sentence), experience_count=len(human.events),

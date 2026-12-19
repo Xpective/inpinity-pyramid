@@ -22,6 +22,38 @@ class CoachTests(unittest.TestCase):
     def ask(self, sentence=None, **kw):
         return wc.explain(self.home, "de", "Maus", sentence or self.sentence, **kw)
 
+    def test_readable_multilingual_dictionary(self):
+        with closing(sqlite3.connect(self.home/"dictionaries.sqlite")) as db, db:
+            db.execute("CREATE TABLE dictionary_sources(id,digest,language,attribution)")
+            db.execute("CREATE TABLE dictionary_entries(source,line,normalized,payload)")
+            db.executemany("INSERT INTO dictionary_sources VALUES(?,?,?,?)",
+                           [("de-source","digest","de","credit"),("en-source","digest2","en","credit2")])
+            row=dict(word="Maus",pos="noun",forms=[dict(form="Mäuse")],
+                     sounds=[dict(ipa="/maʊs/")],etymology_text="Old German",
+                     senses=[dict(glosses=["Tier"],examples=[dict(text="Die Maus frisst.")])],
+                     translations=[dict(code="en",word="mouse",sense="animal")])
+            db.execute("INSERT INTO dictionary_entries VALUES('de-source',1,'maus',?)",(json.dumps(row),))
+            db.execute("INSERT INTO dictionary_entries VALUES('en-source',1,'mouse',?)",
+                       (json.dumps(dict(word="mouse",senses=[dict(glosses=["small rodent"])])),))
+        r=self.ask("Maus")
+        self.assertTrue(r["word_only"])
+        self.assertEqual(r["options"][0]["text"],"Tier")
+        self.assertEqual(r["options"][0]["examples"],["Die Maus frisst."])
+        self.assertEqual(r["dictionary_data"]["entries"][0]["forms"],["Mäuse"])
+        self.assertEqual(r["dictionary_data"]["translations"][0]["definitions"][0]["text"],"small rodent")
+        self.assertEqual(r["dictionary_data"]["translations"][0]["definitions"][0]["origin"]["language"],"en")
+        self.ask("Maus",pin=r["preview"],choice=r["options"][0]["id"])
+        self.assertEqual(self.ask("Maus")["local"],"Tier")
+        self.assertIsNone(self.ask()["local"])
+        self.assertFalse(self.main.exists())
+
+    def test_word_only_personal_note(self):
+        r=self.ask("Maus")
+        self.assertEqual(r["dictionary_data"]["status"],"not_installed")
+        self.ask("Maus",pin=r["preview"],experience="Kleines Nagetier")
+        self.assertEqual(self.ask("Maus")["local"],"Kleines Nagetier")
+        self.assertIsNone(self.ask()["local"])
+
     def test_numeric_only(self):
         first = self.ask()
         self.assertTrue(first["measurement"]["added"])

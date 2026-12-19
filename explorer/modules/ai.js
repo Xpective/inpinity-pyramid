@@ -163,6 +163,7 @@
     const card=make('article','','ai-candidate');
     card.append(make('h3',r.word+' · '+r.sentence));
     card.append(make('p',r.explanation));
+    if(r.word_only)card.append(make('p','Einzelwort-Lektion: noch keine Aussage darüber, welche Bedeutung in einem anderen Satz passt.'));
     for(const [name,value,reason] of [['Lernkern',r.learned,r.reason],['Deine Erfahrung',r.local,r.personal_reason]]){
       if(value)card.append(make('p',name+(reason==='recall'?' · gleicher Kontext':' · Vermutung aus ähnlichen Sätzen')+' — '+value));
     }
@@ -229,11 +230,41 @@
         coachRequest('coach-confirm',{...data,...answer,preview:r.preview,confirm:true});
       }
     }
+    const lexical=r.dictionary_data;
+    if(lexical){
+      const section=make('details','','ai-candidate');section.open=true;
+      section.append(make('summary','Wörterbuch · Wortformen und Übersetzungen'));
+      if(lexical.status!=='found')section.append(make('p',lexical.status==='not_installed'?
+        'Lokale Wörterbuchdatei fehlt.':'Kein Eintrag für diese Schreibweise in dieser Sprache.'));
+      for(const entry of lexical.entries){
+        section.append(make('h3',entry.origin.word+(entry.pos?' · '+entry.pos:'')));
+        if(entry.forms.length)section.append(make('p','Wortformen: '+entry.forms.join(' · ')));
+        if(entry.pronunciations.length)section.append(make('p','IPA: '+entry.pronunciations.join(' · ')));
+        if(entry.etymology)section.append(make('p','Wortherkunft: '+entry.etymology));
+        section.append(make('small',entry.origin.source+' · Zeile '+entry.origin.line+' · '+entry.origin.attribution));
+      }
+      for(const t of lexical.translations){
+        const row=make('div','','ai-candidate');
+        row.append(make('strong',t.word+' ('+t.language+')'+(t.sense?' · '+t.sense:'')),
+          make('p','Im Ausgangswörterbuch aufgeführte Übersetzung · '+t.origin.source+' · Zeile '+t.origin.line));
+        for(const d of t.definitions)row.append(make('p',d.text),make('small',d.origin.source+' · Zeile '+d.origin.line));
+        const button=make('button','Dieses Wort nachschlagen','live-refresh');
+        button.onclick=()=>{
+          if(busy)return;
+          focusCoach(t.language,t.word,t.word);
+          coachRequest('coach',coachInput());
+        };
+        row.append(button);section.append(row);
+      }
+      section.append(make('small','Übersetzungen sind Quellenangaben, keine automatisch bestätigte Gleichheit aller Bedeutungen.'));
+      results.append(section);
+    }
     if(r.question)results.append(make('strong',r.question));
     for(const item of r.options){
       const option=make('article','','ai-candidate');
       option.append(make('h3',item.text+(item.truncated?' …':'')),
-                    make('p','Wörterbuch · '+item.origin.source+' · Zeile '+item.origin.line));
+                    make('p','Wörterbuch · '+item.origin.source+' · Zeile '+item.origin.line+(item.pos?' · '+item.pos:'')));
+      for(const example of item.examples||[])option.append(make('p','Quellenbeispiel: '+example));
       if(r.preview&&!item.truncated){
         const select=make('button','Diese Lesart bestätigen','live-refresh');
         select.onclick=()=>confirmLesson({choice:item.id});
@@ -290,7 +321,16 @@
     el('coach-discover').hidden=!available;
     if(!available)coachStatus('Für diese Sprache kannst du ein Wort und einen Satz direkt eingeben.');
   };
-  coachForm.onsubmit=e=>{e.preventDefault();coachRequest('coach',coachInput());};
+  coachForm.onsubmit=e=>{
+    e.preventDefault();
+    if(!el('coach-sentence').value.trim())el('coach-sentence').value=el('coach-word').value.trim();
+    coachRequest('coach',coachInput());
+  };
+  el('coach-lookup').onclick=()=>{
+    if(busy||!el('coach-word').value.trim())return;
+    el('coach-sentence').value=el('coach-word').value.trim();
+    coachRequest('coach',coachInput());
+  };
   el('coach-discover').onclick=()=>coachRequest('coach-discover',{language:coachInput().language});
   function metric(label, value) { const d=make('div','','live-metric'); d.append(make('span',label),make('strong',value)); return d; }
   let chainPending;

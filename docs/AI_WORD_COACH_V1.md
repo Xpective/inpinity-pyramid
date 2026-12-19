@@ -113,3 +113,18 @@ isolierte Artikel gemäß vorhandener Sprachliste ausgefiltert; die
 vollständige lexikalische Kontextprüfung bleibt unverändert.
 Drei neue Unit-Tests, erwartete AI-Zahl 996; Explorer-Zahl unverändert.
 Live- und Browserabnahme offen.
+
+## V3 – lesbare Wortquellen und Einzelwort-Lektionen
+
+Mac-Basis adad36d: 999 AI (vorher), 69 Explorer, Browser und synthetische
+LEMONS-Schriftprüfung bestanden; Live-Höhe 8205, 36 Hauptlektionen.
+Der Coach zeigt bis zu acht Wörterbucheinträge mit Wortformen, IPA,
+Wortherkunft sowie bis zu 32 Lesarten mit Quellenbeispielen. Bis zu zwölf
+explizit aufgeführte Übersetzungen erhalten bis zu drei Definitionstexte
+aus dem jeweiligen lokalen Zielwörterbuch. Keine freie Übersetzung oder
+vermutete Bedeutungsidentität. Fehlende Einträge werden sichtbar gemeldet.
+Die bestehende Sense-ID bleibt unverändert. V3-Pin bindet alle angezeigten
+Quellen; offene V2-Vorschauen neu abfragen. Ein Einzelwort darf ohne
+Beispielsatz recherchiert und ausdrücklich persönlich bestätigt werden;
+sein leerer Kontext liefert keine Transfermerkmale für andere Sätze.
+Keine Hauptspeicher- oder Chain-Änderung. Zwei neue Tests, Abnahme offen.

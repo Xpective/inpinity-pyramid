@@ -146,8 +146,9 @@
 <form class="ai-form" id="coach-form">
 <label>Sprache<select id="coach-language"><option value="de">Deutsch</option><option value="en">Englisch</option><option value="he">Hebräisch</option><option value="el">Griechisch</option><option value="grc">Altgriechisch</option><option value="la">Latein</option><option value="ru">Russisch</option><option value="goh">Althochdeutsch</option><option value="gmh">Mittelhochdeutsch</option><option value="arc">Aramäisch</option><option value="got">Gotisch</option></select></label>
 <label>Wort<input id="coach-word" required maxlength="64" value="Maus" dir="auto"></label>
-<label class="ai-wide">Beispielsatz · verwende das Wort genau einmal<input id="coach-sentence" required maxlength="512" value="Die Maus bewegt den Zeiger." dir="auto"></label>
+<label class="ai-wide">Beispielsatz (optional) · verwende das Wort genau einmal<input id="coach-sentence" maxlength="512" value="Die Maus bewegt den Zeiger." dir="auto"></label>
 <button type="submit" class="primary-button">Wort erklären</button>
+<button type="button" class="live-refresh" id="coach-lookup">Nur Wort nachschlagen</button>
 <button type="button" class="live-refresh" id="coach-discover">Wörter aus der Pyramide finden</button>
 </form>
 <details id="coach-shapes" hidden></details>
