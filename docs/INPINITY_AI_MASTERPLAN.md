@@ -1012,3 +1012,9 @@ key custody before drawing conclusions about accuracy.
 [V19](AI_ROLE_ANALYSIS_V19.md) separates filter losses from earlier
 abstentions. Evaluate fresh counterexamples and paired negations before
 changing partner thresholds or transferring observations into lessons.
+
+### 2026-12-19 — Targeted practice planning
+
+[V20](AI_ROLE_PLAN_V20.md) prioritizes follow-up questions under a review
+budget. Gather fresh examples and measure effects on separate cases
+before altering any decision policy.

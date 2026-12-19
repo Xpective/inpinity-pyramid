@@ -89,6 +89,10 @@ def run(path, args, read=prompt, write=None):
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", args.exam_id):
         raise ValueError("invalid exam ID")
     folder = args.home / "role-exams" / args.exam_id
+    planning = args.stage == "plan"
+    limit, minutes = getattr(args, "limit", None), getattr(args, "minutes", None)
+    if not planning and (limit is not None or minutes is not None):
+        raise ValueError("--limit and --minutes require plan")
     if args.stage == "prepare":
         if not args.word or not args.source or args.prediction_sha256 or folder.exists():
             raise ValueError("prepare requires --word, --source and a fresh exam ID")
@@ -96,9 +100,9 @@ def run(path, args, read=prompt, write=None):
             return prepare(path, args, folder, read, write or (lambda s: print(s, file=sys.stderr)))
         except EOFError:
             return dict(decision="cancelled", activated=False)
-    grading = args.stage in ("grade", "analyze")
+    grading = args.stage in ("grade", "analyze", "plan")
     if args.source or args.word or grading != (args.prediction_sha256 is not None):
-        raise ValueError("use --prediction-sha256 only and always for grade or analyze")
+        raise ValueError("use --prediction-sha256 only and always for grade, analyze or plan")
     manifest = immune.read_candidate(folder / "manifest.json")
     if not isinstance(manifest, dict):
         raise ValueError("invalid exam manifest")
@@ -118,11 +122,15 @@ def run(path, args, read=prompt, write=None):
                               predictions=predictions if grading else None,
                               prediction_sha256=args.prediction_sha256,
                               answers=folder / "answers.json" if grading else None)
-    result = role_holdout.run(path, args.home / "dictionaries.sqlite", request, analyze=args.stage == "analyze")
+    result = role_holdout.run(path, args.home / "dictionaries.sqlite", request,
+                              analyze=planning or args.stage == "analyze")
     if grading:
         rubric = immune.read_candidate(folder / "rubric.json")
         if examiner.prepare(packet, immune.read_candidate(request.answers), rubric, head) != manifest:
             raise ValueError("examiner preflight changed")
+        if planning:
+            from knowledge import role_plan
+            return role_plan.build(result, 12 if limit is None else limit, 60 if minutes is None else minutes)
     else:
         save(predictions, result)
     return result

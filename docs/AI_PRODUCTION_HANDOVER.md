@@ -594,3 +594,10 @@ The Mac completed V18 grading on twelve AI-assisted development cases.
 Seven correct answers were withheld and zero errors avoided. Independent
 validation remains open. [V19](AI_ROLE_ANALYSIS_V19.md) groups replayed
 outcomes by reason. Development suite passed 641 tests. Mac run pending.
+
+## 2026-12-19 — Budgeted role practice planning
+
+Mac passed 641 tests and reproduced the V19 analysis. [V20](AI_ROLE_PLAN_V20.md)
+schedules manual follow-up exercises from verified findings and preserves
+successful cases as controls. Development suite passed 651 tests.
+Mac validation pending.
