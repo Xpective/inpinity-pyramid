@@ -125,7 +125,7 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, EOFError, ValueError, KeyError, TypeError):
                 self.reply_json(503, {"error": "local production reference unavailable or invalid"})
             return
-        if path in ("/api/v1/ai/memory", "/api/v1/ai/audit"):
+        if path in ("/api/v1/ai/memory", "/api/v1/ai/audit", "/api/v1/ai/curiosity"):
             if self.headers.get_all("X-Inpinity-AI") != ["1"]:
                 self.reply_json(403, {"error": "local AI request header required"})
                 return

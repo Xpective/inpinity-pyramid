@@ -13,7 +13,7 @@
     return r.json();
   }
   let busy = false;
-  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; }
+  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; }
   function metric(label, value) { const d=make('div','','live-metric'); d.append(make('span',label),make('strong',value)); return d; }
   async function refresh() {
     if (busy) return; lock(true);
@@ -44,5 +44,30 @@
       status('ai-answer-status',candidates.length+' dictionary candidates · read-only result','ok');
     }catch(e){status('ai-answer-status',e.message,'warn');}finally{lock(false);}
   });
+  async function loadCuriosity() {
+    if (busy) return; lock(true);
+    status('ai-curiosity-status','Building local review queue…','info');
+    el('ai-curiosity-metrics').replaceChildren();
+    el('ai-curiosity-tasks').replaceChildren();
+    text('ai-curiosity-json','—');
+    try {
+      const r=await request('curiosity');
+      if (r.kind !== 'inpinity-curiosity' || r.schema !== 1 || r.executed !== false || r.activated !== false || r.promoted !== false || !Array.isArray(r.tasks) || r.tasks.length > 10 || !r.budget || r.budget.max_tasks !== 10 || r.budget.max_review_minutes !== 60) throw new Error('Unexpected curiosity report');
+      const cards = r.tasks.map(task => {
+        if (typeof task.question !== 'string' || typeof task.kind !== 'string' || typeof task.id !== 'string' || task.requires_human_review !== true || !Number.isInteger(task.estimated_review_minutes)) throw new Error('Invalid review suggestion');
+        const d=make('article','','ai-candidate');
+        d.append(make('h3',task.question),make('p',task.kind.replaceAll('_',' ')+' · priority '+task.priority+' · '+task.estimated_review_minutes+' min estimated review'),make('p','Task reference: '+task.id),make('p','Human review required · no reward reserved'));
+        const details=document.createElement('details');
+        details.append(make('summary','Local references'),make('pre',JSON.stringify({references:task.references,flags:task.flags},null,2),'ai-json'));
+        d.append(details); return d;
+      });
+      el('ai-curiosity-metrics').replaceChildren(metric('Questions selected',r.tasks.length),metric('Estimated review minutes',r.budget.estimated_minutes_selected),metric('Deferred',r.deferred_count));
+      el('ai-curiosity-tasks').replaceChildren(...cards);
+      text('ai-curiosity-json',JSON.stringify(r,null,2));
+      status('ai-curiosity-status',r.tasks.length ? 'Local review suggestions · nothing executed or paid' : 'No questions selected · '+r.decision,'ok');
+    }catch(e){status('ai-curiosity-status',e.message+' · retry when the local AI is ready','warn');}
+    finally{lock(false);}
+  }
+  el('ai-curiosity-refresh').addEventListener('click',loadCuriosity);
   el('ai-refresh').addEventListener('click',refresh); refresh();
 })();

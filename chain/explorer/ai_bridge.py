@@ -14,6 +14,8 @@ BUSY = threading.BoundedSemaphore(1)
 def arguments(operation, data=None):
     if operation in ('memory', 'audit') and data is None:
         return [operation]
+    if operation == 'curiosity' and data is None:
+        return ['curiosity', '--limit', '10', '--minutes', '60']
     if operation != 'ask' or not isinstance(data, dict) or set(data) != {'language','word','sentence'}:
         raise ValueError('unsupported AI request')
     lang, word, sentence = (data[k] for k in ('language','word','sentence'))

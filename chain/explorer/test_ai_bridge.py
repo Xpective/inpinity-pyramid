@@ -58,6 +58,21 @@ class AIStudioTests(unittest.TestCase):
         with self.assertRaises(ValueError): ai_bridge.arguments('train',self.data)
         with self.assertRaises(ValueError): ai_bridge.arguments('ask',dict(self.data,language='--home'))
 
+    def test_curiosity_read_only_route(self):
+        path = '/api/v1/ai/curiosity'
+        self.assertEqual(self.request(path, headers=self.headers), (200, {'operation':'curiosity'}))
+        self.assertEqual(self.request(path)[0],403)
+        self.assertEqual(self.request(path+'?limit=50', headers=self.headers)[0],400)
+        self.assertEqual(self.request(path,'POST',{},self.headers)[0],405)
+        self.assertEqual(self.calls,[('curiosity',None)])
+
+    def test_curiosity_fixed_budget(self):
+        self.assertEqual(ai_bridge.arguments('curiosity'), ['curiosity','--limit','10','--minutes','60'])
+        with self.assertRaises(ValueError):
+            ai_bridge.arguments('curiosity', {'limit':50})
+        with self.assertRaises(ValueError):
+            ai_bridge.arguments('curiosity', {'demo':True})
+
     def test_subprocess_contract(self):
         root=Path(self.temp.name); engine=root/'chain/ai-engine'; engine.mkdir(parents=True)
         (engine/'ai_core.py').touch(); home=root/'home'; folder=home/'.inpinity-ai/learning-core'; folder.mkdir(parents=True)
