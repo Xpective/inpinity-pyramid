@@ -152,8 +152,17 @@ def check(browser, port):
     first_panel.get_by_role("button", name="Form konstruieren").click()
     assert "Zwischenform" in first_panel.inner_text()
     assert "Keine neue Lektion" in first_panel.inner_text()
+    # Explicit perspective metadata is independent of the word label.
+    assignment = page.locator(".perspective-assignment").first
+    assignment.locator("summary").click()
+    assignment.locator("input").fill("Scheibe-01")
     page.once("dialog", lambda dialog: dialog.accept())
-    page.get_by_text("Beispiel entfernen", exact=True).first.click()
+    assignment.get_by_role("button", name="Ansicht bestätigen").click()
+    group = page.locator(".perspective-group")
+    assert "Scheibe-01 · 1/3 Ansichten" in group.inner_text()
+    assert group.get_by_role("button", name="3D-Hülle konstruieren").is_disabled()
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.get_by_text("Beispiel entfernen", exact=True).last.click()
     assert page.locator(" .shape-gallery canvas".strip()).count() == 1
     # Reload: reconstruct solely from local stored geometry, no image input.
     page.reload(wait_until="domcontentloaded")

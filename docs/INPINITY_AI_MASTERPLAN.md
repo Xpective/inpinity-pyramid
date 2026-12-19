@@ -1143,3 +1143,9 @@ photographic generalization remain open. No new learning authority.
 [Visual Layers V7](AI_VISUAL_LAYERS_V1.md) adds compact colour geometry,
 legacy silhouette recall, explicit shape transformations and vector/raster
 exports (A17/A19/C05). Unseen views and actual facet inference remain open.
+
+## 2026-12-20 — Perspective DNA V9
+[Visual Layers V9](AI_VISUAL_LAYERS_V1.md) adds explicit object/view
+associations and a bounded orthographic visual hull with OBJ export.
+Calibration, actual depth, color transfer and novel-view evaluation
+remain open. Baseline 4f42722 Mac browser/JS and live height 8793 passed.

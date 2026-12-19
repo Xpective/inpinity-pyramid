@@ -183,3 +183,24 @@ operator selects the source explicitly. Exports are generated geometry,
 not extra lessons. Old examples remain usable; no new DB or authority.
 Synthetic nested rectangle, identity and disjoint controls; browser
 regression added. Full local acceptance pending.
+
+## V9 – Perspective DNA and bounded visual hull
+
+Each reviewed silhouette may be explicitly assigned an object key and
+front/side/top direction in its existing row. Same word alone is not
+object identity. The key is scoped to the exact word and language.
+Duplicate directions are rejected on assignment; conflicting imported
+groups are displayed as ambiguous and cannot be constructed. A changed
+label or mask drops the previous association on ordinary re-confirmation.
+Removal and backup use the existing reviewed example store. With exactly
+three views, assume orthogonal cameras, common alignment and a shared
+normalized cube. Front maps (x,y), side (z,y), top (x,z). Downsample to
+16x16 and intersect the three silhouette extrusions; reject empty volumes
+or projections with less than 80% sampled coverage. Display all three
+projected masks, export exposed voxel faces as triangulated OBJ, with
+normalized coordinates and no external assets. This is a visual hull,
+not calibrated photogrammetry: independently normalized silhouettes can
+have incompatible scales, hidden concavities cannot be recovered, and
+no color or physical depth is inferred. No automatic learning or chain
+changes. Synthetic cube and assignment tests; browser partial-group
+check; full real-world photographic evaluation remains open.

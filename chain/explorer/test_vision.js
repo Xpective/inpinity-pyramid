@@ -231,5 +231,27 @@ console.log({layers:'PASS',crop:'PASS',fixedGlyphReading:read.text,triangleStruc
   assert.throws(()=>vision.blendMasks(a,b,99));
   console.log('Selected silhouette interpolation: PASS');
 }
+{
+  const mask=Array.from({length:1024},(_,i)=>i%32>=8&&i%32<24&&Math.floor(i/32)>=8&&Math.floor(i/32)<24?'1':'0').join('');
+  let rows=['1','2','3'].map(c=>({...sample,id:c.repeat(64),mask}));
+  for(const [i,direction] of ['front','side','top'].entries())rows=vision.assignView(rows,(i+1).toString().repeat(64),{object:'cube-01',direction},languages).rows;
+  const g=vision.perspectiveGroups(rows,sample.word,'de',languages)[0];
+  assert.ok(g.ready);
+  const hull=vision.visualHull(g);
+  assert.equal(hull.occupied,512);
+  assert.equal(hull.triangleCount,768);
+  assert.ok(hull.comparisons.every(p=>p.coverage===1));
+  assert.equal(hull.obj.split('\n').filter(l=>l.startsWith('f ')).length,768);
+  assert.throws(()=>vision.assignView(rows,'2'.repeat(64),{object:'cube-01',direction:'front'},languages));
+  assert.equal(vision.saveExample(rows,{...rows[0],view:undefined},languages).changed,false);
+  const removed=vision.assignView(rows,'3'.repeat(64),null,languages).rows;
+  assert.equal(vision.perspectiveGroups(removed,sample.word,'de',languages)[0].ready,false);
+  assert.throws(()=>vision.visualHull(vision.perspectiveGroups(removed,sample.word,'de',languages)[0]));
+  const corrected=vision.saveExample(rows,{...rows[0],word:'Andere Form',view:undefined},languages).rows;
+  assert.equal(corrected.find(r=>r.id===rows[0].id).view,undefined);
+  const backup=vision.mergeExamples([],{schema:'inpinity-visual-examples-v1',examples:rows},languages);
+  assert.equal(vision.visualHull(vision.perspectiveGroups(backup,sample.word,'de',languages)[0]).obj,hull.obj);
+  console.log('Perspective DNA & normalized visual hull: PASS');
+}
 console.log({total,correct:total,colorOnlyCorrect:colors,colorWrong,colorAbstained,
   geometry:'PASS',alternatives:'PASS',reviewedExamples:'PASS',backup:'PASS'});

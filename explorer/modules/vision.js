@@ -326,6 +326,91 @@
     return {mask,weight,alignment:angle,inputOverlap:score,overlapA:overlap(a,mask),
       overlapB:overlap(aligned,mask),geometry:geometry(mask)};
   }
+  const VIEW_NAMES=['front','side','top'];
+  function checkedView(view){
+    if(!view||!cleanText(view.object,48)||!VIEW_NAMES.includes(view.direction))
+      throw Error('Ungültige Objektansicht');
+    return {object:view.object.normalize('NFC'),direction:view.direction};
+  }
+  function assignView(rows,id,view,languages){
+    const checked=validateExamples(rows,languages),row=checked.find(r=>r.id===id);
+    if(!row||!valid(row.mask))throw Error('Keine bestätigte Silhouette vorhanden');
+    const next={...row};
+    if(view===null)next.view=null;
+    else{
+      next.view=checkedView(view);
+      if(checked.some(r=>r.id!==id&&r.word.normalize('NFC')===row.word.normalize('NFC')&&r.language===row.language&&
+        r.view?.object===next.view.object&&r.view.direction===next.view.direction))
+        throw Error('Diese Objektansicht ist bereits belegt. Zuerst die alte Zuordnung lösen.');
+    }
+    return saveExample(checked,next,languages);
+  }
+  function perspectiveGroups(rows,word,language,languages){
+    const groups=new Map();
+    for(const row of validateExamples(rows,languages)){
+      if(row.word.normalize('NFC')!==word.normalize('NFC')||row.language!==language||!row.view)continue;
+      if(!groups.has(row.view.object))groups.set(row.view.object,{object:row.view.object,views:{front:[],side:[],top:[]}});
+      groups.get(row.view.object).views[row.view.direction].push(row);
+    }
+    return [...groups.values()].map(g=>({...g,ready:VIEW_NAMES.every(v=>g.views[v].length===1),
+      ambiguous:VIEW_NAMES.some(v=>g.views[v].length>1)}));
+  }
+  // Orthographic visual hull in a shared normalized cube. No camera
+  // calibration or physical scale is inferred from independent masks.
+  function visualHull(group){
+    if(!group||!VIEW_NAMES.every(v=>Array.isArray(group.views?.[v])&&group.views[v].length===1&&valid(group.views[v][0].mask)))
+      throw Error('Genau eine Vorder-, Seiten- und Draufsicht erforderlich');
+    const n=16, masks=VIEW_NAMES.map(v=>group.views[v][0].mask);
+    const sampled=masks.map(m=>Array.from({length:n*n},(_,i)=>{
+      const x=2*(i%n),y=2*Math.floor(i/n);
+      return [m[y*32+x],m[y*32+x+1],m[(y+1)*32+x],m[(y+1)*32+x+1]].filter(b=>b==='1').length>=2?'1':'0';
+    }).join(''));
+    if(sampled.some(m=>!m.includes('1')))throw Error('Ansicht zu fein für das 16³-Modell');
+    const [f,s,t]=sampled,vox=new Uint8Array(n*n*n);
+    const index=(x,y,z)=>(y*n+z)*n+x;
+    const at=(x,y,z)=>x>=0&&y>=0&&z>=0&&x<n&&y<n&&z<n&&vox[index(x,y,z)];
+    const projections=sampled.map(()=>Array(n*n).fill('0'));let occupied=0;
+    for(let y=0;y<n;y++)for(let z=0;z<n;z++)for(let x=0;x<n;x++)
+      if(f[y*n+x]==='1'&&s[y*n+z]==='1'&&t[z*n+x]==='1'){
+        vox[index(x,y,z)]=1;occupied++;
+        projections[0][y*n+x]=projections[1][y*n+z]=projections[2][z*n+x]='1';
+      }
+    if(!occupied)throw Error('Ansichten ergeben kein gemeinsames Volumen');
+    const comparisons=projections.map((p,i)=>{
+      const expected=[...sampled[i]].filter(b=>b==='1').length,covered=p.filter(b=>b==='1').length;
+      return {direction:VIEW_NAMES[i],expected,covered,coverage:covered/expected,
+        mask:grid((x,y)=>p[Math.floor(y/2)*n+Math.floor(x/2)]==='1')};
+    });
+    // Inconsistent silhouettes should not be presented as a verified model.
+    if(comparisons.some(p=>p.coverage<.8))throw Error('Ansichten passen im gemeinsamen Raster nicht ausreichend zusammen');
+    const faces=[
+      {d:[-1,0,0],v:[[0,0,0],[0,0,1],[0,1,1],[0,1,0]]},
+      {d:[1,0,0],v:[[1,0,0],[1,1,0],[1,1,1],[1,0,1]]},
+      {d:[0,-1,0],v:[[0,0,0],[1,0,0],[1,0,1],[0,0,1]]},
+      {d:[0,1,0],v:[[0,1,0],[0,1,1],[1,1,1],[1,1,0]]},
+      {d:[0,0,-1],v:[[0,0,0],[0,1,0],[1,1,0],[1,0,0]]},
+      {d:[0,0,1],v:[[0,0,1],[1,0,1],[1,1,1],[0,1,1]]}
+    ],vertices=[],triangles=[],ids=new Map();
+    function vertex(x,y,z){
+      const k=[x,y,z].join(',');
+      if(!ids.has(k)){ids.set(k,vertices.length+1);vertices.push([x/n,1-y/n,z/n]);}
+      return ids.get(k);
+    }
+    for(let y=0;y<n;y++)for(let z=0;z<n;z++)for(let x=0;x<n;x++){
+      if(!at(x,y,z))continue;
+      for(const face of faces){
+        const [dx,dy,dz]=face.d;if(at(x+dx,y+dy,z+dz))continue;
+        const [a,b,c,d]=face.v.map(([u,v,w])=>vertex(x+u,y+v,z+w));
+        // Reflecting raster y to upward OBJ y reverses winding.
+        triangles.push([a,c,b],[a,d,c]);
+      }
+    }
+    const obj='# Inpinity normalized visual hull; not calibrated 3D\n'+
+      vertices.map(v=>'v '+v.join(' ')).join('\n')+'\n'+triangles.map(f=>'f '+f.join(' ')).join('\n')+'\n';
+    return {policy:'orthographic-hull-v1',resolution:n,occupied,vertexCount:vertices.length,
+      triangleCount:triangles.length,comparisons,obj,sourceIds:VIEW_NAMES.map(v=>group.views[v][0].id)};
+  }
+
   function regionOrigin(r){
     if(!r||!(/^[a-f0-9]{64}$/.test(r.parentRoot))||
        !['x','y','width','height','parentWidth','parentHeight'].every(k=>Number.isInteger(r[k]))||
@@ -357,12 +442,19 @@
         ...(r.region===undefined?{}:{region:regionOrigin(r.region)}),
         ...(r.structure===undefined?{}:{structure:r.structure.slice()}),
         ...(r.glyphs===undefined?{}:{glyphs:checkedGlyphs(r.word,r.glyphs)}),
-        ...(r.model===undefined?{}:{model:checkedModel(r.model)})};
+        ...(r.model===undefined?{}:{model:checkedModel(r.model)}),
+        ...(r.view===undefined?{}:{view:valid(r.mask)?checkedView(r.view):(()=>{throw Error('Ansicht ohne Silhouette');})()})};
     });
   }
   function saveExample(rows,item,languages){
     const current=validateExamples(rows,languages);
-    const next=validateExamples([{...item,reviews:1}],languages)[0];
+    const old=current.find(r=>r.id===item.id);
+    // Explicit deletion uses view:null; ordinary re-confirmation preserves
+    // perspective only while label, language and silhouette are unchanged.
+    const input={...item};
+    if(input.view===null)delete input.view;
+    else if(input.view===undefined&&old?.view&&old.word===input.word&&old.language===input.language&&old.mask===input.mask)input.view=old.view;
+    const next=validateExamples([{...input,reviews:1}],languages)[0];
     const previous=current.find(r=>r.id===next.id);
     if(previous){
       const comparable=r=>JSON.stringify({...r,reviews:1});
@@ -728,7 +820,7 @@
     return {state:text.includes('?')?'partial':'candidate',text,characters,polarity};
   }
 
-  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions,glyphTraining,relatedExamples,rememberModel,construct,blendMasks};
+  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions,glyphTraining,relatedExamples,rememberModel,construct,blendMasks,assignView,perspectiveGroups,visualHull};
   if(typeof module!=='undefined')module.exports=api;
   else window.InpinityVision=api;
 })();

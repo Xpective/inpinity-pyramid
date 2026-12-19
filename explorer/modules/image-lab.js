@@ -206,6 +206,66 @@
     panel.addEventListener('toggle',()=>{if(panel.open&&!canvas.isConnected)panel.insertBefore(canvas,status);});
     return panel;
   }
+  function viewPanel(item){
+    const panel=document.createElement('details');panel.className='construction-panel perspective-assignment';
+    const title=document.createElement('summary');title.textContent='Objektansicht zuordnen';
+    const name=document.createElement('input');name.maxLength=48;name.placeholder='z. B. Zitrone-01';name.value=item.view?.object||'';
+    const label=document.createElement('label');label.textContent='Gemeinsame Objektkennung';label.append(name);
+    const dir=document.createElement('select');
+    for(const [value,text] of [['front','Vorderansicht'],['side','Seitenansicht (Tiefe nach rechts)'],['top','Draufsicht (Tiefe nach unten)']]){
+      const option=document.createElement('option');option.value=value;option.textContent=text;dir.append(option);
+    }
+    dir.value=item.view?.direction||'front';
+    const dlabel=document.createElement('label');dlabel.textContent='Blickrichtung';dlabel.append(dir);
+    const status=document.createElement('p');status.className='live-note';
+    status.textContent=item.view?'Zugeordnet: '+item.view.object+' · '+dir.options[dir.selectedIndex].text:'Noch nicht räumlich zugeordnet.';
+    const button=(text,remove=false)=>{
+      const b=document.createElement('button');b.type='button';b.className='live-refresh';b.textContent=text;
+      b.onclick=()=>{
+        try{
+          const snapshot=localStorage.getItem(key),rows=examples(),current=rows.find(r=>r.id===item.id);
+          if(JSON.stringify(current)!==JSON.stringify(item))throw Error('Beispiel geändert. Bitte neu öffnen.');
+          const result=vision.assignView(rows,item.id,remove?null:{object:name.value.trim(),direction:dir.value},languages());
+          if(!result.changed){status.textContent='Zuordnung unverändert.';return;}
+          if(!window.confirm(remove?'Räumliche Zuordnung lösen?':'Diese Ansicht ausdrücklich demselben Objekt zuordnen? Nur ausgerichtete orthogonale Ansichten verwenden.'))return;
+          if(snapshot!==localStorage.getItem(key))throw Error('Bildwissen wurde geändert');
+          localStorage.setItem(key,JSON.stringify(result.rows));recall();el('coach-shapes').open=true;
+        }catch(error){status.textContent=error.message||'Zuordnung fehlgeschlagen.';}
+      };return b;
+    };
+    panel.append(title,label,dlabel,status,button('Ansicht bestätigen'),button('Ansicht lösen',true));
+    return panel;
+  }
+  function hullPanel(groups){
+    const section=document.createElement('div');section.className='perspective-hulls';
+    const title=document.createElement('h4');title.textContent='Perspective DNA · Objektgruppen';section.append(title);
+    for(const g of groups){
+      const box=document.createElement('details');box.className='construction-panel perspective-group';
+      const head=document.createElement('summary');head.textContent=g.object+' · '+Object.values(g.views).filter(v=>v.length===1).length+'/3 Ansichten';
+      const status=document.createElement('p');status.className='live-note';
+      status.textContent=g.ambiguous?'Mehrfach belegte Ansicht: Zuordnung prüfen.':g.ready?'Drei Ansichten bereit. Annahme: gleich ausgerichtete orthogonale Silhouetten im gemeinsamen normierten Würfel.':'Vorder-, Seiten- und Draufsicht erforderlich.';
+      const build=document.createElement('button');build.type='button';build.className='live-refresh';build.textContent='3D-Hülle konstruieren';build.disabled=!g.ready;
+      const save=document.createElement('button');save.type='button';save.className='live-refresh';save.textContent='OBJ-Dreiecksnetz exportieren';save.disabled=true;
+      const projections=document.createElement('div');projections.className='shape-gallery';let result=null;
+      build.onclick=()=>{
+        result=null;save.disabled=true;projections.replaceChildren();
+        try{
+          result=vision.visualHull(g);
+          for(const p of result.comparisons){
+            const tile=document.createElement('div'),c=document.createElement('canvas'),caption=document.createElement('p');
+            c.width=c.height=320;maskCanvas(c,p.mask,'#75deeb');
+            caption.textContent=({front:'Vorne',side:'Seite',top:'Oben'})[p.direction]+' · '+percent(p.coverage)+' der Eingabe abgedeckt';
+            tile.append(c,caption);projections.append(tile);
+          }
+          status.textContent=result.occupied+' / 4096 Volumenzellen · '+result.vertexCount+' Eckpunkte · '+result.triangleCount+' Dreiecke · normierte Hülle, keine gemessene Tiefe. Keine neue Lektion.';
+          save.disabled=false;
+        }catch(error){status.textContent=error.message;}
+      };
+      save.onclick=()=>{if(result)download(new Blob([result.obj],{type:'text/plain'}),'inpinity-objekt-huelle.obj');};
+      box.append(head,status,build,save,projections);section.append(box);
+    }
+    return section;
+  }
   function recall(){
     const out=el('coach-shapes');
     out.replaceChildren();
@@ -255,6 +315,7 @@
       if(vision.valid(item.mask))box.append(canvas,save);
       box.append(detail,remove);
       if(item.model||vision.valid(item.mask))box.append(constructionPanel(item,index,rows));
+      if(vision.valid(item.mask))box.append(viewPanel(item));
       if(item.glyphs?.length){
         const glyph=document.createElement('p');
         glyph.textContent='Bestätigte Schrift: '+item.glyphs.map(g=>g.letter).join('');
@@ -280,6 +341,8 @@
       wrap.append(box);
     });
     out.append(summary,note,wrap);
+    const groups=vision.perspectiveGroups(rows,word,lang,languages());
+    if(groups.length)out.append(hullPanel(groups));
   }
   el('coach-word').addEventListener('input',recall);
   el('coach-language').addEventListener('change',recall);
