@@ -209,6 +209,14 @@ def check(browser, port):
     generator.get_by_role("button", name="Bild generieren", exact=True).click()
     assert generator.locator("canvas").is_visible()
     assert "Keine neue Lektion" in generator.inner_text()
+    review = generator.locator(".render-review")
+    assert "Formvergleich" in review.inner_text()
+    generator.get_by_role("combobox", name="Modell", exact=True).select_option("silhouette")
+    generator.get_by_role("combobox", name="Spiegelung", exact=True).select_option("1")
+    assert review.text_content() == ""
+    assert generator.get_by_role("button", name="Konstruktion als PNG").is_disabled()
+    generator.get_by_role("button", name="Bild generieren", exact=True).click()
+    assert "Ähnlich zu „Scheibe“" in review.inner_text(), review.inner_text()
     with page.expect_download() as grab:
         generator.get_by_role("button", name="Konstruktion als PNG").click()
     assert grab.value.path().read_bytes().startswith(image[:8])

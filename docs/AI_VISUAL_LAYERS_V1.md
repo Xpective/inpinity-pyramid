@@ -217,4 +217,36 @@ model. No new store, external model, image upload or automatic lesson.
 The browser check now scopes its reconstruction panel selectors so that
 perspective assignment and generation controls cannot collide. Tests
 cover unknown words, retrieval after reload, PNG and unchanged memory.
-Full local browser acceptance pending.
+The isolated Chromium check passed with the V11 regression fixes below.
+
+## V11 – mirrored variants and rendered image recognition
+
+Open `/explorer/ai.html#ai-generate` on the same origin and browser profile
+used to confirm an example. Select its language, enter its exact name,
+choose **Bildwissen abrufen**, then **Bild generieren**. The **Spiegelung**
+control flips the rendered result horizontally after rotation. Canvas,
+PNG and SVG share the transformed cell coordinates. Parameter changes
+clear the previous comparison and disable exports until regeneration.
+
+The generator compares the output pixels with all confirmed contours in
+the selected language, including the source if available. Colour outputs
+use foreground segmentation. For silhouettes and blends, the alpha
+channel is sampled in the existing normalized frame to preserve gaps
+and stretching. Re-cropping can change even a symmetric ring.
+The matcher checks quarter turns, requires at least 90% intersection
+over union and reports competing labels less than 6 percentage points
+apart as ambiguous. A missing contour and a weak match are distinct.
+Overlap measures shape agreement, not semantic confidence. This check
+uses the same memory that generated the image and cannot prove that the
+model recognizes unseen photographs. No examples are written.
+
+Regression at a0d786d: the test queried English with a German/Hebrew
+allowlist. The cross-language miss now uses Hebrew and a separate test
+expects rejection of an unsupported code. Production validation is unchanged.
+
+Run from the repository root with Node and Playwright Chromium installed.
+
+```sh
+node chain/explorer/test_vision.js
+python3 -B chain/explorer/studio_browser_check.py
+```

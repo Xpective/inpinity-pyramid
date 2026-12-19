@@ -259,7 +259,8 @@
   }
   // Recover either the remembered colour mosaic, or an older silhouette.
   // Transformations are explicit user choices and never become lessons.
-  function construct(item,{mode='colour',rotation=0,stretch=100,scale=8}={}){
+  function construct(item,{mode='colour',rotation=0,stretch=100,scale=8,mirror=false}={}){
+    if(typeof mirror!=='boolean')throw Error('Ungültige Spiegelung');
     if(!['colour','silhouette'].includes(mode)||![0,90,180,270].includes(rotation)||
        !Number.isInteger(stretch)||stretch<50||stretch>150||!Number.isInteger(scale)||scale<2||scale>16)
       throw Error('Ungültige Konstruktionsparameter');
@@ -278,7 +279,7 @@
       const color=[...code].map(c=>parseInt(c,16)*17);
       if(!color[3])continue;
       occupied++;
-      const x0=x*dx,y0=y*dy,x1=x0+dx,y1=y0+dy;
+      const x0=(mirror?sw-1-x:x)*dx,y0=y*dy,x1=x0+dx,y1=y0+dy;
       for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++)rgba.set(color,4*(j*w+i));
       // Two triangles per occupied cell, grouped by colour. Numeric paths
       // only, no user text, scripts, external references or image payloads.
@@ -409,6 +410,25 @@
       vertices.map(v=>'v '+v.join(' ')).join('\n')+'\n'+triangles.map(f=>'f '+f.join(' ')).join('\n')+'\n';
     return {policy:'orthographic-hull-v1',resolution:n,occupied,vertexCount:vertices.length,
       triangleCount:triangles.length,comparisons,obj,sourceIds:VIEW_NAMES.map(v=>group.views[v][0].id)};
+  }
+
+  // Compare rendered pixels with every label in the selected language.
+  // Silhouettes already use a normalized frame. Sampling alpha in that
+  // frame preserves edge gaps and aspect changes without a second crop.
+  function reviewRender({rgba,width,height,mode},rows){
+    if(mode==='silhouette'){
+      checkRaster(rgba,width,height);
+      const side=Math.max(width,height);
+      const mask=grid((x,y)=>{
+        const u=Math.floor((x+.5)*side/N-(side-width)/2);
+        const v=Math.floor((y+.5)*side/N-(side-height)/2);
+        return u>=0&&u<width&&v>=0&&v<height&&rgba[4*(v*width+u)+3]>=128;
+      });
+      return valid(mask)?match(mask,rows):{state:'unavailable',reason:'flat'};
+    }
+    const scan=analyze(rgba,width,height);
+    if(scan.state!=='ok')return {state:'unavailable',reason:scan.state};
+    return match(scan.mask,rows);
   }
 
   // Only actual reviewed visual models are candidates. A dictionary word
@@ -828,7 +848,7 @@
     return {state:text.includes('?')?'partial':'candidate',text,characters,polarity};
   }
 
-  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions,glyphTraining,relatedExamples,rememberModel,construct,blendMasks,assignView,perspectiveGroups,visualHull,generationSources};
+  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions,glyphTraining,relatedExamples,rememberModel,construct,blendMasks,assignView,perspectiveGroups,visualHull,reviewRender,generationSources};
   if(typeof module!=='undefined')module.exports=api;
   else window.InpinityVision=api;
 })();

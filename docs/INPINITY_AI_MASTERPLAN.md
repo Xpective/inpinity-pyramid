@@ -1155,3 +1155,13 @@ remain open. Baseline 4f42722 Mac browser/JS and live height 8793 passed.
 memory construction workflow directly from the Studio menu, with an
 inventory, source selection and geometric variants (A17/A19/C05).
 Open-ended text-to-image generation and novel details remain open.
+
+## 2026-12-20 — Image generation and recognition V11
+[Visual Layers V11](AI_VISUAL_LAYERS_V1.md) adds horizontal mirroring
+and a read-only comparison of rendered pixels against same-language
+visual memory. The isolated Chromium test covers retrieval after reload,
+parameter reset, mirrored silhouette recognition, PNG and unchanged memory.
+The 36 synthetic shape cases evaluate geometric transfer separately.
+Next evaluate independent photographs, including unknown objects and
+competing labels. Track abstentions and wrong suggestions separately.
+Free-form text-to-image synthesis remains open.

@@ -171,6 +171,7 @@
     const scale=field('Größe',[[8,'8 Pixel je Zelle'],[4,'4 Pixel je Zelle'],[16,'16 Pixel je Zelle']]);
     const peer=field('Zweites bestätigtes Beispiel',peers.map((r,i)=>[r.id,(i+1)+' · '+(r.note||r.word)+' · '+r.id.slice(0,8)]));
     const weight=field('Anteil des zweiten Beispiels',[[25,'25 %'],[50,'50 %'],[75,'75 %']]);
+    const mirror=field('Spiegelung',[[0,'Keine'],[1,'Links und rechts tauschen']]);
     const canvas=document.createElement('canvas');canvas.hidden=true;
     canvas.setAttribute('aria-label','Rekonstruktion aus bestätigtem Bildgedächtnis');
     const status=document.createElement('p');status.className='live-note';
@@ -178,8 +179,9 @@
     const button=text=>{const b=document.createElement('button');b.type='button';b.className='live-refresh';b.textContent=text;actions.append(b);return b;};
     const draw=button(generator?'Bild generieren':'Form konstruieren'),png=button('Konstruktion als PNG'),svg=button('Dreiecksnetz als SVG');
     png.disabled=svg.disabled=true;let result=null;
-    const reset=()=>{result=null;canvas.hidden=true;png.disabled=svg.disabled=true;peer.parentElement.hidden=weight.parentElement.hidden=mode.value!=='blend';status.textContent='Neue Parameter: bitte konstruieren.';};
-    for(const input of [mode,rotation,stretch,scale,peer,weight])input.onchange=reset;
+    const review=document.createElement('p');review.className='render-review';review.setAttribute('role','status');
+    const reset=()=>{review.textContent='';result=null;canvas.hidden=true;png.disabled=svg.disabled=true;peer.parentElement.hidden=weight.parentElement.hidden=mode.value!=='blend';status.textContent='Neue Parameter: bitte konstruieren.';};
+    for(const input of [mode,rotation,stretch,scale,peer,weight,mirror])input.onchange=reset;
     reset();
     draw.onclick=()=>{
       reset();
@@ -191,12 +193,22 @@
           mixed=vision.blendMasks(item.mask,other.mask,Number(weight.value));
           source={mask:mixed.mask};
         }
-        result=vision.construct(source,{mode:mixed?'silhouette':mode.value,rotation:Number(rotation.value),stretch:Number(stretch.value),scale:Number(scale.value)});
+        result=vision.construct(source,{mode:mixed?'silhouette':mode.value,rotation:Number(rotation.value),stretch:Number(stretch.value),scale:Number(scale.value),mirror:mirror.value==='1'});
         if(!canvas.isConnected)panel.insertBefore(canvas,status);
         canvas.width=result.width;canvas.height=result.height;
         canvas.getContext('2d').putImageData(new ImageData(result.rgba,result.width,result.height),0,0);
         canvas.hidden=false;png.disabled=svg.disabled=false;
         status.textContent=result.width+' × '+result.height+' Pixel · '+result.occupied+' belegte Zellen · '+result.triangles+' Dreiecke · '+(mixed?'Zwischenform · Überdeckung A '+percent(mixed.overlapA)+' / B '+percent(mixed.overlapB)+' · Ausrichtung B '+mixed.alignment+'° · Löcher '+mixed.geometry.holes:'aus gespeichertem Modell')+'. Keine neue Lektion.';
+        if(generator){
+          const check=vision.reviewRender(result,rows.filter(r=>r.language===item.language));
+          const describe=r=>'„'+r.word+'“ ('+percent(r.score)+' Überdeckung)';
+          const reasons={small:'Motiv zu klein',flat:'kein Kontrast',multiple:'mehrere Motive',border:'Motiv am Rand'};
+          review.textContent='Formvergleich mit Bildgedächtnis · '+(
+            check.state==='similar'?'Ähnlich zu '+describe(check.best):
+            check.state==='ambiguous'?'Mehrdeutig zwischen '+describe(check.best)+' und '+describe(check.other):
+            check.state==='unknown'?'Keine ausreichend ähnliche Kontur.':
+            'Keine eindeutige Kontur – '+(reasons[check.reason]||'nicht auswertbar')+'.');
+        }
       }catch(error){status.textContent=error.message||'Konstruktion fehlgeschlagen.';}
     };
     png.onclick=()=>{if(result)canvas.toBlob(blob=>{if(blob)download(blob,'inpinity-konstruktion-'+(index+1)+'.png');});};
@@ -204,6 +216,7 @@
     // Keep the existing gallery lazy: the generated canvas is only added
     // after the operator opens this individual construction panel.
     panel.append(title,controls,status,actions);
+    if(generator)panel.append(review);
     panel.addEventListener('toggle',()=>{if(panel.open&&!canvas.isConnected)panel.insertBefore(canvas,status);});
     return panel;
   }
