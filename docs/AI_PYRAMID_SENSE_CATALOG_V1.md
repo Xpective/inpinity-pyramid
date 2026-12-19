@@ -22,3 +22,20 @@ must not be interpreted as absence of meanings elsewhere.
 CLI: python3 -B chain/ai-engine/ai_core.py pyramid-sense-catalog --languages de grc he
 Four new AI tests, expected 971 AI and unchanged 63 Explorer.
 Local acceptance pending.
+
+## Live regression and compatibility fix
+
+4737051 passed 971 AI tests, but the actual multilingual CLI raised
+KeyError 'system' in source_record. Greek and Hebrew encoders return
+letters, values, sum and digits without a system field. Latin/Russian
+ordinal encoders include it. German-only catalog fixtures missed
+this difference. Resolve system from the existing numeric-index
+language policy, reject conflicting explicit systems and mismatched
+digits/sum/available values or letters, and add the system only to
+the temporary presentation encoding. Word DNA view had the same
+assumption and is fixed as well. Original archived encoding, schema,
+report references, and existing German report output stay unchanged.
+Three new regression tests using actual Greek/Hebrew encoder shapes;
+expected 974 AI tests. Live multilingual retry pending. No writes
+to local data or consensus. Last live check height 7000, 36 lessons,
+31 contexts, five candidates, PASS.

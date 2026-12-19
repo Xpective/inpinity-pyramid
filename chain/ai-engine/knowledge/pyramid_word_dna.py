@@ -17,6 +17,24 @@ def short(value):
     return value[:TEXT_LIMIT] if isinstance(value,str) else None
 
 
+def archived_encoding(node,word):
+    """Resolve the existing language policy without rewriting archived encodings."""
+    system=ni.SYSTEMS.get(node["language"])
+    if system is None:
+        raise ValueError("unsupported archived language")
+    stored=word["encoding"]
+    if ("system" in stored and stored["system"]!=system
+            or "system" not in stored and system not in ("he","gr")):
+        raise ValueError("archived encoding system mismatch")
+    numeric=encode(word["word"],system)
+    if (numeric["digits"]!=node["code"] or numeric["sum"]!=stored["sum"]
+            or any(k in stored and stored[k]!=numeric.get(k)
+                   for k in ("digits","values","letters"))):
+        raise ValueError("archived encoding changed")
+    # The presentation layer requires a system label even for additive scripts.
+    return dict(numeric,system=system)
+
+
 def source_record(db,node,word,line,digest):
     row=db.execute("""SELECT e.word,e.payload,s.language,s.digest,s.attribution
                       FROM dictionary_entries e JOIN dictionary_sources s ON s.id=e.source
@@ -28,9 +46,7 @@ def source_record(db,node,word,line,digest):
     if (spelling!=word["word"] or entry["word"]!=spelling or language!=node["language"]
             or actual_digest!=digest):
         raise ValueError("archived dictionary reference changed")
-    numeric=encode(spelling,word["encoding"]["system"])
-    if numeric["digits"]!=node["code"] or numeric["sum"]!=word["encoding"]["sum"]:
-        raise ValueError("archived encoding changed")
+    archived_encoding(node,word)
     senses=[]
     for i,sense in enumerate(entry.get("senses") or []):
         if not isinstance(sense,dict):
@@ -63,7 +79,7 @@ def profile(db,node,word,digest):
                 encoding=word["encoding"],letters=word["letters"],sample=node["sample"],
                 report_sha256=node["report_sha256"],index_snapshot=node["index_snapshot"],
                 source_records=records,dna_sha256=commitment(dna),layer_sha256=dna["layer_sha256"],
-                layer_view=word_dna_view.build(dna,encode(word["word"],word["encoding"]["system"])),
+                layer_view=word_dna_view.build(dna,archived_encoding(node,word)),
                 dna_scope="existing normalized lexical lookup, up to 20 entries; may include other sources",
                 context_suggestion=dna["layers"]["context"]["suggestion"])
 

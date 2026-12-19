@@ -4,6 +4,7 @@ import unittest
 
 from knowledge import pyramid_word_dna as wd, word_dna
 from pyramid_language import commitment
+from linguistics.numeral_systems import encode
 
 
 class PyramidWordDnaTests(unittest.TestCase):
@@ -82,6 +83,37 @@ class PyramidWordDnaTests(unittest.TestCase):
         b=dict(word="house",language="en",source_records=[])
         self.assertEqual(wd.compare(a,b)[0]["kind"],"listed_translation")
         self.assertEqual(wd.compare(a,dict(b,language="he")),[])
+
+    def test_additive_archived_profiles_preserve_original_encoding(self):
+        for language,system,spelling,caption in (
+                ("grc","gr","λόγος","Griechische Isopsephie"),
+                ("he","he","שלום","Hebräische Gematria")):
+            with self.subTest(language=language):
+                enc=encode(spelling,system)
+                self.assertNotIn("system",enc)
+                entry=dict(word=spelling,pos="noun",senses=[dict(glosses=["fixture meaning"])])
+                self.db.execute("UPDATE dictionary_sources SET language=?",(language,))
+                from dictionaries.normalization import normalize
+                self.db.execute("UPDATE dictionary_entries SET word=?,normalized=?,payload=?",
+                                (spelling,normalize(spelling),json.dumps(entry)))
+                node=dict(self.node,language=language,code=enc["digits"])
+                word=dict(self.word,word=spelling,encoding=enc)
+                before=commitment(word)
+                profile=wd.profile(self.db,node,word,"digest")
+                self.assertEqual(profile["encoding"],enc)
+                self.assertNotIn("system",profile["encoding"])
+                self.assertIn(caption,profile["layer_view"]["numeric"]["summary"])
+                self.assertEqual(profile["source_records"][0]["word"],spelling)
+                self.assertEqual(commitment(word),before)
+
+    def test_archived_encoding_rejects_wrong_system_or_values(self):
+        for change in (dict(system="gr"),dict(sum=41),dict(digits="999"),dict(values=[42])):
+            word=dict(self.word,encoding=dict(self.word["encoding"],**change))
+            with self.assertRaises(ValueError):
+                wd.source_record(self.db,self.node,word,1,"digest")
+        word=dict(self.word,encoding=dict(sum=42,digits="10116114"))
+        with self.assertRaises(ValueError):
+            wd.source_record(self.db,self.node,word,1,"digest")
 
     def test_bounds(self):
         for lang,word in (("bad","Japan"),("de",""),("de","x"*65),("de","a\nb")):

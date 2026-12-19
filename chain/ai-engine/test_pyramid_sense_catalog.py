@@ -3,6 +3,8 @@ import sqlite3
 import unittest
 from knowledge import pyramid_sense_catalog as sc
 from pyramid_language import commitment
+from linguistics.numeral_systems import encode
+from dictionaries.normalization import normalize
 
 
 class SenseCatalogTests(unittest.TestCase):
@@ -52,6 +54,29 @@ class SenseCatalogTests(unittest.TestCase):
         self.report["source_sha256"]="f"*64
         with self.assertRaises(ValueError):
             self.build()
+
+    def test_additive_script_catalog_real_encoder_shape(self):
+        for language,system,word in (("grc","gr","λόγος"),("he","he","שלום")):
+            with self.subTest(language=language):
+                enc=encode(word,system)
+                self.assertNotIn("system",enc)
+                code=enc["digits"]
+                board=code.ljust(16,"9")
+                entry=dict(word=word,pos="noun",senses=[dict(glosses=["first"]),dict(glosses=["second"])])
+                self.db.execute("UPDATE dictionary_sources SET language=?",(language,))
+                self.db.execute("UPDATE dictionary_entries SET word=?,normalized=?,payload=?",
+                                (word,normalize(word),json.dumps(entry)))
+                report=dict(self.report,language=language,rows=4,slots=16,
+                    prefix_sha256=commitment([board,board]),results=[
+                        dict(code=code,sample=dict(target=code,slots=list(range(1,len(code)+1)),
+                            sources=["pi"]*len(code)),words=[dict(word=word,entry_lines=[1],
+                            letters=[],encoding=enc)])])
+                before=commitment(report)
+                result=sc.catalog(self.db,[report],board,board,4)
+                self.assertEqual(result["matching_words"],1)
+                self.assertEqual(result["items"][0]["word"],word)
+                self.assertEqual(result["items"][0]["distinct_complete_excerpt_count"],2)
+                self.assertEqual(commitment(report),before)
 
     def test_empty_and_duplicate(self):
         self.assertEqual(sc.catalog(self.db,[],self.pi,self.phi,3)["items"],[])
