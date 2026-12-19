@@ -13,7 +13,7 @@
     return r.json();
   }
   let busy = false;
-  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; el('ai-pyramid-run').disabled=value; el('ai-pyramid-discover').disabled=value; }
+  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; el('ai-pyramid-run').disabled=value; el('ai-pyramid-discover').disabled=value; el('ai-research-refresh').disabled=value; }
   function metric(label, value) { const d=make('div','','live-metric'); d.append(make('span',label),make('strong',value)); return d; }
   async function refresh() {
     if (busy) return; lock(true);
@@ -210,5 +210,73 @@
   }
   el('ai-pyramid-form').addEventListener('submit',e=>{e.preventDefault();const v=el('ai-pyramid-input').value.trim(),s=el('ai-pyramid-system').value;pyramidLab(s==='digits'?{digits:v}:{word:v,system:s});});
   el('ai-pyramid-discover').addEventListener('click',()=>pyramidLab({}));
+  const decisionLabels={confirmed_observation:'Beobachtung bestätigt',needs_revision:'Weitere Prüfung erforderlich',rejected:'Zurückgewiesen'};
+  function checkResearch(r,action) {
+    if(r.kind!=='inpinity-pyramid-archive'||r.action!==action||r.local_only!==true||
+       ['learning_mutated','consensus_mutated','reward_reserved','semantic_evidence','real_payment'].some(k=>r[k]!==false))
+      throw new Error('Ungültiger Archivbericht');
+    return r;
+  }
+  async function researchDetail(id) {
+    const r=checkResearch(await request('research-show',{report_id:id}),'show');
+    if(r.report?.report_sha256!==id||!Array.isArray(r.report.questions)||!Array.isArray(r.reviews))throw new Error('Ungültige Berichtsreferenz');
+    const out=el('ai-research-questions');
+    out.replaceChildren(make('h3','Forschungsfragen · '+r.reviews.length+' / '+r.report.questions.length+' geprüft'),
+      make('p','Kontrollsimulationen: '+r.report.controls.trials+' · Testvarianten: '+r.report.controls.family_size+' · korrigiert signifikant: '+r.report.controls.adjusted_at_or_below_005));
+    for(const q of r.report.questions){
+      const d=make('article','','ai-candidate');
+      d.append(make('h3',q.context.target?'Zahl '+q.context.target:'Methodenprüfung'),make('p',q.question));
+      const s=q.context.statistic;
+      if(s)d.append(make('p','Treffer: '+s.hits+' / '+s.windows+' Fenster · Kontrollmittel: '+(s.control_hit_sum/r.report.controls.trials).toFixed(4)+' · korrigiertes p: '+(s.adjusted_numerator/q.context.p_denominator)));
+      const details=make('details','');details.append(make('summary','Belege und Referenzen'),make('pre',JSON.stringify({id:q.id,context:q.context,evidence:q.evidence,references:q.references},null,2),'ai-json'));d.append(details);
+      const old=r.reviews.find(v=>v.question_id===q.id);
+      if(old){d.append(make('strong',decisionLabels[old.decision]||old.decision),make('p',old.note),make('p','Bewertung: '+old.review_sha256));}
+      else {
+        const form=make('form','','ai-form');
+        const label=make('label','Prüfentscheidung');
+        const select=make('select','');select.required=true;
+        const placeholder=make('option','Bitte auswählen');placeholder.value='';select.append(placeholder);
+        for(const [value,name] of Object.entries(decisionLabels)){const o=make('option',name);o.value=value;select.append(o);}
+        label.append(select);
+        const reason=make('label','Eigene Begründung','ai-wide');const note=make('textarea','');note.required=true;note.maxLength=1000;note.rows=3;reason.append(note);
+        const confirmation=make('label','','ai-wide');const check=make('input','');check.type='checkbox';check.required=true;confirmation.append(check,document.createTextNode(' Ich habe den Befund geprüft und bestätige diese unveränderliche Bewertung.'));
+        const send=make('button','Bewertung lokal speichern','primary-button ai-wide');send.type='submit';
+        form.append(label,reason,confirmation,send);
+        form.addEventListener('submit',async e=>{
+          e.preventDefault();if(busy||!check.checked||!select.value||!note.value.trim())return;
+          if(!window.confirm('Bewertung endgültig lokal speichern?'))return;
+          lock(true);send.disabled=true;
+          try{
+            const saved=checkResearch(await request('research-review',{report_id:id,question_id:q.id,decision:select.value,note:note.value.trim(),confirm:true}),'review');
+            if(saved.review?.question_id!==q.id||saved.review?.report_sha256!==id||saved.review?.semantic_admitted!==false||saved.review?.real_payment!==false)throw new Error('Ungültige Bewertungsreferenz');
+            await researchList(id);
+            status('ai-research-status','Bewertung gespeichert · keine Lernänderung oder Zahlung','ok');
+          }catch(err){status('ai-research-status',err.message+' · Archiv neu laden, um den gespeicherten Stand zu prüfen','warn');}
+          finally{lock(false);send.disabled=false;}
+        });
+        d.append(form);
+      }
+      out.append(d);
+    }
+  }
+  async function researchList(selected) {
+    const r=checkResearch(await request('research-status'),'status');
+    if(!Array.isArray(r.reports))throw new Error('Ungültige Berichtsliste');
+    const out=el('ai-research-reports');out.replaceChildren();
+    for(const item of r.reports){
+      const d=make('article','','ai-candidate');const open=make('button','Bericht öffnen · '+item.reviewed+' geprüft / '+item.pending+' offen','live-refresh');open.type='button';
+      d.append(make('p',item.report_sha256),open);out.append(d);
+      open.addEventListener('click',async()=>{if(busy)return;lock(true);el('ai-research-questions').replaceChildren();try{await researchDetail(item.report_sha256);status('ai-research-status','Archivbericht geladen · keine neue Simulation','ok');}catch(e){status('ai-research-status',e.message,'warn');}finally{lock(false);}});
+    }
+    if(!r.reports.length)out.append(make('p','Noch kein Archivbericht. Lokal pyramid-archive prepare ausführen.'));
+    if(selected)await researchDetail(selected);
+    else if(r.reports.length===1)await researchDetail(r.reports[0].report_sha256);
+  }
+  el('ai-research-refresh').addEventListener('click',async()=>{
+    if(busy)return;lock(true);el('ai-research-questions').replaceChildren();el('ai-research-reports').replaceChildren();
+    try{await researchList();status('ai-research-status','Archiv geladen · keine neue Simulation','ok');}
+    catch(e){status('ai-research-status',e.message+' · Explorer mit --enable-research-review starten','warn');}
+    finally{lock(false);}
+  });
   el('ai-refresh').addEventListener('click',refresh); refresh();
 })();

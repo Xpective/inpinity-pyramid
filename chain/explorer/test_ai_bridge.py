@@ -161,6 +161,37 @@ class AIStudioTests(unittest.TestCase):
         self.assertEqual(self.request(path,'POST',dict(data,home='/tmp'),self.headers)[0],400)
         self.assertEqual(self.calls,[('pyramid-lab',data)])
 
+    def test_research_archive_opt_in(self):
+        base='/api/v1/ai/'
+        data={'report_id':'a'*64}
+        self.assertEqual(self.request(base+'research-status',headers=self.headers)[0],403)
+        self.assertEqual(self.request(base+'research-show','POST',data,self.headers)[0],405)
+        self.server.research_review_enabled=True
+        self.assertEqual(self.request(base+'research-status')[0],403)
+        self.assertEqual(self.request(base+'research-status',headers=self.headers)[0],200)
+        self.assertEqual(self.request(base+'research-show','POST',data,self.headers)[0],200)
+        self.assertEqual(self.request(base+'research-show','POST',data,dict(self.headers,Origin='https://evil.test'))[0],403)
+        self.assertEqual(self.request(base+'research-show','POST',dict(data,home='/tmp'),self.headers)[0],400)
+        self.assertEqual(self.request(base+'research-prepare','POST',{},self.headers)[0],405)
+        self.assertEqual(self.calls,[('research-status',None),('research-show',data)])
+
+    def test_research_review_explicit(self):
+        path='/api/v1/ai/research-review'
+        data=dict(report_id='a'*64,question_id='b'*64,decision='confirmed_observation',note='Geprüft',confirm=True)
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],405)
+        self.server.research_review_enabled=True
+        for invalid in (dict(data,confirm=False),dict(data,confirm=1),dict(data,question_id='b'),
+                        dict(data,decision='approve'),dict(data,note=' '),dict(data,extra='x')):
+            self.assertEqual(self.request(path,'POST',invalid,self.headers)[0],400)
+        self.assertEqual(self.request(path,'POST',data,dict(self.headers,Origin='https://evil.test'))[0],403)
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],200)
+        self.assertEqual(self.calls,[('research-review',data)])
+        self.assertEqual(ai_bridge.arguments('research-review',data),
+                         ['pyramid-archive','review','--report-id='+'a'*64,'--question-id='+'b'*64,
+                          '--decision=confirmed_observation','--note=Geprüft','--confirm'])
+        self.assertEqual(self.request(path,headers=self.headers)[0],404)
+        self.assertEqual(self.request(path,'PUT',data,self.headers)[0],405)
+
     def test_vault_demo_only(self):
         path = '/api/v1/ai/vault-demo'
         status, result = self.request(path, headers=self.headers)

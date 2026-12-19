@@ -130,6 +130,15 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, EOFError, ValueError, KeyError, TypeError):
                 self.reply_json(503, {"error": "local production reference unavailable or invalid"})
             return
+        if path == "/api/v1/ai/research-status":
+            if self.headers.get_all("X-Inpinity-AI") != ["1"]:
+                self.reply_json(403, {"error": "local AI request header required"})
+                return
+            if not self.server.research_review_enabled:
+                self.reply_json(403, {"error": "local research review disabled"})
+                return
+            self.ai_query("research-status")
+            return
         if path == "/api/v1/ai/answer-inbox":
             if self.headers.get_all("X-Inpinity-AI") != ["1"]:
                 self.reply_json(403, {"error": "local AI request header required"})
@@ -198,7 +207,12 @@ class Handler(BaseHTTPRequestHandler):
         self.reply_json(405, {"error": "read-only bridge"})
 
     def do_POST(self) -> None:
-        if self.path not in ("/api/v1/ai/pyramid-lab", "/api/v1/ai/ask", "/api/v1/ai/answer-inbox", "/api/v1/ai/answer-review", "/api/v1/ai/followup-reply") or (self.path not in ("/api/v1/ai/ask", "/api/v1/ai/pyramid-lab") and self.server.answer_inbox is None):
+        research_route = self.path in ("/api/v1/ai/research-show", "/api/v1/ai/research-review")
+        if research_route:
+            if not self.server.research_review_enabled:
+                self.reject_write()
+                return
+        elif self.path not in ("/api/v1/ai/pyramid-lab", "/api/v1/ai/ask", "/api/v1/ai/answer-inbox", "/api/v1/ai/answer-review", "/api/v1/ai/followup-reply") or (self.path not in ("/api/v1/ai/ask", "/api/v1/ai/pyramid-lab") and self.server.answer_inbox is None):
             self.reject_write()
             return
         port = self.server.server_address[1]
@@ -220,6 +234,9 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(int(sizes[0])))
         except (OSError, ValueError):
             self.reply_json(400, {"error": "invalid JSON body"})
+            return
+        if research_route:
+            self.ai_query(self.path.rsplit("/", 1)[-1], data)
             return
         if self.path in ("/api/v1/ai/answer-review", "/api/v1/ai/followup-reply"):
             try:
@@ -269,11 +286,12 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None):
+    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False):
         self.root = root.resolve()
         self.reader = reader
         self.ai_reader = ai_reader
         self.answer_inbox = inbox
+        self.research_review_enabled = research_review_enabled is True
         super().__init__(("127.0.0.1", port), Handler)
 
 
@@ -281,8 +299,10 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--enable-answer-inbox", action="store_true", help="allow private local answer submissions, no learning or payments")
+    parser.add_argument("--enable-research-review", action="store_true", help="allow local archived research reads and explicit review decisions")
     args = parser.parse_args()
-    with Server(args.port, inbox=answer_inbox.default() if args.enable_answer_inbox else None) as server:
+    with Server(args.port, inbox=answer_inbox.default() if args.enable_answer_inbox else None,
+                research_review_enabled=args.enable_research_review) as server:
         print(f"INPINITY Explorer: http://127.0.0.1:{server.server_port}/explorer/", flush=True)
         try:
             server.serve_forever()

@@ -1,5 +1,6 @@
-"""Bounded local read-only adapter for the existing AI console."""
+"""Bounded local AI adapter; research review writes require server opt-in."""
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -16,6 +17,29 @@ def arguments(operation, data=None):
         return [operation]
     if operation == 'curiosity' and data is None:
         return ['curiosity', '--limit', '10', '--minutes', '60']
+    if operation == 'research-status' and data is None:
+        return ['pyramid-archive','status']
+    if operation in ('research-show','research-review'):
+        fields = {'report_id'} if operation == 'research-show' else {
+            'report_id','question_id','decision','note','confirm'}
+        if not isinstance(data,dict) or set(data)!=fields:
+            raise ValueError('invalid research request')
+        for key in ('report_id',) if operation == 'research-show' else ('report_id','question_id'):
+            value=data[key]
+            if not isinstance(value,str) or not re.fullmatch('[a-f0-9]{64}',value):
+                raise ValueError('invalid research identifier')
+        args=['pyramid-archive','show' if operation == 'research-show' else 'review',
+              '--report-id='+data['report_id']]
+        if operation == 'research-review':
+            note=data['note']
+            if (data['confirm'] is not True or data['decision'] not in
+                    ('confirmed_observation','needs_revision','rejected')
+                    or not isinstance(note,str) or not 1<=len(note)<=1000 or not note.strip()
+                    or any(not c.isprintable() and c not in '\n\t' for c in note)):
+                raise ValueError('invalid review decision')
+            args += ['--question-id='+data['question_id'],'--decision='+data['decision'],
+                     '--note='+note,'--confirm']
+        return args
     if operation == 'pyramid-lab':
         if data == {}:
             return ['pyramid-lab']
@@ -49,7 +73,7 @@ def run(root, operation, data=None):
     args = arguments(operation, data)
     engine = root / 'chain/ai-engine'
     home = Path.home() / '.inpinity-ai'
-    if not (engine / 'ai_core.py').is_file() or not (home / 'learning-core/lessons.sqlite').is_file():
+    if not (engine / 'ai_core.py').is_file() or (not operation.startswith('research-') and not (home / 'learning-core/lessons.sqlite').is_file()):
         raise OSError('existing local AI engine or ledger unavailable')
     if operation == 'ask' and not (home / 'dictionaries.sqlite').is_file():
         raise OSError('local dictionary unavailable')
