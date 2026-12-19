@@ -79,6 +79,10 @@ const correction=vision.saveExample(saved.rows,{...sample,word:'Scheibe'},langua
 assert.equal(correction.rows.length,1);assert.equal(correction.rows[0].reviews,2);
 assert.equal(correction.rows[0].note,'Runde Scheibe');
 assert.equal(vision.match(sample.mask,correction.rows).best.word,'Scheibe');
+const retrieved=vision.alternatives(sample.mask,correction.rows,null)[0];
+assert.equal(retrieved.word,'Scheibe');assert.equal(retrieved.note,'Runde Scheibe');
+assert.equal(retrieved.exampleId,sample.id);
+assert.equal(retrieved.kind,'example');
 const backup={schema:'inpinity-visual-examples-v1',examples:correction.rows};
 assert.deepEqual(vision.mergeExamples([],JSON.parse(JSON.stringify(backup)),languages),correction.rows);
 assert.throws(()=>vision.mergeExamples(saved.rows,backup,languages));

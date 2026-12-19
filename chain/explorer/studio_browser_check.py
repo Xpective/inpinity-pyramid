@@ -126,6 +126,7 @@ def check(browser, port):
             page.fill("#shape-explanation", "Runde ausgefüllte Form")
         else:
             assert "Scheibe" in page.inner_text("#image-question")
+            assert "Runde ausgefüllte Form" in page.inner_text("#image-alternatives")
             page.click("#use-guess")
         page.once("dialog", lambda dialog: dialog.accept())
         page.click("#learn-image")
@@ -139,7 +140,7 @@ def check(browser, port):
     page.click("#check-vision")
     assert "2 gleiche Bezeichnungen" in page.inner_text("#vision-test")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
-    page.click("#ask-guess")
+    page.click("#ask-confirmed")
     page.wait_for_selector("#coach-shapes")
     assert page.input_value("#coach-word") == "Scheibe"
     page.click("#coach-shapes summary")

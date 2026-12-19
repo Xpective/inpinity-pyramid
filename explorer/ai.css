@@ -87,3 +87,7 @@
 .shape-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:16px}
 .shape-gallery canvas{display:block;width:100%;max-width:210px;border-radius:12px}
 .shape-gallery button{margin:8px 8px 0 0}
+#image-alternatives{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));align-items:start}
+.visual-option{min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px}
+.visual-option button{width:100%;text-align:left}
+.visual-option p{overflow-wrap:anywhere;margin:8px 0 0}

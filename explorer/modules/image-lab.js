@@ -308,7 +308,14 @@
           labelInput.value=choice.word;language.value=choice.language;
           updateLabel();noteInput.focus();
         };
-        panel.append(pick);
+        const option=document.createElement('div');option.className='visual-option';
+        option.append(pick);
+        if(choice.kind==='example'&&choice.note){
+          const evidence=document.createElement('p');evidence.className='live-note';
+          evidence.textContent='Frühere bestätigte Beschreibung: '+choice.note+' · ähnliches Bild, nicht automatisch diese Aufnahme.';
+          option.append(evidence);
+        }
+        panel.append(option);
       }
       const own=document.createElement('button');own.type='button';own.className='live-refresh';
       own.textContent='Keiner passt / eigene Erklärung';
@@ -338,11 +345,15 @@
       association={word,language:lang,digits:association?.word===word&&association.language===lang?association.digits:null};
       confirmedId=id;
       recall();
-      el('image-link').textContent='Bestätigtes Bildbeispiel · '+word+' ('+lang+')';
+      el('image-link').textContent='Bestätigtes Bildbeispiel · '+word+' ('+lang+')'+(note?' · '+note:'');
       el('unlink').hidden=false;
+      el('ask-confirmed').hidden=false;
       suggest();
     }catch{el('image-question').textContent='Beispiel konnte nicht gespeichert werden.';}
     finally{updateLabel();}
+  };
+  el('ask-confirmed').onclick=()=>{
+    if(confirmedId&&association)document.dispatchEvent(new CustomEvent('studio-shape',{detail:{word:association.word,language:association.language}}));
   };
   el('export-visual-examples').onclick=()=>{
     try{download(new Blob([JSON.stringify({schema:'inpinity-visual-examples-v1',examples:examples()},null,2)],
@@ -390,6 +401,7 @@
     }
     if(confirmedId){
       el('image-link').textContent='Zuordnung vom vorherigen Bildstand · '+association.word+'. Für diese Bearbeitung erneut bestätigen.';
+      el('ask-confirmed').hidden=true;
     }
     frame=tri.encode(d,edited.width,edited.height);
     restored=tri.decode(frame);
@@ -461,6 +473,7 @@
   };
   document.addEventListener('studio-word',e=>{
     confirmedId=null;
+    el('ask-confirmed').hidden=true;
     association=e.detail;
     labelInput.value=association.word;
     language.value=association.language;
@@ -470,6 +483,7 @@
   });
   el('unlink').onclick=()=>{
     confirmedId=null;
+    el('ask-confirmed').hidden=true;
     association=null;
     labelInput.value='';
     el('image-link').textContent='';

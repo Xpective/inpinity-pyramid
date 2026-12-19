@@ -129,5 +129,9 @@ Import. Kein Upload, keine Chain- oder Reward-Veränderung. Sicherungen
 enthalten private Miniaturen und Beschreibungen, keine Originalbilder,
 und sind unverschlüsselt; nur vertrauenswürdige Dateien verwenden.
 Browser-localStorage bleibt pro Origin; parallele Tabs sind nicht
-vollständig transaktional. Wort-Coach und semantische Freigaben bleiben
-separat. Node- und Browserabnahme nach diesem Commit offen.
+vollständig transaktional. Bei ähnlichen Silhouetten zeigt der Vorschlag
+die frühere persönliche Beschreibung des jeweils bestpassenden Beispiels,
+klar als frühere Annotation gekennzeichnet. Die Beschreibung wird nicht
+ungeprüft in das neue Beispiel kopiert. Ein bestätigtes Wort lässt sich
+unmittelbar im vorhandenen Lerndialog vertiefen; dort bleiben Satz und
+Bestätigung separate Schritte. Node- und Browserabnahme offen.

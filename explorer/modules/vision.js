@@ -25,10 +25,11 @@
     for(let i=1;i<4;i++)choices.push(grid((x,y)=>choices[i-1][(N-1-x)*N+y]==='1'));
     return choices;
   }
-  function rank(mask,rows){
+  function rank(mask,rows,evidence=false){
     const variants=rotations(mask);
-    return rows.filter(r=>valid(r.mask)).map(({word,language,mask:known})=>({
-      word,language,score:Math.max(...variants.map(v=>overlap(v,known)))
+    return rows.filter(r=>valid(r.mask)).map(({word,language,mask:known,id,note})=>({
+      word,language,score:Math.max(...variants.map(v=>overlap(v,known))),
+      ...(evidence?{exampleId:id,note:note||''}:{})
     })).sort((a,b)=>b.score-a.score);
   }
   function match(mask,rows){
@@ -86,16 +87,19 @@
       if(seen.has(key)||choices.length===3)return;
       seen.add(key);
       choices.push({word:row.word,language,kind,
-        ...(kind==='colour'?{distance:row.distance}:{score:row.score})});
+        ...(kind==='colour'?{distance:row.distance}:{score:row.score}),
+        ...(kind==='example'?{exampleId:row.exampleId,note:row.note}:{})});
     }
     if(valid(mask)){
       // Preserve competing names. Do not turn weak overlap into a claim.
-      for(const row of rank(mask,rows))if(row.score>=0.60)add(row,'example');
+      for(const row of rank(mask,rows,true))if(row.score>=0.60)add(row,'example');
       for(const row of rank(mask,templates))if(row.score>=0.60)add(row,'template');
     }
     if(color&&(color.state==='similar'||color.state==='ambiguous')){
-      if(color.best)add(color.best,'colour');
-      if(color.other)add(color.other,'colour');
+      for(const row of [color.best,color.other]){
+        if(!row)continue;
+        add(row,'colour');
+      }
     }
     return choices;
   }
