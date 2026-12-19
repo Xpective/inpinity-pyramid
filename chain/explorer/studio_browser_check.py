@@ -160,7 +160,13 @@ def check(browser, port):
     assignment.get_by_role("button", name="Ansicht bestätigen").click()
     group = page.locator(".perspective-group")
     assert "Scheibe-01 · 1/3 Ansichten" in group.inner_text()
-    assert group.get_by_role("button", name="3D-Hülle konstruieren").is_disabled()
+    # The button is excluded from the accessibility tree while <details>
+    # is collapsed. Open the group before checking the disabled action.
+    group.locator("summary").click()
+    build = group.get_by_role("button", name="3D-Hülle konstruieren", exact=True)
+    assert build.is_visible()
+    assert build.is_disabled()
+    print("Perspective DNA · unvollständige Objektgruppe korrekt gesperrt")
     page.once("dialog", lambda dialog: dialog.accept())
     page.get_by_text("Beispiel entfernen", exact=True).last.click()
     assert page.locator(" .shape-gallery canvas".strip()).count() == 1
@@ -304,6 +310,7 @@ def check(browser, port):
     mesh = grab.value.path().read_text().splitlines()
     assert sum(line.startswith("v ") for line in mesh) == 386
     assert sum(line.startswith("f ") for line in mesh) == 768
+    print("Perspective DNA · vollständige Objektgruppe und OBJ-Export bestanden")
     page.click("#studio-mobile")
     page.click('#studio-nav a[href="#ai-image"]')
     page.set_input_files("#image-open", dict(name="fake.png",mimeType="image/png",buffer=b"<svg/>"))
