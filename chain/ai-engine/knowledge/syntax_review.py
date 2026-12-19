@@ -48,7 +48,13 @@ def ledger(path, event=None, expected=None):
 
 def prepare(core, db, word, sentence):
     report = syntax.run(core, db, word, sentence)
+    return report, review_tasks(report)
+
+
+def review_tasks(report):
+    word = report["word"]
     row = report["rows"][0]
+    sentence = row["sentence"]
     tasks = []
     for task in syntax_questions.questions(report).values():
         refs, kind = task["references"], task["kind"]
@@ -63,7 +69,7 @@ def prepare(core, db, word, sentence):
             options = [refs["expected"], "unbestimmt"]
         tasks.append(dict(scope=scope, id=task["id"], kind=kind, question=task["question"],
                           options=options, refs=refs, priority=task["priority"]))
-    return report, sorted(tasks, key=lambda x: (-x["priority"], x["id"]))
+    return sorted(tasks, key=lambda x: (-x["priority"], x["id"]))
 
 
 def active(rows, task, evidence):
@@ -100,10 +106,11 @@ def run(path, db, args, read=input, write=print):
             t = tasks[int(pick)-1]
             for i, opt in enumerate(t["options"], 1):
                 write(f"{i}. {opt}")
-            answer = read("Antwortnummer > " if t["options"] else "Antwort als Prüfnotiz > ").strip()
+            answer = read("Antwortnummer (nur Ziffern) > " if t["options"] else "Antwort als Prüfnotiz > ").strip()
             if t["options"]:
-                if answer not in [str(i) for i in range(1, len(t["options"])+1)]:
-                    raise ValueError("invalid answer number")
+                while answer not in [str(i) for i in range(1, len(t["options"])+1)]:
+                    write(f"Bitte nur eine Zahl von 1 bis {len(t['options'])} eingeben.")
+                    answer = read("Antwortnummer (nur Ziffern) > ").strip()
                 answer = t["options"][int(answer)-1]
             locator = read("Fundstelle oder Begründung > ").strip()
             event = dict(query=query, scope=t["scope"], question=t["id"], kind=t["kind"], source=source,

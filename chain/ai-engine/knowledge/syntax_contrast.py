@@ -50,30 +50,34 @@ def analyze(db, word, sentence, cache):
 
 
 def run(core, path, word, sentence):
+    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
+        db.execute("BEGIN")
+        return inspect_query(core, db, word, sentence)
+
+
+def inspect_query(core, db, word, sentence):
     if (word is None) != (sentence is None):
         raise ValueError("--syntax requires both --word and --sentence or neither")
     batch = word is None
     if batch:
         word = "Maus"
     cache, rows, practice = {}, [], []
-    with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
-        db.execute("BEGIN")
-        for text in PROBES if batch else [sentence]:
-            syntax = analyze(db, word, text, cache)
-            prior = v6.report(core, db, word, text)
-            rows.append(dict(sentence=text, syntax=syntax, v6_reason=prior["reason"],
-                             v6_glosses=prior["suggestion"] and prior["suggestion"]["glosses"],
-                             v6_sha256=prior["report_sha256"]))
-        scope = learning_core.context("sense", "de", word, word)[0]
-        verbs = {r["syntax"].get("verb") for r in rows}
-        keys = sorted(k for k in core.active if k[0] == scope and len(k[1]) == 5 and k[1][2] in verbs)
-        limit = v6.POLICY["max_contexts"]
-        for key in keys[:limit]:
-            texts = sorted({core.events[i]["sentence"] for i in core.active[key].values()})
-            checks = [analyze(db, word, text, cache) for text in texts]
-            practice.append(dict(verb=key[1][2], partner=key[1][1] if key[1][4] == scope[2] else key[1][4],
-                                 statuses=sorted({c["status"] for c in checks}),
-                                 issues=[issue for c in checks for issue in c["issues"]]))
+    for text in PROBES if batch else [sentence]:
+        syntax = analyze(db, word, text, cache)
+        prior = v6.report(core, db, word, text)
+        rows.append(dict(sentence=text, syntax=syntax, v6_reason=prior["reason"],
+                         v6_glosses=prior["suggestion"] and prior["suggestion"]["glosses"],
+                         v6_sha256=prior["report_sha256"]))
+    scope = learning_core.context("sense", "de", word, word)[0]
+    verbs = {r["syntax"].get("verb") for r in rows}
+    keys = sorted(k for k in core.active if k[0] == scope and len(k[1]) == 5 and k[1][2] in verbs)
+    limit = v6.POLICY["max_contexts"]
+    for key in keys[:limit]:
+        texts = sorted({core.events[i]["sentence"] for i in core.active[key].values()})
+        checks = [analyze(db, word, text, cache) for text in texts]
+        practice.append(dict(verb=key[1][2], partner=key[1][1] if key[1][4] == scope[2] else key[1][4],
+                             statuses=sorted({c["status"] for c in checks}),
+                             issues=[issue for c in checks for issue in c["issues"]]))
     body = dict(kind=POLICY["kind"], assumption=POLICY["assumption"], policy_sha256=commitment(POLICY),
                 lesson_head=core.head, dictionary_sha256=commitment(cache), word=word, rows=rows,
                 lesson_checks=practice, omitted=max(0, len(keys)-limit), activated=False,

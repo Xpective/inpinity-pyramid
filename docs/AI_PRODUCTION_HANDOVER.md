@@ -523,3 +523,10 @@ ordinary candidates yielded 41 in the optional queue. Integration still
 uses the ordinary queue. [V9](AI_SYNTAX_REVIEW_V9.md) records explicitly
 confirmed local annotations and compares conditional syntax readings.
 Development suite passed 535 tests. Mac replay remains open.
+
+## 2026-12-19 — Conditional syntax questions
+
+Mac passed 535 tests at 02ebcce. One local V9 review produced a conditional
+case reading and left lesson version 34 unchanged. [V10](AI_REVIEWED_SYNTAX_V10.md)
+reuses a matching reviewed word class on request. Numeric answer errors
+now prompt again. Development suite passed 545 tests. Mac replay pending.

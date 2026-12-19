@@ -169,6 +169,8 @@ def run(args):
         return syntax_review.run(path, args.home / "dictionaries.sqlite", args)
     if args.command == "curiosity":
         from knowledge import curiosity
+        if args.reviewed_from is not None and not args.syntax:
+            raise ValueError("--reviewed-from requires --syntax")
         if args.syntax:
             if args.demo:
                 raise ValueError("--syntax cannot use demo")
@@ -355,6 +357,7 @@ def main():
             p.add_argument("--source", help="Interactively review one local question")
             p.add_argument("--history", action="store_true")
         if name == "curiosity":
+            p.add_argument("--reviewed-from", help="Replay local German syntax reviews from this sentence")
             p.add_argument("--syntax", action="store_true", help="Include local German syntax questions")
             p.add_argument("--word")
             p.add_argument("--sentence")

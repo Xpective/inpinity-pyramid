@@ -54,7 +54,7 @@ def questions(report):
                 add("role_example", f"Welche Bedeutung hat „{word}“ in „{text}“? "
                     f"Gibt es einen weiteren Satz mit „{syntax['verb']}“ und „{word}“ als {role}?",
                     refs, [row["v6_reason"], "conditional_case"])
-        elif status != "check_dictionary":
+        elif status not in ("check_dictionary", "declared_reading"):
             add("structure_check", f"Wie lässt sich „{text}“ in einem einfachen Aktivsatz ausdrücken?",
                 refs, [status])
     return tasks
@@ -64,6 +64,9 @@ def run(path, db, args):
     curiosity.validate_budget(args.limit, args.minutes)
     core = learning_core.transact(path, expected=args.expected)[0]
     graph = links.load(path.with_name("links.sqlite"), expected=args.expected_links)
+    if getattr(args, "reviewed_from", None) is not None:
+        from knowledge import reviewed_syntax
+        return reviewed_syntax.plan(core, graph, path, db, args)
     report = syntax_contrast.run(core, db, args.word, args.sentence)
     tasks = questions(report)
     metadata = dict(syntax_sha256=report["report_sha256"], syntax_candidates=len(tasks),

@@ -952,3 +952,9 @@ answer workflow must distinguish dictionary evidence from role judgments.
 [V9](AI_SYNTAX_REVIEW_V9.md) separates sourced local answers from the
 dictionary and active lessons. Review disagreement, evidence changes
 and conditional replay before any future promotion or queue integration.
+
+### 2026-12-19 — Conditional review transfer
+
+[V10](AI_REVIEWED_SYNTAX_V10.md) regenerates local syntax questions with
+explicitly selected V9 evidence. Validate cross-sentence transfer and
+remaining questions before considering broader use or activation.
