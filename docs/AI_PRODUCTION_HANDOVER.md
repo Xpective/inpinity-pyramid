@@ -657,3 +657,10 @@ The Mac V27 excerpt exposed adjective fragments at commas.
 [V28](AI_ROLE_PATHS_V28.md) checks English nouns and limits follow-up
 lookups to a single additional step. Development suite passed 736 tests.
 Mac path coverage pending.
+
+## 2026-12-19 — Compare candidate routes
+
+Mac V28 showed three routes to animal and distinct lepton entries.
+[V29](AI_ROLE_CONVERGENCE_V29.md) compares visible endpoints, collapses
+duplicate routes and flags alternatives. Development suite passed 746
+tests. Full Mac comparison pending.

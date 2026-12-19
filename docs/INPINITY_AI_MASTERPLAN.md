@@ -1065,3 +1065,9 @@ German senses before considering any language expansion.
 
 [V28](AI_ROLE_PATHS_V28.md) follows two English noun steps in a local
 snapshot. Review intermediate senses before drawing conclusions from paths.
+
+### 2026-12-19 — Compare visible English routes
+
+[V29](AI_ROLE_CONVERGENCE_V29.md) separates shared endpoints from reused
+intermediate words and retains sense alternatives for review. Check
+intermediate meanings before proposing any transitive relationship.
