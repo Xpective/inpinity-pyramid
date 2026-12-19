@@ -115,3 +115,20 @@ Das ist der lokale Teil von C03/C05, noch keine überprüfte semantische
 Relation und keine Übernahme in die Chain. Ohne Bildbytes ist der
 Parent-Root in einer importierten Sicherung nur eine Herkunftsangabe.
 Mehrformat-Import siehe AI_TRIPIXEL_V1.md. Vollständige Browser-Abnahme offen.
+
+## V5 – Polygon-DNA der Farbkomponenten
+
+Aus dem vorhandenen 256x256 (maximal) Analyseraster werden je zusammenhängender
+Farbkomponente die tatsächliche Zellenzahl, Randkanten und der Schwerpunkt
+berechnet. Die Randpunkte bilden eine monotone konvexe Hülle. Eine
+Dreiecksfächer-Zerlegung der Hülle liefert Eckwinkel und Hüllenfläche.
+Der Quotient aus Zellenfläche und Hüllenfläche zeigt, wie viel der Hülle
+gefüllt ist. Konkave Regionen und Löcher können in der Hülle überbrückt
+werden. Das Netz ist deshalb keine exakte Facettenrekonstruktion und
+kein 3D-Modell. Bis zu 24 Komponenten werden nummeriert und im vorhandenen
+Regionen-Dialog auswählbar dargestellt. Keine neuen Speicherformate,
+keine unbestätigten Labels, keine Änderung an TRP1 oder Konsens.
+Rechteck und konkave Kontrollform testen Flächen und Hüllen getrennt.
+Basis c3b7b27: Mac-Browser- und JavaScript-Abnahme bestanden.
+Neue vollständige Browser-Abnahme offen. A17/A19/C05: erste messbare
+Polygonhüllen als Vorbereitung auf echte innere Konturen und Facetten.

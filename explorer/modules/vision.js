@@ -439,6 +439,41 @@
     const hue=((max===r?(g-b)/diff:max===g?2+(b-r)/diff:4+(r-g)/diff)*60+360)%360;
     return hue>=30&&hue<80?3:hue>=80&&hue<165?4:hue>=165&&hue<265?5:hue>=265||hue<30?6:7;
   }
+  // Geometry of the sampled colour component, not a reconstruction of 3D depth.
+  // Boundary edges count the actual raster outline; the convex hull is an
+  // explicitly separate approximation that may bridge holes and concavities.
+  function componentGeometry(cells,labels,label,w,h){
+    const points=[],seen=new Set();let perimeter=0,sx=0,sy=0;
+    const add=(x,y)=>{const k=y*(w+1)+x;if(!seen.has(k)){seen.add(k);points.push([x,y]);}};
+    for(const i of cells){
+      const x=i%w,y=Math.floor(i/w);sx+=x+.5;sy+=y+.5;
+      if(!x||labels[i-1]!==label){perimeter++;add(x,y);add(x,y+1);}
+      if(x===w-1||labels[i+1]!==label){perimeter++;add(x+1,y);add(x+1,y+1);}
+      if(!y||labels[i-w]!==label){perimeter++;add(x,y);add(x+1,y);}
+      if(y===h-1||labels[i+w]!==label){perimeter++;add(x,y+1);add(x+1,y+1);}
+    }
+    points.sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+    const cross=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+    const half=ps=>{
+      const out=[];
+      for(const p of ps){while(out.length>=2&&cross(out[out.length-2],out[out.length-1],p)<=0)out.pop();out.push(p);}
+      return out;
+    };
+    const lo=half(points),hi=half(points.slice().reverse());
+    const hull=lo.slice(0,-1).concat(hi.slice(0,-1));
+    let hullArea=0;const triangles=[];
+    for(let i=1;i+1<hull.length;i++){
+      const area=cross(hull[0],hull[i],hull[i+1])/2;
+      if(area>0){hullArea+=area;triangles.push([0,i,i+1]);}
+    }
+    const angles=hull.map((p,i)=>{
+      const a=hull[(i+hull.length-1)%hull.length],b=hull[(i+1)%hull.length];
+      const u=[a[0]-p[0],a[1]-p[1]],v=[b[0]-p[0],b[1]-p[1]];
+      return Math.round(Math.acos(Math.max(-1,Math.min(1,(u[0]*v[0]+u[1]*v[1])/(Math.hypot(...u)*Math.hypot(...v)))))*180/Math.PI*10)/10;
+    });
+    return {area:cells.length,perimeter,centroid:[sx/cells.length,sy/cells.length],
+      hull,hullArea,triangles,angles,coverage:hullArea?cells.length/hullArea:0};
+  }
   function layers(rgba,w,h){
     const s=sampleRaster(rgba,w,h,256,256),sw=s.width,sh=s.height,n=sw*sh;
     const labels=new Uint8Array(n),visited=new Uint8Array(n);
@@ -472,7 +507,7 @@
       if(q.length<Math.max(4,n*.0008)||label===0)continue;
       const x=Math.floor(x0*w/sw),y=Math.floor(y0*h/sh);
       const right=Math.ceil((x1+1)*w/sw),bottom=Math.ceil((y1+1)*h/sh);
-      regions.push({label,name:layerNames[label],cells:q.length,box:{x,y,width:right-x,height:bottom-y}});
+      regions.push({label,name:layerNames[label],cells:q.length,box:{x,y,width:right-x,height:bottom-y},geometry:componentGeometry(q,labels,label,sw,sh)});
     }
     regions.sort((a,b)=>b.cells-a.cells||a.label-b.label||a.box.y-b.box.y||a.box.x-b.box.x);
     // Keep interior colour groups visible even beside a dominant background.

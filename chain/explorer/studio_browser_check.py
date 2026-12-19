@@ -175,6 +175,9 @@ def check(browser, port):
     page.set_input_files("#image-open", dict(name="glyphs.png", mimeType="image/png", buffer=picture))
     page.wait_for_selector("#layer-results")
     assert page.locator("#layer-choices button").count() > 0
+    assert page.locator("#layer-polygons").is_visible()
+    page.locator("#layer-choices button").first.click()
+    assert "Hüllendreiecke" in page.inner_text("#layer-polygon-detail")
     page.click("#scan-text")
     assert page.locator("#text-overlay").is_visible()
     assert page.locator("#text-candidates button").filter(has_text="LEMONS").count() > 0

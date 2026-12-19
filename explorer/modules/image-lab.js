@@ -286,10 +286,33 @@
       el('layer-status').textContent=result.totalRegions+' Farbkomponenten · '+result.edges+
         ' Kantenpunkte im '+result.width+' × '+result.height+'-Analyseraster; bis zu 24 Regionen angezeigt.';
       const buttons=el('layer-choices');buttons.replaceChildren();
-      for(const r of result.regions){
+      const mesh=el('layer-polygons');
+      mesh.width=result.width;mesh.height=result.height;
+      const mc=mesh.getContext('2d');
+      function drawMesh(active=-1){
+        mc.putImageData(new ImageData(result.map,result.width,result.height),0,0);
+        result.regions.forEach((r,i)=>{
+          const g=r.geometry;
+          if(active>=0&&i!==active)return;
+          mc.strokeStyle=i===active?'#ffffff':'#75deeb';mc.lineWidth=.8;
+          for(const face of g.triangles){
+            mc.beginPath();
+            face.forEach((j,k)=>{const [x,y]=g.hull[j];if(k)mc.lineTo(x,y);else mc.moveTo(x,y);});
+            mc.closePath();mc.stroke();
+          }
+          mc.fillStyle='#07101e';mc.fillRect(g.centroid[0]-6,g.centroid[1]-6,15,12);
+          mc.fillStyle='#ffffff';mc.font='10px sans-serif';mc.fillText(String(i+1),g.centroid[0]-4,g.centroid[1]+3);
+        });
+      }
+      drawMesh();
+      el('layer-polygon-detail').textContent='Wähle eine nummerierte Teilfläche für Flächenmaß, Randlänge, Eckwinkel und Dreiecke.';
+      for(const [i,r] of result.regions.entries()){
         const button=document.createElement('button');button.type='button';button.className='live-refresh';
-        button.textContent=r.name+' · '+r.cells+' Zellen';
+        button.textContent=(i+1)+' · '+r.name+' · '+r.cells+' Zellen';
         button.onclick=()=>{
+          drawMesh(i);
+          const g=r.geometry;
+          el('layer-polygon-detail').textContent=(i+1)+' · '+r.name+' · Fläche '+g.area+' Rasterzellen · Rand '+g.perimeter+' Rasterkanten · '+g.hull.length+' Hüllenecken · '+g.triangles.length+' Hüllendreiecke · Hüllenfüllung '+percent(g.coverage)+' · Eckwinkel '+g.angles.slice(0,12).join('°, ')+'°'+(g.angles.length>12?' …':'');
           const b=r.box,pad=Math.ceil(Math.max(b.width,b.height)*.04);
           const x=Math.max(0,b.x-pad),y=Math.max(0,b.y-pad);
           setRegion({x,y,width:Math.min(frame.w,b.x+b.width+pad)-x,height:Math.min(frame.h,b.y+b.height+pad)-y});
