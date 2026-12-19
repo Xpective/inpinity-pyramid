@@ -636,3 +636,10 @@ Mac passed 696 tests with V24 reporting 19 senses without hypernyms,
 nine without synonyms and eleven missing exact claims. [V25](AI_ROLE_PIVOTS_V25.md)
 adds read-only English candidate search. Development suite passed 706
 tests. Local dictionary coverage on Mac remains to be measured.
+
+## 2026-12-19 — Sense comparison
+
+Mac V25 reported 21 probes, 19 noun hits and seven terms with links.
+[V26](AI_ROLE_ALIGNMENT_V26.md) groups repeated visible evidence and
+flags exact qualifier overlaps for review. Development suite passed
+716 tests. Mac replay pending.

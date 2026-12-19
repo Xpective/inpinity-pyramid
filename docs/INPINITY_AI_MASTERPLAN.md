@@ -1048,3 +1048,9 @@ and source review separate when gathering evidence.
 [V25](AI_ROLE_PIVOTS_V25.md) uses local English noun entries to investigate
 German sense gaps. Evaluate coverage and ambiguity before expanding to
 further languages or proposing equivalence.
+
+### 2026-12-19 — Compare visible sense evidence
+
+[V26](AI_ROLE_ALIGNMENT_V26.md) checks explicit German gloss qualifiers
+against English sense hypernyms. Preserve unresolved alternatives and
+review coverage before extending the rule.
