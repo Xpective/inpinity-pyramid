@@ -35,6 +35,38 @@ class AIStudioTests(unittest.TestCase):
             r=c.getresponse(); return r.status,json.loads(r.read())
         finally: c.close()
 
+    def test_coach_requires_opt_in_and_explicit_confirmation(self):
+        path = '/api/v1/ai/coach'
+        self.assertEqual(self.request(path,'POST',self.data,self.headers)[0],405)
+        self.server.word_coach_enabled = True
+        self.assertEqual(self.request(path,'POST',self.data,self.headers)[0],200)
+        self.assertEqual(self.request(path,'POST',self.data,dict(self.headers,Origin='https://invalid.test'))[0],403)
+        self.assertEqual(self.request(path,'POST',dict(self.data,file='/tmp/a'),self.headers)[0],400)
+        data = dict(self.data,preview='a'*64,experience='Tier',confirm=True)
+        for invalid in [dict(data,confirm=1),dict(data,experience=''),dict(data,preview='x'),
+                        dict(data,experience='a'*121),dict(data,choice='b'*64)]:
+            self.assertEqual(self.request(path+'-confirm','POST',invalid,self.headers)[0],400)
+        self.assertEqual(self.request(path+'-confirm','POST',data,self.headers)[0],200)
+        self.assertEqual(self.request(path+'-discover','POST',{'language':'de'},self.headers)[0],200)
+        self.assertEqual(self.request(path+'-index','POST',data,self.headers)[0],405)
+
+    def test_coach_real_roundtrip(self):
+        self.server.word_coach_enabled = True
+        self.server.root = Path(__file__).resolve().parents[2]
+        self.server.ai_reader = ai_bridge.run
+        path = '/api/v1/ai/coach'
+        with patch.dict('os.environ', HOME=self.temp.name):
+            code, before = self.request(path,'POST',self.data,self.headers)
+            self.assertEqual(code,200)
+            self.assertFalse(before['learning_mutated'])
+            data = dict(self.data,preview=before['preview'],experience='Tier',confirm=True)
+            code, result = self.request(path+'-confirm','POST',data,self.headers)
+            self.assertEqual(code,200)
+            self.assertTrue(result['learning_mutated'])
+            self.assertFalse(result['main_ledger_changed'])
+            self.assertEqual(self.request(path,'POST',self.data,self.headers)[1]['local'],'Tier')
+            self.assertFalse((Path(self.temp.name)/'.inpinity-ai/learning-core/lessons.sqlite').exists())
+
     def test_reads_and_offline(self):
         self.assertEqual(self.request('/api/v1/ai/memory',headers=self.headers)[0],200)
         self.assertEqual(self.request('/api/v1/ai/audit',headers=self.headers)[0],503)

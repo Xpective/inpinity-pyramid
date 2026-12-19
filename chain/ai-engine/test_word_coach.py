@@ -1,0 +1,147 @@
+"""Private temporary stores only. No operator data or remote requests."""
+from contextlib import closing
+import hashlib
+import json
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from knowledge import word_coach as wc, learning_core
+
+
+class CoachTests(unittest.TestCase):
+    def setUp(self):
+        work = tempfile.TemporaryDirectory()
+        self.addCleanup(work.cleanup)
+        self.home = Path(work.name)
+        self.main = self.home / "learning-core/lessons.sqlite"
+        self.sentence = "Die Maus bewegt den Zeiger."
+
+    def ask(self, sentence=None, **kw):
+        return wc.explain(self.home, "de", "Maus", sentence or self.sentence, **kw)
+
+    def test_numeric_only(self):
+        first = self.ask()
+        self.assertTrue(first["measurement"]["added"])
+        self.assertFalse(self.ask()["measurement"]["added"])
+        self.assertEqual(self.ask()["preview"], first["preview"])
+        self.assertIsNone(first["learned"])
+        self.assertTrue(first["question"])
+        self.assertFalse(self.main.exists())
+        self.assertFalse((self.home/"word-coach/experience.sqlite").exists())
+
+    def test_hebrew_shortcut_asks_for_missing_cue(self):
+        def ask(sentence, **fields):
+            return wc.explain(self.home,"he","קשה",sentence,**fields)
+        sentence = "האבן קשה מאוד."
+        ask(sentence,pin=ask(sentence)["preview"],experience="hart")
+        result = ask("האבן קשה להרמה.")
+        self.assertIn("להרמה",result["question"])
+        self.assertEqual(result["personal_reason"],"context")
+        self.assertFalse(result["learning_mutated"])
+
+    def test_hebrew(self):
+        r = wc.explain(self.home, "he", "קשה", "זה קשה")
+        self.assertEqual(r["measurement"]["digits"], "1003005")
+        self.assertFalse(r["source_verified"])
+
+    def test_unencoded(self):
+        r = wc.explain(self.home,"de","Öl","Das Öl ist teuer.")
+        self.assertIsNone(r["measurement"])
+        self.assertTrue(r["question"])
+
+    def test_recall_transfer_and_correction(self):
+        pre = self.ask()
+        r = self.ask(pin=pre["preview"], experience="Eingabegerät")
+        self.assertTrue(r["experience_changed"])
+        self.assertEqual(self.ask()["local"], "Eingabegerät")
+        self.assertEqual(self.ask()["personal_reason"], "recall")
+        new = self.ask("Eine Maus bewegt deinen Zeiger.")
+        self.assertEqual(new["personal_reason"], "context")
+        self.assertTrue(new["question"])
+        self.assertIsNone(self.ask("Die Maus frisst Käse.")["local"])
+        with self.assertRaises(ValueError):
+            self.ask(pin=pre["preview"], experience="Eingabegerät")
+        updated = self.ask(pin=self.ask()["preview"], experience="Computermaus")
+        self.assertEqual(updated["local"], "Computermaus")
+        self.assertEqual(updated["experience_count"], 2)
+        self.assertFalse(self.main.exists())
+
+    def test_dictionary_and_conflict(self):
+        with closing(sqlite3.connect(self.home/"dictionaries.sqlite")) as db, db:
+            db.execute("CREATE TABLE dictionary_sources(id,digest,language,attribution)")
+            db.execute("CREATE TABLE dictionary_entries(source,line,normalized,payload)")
+            db.execute("INSERT INTO dictionary_sources VALUES('s','digest','de','credit')")
+            row = dict(word="Maus", senses=[dict(glosses=["Tier"]),dict(glosses=["Eingabegerät"])])
+            db.execute("INSERT INTO dictionary_entries VALUES('s',1,'maus',?)", (json.dumps(row),))
+        a, b = self.ask()["options"]
+        item = dict(id="example",task="sense",language="de",word="Maus",
+                    sentence=self.sentence,source="fixture",label=a["id"])
+        core = learning_core.transact(self.main,[item])[0]
+        self.assertEqual(self.ask()["learned"],"Tier")
+        r = self.ask(pin=self.ask()["preview"], choice=b["id"])
+        self.assertTrue(r["conflict"])
+        self.assertTrue(r["question"])
+        self.assertEqual(self.ask()["local"], "Eingabegerät")
+        self.assertEqual(learning_core.transact(self.main)[0].head,core.head)
+
+    def test_bad_confirmation(self):
+        pin = self.ask()["preview"]
+        for kw in [dict(experience="test"), dict(pin=pin,choice="a"*64),
+                   dict(pin=pin,experience="x"*121),dict(pin=pin,choice="b",experience="c")]:
+            with self.assertRaises(ValueError):
+                self.ask(**kw)
+        with self.assertRaises(ValueError):
+            self.ask("Eine Maus rennt.", pin=pin, experience="Tier")
+        self.assertEqual(self.ask()["experience_count"],0)
+
+    def test_two_books_and_stale_preview(self):
+        pre = self.ask()
+        for i, body in enumerate(("Die Maus ist ein Säugetier.", "Ein Eingabegerät ist die Maus.")):
+            p = self.home/f"{i}.txt"
+            p.write_text(body,encoding="utf-8")
+            self.assertTrue(wc.index_book(self.home,p,str(i))["added"])
+            self.assertFalse(wc.index_book(self.home,p,str(i))["added"])
+        r = self.ask()
+        self.assertEqual({k for x in r["books"] for k in x["fields"]},{"Biologie","Informatik"})
+        self.assertIsNone(r["learned"])
+        with self.assertRaises(ValueError):
+            self.ask(pin=pre["preview"],experience="Tier")
+
+    def test_citation_recall_and_removed_source(self):
+        path = self.home/"band.md"
+        path.write_text("Die Maus bewegt den Zeiger.",encoding="utf-8")
+        wc.index_book(self.home, path, "Handbuch")
+        r = self.ask()
+        self.ask(pin=r["preview"],choice=r["books"][0]["id"])
+        self.assertIn("Handbuch, Zeile 1", self.ask()["local"])
+        self.assertIsNone(self.ask()["learned"])
+        with closing(wc.store(self.home)) as db, db:
+            db.execute("DELETE FROM passages")
+        self.assertIsNone(self.ask()["local"])
+        self.assertTrue(self.ask()["question"])
+
+    def test_scan_pages_and_rollback(self):
+        path = self.home/"pages.jsonl"
+        t = "Eine Maus."
+        record = dict(scan_page=1,text=t,text_sha256=hashlib.sha256(t.encode()).hexdigest())
+        path.write_text(json.dumps(record)+"\n"+json.dumps(record))
+        with self.assertRaises(ValueError):
+            wc.index_book(self.home,path,"Band")
+        self.assertFalse(self.ask()["books"])
+        path.write_text(json.dumps(record))
+        wc.index_book(self.home,path,"Band")
+        self.assertEqual(self.ask()["books"][0]["location"],"Scanseite 1")
+
+    def test_archive(self):
+        item = dict(word="Ei",code="59",sense_count=2)
+        catalog = dict(groups=[dict(items=[item],examined_words=1,examined_pages=1)])
+        with patch.object(wc.pyramid_sense_catalog,"run",return_value=catalog):
+            r=wc.discover(self.home,"de")
+            self.assertTrue(r["items"][0]["added"])
+            self.assertFalse(wc.discover(self.home,"de")["items"][0]["added"])
+            item["code"]="00"
+            with self.assertRaises(ValueError):
+                wc.discover(self.home,"de")

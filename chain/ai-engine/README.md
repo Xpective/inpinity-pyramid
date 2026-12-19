@@ -63,3 +63,9 @@ Read-only local inventory: `python -B ai_core.py memory`. `python -B -m unittest
 ## Dictionary practice V1
 
 `python -B ai_core.py practice` previews up to 20 contexts (default: 12 public German training sentences); `practice --demo` is temporary synthetic learning. Review one eligible context using `--review N --plan-sha256 PLAN_PIN --source personal-review`. Only the existing explicit dialog confirmation saves. See [spec](../../docs/AI_DICTIONARY_PRACTICE_V1.md).
+
+## Lokaler Lerndialog
+
+[Bedienung, Buchimport und Speichergrenzen](../../docs/AI_WORD_COACH_V1.md).
+Mit `--enable-word-coach` im Explorer verfügbar. Berechnungen und persönliche
+Erfahrung bleiben getrennt von freigegebenen Sinnlektionen.

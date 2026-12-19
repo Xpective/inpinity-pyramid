@@ -21,6 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
+    "/explorer/modules/research-confirm.js": ("explorer/modules/research-confirm.js", "text/javascript; charset=utf-8"),
     "/explorer/ai.html": ("explorer/ai.html", "text/html; charset=utf-8"),
     "/explorer/ai.css": ("explorer/ai.css", "text/css; charset=utf-8"),
     "/explorer/modules/ai.js": ("explorer/modules/ai.js", "text/javascript; charset=utf-8"),
@@ -209,7 +210,13 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         research_route = self.path in ("/api/v1/ai/research-show", "/api/v1/ai/research-review", "/api/v1/ai/research-words", "/api/v1/ai/research-scan", "/api/v1/ai/research-discover", "/api/v1/ai/research-register-status", "/api/v1/ai/research-register-next", "/api/v1/ai/research-register-show", "/api/v1/ai/research-register-catalog", "/api/v1/ai/research-word-network", "/api/v1/ai/research-word-dna", "/api/v1/ai/research-decoder", "/api/v1/ai/research-word-answer-status", "/api/v1/ai/research-word-answer-submit", "/api/v1/ai/research-word-preflight", "/api/v1/ai/research-word-review-status", "/api/v1/ai/research-word-review-decide", "/api/v1/ai/research-word-lesson-preview", "/api/v1/ai/research-word-reward-preview", "/api/v1/ai/research-word-reward-status", "/api/v1/ai/research-control")
-        if research_route:
+        coach_route = self.path in ("/api/v1/ai/coach", "/api/v1/ai/coach-confirm",
+                                    "/api/v1/ai/coach-discover")
+        if coach_route:
+            if not self.server.word_coach_enabled:
+                self.reject_write()
+                return
+        elif research_route:
             if not self.server.research_review_enabled:
                 self.reject_write()
                 return
@@ -236,7 +243,7 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, ValueError):
             self.reply_json(400, {"error": "invalid JSON body"})
             return
-        if research_route:
+        if research_route or coach_route:
             self.ai_query(self.path.rsplit("/", 1)[-1], data)
             return
         if self.path in ("/api/v1/ai/answer-review", "/api/v1/ai/followup-reply"):
@@ -287,7 +294,8 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False):
+    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False, word_coach_enabled=False):
+        self.word_coach_enabled = word_coach_enabled is True
         self.root = root.resolve()
         self.reader = reader
         self.ai_reader = ai_reader
@@ -301,9 +309,12 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8000)
     parser.add_argument("--enable-answer-inbox", action="store_true", help="allow private local answer submissions, no learning or payments")
     parser.add_argument("--enable-research-review", action="store_true", help="allow local archived research reads and explicit review decisions")
+    parser.add_argument("--enable-word-coach", action="store_true",
+                        help="allow local calculations and explicitly confirmed personal lessons")
     args = parser.parse_args()
     with Server(args.port, inbox=answer_inbox.default() if args.enable_answer_inbox else None,
-                research_review_enabled=args.enable_research_review) as server:
+                research_review_enabled=args.enable_research_review,
+                word_coach_enabled=args.enable_word_coach) as server:
         print(f"INPINITY Explorer: http://127.0.0.1:{server.server_port}/explorer/", flush=True)
         try:
             server.serve_forever()

@@ -708,3 +708,10 @@ interpreting gains. See AI_ROLE_TRANSFER_V36.md. No production activation.
 Run python -B maus02.py from chain/ai-engine to prepare and grade 15
 synthetic cases without prompts. Keep manual exams under separate IDs.
 See AI_ROLE_TRANSFER_V36.md for storage and replay behavior.
+
+## Lokaler Lerndialog nach 2e88d20
+
+Siehe [AI_WORD_COACH_V1](AI_WORD_COACH_V1.md). Der Explorer nutzt den
+bestehenden Sinnkatalog, Wort-DNA und ein separates persönliches Lernprotokoll.
+Offen bleiben der Test mit den privaten Bänden, ein unabhängiger Transfervergleich
+sowie die fachliche Quellenprüfung. Bestehende Node-Homes bleiben unverändert.

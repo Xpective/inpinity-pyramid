@@ -39,6 +39,14 @@ class BridgeTests(unittest.TestCase):
         finally:
             c.close()
 
+    def test_ai_scripts_are_served(self):
+        self.server.root = Path(__file__).resolve().parents[2]
+        for name in ("research-confirm", "research-path", "ai"):
+            status, body, headers = self.request("/explorer/modules/"+name+".js")
+            self.assertEqual(status, 200)
+            self.assertIn("javascript", headers["Content-Type"])
+            self.assertTrue(body)
+
     def test_allowed_routes(self):
         self.assertEqual(self.request("/api/v1/status")[0], 200)
         self.assertEqual(self.request("/api/v1/genesis")[0], 200)

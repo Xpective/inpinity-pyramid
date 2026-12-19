@@ -12,7 +12,41 @@ LANGUAGES = frozenset(('de','en','el','grc','he','ru','la','arc','got','goh','gm
 BUSY = threading.BoundedSemaphore(1)
 
 
+def coach_arguments(operation, data):
+    if not isinstance(data, dict):
+        raise ValueError("expected coach request")
+    lang = data.get("language")
+    if not isinstance(lang, str) or lang not in LANGUAGES:
+        raise ValueError("invalid language")
+    if operation == "coach-discover":
+        if set(data) != {"language"} or lang not in ("de","en","el","grc","he","ru","la"):
+            raise ValueError("invalid discovery")
+        return ["coach-discover", "--language="+lang]
+    args = ["coach", "--language="+lang]
+    fields = {"language", "word", "sentence"}
+    limits = {"word": 64, "sentence": 512}
+    if operation == "coach-confirm":
+        selected = "choice" if "choice" in data else "experience"
+        if data.get("confirm") is not True:
+            raise ValueError("confirmation missing")
+        fields.update(("confirm", "preview", selected))
+        limits.update({"preview":64, selected:64 if selected=="choice" else 120})
+        args.append("--confirm")
+    if set(data) != fields:
+        raise ValueError("unexpected coach fields")
+    for field, size in limits.items():
+        value = data[field]
+        if (not isinstance(value, str) or not 1 <= len(value) <= size or
+                not value.isprintable() or value.strip() != value or
+                (field in ("choice","preview") and not re.fullmatch("[0-9a-f]{64}", value))):
+            raise ValueError("invalid coach field")
+        args.append("--"+field+"="+value)
+    return args
+
+
 def arguments(operation, data=None):
+    if operation in ("coach","coach-confirm","coach-discover"):
+        return coach_arguments(operation, data)
     if operation in ('memory', 'audit', 'contextual-questions') and data is None:
         return [operation]
     if operation == 'curiosity' and data is None:
@@ -250,7 +284,7 @@ def run(root, operation, data=None):
     args = arguments(operation, data)
     engine = root / 'chain/ai-engine'
     home = Path.home() / '.inpinity-ai'
-    if not (engine / 'ai_core.py').is_file() or (not operation.startswith('research-') and not (home / 'learning-core/lessons.sqlite').is_file()):
+    if not (engine / 'ai_core.py').is_file() or (not operation.startswith(('research-', 'coach')) and not (home / 'learning-core/lessons.sqlite').is_file()):
         raise OSError('existing local AI engine or ledger unavailable')
     if operation == 'ask' and not (home / 'dictionaries.sqlite').is_file():
         raise OSError('local dictionary unavailable')

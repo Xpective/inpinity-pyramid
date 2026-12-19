@@ -55,6 +55,18 @@ def demo():
 
 
 def run(args):
+    if args.command in ("coach", "coach-index", "coach-discover"):
+        from knowledge import word_coach
+        if args.expected is not None:
+            raise ValueError("coach uses a separate preview pin")
+        if args.command == "coach-index":
+            return word_coach.index_book(args.home, args.file, args.source)
+        if args.command == "coach-discover":
+            return word_coach.discover(args.home, args.language)
+        if args.confirm != bool(args.preview) or args.preview == "":
+            raise ValueError("explicit confirmation and preview required together")
+        return word_coach.explain(args.home, args.language, args.word, args.sentence,
+                                  pin=args.preview, choice=args.choice, experience=args.experience)
     if args.command == "demo":
         return demo()
     path = args.home / "learning-core" / "lessons.sqlite"
@@ -454,6 +466,19 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
+    index = commands.add_parser("coach-index")
+    index.add_argument("--file", type=Path, required=True)
+    index.add_argument("--source", required=True)
+    discover = commands.add_parser("coach-discover")
+    discover.add_argument("--language", required=True)
+    coach = commands.add_parser("coach")
+    for field in ("language", "word", "sentence"):
+        coach.add_argument("--"+field, required=True)
+    coach.add_argument("--preview")
+    coach.add_argument("--confirm", action="store_true")
+    answer = coach.add_mutually_exclusive_group()
+    answer.add_argument("--choice")
+    answer.add_argument("--experience")
     for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "contextual-questions", "pyramid-lab", "dictionary-reverse", "numeric-index", "indexed-pyramid", "pyramid-arithmetic", "pyramid-patterns", "pyramid-controls", "pyramid-review", "pyramid-archive", "pyramid-word-context", "pyramid-scan", "pyramid-discovery", "pyramid-register", "pyramid-word-network", "pyramid-word-dna", "pyramid-word-senses", "pyramid-sense-catalog", "pyramid-sense-contrast", "pyramid-sense-context-audit", "pyramid-sense-lesson", "pyramid-word-answers", "pyramid-word-preflight", "pyramid-word-review", "pyramid-word-lesson", "pyramid-word-reward", "research-control", "pyramid-decoder", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):

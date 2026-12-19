@@ -1,0 +1,293 @@
+"""Local retrieval and feedback. Keep calculations, citations and experience distinct."""
+from contextlib import closing
+import hashlib
+import json
+from pathlib import Path
+import sqlite3
+
+from knowledge import learning_core, links, pyramid_lab, pyramid_sense_catalog, research
+from knowledge.pyramid_sense_context_audit import inspect
+from knowledge.semantic_bridge import lookup
+from knowledge.sense_graph import graph
+from knowledge.word_dna import tokens
+from linguistics.numeral_systems import encode
+from pyramid_language import commitment, load_genesis
+
+FIELDS = {
+    "Physik": "kraft energie masse beschleunigung trägheit bewegung spannung strom physik gravitation",
+    "Chemie": "atom molekül reaktion element sauerstoff wasserstoff chemie säure verbindung",
+    "Mathematik": "gleichung zahl algebra summe funktion mathematik bruch produkt",
+    "Geometrie": "radius kreis kreises durchmesser dreieck geometrie umfang winkel fläche",
+    "Geographie": "land staat insel inselstaat stadt fluss hauptstadt geographie kontinent",
+    "Astronomie": "planet stern sonne mond galaxie umlaufbahn astronomie sternbild",
+    "Biologie": "säugetier tier nager zelle pflanze biologie bakterien",
+    "Informatik": "computer eingabegerät software tastatur informatik programm",
+}
+
+
+def subjects(text):
+    terms = set(tokens(text))
+    return {name: sorted(terms.intersection(keys.split())) for name, keys in FIELDS.items()
+            if terms.intersection(keys.split())}
+
+
+def store(home):
+    folder = home / "word-coach"
+    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+    return sqlite3.connect(folder / "sources.sqlite")
+
+
+def passages(path):
+    """Plain UTF-8 lines or the existing importers.pdf_pages JSONL format."""
+    digest = hashlib.sha256()
+    with path.open("rb") as f:
+        for i, raw in enumerate(f, 1):
+            if len(raw) > 4_000_000:
+                raise ValueError("source line too long")
+            digest.update(raw)
+            text = raw.decode("utf-8-sig")
+            locator = f"Zeile {i}"
+            if path.suffix.lower() == ".jsonl":
+                page = json.loads(text)
+                if (not isinstance(page, dict) or not isinstance(page.get("text"), str)
+                        or type(page.get("scan_page")) is not int or "text_sha256" not in page):
+                    raise ValueError("invalid extracted page")
+                text = page["text"]
+                if (page["scan_page"] != i or
+                        hashlib.sha256(text.encode()).hexdigest() != page["text_sha256"]):
+                    raise ValueError("invalid extracted page")
+                locator = f"Scanseite {i}"
+            clean = " ".join(text.split())
+            for start in range(0, len(clean), 1800):
+                yield locator, clean[start:start+2000], digest
+
+
+def index_book(home, path, source):
+    learning_core.checked(source, 128)
+    if path.suffix.lower() not in (".txt", ".md", ".jsonl"):
+        raise ValueError("expected UTF-8 TXT, MD or extracted JSONL")
+    with closing(store(home)) as db, db:
+        db.execute("CREATE TABLE IF NOT EXISTS books(source TEXT PRIMARY KEY,digest TEXT UNIQUE)")
+        db.execute("CREATE VIRTUAL TABLE IF NOT EXISTS passages USING fts5(source UNINDEXED,location UNINDEXED,body)")
+        checksum = hashlib.sha256()
+        with path.open("rb") as f:
+            for chunk in iter(lambda: f.read(65536), b""):
+                checksum.update(chunk)
+        sha = checksum.hexdigest()
+        db.execute("BEGIN IMMEDIATE")
+        if db.execute("SELECT 1 FROM books WHERE source=? AND digest=?", (source, sha)).fetchone():
+            return dict(source=source, sha256=sha, added=False)
+        db.execute("INSERT INTO books VALUES (?,?)", (source, sha))
+        count = 0
+        for location, text, digest in passages(path):
+            db.execute("INSERT INTO passages VALUES (?,?,?)", (source, location, text))
+            count += 1
+        if not count or digest.hexdigest() != sha:
+            raise ValueError("empty or changed source")
+        return dict(source=source, sha256=sha, added=True, passages=count)
+
+
+def search_books(db, word):
+    if not db.execute("SELECT 1 FROM sqlite_master WHERE name='books'").fetchone():
+        return []
+    query = '"' + word.replace('"', '""') + '"'
+    rows = db.execute("""SELECT p.source,location,b.digest,
+        snippet(passages,2,'','',' … ',36) FROM passages p
+        JOIN books b ON p.source=b.source WHERE passages MATCH ?
+        ORDER BY rank,p.rowid LIMIT 8""", (query,))
+    return [dict(source=s, location=l, sha256=h, text=t[:600], fields=subjects(t[:600]))
+            for s, l, h, t in rows]
+
+
+def genesis():
+    pi, phi = load_genesis()
+    if commitment([pi[:900], phi[:900]]) != research.PREFIX:
+        raise ValueError("genesis prefix mismatch")
+    streams = (pi[:1000000], phi[:1000000])
+    return streams, commitment(streams)
+
+
+def measure(db, board, language, word):
+    system = pyramid_lab.SYSTEMS.get(language)
+    if not system:
+        return None
+    try:
+        values = encode(word, system)
+    except (ValueError, KeyError):
+        return None
+    streams, binding = board
+    digits = values["digits"]
+    if not digits or not digits.isascii() or not digits.isdigit():
+        return None
+    # Row-major forward streams only. No conversion of a match into a meaning.
+    first = {}
+    for name, stream in zip(("pi", "phi"), streams):
+        start = stream.find(digits)
+        first[name] = pyramid_lab.coordinate(start+1) if start >= 0 else None
+    fact = dict(policy="forward-stream-v1", genesis=binding, slots=len(streams[0]),
+                language=language, word=word, system=system, digits=digits,
+                total=values["sum"], first=first)
+    db.execute("CREATE TABLE IF NOT EXISTS measurements(id TEXT PRIMARY KEY, payload TEXT)")
+    key = commitment(fact)
+    inserted = db.execute("INSERT OR IGNORE INTO measurements VALUES (?,?)",
+                          (key, json.dumps(fact, ensure_ascii=False))).rowcount
+    return dict(fact, id=key, added=bool(inserted))
+
+
+def discover(home, language):
+    catalog = pyramid_sense_catalog.run(home, [language])
+    board = genesis()
+    group = catalog["groups"][0]
+    items = []
+    with closing(store(home)) as db, db:
+        for row in group["items"]:
+            fact = measure(db, board, language, row["word"])
+            if not fact or fact["digits"] != row["code"]:
+                raise ValueError("inconsistent discovery")
+            items.append(dict(word=row["word"], senses=row["sense_count"],
+                              code=row["code"], added=fact["added"]))
+    return dict(kind="word-coach-discovery", language=language, items=items,
+                examined=group["examined_words"], pages=group["examined_pages"],
+                learning_mutated=False, real_payment=False)
+
+
+def dictionary(home, language, word):
+    path = home / "dictionaries.sqlite"
+    if not path.is_file():
+        return []
+    with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro", uri=True)) as db:
+        entries = lookup(db, word, language, 20)
+    options = []
+    for node in graph(entries)["nodes"]:
+        if node["kind"] != "sense":
+            continue
+        glosses = [g for g in node["sense"].get("glosses", []) if isinstance(g, str) and g.strip()]
+        if glosses:
+            text = " · ".join(glosses)
+            options.append(dict(id=node["id"], text=text[:400], truncated=len(text)>400,
+                                origin=node["origin"]))
+    return options[:32]
+
+
+def teaching_context(core, language, word, sentence):
+    """Reuse the coverage audit. Lexical overlap is not proof of the selected meaning."""
+    audit = inspect(core, language, word, sentence)
+    return [dict(sentence=core.events[row["ids"][0]]["sentence"],
+                 cues=row["matched_tokens"], missing=row["uncovered_tokens"])
+            for row in audit["supporting_contexts"][:3]]
+
+
+def explain_text(word, preferred, conflict, exact, books, options):
+    if conflict:
+        return f"Ich habe zu „{word}“ widersprüchliche Hinweise und lasse die Zuordnung offen."
+    if preferred:
+        prefix = "Für diesen Satz kenne ich" if exact else "Aus ähnlichen Beispielen vermute ich"
+        return f"{prefix} für „{word}“ die Lesart „{preferred}“."
+    if books:
+        top = books[0]
+        return (f"Für „{word}“ fehlt mir eine bestätigte Lesart. Eine passende Stelle finde ich "
+                f"in {top['source']} ({top['location']}).")
+    if len(options) == 1:
+        return f"Das Wörterbuch nennt für „{word}“ die Lesart „{options[0]['text']}“. Passt sie hier?"
+    if options:
+        return f"Für „{word}“ finde ich mehrere Lesarten. Ich brauche den Unterschied im Gebrauch."
+    return f"Für „{word}“ finde ich in meinen lokalen Quellen noch keine Erklärung."
+
+
+def explain(home, language, word, sentence, *, pin=None, choice=None, experience=None):
+    """Resolve current evidence again before admitting one explicitly confirmed example."""
+    if language not in {"de","en","el","grc","he","ru","la","arc","got","goh","gmh"}:
+        raise ValueError("unsupported language")
+    learning_core.checked(word, 64)
+    args = ("sense", language, word, sentence)
+    context = learning_core.context(*args)
+    official = home / "learning-core" / "lessons.sqlite"
+    personal = home / "word-coach" / "experience.sqlite"
+    core = learning_core.transact(official)[0]
+    human = learning_core.transact(personal)[0]
+    network = links.load(official.with_name("links.sqlite"))
+    claims = network.query(word, language)["links"][:8]
+    options = dictionary(home, language, word)
+    with closing(store(home)) as db, db:
+        books = search_books(db, word)
+        fact = measure(db, genesis(), language, word)
+    # Rank only the retrieved excerpts. The rank never votes on a sense.
+    cues = set(context[1]) - {context[0][2]} - set(learning_core.ARTICLES.get(language, ()))
+    for book in books:
+        book["id"] = commitment(["book-passage-v1", book["sha256"], book["location"], book["text"]])
+        book["matches"] = sorted(set(tokens(book["text"])) & cues)
+    books.sort(key=lambda b: -len(b["matches"]))
+    predicted = core.predict(*args)
+    feedback = human.predict(*args)
+    preview = commitment(["word-coach-v1", args, core.head, human.head, network.head,
+                          options, books, fact and fact["id"]])
+    if pin is not None:
+        if pin != preview or bool(choice) == bool(experience):
+            raise ValueError("changed preview or invalid selection")
+        if experience:
+            label = "note:" + learning_core.checked(experience, 120)
+        elif any(b["id"] == choice for b in books):
+            label = "book:" + choice
+        elif any(o["id"] == choice and not o["truncated"] for o in options):
+            label = "sense:" + choice
+        else:
+            raise ValueError("unknown or shortened selection")
+        item = dict(task="sense", language=language, word=word, sentence=sentence,
+                    source="local-coach", label=label)
+        if human.labels(context) == {label}:
+            raise ValueError("already confirmed")
+        item["id"] = commitment([preview, item])
+        learning_core.transact(official, expected=core.head)
+        links.load(official.with_name("links.sqlite"), expected=network.head)
+        human, _ = learning_core.transact(personal, [item], expected=human.head)
+        feedback = human.predict(*args)
+    elif choice or experience:
+        raise ValueError("confirmation required")
+
+    def gloss(sid):
+        return next((o["text"] for o in options if o["id"] == sid), None)
+
+    answer = feedback["answer"] or ""
+    cited = next((b for b in books if "book:"+b["id"] == answer), None)
+    if cited:
+        local = f"{cited['text']} ({cited['source']}, {cited['location']})"
+    elif answer.startswith("note:"):
+        local = answer[5:]
+    else:
+        local = gloss(answer.removeprefix("sense:"))
+    learned = gloss(predicted["answer"])
+    # A note or citation may complement an existing dictionary sense.
+    conflict = (predicted["reason"] == "conflict" or
+                bool(answer.startswith("sense:") and learned and predicted["answer"] != answer[6:]))
+    exact = bool((local and feedback["reason"] == "recall") or
+                 (learned and predicted["reason"] == "recall"))
+    preferred = learned if learned and predicted["reason"] == "recall" and feedback["reason"] != "recall" else (local or learned)
+    primary = teaching_context(core, language, word, sentence)
+    personal_examples = teaching_context(human, language, word, sentence)
+    relevant = personal_examples if local else primary
+    missing = relevant[0]["missing"] if relevant else []
+    if answer and not local:
+        question = "Meine frühere Auswahl ist in den aktuellen Quellen nicht mehr sichtbar. Welche gilt jetzt?"
+    elif conflict:
+        question = f"Zu „{word}“ gibt es abweichende Angaben. Welches Beispiel grenzt die Bedeutungen ab?"
+    elif (local or learned) and not exact and missing:
+        detail = " · ".join(missing[:4])
+        question = f"Mein ähnlichstes Beispiel deckt „{detail}“ nicht ab. Ändert das die Bedeutung von „{word}“?"
+    elif local or learned:
+        question = None if exact else (
+            f"Passt die vermutete Bedeutung von „{word}“ auch in diesem neuen Satz?")
+    elif len(options) > 1:
+        question = f"Welche Lesart von „{word}“ meinst du in diesem Satz?"
+    elif options or books:
+        question = f"Wie würdest du „{word}“ in diesem Zusammenhang mit eigenen Worten erklären?"
+    else:
+        question = f"Wo ist dir „{word}“ begegnet und was bedeutet es dort?"
+    return dict(kind="word-coach", language=language, word=word, sentence=sentence,
+                explanation=explain_text(word, preferred, conflict, exact, books, options),
+                support=primary + personal_examples,
+                preview=None if pin else preview, options=options, books=books, measurement=fact,
+                links=claims, learned=learned, reason=predicted["reason"], local=local,
+                personal_reason=feedback["reason"], conflict=conflict, question=question,
+                fields=subjects(sentence), experience_count=len(human.events),
+                experience_changed=bool(pin), learning_mutated=bool(pin), main_ledger_changed=False, real_payment=False,
+                source_verified=False, consensus_mutated=False)

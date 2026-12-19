@@ -15,6 +15,137 @@
   let busy = false;
   let discoveryCursor=null, discoveryLanguage=null;
   function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; el('ai-contribution-refresh').disabled=value; el('ai-control-refresh').disabled=value; el('ai-pyramid-run').disabled=value; el('ai-pyramid-discover').disabled=value; el('ai-research-refresh').disabled=value; el('ai-discovery-start').disabled=value; el('ai-discovery-language').disabled=value; el('ai-discovery-next').disabled=value||!discoveryCursor; el('ai-network-load').disabled=value; el('ai-network-word').disabled=value; el('ai-network-language').disabled=value; }
+  // Optional private dialogue. Use the same single-flight lock as research.
+  const coachForm = el('coach-form');
+  const results = el('coach-results');
+  const picks = el('coach-picks');
+  const coachStatus = (s, level='info') => status('coach-status', s, level);
+  const fields = info => Object.entries(info).map(([field, cues]) =>
+    field+' ('+cues.join(', ')+')').join(' · ');
+  function coachInput() {
+    return {language:el('coach-language').value, word:el('coach-word').value.trim(),
+      sentence:el('coach-sentence').value.trim()};
+  }
+  function focusCoach(language, word) {
+    if (busy) return;
+    el('coach-language').value=language;
+    el('coach-word').value=word;
+    el('coach-sentence').value='';
+    results.replaceChildren();
+    coachStatus('Schreibe einen Beispielsatz mit „'+word+'“.');
+    el('word-coach').scrollIntoView({block:'start'});
+    el('coach-sentence').focus({preventScroll:true});
+  }
+  function showCoach(r, data) {
+    if(r.kind!=='word-coach'||r.word!==data.word||r.sentence!==data.sentence||
+       r.language!==data.language||r.main_ledger_changed!==false||r.learning_mutated!==Boolean(data.confirm)||r.real_payment!==false||
+       r.consensus_mutated!==false||r.experience_changed!==Boolean(data.confirm)) {
+      throw new Error('Unerwartete Antwort');
+    }
+    const card=make('article','','ai-candidate');
+    card.append(make('h3',r.word+' · '+r.sentence));
+    card.append(make('p',r.explanation));
+    for(const [name,value,reason] of [['Lernkern',r.learned,r.reason],['Deine Erfahrung',r.local,r.personal_reason]]){
+      if(value)card.append(make('p',name+(reason==='recall'?' · gleicher Kontext':' · Vermutung aus ähnlichen Sätzen')+' — '+value));
+    }
+    if(r.support.length){
+      const reason=make('details');
+      reason.append(make('summary','Welche Wörter stimmen mit bekannten Beispielen überein?'));
+      for(const row of r.support)reason.append(make('p',row.sentence+' · Gemeinsam: '+row.cues.join(', ')+(row.missing.length?' · Nicht abgedeckt: '+row.missing.join(', '):'')));
+      card.append(reason);
+    }
+    if(fields(r.fields))card.append(make('p','Fachhinweise im Satz · '+fields(r.fields)));
+    for(const edge of r.links){
+      card.append(make('p','Wissensnetz · '+edge.subject+' '+edge.predicate+' '+edge.value+
+        (edge.contested?' (umstritten)':edge.stance==='supports'?' (gestützt)':' (Gegenbeleg)')));
+    }
+    results.replaceChildren(card);
+    if(r.measurement){
+      const fact=r.measurement;
+      const location=x=>x?'Reihe '+x.row+', Position '+x.position:'kein Treffer';
+      const box=make('details');
+      box.append(make('summary','Pyramide · '+fact.digits+' · Summe '+fact.total+
+        (fact.added?' · neu gespeichert':' · erneut geprüft')),
+        make('p','Erster Startpunkt im vorwärts gelesenen Ziffernstrom über 1.000.000 Slots. π · '+
+        location(fact.first.pi)+' / φ · '+location(fact.first.phi)+'. Andere Pfade im Pyramidenlabor.'));
+      card.append(box);
+    }else card.append(make('p','Für diese Schreibweise gibt es hier keine Zahlenkodierung.'));
+    for(const book of r.books){
+      const box=make('article','','ai-candidate');
+      box.append(make('h3',book.source+' · '+book.location),make('p',book.text));
+      if(book.matches.length)box.append(make('p','Gemeinsame Wörter · '+book.matches.join(', ')));
+      if(fields(book.fields))box.append(make('p','Fachhinweise · '+fields(book.fields)));
+      if(r.preview){
+        const cite=make('button','Diese Stelle als Beleg merken','live-refresh');
+        cite.onclick=()=>confirmLesson({choice:book.id});
+        box.append(cite);
+      }
+      results.append(box);
+    }
+    function confirmLesson(answer) {
+      if(busy||!r.preview)return;
+      if(window.confirm('Als persönliche Lektion zu „'+r.sentence+'“ speichern? Eine frühere eigene Auswahl für diesen Kontext wird abgelöst.')){
+        coachRequest('coach-confirm',{...data,...answer,preview:r.preview,confirm:true});
+      }
+    }
+    if(r.question)results.append(make('strong',r.question));
+    for(const item of r.options){
+      const option=make('article','','ai-candidate');
+      option.append(make('h3',item.text+(item.truncated?' …':'')),
+                    make('p','Wörterbuch · '+item.origin.source+' · Zeile '+item.origin.line));
+      if(r.preview&&!item.truncated){
+        const select=make('button','Diese Lesart bestätigen','live-refresh');
+        select.onclick=()=>confirmLesson({choice:item.id});
+        option.append(select);
+      }
+      results.append(option);
+    }
+    if(r.preview){
+      const feedback=make('form','','ai-form');
+      const label=make('label','Meine Erklärung oder Korrektur (max. 120 Zeichen)','ai-wide');
+      const input=document.createElement('input');
+      input.required=true; input.maxLength=120; input.dir='auto'; label.append(input);
+      feedback.append(label,make('button','Persönlich lernen','primary-button'));
+      feedback.onsubmit=e=>{e.preventDefault();if(input.value.trim())confirmLesson({experience:input.value.trim()});};
+      results.append(feedback);
+    }
+    coachStatus((r.experience_changed?'Gelernt und erneut abgefragt. ':'')+
+      r.experience_count+' persönliche Lernschritte · '+r.books.length+' Buchstellen · bis zu 32 Lesarten','ok');
+  }
+  async function coachRequest(op, data){
+    if(busy){coachStatus('Eine andere Prüfung läuft. Bitte kurz warten.');return;}
+    lock(true);
+    for(const control of coachForm.elements)control.disabled=true;
+    coachStatus('Ich prüfe die lokalen Quellen …');
+    if(op!=='coach-confirm')results.replaceChildren();
+    if(op==='coach-discover')picks.replaceChildren();
+    try{
+      const r=await request(op,data);
+      if(op==='coach-discover'){
+        if(r.kind!=='word-coach-discovery'||r.language!==data.language)throw new Error();
+        for(const item of r.items){
+          const button=make('button',item.word+' · '+item.senses+' Lesarten','live-refresh');
+          button.onclick=()=>focusCoach(data.language,item.word);
+          picks.append(button);
+        }
+        coachStatus(r.examined+' Wörter auf '+r.pages+' Archivseiten geprüft. '+r.items.length+
+          ' mehrdeutige Vorschläge. Wähle ein Wort für ein Beispiel.','ok');
+      }else showCoach(r,data);
+    }catch(error){
+      coachStatus(error.message?.includes('405')?'Bitte Server mit --enable-word-coach starten.':
+        error.message?.includes('429')?'KI beschäftigt. Bitte erneut versuchen.':
+        op==='coach-discover'?'Prüfe das Wörterbuch und gespeicherte Suchseiten für diese Sprache.':
+        op==='coach-confirm'?'Speicherung nicht bestätigt. Bitte erneut abfragen und die Auswahl prüfen.':
+        'Bitte prüfe, ob das Wort genau einmal vorkommt und die lokalen Daten verfügbar sind.','warn');
+    }finally{
+      for(const control of coachForm.elements)control.disabled=false;
+      lock(false);
+    }
+  }
+  coachForm.oninput=()=>{results.replaceChildren();coachStatus('Bereit für eine neue Abfrage.');};
+  el('coach-language').onchange=()=>picks.replaceChildren();
+  coachForm.onsubmit=e=>{e.preventDefault();coachRequest('coach',coachInput());};
+  el('coach-discover').onclick=()=>coachRequest('coach-discover',{language:coachInput().language});
   function metric(label, value) { const d=make('div','','live-metric'); d.append(make('span',label),make('strong',value)); return d; }
   async function refresh() {
     if (busy) return; lock(true);
@@ -434,6 +565,9 @@
     const card=make('article','','network-word dna-profile');
     const heading=make('h4',p.word);heading.dir='auto';
     card.append(heading,make('p',(networkLanguages[p.language]||p.language)+' · Σ '+p.encoding.sum+' · Code '+p.code));
+    const teach=make('button','Im Lerndialog erklären','live-refresh');
+    teach.onclick=()=>focusCoach(p.language,p.word);
+    card.append(teach);
     const letters=make('div','','research-letters');
     for(const l of p.letters){
       const chip=make('span','','research-letter');chip.append(make('b',l.letter),make('small',l.value));letters.append(chip);
