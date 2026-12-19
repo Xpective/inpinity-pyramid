@@ -8,11 +8,29 @@ Es gibt keinen Upload, keinen neuen Konsenszustand und keine Änderung der Genes
 ## Ausprobieren
 
 1. Im KI-Studio die Bildwerkstatt öffnen. Für ein Lernbeispiel zuerst im Lerndialog ein Wort erklären lassen und „Mit Bild verbinden“ wählen.
-2. PNG oder JPEG öffnen. Bis 12 MiB, 8 Millionen Pixel und 8192 Pixel pro Seite. Größere Bilder werden abgewiesen. Keine stille Verkleinerung. Die Pixelgrenze wird nach der Browserdekodierung geprüft. Große Bilder beanspruchen mehrere hundert MB Arbeitsspeicher.
+2. PNG/APNG, JPEG, WebP, GIF, BMP, ICO oder AVIF öffnen. TIFF, HEIC/HEIF und JPEG XL werden erkannt, benötigen jedoch einen passenden Browserdecoder. Bei Animationen/Mehrseiten-Dateien nur ein dekodiertes Einzelbild. TRP1 bleibt unverändert. Bis 12 MiB (TRP1 bis 56.000.044 Byte), 8 Millionen Pixel und 8192 Pixel pro Seite. Größere Bilder werden abgewiesen. Keine stille Verkleinerung. Die Pixelgrenze wird nach der Browserdekodierung geprüft. Große Bilder beanspruchen mehrere hundert MB Arbeitsspeicher.
 3. Rot, Grün und Blau regeln. Bei 100 Prozent, unveränderten Farben und Helligkeit 0 gilt der dekodierte Ausgangswert. Die Bearbeitung wendet zuerst Drehung, dann Farbmodus, gerundeten Kanalfaktor und absoluten Helligkeitsversatz an. Werte außerhalb 0–255 werden begrenzt.
 4. Eine Position im Relief anklicken. Die Lupe zeigt die drei Flächen oder eine Umgebung von 5 × 5 bzw. 15 × 15 Pixeln. Am Rand bleiben Plätze außerhalb des Bildes frei. Die gestrichelte Kontur markiert die Bezugsebene.
 5. „Dreiecksdaten speichern“ erzeugt inpinity.itri. Diese Datei lässt sich oben erneut öffnen. Sie enthält das vollständige bearbeitete Raster. Das JSON-Protokoll hält Einstellungen, optionales Wort, Dateihash, RGBA-Hash und den TRP1-Root fest. Relief und Lupe als PNG sind Darstellungen. Die .itri-Datei enthält keine Originaldatei, kein Farbprofil, keine Bearbeitungshistorie und keine Lernbeispiele.
 6. Optional das angezeigte Wort als Bildbeispiel bestätigen. Für eine Korrektur dasselbe Raster mit einem neuen Wort bestätigen. „Bildbeispiele löschen“ entfernt die gesamte lokale Beispielsammlung an dieser Browseradresse nach Bestätigung.
+
+## Mehrformat-Import (20.12.2026)
+
+Dateiauswahl und Einzeldatei-Drag-and-drop. Die Signatur wird vor dem
+Dekodieren anhand der ersten 256 Byte erkannt; MIME und Endung allein
+reichen nicht aus. Browserdecoder erhält einen lokalen Blob mit passendem
+MIME-Typ. SVG, Video und unbekannte Formate werden nicht als Raster
+akzeptiert. Signaturerkennung ist keine vollständige Dateivalidierung.
+Bildgröße wird weiterhin nach Dekodierung begrenzt. Der Originaldatei-Hash
+und der Hash des dekodierten RGBA-Rasters bleiben getrennt; JPEG-Verluste,
+Farbprofile und Animationen werden nicht rückgängig gemacht. Das Protokoll
+enthält zusätzlich source_format. Keine neuen Netzwerkzugriffe.
+Bei fehlendem Decoder auf macOS für von Vorschau unterstützte Dateien
+z.B. `sips -s format png "$HOME/Downloads/Bild.heic" --out "$HOME/Downloads/Bild-konvertiert.png"`.
+SVG vorher in einem vertrauenswürdigen lokalen Werkzeug rasterisieren.
+Node-Signaturtests und Browser-JPEG/WebP-Importtests ergänzt.
+Basis 7fd0ae5: 1001 AI + 69 Explorer, JS und Browser bestanden.
+Neue vollständige Mac-Abnahme offen.
 
 ## Farb- und Höhenmodell
 

@@ -5,7 +5,7 @@
   const original=el('original'), edited=el('edited');
   const ctx=edited.getContext('2d',{willReadFrequently:true,colorSpace:'srgb'});
   const x=el('pixel-x'), y=el('pixel-y');
-  let turn=0, generation=0, sourceHash, association=null;
+  let turn=0, generation=0, sourceHash, sourceFormat=null, association=null;
   const message=t=>{el('image-status').textContent=t;};
   const sha=async data=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',data)),
     b=>b.toString(16).padStart(2,'0')).join('');
@@ -579,8 +579,7 @@
     x.value=y.value=1;
     render();
   }
-  el('image-open').onchange=async e=>{
-    const file=e.target.files[0];
+  async function openImage(file){
     if(!file)return;
     const token=++generation;
     if(confirmedId)el('unlink').click();
@@ -588,11 +587,19 @@
     noteInput.value='';
     if(association)language.value=association.language;
     el('image-tools').hidden=true;
+    clearRegion();
+    frame=restored=raw=vector=undefined;
+    sourceHash=sourceFormat=null;
+    el('image-format').textContent='';
     message('Bild wird geprüft …');
-    let bitmap;
+    let bitmap,format;
     try{
-      const packed=file.name.toLowerCase().endsWith('.itri');
-      if(packed?file.size>56000044:(!['image/png','image/jpeg'].includes(file.type)||file.size>12*1024*1024))throw Error();
+      if(file.size<4||file.size>56000044)throw Error('Datei ist leer oder zu groß.');
+      format=tri.imageFormat(new Uint8Array(await file.slice(0,256).arrayBuffer()));
+      if(token!==generation)return;
+      if(!format)throw Error('Unbekanntes oder nicht unterstütztes Bildformat. Bitte lokal in PNG umwandeln.');
+      const packed=format.packed;
+      if(!packed&&file.size>12*1024*1024)throw Error('Rasterdatei über 12 MiB.');
       const bytes=await file.arrayBuffer(),header=new Uint8Array(bytes);
       const hash=await sha(bytes);
       if(token!==generation)return;
@@ -603,23 +610,41 @@
         raw=decoded.rgba;
         original.getContext('2d').putImageData(new ImageData(raw,decoded.w,decoded.h),0,0);
       }else{
-        if(!(header[0]===255&&header[1]===216)&&
-          ![137,80,78,71,13,10,26,10].every((v,i)=>header[i]===v))throw Error();
-        bitmap=await createImageBitmap(file);
+        try{
+          bitmap=await createImageBitmap(new Blob([bytes],{type:format.mime}));
+        }catch{
+          throw Error(format.name+' kann von diesem Browser nicht dekodiert werden oder die Datei ist beschädigt. Bitte lokal in PNG umwandeln.');
+        }
         if(token!==generation)return;
-        if(bitmap.width*bitmap.height>8000000||Math.max(bitmap.width,bitmap.height)>8192)throw Error();
+        if(bitmap.width<1||bitmap.height<1||bitmap.width*bitmap.height>8000000||Math.max(bitmap.width,bitmap.height)>8192)
+          throw Error('Bild zu groß: maximal 8 Megapixel und 8192 Pixel pro Seite.');
         original.width=bitmap.width;original.height=bitmap.height;
         const source=original.getContext('2d',{colorSpace:'srgb'});
         source.drawImage(bitmap,0,0);
         raw=source.getImageData(0,0,bitmap.width,bitmap.height).data;
       }
       sourceHash=hash;
+      sourceFormat=format.name;
       reset();
+      el('image-format').textContent='Quelle: '+format.name+' · '+file.size.toLocaleString('de-DE')+' Byte · '+(format.animation?'dekodiertes Einzelbild · ':'')+'TRP1 aus RGBA-Raster';
       el('image-tools').hidden=false;
       inspectLayers();
-    }catch{
-      if(token===generation)message(file.name.toLowerCase().endsWith('.itri')?'TRP1-Datei ungültig oder Prüfsumme falsch.':'Bild nicht lesbar oder zu groß. PNG/JPEG bis 12 MiB, 8 Megapixel und 8192 Pixel pro Seite wählen.');
-    }finally{bitmap?.close();if(token===generation)e.target.value='';}
+    }catch(error){
+      if(token===generation){
+        frame=restored=raw=vector=undefined;
+        sourceHash=sourceFormat=null;
+        el('image-tools').hidden=true;
+        message(format?.packed?'TRP1-Datei ungültig oder Prüfsumme falsch.':(error.message||'Bild nicht lesbar.'));
+      }
+    }finally{bitmap?.close();if(token===generation)el('image-open').value='';}
+  }
+  el('image-open').onchange=e=>openImage(e.target.files[0]);
+  const drop=el('image-drop');
+  drop.ondragover=e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault();};
+  drop.ondrop=e=>{
+    e.preventDefault();
+    if(e.dataTransfer.files.length===1)openImage(e.dataTransfer.files[0]);
+    else message('Bitte jeweils genau ein lokales Bild auswählen.');
   };
   document.addEventListener('studio-word',e=>{
     confirmedId=null;
@@ -657,7 +682,7 @@
   el('save-data').onclick=async()=>{
     const point=pixel();
     if(!point)return;
-    const report={schema:'inpinity-image-v1',source_sha256:sourceHash,
+    const report={schema:'inpinity-image-v1',source_sha256:sourceHash,source_format:sourceFormat,
       encoding:'canvas-sRGB-RGBA8-row-major',width:edited.width,height:edited.height,
       clockwise:turn*90,mode:el('colors').value,offset:Number(el('light').value),
       gains_percent:['red','green','blue'].map(id=>Number(el(id).value)),

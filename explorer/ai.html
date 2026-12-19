@@ -35,8 +35,9 @@
 <section class="panel live-panel" id="ai-image" aria-labelledby="image-title">
 <div class="eyebrow">BILD &amp; ZAHLEN · LOKAL</div>
 <h2 id="image-title">Bildwerkstatt</h2>
-<p class="live-note">Öffne PNG oder JPEG bis 12 MiB oder ein eigenes TRP1-Bild. Maximal 8 Megapixel und 8192 Pixel pro Seite. Das Bild bleibt im Browser. Das Original bleibt erhalten.</p>
-<label class="pick-file">Bild öffnen <input type="file" id="image-open" accept="image/png,image/jpeg,.itri"></label>
+<p class="live-note">PNG, JPEG/JPG, WebP, GIF, BMP, ICO, AVIF und TRP1. HEIC/HEIF, TIFF und JPEG XL, sofern dein Browser sie dekodiert. Bei animierten Bildern oder mehreren Seiten wird ein Einzelbild analysiert. Maximal 12 MiB (TRP1: 56.000.044 Byte), 8 Megapixel und 8192 Pixel pro Seite. Bilder bleiben im Browser. SVG und unbekannte Formate bitte zuerst lokal in ein Raster umwandeln.</p>
+<label class="pick-file" id="image-drop">Bild öffnen oder hierher ziehen <input type="file" id="image-open" accept="image/*,.jpg,.jpeg,.jfif,.png,.apng,.webp,.gif,.bmp,.ico,.avif,.heic,.heif,.tif,.tiff,.jxl,.itri"></label>
+<p id="image-format" class="live-note"></p>
 <p class="live-status" role="status" id="image-status">Noch kein Bild geöffnet.</p>
 <p class="live-note" id="image-link"></p><button id="unlink" class="live-refresh" hidden>Wortzuordnung entfernen</button>
 <div id="image-tools" hidden>

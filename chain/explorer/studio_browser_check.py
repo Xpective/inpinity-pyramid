@@ -204,6 +204,30 @@ def check(browser, port):
     assert "6 mit persönlicher Vergleichsform" in page.inner_text("#region-text")
     page.click("#region-coach")
     assert page.input_value("#coach-word") == "LEMONS"
+    # Browser encoders generate real JPEG/WebP fixtures, not renamed PNGs.
+    page.click("#studio-mobile")
+    page.click('#studio-nav a[href="#ai-image"]')
+    for mime, name, expected in [("image/jpeg","picture.jpg","JPEG"),("image/webp","picture.webp","WebP")]:
+        data = bytes(page.evaluate("""async mime=>{
+          const c=document.createElement('canvas');c.width=48;c.height=32;
+          const ctx=c.getContext('2d');ctx.fillStyle='#336699';ctx.fillRect(0,0,48,32);
+          const b=await new Promise(resolve=>c.toBlob(resolve,mime,.9));
+          if(!b||b.type!==mime)throw Error('fixture encoder unavailable');
+          return Array.from(new Uint8Array(await b.arrayBuffer()));
+        }""", mime))
+        page.set_input_files("#image-open", dict(name=name,mimeType="application/octet-stream",buffer=data))
+        page.locator("#image-format").filter(has_text="Quelle: "+expected).wait_for()
+        assert page.locator("#edited").get_attribute("width") == "48"
+        assert page.locator("#edited").get_attribute("height") == "32"
+        with page.expect_download() as grab:
+            page.click("#save-data")
+        imported = json.loads(grab.value.path().read_bytes())
+        assert imported["source_format"] == expected
+        assert imported["source_sha256"] == hashlib.sha256(data).hexdigest()
+        assert imported["tripolygon"]["score"]["errors"] == 0
+    page.set_input_files("#image-open", dict(name="fake.png",mimeType="image/png",buffer=b"<svg/>"))
+    page.locator("#image-status").filter(has_text="Unbekanntes").wait_for()
+    assert not page.locator("#image-tools").is_visible()
     assert not errors, errors
 
 

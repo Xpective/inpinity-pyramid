@@ -137,7 +137,35 @@
     if(other&&other.distance-best.distance<6)return {state:'ambiguous',best,other};
     return {state:'similar',best};
   }
-  const api={features,classify,encode,decode,compare,root,hex,pack,unpack,relief};
+  // Inspect bytes, not a file extension or caller-supplied MIME type.
+  // Only passive raster formats; actual decoding remains the browser's job.
+  function imageFormat(bytes){
+    const at=(offset,...values)=>values.every((v,i)=>bytes[offset+i]===v);
+    const ascii=(offset,value)=>at(offset,...Array.from(value,c=>c.charCodeAt(0)));
+    if(ascii(0,'TRP1'))return {name:'TRP1',mime:'application/octet-stream',packed:true};
+    const raster=(name,mime,animation=false)=>({name,mime,animation,packed:false});
+    if(at(0,137,80,78,71,13,10,26,10))return raster('PNG/APNG','image/png',true);
+    if(at(0,255,216,255))return raster('JPEG','image/jpeg');
+    if(ascii(0,'RIFF')&&ascii(8,'WEBP')&&(ascii(12,'VP8 ')||ascii(12,'VP8L')||ascii(12,'VP8X')))
+      return raster('WebP','image/webp',true);
+    if(ascii(0,'GIF87a')||ascii(0,'GIF89a'))return raster('GIF','image/gif',true);
+    if(ascii(0,'BM'))return raster('BMP','image/bmp');
+    if(at(0,0,0,1,0))return raster('ICO','image/x-icon');
+    if(at(0,73,73,42,0)||at(0,77,77,0,42))return raster('TIFF','image/tiff',true);
+    if(at(0,255,10)||at(0,0,0,0,12,74,88,76,32,13,10,135,10))return raster('JPEG XL','image/jxl',true);
+    if(ascii(4,'ftyp')&&bytes.length>=16){
+      const size=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getUint32(0);
+      if(size<16)return null;
+      const brands=[String.fromCharCode(...bytes.slice(8,12))];
+      for(let i=16;i+4<=Math.min(size,bytes.length);i+=4)brands.push(String.fromCharCode(...bytes.slice(i,i+4)));
+      if(brands.some(b=>['avif','avis'].includes(b)))return raster('AVIF','image/avif',true);
+      if(brands.some(b=>['heic','heix','hevc','hevx','heis','hevm','hevs'].includes(b)))
+        return raster('HEIC','image/heic',true);
+      if(brands.some(b=>['mif1','msf1'].includes(b)))return raster('HEIF','image/heif',true);
+    }
+    return null;
+  }
+  const api={features,classify,encode,decode,compare,root,hex,pack,unpack,relief,imageFormat};
   if(typeof module!=='undefined')module.exports=api;
   else window.InpinityTripixel=api;
 })();

@@ -5,6 +5,19 @@ const {createHash}=require('node:crypto');
 const hash=bytes=>createHash('sha256').update(bytes).digest();
 
 async function test(){
+  const formats=[
+    [Buffer.from('89504e470d0a1a0a','hex'),'PNG/APNG'],
+    [Buffer.from('ffd8ff','hex'),'JPEG'],
+    [Buffer.from('RIFF0000WEBPVP8X'),'WebP'],
+    [Buffer.from('GIF89a'),'GIF'],[Buffer.from('BM'),'BMP'],
+    [Buffer.of(0,0,1,0),'ICO'],[Buffer.of(73,73,42,0),'TIFF'],
+    [Buffer.from('000000146674797061766966000000006d696631','hex'),'AVIF'],
+    [Buffer.from('000000146674797068656963000000006d696631','hex'),'HEIC'],
+    [Buffer.of(255,10),'JPEG XL'],[Buffer.from('TRP1'),'TRP1']
+  ];
+  for(const [bytes,name] of formats)assert.equal(t.imageFormat(bytes).name,name);
+  for(const bytes of [Buffer.from('<svg/>'),Buffer.from('RIFF0000WAVE'),Buffer.from(''),Buffer.from('00000014667479706d703432000000006d703432','hex')])
+    assert.equal(t.imageFormat(bytes),null);
   const raster=new Uint8ClampedArray(256*4);
   for(let i=0;i<256;i++)raster.set([i,255-i,(i*17)%256,i],4*i);
   const a=t.encode(raster,16,16);
@@ -37,6 +50,6 @@ async function test(){
   assert.equal(t.classify(t.features([0,255,0,255],1,1),examples).state,'unknown');
   assert.equal(t.classify(t.features([0,0,0,0],1,1),examples).state,'transparent');
   assert.equal(t.classify(red,[...examples,{word:'Apfel',language:'de',vector:red}]).state,'ambiguous');
-  console.log('TRP1 · Raster, Höhen, Transparenz, Relief, Merkle-Baum und Bildvergleich bestanden');
+  console.log('TRP1 · Raster, Höhen, Transparenz, Relief, Merkle-Baum, Bildvergleich und Formaterkennung bestanden');
 }
 test().catch(error=>{console.error(error);process.exitCode=1;});
