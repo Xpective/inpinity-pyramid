@@ -57,6 +57,30 @@ def arguments(operation, data=None):
                 or len(set(languages))!=len(languages)):
             raise ValueError('invalid decoder languages')
         return ['pyramid-decoder','--slots='+','.join(map(str,slots)),'--source-mode='+mode,'--languages',*languages]
+    if operation in ('research-word-review-status','research-word-review-decide'):
+        if not isinstance(data,dict):
+            raise ValueError('invalid review request')
+        for key in ('question_id','answer_id'):
+            if not isinstance(data.get(key),str) or not re.fullmatch('[a-f0-9]{64}',data[key]):
+                raise ValueError('invalid review ID')
+        if operation=='research-word-review-status':
+            if set(data)!={'question_id','answer_id'}:
+                raise ValueError('unexpected review status fields')
+            return ['pyramid-word-review','status','--question-id='+data['question_id'],'--answer-id='+data['answer_id']]
+        required={'question_id','answer_id','preflight_id','decision','note','confirm','language','word'}
+        if set(data) not in (required,required|{'related','related_language'}):
+            raise ValueError('invalid review decision fields')
+        pid=data['preflight_id']
+        if not isinstance(pid,str) or not re.fullmatch('[a-f0-9]{64}',pid) or data['confirm'] is not True:
+            raise ValueError('invalid preflight or confirmation')
+        if data['decision'] not in ('accepted_proposal','needs_revision','rejected'):
+            raise ValueError('invalid decision')
+        note=data['note']
+        if not isinstance(note,str) or not 1<=len(note)<=600 or not note.strip() or any(not c.isprintable() and c not in '\n\t' for c in note):
+            raise ValueError('invalid review note')
+        query={k:data[k] for k in ('question_id','answer_id','language','word','related','related_language') if k in data}
+        return ['pyramid-word-review','decide','--preflight-id='+pid,'--decision='+data['decision'],
+                '--note='+note,'--confirm',*arguments('research-word-preflight',query)[1:]]
     if operation == 'research-word-preflight':
         required={'question_id','answer_id','language','word'}
         if not isinstance(data,dict) or set(data) not in (required,required|{'related','related_language'}):

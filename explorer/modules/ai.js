@@ -488,13 +488,67 @@
     layers.append(integrity);card.append(layers);
     return card;
   }
+  function wordHumanReview(q,query,saved){
+    const panel=make('section','','dna-source');
+    panel.append(make('h5','Menschliches Prüfprotokoll'));
+    const status=make('button','Prüfprotokoll abrufen','live-refresh');status.type='button';
+    const out=make('div','');out.setAttribute('role','status');
+    const form=make('form','','dna-answer-form');form.hidden=true;
+    const label=make('label','Fachliche Entscheidung');
+    const decision=make('select','');decision.required=true;
+    for(const [value,name] of [['','Bitte auswählen'],['accepted_proposal','Als Wissensvorschlag akzeptieren'],['needs_revision','Überarbeitung erforderlich'],['rejected','Ablehnen']]){
+      const option=make('option',name);option.value=value;decision.append(option);
+    }
+    label.append(decision);
+    const noteLabel=make('label','Begründung und geprüfter Beleg (max. 600 Zeichen)');
+    const note=make('textarea','');note.rows=4;note.maxLength=600;note.required=true;noteLabel.append(note);
+    const submit=make('button','Entscheidung verbindlich speichern','live-refresh');submit.type='submit';
+    form.append(label,noteLabel,submit);panel.append(status,out,form);
+    let pre=null,existing=false;
+    const ids={question_id:q.id,answer_id:saved.answer_sha256};
+    function show(r){
+      if(r.kind!=='inpinity-pyramid-word-review'||r.local_only!==true||
+        ['learning_mutated','consensus_mutated','semantic_admitted','reward_reserved','real_payment','source_verified','answer_verified'].some(k=>r[k]!==false))
+        throw new Error('Ungültiges Prüfprotokoll');
+      const v=r.review_record;
+      if(v===null){existing=false;out.textContent='Noch keine Entscheidung gespeichert.';form.hidden=!pre;return;}
+      const names={accepted_proposal:'Als Wissensvorschlag akzeptiert',needs_revision:'Überarbeitung erforderlich',rejected:'Abgelehnt'};
+      if(v.question_id!==q.id||v.answer_sha256!==saved.answer_sha256||!names[v.decision])throw new Error('Falscher Prüfbezug');
+      existing=true;form.hidden=true;
+      out.replaceChildren(make('strong',names[v.decision]),make('p',v.note),
+        make('small','Historisches lokales Prüfprotokoll · keine aktive Wissensübernahme oder Vergütung.'));
+    }
+    async function read(){
+      if(busy)return;lock(true);status.disabled=true;
+      try{show(await request('research-word-review-status',ids));}
+      catch(e){out.textContent=e.message;form.hidden=true;}
+      finally{status.disabled=false;lock(false);}
+    }
+    status.addEventListener('click',read);
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();if(busy||existing||!pre||!decision.value||!note.value.trim())return;
+      if(!window.confirm('Hast du Antwort und Belege fachlich geprüft? Die erste Entscheidung wird unveränderlich gespeichert.'))return;
+      lock(true);submit.disabled=true;
+      try{show(await request('research-word-review-decide',{...query,...ids,preflight_id:pre.preflight_sha256,
+        decision:decision.value,note:note.value,confirm:true}));}
+      catch(e){out.textContent=e.message+' · Vorprüfung und Status erneut abrufen.';pre=null;form.hidden=true;}
+      finally{submit.disabled=false;lock(false);}
+    });
+    return {panel,setPreflight:r=>{
+      pre=r?.decision==='human_review_required'?r:null;
+      form.hidden=true;
+      if(!existing)out.textContent=pre?'Vorprüfung bestanden. Prüfprotokoll abrufen, um eine Entscheidung einzutragen.':'Aktuelle Vorprüfung fehlt; keine neue Entscheidung möglich.';
+    }};
+  }
   function wordPreflight(q,query,saved){
     const panel=make('section','','dna-source');
     const run=make('button','Knowledge Immune · Vorprüfung starten','live-refresh');run.type='button';
     const out=make('div','');out.setAttribute('role','status');
-    panel.append(run,out);
+    const review=wordHumanReview(q,query,saved);
+    panel.append(run,out,review.panel);
     run.addEventListener('click',async()=>{
       if(busy)return;lock(true);run.disabled=true;
+      review.setPreflight(null);
       out.replaceChildren(make('p','Gespeicherte Antwort und Forschungsgrundlage werden erneut geprüft…'));
       try{
         const r=await request('research-word-preflight',{...query,question_id:q.id,answer_id:saved.answer_sha256});
@@ -510,6 +564,7 @@
           item.append(make('strong',labels[c.status]||c.status),make('p',c.text));out.append(item);
         }
         const raw=make('details','');raw.append(make('summary','Technischer Prüfbericht'),make('pre',JSON.stringify(r,null,2),'ai-json'));out.append(raw);
+        review.setPreflight(r);
       }catch(e){out.replaceChildren(make('p',e.message+' · keine Vorprüfung bestätigt.'));}
       finally{run.disabled=false;lock(false);}
     });
