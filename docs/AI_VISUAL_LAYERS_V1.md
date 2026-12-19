@@ -59,3 +59,27 @@ Local acceptance pending. Tests include nested colour regions, exact
 crop bounds, synthetic text, inverted polarity, blank rejection and
 region provenance. Browser check additionally confirms a synthetic text
 region, exports its metadata and transfers the label to the Word Coach.
+
+## V2 – internal TRP1 structure and text proposals
+
+Read the reconstructed colour raster (z = 2c - 255). At up to 256x256
+measure absolute adjacent RGB-height differences divided by two and
+averaged across channels, for horizontal, vertical and both diagonal
+directions. A 4x4 spatial grid yields a 64-value integer descriptor.
+Transparent pairs are skipped; zero may mean no valid pair. This is a
+sampled appearance descriptor, not exact contour triangulation or depth.
+Confirmed region examples keep the optional descriptor and compare
+mean absolute differences with up to three distinct prior labels.
+Old examples remain readable; no existing classifier is overwritten.
+Distance is neither a probability nor proof of an object identity.
+
+Explicit scan: sample at up to 768x768, use fixed light/dark thresholds,
+find connected components and group similarly sized horizontally aligned
+components. Bound proposals, reject giant/edge-touching regions, rank
+by the fixed reader's result. Highlight up to 12 regions on a local
+preview. Select a region to read and confirm it using the existing
+workflow. False positives, missing letters and touching characters
+remain possible; no automatic recognition of full real-world images.
+No external OCR, network, automatic lessons or chain changes.
+Tests use synthetic positive/inverse and blank controls. Browser and
+local acceptance pending; adad36d base live height 8205 PASS.

@@ -246,11 +246,14 @@
     region=null;regionText=null;regionConfirmed=null;
     el('layer-results').hidden=true;el('region-result').hidden=true;
     el('region-text-use').hidden=true;el('region-coach').hidden=true;
+    el('text-overlay').hidden=true;el('text-candidates').replaceChildren();el('text-scan-status').textContent='';
   }
   function inspectLayers(){
     if(!frame)return;
     try{
       const result=vision.layers(restored,frame.w,frame.h);
+      const s=vision.structure(restored,frame.w,frame.h);
+      el('internal-structure').textContent='TRP1-Nachbarvergleich · mittlere Kanalunterschiede (0–255): '+s.directions.map((d,i)=>d+' '+s.means[i]).join(' · ');
       for(const [id,data] of [['layer-colours',result.map],['layer-edges',result.edgeMap]]){
         const canvas=el(id);canvas.width=result.width;canvas.height=result.height;
         canvas.getContext('2d').putImageData(new ImageData(data,result.width,result.height),0,0);
@@ -280,7 +283,9 @@
       const part=vision.crop(restored,frame.w,frame.h,box);
       const shape=vision.analyze(part.rgba,part.width,part.height);
       const features=tri.features(part.rgba,part.width,part.height);
-      region={...part,box,shape,features,parent:frame};
+      const structure=vision.structure(part.rgba,part.width,part.height);
+      region={...part,box,shape,features,structure,parent:frame};
+      el('region-structure').textContent='Innere Dreieckshöhen-Differenzen / 2 · '+structure.directions.map((d,i)=>d+' '+structure.means[i]).join(' · ');
       for(const [id,value] of [['region-x',box.x],['region-y',box.y],['region-w',box.width],['region-h',box.height]])el(id).value=value;
       const canvas=el('region-canvas');canvas.width=part.width;canvas.height=part.height;
       canvas.getContext('2d').putImageData(new ImageData(part.rgba,part.width,part.height),0,0);
@@ -291,6 +296,13 @@
       const list=el('region-alternatives');list.replaceChildren();
       try{
         const rows=examples();
+        const matches=el('region-structure-matches');matches.replaceChildren();
+        for(const match of vision.structureMatches(structure.signature,rows)){
+          const button=document.createElement('button');button.type='button';button.className='live-refresh';
+          button.textContent='Strukturvergleich: '+match.word+' ('+match.language+') · Abstand '+match.distance+' / 255'+(match.note?' · '+match.note:'');
+          button.onclick=()=>{el('region-word').value=match.word;el('region-language').value=match.language;};
+          matches.append(button);
+        }
         for(const c of vision.alternatives(shape.mask,rows,tri.classify(features,rows))){
           const button=document.createElement('button');button.type='button';button.className='live-refresh';
           button.textContent=c.word+' ('+c.language+') · '+(c.kind==='colour'?'Farbvergleich':percent(c.score)+' Konturüberdeckung');
@@ -302,6 +314,29 @@
     }catch{el('layer-status').textContent='Ausschnitt ungültig. Bitte Koordinaten innerhalb des Bildes wählen.';}
   }
   el('scan-layers').onclick=inspectLayers;
+  el('scan-text').onclick=()=>{
+    if(!frame)return;
+    const canvas=el('text-overlay'),buttons=el('text-candidates');
+    buttons.replaceChildren();canvas.hidden=true;
+    try{
+      const r=vision.textRegions(restored,frame.w,frame.h);
+      canvas.width=r.width;canvas.height=r.height;
+      const c=canvas.getContext('2d');
+      c.putImageData(new ImageData(r.preview,r.width,r.height),0,0);
+      c.lineWidth=2;c.strokeStyle='#00e8ff';c.font='12px sans-serif';c.fillStyle='#00e8ff';
+      for(const [i,t] of r.candidates.entries()){
+        const b=t.box,x=b.x*r.width/frame.w,y=b.y*r.height/frame.h;
+        c.strokeRect(x,y,b.width*r.width/frame.w,b.height*r.height/frame.h);
+        c.fillText(String(i+1),x+2,Math.max(12,y-2));
+        const button=document.createElement('button');button.type='button';button.className='live-refresh';
+        button.textContent=(i+1)+' · '+(t.text||'Schriftähnliche Region')+' · '+t.components+' Komponenten';
+        button.onclick=()=>{setRegion(b);el('region-polarity').value=t.polarity;if(region)el('region-read').click();};
+        buttons.append(button);
+      }
+      canvas.hidden=false;
+      el('text-scan-status').textContent=r.candidates.length+' mögliche horizontale Schriftregionen · bitte prüfen. Keine automatische Speicherung.';
+    }catch{el('text-scan-status').textContent='Schriftregionen konnten nicht untersucht werden.';}
+  };
   el('region-select').onclick=()=>{
     if(!frame)return;
     const fields=['region-x','region-y','region-w','region-h'].map(id=>el(id).value);
@@ -331,7 +366,7 @@
       if(region!==r||frame!==r.parent||word!==el('region-word').value.trim()||note!==el('region-note').value.trim()||lang!==el('region-language').value)return;
       const snapshot=localStorage.getItem(key);
       const origin={parentRoot,...r.box,parentWidth:r.parent.w,parentHeight:r.parent.h};
-      const result=vision.saveExample(examples(),{id,word,language:lang,vector:r.features,mask:r.shape.mask,note,region:origin},languages());
+      const result=vision.saveExample(examples(),{id,word,language:lang,vector:r.features,mask:r.shape.mask,note,region:origin,structure:r.structure.signature},languages());
       if(result.changed){
         if(!window.confirm('Nur diesen Bildausschnitt als „'+word+'“ bestätigen? Eine frühere Zuordnung desselben Raster-Roots wird ersetzt. Die Gesamtbild-Zuordnung bleibt getrennt.'))return;
         if(snapshot!==localStorage.getItem(key))throw Error();

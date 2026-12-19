@@ -72,6 +72,10 @@
 <div class="tri-grid"><div><h4>Farbebenen</h4><canvas id="layer-colours" aria-label="Farbgruppen"></canvas></div>
 <div><h4>Innere Kanten</h4><canvas id="layer-edges" aria-label="RGB-Kanten"></canvas></div></div>
 <p class="live-note" id="layer-status"></p><div class="actions" id="layer-choices"></div>
+<p class="live-note" id="internal-structure"></p>
+<button type="button" class="live-refresh" id="scan-text">Schriftregionen suchen und markieren</button>
+<canvas id="text-overlay" aria-label="Bild mit markierten Schriftkandidaten" hidden></canvas>
+<p id="text-scan-status" class="live-note" role="status"></p><div class="actions" id="text-candidates"></div>
 <div class="ai-form"><label>X (ab 0)<input type="number" id="region-x" min="0" value="0"></label>
 <label>Y (ab 0)<input type="number" id="region-y" min="0" value="0"></label>
 <label>Breite<input type="number" id="region-w" min="1" value="1"></label>
@@ -80,6 +84,7 @@
 <div id="region-result" hidden>
 <canvas id="region-canvas" aria-label="Ausgewählter Bildausschnitt"></canvas>
 <p id="region-info" class="live-note"></p>
+<p id="region-structure" class="live-note"></p><div class="actions" id="region-structure-matches"></div>
 <label>Schriftkontrast<select id="region-polarity"><option value="light">Helle Schrift auf dunklem Grund</option><option value="dark">Dunkle Schrift auf hellem Grund</option></select></label>
 <div class="actions"><button type="button" class="live-refresh" id="region-read">Großbuchstaben lesen (Versuch)</button>
 <button type="button" class="live-refresh" id="region-text-use" hidden>Lesekandidat übernehmen</button></div>

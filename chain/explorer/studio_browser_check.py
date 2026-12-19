@@ -175,6 +175,9 @@ def check(browser, port):
     page.set_input_files("#image-open", dict(name="glyphs.png", mimeType="image/png", buffer=picture))
     page.wait_for_selector("#layer-results")
     assert page.locator("#layer-choices button").count() > 0
+    page.click("#scan-text")
+    assert page.locator("#text-overlay").is_visible()
+    assert page.locator("#text-candidates button").filter(has_text="LEMONS").count() > 0
     for field, value in [("x", 6), ("y", 30), ("w", 148), ("h", 36)]:
         page.fill("#region-" + field, str(value))
     page.click("#region-select")
@@ -194,6 +197,7 @@ def check(browser, port):
     assert region["language"] == "en"
     assert region["region"]["x"] == 6 and region["region"]["width"] == 148
     assert len(region["region"]["parentRoot"]) == 64
+    assert len(region["structure"]) == 64
     page.click("#region-coach")
     assert page.input_value("#coach-word") == "LEMONS"
     assert not errors, errors

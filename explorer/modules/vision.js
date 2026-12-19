@@ -108,6 +108,120 @@
     return typeof value==='string'&&value.length<=max&&
       (empty||value.length>0)&&value===value.trim()&&!/[\x00-\x1f\x7f-\x9f]/.test(value);
   }
+
+  // Compare the heights of adjacent TRP1 colour triangles after reversible
+  // decoding. Sampled 4x4 spatial descriptor, not a physical 3D surface.
+  function structure(rgba,w,h){
+    const s=sampleRaster(rgba,w,h,256,256),sw=s.width,sh=s.height;
+    const directions=[[1,0],[0,1],[1,1],[-1,1]],sum=new Float64Array(64),count=new Uint32Array(64);
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+      const i=4*(y*sw+x);
+      if(s.data[i+3]<32)continue;
+      const tile=Math.floor(y*4/sh)*4+Math.floor(x*4/sw);
+      for(let d=0;d<4;d++){
+        const [dx,dy]=directions[d],nx=x+dx,ny=y+dy;
+        if(nx<0||nx>=sw||ny>=sh)continue;
+        const j=4*(ny*sw+nx);
+        if(s.data[j+3]<32)continue;
+        // z=2*c-255; delta_z/2 is a colour-channel difference.
+        const delta=(Math.abs(s.data[i]-s.data[j])+Math.abs(s.data[i+1]-s.data[j+1])+
+                     Math.abs(s.data[i+2]-s.data[j+2]))/3;
+        sum[tile*4+d]+=delta;count[tile*4+d]++;
+      }
+    }
+    const signature=Array.from(sum,(v,i)=>count[i]?Math.round(v/count[i]):0);
+    const means=directions.map((_,d)=>{
+      let n=0,v=0;for(let i=d;i<64;i+=4){n+=count[i];v+=sum[i];}
+      return n?Math.round(v/n*100)/100:0;
+    });
+    return {policy:'trp1-direction-grid-v1',width:sw,height:sh,signature,means,
+      directions:['horizontal','vertical','diagonal_down_right','diagonal_down_left']};
+  }
+  function validStructure(v){
+    return Array.isArray(v)&&v.length===64&&v.every(x=>Number.isInteger(x)&&x>=0&&x<=255);
+  }
+  function structureMatches(signature,rows){
+    if(!validStructure(signature))throw Error('Ungültige Struktur');
+    const ranked=rows.filter(r=>validStructure(r.structure)).map(r=>({
+      word:r.word,language:r.language,id:r.id,note:r.note||'',
+      distance:Math.round(signature.reduce((n,v,i)=>n+Math.abs(v-r.structure[i]),0)/64*100)/100
+    })).sort((a,b)=>a.distance-b.distance||a.id.localeCompare(b.id));
+    const seen=new Set(),out=[];
+    for(const r of ranked){
+      const k=JSON.stringify([r.language,r.word]);
+      if(seen.has(k))continue;
+      seen.add(k);out.push(r);
+      if(out.length===3)break;
+    }
+    return out;
+  }
+
+  // Bounded horizontal text proposals from similarly sized foreground
+  // components. No semantic label; both polarities and fixed thresholds.
+  function textRegions(rgba,w,h){
+    const s=sampleRaster(rgba,w,h,768,768),sw=s.width,sh=s.height,n=sw*sh;
+    const gray=new Uint8Array(n),results=[];
+    for(let i=0;i<n;i++)gray[i]=Math.round((299*s.data[4*i]+587*s.data[4*i+1]+114*s.data[4*i+2])/1000);
+    for(const polarity of ['light','dark'])for(const threshold of [100,160,210]){
+      const mask=Uint8Array.from(gray,(v,i)=>s.data[4*i+3]>=32&&
+        (polarity==='light'?v>=threshold:v<=threshold)?1:0);
+      const visited=new Uint8Array(n),parts=[];
+      for(let i=0;i<n;i++){
+        if(!mask[i]||visited[i])continue;
+        let x0=sw,y0=sh,x1=0,y1=0;const q=[i];visited[i]=1;
+        for(let k=0;k<q.length;k++){
+          const j=q[k],x=j%sw,y=Math.floor(j/sw);
+          x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
+          for(const z of [x?j-1:-1,x<sw-1?j+1:-1,y?j-sw:-1,y<sh-1?j+sw:-1])
+            if(z>=0&&mask[z]&&!visited[z]){visited[z]=1;q.push(z);}
+        }
+        const bw=x1-x0+1,bh=y1-y0+1;
+        if(x0===0||y0===0||x1===sw-1||y1===sh-1||bh<7||bh>sh*.45||
+           bw<2||bw/bh>1.3||q.length<8||q.length>bw*bh*.96)continue;
+        parts.push({x0,y0,x1,y1,bh});
+      }
+      // Avoid quadratic grouping on highly textured input.
+      if(parts.length>1500)continue;
+      parts.sort((a,b)=>a.y1-b.y1||a.x0-b.x0);
+      const lines=[];
+      for(const p of parts){
+        let line=lines.find(l=>Math.abs(p.y1-l.base)<=Math.max(2,l.height*.25)&&
+          p.bh>=l.height*.65&&p.bh<=l.height*1.5);
+        if(!line){line={base:p.y1,height:p.bh,parts:[]};lines.push(line);}
+        line.parts.push(p);
+      }
+      for(const line of lines){
+        const sorted=line.parts.sort((a,b)=>a.x0-b.x0);
+        let run=[];
+        function emit(){
+          if(run.length<3||run.length>32||results.length>=96)return;
+          const x0=Math.min(...run.map(p=>p.x0)),x1=Math.max(...run.map(p=>p.x1)),
+            y0=Math.min(...run.map(p=>p.y0)),y1=Math.max(...run.map(p=>p.y1));
+          if(x1-x0+1<1.6*(y1-y0+1))return;
+          const pad=1;
+          const x=Math.floor(Math.max(0,x0-pad)*w/sw),y=Math.floor(Math.max(0,y0-pad)*h/sh),
+            right=Math.ceil(Math.min(sw,x1+1+pad)*w/sw),bottom=Math.ceil(Math.min(sh,y1+1+pad)*h/sh);
+          const box={x,y,width:right-x,height:bottom-y};
+          if(results.some(r=>r.polarity===polarity&&Math.abs(r.box.x-x)<=2*w/sw&&
+             Math.abs(r.box.y-y)<=2*h/sh&&Math.abs(r.box.width-box.width)<=4*w/sw&&
+             Math.abs(r.box.height-box.height)<=4*h/sh))return;
+          const region=crop(rgba,w,h,box),read=readText(region.rgba,region.width,region.height,polarity);
+          results.push({box,polarity,components:run.length,state:read.state,text:read.text,
+            known:[...read.text].filter(c=>c!=='?').length});
+        }
+        for(const p of sorted){
+          const last=run[run.length-1];
+          if(last&&(p.x0-last.x1>line.height*.8||p.x0<=last.x1)){emit();run=[];}
+          run.push(p);
+        }
+        emit();
+      }
+    }
+    results.sort((a,b)=>Number(b.state==='candidate')-Number(a.state==='candidate')||
+      b.known-a.known||b.components-a.components||a.box.y-b.box.y||a.box.x-b.box.x);
+    return {width:sw,height:sh,preview:s.data,candidates:results.slice(0,12)};
+  }
+
   function regionOrigin(r){
     if(!r||!(/^[a-f0-9]{64}$/.test(r.parentRoot))||
        !['x','y','width','height','parentWidth','parentHeight'].every(k=>Number.isInteger(r[k]))||
@@ -129,13 +243,15 @@
          !r.vector.every(v=>Number.isInteger(v)&&v>=0&&v<=255)||
          (r.mask!==undefined&&!valid(r.mask))||
          (r.note!==undefined&&!cleanText(r.note,240,true))||
+         (r.structure!==undefined&&!validStructure(r.structure))||
          (r.reviews!==undefined&&(!Number.isSafeInteger(r.reviews)||r.reviews<1)))
         throw Error('Ungültiges Bildbeispiel');
       seen.add(r.id);
       // Canonicalize old examples without inventing a label or source.
       return {id:r.id,word:r.word,language:r.language,vector:r.vector.slice(),
         ...(r.mask===undefined?{}:{mask:r.mask}),note:r.note||'',reviews:r.reviews??1,
-        ...(r.region===undefined?{}:{region:regionOrigin(r.region)})};
+        ...(r.region===undefined?{}:{region:regionOrigin(r.region)}),
+        ...(r.structure===undefined?{}:{structure:r.structure.slice()})};
     });
   }
   function saveExample(rows,item,languages){
@@ -403,7 +519,7 @@
     return {state:text.includes('?')?'partial':'candidate',text,characters,polarity};
   }
 
-  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText};
+  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions};
   if(typeof module!=='undefined')module.exports=api;
   else window.InpinityVision=api;
 })();
