@@ -57,6 +57,24 @@ def arguments(operation, data=None):
                 or len(set(languages))!=len(languages)):
             raise ValueError('invalid decoder languages')
         return ['pyramid-decoder','--slots='+','.join(map(str,slots)),'--source-mode='+mode,'--languages',*languages]
+    if operation == 'research-word-reward-status':
+        if data != {}:
+            raise ValueError('invalid simulation status request')
+        return ['pyramid-word-reward','status']
+    if operation in ('research-word-lesson-preview','research-word-reward-preview'):
+        required={'question_id','answer_id','review_id','language','word','sentence'}
+        if not isinstance(data,dict) or set(data) not in (required,required|{'related','related_language'}):
+            raise ValueError('invalid research preview fields')
+        rid=data['review_id']
+        sentence=data['sentence']
+        if not isinstance(rid,str) or not re.fullmatch('[a-f0-9]{64}',rid):
+            raise ValueError('invalid review ID')
+        if not isinstance(sentence,str) or not 1<=len(sentence)<=600 or not sentence.strip() or not sentence.isprintable():
+            raise ValueError('invalid example sentence')
+        query={k:data[k] for k in ('question_id','answer_id','language','word','related','related_language') if k in data}
+        command='pyramid-word-lesson' if operation=='research-word-lesson-preview' else 'pyramid-word-reward'
+        return [command,'preview','--review-id='+rid,'--sentence='+sentence,
+                *arguments('research-word-preflight',query)[1:]]
     if operation in ('research-word-review-status','research-word-review-decide'):
         if not isinstance(data,dict):
             raise ValueError('invalid review request')

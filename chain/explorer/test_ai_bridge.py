@@ -175,6 +175,36 @@ class AIStudioTests(unittest.TestCase):
         self.assertEqual(self.request(base+'research-prepare','POST',{},self.headers)[0],405)
         self.assertEqual(self.calls,[('research-status',None),('research-show',data)])
 
+    def test_word_transfer_and_simulation_read_routes(self):
+        operations=('research-word-lesson-preview','research-word-reward-preview','research-word-reward-status')
+        data=dict(question_id='a'*64,answer_id='b'*64,review_id='c'*64,
+                  language='de',word='Japan',sentence='Japan ist ein Land.')
+        for op in operations:
+            body={} if op.endswith('-status') else data
+            self.assertEqual(self.request('/api/v1/ai/'+op,'POST',body,self.headers)[0],405)
+        self.server.research_review_enabled=True
+        for op in operations:
+            path='/api/v1/ai/'+op
+            body={} if op.endswith('-status') else data
+            self.assertEqual(self.request(path,'POST',body,self.headers)[0],200)
+            self.assertEqual(self.request(path,'POST',body,dict(self.headers,Origin='https://evil.test'))[0],403)
+            self.assertEqual(self.request(path,'POST',dict(body,confirm=True),self.headers)[0],400)
+            self.assertEqual(self.request(path,'PUT',body,self.headers)[0],405)
+        for op in operations[:2]:
+            for bad in (dict(data,review_id='bad'),dict(data,sentence=''),dict(data,sentence='x'*601),
+                        dict(data,home='/tmp'),dict(data,preview_id='d'*64),dict(data,related='Japans')):
+                self.assertEqual(self.request('/api/v1/ai/'+op,'POST',bad,self.headers)[0],400)
+            command='pyramid-word-lesson' if op==operations[0] else 'pyramid-word-reward'
+            self.assertEqual(ai_bridge.arguments(op,data),
+                [command,'preview','--review-id='+'c'*64,'--sentence=Japan ist ein Land.',
+                 '--question-id='+'a'*64,'--answer-id='+'b'*64,'--language=de','--word=Japan'])
+        self.assertEqual(ai_bridge.arguments(operations[2],{}),['pyramid-word-reward','status'])
+        for op in ('research-word-lesson-apply','research-word-reward-record'):
+            self.assertEqual(self.request('/api/v1/ai/'+op,'POST',data,self.headers)[0],405)
+            with self.assertRaises(ValueError):
+                ai_bridge.arguments(op,data)
+        self.assertEqual(self.calls,[(operations[0],data),(operations[1],data),(operations[2],{})])
+
     def test_word_review_routes(self):
         status='/api/v1/ai/research-word-review-status'
         decide='/api/v1/ai/research-word-review-decide'

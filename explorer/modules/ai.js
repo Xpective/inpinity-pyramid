@@ -14,7 +14,7 @@
   }
   let busy = false;
   let discoveryCursor=null, discoveryLanguage=null;
-  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; el('ai-pyramid-run').disabled=value; el('ai-pyramid-discover').disabled=value; el('ai-research-refresh').disabled=value; el('ai-discovery-start').disabled=value; el('ai-discovery-language').disabled=value; el('ai-discovery-next').disabled=value||!discoveryCursor; el('ai-network-load').disabled=value; el('ai-network-word').disabled=value; el('ai-network-language').disabled=value; }
+  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; el('ai-contribution-refresh').disabled=value; el('ai-pyramid-run').disabled=value; el('ai-pyramid-discover').disabled=value; el('ai-research-refresh').disabled=value; el('ai-discovery-start').disabled=value; el('ai-discovery-language').disabled=value; el('ai-discovery-next').disabled=value||!discoveryCursor; el('ai-network-load').disabled=value; el('ai-network-word').disabled=value; el('ai-network-language').disabled=value; }
   function metric(label, value) { const d=make('div','','live-metric'); d.append(make('span',label),make('strong',value)); return d; }
   async function refresh() {
     if (busy) return; lock(true);
@@ -183,6 +183,7 @@
     }catch(e){status('ai-vault-status',e.message,'warn');}finally{lock(false);}
   }
   el('ai-vault-run').addEventListener('click',simulateVault);
+  el('ai-contribution-refresh').addEventListener('click',contributionVault);
   const familyLabel = {row:'Reihe',vertical:'Spalte',left:'Linksdiagonale',right:'Rechtsdiagonale',stream:'Fortlaufend',zigzag_plus:'Zickzack rechts',zigzag_minus:'Zickzack links'};
   function pathView(m,words=[],selected=0) {
     const wrap=make('div','','research-path');
@@ -488,6 +489,112 @@
     layers.append(integrity);card.append(layers);
     return card;
   }
+  function simulationReadOnly(r){
+    if(r.local_only!==true||r.mode!=='SIMULATED INPI'||
+      ['real_payment','redeemable','independent_review_verified','source_verified','learning_mutated','consensus_mutated','reward_reserved'].some(k=>r[k]!==false))
+      throw new Error('Ungültiger lokaler Simulationsbericht');
+    return r;
+  }
+  async function contributionVault(){
+    if(busy)return;lock(true);
+    const metrics=el('ai-contribution-metrics'),out=el('ai-contribution-receipts');
+    metrics.replaceChildren();out.replaceChildren();
+    status('ai-contribution-status','Lokale Nachweise werden gelesen…','info');
+    try{
+      const r=simulationReadOnly(await request('research-word-reward-status',{}));
+      if(r.kind!=='inpinity-pyramid-word-reward-status'||!Array.isArray(r.receipts)||
+         ![r.initial,r.available,r.credited,r.reserved,r.daily_limit,r.reward].every(v=>Number.isSafeInteger(v)&&v>=0)||
+         r.available+r.credited+r.reserved!==r.initial||r.receipts.length*r.reward!==r.credited)
+        throw new Error('Ungültige Vault-Abrechnung');
+      metrics.append(metric('Testbudget gesamt',r.initial),metric('Verfügbar · simuliert',r.available),
+        metric('Gutgeschrieben · simuliert',r.credited),metric('Tageslimit UTC',r.daily_limit));
+      for(const receipt of r.receipts){
+        simulationReadOnly(receipt);
+        const item=make('article','','ai-candidate');
+        item.append(make('strong','Beleg #'+receipt.seq+' · '+receipt.amount+' SIMULATED INPI'),
+          make('p',receipt.day+' UTC · '+receipt.recipient));
+        const details=make('details','');
+        details.append(make('summary','Forschungsreferenzen und Prüfsumme'),
+          make('pre',JSON.stringify(receipt,null,2),'ai-json'));item.append(details);out.append(item);
+      }
+      if(!r.receipts.length)out.append(make('p','Noch keine lokalen Simulationsnachweise.'));
+      status('ai-contribution-status','Lokaler Stand geladen · keine echte Auszahlung','ok');
+    }catch(e){
+      metrics.replaceChildren();out.replaceChildren();
+      status('ai-contribution-status',e.message+' · Forschungsfreigabe / Explorer-Version prüfen','warn');
+    }finally{lock(false);}
+  }
+  function wordTransfer(q,query,saved,review){
+    const panel=make('section','','dna-source');
+    panel.append(make('h5','Kontrollierte Lern- und Vergütungsvorschau'));
+    if(q.kind!=='lexical_context'){
+      panel.append(make('p','V1 unterstützt nur Wortart-Lektionen aus Bedeutungs- und Gebrauchsfragen.'));
+      return panel;
+    }
+    const label=make('label','Beispielsatz exakt aus der gespeicherten Antwort');
+    const sentence=make('input','');sentence.maxLength=600;label.append(sentence);
+    const lesson=make('button','Lernvorschau prüfen','live-refresh');lesson.type='button';
+    const reward=make('button','Simulierte Vergütung prüfen','live-refresh');reward.type='button';reward.disabled=true;
+    const out=make('div','');out.setAttribute('role','status');
+    const rewardOut=make('div','');rewardOut.setAttribute('role','status');
+    const ids={question_id:q.id,answer_id:saved.answer_sha256,review_id:review.review_sha256};
+    let checkedSentence=null;
+    sentence.addEventListener('input',()=>{
+      checkedSentence=null;reward.disabled=true;out.replaceChildren();rewardOut.replaceChildren();
+    });
+    function body(s){return {...query,...ids,sentence:s};}
+    lesson.addEventListener('click',async()=>{
+      if(busy)return;
+      const s=sentence.value.trim();
+      reward.disabled=true;checkedSentence=null;rewardOut.replaceChildren();
+      if(!s||!saved.answer.includes(s)){out.textContent='Bitte den Beispielsatz wortgetreu aus der gespeicherten Antwort übernehmen.';return;}
+      lock(true);lesson.disabled=true;sentence.disabled=true;
+      out.textContent='Lernvorschau wird gelesen…';
+      try{
+        const r=await request('research-word-lesson-preview',body(s));
+        if(r.kind!=='inpinity-pyramid-word-lesson-preview'||r.question_id!==q.id||
+          r.answer_sha256!==ids.answer_id||r.review_sha256!==ids.review_id||r.local_only!==true||
+          r.requires_explicit_confirmation!==true||
+          ['learning_mutated','consensus_mutated','reward_reserved','real_payment','source_verified'].some(k=>r[k]!==false)||
+          !['already_recorded','ready_for_explicit_operator_confirmation','blocked_existing_context_or_conflict'].includes(r.status))
+          throw new Error('Ungültiger Lernvorschau-Bericht');
+        const names={already_recorded:'Identische Lektion bereits vorhanden',
+          ready_for_explicit_operator_confirmation:'Lernlektion vorbereitet · Terminalfreigabe erforderlich',
+          blocked_existing_context_or_conflict:'Blockiert · Kontext bereits vorhanden oder Konflikt'};
+        const p=r.candidate.payload;
+        out.replaceChildren(make('strong',names[r.status]),make('p',p.word+' · '+p.label+' · '+p.sentence),
+          make('small','Quelle nicht unabhängig verifiziert. Keine Lernänderung durch diese Ansicht.'));
+        const detail=make('details','');detail.append(make('summary','Lernvorschau und Referenzen'),make('pre',JSON.stringify(r,null,2),'ai-json'));out.append(detail);
+        if(r.status==='already_recorded'){checkedSentence=s;reward.disabled=false;}
+      }catch(e){out.textContent=e.message+' · keine Lernvorschau bestätigt.';}
+      finally{sentence.disabled=false;lesson.disabled=false;lock(false);}
+    });
+    reward.addEventListener('click',async()=>{
+      if(busy||checkedSentence===null||sentence.value.trim()!==checkedSentence)return;
+      lock(true);reward.disabled=true;lesson.disabled=true;sentence.disabled=true;
+      rewardOut.textContent='Simulationsvorschau wird gelesen…';
+      try{
+        const r=simulationReadOnly(await request('research-word-reward-preview',body(checkedSentence)));
+        if(r.kind!=='inpinity-pyramid-word-reward-preview'||r.refs?.question_id!==q.id||
+          r.refs?.answer_sha256!==ids.answer_id||r.refs?.review_sha256!==ids.review_id||
+          r.requires_explicit_confirmation!==true)
+          throw new Error('Ungültiger Simulationsbezug');
+        const names={already_recorded:'Simulierter Vergütungsnachweis bereits vorhanden',
+          ready_for_explicit_simulation_confirmation:'Simulation vorbereitet · Terminalfreigabe erforderlich',
+          blocked_duplicate_contribution:'Doppelter Beitrag blockiert',blocked_clock:'Datum blockiert',
+          blocked_budget:'Testbudget erschöpft',blocked_daily_limit:'Tageslimit erreicht'};
+        if(!names[r.status])throw new Error('Unbekannter Simulationsstatus');
+        rewardOut.replaceChildren(make('strong',names[r.status]),make('p','Beitrag: '+r.amount+' SIMULATED INPI'),
+          make('p','Verfügbar: '+r.available+' · gutgeschrieben: '+r.credited),
+          make('small','Keine echte Zahlung oder Einlösung. Diese Vorschau schreibt nichts.'));
+        const detail=make('details','');detail.append(make('summary','Simulationsvorschau und Referenzen'),
+          make('pre',JSON.stringify(r,null,2),'ai-json'));rewardOut.append(detail);
+      }catch(e){rewardOut.textContent=e.message+' · keine Simulation bestätigt.';}
+      finally{sentence.disabled=false;lesson.disabled=false;reward.disabled=false;lock(false);}
+    });
+    panel.append(label,lesson,out,reward,rewardOut);
+    return panel;
+  }
   function wordHumanReview(q,query,saved){
     const panel=make('section','','dna-source');
     panel.append(make('h5','Menschliches Prüfprotokoll'));
@@ -516,7 +623,8 @@
       if(v.question_id!==q.id||v.answer_sha256!==saved.answer_sha256||!names[v.decision])throw new Error('Falscher Prüfbezug');
       existing=true;form.hidden=true;
       out.replaceChildren(make('strong',names[v.decision]),make('p',v.note),
-        make('small','Historisches lokales Prüfprotokoll · keine aktive Wissensübernahme oder Vergütung.'));
+        make('small','Historisches lokales Prüfprotokoll · Status der Lernübernahme separat prüfen.'));
+      if(v.decision==='accepted_proposal')out.append(wordTransfer(q,query,saved,v));
     }
     async function read(){
       if(busy)return;lock(true);status.disabled=true;
@@ -591,7 +699,7 @@
       if(saved.question_id!==q.id||saved.status!=='pending_review')throw new Error('Falscher Antwortbezug');
       form.hidden=true;message.replaceChildren(make('strong','Gespeichert · Prüfung offen'),
         make('p',saved.answer),make('p','Quelle: '+saved.source),
-        make('small','Noch kein Lernwissen oder INPI gutgeschrieben.'),wordPreflight(q,query,saved));
+        make('small','Antwort gespeichert · Lern- und Vergütungsstatus separat prüfen.'),wordPreflight(q,query,saved));
     }
     let loaded=false;
     detail.addEventListener('toggle',async()=>{
