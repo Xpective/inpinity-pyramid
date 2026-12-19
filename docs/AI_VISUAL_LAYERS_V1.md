@@ -99,3 +99,19 @@ and reviewed samples per letter, retaining the existing distance/margin
 abstention. Conflicting equal scores stay unknown. No text is learned
 without explicit user confirmation. Synthetic connected-glyph and recall
 regressions; real decorative-font acceptance still open.
+
+## V4 – lokale Bild-Wort-Beziehungen
+
+Auch bestätigte Regionen ohne brauchbare Silhouette erscheinen jetzt im
+Word Coach, mit Beschreibung und gegebenenfalls bestätigter Schrift.
+Aus gespeicherten Parent-Roots wird eine beschränkte Ansicht der
+zugehörigen Gesamtbilder und Ausschnitte abgeleitet. Zwei Regionen mit
+identischem Parent-Root und passenden Elternmaßen sind räumlich verbunden,
+nicht notwendigerweise semantisch verwandt. Keine neue Wissensdatenbank,
+keine Duplikation der bestehenden Beispiele. Korrektur/Löschung ändert
+die abgeleiteten Beziehungen unmittelbar; Sicherungen bleiben kompatibel.
+Bis zu acht Nachbarbeziehungen pro Beispiel sind direkt anklickbar.
+Das ist der lokale Teil von C03/C05, noch keine überprüfte semantische
+Relation und keine Übernahme in die Chain. Ohne Bildbytes ist der
+Parent-Root in einer importierten Sicherung nur eine Herkunftsangabe.
+Mehrformat-Import siehe AI_TRIPIXEL_V1.md. Vollständige Browser-Abnahme offen.

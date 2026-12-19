@@ -149,6 +149,15 @@ assert.equal(recalled.text,'LEMONS');
 assert.ok(recalled.characters.every(c=>c.personal));
 assert.throws(()=>vision.glyphTraining(read,'LEMON'));
 assert.throws(()=>vision.saveExample([],{...sample,word:'ABC',glyphs:learnedGlyphs},languages));
-console.log({layers:'PASS',crop:'PASS',fixedGlyphReading:read.text,triangleStructure:'PASS',textRegions:'PASS',glyphMemory:'PASS'});
+const rootExample={...sample,id:origin.parentRoot,word:'Karte'};
+const sibling={...sample,id:'b'.repeat(64),word:'Zitrone',region:{...origin,x:8}};
+const unrelated={...sample,id:'c'.repeat(64),word:'Apfel'};
+const graphRows=[rootExample,sibling,unrelated,...withGlyphs.rows];
+const related=vision.relatedExamples(graphRows,sample.id,languages);
+assert.deepEqual(related.map(r=>[r.word,r.relation]),[['Karte','recorded_parent'],['Zitrone','shared_parent_raster']]);
+assert.equal(vision.relatedExamples(graphRows,rootExample.id,languages).length,2);
+assert.deepEqual(vision.relatedExamples(graphRows,unrelated.id,languages),[]);
+assert.equal(vision.relatedExamples(graphRows.filter(r=>r.id!==sibling.id),sample.id,languages).length,1);
+console.log({layers:'PASS',crop:'PASS',fixedGlyphReading:read.text,triangleStructure:'PASS',textRegions:'PASS',glyphMemory:'PASS',regionRelations:'PASS'});
 console.log({total,correct:total,colorOnlyCorrect:colors,colorWrong,colorAbstained,
   geometry:'PASS',alternatives:'PASS',reviewedExamples:'PASS',backup:'PASS'});

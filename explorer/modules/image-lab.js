@@ -22,6 +22,7 @@
   const depth=()=>Number(el('depth').value);
   const channelNames=['Rot','Grün','Blau'];
   function preview(){
+    if(!frame)return;
     const {w,h}=frame;
     const strength=depth();
     el('depth-value').value=strength+' %';
@@ -156,14 +157,15 @@
     const word=el('coach-word').value.trim().normalize('NFC');
     const lang=el('coach-language').value;
     if(!word)return;
-    let matches;
+    let matches,rows;
     try{
-      matches=examples().filter(r=>r.language===lang&&r.word.normalize('NFC')===word&&vision.valid(r.mask));
+      rows=examples();
+      matches=rows.filter(r=>r.language===lang&&r.word.normalize('NFC')===word);
     }catch{return;}
     if(!matches.length)return;
     out.hidden=false;
     const summary=document.createElement('summary');
-    summary.textContent='Meine bestätigten Silhouetten für „'+word+'“ · '+matches.length;
+    summary.textContent='Meine bestätigten Bildbeispiele für „'+word+'“ · '+matches.length;
     const note=document.createElement('p');
     note.textContent='Diese Zuordnung gilt für das Wort. Welche Bedeutung im Satz passt, ist gesondert zu prüfen.';
     note.className='live-note';
@@ -174,7 +176,7 @@
       const canvas=document.createElement('canvas');
       canvas.width=canvas.height=320;
       canvas.setAttribute('aria-label',word+' · Beispiel '+(index+1));
-      maskCanvas(canvas,vision.reconstruct(item.mask,5).mask,'#75deeb');
+      if(vision.valid(item.mask))maskCanvas(canvas,vision.reconstruct(item.mask,5).mask,'#75deeb');
       const save=document.createElement('button');
       save.type='button';save.className='live-refresh';save.textContent='Silhouette als PNG';
       save.onclick=()=>canvas.toBlob(blob=>{if(blob)download(blob,'silhouette-'+(index+1)+'.png');});
@@ -194,7 +196,30 @@
       const detail=document.createElement('p');
       detail.textContent=(item.note?item.note+' · ':'')+item.reviews+' bestätigte Zuordnungsstände'+
         (item.region?' · Ausschnitt '+item.region.width+' × '+item.region.height+' bei '+item.region.x+', '+item.region.y+' · Eltern-Root '+item.region.parentRoot.slice(0,12)+'…':'');
-      box.append(canvas,detail,save,remove);
+      if(vision.valid(item.mask))box.append(canvas,save);
+      box.append(detail,remove);
+      if(item.glyphs?.length){
+        const glyph=document.createElement('p');
+        glyph.textContent='Bestätigte Schrift: '+item.glyphs.map(g=>g.letter).join('');
+        box.append(glyph);
+      }
+      const related=vision.relatedExamples(rows,item.id,languages());
+      if(related.length){
+        const title=document.createElement('p');
+        title.textContent='Bestätigte Bildbeziehungen · '+related.length;
+        box.append(title);
+        for(const other of related.slice(0,8)){
+          const label={shared_parent_raster:'Region desselben Bildes',recorded_crop:'Ausschnitt',recorded_parent:'Gesamtbild'}[other.relation];
+          const link=document.createElement('button');
+          link.type='button';link.className='live-refresh';
+          link.textContent=label+': '+other.word+' ('+other.language+')';
+          link.onclick=()=>document.dispatchEvent(new CustomEvent('studio-shape',{detail:{word:other.word,language:other.language}}));
+          box.append(link);
+        }
+        if(related.length>8){
+          const more=document.createElement('p');more.textContent='Weitere '+(related.length-8)+' Beziehungen im exportierbaren Bildwissen.';box.append(more);
+        }
+      }
       wrap.append(box);
     });
     out.append(summary,note,wrap);
@@ -588,6 +613,7 @@
     if(association)language.value=association.language;
     el('image-tools').hidden=true;
     clearRegion();
+    cancelAnimationFrame(renderPending);
     frame=restored=raw=vector=undefined;
     sourceHash=sourceFormat=null;
     el('image-format').textContent='';

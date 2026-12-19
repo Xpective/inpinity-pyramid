@@ -204,6 +204,8 @@ def check(browser, port):
     assert "6 mit persönlicher Vergleichsform" in page.inner_text("#region-text")
     page.click("#region-coach")
     assert page.input_value("#coach-word") == "LEMONS"
+    assert page.locator("#coach-shapes").is_visible()
+    assert "Bestätigte Schrift: LEMONS" in page.locator("#coach-shapes").text_content()
     # Browser encoders generate real JPEG/WebP fixtures, not renamed PNGs.
     page.click("#studio-mobile")
     page.click('#studio-nav a[href="#ai-image"]')

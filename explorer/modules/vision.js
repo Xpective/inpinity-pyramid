@@ -294,6 +294,21 @@
     }
     return validateExamples([...byId.values()],languages);
   }
+  // A shared recorded parent raster is spatial provenance, not a synonym.
+  // No inferred semantic links; imported examples are operator assertions.
+  function relatedExamples(rows,id,languages){
+    const checked=validateExamples(rows,languages),focus=checked.find(r=>r.id===id);
+    if(!focus)return [];
+    const parent=focus.region?.parentRoot||focus.id;
+    const matches=checked.filter(r=>r.id!==id&&(
+      (r.id===parent&&!r.region)||
+      (r.region?.parentRoot===parent&&(!focus.region||
+        (r.region.parentWidth===focus.region.parentWidth&&r.region.parentHeight===focus.region.parentHeight)))
+    ));
+    return matches.map(r=>({id:r.id,word:r.word,language:r.language,note:r.note,
+      relation:r.region?(focus.region?'shared_parent_raster':'recorded_crop'):'recorded_parent',
+      ...(r.region?{region:r.region}:{})}));
+  }
   function analyze(rgba,width,height){
     if(!Number.isInteger(width)||!Number.isInteger(height)||width<=0||height<=0||
       width*height>8000000||rgba.length!==width*height*4)throw Error('Ungültiges Bildraster');
@@ -567,7 +582,7 @@
     return {state:text.includes('?')?'partial':'candidate',text,characters,polarity};
   }
 
-  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions,glyphTraining};
+  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions,glyphTraining,relatedExamples};
   if(typeof module!=='undefined')module.exports=api;
   else window.InpinityVision=api;
 })();
