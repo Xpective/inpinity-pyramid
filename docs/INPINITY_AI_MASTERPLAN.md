@@ -1083,3 +1083,9 @@ on fresh cases before considering downstream use.
 [V31](AI_ROLE_DEEPEN_V31.md) spends a separate review allowance on
 unresolved V30 groups and reports where negation markers occur.
 Evaluate changes before considering integration into the shared queue.
+
+## V32 — evidence changes within a review budget
+Compare V30 and V31 per selected group. Separate additional data, exclusive
+cue changes, emerging ambiguity and human review candidates. Preserve
+negation safeguards and local-only review. Independent examples are still
+needed to measure transfer. See AI_ROLE_GAIN_V32.md.

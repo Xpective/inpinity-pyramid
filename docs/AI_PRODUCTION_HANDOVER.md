@@ -676,3 +676,9 @@ incomplete evidence. Development suite passed 756 tests. Mac replay pending.
 Mac V30 showed a truncated imago context and a lepton negation flag.
 [V31](AI_ROLE_DEEPEN_V31.md) reports marker locations and before/after
 statuses. Development suite passed 766 tests. Mac replay pending.
+
+## V32 — review changes
+Run role-exam gain with the V31 packet, prediction pin and both budgets.
+Check the deepen_sha256 against the equivalent V31 replay. Inspect lost
+and shifted cues and newly competing readings before interpreting a status
+change. See AI_ROLE_GAIN_V32.md. No activation or database migration.
