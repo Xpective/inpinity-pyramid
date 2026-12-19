@@ -31,3 +31,18 @@ No new web endpoint. Five tests added in test_indexed_pyramid.
 Expected AI suite 860 if no other changes; local acceptance required.
 Next: explicit mirror/arithmetic research families with fixed budgets and
 separate statistical controls, then reviewed research questions.
+
+## Local acceptance correction
+
+At 4de48e4, the six Numeric Index tests passed. Four of five Indexed
+Pyramid tests passed; the pagination fixture expected the first matching
+code (3124), but discovery correctly pages over all codes in TEXT order,
+including misses: 262626, 3124, 4312. Correct the test to cover the full
+three-page traversal and check counts against the unpaged result. Add a
+regression test for changed progress invalidating continuation. Production
+search logic and cache schema remain unchanged. The live operator run
+reported 1,000 codes screened per language with 105 German, 31 Ancient
+Greek, and 112 Hebrew matched codes. These are exploratory counts, not
+independent discoveries or significance tests. Full suite was stopped by
+the failing test; re-run the six Indexed Pyramid tests and full suite
+(expected 861 AI tests if no other changes) before acceptance.

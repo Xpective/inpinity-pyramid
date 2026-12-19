@@ -48,15 +48,38 @@ class IndexedPyramidTests(unittest.TestCase):
         self.assertEqual(len(r["paths"]),30)
 
     def test_pagination_bound_to_progress(self):
+        full=self.report()
         with patch.object(ip,"PAGE",1):
+            # Codes are TEXT and discovery includes misses, not only matches.
             r=self.report()
-            self.assertEqual(r["next_after_code"],"3124")
-            nxt=self.report(after_code=r["next_after_code"],snapshot=r["index_snapshot"])
-            self.assertEqual(nxt["scanned_codes"],1)
+            self.assertEqual(r["next_after_code"],"262626")
+            self.assertEqual(r["scanned_codes"],1)
+            self.assertEqual(r["matched_codes"],0)
             with self.assertRaises(ValueError):
                 self.report(after_code=r["next_after_code"])
             with self.assertRaises(ValueError):
                 self.report(after_code=r["next_after_code"],snapshot="invalid")
+            nxt=self.report(after_code=r["next_after_code"],snapshot=r["index_snapshot"])
+            self.assertEqual(nxt["next_after_code"],"3124")
+            self.assertEqual(nxt["scanned_codes"],1)
+            self.assertEqual(nxt["results"][0]["code"],"3124")
+            last=self.report(after_code=nxt["next_after_code"],snapshot=nxt["index_snapshot"])
+            self.assertEqual(last["scanned_codes"],1)
+            self.assertIsNone(last["next_after_code"])
+            self.assertEqual(last["matched_codes"],0)
+            pages=[r,nxt,last]
+            self.assertEqual(sum(p["scanned_codes"] for p in pages),full["scanned_codes"])
+            self.assertEqual(sum(p["matched_codes"] for p in pages),full["matched_codes"])
+            self.assertEqual(sum(p["matched_index_entries"] for p in pages),full["matched_index_entries"])
+            self.assertTrue(all(p["index_snapshot"]==r["index_snapshot"] for p in pages))
+
+    def test_continuation_rejects_changed_progress(self):
+        with patch.object(ip,"PAGE",1):
+            r=self.report()
+            with closing(ni.writable(self.home/"numeric-index"/"index.sqlite")) as db, db:
+                db.execute("UPDATE state SET complete=0")
+            with self.assertRaisesRegex(ValueError,"progress or source changed"):
+                self.report(after_code=r["next_after_code"],snapshot=r["index_snapshot"])
 
     def test_partial_index(self):
         with closing(ni.writable(self.home/"numeric-index"/"index.sqlite")) as db, db:
