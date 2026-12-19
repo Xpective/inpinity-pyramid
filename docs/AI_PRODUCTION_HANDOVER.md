@@ -629,3 +629,10 @@ Mac passed 681 tests with 19 visible noun senses and no exact local
 claims for eleven V23 exercises. [V24](AI_ROLE_GAPS_V24.md) adds a
 read-only gap report. Development suite passed 696 tests including
 the contextual questions changes. Mac replay pending.
+
+## 2026-12-19 — English noun probes
+
+Mac passed 696 tests with V24 reporting 19 senses without hypernyms,
+nine without synonyms and eleven missing exact claims. [V25](AI_ROLE_PIVOTS_V25.md)
+adds read-only English candidate search. Development suite passed 706
+tests. Local dictionary coverage on Mac remains to be measured.

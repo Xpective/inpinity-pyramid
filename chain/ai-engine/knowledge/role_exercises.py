@@ -80,7 +80,7 @@ def generate(conn, tasks, used, reviews):
     return items, groups, missing, commitment(cache)
 
 
-def run(path, home, packet, plan, export, *, assess=False, relations=False):
+def run(path, home, packet, plan, export, *, assess=False, relations=False, pivots=False):
     core = learning_core.transact(path, expected=plan["lesson_head"])[0]
     syntax_head, syntax = syntax_review.ledger(path.with_name("syntax-reviews.sqlite"))
     _, roles = syntax_review.ledger(path.with_name("role-reviews.sqlite"), start=role_review.START)
@@ -97,9 +97,13 @@ def run(path, home, packet, plan, export, *, assess=False, relations=False):
             file = home / "role-practice" / (packet["exam_id"] + ".json")
             review = role_plausibility.report(conn, core, syntax_head, syntax, plan, file,
                                               items, groups, digest)
-            if relations:
+            if relations or pivots:
                 from knowledge import role_relations, links
-                return role_relations.report(conn, links.load(path.with_name("links.sqlite")), review)
+                result = role_relations.report(conn, links.load(path.with_name("links.sqlite")), review)
+                if pivots:
+                    from knowledge import role_pivots
+                    return role_pivots.build(conn, result)
+                return result
             return review
     output = None
     if items:

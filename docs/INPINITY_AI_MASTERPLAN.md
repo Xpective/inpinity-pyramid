@@ -1042,3 +1042,9 @@ any inference or training from those claims.
 [V24](AI_ROLE_GAPS_V24.md) identifies missing lexical relations per visible
 sense and missing exact local claims per exercise. Keep negation, direction
 and source review separate when gathering evidence.
+
+### 2026-12-19 — Cross-language evidence search
+
+[V25](AI_ROLE_PIVOTS_V25.md) uses local English noun entries to investigate
+German sense gaps. Evaluate coverage and ambiguity before expanding to
+further languages or proposing equivalence.
