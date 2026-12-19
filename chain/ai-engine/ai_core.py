@@ -175,6 +175,9 @@ def run(args):
                 raise ValueError("dream demo uses only synthetic fixtures")
             return dream.demo(args.limit, args.minutes)
         return dream.run(path, args.limit, args.minutes, args.expected, args.expected_links)
+    if args.command == "role-review":
+        from knowledge import role_review
+        return role_review.run(path, args.home / "dictionaries.sqlite", args)
     if args.command == "syntax-review":
         from knowledge import syntax_review
         return syntax_review.run(path, args.home / "dictionaries.sqlite", args)
@@ -293,7 +296,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "memory", "immune", "counter", "syntax-review", "curiosity", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "curiosity", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -366,7 +369,7 @@ def main():
         if name in ("counter", "truth"):
             p.add_argument("--demo", action="store_true")
             p.add_argument("--word")
-        if name == "syntax-review":
+        if name in ("syntax-review", "role-review"):
             p.add_argument("--word", required=True)
             p.add_argument("--sentence", required=True)
             p.add_argument("--source", help="Interactively review one local question")

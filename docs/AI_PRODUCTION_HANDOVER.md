@@ -559,3 +559,10 @@ sentences yielded ten V12 and four V13 suggestions. All four used
 supplied cues. [V14](AI_ROLE_QUESTIONS_V14.md) retrieves contrasting
 examples to ask about missing context. Development suite passed 587
 tests. Local Mac validation pending.
+
+## 2026-12-19 — Local role answers
+
+Mac passed 587 tests at 0b0efb3. Ten questions appeared in eleven probes.
+[V15](AI_ROLE_REVIEW_V15.md) adds an interactive local answer history
+and requests a role example when partner evidence is insufficient.
+Development suite passed 600 tests. Mac validation pending.

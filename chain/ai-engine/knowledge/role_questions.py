@@ -50,7 +50,7 @@ def options(core, conn, prior, word, sentence):
     return sorted(pair, key=lambda c: c["cue"]), "ask_context"
 
 
-def run(path, db, args):
+def prepare(path, db, args):
     word, sentence = args.word, args.sentence
     if not word or not sentence:
         raise ValueError("--role-questions requires --word and --sentence")
@@ -81,4 +81,8 @@ def run(path, db, args):
                 suggestion=baseline["suggestion"], observed_cue=None, activated=False,
                 requires_human_review=True, independent_exam=False, source_verified=False,
                 contains_local_text=True)
-    return dict(body, report_sha256=commitment(body))
+    return core, prior, dict(body, report_sha256=commitment(body))
+
+
+def run(path, db, args):
+    return prepare(path, db, args)[2]

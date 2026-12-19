@@ -982,3 +982,9 @@ labelled sentences before considering any activation.
 [V14](AI_ROLE_QUESTIONS_V14.md) distinguishes retrieved possibilities
 from user observations. Assess question relevance and misleading
 associations on unseen examples before integrating answer collection.
+
+### 2026-12-19 — Processing context answers
+
+[V15](AI_ROLE_REVIEW_V15.md) separates exact-query observations from
+active lessons. Evaluate reviewer disagreement and stale evidence before
+comparing answers across queries or considering promotion.

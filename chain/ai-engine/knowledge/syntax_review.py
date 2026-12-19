@@ -17,11 +17,11 @@ def validate(event):
         learning_core.checked(event[field], 512 if field in ("answer", "locator") else 128)
 
 
-def ledger(path, event=None, expected=None):
+def ledger(path, event=None, expected=None, *, start=START):
     if event is not None:
         validate(event)
         path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-    head, rows = START, []
+    head, rows = start, []
     if event is None and not path.exists():
         return head, rows
     uri = path.resolve().as_uri() + ("?mode=ro" if event is None else "?mode=rwc")
