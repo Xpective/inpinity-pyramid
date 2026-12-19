@@ -44,6 +44,25 @@
       status('ai-answer-status',candidates.length+' dictionary candidates · read-only result','ok');
     }catch(e){status('ai-answer-status',e.message,'warn');}finally{lock(false);}
   });
+  function reviewControl(record) {
+    const panel=make('div','','ai-candidate');
+    const btn=make('button','Antwort analysieren · Rückfragen','live-refresh'); btn.type='button';
+    const result=make('div',''); result.setAttribute('role','status');
+    panel.append(btn,result);
+    btn.addEventListener('click',async()=>{
+      if(busy)return; lock(true); btn.disabled=true; result.textContent='Prüfe den lokalen Wissensstand…';
+      try {
+        const r=await request('answer-review',{answer_id:record.id});
+        if(r.kind!=='inpinity-answer-review'||r.answer_id!==record.id||r.admitted!==false||r.learning_mutated!==false||r.reward_reserved!==false||r.real_payment!==false||!Array.isArray(r.followups)) throw new Error('Invalid review report');
+        result.replaceChildren(make('h3',r.decision==='stale_question'?'Wissensstand geändert':'AI · Rückfragen'));
+        for(const q of r.followups) result.append(make('p',q));
+        result.append(make('p','Regelbasierte Hinweise · Quellen nicht unabhängig geprüft · keine Freigabe oder Vergütung'));
+        const details=document.createElement('details');
+        details.append(make('summary','Prüfdetails'),make('pre',JSON.stringify(r,null,2),'ai-json')); result.append(details);
+      }catch(e){result.textContent=e.message;}finally{btn.disabled=false;lock(false);}
+    });
+    return panel;
+  }
   async function loadCuriosity() {
     if (busy) return; lock(true);
     status('ai-curiosity-status','Building local review queue…','info');
@@ -81,7 +100,7 @@
         d.append(details);
         const previous=saved.get(task.id);
         if(previous){
-          d.append(make('p','Gespeicherte Antwort: '+previous.answer),make('p','Status: wartet auf Prüfung · keine Vergütung'));
+          d.append(make('p','Gespeicherte Antwort: '+previous.answer),make('p','Status: wartet auf Prüfung · keine Vergütung'),reviewControl(previous));
         }else if(inbox.enabled===true){
           const form=document.createElement('form'); form.className='ai-form';
           const answer=document.createElement('textarea'); answer.required=true; answer.maxLength=1000; answer.rows=4;
@@ -99,6 +118,7 @@
               if(rec.status!=='pending_review'||rec.learning_mutated!==false||rec.reward_reserved!==false) throw new Error('Invalid inbox receipt');
               result.textContent='Gespeichert · wartet auf Prüfung · keine Vergütung';
               answer.readOnly=true; source.readOnly=true;
+              d.append(reviewControl(rec));
             }catch(e){result.textContent=e.message+' · Frage ggf. neu laden';send.disabled=false;}
             finally{lock(false);}
           });

@@ -104,6 +104,30 @@ class AIStudioTests(unittest.TestCase):
         self.assertEqual(self.request(path,headers=self.headers)[1]['answers'],[rec])
         self.assertEqual(self.request(path,'POST',dict(data,answer='Other'),self.headers)[0],409)
 
+    def test_answer_review_read_only(self):
+        from answer_inbox import Inbox
+        from test_answer_review import fixture
+        from answer_inbox import snapshot
+        self.server.answer_inbox = Inbox(Path(self.temp.name)/'private'/'inbox.sqlite')
+        _,report = fixture()
+        self.server.ai_reader = lambda root,op,data: report
+        q=report['questions'][0]
+        record=self.server.answer_inbox.submit({'task_id':q['id'],'snapshot_sha256':snapshot(report,q),
+            'answer':'Manual section 4','source':'Manual'},report)
+        before=self.server.answer_inbox.list()
+        path='/api/v1/ai/answer-review'
+        data={'answer_id':record['id']}
+        self.assertEqual(self.request(path,'POST',data,dict(self.headers,Origin='https://evil.test'))[0],403)
+        status,result=self.request(path,'POST',data,self.headers)
+        self.assertEqual(status,200)
+        self.assertIn('existing_reference_mentioned',result['flags'])
+        self.assertFalse(result['admitted'])
+        self.assertEqual(self.request(path,'POST',{'answer_id':'b'*64},self.headers)[0],404)
+        self.assertEqual(self.request(path,'POST',dict(data,approve=True),self.headers)[0],400)
+        self.assertEqual(self.server.answer_inbox.list(),before)
+        self.server.answer_inbox=None
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],405)
+
     def test_vault_demo_only(self):
         path = '/api/v1/ai/vault-demo'
         status, result = self.request(path, headers=self.headers)

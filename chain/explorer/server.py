@@ -10,6 +10,7 @@ import subprocess
 import ai_bridge
 import reward_sim
 import answer_inbox
+import answer_review
 import sqlite3
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -196,7 +197,7 @@ class Handler(BaseHTTPRequestHandler):
         self.reply_json(405, {"error": "read-only bridge"})
 
     def do_POST(self) -> None:
-        if self.path not in ("/api/v1/ai/ask", "/api/v1/ai/answer-inbox") or (self.path == "/api/v1/ai/answer-inbox" and self.server.answer_inbox is None):
+        if self.path not in ("/api/v1/ai/ask", "/api/v1/ai/answer-inbox", "/api/v1/ai/answer-review") or (self.path != "/api/v1/ai/ask" and self.server.answer_inbox is None):
             self.reject_write()
             return
         port = self.server.server_address[1]
@@ -218,6 +219,26 @@ class Handler(BaseHTTPRequestHandler):
             data = json.loads(self.rfile.read(int(sizes[0])))
         except (OSError, ValueError):
             self.reply_json(400, {"error": "invalid JSON body"})
+            return
+        if self.path == "/api/v1/ai/answer-review":
+            try:
+                uid = answer_review.validate_request(data)
+                matches = [r for r in self.server.answer_inbox.list() if r.get("id") == uid]
+                if len(matches) != 1:
+                    self.reply_json(404, {"error": "answer not found"})
+                    return
+                report = self.server.ai_reader(self.server.root, "contextual-questions", None)
+                result = answer_review.assess(matches[0], report)
+            except ValueError:
+                self.reply_json(400, {"error": "invalid answer review"})
+                return
+            except RuntimeError:
+                self.reply_json(429, {"error": "AI busy"})
+                return
+            except (OSError, KeyError, TypeError, sqlite3.Error, subprocess.SubprocessError):
+                self.reply_json(503, {"error": "local review unavailable"})
+                return
+            self.reply_json(200, result)
             return
         if self.path == "/api/v1/ai/answer-inbox":
             try:
