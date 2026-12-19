@@ -64,6 +64,9 @@ def run(path, db, args):
     curiosity.validate_budget(args.limit, args.minutes)
     core = learning_core.transact(path, expected=args.expected)[0]
     graph = links.load(path.with_name("links.sqlite"), expected=args.expected_links)
+    if getattr(args, "auto_review", False):
+        from knowledge import review_search
+        return review_search.plan(core, graph, path, db, args)
     if getattr(args, "reviewed_from", None) is not None:
         from knowledge import reviewed_syntax
         return reviewed_syntax.plan(core, graph, path, db, args)

@@ -530,3 +530,10 @@ Mac passed 535 tests at 02ebcce. One local V9 review produced a conditional
 case reading and left lesson version 34 unchanged. [V10](AI_REVIEWED_SYNTAX_V10.md)
 reuses a matching reviewed word class on request. Numeric answer errors
 now prompt again. Development suite passed 545 tests. Mac replay pending.
+
+## 2026-12-19 — Automatic local review lookup
+
+Mac passed 545 tests at 5c5c603. All three explicit replays identified
+Grafiker as subject and Maus as object. The meaning question remained open.
+[V11](AI_REVIEW_SEARCH_V11.md) locates reproducible reviews automatically
+on request. Development suite passed 554 tests. Mac validation pending.

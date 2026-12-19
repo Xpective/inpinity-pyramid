@@ -958,3 +958,9 @@ and conditional replay before any future promotion or queue integration.
 [V10](AI_REVIEWED_SYNTAX_V10.md) regenerates local syntax questions with
 explicitly selected V9 evidence. Validate cross-sentence transfer and
 remaining questions before considering broader use or activation.
+
+### 2026-12-19 — Review discovery
+
+[V11](AI_REVIEW_SEARCH_V11.md) searches known local sentences by query
+digest and rechecks evidence before conditional reuse. Track unavailable
+texts and test role meaning separately from grammar.

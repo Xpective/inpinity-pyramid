@@ -56,11 +56,15 @@ def replay(conn, source, target, events):
         record.update(applied=True, answer=value)
     if cache:
         result = syntax.analyze(conn, target["word"], row["sentence"], cache)
-    conditional = dict(target, rows=[dict(row, syntax=result)])
-    tasks = questions.questions(conditional)
-    return tasks, dict(original=original, conditional_replay=result, checks=checks,
+    return rebuild(target, result), dict(original=original, conditional_replay=result, checks=checks,
                        source_evidence=source["report_sha256"], source_verified=False,
                        requires_human_review=True)
+
+
+def rebuild(target, result):
+    row = target["rows"][0]
+    conditional = dict(target, rows=[dict(row, syntax=result)])
+    return questions.questions(conditional)
 
 
 def plan(core, graph, path, db, args):
