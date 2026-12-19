@@ -168,3 +168,18 @@ Tests include alpha, rectangular aspect, rotation, scaling, backup,
 invalid model, legacy silhouette, and browser recall after reload.
 Baseline 15e5869: Mac JS/browser PASS; live height 8692, 36 lessons.
 New full Mac browser acceptance pending.
+
+## V8 – explicit geometric interpolation
+
+Two operator-selected, confirmed same-word/same-language silhouettes can
+be interpolated at 25/50/75 percent. Quarter-turn alignment maximizes
+mask intersection-over-union. Below 0.5 IoU refuse interpolation. Compute
+signed Euclidean distances to opposite cells (including the outer
+background), mix the fields, and threshold at zero. Report alignment,
+IoU against both inputs and hole count. A shape may change topology;
+no guarantee of object identity, semantic equivalence, real 3D or unseen
+perspective. Same-word examples may refer to different senses: the
+operator selects the source explicitly. Exports are generated geometry,
+not extra lessons. Old examples remain usable; no new DB or authority.
+Synthetic nested rectangle, identity and disjoint controls; browser
+regression added. Full local acceptance pending.

@@ -296,6 +296,36 @@
       source:item.model&&mode==='colour'?'sampled_colour_model':'remembered_silhouette'};
   }
 
+  // Explicit interpolation between two operator-selected silhouettes.
+  // Align only by quarter turns; reject weak overlap rather than invent a
+  // correspondence. Signed distances refer to 32x32 sample cells.
+  function blendMasks(a,b,weight=50){
+    if(!valid(a)||!valid(b)||![25,50,75].includes(weight))throw Error('Ungültige Formmischung');
+    let aligned=b,angle=0,score=-1;
+    rotations(b).forEach((m,i)=>{
+      const s=overlap(a,m);
+      if(s>score){score=s;aligned=m;angle=i*90;}
+    });
+    if(score<.5)throw Error('Formen zu verschieden für eine geometrische Zwischenform');
+    function signed(mask){
+      const on=[],off=[];
+      for(let y=-1;y<=N;y++)for(let x=-1;x<=N;x++){
+        if(x>=0&&x<N&&y>=0&&y<N&&mask[y*N+x]==='1')on.push([x,y]);
+        else off.push([x,y]);
+      }
+      return Array.from({length:N*N},(_,i)=>{
+        const x=i%N,y=Math.floor(i/N),inside=mask[i]==='1';
+        let best=Infinity;
+        for(const [u,v] of inside?off:on)best=Math.min(best,(x-u)**2+(y-v)**2);
+        return (inside?1:-1)*Math.sqrt(best);
+      });
+    }
+    const da=signed(a),db=signed(aligned);
+    const mask=da.map((v,i)=>v*(100-weight)+db[i]*weight>0?'1':'0').join('');
+    if(!valid(mask))throw Error('Zwischenform ist leer');
+    return {mask,weight,alignment:angle,inputOverlap:score,overlapA:overlap(a,mask),
+      overlapB:overlap(aligned,mask),geometry:geometry(mask)};
+  }
   function regionOrigin(r){
     if(!r||!(/^[a-f0-9]{64}$/.test(r.parentRoot))||
        !['x','y','width','height','parentWidth','parentHeight'].every(k=>Number.isInteger(r[k]))||
@@ -698,7 +728,7 @@
     return {state:text.includes('?')?'partial':'candidate',text,characters,polarity};
   }
 
-  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions,glyphTraining,relatedExamples,rememberModel,construct};
+  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions,glyphTraining,relatedExamples,rememberModel,construct,blendMasks};
   if(typeof module!=='undefined')module.exports=api;
   else window.InpinityVision=api;
 })();

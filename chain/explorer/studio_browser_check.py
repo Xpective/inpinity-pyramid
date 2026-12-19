@@ -146,6 +146,12 @@ def check(browser, port):
     assert page.input_value("#coach-word") == "Scheibe"
     page.click("#coach-shapes summary")
     assert page.locator(".shape-gallery canvas").count() == 2
+    first_panel = page.locator(".construction-panel").first
+    first_panel.locator("summary").click()
+    first_panel.locator("select").nth(0).select_option("blend")
+    first_panel.get_by_role("button", name="Form konstruieren").click()
+    assert "Zwischenform" in first_panel.inner_text()
+    assert "Keine neue Lektion" in first_panel.inner_text()
     page.once("dialog", lambda dialog: dialog.accept())
     page.get_by_text("Beispiel entfernen", exact=True).first.click()
     assert page.locator(" .shape-gallery canvas".strip()).count() == 1

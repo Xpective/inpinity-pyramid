@@ -150,7 +150,7 @@
     c.fillStyle=ink;
     for(let i=0;i<1024;i++)if(mask[i]==='1')c.fillRect((i%32)*9+16,Math.floor(i/32)*9+16,9,9);
   }
-  function constructionPanel(item,index){
+  function constructionPanel(item,index,rows){
     const panel=document.createElement('details');panel.className='construction-panel';
     const title=document.createElement('summary');title.textContent='Aus Erinnerung nachkonstruieren';
     const controls=document.createElement('div');controls.className='ai-form';
@@ -160,13 +160,17 @@
       for(const [value,text] of choices){const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);}
       label.append(select);controls.append(label);return select;
     };
+    const peers=rows.filter(r=>r.id!==item.id&&r.word.normalize('NFC')===item.word.normalize('NFC')&&r.language===item.language&&vision.valid(r.mask));
     const mode=field('Modell',[
       ...(item.model?[['colour','Farb-Dreiecke']]:[]),
-      ...(vision.valid(item.mask)?[['silhouette','Silhouette']]:[])
+      ...(vision.valid(item.mask)?[['silhouette','Silhouette']]:[]),
+      ...(vision.valid(item.mask)&&peers.length?[['blend','Zwischenform aus zwei Beispielen']]:[])
     ]);
     const rotation=field('Drehung',[[0,'0°'],[90,'90°'],[180,'180°'],[270,'270°']]);
     const stretch=field('Formvariation',[[100,'Originalverhältnis'],[75,'Schmaler'],[125,'Breiter'],[150,'Deutlich breiter']]);
     const scale=field('Größe',[[8,'8 Pixel je Zelle'],[4,'4 Pixel je Zelle'],[16,'16 Pixel je Zelle']]);
+    const peer=field('Zweites bestätigtes Beispiel',peers.map((r,i)=>[r.id,(i+1)+' · '+(r.note||r.word)+' · '+r.id.slice(0,8)]));
+    const weight=field('Anteil des zweiten Beispiels',[[25,'25 %'],[50,'50 %'],[75,'75 %']]);
     const canvas=document.createElement('canvas');canvas.hidden=true;
     canvas.setAttribute('aria-label','Rekonstruktion aus bestätigtem Bildgedächtnis');
     const status=document.createElement('p');status.className='live-note';
@@ -174,16 +178,24 @@
     const button=text=>{const b=document.createElement('button');b.type='button';b.className='live-refresh';b.textContent=text;actions.append(b);return b;};
     const draw=button('Form konstruieren'),png=button('Konstruktion als PNG'),svg=button('Dreiecksnetz als SVG');
     png.disabled=svg.disabled=true;let result=null;
-    const reset=()=>{result=null;canvas.hidden=true;png.disabled=svg.disabled=true;status.textContent='Neue Parameter: bitte konstruieren.';};
-    for(const input of [mode,rotation,stretch,scale])input.onchange=reset;
+    const reset=()=>{result=null;canvas.hidden=true;png.disabled=svg.disabled=true;peer.parentElement.hidden=weight.parentElement.hidden=mode.value!=='blend';status.textContent='Neue Parameter: bitte konstruieren.';};
+    for(const input of [mode,rotation,stretch,scale,peer,weight])input.onchange=reset;
+    reset();
     draw.onclick=()=>{
       reset();
       try{
-        result=vision.construct(item,{mode:mode.value,rotation:Number(rotation.value),stretch:Number(stretch.value),scale:Number(scale.value)});
+        let mixed=null,source=item;
+        if(mode.value==='blend'){
+          const other=peers.find(r=>r.id===peer.value);
+          if(!other)throw Error('Zweites Beispiel auswählen');
+          mixed=vision.blendMasks(item.mask,other.mask,Number(weight.value));
+          source={mask:mixed.mask};
+        }
+        result=vision.construct(source,{mode:mixed?'silhouette':mode.value,rotation:Number(rotation.value),stretch:Number(stretch.value),scale:Number(scale.value)});
         canvas.width=result.width;canvas.height=result.height;
         canvas.getContext('2d').putImageData(new ImageData(result.rgba,result.width,result.height),0,0);
         canvas.hidden=false;png.disabled=svg.disabled=false;
-        status.textContent=result.width+' × '+result.height+' Pixel · '+result.occupied+' belegte Zellen · '+result.triangles+' Dreiecke · aus gespeichertem Modell. Keine neue Lektion.';
+        status.textContent=result.width+' × '+result.height+' Pixel · '+result.occupied+' belegte Zellen · '+result.triangles+' Dreiecke · '+(mixed?'Zwischenform · Überdeckung A '+percent(mixed.overlapA)+' / B '+percent(mixed.overlapB)+' · Ausrichtung B '+mixed.alignment+'° · Löcher '+mixed.geometry.holes:'aus gespeichertem Modell')+'. Keine neue Lektion.';
       }catch(error){status.textContent=error.message||'Konstruktion fehlgeschlagen.';}
     };
     png.onclick=()=>{if(result)canvas.toBlob(blob=>{if(blob)download(blob,'inpinity-konstruktion-'+(index+1)+'.png');});};
@@ -242,7 +254,7 @@
         (item.region?' · Ausschnitt '+item.region.width+' × '+item.region.height+' bei '+item.region.x+', '+item.region.y+' · Eltern-Root '+item.region.parentRoot.slice(0,12)+'…':'');
       if(vision.valid(item.mask))box.append(canvas,save);
       box.append(detail,remove);
-      if(item.model||vision.valid(item.mask))box.append(constructionPanel(item,index));
+      if(item.model||vision.valid(item.mask))box.append(constructionPanel(item,index,rows));
       if(item.glyphs?.length){
         const glyph=document.createElement('p');
         glyph.textContent='Bestätigte Schrift: '+item.glyphs.map(g=>g.letter).join('');

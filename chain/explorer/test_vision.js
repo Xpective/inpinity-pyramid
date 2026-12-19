@@ -220,6 +220,16 @@ console.log({layers:'PASS',crop:'PASS',fixedGlyphReading:read.text,triangleStruc
   assert.throws(()=>vision.saveExample([],{...sample,model:{...model,cells:'<script>'}},languages));
   assert.throws(()=>vision.construct({...sample,mask:undefined},{mode:'silhouette'}));
   console.log('Remembered colour geometry & variants: PASS');
+  const a=Array.from({length:1024},(_,i)=>i%32>=4&&i%32<28&&Math.floor(i/32)>=4&&Math.floor(i/32)<28?'1':'0').join('');
+  const b=Array.from({length:1024},(_,i)=>i%32>=7&&i%32<25&&Math.floor(i/32)>=4&&Math.floor(i/32)<28?'1':'0').join('');
+  const mixed=vision.blendMasks(a,b,50);
+  assert.ok(mixed.geometry.area>vision.geometry(b).area);
+  assert.ok(mixed.geometry.area<vision.geometry(a).area);
+  assert.ok(mixed.overlapA>=.5&&mixed.overlapB>=.5);
+  assert.equal(vision.blendMasks(a,a,50).mask,a);
+  assert.throws(()=>vision.blendMasks(a,'1'+'0'.repeat(1023)));
+  assert.throws(()=>vision.blendMasks(a,b,99));
+  console.log('Selected silhouette interpolation: PASS');
 }
 console.log({total,correct:total,colorOnlyCorrect:colors,colorWrong,colorAbstained,
   geometry:'PASS',alternatives:'PASS',reviewedExamples:'PASS',backup:'PASS'});
