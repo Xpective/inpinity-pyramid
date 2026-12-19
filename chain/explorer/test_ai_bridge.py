@@ -175,6 +175,23 @@ class AIStudioTests(unittest.TestCase):
         self.assertEqual(self.request(base+'research-prepare','POST',{},self.headers)[0],405)
         self.assertEqual(self.calls,[('research-status',None),('research-show',data)])
 
+    def test_research_word_network_read_only(self):
+        path='/api/v1/ai/research-word-network'
+        data={'languages':['de','grc','he'],'word':'Japan'}
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],405)
+        self.server.research_review_enabled=True
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],200)
+        for bad in ({'languages':[]},{'languages':['de','de']},{'languages':['de','arc']},
+                    {'languages':'de'},{'languages':[[]]},dict(data,word='x'*65),
+                    dict(data,word=' '),dict(data,home='/tmp')):
+            self.assertEqual(self.request(path,'POST',bad,self.headers)[0],400)
+        self.assertEqual(self.request(path,'POST',data,dict(self.headers,Origin='https://evil.test'))[0],403)
+        self.assertEqual(self.calls,[('research-word-network',data)])
+        self.assertEqual(ai_bridge.arguments('research-word-network',data),
+                         ['pyramid-word-network','--languages','de','grc','he','--word=Japan'])
+        self.assertEqual(ai_bridge.arguments('research-word-network',{'languages':['he']}),
+                         ['pyramid-word-network','--languages','he'])
+
     def test_research_register_routes(self):
         base='/api/v1/ai/research-register-'
         data={'language':'de'}

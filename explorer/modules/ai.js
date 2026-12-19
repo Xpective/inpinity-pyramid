@@ -14,7 +14,7 @@
   }
   let busy = false;
   let discoveryCursor=null, discoveryLanguage=null;
-  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; el('ai-pyramid-run').disabled=value; el('ai-pyramid-discover').disabled=value; el('ai-research-refresh').disabled=value; el('ai-discovery-start').disabled=value; el('ai-discovery-language').disabled=value; el('ai-discovery-next').disabled=value||!discoveryCursor; }
+  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; el('ai-pyramid-run').disabled=value; el('ai-pyramid-discover').disabled=value; el('ai-research-refresh').disabled=value; el('ai-discovery-start').disabled=value; el('ai-discovery-language').disabled=value; el('ai-discovery-next').disabled=value||!discoveryCursor; el('ai-network-load').disabled=value; el('ai-network-word').disabled=value; el('ai-network-language').disabled=value; }
   function metric(label, value) { const d=make('div','','live-metric'); d.append(make('span',label),make('strong',value)); return d; }
   async function refresh() {
     if (busy) return; lock(true);
@@ -350,7 +350,7 @@
           d.append(make('h4',w.word));
           const chips=make('div','','research-letters');
           for(const l of w.letters){const chip=make('span','','research-letter');chip.append(make('b',l.letter),make('small',l.value));chips.append(chip);}
-          d.append(chips,make('p','Vollständiger Code '+w.code+' · Buchstabensumme '+w.encoding.sum+' · Wörterbuchzeilen '+w.entry_lines.join(', ')));
+          d.append(chips,make('p','Vollständiger Code '+w.encoding.digits+' · Buchstabensumme '+w.encoding.sum+' · Wörterbuchzeilen '+w.entry_lines.join(', ')));
         }
         d.append(pathView(hit.sample,hit.words));
         const meta=make('details','');meta.append(make('summary','Weitere Trefferzahlen und Quelle'),make('p',r.source+' · '+r.attribution+(hit.references_truncated?' · weitere Wörterbuchzeilen vorhanden':'')),make('pre',JSON.stringify(hit.paths,null,2),'ai-json'));d.append(meta);
@@ -423,6 +423,83 @@
   el('ai-discovery-start').addEventListener('click',()=>discoverWords(false));
   el('ai-discovery-next').addEventListener('click',()=>discoverWords(true));
   el('ai-discovery-language').addEventListener('change',()=>{discoveryCursor=null;el('ai-discovery-next').disabled=true;for(const id of ['ai-discovery-results','ai-discovery-progress','ai-discovery-history'])el(id).replaceChildren();status('ai-discovery-status','Register für gewähltes Wörterbuch laden.','info');});
+  let networkReport=null;
+  const networkLabels={identical:'Identisch',contained:'Enthalten',partial:'Teilweise überlappend',reversed:'Umgekehrt',reverse_contained:'Umgekehrt enthalten'};
+  const networkLanguages={de:'Deutsch',grc:'Altgriechisch',he:'Hebräisch',en:'Englisch',la:'Lateinisch',el:'Griechisch',ru:'Russisch'};
+  function networkWord(n,shared=[]){
+    const card=make('div','','network-word');
+    const title=make('strong',n.words.map(w=>w.word).join(' / '));title.dir='auto';
+    card.append(title,make('p',(networkLanguages[n.language]||n.language)+' · Σ '+n.sums.join(' / ')),make('p',n.code,'network-code'));
+    const strip=make('div','','network-digits');
+    const groups=window.InpinityResearchPath.wordChoices(n.code,n.words)[0]?.groups;
+    const labels=groups?window.InpinityResearchPath.annotate(n.code,groups):null;
+    const sharedSet=new Set(shared);
+    n.sample.slots.forEach((slot,i)=>{
+      const tag=make('span','','network-digit'+(sharedSet.has(slot)?' network-shared':''));
+      tag.title='Slot '+slot;
+      tag.append(make('b',labels?.[i]?.letter||'·'),make('small',n.code[i]));
+      strip.append(tag);
+    });
+    card.append(strip);
+    const detail=make('details','');detail.append(make('summary','Buchstaben & Fundstelle öffnen'));
+    detail.addEventListener('toggle',()=>{if(detail.open&&detail.childElementCount===1){
+      detail.append(pathView(n.sample,n.words));
+      const ref=make('details','');ref.append(make('summary','Wörterbuch und Bericht'),make('p',n.source),make('p','Bericht: '+n.report_sha256),make('p','Wörterbuchzeilen: '+n.words.flatMap(w=>w.entry_lines).join(', ')));detail.append(ref);
+    }});
+    card.append(detail);return card;
+  }
+  function displayNetwork(){
+    const out=el('ai-network-results');out.replaceChildren();
+    if(!networkReport)return;
+    const r=networkReport,nodes=new Map(r.nodes.map(n=>[n.id,n]));
+    const filter=el('ai-network-filter').value;
+    const edges=r.relations.filter(e=>filter==='all'||filter==='geometry'&&e.geometry||filter==='code'&&e.code_relation||filter==='sum'&&e.shared_sums.length||filter==='cross'&&e.cross_language);
+    out.append(make('p',edges.length+' von '+r.relations.length+' bereitgestellten Beziehungen angezeigt'+(r.display_truncated?' · Bericht auf 48 Beziehungen begrenzt; Wortsuche verfeinern.':'.')));
+    if(!edges.length){
+      out.append(make('p',r.focus_nodes===0?'Wort nicht in den ausgewählten gespeicherten Seiten gefunden.':'Keine passende Beziehung im angezeigten Ausschnitt.'));
+      if(r.word_filter&&r.focus_nodes>0&&filter==='all')for(const n of r.nodes)out.append(networkWord(n));
+      return;
+    }
+    for(const e of edges){
+      const a=nodes.get(e.first),b=nodes.get(e.second);
+      if(!a||!b)throw new Error('Unvollständige Netzwerkbeziehung');
+      const card=make('article','','ai-candidate network-edge');
+      const summary=make('div','','network-tags');
+      if(e.geometry)summary.append(make('span',networkLabels[e.geometry.kind]+' · '+e.geometry.length+' gemeinsame Slots','network-tag network-geometry'));
+      if(e.code_relation)summary.append(make('span','Code: '+networkLabels[e.code_relation],'network-tag network-numeric'));
+      if(e.shared_sums.length)summary.append(make('span','Σ '+e.shared_sums.join(', '),'network-tag network-sum'));
+      if(e.cross_language)summary.append(make('span','Sprachübergreifend','network-tag'));
+      card.append(summary);
+      const pair=make('div','','network-pair');pair.append(networkWord(a,e.geometry?.slots),networkWord(b,e.geometry?.slots));card.append(pair);
+      if(e.geometry){
+        card.append(make('p',(e.geometry.direction==='same'?'Gleiche':'Entgegengesetzte')+' Leserichtung · '+e.geometry.equal_digit_slots+'/'+e.geometry.length+' übereinstimmende Ziffern in den gemeinsamen Slots. Hervorgehoben sind die gemeinsamen physischen Slots.'));
+        const detail=make('details','');detail.append(make('summary','Gemeinsame Slots und Ziffern'),make('p',e.geometry.slots.join(' · ')),make('p',e.geometry.first_digits+' / '+e.geometry.second_digits));card.append(detail);
+      }else card.append(make('p','Keine zusammenhängende Überlappung von mindestens drei Slots in diesen Beispielpfaden nachgewiesen.'));
+      out.append(card);
+    }
+  }
+  el('ai-network-filter').addEventListener('change',()=>displayNetwork());
+  el('ai-network-form').addEventListener('submit',async event=>{
+    event.preventDefault();if(busy)return;lock(true);
+    networkReport=null;el('ai-network-results').replaceChildren();el('ai-network-metrics').replaceChildren();
+    text('ai-network-scope','');text('ai-network-json','—');
+    status('ai-network-status','Gespeicherte Wortpfade werden verglichen…','info');
+    const language=el('ai-network-language').value,word=el('ai-network-word').value.trim();
+    const data={languages:language==='all'?['de','grc','he']:[language]};
+    if(word)data.word=word;
+    try{
+      const r=await request('research-word-network',data);
+      if(r.kind!=='inpinity-pyramid-word-network'||r.local_only!==true||r.slots!==1000000||
+         !Array.isArray(r.nodes)||!Array.isArray(r.relations)||!Array.isArray(r.scopes)||
+         ['learning_mutated','consensus_mutated','reward_reserved','semantic_evidence','real_payment'].some(k=>r[k]!==false))throw new Error('Ungültiger Netzwerkbericht');
+      networkReport=r;
+      el('ai-network-metrics').replaceChildren(metric('Wortcode-Knoten',r.examined_nodes),metric('Verglichene Paare',r.compared_pairs),metric('Beziehungen',r.relation_count),metric('Geometrische Beziehungen',Object.entries(r.relation_counts).filter(([k])=>k.startsWith('geometry_')).reduce((n,[,v])=>n+v,0)),metric('Sprachübergreifend',r.relation_counts.cross_language||0));
+      text('ai-network-scope',r.scopes.map(s=>(networkLanguages[s.language]||s.language)+': '+s.examined_pages+'/'+s.saved_pages+' Seiten · '+(s.index_progress.complete?'Index vollständig':'Teilindex')).join(' | ')+' · Nur Beispielpfade.');
+      text('ai-network-json',JSON.stringify(r,null,2));el('ai-network-filter').value='all';displayNetwork();
+      status('ai-network-status','Netzwerk geladen · keine Lernänderung oder Neuberechnung der Genesis-Suche','ok');
+    }catch(e){networkReport=null;el('ai-network-results').replaceChildren();status('ai-network-status',e.message+' · lokale Forschungsfreigabe und gespeicherte Indexseiten prüfen','warn');}
+    finally{lock(false);}
+  });
   const decisionLabels={confirmed_observation:'Beobachtung bestätigt',needs_revision:'Weitere Prüfung erforderlich',rejected:'Zurückgewiesen'};
   function checkResearch(r,action) {
     if(r.kind!=='inpinity-pyramid-archive'||r.action!==action||r.local_only!==true||

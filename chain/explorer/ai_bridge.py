@@ -43,6 +43,21 @@ def arguments(operation, data=None):
                 raise ValueError('invalid register cursor')
             args+=['--after-code='+cursor]
         return args
+    if operation == 'research-word-network':
+        if not isinstance(data,dict) or set(data) not in ({'languages'},{'languages','word'}):
+            raise ValueError('invalid network request')
+        languages=data['languages']
+        if (not isinstance(languages,list) or not 1<=len(languages)<=3
+                or any(not isinstance(l,str) or l not in ('de','en','la','he','el','grc','ru') for l in languages)
+                or len(set(languages))!=len(languages)):
+            raise ValueError('invalid network languages')
+        args=['pyramid-word-network','--languages',*languages]
+        if 'word' in data:
+            word=data['word']
+            if not isinstance(word,str) or not 1<=len(word)<=64 or not word.isprintable() or not word.strip():
+                raise ValueError('invalid network word')
+            args+=['--word='+word]
+        return args
     if operation == 'research-discover':
         if not isinstance(data,dict) or set(data) not in ({'language'},{'language','after_code','snapshot'}):
             raise ValueError('invalid discovery request')
