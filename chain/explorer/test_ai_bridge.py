@@ -128,6 +128,29 @@ class AIStudioTests(unittest.TestCase):
         self.server.answer_inbox=None
         self.assertEqual(self.request(path,'POST',data,self.headers)[0],405)
 
+    def test_followup_dialogue_route(self):
+        from answer_inbox import Inbox, snapshot
+        from test_answer_review import fixture
+        self.server.answer_inbox=Inbox(Path(self.temp.name)/'private'/'inbox.sqlite')
+        _,report=fixture()
+        self.server.ai_reader=lambda root,op,data: report
+        q=report['questions'][0]
+        record=self.server.answer_inbox.submit({'task_id':q['id'],'snapshot_sha256':snapshot(report,q),
+            'answer':'Manual section 4','source':'Manual'},report)
+        review=self.request('/api/v1/ai/answer-review','POST',{'answer_id':record['id']},self.headers)[1]
+        data={'answer_id':record['id'],'review_sha256':review['review_sha256'],'index':0,
+              'answer':'Specific passage','source':'Manual'}
+        path='/api/v1/ai/followup-reply'
+        self.assertEqual(self.request(path,'POST',data,dict(self.headers,Origin='https://evil.test'))[0],403)
+        status,row=self.request(path,'POST',data,self.headers)
+        self.assertEqual(status,200)
+        self.assertFalse(row['learning_mutated'])
+        self.assertEqual(self.request('/api/v1/ai/answer-review','POST',{'answer_id':record['id']},self.headers)[1]['replies'],[row])
+        self.assertEqual(self.request(path,'POST',dict(data,answer='Changed'),self.headers)[0],400)
+        self.assertEqual(self.server.answer_inbox.list(),[record])
+        self.server.answer_inbox=None
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],405)
+
     def test_vault_demo_only(self):
         path = '/api/v1/ai/vault-demo'
         status, result = self.request(path, headers=self.headers)

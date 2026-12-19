@@ -55,7 +55,37 @@
         const r=await request('answer-review',{answer_id:record.id});
         if(r.kind!=='inpinity-answer-review'||r.answer_id!==record.id||r.admitted!==false||r.learning_mutated!==false||r.reward_reserved!==false||r.real_payment!==false||!Array.isArray(r.followups)) throw new Error('Invalid review report');
         result.replaceChildren(make('h3',r.decision==='stale_question'?'Wissensstand geändert':'AI · Rückfragen'));
-        for(const q of r.followups) result.append(make('p',q));
+        const saved=new Map((r.replies||[]).map(reply=>[reply.index,reply]));
+        for(const [index,q] of r.followups.entries()){
+          const section=make('div','','ai-candidate'); section.append(make('p',q));
+          const old=saved.get(index);
+          if(old) section.append(make('p','Deine Antwort: '+old.answer),make('p','Gespeichert · wartet auf Prüfung'));
+          else if(r.can_reply===true){
+            const form=document.createElement('form'); form.className='ai-form';
+            const a=document.createElement('textarea'); a.required=true; a.maxLength=800; a.rows=4;
+            const s=document.createElement('input'); s.maxLength=200;
+            const al=make('label','Antwort auf diese Rückfrage','ai-wide'); al.append(a);
+            const sl=make('label','Quelle oder Begründung (optional)','ai-wide'); sl.append(s);
+            const send=make('button','Rückfrage beantworten','primary-button ai-wide');send.type='submit';
+            const msg=make('p','','live-status ai-wide');msg.setAttribute('role','status');
+            form.append(al,sl,send,msg);
+            form.addEventListener('submit',async event=>{
+              event.preventDefault();if(busy||send.disabled)return;
+              lock(true);send.disabled=true;msg.textContent='Saving locally…';
+              try{
+                const reply=await request('followup-reply',{answer_id:record.id,review_sha256:r.review_sha256,index,answer:a.value,source:s.value});
+                if(reply.status!=='pending_review'||reply.learning_mutated!==false||reply.reward_reserved!==false||reply.real_payment!==false)throw new Error('Invalid follow-up receipt');
+                a.readOnly=true;s.readOnly=true;msg.textContent='Gespeichert · keine Freigabe oder Vergütung. Analyse erneut laden für Gesamtstatus.';
+              }catch(e){msg.textContent=e.message+' · Analyse erneut laden';send.disabled=false;}
+              finally{lock(false);}
+            });
+            section.append(form);
+          }
+          result.append(section);
+        }
+        for(const old of (r.historical_replies||[])) result.append(make('p','Frühere Rückfrage: '+old.question),make('p','Frühere Antwort: '+old.answer));
+        if(r.dialogue_complete===true) result.append(make('p','Alle Rückfragen beantwortet · menschliche Prüfung weiterhin erforderlich'));
+
         result.append(make('p','Regelbasierte Hinweise · Quellen nicht unabhängig geprüft · keine Freigabe oder Vergütung'));
         const details=document.createElement('details');
         details.append(make('summary','Prüfdetails'),make('pre',JSON.stringify(r,null,2),'ai-json')); result.append(details);
