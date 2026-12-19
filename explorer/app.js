@@ -82,8 +82,18 @@
     el.rows.max = String(maxRows);
     state.rows = Math.min(state.rows, maxRows);
     el.rows.value = String(state.rows);
+    const requested = new URLSearchParams(location.search).get("slot");
+    if (requested && /^[1-9][0-9]{0,6}$/.test(requested) && Number(requested)<=availableRows*availableRows) {
+      const slot=Number(requested);
+      state.row=Math.floor(Math.sqrt(slot-1))+1;
+      state.position=slot-(state.row-1)**2;
+      state.startRow=Math.max(1,state.row-Math.floor(state.rows/2));
+    }
     updatePageControls(availableRows);
     render();
+    if(requested && Number(requested)===(state.row-1)**2+state.position){
+      el.pyramid.querySelector(".selected")?.scrollIntoView({block:"center",inline:"center"});
+    }
   }
 
   function digitAt(constant, row, position) {

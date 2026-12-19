@@ -207,7 +207,7 @@ class Handler(BaseHTTPRequestHandler):
         self.reply_json(405, {"error": "read-only bridge"})
 
     def do_POST(self) -> None:
-        research_route = self.path in ("/api/v1/ai/research-show", "/api/v1/ai/research-review")
+        research_route = self.path in ("/api/v1/ai/research-show", "/api/v1/ai/research-review", "/api/v1/ai/research-words")
         if research_route:
             if not self.server.research_review_enabled:
                 self.reject_write()

@@ -175,6 +175,18 @@ class AIStudioTests(unittest.TestCase):
         self.assertEqual(self.request(base+'research-prepare','POST',{},self.headers)[0],405)
         self.assertEqual(self.calls,[('research-status',None),('research-show',data)])
 
+    def test_research_words_read_only(self):
+        path='/api/v1/ai/research-words'
+        data={'digits':'888'}
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],405)
+        self.server.research_review_enabled=True
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],200)
+        self.assertEqual(self.request(path,'POST',{'digits':'888','home':'/tmp'},self.headers)[0],400)
+        self.assertEqual(self.request(path,'POST',{'digits':'x'},self.headers)[0],400)
+        self.assertEqual(self.request(path,'POST',data,dict(self.headers,Origin='https://evil.test'))[0],403)
+        self.assertEqual(self.calls,[('research-words',data)])
+        self.assertEqual(ai_bridge.arguments('research-words',data),['pyramid-word-context','--digits=888'])
+
     def test_research_review_explicit(self):
         path='/api/v1/ai/research-review'
         data=dict(report_id='a'*64,question_id='b'*64,decision='confirmed_observation',note='Geprüft',confirm=True)

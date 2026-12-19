@@ -19,6 +19,13 @@ def arguments(operation, data=None):
         return ['curiosity', '--limit', '10', '--minutes', '60']
     if operation == 'research-status' and data is None:
         return ['pyramid-archive','status']
+    if operation == 'research-words':
+        if not isinstance(data,dict) or set(data)!={'digits'}:
+            raise ValueError('invalid word context request')
+        digits=data['digits']
+        if not isinstance(digits,str) or not 1<=len(digits)<=384 or not digits.isascii() or not digits.isdigit():
+            raise ValueError('invalid digits')
+        return ['pyramid-word-context','--digits='+digits]
     if operation in ('research-show','research-review'):
         fields = {'report_id'} if operation == 'research-show' else {
             'report_id','question_id','decision','note','confirm'}

@@ -190,6 +190,11 @@ def run(args):
     if args.command == "syntax-review":
         from knowledge import syntax_review
         return syntax_review.run(path, args.home / "dictionaries.sqlite", args)
+    if args.command == "pyramid-word-context":
+        from knowledge import pyramid_word_context
+        if args.expected is not None:
+            raise ValueError("pyramid-word-context is read-only research")
+        return pyramid_word_context.run(args.home,args.digits)
     if args.command == "pyramid-archive":
         from knowledge import pyramid_archive
         if args.expected is not None:
@@ -358,7 +363,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "contextual-questions", "pyramid-lab", "dictionary-reverse", "numeric-index", "indexed-pyramid", "pyramid-arithmetic", "pyramid-patterns", "pyramid-controls", "pyramid-review", "pyramid-archive", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "contextual-questions", "pyramid-lab", "dictionary-reverse", "numeric-index", "indexed-pyramid", "pyramid-arithmetic", "pyramid-patterns", "pyramid-controls", "pyramid-review", "pyramid-archive", "pyramid-word-context", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -366,6 +371,8 @@ def main():
         if name in ("learn", "ask"):
             p.add_argument("--task", default="sense", choices=("sense", "pos", "intent"))
             p.add_argument("--word", default="")
+        if name == "pyramid-word-context":
+            p.add_argument("--digits", required=True)
         if name == "pyramid-archive":
             p.add_argument("action", choices=("prepare","status","show","review"))
             p.add_argument("--report-id")

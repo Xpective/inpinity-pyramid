@@ -182,6 +182,53 @@
     }catch(e){status('ai-vault-status',e.message,'warn');}finally{lock(false);}
   }
   el('ai-vault-run').addEventListener('click',simulateVault);
+  const familyLabel = {row:'Reihe',vertical:'Spalte',left:'Linksdiagonale',right:'Rechtsdiagonale',stream:'Fortlaufend',zigzag_plus:'Zickzack rechts',zigzag_minus:'Zickzack links'};
+  function pathView(m) {
+    const wrap=make('div','','research-path');
+    if(!Array.isArray(m.coordinates)||!m.coordinates.length)return wrap;
+    const points=make('div','','research-slots');
+    for(const [i,c] of m.coordinates.entries()){
+      if(!Number.isInteger(c.slot)||c.slot<1||c.slot>1000000)continue;
+      const a=make('a','','research-slot');a.href='./?slot='+c.slot+'#pyramid-view';a.target='_blank';a.rel='noopener';
+      const source=m.sources?.[i];
+      a.append(make('small','Slot '+c.slot+' · R'+c.row+'/P'+c.position),
+        make('strong',source==='phi'?c.phi:c.pi,source==='phi'?'phi-text':'pi-text'),
+        make('small','π '+c.pi+' / φ '+c.phi+' · '+(source||'Paar')));
+      points.append(a);
+    }
+    wrap.append(make('p','Leserichtung → · Slot anklicken, um ihn in der Pyramide zu öffnen.'),points);
+    return wrap;
+  }
+  async function wordContext(target,out) {
+    out.replaceChildren(make('p','Wörterbuchindex wird gelesen…'));
+    try{
+      const r=await request('research-words',{digits:target});
+      if(r.kind!=='inpinity-pyramid-word-context'||r.target!==target||r.local_only!==true||
+        ['learning_mutated','consensus_mutated','reward_reserved','semantic_evidence'].some(k=>r[k]!==false)||!Array.isArray(r.groups))throw new Error('Ungültiger Wortkontext');
+      out.replaceChildren(make('h4','Welche Wörter passen zur Zahl '+target+'?'),
+        make('p','Summengleichheit ist keine vollständige Buchstabenfolge und kein Bedeutungsnachweis.'));
+      const names={de:'Deutsch',grc:'Altgriechisch',he:'Hebräisch'};
+      for(const g of r.groups){
+        const section=make('details','','research-language');
+        section.open=g.language==='grc'&&target==='888'||g.language==='he'&&target==='45'||g.language==='de'&&target==='74';
+        section.append(make('summary',(names[g.language]||g.language)+' · '+(g.available?g.displayed_words.length+' angezeigte Schreibweisen':'nicht indexiert')));
+        if(!g.available){section.append(make('p','Kein verfügbarer lokaler Index.'));out.append(section);continue;}
+        section.append(make('p',g.index_progress.indexed+' indexierte Einträge · '+(g.index_progress.complete?'vollständig':'Teilindex')+(g.truncated?' · weitere Treffer möglich':'')));
+        if(!g.displayed_words.length)section.append(make('p','Keine Übereinstimmung im aktuellen Indexausschnitt.'));
+        for(const w of g.displayed_words){
+          const d=make('div','','research-word');
+          d.append(make('strong',w.word),make('p',w.fields.map(f=>f==='sum'?'Gleiche Summe':'Gleiche vollständige Ziffernfolge').join(' · ')));
+          const chips=make('div','','research-letters');
+          for(const l of w.letters){const chip=make('span','','research-letter');chip.append(make('b',l.letter),make('small',l.value));chips.append(chip);}
+          d.append(chips,make('p','Summe '+w.encoding.sum+' · vollständiger Code '+w.code));
+          const go=make('button','Vollständigen Wortpfad suchen','live-refresh');go.type='button';
+          go.addEventListener('click',()=>{if(busy)return;el('ai-pyramid-input').value=w.word;el('ai-pyramid-system').value=w.system;el('ai-pyramid-lab').scrollIntoView({block:'start'});pyramidLab({word:w.word,system:w.system});});
+          const ref=make('details','');ref.append(make('summary','Wörterbuchquelle'),make('p',g.source+' · Zeilen '+w.entry_lines.join(', ')),make('p',g.attribution));d.append(go,ref);section.append(d);
+        }
+        out.append(section);
+      }
+    }catch(e){out.replaceChildren(make('p','Wortkontext nicht verfügbar: '+e.message+' · lokalen numerischen Index und Explorer prüfen.'));}
+  }
   async function pyramidLab(data) {
     if(busy)return;lock(true);
     status('ai-pyramid-status','Suche in der Genesis-Pyramide…','info');
@@ -198,10 +245,14 @@
         d.append(make('h3',t.digits),make('p',t.origins.map(o=>o.word+' ('+o.field+')').join(' · ')||'Kein exakt passendes bekanntes Wort'));
         const hits=t.paths.filter(p=>p.hits>0);
         if(!hits.length)d.append(make('p','Keine Treffer im untersuchten Bereich.'));
+        const paths=make('details','');paths.append(make('summary',hits.length+' Pfadvarianten mit Treffern · anklicken'));
+        paths.open=hits.length>0;
         for(const p of hits){
-          d.append(make('p',p.mode+' · '+p.source+' · '+(p.reverse?'rückwärts':'vorwärts')+' · '+p.hits+' / '+p.windows+' Fenster'));
-          for(const m of p.sample)d.append(make('p',m.coordinates.map((c,i)=>'R'+c.row+'/P'+c.position+' ['+c.pi+'/'+c.phi+'; '+m.sources[i]+']').join(' → ')));
+          const detail=make('details','');detail.append(make('summary',(familyLabel[p.mode]||p.mode)+' · '+p.source+' · '+(p.reverse?'rückwärts':'vorwärts')+' · '+p.hits+' Treffer'));
+          for(const m of p.sample)detail.append(pathView(m));
+          paths.append(detail);
         }
+        if(hits.length)d.append(paths);
         out.append(d);
       }
       text('ai-pyramid-json',JSON.stringify(r,null,2));
@@ -225,9 +276,12 @@
       make('p','Kontrollsimulationen: '+r.report.controls.trials+' · Testvarianten: '+r.report.controls.family_size+' · korrigiert signifikant: '+r.report.controls.adjusted_at_or_below_005));
     for(const q of r.report.questions){
       const d=make('article','','ai-candidate');
-      d.append(make('h3',q.context.target?'Zahl '+q.context.target:'Methodenprüfung'),make('p',q.question));
+      d.append(make('h3',q.context.target?'Zahlenmuster '+q.context.target:'Methodenprüfung'));
+      if(q.context.target){const words=make('div','','research-word-context');d.append(words);await wordContext(q.context.target,words);}
+      if(q.evidence.length){d.append(make('h4','Fundstelle in der Pyramide'));for(const m of q.evidence)d.append(pathView(m));}
+      d.append(make('p',q.question));
       const s=q.context.statistic;
-      if(s)d.append(make('p','Treffer: '+s.hits+' / '+s.windows+' Fenster · Kontrollmittel: '+(s.control_hit_sum/r.report.controls.trials).toFixed(4)+' · korrigiertes p: '+(s.adjusted_numerator/q.context.p_denominator)));
+      if(s)d.append(make('p',(familyLabel[s.family]||s.family)+' · '+(s.source||s.channels?.join('/'))+' · Treffer: '+s.hits+' / '+s.windows+' Fenster · Kontrollmittel: '+(s.control_hit_sum/r.report.controls.trials).toFixed(4)+' · korrigiertes p: '+(s.adjusted_numerator/q.context.p_denominator)),make('p',q.context.corrected_positive_queries===0?'Keine statistisch signifikante Variante nach Korrektur.':'Statistische Ergebnisse separat prüfen.'));
       const details=make('details','');details.append(make('summary','Belege und Referenzen'),make('pre',JSON.stringify({id:q.id,context:q.context,evidence:q.evidence,references:q.references},null,2),'ai-json'));d.append(details);
       const old=r.reviews.find(v=>v.question_id===q.id);
       if(old){d.append(make('strong',decisionLabels[old.decision]||old.decision),make('p',old.note),make('p','Bewertung: '+old.review_sha256));}
@@ -254,7 +308,7 @@
           }catch(err){status('ai-research-status',err.message+' · Archiv neu laden, um den gespeicherten Stand zu prüfen','warn');}
           finally{lock(false);send.disabled=false;}
         });
-        d.append(form);
+        const review=make('details','');review.append(make('summary','Forschungsfrage bewerten'),form);d.append(review);
       }
       out.append(d);
     }
