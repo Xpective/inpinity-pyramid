@@ -89,10 +89,14 @@ def run(path, args, read=prompt, write=None):
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", args.exam_id):
         raise ValueError("invalid exam ID")
     folder = args.home / "role-exams" / args.exam_id
-    planning = args.stage == "plan"
+    exercises = args.stage == "exercises"
+    export = getattr(args, "export_practice", False)
+    if export and not exercises:
+        raise ValueError("--export-practice requires exercises")
+    planning = args.stage == "plan" or exercises
     limit, minutes = getattr(args, "limit", None), getattr(args, "minutes", None)
     if not planning and (limit is not None or minutes is not None):
-        raise ValueError("--limit and --minutes require plan")
+        raise ValueError("--limit and --minutes require plan or exercises")
     if args.stage == "prepare":
         if not args.word or not args.source or args.prediction_sha256 or folder.exists():
             raise ValueError("prepare requires --word, --source and a fresh exam ID")
@@ -100,9 +104,9 @@ def run(path, args, read=prompt, write=None):
             return prepare(path, args, folder, read, write or (lambda s: print(s, file=sys.stderr)))
         except EOFError:
             return dict(decision="cancelled", activated=False)
-    grading = args.stage in ("grade", "analyze", "plan")
+    grading = planning or args.stage in ("grade", "analyze")
     if args.source or args.word or grading != (args.prediction_sha256 is not None):
-        raise ValueError("use --prediction-sha256 only and always for grade, analyze or plan")
+        raise ValueError("use --prediction-sha256 only and always for grade, analyze, plan or exercises")
     manifest = immune.read_candidate(folder / "manifest.json")
     if not isinstance(manifest, dict):
         raise ValueError("invalid exam manifest")
@@ -130,7 +134,11 @@ def run(path, args, read=prompt, write=None):
             raise ValueError("examiner preflight changed")
         if planning:
             from knowledge import role_plan
-            return role_plan.build(result, 12 if limit is None else limit, 60 if minutes is None else minutes)
+            plan = role_plan.build(result, 12 if limit is None else limit, 60 if minutes is None else minutes)
+            if exercises:
+                from knowledge import role_exercises
+                return role_exercises.run(path, args.home, packet, plan, export)
+            return plan
     else:
         save(predictions, result)
     return result

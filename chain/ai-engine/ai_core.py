@@ -368,8 +368,9 @@ def main():
             p.add_argument("--answers", type=Path)
             p.add_argument("--rubric", type=Path)
         if name == "role-exam":
-            p.add_argument("stage", choices=("prepare", "predict", "grade", "analyze", "plan"))
+            p.add_argument("stage", choices=("prepare", "predict", "grade", "analyze", "plan", "exercises"))
             p.add_argument("--exam-id", required=True)
+            p.add_argument("--export-practice", action="store_true")
             p.add_argument("--limit", type=int, help="Maximum plan tasks")
             p.add_argument("--minutes", type=int, help="Plan review budget")
             p.add_argument("--word")

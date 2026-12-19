@@ -1018,3 +1018,9 @@ changing partner thresholds or transferring observations into lessons.
 [V20](AI_ROLE_PLAN_V20.md) prioritizes follow-up questions under a review
 budget. Gather fresh examples and measure effects on separate cases
 before altering any decision policy.
+
+### 2026-12-19 — Practice candidate generation
+
+[V21](AI_ROLE_EXERCISES_V21.md) proposes new partners, polarity pairs
+and role swaps for Maus. Review plausibility and preserve the baseline
+before teaching. Use separate evaluation material to assess changes.

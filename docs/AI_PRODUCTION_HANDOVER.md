@@ -601,3 +601,10 @@ Mac passed 641 tests and reproduced the V19 analysis. [V20](AI_ROLE_PLAN_V20.md)
 schedules manual follow-up exercises from verified findings and preserves
 successful cases as controls. Development suite passed 651 tests.
 Mac validation pending.
+
+## 2026-12-19 — Unlabeled role exercises
+
+Mac passed 651 tests and confirmed the 35 and 25 minute plans.
+[V21](AI_ROLE_EXERCISES_V21.md) previews dictionary-checked templates
+and optionally exports an unlabeled practice packet. Development suite
+passed 661 tests. Local dictionary coverage remains to be checked.
