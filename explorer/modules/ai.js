@@ -488,6 +488,28 @@
     layers.append(integrity);card.append(layers);
     return card;
   }
+  function dnaQuestions(questions,profiles){
+    const panel=make('section','','dna-source');
+    panel.append(make('h4','Forschungsfragen zu dieser Fundstelle'),make('p','Automatisch vorbereitete Prüfvorschläge · noch nicht beantwortet oder gespeichert. Keine Vergütung reserviert.'));
+    if(!Array.isArray(questions)||!questions.length){panel.append(make('p','Keine Prüfvorschläge verfügbar.'));return panel;}
+    for(const q of questions){
+      const section=make('article','','dna-layer');
+      section.append(make('h5',q.title),make('p',q.observation),make('strong',q.question));
+      for(const ref of q.words){
+        const p=profiles.find(p=>p.word===ref.word&&p.language===ref.language&&p.dna_sha256===ref.dna_sha256&&p.report_sha256===ref.report_sha256);
+        if(!p)continue;
+        const path=make('details','');
+        path.append(make('summary','Fundstelle: '+p.word+' · '+p.code),pathView(p.sample,[p]));section.append(path);
+      }
+      for(const e of q.evidence){
+        const line=make('div','','dna-layer-item');
+        line.append(make('strong',e.word+' · Wörterbuchzeile '+e.line),make('p',e.text||'Keine Definition im ausgewählten Auszug.'));
+        const source=make('details','');source.append(make('summary','Quelle'),make('p',e.source),make('p',e.source_sha256));line.append(source);section.append(line);
+      }
+      panel.append(section);
+    }
+    return panel;
+  }
   function dnaControls(a,b=null){
     const wrap=make('div','','dna-panel');
     const controls=make('div','','network-tags');
@@ -532,6 +554,7 @@
           }
           out.append(evidence);
         }
+        out.append(dnaQuestions(r.research_questions,r.profiles));
         const raw=make('details','');raw.append(make('summary','Technischer DNA-Bericht'),make('pre',JSON.stringify(r,null,2),'ai-json'));out.append(raw);
       }catch(e){out.replaceChildren(make('p',e.message+' · gespeicherte Fundstelle, Wörterbuch und Forschungsfreigabe prüfen.'));}
       finally{run.disabled=false;first.disabled=false;if(second)second.disabled=false;lock(false);}

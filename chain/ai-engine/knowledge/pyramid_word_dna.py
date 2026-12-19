@@ -5,7 +5,7 @@ from pathlib import Path
 
 from dictionaries.normalization import normalize
 from knowledge import numeric_index as ni, pyramid_discovery as pd, pyramid_register as pr
-from knowledge import pyramid_word_network as nw, research, word_dna, word_dna_view
+from knowledge import pyramid_word_network as nw, research, word_dna, word_dna_view, pyramid_word_questions
 from linguistics.numeral_systems import encode
 from pyramid_language import commitment, load_genesis
 
@@ -152,6 +152,7 @@ def run(home,language,word,related=None,related_language=None):
             links=compare(first,second)
     report=dict(schema=1,kind="inpinity-pyramid-word-dna",profiles=profiles,scopes=scopes,
                 numeric_relation=math,source_listed_relations=links,
+                research_questions=pyramid_word_questions.build(profiles,math,links),
                 source_verified=False,semantic_evidence=False,
                 local_only=True,learning_mutated=False,consensus_mutated=False,
                 reward_reserved=False,real_payment=False,
