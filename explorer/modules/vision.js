@@ -45,6 +45,106 @@
     {word:'Quadrat',mask:'1'.repeat(1024)},
     {word:'Dreieck',mask:grid((x,y)=>2*Math.abs(x-15.5)<=y+0.5)}
   ];
+  // Geometry measured on the normalized mask, not real-world dimensions.
+  function geometry(mask){
+    if(!valid(mask))throw Error('Ungültige Kontur');
+    let area=0,perimeter=0,sx=0,sy=0,minX=N,minY=N,maxX=0,maxY=0;
+    const visited=new Uint8Array(N*N);
+    const neighbors=i=>{
+      const x=i%N,y=Math.floor(i/N);
+      return [x?i-1:-1,x<N-1?i+1:-1,y?i-N:-1,y<N-1?i+N:-1];
+    };
+    for(let i=0;i<N*N;i++)if(mask[i]==='1'){
+      const x=i%N,y=Math.floor(i/N);
+      area++;sx+=x;sy+=y;minX=Math.min(minX,x);maxX=Math.max(maxX,x);
+      minY=Math.min(minY,y);maxY=Math.max(maxY,y);
+      perimeter+=neighbors(i).filter(j=>j<0||mask[j]==='0').length;
+    }
+    let holes=0,components=0;
+    for(let i=0;i<N*N;i++){
+      if(visited[i])continue;
+      const value=mask[i],queue=[i];visited[i]=1;
+      let border=false;
+      for(let k=0;k<queue.length;k++)for(const j of neighbors(queue[k])){
+        if(j<0){border=true;continue;}
+        if(!visited[j]&&mask[j]===value){visited[j]=1;queue.push(j);}
+      }
+      if(value==='1')components++;
+      else if(!border)holes++;
+    }
+    return {area,perimeter,holes,components,centroid:[sx/area,sy/area],
+      aspect:(maxX-minX+1)/(maxY-minY+1),
+      circularity:4*Math.PI*area/(perimeter*perimeter),
+      symmetry:[overlap(mask,grid((x,y)=>mask[y*N+N-1-x]==='1')),
+                overlap(mask,grid((x,y)=>mask[(N-1-y)*N+x]==='1'))]};
+  }
+  // Alternatives are evidence for a human, never automatic labels.
+  function alternatives(mask,rows,color){
+    const choices=[],seen=new Set();
+    function add(row,kind){
+      const language=row.language||'de',key=JSON.stringify([language,row.word]);
+      if(seen.has(key)||choices.length===3)return;
+      seen.add(key);
+      choices.push({word:row.word,language,kind,
+        ...(kind==='colour'?{distance:row.distance}:{score:row.score})});
+    }
+    if(valid(mask)){
+      // Preserve competing names. Do not turn weak overlap into a claim.
+      for(const row of rank(mask,rows))if(row.score>=0.60)add(row,'example');
+      for(const row of rank(mask,templates))if(row.score>=0.60)add(row,'template');
+    }
+    if(color&&(color.state==='similar'||color.state==='ambiguous')){
+      if(color.best)add(color.best,'colour');
+      if(color.other)add(color.other,'colour');
+    }
+    return choices;
+  }
+  const LIMIT=100;
+  function cleanText(value,max,empty=false){
+    return typeof value==='string'&&value.length<=max&&
+      (empty||value.length>0)&&value===value.trim()&&!/[\x00-\x1f\x7f-\x9f]/.test(value);
+  }
+  function validateExamples(rows,languages){
+    if(!Array.isArray(rows)||rows.length>LIMIT)throw Error('Ungültige Beispielsammlung');
+    const seen=new Set();
+    return rows.map(r=>{
+      if(!r||!cleanText(r.word,64)||!languages.includes(r.language)||
+         !/^[a-f0-9]{64}$/.test(r.id)||seen.has(r.id)||
+         !Array.isArray(r.vector)||r.vector.length!==64||
+         !r.vector.every(v=>Number.isInteger(v)&&v>=0&&v<=255)||
+         (r.mask!==undefined&&!valid(r.mask))||
+         (r.note!==undefined&&!cleanText(r.note,240,true))||
+         (r.reviews!==undefined&&(!Number.isSafeInteger(r.reviews)||r.reviews<1)))
+        throw Error('Ungültiges Bildbeispiel');
+      seen.add(r.id);
+      // Canonicalize old examples without inventing a label or source.
+      return {id:r.id,word:r.word,language:r.language,vector:r.vector.slice(),
+        ...(r.mask===undefined?{}:{mask:r.mask}),note:r.note||'',reviews:r.reviews??1};
+    });
+  }
+  function saveExample(rows,item,languages){
+    const current=validateExamples(rows,languages);
+    const next=validateExamples([{...item,reviews:1}],languages)[0];
+    const previous=current.find(r=>r.id===next.id);
+    if(previous){
+      const comparable=r=>JSON.stringify({...r,reviews:1});
+      if(comparable(previous)===comparable(next))return {rows:current,changed:false};
+      if(previous.reviews===Number.MAX_SAFE_INTEGER)throw Error('Revisionslimit erreicht');
+      next.reviews=previous.reviews+1;
+    }else if(current.length>=LIMIT)throw Error('Speicher voll');
+    return {rows:[...current.filter(r=>r.id!==next.id),next],changed:true};
+  }
+  function mergeExamples(rows,backup,languages){
+    if(!backup||backup.schema!=='inpinity-visual-examples-v1')throw Error('Ungültige Sicherung');
+    const current=validateExamples(rows,languages),incoming=validateExamples(backup.examples,languages);
+    const byId=new Map(current.map(r=>[r.id,r]));
+    for(const row of incoming){
+      const old=byId.get(row.id);
+      if(old&&JSON.stringify(old)!==JSON.stringify(row))throw Error('Widersprüchliche Bildzuordnung');
+      byId.set(row.id,row);
+    }
+    return validateExamples([...byId.values()],languages);
+  }
   function analyze(rgba,width,height){
     if(!Number.isInteger(width)||!Number.isInteger(height)||width<=0||height<=0||
       width*height>8000000||rgba.length!==width*height*4)throw Error('Ungültiges Bildraster');
@@ -109,7 +209,7 @@
     const shape=match(mask,templates);
     const symX=overlap(mask,grid((x,y)=>mask[y*N+N-1-x]==='1'));
     const symY=overlap(mask,grid((x,y)=>mask[(N-1-y)*N+x]==='1'));
-    return {state:'ok',mask,shape,symX,symY,fill:biggest/(bw*bh),bounds,width:w,height:h};
+    return {state:'ok',mask,shape,symX,symY,fill:biggest/(bw*bh),bounds,width:w,height:h,geometry:geometry(mask)};
   }
   // Split mixed regions recursively. Each terminal square stores one bit.
   function reconstruct(mask,depth){
@@ -138,7 +238,7 @@
     }
     return result;
   }
-  const api={valid,analyze,match,reconstruct,evaluate};
+  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples};
   if(typeof module!=='undefined')module.exports=api;
   else window.InpinityVision=api;
 })();

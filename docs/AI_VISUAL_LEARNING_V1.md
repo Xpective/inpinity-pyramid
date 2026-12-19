@@ -92,3 +92,42 @@ python3 -B chain/explorer/studio_browser_check.py
 Der Browsertest verarbeitet zwei Kreisbilder, speichert nach Bestätigung
 „Scheibe“, prüft den Übertrag, testet beide Einträge gegeneinander und
 entfernt einen davon im Lerndialog. Das geschieht in einem isolierten Profil.
+
+
+## V2 – menschlich bestätigte Bildzuordnungen und Geometriemessung
+
+Basis 34eb100, Mac: 36/36 synthetische Formen, Farbvergleich 3 richtig,
+2 falsch, 31 offen. Keine Aussage über natürliche Fotos.
+Die drei besten unterschiedlichen Vorschläge aus vorhandenen Beispielen
+und Vorlagen werden zur Auswahl angezeigt (Überdeckung mindestens 0,60,
+keine Wahrscheinlichkeit); geeignete Farbvorschläge ergänzen freie Plätze.
+Es können weniger als drei vorliegen. Eigene Bezeichnung bleibt möglich.
+Auswahl füllt nur die Eingabe, Speicherung erfordert ausdrückliche
+Bestätigung. Die Vorhersagepolitik match bleibt unverändert.
+
+Optionale Beschreibung bis 240 Zeichen wird beim bestätigten Bild-Root
+gespeichert und in der Wortgalerie angezeigt. Sie ist eine persönliche
+Annotation, kein automatisch interpretiertes Sprachwissen. Geänderte
+Zuordnung oder Beschreibung zählt als neuer Zuordnungsstand, identische
+Bestätigung nicht. Pro Root bleibt eine aktive Zuordnung erhalten;
+keine vollständige Revisionshistorie. Alte Einträge werden beim Lesen
+mit leerer Beschreibung und einem Zuordnungsstand kompatibel dargestellt.
+Die Bildsammlung wird beim nächsten Vergleich verwendet, ohne automatische
+Modelländerung oder Eintrag in den Hauptlernstand.
+
+Geometrie am normalisierten 32×32-Raster: belegte Zellen, vierfach
+verbundene Komponenten und eingeschlossene Hintergrundflächen,
+Randlänge in Rasterkanten, Schwerpunkt in nullbasierten Zellkoordinaten,
+Seitenverhältnis des Begrenzungsrahmens, Rundheit 4πA/P² und Spiegelung.
+Das sind digitale Messgrößen, keine reale Länge, 3D-Tiefe oder exakte
+Kontur des Originalbildes. Die TRP1-Rückwandlung bleibt unverändert.
+
+Sicherung als JSON und ausdrücklich bestätigter Import mit derselben
+Validierung, maximal 100 unterschiedliche Roots. Identische Einträge
+werden zusammengeführt, widersprüchliche Roots blockieren den gesamten
+Import. Kein Upload, keine Chain- oder Reward-Veränderung. Sicherungen
+enthalten private Miniaturen und Beschreibungen, keine Originalbilder,
+und sind unverschlüsselt; nur vertrauenswürdige Dateien verwenden.
+Browser-localStorage bleibt pro Origin; parallele Tabs sind nicht
+vollständig transaktional. Wort-Coach und semantische Freigaben bleiben
+separat. Node- und Browserabnahme nach diesem Commit offen.

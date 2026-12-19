@@ -119,14 +119,23 @@ def check(browser, port):
         page.locator("#shape-depth").fill("5")
         assert "100 %" in page.inner_text("#shape-score")
         if cx == 44:
-            page.click("#use-guess")
+            assert page.locator("#image-alternatives button").count() >= 2
+            page.locator("#image-alternatives button").filter(has_text="Kreis").first.click()
             assert page.input_value("#shape-label") == "Kreis"
             page.fill("#shape-label", "Scheibe")
+            page.fill("#shape-explanation", "Runde ausgefüllte Form")
         else:
             assert "Scheibe" in page.inner_text("#image-question")
             page.click("#use-guess")
         page.once("dialog", lambda dialog: dialog.accept())
         page.click("#learn-image")
+    assert "2 unterschiedliche Bildraster" in page.inner_text("#image-learning-count")
+    with page.expect_download() as grab:
+        page.click("#export-visual-examples")
+    backup = json.loads(grab.value.path().read_bytes())
+    assert backup["schema"] == "inpinity-visual-examples-v1"
+    assert len(backup["examples"]) == 2
+    assert backup["examples"][0]["note"] == "Runde ausgefüllte Form"
     page.click("#check-vision")
     assert "2 gleiche Bezeichnungen" in page.inner_text("#vision-test")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")

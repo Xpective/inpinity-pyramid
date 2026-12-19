@@ -135,18 +135,13 @@
   let vector;
   function examples(){
     const rows=JSON.parse(localStorage.getItem(key)??'[]');
-    if(!Array.isArray(rows)||rows.length>100||!rows.every(r=>
-      typeof r.word==='string'&&r.word.trim()&&r.word.length<=64&&typeof r.language==='string'&&
-      [...language.options].some(o=>o.value===r.language)&&
-      (r.mask===undefined||vision.valid(r.mask))&&
-      /^[a-f0-9]{64}$/.test(r.id)&&Array.isArray(r.vector)&&r.vector.length===64&&
-      r.vector.every(v=>Number.isInteger(v)&&v>=0&&v<=255)))throw Error();
-    return rows;
+    return vision.validateExamples(rows,[...language.options].map(o=>o.value));
   }
   const vision=window.InpinityVision;
   let analysis,proposed,confirmedId=null;
   const percent=value=>value<1&&value>0.995?'> 99 %':Math.round(100*value)+' %';
-  const language=el('shape-language'),labelInput=el('shape-label');
+  const language=el('shape-language'),labelInput=el('shape-label'),noteInput=el('shape-explanation');
+  const languages=()=>[...language.options].map(o=>o.value);
   for(const opt of el('coach-language').options)language.append(opt.cloneNode(true));
   function maskCanvas(canvas,mask,ink){
     const c=canvas.getContext('2d');
@@ -196,7 +191,9 @@
           el('coach-shapes').open=true;
         }catch{note.textContent='Beispiel konnte nicht entfernt werden.';}
       };
-      box.append(canvas,save,remove);
+      const detail=document.createElement('p');
+      detail.textContent=(item.note?item.note+' · ':'')+item.reviews+' bestätigte Zuordnungsstände';
+      box.append(canvas,detail,save,remove);
       wrap.append(box);
     });
     out.append(summary,note,wrap);
@@ -235,6 +232,11 @@
       'Ich sehe eine zusammenhängende Fläche. Keine eindeutige Übereinstimmung mit Kreis, Quadrat oder Dreieck.';
     el('shape-details').textContent='Füllung im Rahmen · '+percent(fill)+'   /   Spiegelsymmetrie links und rechts · '+
       percent(symX)+'   /   oben und unten · '+percent(symY);
+    const g=analysis.geometry;
+    el('shape-measures').textContent='32 × 32-Raster: Fläche '+g.area+' / 1024 · Randlänge '+g.perimeter+
+      ' Rasterkanten · Löcher '+g.holes+' · Komponenten '+g.components+
+      ' · Seitenverhältnis '+g.aspect.toFixed(2)+' · Schwerpunkt ('+
+      g.centroid.map(v=>v.toFixed(1)).join(', ')+') · Raster-Rundheit '+g.circularity.toFixed(3);
     maskCanvas(el('shape-mask'),analysis.mask,'#75deeb');
     reconstruct();
   }
@@ -271,6 +273,7 @@
     el('use-guess').hidden=el('ask-guess').hidden=true;
     el('forget-images').disabled=false;
     el('vision-test').textContent='';
+    el('image-alternatives').replaceChildren();
     try{
       const rows=examples();
       el('forget-images').disabled=!rows.length;
@@ -295,24 +298,43 @@
       else if(color.state==='similar')prompt='Nur Farbvergleich · ähnlich wie „'+color.best.word+'“ ('+color.best.language+'). Welche Bezeichnung passt hier?';
       else if(color.state==='ambiguous')prompt='Die Farben erinnern an „'+color.best.word+'“ und „'+color.other.word+'“. Was unterscheidet die Motive?';
       el('image-question').textContent=rows.length+' / 100 Beispiele · '+prompt;
+      const panel=el('image-alternatives');
+      for(const choice of vision.alternatives(analysis.mask,rows,color)){
+        const pick=document.createElement('button');pick.type='button';pick.className='live-refresh';
+        const evidence=choice.kind==='colour'?'Farbabstand '+choice.distance.toFixed(1):
+          (choice.kind==='example'?'Gespeichertes Beispiel':'Geometrievorlage')+' · '+percent(choice.score)+' Überdeckung';
+        pick.textContent=choice.word+' ('+choice.language+') · '+evidence;
+        pick.onclick=()=>{
+          labelInput.value=choice.word;language.value=choice.language;
+          updateLabel();noteInput.focus();
+        };
+        panel.append(pick);
+      }
+      const own=document.createElement('button');own.type='button';own.className='live-refresh';
+      own.textContent='Keiner passt / eigene Erklärung';
+      own.onclick=()=>{labelInput.value='';noteInput.value='';updateLabel();labelInput.focus();};
+      panel.append(own);
+      el('image-learning-count').textContent=rows.length+' unterschiedliche Bildraster · '+
+        rows.reduce((n,r)=>n+r.reviews,0)+' bestätigte Zuordnungsstände (einschließlich Korrekturen).';
       el('use-guess').hidden=el('ask-guess').hidden=!proposed;
       if(proposed)el('use-guess').textContent='„'+proposed.word+'“ übernehmen';
       updateLabel();
     }catch{el('image-question').textContent='Lokale Beispiele sind nicht lesbar. Prüfe den Browserspeicher.';}
   }
   el('learn-image').onclick=async()=>{
-    const word=labelInput.value.trim(),lang=language.value,current=frame,token=generation;
+    const word=labelInput.value.trim(),lang=language.value,note=noteInput.value.trim(),current=frame,token=generation;
     if(!word||!lang||!vector||word.length>64)return;
     const button=el('learn-image');
     button.disabled=true;
     try{
       const id=tri.hex(await tri.root(current));
-      if(token!==generation||current!==frame||word!==labelInput.value.trim()||lang!==language.value)return;
-      const rows=examples().filter(e=>e.id!==id);
-      if(rows.length>=100){el('image-question').textContent='Speicher voll. Kein Beispiel hinzugefügt.';return;}
-      if(!window.confirm('„'+word+'“ mit Farbraster und gegebenenfalls Silhouette im Browser speichern? Eine frühere Zuordnung für dasselbe Bild wird ersetzt.'))return;
-      rows.push({id,word,language:lang,vector,mask:analysis.mask});
-      localStorage.setItem(key,JSON.stringify(rows));
+      if(token!==generation||current!==frame||word!==labelInput.value.trim()||lang!==language.value||note!==noteInput.value.trim())return;
+      const snapshot=localStorage.getItem(key);
+      const result=vision.saveExample(examples(),{id,word,language:lang,vector,mask:analysis.mask,note},languages());
+      if(!result.changed){el('image-question').textContent='Dieses Bild mit derselben Erklärung ist bereits bestätigt. Kein zusätzliches Beispiel.';return;}
+      if(!window.confirm('„'+word+'“ mit deiner Erklärung, Farbraster und gegebenenfalls Silhouette lokal speichern? Eine frühere Zuordnung für dasselbe Bild wird ersetzt.'))return;
+      if(snapshot!==localStorage.getItem(key))throw Error('Beispiele wurden geändert');
+      localStorage.setItem(key,JSON.stringify(result.rows));
       association={word,language:lang,digits:association?.word===word&&association.language===lang?association.digits:null};
       confirmedId=id;
       recall();
@@ -321,6 +343,25 @@
       suggest();
     }catch{el('image-question').textContent='Beispiel konnte nicht gespeichert werden.';}
     finally{updateLabel();}
+  };
+  el('export-visual-examples').onclick=()=>{
+    try{download(new Blob([JSON.stringify({schema:'inpinity-visual-examples-v1',examples:examples()},null,2)],
+      {type:'application/json'}),'inpinity-bildwissen.json');}
+    catch{message('Bildwissen konnte nicht exportiert werden.');}
+  };
+  el('import-visual-examples').onchange=async e=>{
+    const file=e.target.files[0];if(!file)return;
+    try{
+      if(file.size>2*1024*1024)throw Error();
+      const backup=JSON.parse(await file.text());
+      const snapshot=localStorage.getItem(key);
+      const rows=vision.mergeExamples(examples(),backup,languages());
+      if(!window.confirm(rows.length+' Bildbeispiele zusammenführen? Die Daten bleiben lokal und gelten als importierte persönliche Zuordnungen.'))return;
+      if(snapshot!==localStorage.getItem(key))throw Error();
+      localStorage.setItem(key,JSON.stringify(rows));recall();if(vector)suggest();
+      message('Bildwissen zusammengeführt · '+rows.length+' Beispiele.');
+    }catch{message('Sicherung ungültig, zu groß, voll oder widersprüchlich. Nichts importiert.');}
+    finally{e.target.value='';}
   };
   el('forget-images').onclick=()=>{
     if(!window.confirm('Alle lokalen Bildbeispiele dieses Browsers für diese Explorer-Adresse löschen?'))return;
@@ -383,6 +424,7 @@
     const token=++generation;
     if(confirmedId)el('unlink').click();
     labelInput.value=association?.word||'';
+    noteInput.value='';
     if(association)language.value=association.language;
     el('image-tools').hidden=true;
     message('Bild wird geprüft …');
@@ -456,7 +498,7 @@
       clockwise:turn*90,mode:el('colors').value,offset:Number(el('light').value),
       gains_percent:['red','green','blue'].map(id=>Number(el(id).value)),
       geometry:{version:1,state:analysis.state,shape:analysis.shape,symmetry:[analysis.symX,analysis.symY],
-        fill:analysis.fill,depth:Number(el('shape-depth').value),
+        fill:analysis.fill,measurements:analysis.geometry,depth:Number(el('shape-depth').value),
         overlap:analysis.mask?vision.reconstruct(analysis.mask,Number(el('shape-depth').value)).score:null},
       point,association,tripolygon:{format:'TRP1',triangles:frame.w*frame.h*3,depth:depth(),zoom,score}};
     const snapshot=frame;

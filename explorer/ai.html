@@ -59,6 +59,7 @@
 <div><h4>Rekonstruktion</h4><canvas width="320" height="320" id="shape-rebuilt" aria-label="Aus Quadraten rekonstruierte Fläche"></canvas></div>
 </div>
 <p class="live-note" id="shape-details"></p>
+<p class="live-note" id="shape-measures"></p>
 <label for="shape-depth">Detailstufe · <output id="shape-level"></output></label>
 <input type="range" min="0" max="5" value="3" id="shape-depth">
 <p id="shape-score"></p>
@@ -66,17 +67,24 @@
 </div>
 <h3>Aus Bildbeispielen lernen</h3>
 <p id="image-question" role="status"></p>
+<p class="live-note">Bis zu drei Vergleichsvorschläge. Wähle eine Vermutung oder eine eigene Bezeichnung und bestätige erst danach.</p>
+<div class="actions" id="image-alternatives"></div>
+<p class="live-note" id="image-learning-count"></p>
 <div class="actions">
 <button class="live-refresh" id="use-guess" hidden>Vorschlag übernehmen</button>
 <button class="live-refresh" id="ask-guess" hidden>Im Lerndialog prüfen</button>
 </div>
 <div class="ai-form"><label>Wort bestätigen oder korrigieren<input id="shape-label" maxlength="64" autocomplete="off" dir="auto" placeholder="z. B. Kreis"></label>
-<label>Sprache<select id="shape-language"></select></label></div>
+<label>Sprache<select id="shape-language"></select></label>
+<label class="ai-wide">Was ist zu sehen? Was unterscheidet es? (optional)<input id="shape-explanation" maxlength="240" autocomplete="off" dir="auto" placeholder="z. B. Eine runde Scheibe mit Loch"></label></div>
 <p class="live-note">Nach Bestätigung speichere ich Wort, Sprache, Bildprüfsumme, 16 Farbfelder und gegebenenfalls die Silhouette im Browser. Die Daten bleiben unverschlüsselt und getrennt vom Lernkern. Ähnliche Formen können verschiedene Gegenstände darstellen.</p>
 <div class="actions"><button class="primary-button" id="learn-image" disabled>Wort eingeben</button>
 <button class="live-refresh" id="check-vision">Beispiele testen</button>
 <button class="live-refresh" id="forget-images">Bildbeispiele löschen</button></div>
 <p class="live-note" id="vision-test" role="status"></p>
+<div class="actions"><button type="button" class="live-refresh" id="export-visual-examples">Bildwissen sichern (JSON)</button>
+<label class="pick-file">Bildwissen zusammenführen <input type="file" id="import-visual-examples" accept=".json,application/json"></label></div>
+<p class="live-note">Die Sicherung enthält private Beschreibungen und Miniaturen. Nur eigene vertrauenswürdige Sicherungen importieren. Widersprüche werden abgelehnt.</p>
 </div>
 <div class="tri-panel">
 <div class="eyebrow">TRIPOLYGON · RGB</div>
