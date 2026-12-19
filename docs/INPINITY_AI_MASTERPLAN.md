@@ -1000,3 +1000,9 @@ abstention on independent cases before any promotion.
 [V17](AI_ROLE_HOLDOUT_V17.md) measures errors avoided and correct answers
 withheld by the partner check. Keep public demos separate from external
 examiner packets and review case selection before interpreting scores.
+
+### 2026-12-19 — Examiner-authored cases
+
+[V18](AI_ROLE_EXAM_V18.md) supports local authoring with dictionary sense
+selection and explicit abstention. Collect independent cases with separate
+key custody before drawing conclusions about accuracy.

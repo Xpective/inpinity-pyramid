@@ -580,3 +580,10 @@ Mac passed 611 tests at 20bc864. Two partners reused two cue contexts
 under one reviewer name. [V17](AI_ROLE_HOLDOUT_V17.md) adds paired V12
 and V13 predictions and separate grading. Development suite passed 623
 tests. Mac validation and independently authored cases remain pending.
+
+## 2026-12-19 — Local examiner workflow
+
+Mac passed 623 tests at 58f3eda. In eight ungraded demo cases V12 made
+five proposals and V13 withheld all five. [V18](AI_ROLE_EXAM_V18.md)
+prepares private cases and runs V17 prediction and grading separately.
+Development suite passed 633 tests. Mac validation remains pending.
