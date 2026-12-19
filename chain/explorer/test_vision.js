@@ -251,6 +251,21 @@ console.log({layers:'PASS',crop:'PASS',fixedGlyphReading:read.text,triangleStruc
   assert.equal(corrected.find(r=>r.id===rows[0].id).view,undefined);
   const backup=vision.mergeExamples([],{schema:'inpinity-visual-examples-v1',examples:rows},languages);
   assert.equal(vision.visualHull(vision.perspectiveGroups(backup,sample.word,'de',languages)[0]).obj,hull.obj);
+  const invalidMask=Array.from({length:1024},(_,i)=>Math.floor(i/32)<4?'1':'0').join('');
+  const incompatible={...g,views:{...g.views,side:[{...g.views.side[0],mask:invalidMask}]}};
+  assert.throws(()=>vision.visualHull(incompatible),/gemeinsames Volumen/);
+  const duplicate={...g.views.front[0],id:'4'.repeat(64)};
+  const conflict=vision.perspectiveGroups([...rows,duplicate],sample.word,'de',languages)[0];
+  assert.ok(conflict.ambiguous);assert.equal(conflict.ready,false);
+  assert.throws(()=>vision.visualHull(conflict));
+  // All exported cube faces must point outward in the upward-Y OBJ frame.
+  const lines=hull.obj.trim().split('\n'),vertices=lines.filter(l=>l.startsWith('v ')).map(l=>l.slice(2).split(' ').map(Number));
+  for(const line of lines.filter(l=>l.startsWith('f '))){
+    const [a,b,c]=line.slice(2).split(' ').map(i=>vertices[Number(i)-1]);
+    const u=b.map((v,i)=>v-a[i]),v=c.map((v,i)=>v-a[i]);
+    const normal=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
+    assert.ok(normal.reduce((sum,n,i)=>sum+n*(a[i]-.5),0)>0);
+  }
   console.log('Perspective DNA & normalized visual hull: PASS');
 }
 console.log({total,correct:total,colorOnlyCorrect:colors,colorWrong,colorAbstained,

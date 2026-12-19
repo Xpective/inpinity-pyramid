@@ -272,6 +272,40 @@ def check(browser, port):
         assert imported["source_format"] == expected
         assert imported["source_sha256"] == hashlib.sha256(data).hexdigest()
         assert imported["tripolygon"]["score"]["errors"] == 0
+    # Synthetic orthographic masks imported into the isolated browser only.
+    mask = "".join("1" if 8 <= x < 24 and 8 <= y < 24 else "0"
+                   for y in range(32) for x in range(32))
+    fixtures = {"schema": "inpinity-visual-examples-v1", "examples": [
+        {"id": str(i+1)*64, "word": "Testwürfel", "language": "de",
+         "vector": [0]*64, "mask": mask,
+         "view": {"object": "Testwürfel-01", "direction": direction}}
+        for i, direction in enumerate(("front", "side", "top"))
+    ]}
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.set_input_files("#import-visual-examples", dict(
+        name="views.json", mimeType="application/json",
+        buffer=json.dumps(fixtures).encode()))
+    page.locator("#image-status").filter(has_text="Bildwissen zusammengeführt").wait_for()
+    page.click("#studio-mobile")
+    page.click('#studio-nav a[href="#word-coach"]')
+    page.fill("#coach-word", "Testwürfel")
+    page.select_option("#coach-language", "de")
+    page.locator("#coach-shapes").wait_for()
+    if not page.locator("#coach-shapes").evaluate("e=>e.open"):
+        page.click("#coach-shapes summary")
+    group = page.locator(".perspective-group")
+    group.locator("summary").click()
+    group.get_by_role("button", name="3D-Hülle konstruieren").click()
+    assert "512 / 4096 Volumenzellen" in group.inner_text()
+    assert "768 Dreiecke" in group.inner_text()
+    assert group.locator("canvas").count() == 3
+    with page.expect_download() as grab:
+        group.get_by_role("button", name="OBJ-Dreiecksnetz exportieren").click()
+    mesh = grab.value.path().read_text().splitlines()
+    assert sum(line.startswith("v ") for line in mesh) == 386
+    assert sum(line.startswith("f ") for line in mesh) == 768
+    page.click("#studio-mobile")
+    page.click('#studio-nav a[href="#ai-image"]')
     page.set_input_files("#image-open", dict(name="fake.png",mimeType="image/png",buffer=b"<svg/>"))
     page.locator("#image-status").filter(has_text="Unbekanntes").wait_for()
     assert not page.locator("#image-tools").is_visible()
