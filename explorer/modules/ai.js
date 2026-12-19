@@ -13,7 +13,8 @@
     return r.json();
   }
   let busy = false;
-  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; el('ai-pyramid-run').disabled=value; el('ai-pyramid-discover').disabled=value; el('ai-research-refresh').disabled=value; }
+  let discoveryCursor=null, discoveryLanguage=null;
+  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; el('ai-pyramid-run').disabled=value; el('ai-pyramid-discover').disabled=value; el('ai-research-refresh').disabled=value; el('ai-discovery-start').disabled=value; el('ai-discovery-language').disabled=value; el('ai-discovery-next').disabled=value||!discoveryCursor; }
   function metric(label, value) { const d=make('div','','live-metric'); d.append(make('span',label),make('strong',value)); return d; }
   async function refresh() {
     if (busy) return; lock(true);
@@ -302,6 +303,42 @@
   }
   el('ai-pyramid-form').addEventListener('submit',e=>{e.preventDefault();const v=el('ai-pyramid-input').value.trim(),s=el('ai-pyramid-system').value;pyramidLab(s==='digits'||/^[0-9]+$/.test(v)?{digits:v}:{word:v,system:s});});
   el('ai-pyramid-discover').addEventListener('click',()=>pyramidLab({}));
+  async function discoverWords(resume){
+    if(busy||resume&&!discoveryCursor)return;
+    const language=el('ai-discovery-language').value;
+    if(resume&&language!==discoveryLanguage)return;
+    if(!resume){discoveryCursor=null;discoveryLanguage=language;}
+    lock(true);
+    const out=el('ai-discovery-results');
+    status('ai-discovery-status','Wortcodes werden auf der gesamten Genesis geprüft…','info');
+    try{
+      const data=resume?{language,...discoveryCursor}:{language};
+      const r=await request('research-discover',data);
+      if(r.kind!=='inpinity-pyramid-discovery'||r.language!==language||r.slots!==1000000||
+         !Array.isArray(r.results)||['learning_mutated','consensus_mutated','reward_reserved','semantic_evidence'].some(k=>r[k]!==false))throw new Error('Ungültiger Entdeckungsbericht');
+      discoveryCursor=r.next_after_code?{after_code:r.next_after_code,snapshot:r.index_snapshot}:null;
+      out.replaceChildren(make('p',r.scanned_codes+' Codes geprüft · '+r.matched_codes+' vollständige Codes gefunden · '+r.path_queries+' Suchvarianten · '+(r.index_progress.complete?'Index vollständig':'Teilindex')));
+      out.append(make('p','Seite: '+(r.after_code||'Anfang')+' → '+(r.next_after_code||'Ende des aktuellen Indexbereichs')+' · Trefferzahlen können dieselben physischen Pfade enthalten.'));
+      for(const hit of r.results){
+        const d=make('details','','research-word');
+        d.append(make('summary',hit.words.map(w=>w.word).join(' / ')+' · '+hit.code+' · '+hit.positive_queries+' positive Varianten'));
+        for(const w of hit.words){
+          d.append(make('h4',w.word));
+          const chips=make('div','','research-letters');
+          for(const l of w.letters){const chip=make('span','','research-letter');chip.append(make('b',l.letter),make('small',l.value));chips.append(chip);}
+          d.append(chips,make('p','Vollständiger Code '+w.code+' · Buchstabensumme '+w.encoding.sum+' · Wörterbuchzeilen '+w.entry_lines.join(', ')));
+        }
+        d.append(pathView(hit.sample));
+        const meta=make('details','');meta.append(make('summary','Weitere Trefferzahlen und Quelle'),make('p',r.source+' · '+r.attribution+(hit.references_truncated?' · weitere Wörterbuchzeilen vorhanden':'')),make('pre',JSON.stringify(hit.paths,null,2),'ai-json'));d.append(meta);
+        out.append(d);
+      }
+      status('ai-discovery-status',discoveryCursor?'Suchseite abgeschlossen · nächste Seite verfügbar':'Letzte Suchseite des aktuellen Indexbereichs abgeschlossen','ok');
+    }catch(e){status('ai-discovery-status',e.message+' · bei geändertem Index neu starten','warn');}
+    finally{lock(false);}
+  }
+  el('ai-discovery-start').addEventListener('click',()=>discoverWords(false));
+  el('ai-discovery-next').addEventListener('click',()=>discoverWords(true));
+  el('ai-discovery-language').addEventListener('change',()=>{discoveryCursor=null;el('ai-discovery-next').disabled=true;el('ai-discovery-results').replaceChildren();status('ai-discovery-status','Bereit für gewähltes Wörterbuch.','info');});
   const decisionLabels={confirmed_observation:'Beobachtung bestätigt',needs_revision:'Weitere Prüfung erforderlich',rejected:'Zurückgewiesen'};
   function checkResearch(r,action) {
     if(r.kind!=='inpinity-pyramid-archive'||r.action!==action||r.local_only!==true||

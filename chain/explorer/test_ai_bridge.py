@@ -175,6 +175,22 @@ class AIStudioTests(unittest.TestCase):
         self.assertEqual(self.request(base+'research-prepare','POST',{},self.headers)[0],405)
         self.assertEqual(self.calls,[('research-status',None),('research-show',data)])
 
+    def test_research_discovery_read_only(self):
+        path='/api/v1/ai/research-discover'
+        data={'language':'de'}
+        continuation=dict(data,after_code='1234',snapshot='a'*64)
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],405)
+        self.server.research_review_enabled=True
+        self.assertEqual(self.request(path,'POST',data,self.headers)[0],200)
+        self.assertEqual(self.request(path,'POST',continuation,self.headers)[0],200)
+        for invalid in (dict(data,after_code='1234'),dict(data,language='arc'),
+                        dict(continuation,snapshot='invalid'),dict(data,home='/tmp')):
+            self.assertEqual(self.request(path,'POST',invalid,self.headers)[0],400)
+        self.assertEqual(self.request(path,'POST',data,dict(self.headers,Origin='https://evil.test'))[0],403)
+        self.assertEqual(self.calls,[('research-discover',data),('research-discover',continuation)])
+        self.assertEqual(ai_bridge.arguments('research-discover',continuation),
+                         ['pyramid-discovery','--language=de','--after-code=1234','--snapshot='+'a'*64])
+
     def test_research_scan_read_only(self):
         path='/api/v1/ai/research-scan'
         data={'digits':'10820070400200'}

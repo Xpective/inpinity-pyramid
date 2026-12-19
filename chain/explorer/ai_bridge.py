@@ -19,6 +19,20 @@ def arguments(operation, data=None):
         return ['curiosity', '--limit', '10', '--minutes', '60']
     if operation == 'research-status' and data is None:
         return ['pyramid-archive','status']
+    if operation == 'research-discover':
+        if not isinstance(data,dict) or set(data) not in ({'language'},{'language','after_code','snapshot'}):
+            raise ValueError('invalid discovery request')
+        language=data['language']
+        if language not in ('de','en','la','he','el','grc','ru'):
+            raise ValueError('invalid discovery language')
+        args=['pyramid-discovery','--language='+language]
+        if 'after_code' in data:
+            cursor,digest=data['after_code'],data['snapshot']
+            if (not isinstance(cursor,str) or not re.fullmatch('[0-9]{4,128}',cursor)
+                    or not isinstance(digest,str) or not re.fullmatch('[a-f0-9]{64}',digest)):
+                raise ValueError('invalid discovery cursor')
+            args+=['--after-code='+cursor,'--snapshot='+digest]
+        return args
     if operation == 'research-scan':
         if not isinstance(data,dict) or set(data)!={'digits'}:
             raise ValueError('invalid scan request')
