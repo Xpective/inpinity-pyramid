@@ -70,6 +70,28 @@
         location(fact.first.pi)+' / φ · '+location(fact.first.phi)+'. Andere Pfade im Pyramidenlabor.'));
       card.append(box);
     }else card.append(make('p','Für diese Schreibweise gibt es hier keine Zahlenkodierung.'));
+    const archive=r.archive;
+    if(archive){
+      const section=make('details','','research-language');
+      section.open=archive.status==='found';
+      section.append(make('summary','Archivierte Pyramidenfundstelle'));
+      const profile=archive.profile;
+      if(archive.status==='found'&&profile&&profile.word===data.word&&profile.language===data.language&&
+         profile.code===r.measurement?.digits&&archive.source_verified===false&&archive.semantic_evidence===false){
+        section.append(make('p','Archivpfad · '+profile.sample.mode+
+          (profile.sample.reverse?' · rückwärts':' · vorwärts')+' · '+profile.code+
+          ' · '+archive.examined_pages+' von '+archive.saved_pages+' Archivseiten geprüft.'),
+          pathView(profile.sample,[profile]));
+      }else{
+        const labels={unavailable:'Aktueller Archivindex nicht verfügbar.',
+          unsupported:'Keine unterstützte Archivkodierung.',
+          missing_or_ambiguous:'Kein eindeutiger Treffer auf den ersten zwei aktuellen Archivseiten.',
+          spelling_differs:'Nur eine abweichende archivierte Schreibweise gefunden.'};
+        section.append(make('p',labels[archive.status]||'Keine bestätigte Archivfundstelle angezeigt.'));
+      }
+      section.append(make('small','Archivpfad und Vorwärtsstrom sind getrennte Suchbereiche. Zahlen sind kein Bedeutungsnachweis.'));
+      card.append(section);
+    }
     for(const book of r.books){
       const box=make('article','','ai-candidate');
       box.append(make('h3',book.source+' · '+book.location),make('p',book.text));

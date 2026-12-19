@@ -6,6 +6,7 @@ from pathlib import Path
 import sqlite3
 
 from knowledge import learning_core, links, pyramid_lab, pyramid_sense_catalog, research
+from knowledge import pyramid_word_dna as dna, numeric_index as ni
 from knowledge.pyramid_sense_context_audit import inspect
 from knowledge.semantic_bridge import lookup
 from knowledge.sense_graph import graph
@@ -134,6 +135,38 @@ def measure(db, board, language, word):
     return dict(fact, id=key, added=bool(inserted))
 
 
+def archived_path(home, board, language, word, fact):
+    """Reuse current Word DNA archive validation, without creating any files."""
+    result = dict(status="unavailable", scope="first two saved pages of current snapshot",
+                  profile=None, source_verified=False, semantic_evidence=False)
+    if language not in dna.nw.LANGUAGES or fact is None:
+        return dict(result, status="unsupported")
+    paths = (home/"dictionaries.sqlite", home/"numeric-index"/"index.sqlite",
+             home/"pyramid-discoveries"/"register.sqlite")
+    if not all(p.is_file() for p in paths):
+        return result
+    pi, phi = board[0]
+    with closing(ni.readonly(paths[0])) as db, closing(ni.readonly(paths[1])) as index, \
+         closing(ni.readonly(paths[2])) as reg:
+        try:
+            _, profile, scope = dna.find(db, index, reg, pi, phi, language, word)
+        except ValueError as exc:
+            if str(exc) == "word missing or ambiguous in first two archived pages; use exact spelling":
+                return dict(result, status="missing_or_ambiguous")
+            if str(exc) in ("dictionary source unavailable", "build numeric index first"):
+                return result
+            raise
+    if profile["word"] != word:
+        return dict(result, status="spelling_differs", archived_spelling=profile["word"])
+    if (profile["language"] != language or profile["code"] != fact["digits"]
+            or profile["encoding"]["sum"] != fact["total"]):
+        raise ValueError("archive measurement mismatch")
+    return dict(result, status="found", profile={k:profile[k] for k in (
+                "word","language","code","encoding","letters","sample",
+                "report_sha256","index_snapshot")},
+                examined_pages=scope["examined_pages"], saved_pages=scope["saved_pages"])
+
+
 def discover(home, language):
     catalog = pyramid_sense_catalog.run(home, [language])
     board = genesis()
@@ -208,9 +241,11 @@ def explain(home, language, word, sentence, *, pin=None, choice=None, experience
     network = links.load(official.with_name("links.sqlite"))
     claims = network.query(word, language)["links"][:8]
     options = dictionary(home, language, word)
+    board = genesis()
     with closing(store(home)) as db, db:
         books = search_books(db, word)
-        fact = measure(db, genesis(), language, word)
+        fact = measure(db, board, language, word)
+    archive = archived_path(home, board, language, word, fact)
     # Rank only the retrieved excerpts. The rank never votes on a sense.
     cues = set(context[1]) - {context[0][2]} - set(learning_core.ARTICLES.get(language, ()))
     for book in books:
@@ -219,8 +254,8 @@ def explain(home, language, word, sentence, *, pin=None, choice=None, experience
     books.sort(key=lambda b: -len(b["matches"]))
     predicted = core.predict(*args)
     feedback = human.predict(*args)
-    preview = commitment(["word-coach-v1", args, core.head, human.head, network.head,
-                          options, books, fact and fact["id"]])
+    preview = commitment(["word-coach-v2", args, core.head, human.head, network.head,
+                          options, books, fact and fact["id"], archive])
     if pin is not None:
         if pin != preview or bool(choice) == bool(experience):
             raise ValueError("changed preview or invalid selection")
@@ -265,7 +300,8 @@ def explain(home, language, word, sentence, *, pin=None, choice=None, experience
     primary = teaching_context(core, language, word, sentence)
     personal_examples = teaching_context(human, language, word, sentence)
     relevant = personal_examples if local else primary
-    missing = relevant[0]["missing"] if relevant else []
+    # Ignore standalone articles only in the follow-up wording, not the audit.
+    missing = [w for w in relevant[0]["missing"] if w not in learning_core.ARTICLES.get(language, ())] if relevant else []
     if answer and not local:
         question = "Meine frühere Auswahl ist in den aktuellen Quellen nicht mehr sichtbar. Welche gilt jetzt?"
     elif conflict:
@@ -286,6 +322,7 @@ def explain(home, language, word, sentence, *, pin=None, choice=None, experience
                 explanation=explain_text(word, preferred, conflict, exact, books, options),
                 support=primary + personal_examples,
                 preview=None if pin else preview, options=options, books=books, measurement=fact,
+                archive=archive,
                 links=claims, learned=learned, reason=predicted["reason"], local=local,
                 personal_reason=feedback["reason"], conflict=conflict, question=question,
                 fields=subjects(sentence), experience_count=len(human.events),

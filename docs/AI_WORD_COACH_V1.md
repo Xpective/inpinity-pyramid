@@ -94,3 +94,22 @@ Die bisherigen Befehle ask, audit, integrate und der Kontrasttest lesen keine
 privaten Coach-Lektionen. Keine Internetabfrage, kein Training eines Sprachmodells,
 kein Konsenszugriff. Offene Arbeiten sind unabhängige Quellenprüfung,
 sinnbezogene Übertragungstests und eine überprüfbare Übernahme in den Hauptspeicher.
+
+## Archivpfade im Dialog
+
+Mac-Abnahme 8905035: 993 AI-Tests, 66 Explorer-Tests, beide JS-Tests
+und Live-Abfragen für Japan, Maus, קשה und קל erfolgreich. Hauptspeicher
+36 Lektionen/31 Kontexte, Vault unverändert, Blockhöhe 7368.
+Die direkte Vorwärtssuche und das aktuelle Wort-DNA-Archiv werden
+getrennt angezeigt. Der Coach nutzt die bestehende Archivvalidierung
+für die ersten zwei Seiten, zeigt einen exakten Schreibweisentreffer
+mit Pfadlink und Buchstabenaufteilung oder einen begrenzten Status.
+Keine neue Suche, kein automatisches Fortschreiben des Registers.
+Fehlende Dateien erzeugen keine neuen Archivspeicher; Integritätsfehler
+werden nicht als fehlende Treffer ausgegeben. Vorschau-Pin V2 bindet
+den Archivbefund; alte offene Vorschauen müssen neu geladen werden.
+Frühere persönliche Lektionen bleiben lesbar. In Rückfragen werden
+isolierte Artikel gemäß vorhandener Sprachliste ausgefiltert; die
+vollständige lexikalische Kontextprüfung bleibt unverändert.
+Drei neue Unit-Tests, erwartete AI-Zahl 996; Explorer-Zahl unverändert.
+Live- und Browserabnahme offen.

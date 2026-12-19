@@ -135,6 +135,59 @@ class CoachTests(unittest.TestCase):
         wc.index_book(self.home,path,"Band")
         self.assertEqual(self.ask()["books"][0]["location"],"Scanseite 1")
 
+    def test_archived_path_optional_and_pinned(self):
+        first = self.ask()
+        self.assertEqual(first["archive"]["status"],"unavailable")
+        self.assertFalse((self.home/"pyramid-discoveries").exists())
+        self.assertFalse((self.home/"numeric-index").exists())
+        a = dict(status="found",scope="fixture",profile=dict(word="Maus",
+                 code="1312119"),source_verified=False,semantic_evidence=False)
+        with patch.object(wc,"archived_path",return_value=a):
+            second = self.ask()
+            self.assertEqual(second["archive"],a)
+            self.assertNotEqual(first["preview"],second["preview"])
+            with self.assertRaises(ValueError):
+                self.ask(pin=first["preview"],experience="Tier")
+        self.assertFalse(self.main.exists())
+        self.assertFalse((self.home/"word-coach/experience.sqlite").exists())
+
+    def test_archive_lookup_exact_spelling_and_mismatch(self):
+        for rel in ("dictionaries.sqlite","numeric-index/index.sqlite","pyramid-discoveries/register.sqlite"):
+            p=self.home/rel
+            p.parent.mkdir(parents=True,exist_ok=True)
+            with closing(sqlite3.connect(p)):
+                pass
+        fact=dict(digits="1312119",total=54)
+        p=dict(word="Maus",language="de",code="1312119",encoding=dict(sum=54),
+               letters=[],sample=dict(slots=[1]),report_sha256="a"*64,index_snapshot="b"*64)
+        scope=dict(examined_pages=2,saved_pages=2)
+        with patch.object(wc.dna,"find",return_value=({},p,scope)):
+            r=wc.archived_path(self.home,(("1","1"),"fixture"),"de","Maus",fact)
+            self.assertEqual(r["status"],"found")
+            self.assertEqual(r["profile"]["sample"],p["sample"])
+            self.assertFalse(r["semantic_evidence"])
+            with self.assertRaises(ValueError):
+                wc.archived_path(self.home,(("1","1"),"fixture"),"de","Maus",dict(fact,total=55))
+        with patch.object(wc.dna,"find",return_value=({},dict(p,word="maus"),scope)):
+            self.assertEqual(wc.archived_path(self.home,(("1","1"),"fixture"),"de","Maus",fact)["status"],
+                             "spelling_differs")
+        with patch.object(wc.dna,"find",side_effect=ValueError("word missing or ambiguous in first two archived pages; use exact spelling")):
+            self.assertEqual(wc.archived_path(self.home,(("1","1"),"fixture"),"de","Maus",fact)["status"],
+                             "missing_or_ambiguous")
+        with patch.object(wc.dna,"find",side_effect=ValueError("archive source digest mismatch")):
+            with self.assertRaises(ValueError):
+                wc.archived_path(self.home,(("1","1"),"fixture"),"de","Maus",fact)
+
+    def test_followup_does_not_single_out_article(self):
+        sentence="Eine Maus bewegt den Zeiger."
+        self.ask(sentence,pin=self.ask(sentence)["preview"],experience="Eingabegerät")
+        r=self.ask()
+        self.assertEqual(r["personal_reason"],"context")
+        self.assertTrue(r["question"])
+        self.assertNotIn("„die“",r["question"])
+        self.assertTrue(any("die" in s["missing"] for s in r["support"]))
+        self.assertFalse(r["learning_mutated"])
+
     def test_archive(self):
         item = dict(word="Ei",code="59",sense_count=2)
         catalog = dict(groups=[dict(items=[item],examined_words=1,examined_pages=1)])
