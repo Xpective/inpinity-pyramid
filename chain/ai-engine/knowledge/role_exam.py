@@ -89,14 +89,15 @@ def run(path, args, read=prompt, write=None):
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_-]{0,63}", args.exam_id):
         raise ValueError("invalid exam ID")
     folder = args.home / "role-exams" / args.exam_id
+    assess = args.stage == "plausibility"
     exercises = args.stage == "exercises"
     export = getattr(args, "export_practice", False)
     if export and not exercises:
         raise ValueError("--export-practice requires exercises")
-    planning = args.stage == "plan" or exercises
+    planning = args.stage == "plan" or exercises or assess
     limit, minutes = getattr(args, "limit", None), getattr(args, "minutes", None)
     if not planning and (limit is not None or minutes is not None):
-        raise ValueError("--limit and --minutes require plan or exercises")
+        raise ValueError("--limit and --minutes require plan, exercises or plausibility")
     if args.stage == "prepare":
         if not args.word or not args.source or args.prediction_sha256 or folder.exists():
             raise ValueError("prepare requires --word, --source and a fresh exam ID")
@@ -106,7 +107,7 @@ def run(path, args, read=prompt, write=None):
             return dict(decision="cancelled", activated=False)
     grading = planning or args.stage in ("grade", "analyze")
     if args.source or args.word or grading != (args.prediction_sha256 is not None):
-        raise ValueError("use --prediction-sha256 only and always for grade, analyze, plan or exercises")
+        raise ValueError("use --prediction-sha256 only and always for grade, analyze, plan, exercises or plausibility")
     manifest = immune.read_candidate(folder / "manifest.json")
     if not isinstance(manifest, dict):
         raise ValueError("invalid exam manifest")
@@ -135,9 +136,9 @@ def run(path, args, read=prompt, write=None):
         if planning:
             from knowledge import role_plan
             plan = role_plan.build(result, 12 if limit is None else limit, 60 if minutes is None else minutes)
-            if exercises:
+            if exercises or assess:
                 from knowledge import role_exercises
-                return role_exercises.run(path, args.home, packet, plan, export)
+                return role_exercises.run(path, args.home, packet, plan, export, assess=assess)
             return plan
     else:
         save(predictions, result)

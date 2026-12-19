@@ -80,9 +80,9 @@ def generate(conn, tasks, used, reviews):
     return items, groups, missing, commitment(cache)
 
 
-def run(path, home, packet, plan, export):
+def run(path, home, packet, plan, export, *, assess=False):
     core = learning_core.transact(path, expected=plan["lesson_head"])[0]
-    _, syntax = syntax_review.ledger(path.with_name("syntax-reviews.sqlite"))
+    syntax_head, syntax = syntax_review.ledger(path.with_name("syntax-reviews.sqlite"))
     _, roles = syntax_review.ledger(path.with_name("role-reviews.sqlite"), start=role_review.START)
     used = exclusions(home, packet, core)
     db = home / "dictionaries.sqlite"
@@ -90,6 +90,13 @@ def run(path, home, packet, plan, export):
         conn.execute("BEGIN")
         items, groups, missing, digest = generate(conn, plan["tasks"], used,
                                                   {e["query"] for e in syntax + roles})
+        if assess:
+            from knowledge import role_plausibility
+            if export:
+                raise ValueError("plausibility is read-only")
+            file = home / "role-practice" / (packet["exam_id"] + ".json")
+            return role_plausibility.report(conn, core, syntax_head, syntax, plan, file,
+                                            items, groups, digest)
     output = None
     if items:
         output = dict(schema=1, kind="dictionary-practice", contexts=items)

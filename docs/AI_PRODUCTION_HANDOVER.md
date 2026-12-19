@@ -608,3 +608,10 @@ Mac passed 651 tests and confirmed the 35 and 25 minute plans.
 [V21](AI_ROLE_EXERCISES_V21.md) previews dictionary-checked templates
 and optionally exports an unlabeled practice packet. Development suite
 passed 661 tests. Local dictionary coverage remains to be checked.
+
+## 2026-12-19 — Exercise review prompts
+
+Mac passed 661 tests and exported eleven unlabeled exercises with no
+missing groups. [V22](AI_ROLE_PLAUSIBILITY_V22.md) compares the saved
+packet with replay and flags context, polarity and role reversal checks.
+Development suite passed 671 tests. Mac validation pending.

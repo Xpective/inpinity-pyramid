@@ -1024,3 +1024,9 @@ before altering any decision policy.
 [V21](AI_ROLE_EXERCISES_V21.md) proposes new partners, polarity pairs
 and role swaps for Maus. Review plausibility and preserve the baseline
 before teaching. Use separate evaluation material to assess changes.
+
+### 2026-12-19 — Exercise plausibility review
+
+[V22](AI_ROLE_PLAUSIBILITY_V22.md) separates role predictions from manual
+event review. Measure reviewer agreement and retain unusual constructions
+as probes until their context is established.
