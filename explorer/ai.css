@@ -80,3 +80,10 @@
 .gains input{display:block;width:100%;margin:12px auto}
 #red{accent-color:#ff7268}#green{accent-color:#47df9d}#blue{accent-color:#639aff}
 @media(max-width:580px){.gains{grid-template-columns:1fr;gap:2px}}
+#shape-depth{width:100%;display:block;accent-color:var(--phi);margin:14px 0}
+#shape-study canvas{aspect-ratio:1;max-height:300px;image-rendering:pixelated}
+#vision-panel .live-refresh,#vision-panel .primary-button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#image-question{line-height:1.55;color:var(--pi)}
+.shape-gallery{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:16px}
+.shape-gallery canvas{display:block;width:100%;max-width:210px;border-radius:12px}
+.shape-gallery button{margin:8px 8px 0 0}

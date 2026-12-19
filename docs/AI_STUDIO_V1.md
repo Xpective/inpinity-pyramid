@@ -6,6 +6,7 @@ die Lernlogik bleibt in `chain/ai-engine`. Kein zweiter Node, kein neues
 Chain-Modul, keine Datenbankmigration und keine neuen Schreibrechte.
 
 Aktuelle Erweiterung der Bildwerkstatt mit [TRP1 und lokalem Bildvergleich](AI_TRIPIXEL_V1.md).
+Neu hinzugekommen sind [Konturen, Formgedächtnis und Rekonstruktion](AI_VISUAL_LEARNING_V1.md).
 Die folgende Übersicht beschreibt weiterhin die Basisversion.
 
 ## Zuordnung der Kataloge

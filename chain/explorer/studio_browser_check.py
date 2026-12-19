@@ -102,6 +102,42 @@ def check(browser, port):
     page.wait_for_selector('#ai-pyramid-status[data-mode="ok"]')
     assert page.input_value("#ai-pyramid-input") == "255000000"
     assert "255000000" in page.inner_text("#ai-pyramid-results")
+    # Shift and resize the object between training and transfer, with the same label.
+    page.click("#studio-mobile")
+    page.click('#studio-nav a[href="#ai-image"]')
+    for cx, radius in [(44, 32), (78, 20)]:
+        raw = bytearray()
+        for y in range(120):
+            raw.append(0)
+            for x in range(120):
+                raw.extend((212, 48, 39) if (x-cx)**2+(y-60)**2 <= radius**2 else (255, 255, 255))
+        circle = (image[:8] + chunk(b"IHDR", struct.pack(">IIBBBBB", 120, 120, 8, 2, 0, 0, 0)) +
+                  chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+        page.set_input_files("#image-open", dict(name="circle.png", mimeType="image/png", buffer=circle))
+        page.wait_for_selector("#shape-study")
+        assert "Kreis" in page.inner_text("#shape-note")
+        page.locator("#shape-depth").fill("5")
+        assert "100 %" in page.inner_text("#shape-score")
+        if cx == 44:
+            page.click("#use-guess")
+            assert page.input_value("#shape-label") == "Kreis"
+            page.fill("#shape-label", "Scheibe")
+        else:
+            assert "Scheibe" in page.inner_text("#image-question")
+            page.click("#use-guess")
+        page.once("dialog", lambda dialog: dialog.accept())
+        page.click("#learn-image")
+    page.click("#check-vision")
+    assert "2 gleiche Bezeichnungen" in page.inner_text("#vision-test")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.click("#ask-guess")
+    page.wait_for_selector("#coach-shapes")
+    assert page.input_value("#coach-word") == "Scheibe"
+    page.click("#coach-shapes summary")
+    assert page.locator(".shape-gallery canvas").count() == 2
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.get_by_text("Beispiel entfernen", exact=True).first.click()
+    assert page.locator(".shape-gallery canvas").count() == 1
     assert not errors, errors
 
 

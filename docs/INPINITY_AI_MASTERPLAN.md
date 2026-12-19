@@ -144,7 +144,10 @@ Alle 24 Ideen bleiben im Gesamtumfang enthalten. Die Einordnung als spätere Pha
 ### A.4 Bilder und mathematische Rekonstruktion
 
 [Stand 19.12.2026 · Tripolygon-Pixel im KI-Studio](AI_TRIPIXEL_V1.md).
-A16, A18, A19 und C05 sind lokal teilweise umgesetzt. A17 bleibt offen.
+A16, A18, A19 und C05 sind lokal teilweise umgesetzt.
+[Geometrisches Sehen und Übertragungstests](AI_VISUAL_LEARNING_V1.md)
+ergänzen A14/A15, die geometrische Rekonstruktion aus A17 und die
+Wort-Bild-Beispiele aus C05. Fraktale Rekonstruktion ist offen.
 Browserexport und Python-Prüfung sind getrennt von Chain und Lernfreigabe.
 
 | ID | Idee | Beschreibung | Ziel |

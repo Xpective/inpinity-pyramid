@@ -142,12 +142,18 @@
     el('coach-language').value=language;
     el('coach-word').value=word;
     el('coach-sentence').value=sentence;
+    document.dispatchEvent(new Event('studio-recall'));
     picks.replaceChildren();
     results.replaceChildren();
     coachStatus(sentence?'Prüfe den übernommenen Satz und wähle „Wort erklären“.':'Schreibe einen Beispielsatz mit „'+word+'“.');
     openPanel('word-coach');
     el('coach-sentence').focus({preventScroll:true});
   }
+  document.addEventListener('studio-shape',({detail})=>{
+    if(!busy&&detail&&typeof detail.word==='string'&&
+       [...el('coach-language').options].some(o=>o.value===detail.language))
+      focusCoach(detail.language,detail.word);
+  });
   function showCoach(r, data) {
     if(r.kind!=='word-coach'||r.word!==data.word||r.sentence!==data.sentence||
        r.language!==data.language||r.main_ledger_changed!==false||r.learning_mutated!==Boolean(data.confirm)||r.real_payment!==false||

@@ -41,7 +41,7 @@ class BridgeTests(unittest.TestCase):
 
     def test_ai_scripts_are_served(self):
         self.server.root = Path(__file__).resolve().parents[2]
-        for name in ("research-confirm", "research-path", "ai", "tripixel", "image-lab"):
+        for name in ("research-confirm", "research-path", "ai", "tripixel", "vision", "image-lab"):
             status, body, headers = self.request("/explorer/modules/"+name+".js")
             self.assertEqual(status, 200)
             self.assertIn("javascript", headers["Content-Type"])

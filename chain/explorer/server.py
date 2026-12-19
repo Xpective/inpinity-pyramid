@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
+    "/explorer/modules/vision.js": ("explorer/modules/vision.js", "text/javascript; charset=utf-8"),
     "/explorer/modules/tripixel.js": ("explorer/modules/tripixel.js", "text/javascript; charset=utf-8"),
     "/explorer/modules/image-lab.js": ("explorer/modules/image-lab.js", "text/javascript; charset=utf-8"),
     "/explorer/modules/research-confirm.js": ("explorer/modules/research-confirm.js", "text/javascript; charset=utf-8"),

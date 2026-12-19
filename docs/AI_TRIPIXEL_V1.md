@@ -62,6 +62,10 @@ Datei blockweise und verändert weder das Gedächtnis noch die Chain.
 
 ## Lernen mit Einwilligung
 
+[Die Erweiterung für geometrisches Sehen](AI_VISUAL_LEARNING_V1.md) ergänzt
+den folgenden Farbvergleich um Konturen, Speicherung nach Bestätigung,
+Einzellöschung, Rekonstruktion und Tests mit zurückgehaltenen Beispielen.
+
 Maximal 100 bestätigte Beispiele in localStorage pro Browserprofil und
 Origin. Der gespeicherte Root bezieht sich auf das bearbeitete Raster.
 Wort, Sprachkennung und 4 × 4 Raster aus gemittelten, mit Alpha gewichteten
