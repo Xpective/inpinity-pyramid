@@ -1,0 +1,72 @@
+# Lernfortschritt, menschliche Prüfung und Nachweise im 12-Block-Takt
+
+20.12.2026 · Ideenergänzung zum [KI-Masterplan](INPINITY_AI_MASTERPLAN.md) auf Basis von `d8009b0`. Die Nummern 1–20 und S1–S4 gelten nur hier. Alle Vorschläge sind erfasst. Ihre Umsetzung und Freigabe bleiben offen. Bestehende Katalognummern und Abnahmen bleiben erhalten.
+
+**Verbesserungsziel.** Die KI soll neue Aufgaben mit weniger falschen Antworten lösen, frühere Fähigkeiten behalten und ihre Unsicherheit verständlich erklären. Wer eine schwierige Frage übernimmt, soll sehen, welche Belege fehlen und warum die KI nachfragt. Ein größerer Datensatz oder eine höhere Blockzahl allein zeigen keinen Lernfortschritt.
+
+## Was bereits vorhanden ist
+
+- [Evolution DNA](AI_EVOLUTION_DNA_V1.md) prüft lokal einen Elternbezug und frühere Stände der Lernprotokolle. Eine vollständige bestätigte Folge von Modellversionen fehlt.
+- [Counter-Mind](AI_COUNTER_MIND_V1.md) sucht Gegenbelege. [Curiosity](AI_CURIOSITY_V1.md), [Antwortprüfung](EXPLORER_AI_ANSWER_REVIEW_V1.md) und [Quellenprüfung](AI_KNOWLEDGE_IMMUNE_V1.md) liefern Vorarbeiten für das menschliche Review. Ein zweites unabhängiges Modell und ein Prüfergremium fehlen.
+- [Holdout](AI_HOLDOUT_PROTOCOL_V1.md) trennt Prüfaufgaben von Antworten. [Watchdog](AI_CONSTITUTIONAL_WATCHDOG_V1.md) prüft Szenarien beratend. Die [Go-Prüfung](AI_COMMITMENT_BRIDGE_V1.md) deckt ein bestimmtes Genome-V3-Paket ab. Keine dieser Komponenten aktiviert selbst einen neuen Stand.
+
+## 20 Vorschläge und ihre Abnahmekriterien
+
+| Nr. | Vorschlag | Empfehlung für INPinity und prüfbarer nächster Nachweis |
+|---:|---|---|
+| 1 | Protokollierte Lernepochen | Für jede Epoche Ausgangsstand, freigegebene Datenauswahl, Regeln, Softwareversion und Ergebnis binden. Bei reinem Wissenslernen den Wissensstand ausweisen. Einen Modell-Hash nur bei vorhandenem Modellartefakt melden. |
+| 2 | Kuratierte Lernwarteschlange | Aufnahme, Freigabe, Ablehnung und Widerruf protokollieren. Testen, dass abgelehnte und doppelte Beispiele nie in den nächsten Lauf gelangen. |
+| 3 | Konfidenz und Quarantäne | Schwellen je Aufgabe an unabhängigen Fällen prüfen. Hohe Konfidenz ersetzt weder Herkunft noch Nutzungsrecht oder Freigabe. Unklare Quellen zurückstellen. |
+| 4 | Kontinuierliche Evaluation | Versionierten festen Vergleichssatz mit wechselnden verdeckten Aufgaben kombinieren. Alte und neue Version auf denselben Aufgaben vergleichen. Prüfbeispiele vom Training trennen. |
+| 5 | Wissensgraph mit Merkle-Root | Knoten, Beziehungen, Quellen und Widerrufe versionieren. Eine einzelne Änderung muss sich im neuen Root und im überprüfbaren Änderungsprotokoll wiederfinden. |
+| 6 | Widersprüche | Gegenbelege und abweichende Kontexte erhalten. Pro Fall einen privaten Verlauf führen und öffentlich nur zulässige gebündelte Nachweise zeigen. |
+| 7 | Quittierung vor der nächsten Epoche | Erste Epoche an einen menschlich bestätigten Ausgangsstand binden. Danach nur einen bestätigten Vorgänger zulassen. Fehlende Quittung sperrt die nächste verbindliche Epoche. Fragen sammeln bleibt möglich. |
+| 8 | Eskalation bei Unsicherheit | Fehlende Belege, widersprüchliche Quellen oder ein ungewohntes Motiv erzeugen eine gezielte Rückfrage. Ohne Freigabe keine Weitergabe persönlicher Eingaben an Dritte. |
+| 9 | Uneinigkeit mehrerer Modelle | Unabhängigkeit und gemeinsame Fehler messen. Zwei Modelle können dieselbe falsche Quelle übernehmen. Uneinigkeit gegen Einzelmodell-Konfidenz auf zurückgehaltenen Daten testen. |
+| 10 | Drei Prüfstufen | Eigenständige Antwort, zusätzliche Gegenprüfung, menschliche Entscheidung. Bei hohem Risiko direkt zur menschlichen Prüfung. Zeitüberschreitung führt zur Enthaltung. |
+| 11 | Reputation der Prüfer | Fachgebiet, geprüfte Treffer, Einsprüche und Interessenkonflikte berücksichtigen. Keine automatische Vergütung, öffentlichen Personenprofile oder Stimmrechte aus Aktivität ableiten. |
+| 12 | Ausdrückliche Enthaltung | Gründe wie fehlende Evidenz, unbekanntes Motiv und Mehrdeutigkeit getrennt zählen. Auch unnötige Enthaltungen bei lösbaren Fällen messen. |
+| 13 | Aus gelösten Fällen lernen | Eine menschliche Antwort wird zunächst Lernkandidat. Quellen, Zweitprüfung bei Konflikten und Nutzungsrechte prüfen. Mit neuen Varianten testen, ob die Korrektur übertragbar ist. |
+| 14 | Nachweis alle zwölf Blöcke | Zunächst lokal simulieren. Pro aktiver Instanz und Fenster höchstens einen Bericht akzeptieren. Unveränderte Stände und ausgefallene Fenster sichtbar unterscheiden. |
+| 15 | Änderungen statt Gesamtkopie | Vollständigen Ergebnis-Root, Vorgänger und Verweis auf das Änderungspaket binden. Berechtigte Prüfer müssen aus einer gesicherten Basis und den Änderungen den Zielstand herstellen können. |
+| 16 | Einheitliche Ereignisse | Ereignistyp, Schemaversion, laufende Nummer, Berechtigung und Belegreferenz festhalten. Aktionen lokal sammeln und gebündelt verankern. Blockzeit und lokale Erfassungszeit unterscheiden. |
+| 17 | Unabhängige Prüfung | Separates Prüfprogramm mit bekannten Positiv- und Negativfällen. Abweichenden Vorgänger, falsches Netzwerk und fehlende Pakete erkennen. Inhaltliche Richtigkeit separat bewerten. |
+| 18 | Öffentliches Dashboard | Zunächst lokal im Explorer. Pro Aufgabe Verlauf, Stichprobengröße, Fehler, Enthaltungen, Prüfverzug und fehlende Daten zeigen. Öffentliche Ausgabe erst nach Datenschutzprüfung. |
+| 19 | Lernpause bei Auffälligkeiten | Vorab definierte Auslöser sperren die Freigabe des Kandidaten. Der letzte geprüfte Stand bleibt nutzbar. Wiederaufnahme nur durch dokumentierte menschliche Freigabe. |
+| 20 | Prüfhistorie | Regelmäßig einen älteren zulässigen Zustand in einer getrennten Umgebung wiederherstellen. Bei gelöschten oder fehlenden Artefakten nur den noch verfügbaren Nachweis ausweisen. |
+
+## Vier übergreifende Ideen
+
+**S1 · Wach-Schlaf-Protokoll.** Im Wachbetrieb bleiben die aktiven Regeln und der bestätigte Wissensstand stabil. Die KI sammelt offene Fälle. In der Konsolidierung arbeitet sie mit einer eingefrorenen Auswahl freigegebener Fälle. Erst nach Vergleich, Prüfung und menschlicher Freigabe kann die neue Version aktiv werden. Eine Ablehnung erhält den bisherigen Stand. So lassen sich Fehler dem jeweiligen Lernschritt zuordnen.
+
+**S2 · Human-Oracle-DAO.** Mit einem lokalen Prüferverfahren beginnen. Bei widersprüchlichen Antworten erst voneinander unabhängige Einschätzungen einholen, dann Begründungen vergleichen. Befangenheit, Enthaltung, fehlendes Quorum und Einspruch ausdrücklich abbilden. Die ursprüngliche Entscheidung bleibt als historischer Beleg erhalten. Eine spätere Korrektur kann sie ablösen. Öffentliche Einzelstimmen sind bei privaten Fällen ausgeschlossen.
+
+**S3 · Intelligenz-Thermometer.** Im Explorer getrennte Kurven je Fähigkeit führen. Beispiel mit 100 identischen Prüfaufgaben: Version A beantwortet 90, davon 81 richtig. Version B beantwortet 50, davon 49 richtig. Die Trefferquote unter beantworteten Aufgaben steigt von 90 auf 98 Prozent, gleichzeitig sinkt die Zahl richtiger Antworten von 81 auf 49. Deshalb Abdeckung, Fehler, angemessene Enthaltungen und Wissenserhalt gemeinsam zeigen. Ein neuer Prüfdatensatz beginnt eine eigene Vergleichsreihe.
+
+**S4 · Konfliktgedächtnis.** Beispiel aus Vision V11: Eine Kontur passt sowohl zu „Ring“ als auch zu „Reifen“. Die KI fragt nach Kontext, etwa ob das Objekt an einem Fahrzeug montiert ist. Die Antwort gilt für diesen Fall. Eine ähnliche Kontur erhält keine pauschale Umbenennung. Zustände: offen, in Prüfung, durch Menschen geklärt, durch neue Evidenz geklärt, wiedereröffnet. Begründungen und sensible Bilder bleiben lokal.
+
+## Zwölf Blöcke als Berichtsintervall
+
+Beim geplanten [Sechs-Sekunden-Ziel](CHAIN_CONFIGURATION.md) ergeben zwölf Blöcke rechnerisch 72 Sekunden, 1.200 Fenster täglich und 438.000 jährlich je Instanz bei 365 Tagen. Die tatsächliche Dauer hängt von der Blockproduktion ab. Für mehrere Instanzen sollten spätere Sammelnachweise geprüft werden.
+
+| Blockhöhe | Sollverhalten im lokalen Versuch |
+|---|---|
+| 1–11 | Bestätigter Ausgangsstand ist aktiv. Rückfragen dürfen gesammelt werden. |
+| 12 | Fenster 1 schließt. Ein Bericht nennt den letzten abgeschlossenen Test samt Alter. Ohne neuen Test bleibt der alte Messzeitpunkt erhalten. |
+| 13–23 | Eine freigegebene Auswahl darf nach bestätigtem Vorgänger in einer isolierten Epoche bearbeitet werden. Ein Bericht allein gibt keine Epoche frei. |
+| 24 | Fenster 2 meldet den Kandidaten getrennt vom aktiven Stand. Bei fehlender Prüfung bleibt der Kandidat gesperrt. |
+| Ausfall und Neustart | Ohne neue Blöcke keine neue Fensterhöhe. Nach einem Ausfall verpasste Fenster als Lücke melden. Keine erfundenen Messwerte oder doppelten Einträge. |
+
+**Vorgeschlagener Bericht.** Version, Netzwerk und Genesis-Referenz, Instanz, Fensterende, tatsächliche Aufnahmehöhe, Vorgänger, aktive Version, optionale Kandidatenversion, Wissens- und Daten-Root, Verweis auf Änderungen, Prüfversion und Messzeitpunkt, aggregierte Konflikt- und Eskalationszahlen, Freigabestatus. Ein Eintrag für das abgeschlossene Fenster kann erst später in einen Block aufgenommen werden. Der Berichterstatter arbeitet außerhalb des Konsenses. Die KI besitzt keinen Validator- oder Freigabeschlüssel.
+
+**Grenzen.** Ein Root belegt die Bindung an Daten. Die Verfügbarkeit der Daten, die Qualität des Trainings und die Richtigkeit einer Antwort brauchen jeweils eigene Nachweise. Keine Rohfragen, Bilddaten, Klarnamen, privaten Antworten oder leicht erratbaren Einzel-Hashes veröffentlichen. Kleine Gruppen bei Bedarf zusammenfassen. Die [63/37-Regel](HUMAN_SOVEREIGNTY_63_37.md) begrenzt definierte Kontrollrechte. Sie bestimmt weder die Wahrheit einer Antwort noch eine Abstimmungsschwelle für jeden Fall. Rechteausweitung bleibt rein menschlich. Aus diesem Entwurf folgt keine KI-Beteiligung am Konsens.
+
+## Empfohlene erste Abnahme
+
+- [ ] Einen unbekannten und einen mehrdeutigen Bildfall aus einem getrennten Testsatz korrekt zurückstellen.
+- [ ] Eine menschliche Korrektur prüfen und nur für den passenden Kontext freigeben. Einen abgelehnten Fall ausschließen.
+- [ ] Einen unabhängigen neuen Fall besser lösen, dabei zuvor gelöste Kontrollfälle und sinnvolle Enthaltungen erhalten. Bei zu kleiner Stichprobe keine allgemeine Verbesserung behaupten.
+- [ ] Mit künstlichen Blockhöhen 11, 12, 12, 23, 24 und 48 genau drei unterschiedliche Berichte für 12, 24 und 48 sowie eine Lücke für 36 erzeugen.
+- [ ] Bei fehlender Quittung, widersprüchlichem Vorgänger oder schlechtem Prüfergebnis die Aktivierung sperren. Neustart ohne doppelte Aufnahme prüfen.
+
+Die erste Erprobung braucht weder einen laufenden Node noch eine Transaktion, einen Token-Transfer oder eine Änderung an der Genesis.

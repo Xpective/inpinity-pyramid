@@ -1,5 +1,7 @@
 # INPinity AI — Masterplan, Ideenkatalog und technischer Leitfaden
 
+[20 Lernideen und vier übergreifende Vorschläge](AI_LEARNING_EPOCHS.md) · Ziel ist messbarer Lernfortschritt bei erhaltenem Vorwissen und weniger falschen Antworten. Der 12-Block-Takt ist als Berichtsintervall vorgeschlagen. Die bestehende Freigaberegel bleibt unverändert.
+
 > [Stand 20.12.2026 · Ideen](PROJECT_STATUS_2026-12-20.md#ideen) — [Abgleich A01–A24, B01–B12 und C01–C07](PROJECT_STATUS_2026-12-20.md#ideen). V11 ist auf dem Mac geprüft. Freie Szenen aus mehreren Motiven, unabhängige Fototests und automatische Optimierung sind offen.
 
 - **Dokumenttyp:** Architektur- und Entwicklungsleitfaden

@@ -2,7 +2,7 @@
 
 [Projektbericht](PROJECT_STATUS_2026-12-20.md) · [Katalogstatus](PROJECT_STATUS_2026-12-20.md#ideen)
 
-Alle 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach Lesepfad geordnet. Die zwei neuen Dokumente sind dieses Verzeichnis und der Projektbericht. Die mit „Prüfreferenz“ markierten Texte bleiben bytegleich, weil der Watchdog ihre Prüfsummen erfasst. Datierte Nachweise gelten für ihren jeweiligen Commit.
+Alle 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach Lesepfad geordnet. Hinzu kommen dieses Verzeichnis, der Projektbericht und der Entwurf zu den Lernepochen. Die mit „Prüfreferenz“ markierten Texte bleiben bytegleich, weil der Watchdog ihre Prüfsummen erfasst. Datierte Nachweise gelten für ihren jeweiligen Commit.
 
 ## Testchain · 26
 
@@ -51,7 +51,7 @@ Alle 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach Lesepfad geordnet. 
 - [docs/INPINITY_AI_MASTERPLAN.md](INPINITY_AI_MASTERPLAN.md)
 - [docs/PYRAMID_MODULE_OPTIMIZATION_372-384.md](PYRAMID_MODULE_OPTIMIZATION_372-384.md)
 
-## Lernkern · 158
+## Lernkern · 159
 
 - [chain/ai-engine/README.md](../chain/ai-engine/README.md)
 - [chain/ai-engine/datasets/old_german/oskar_schade/README.md](../chain/ai-engine/datasets/old_german/oskar_schade/README.md)
@@ -108,6 +108,7 @@ Alle 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach Lesepfad geordnet. 
 - [docs/AI_LEARNED_CONTRAST_V2.md](AI_LEARNED_CONTRAST_V2.md)
 - [docs/AI_LEARNING_CENTER_V1.md](AI_LEARNING_CENTER_V1.md)
 - [docs/AI_LEARNING_CORE_V1.md](AI_LEARNING_CORE_V1.md)
+- [docs/AI_LEARNING_EPOCHS.md](AI_LEARNING_EPOCHS.md)
 - [docs/AI_LEARNING_SESSIONS_V1.md](AI_LEARNING_SESSIONS_V1.md)
 - [docs/AI_LEARNING_TEACHING_REWARDS_V1.md](AI_LEARNING_TEACHING_REWARDS_V1.md)
 - [docs/AI_LINKS_V3.md](AI_LINKS_V3.md)

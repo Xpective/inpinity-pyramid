@@ -135,3 +135,7 @@ Der [Formtest](../chain/explorer/test_vision.js) klassifizierte 36 von 36 synthe
 2. Nach dem Synchronisieren den Wortkontext getrennt von der Bilderkennung prüfen. Für die Bildwerkstatt allein ist keine laufende Chain erforderlich.
 3. Als Vorschlag für V12 zwei ausdrücklich ausgewählte, bestätigte Motive in einer Szene platzieren. Als erste Tests Position, Überdeckung, Transparenz, identischen Export bei gleichen Einstellungen und unverändertes Bildgedächtnis vorsehen.
 4. V13–V16 bleiben Vorschläge für Objekterkennung in Szenen, Merkmale, reproduzierbare Varianten aus π/φ und menschlich bestätigte Verbesserungen. Vor einer Qualitätsaussage unbekannte Bilder und konkurrierende Begriffe getrennt messen.
+
+## Ergänzung zum Tagesabschluss
+
+[20 Lernideen und vier übergreifende Vorschläge](AI_LEARNING_EPOCHS.md) sind als Entwurf erfasst. Der Git-Zweig `main` und die Chain-ID sind getrennt. Das Schließen des Terminalfensters lässt den Prozessstatus offen. Vor einem Neustart zuerst den [Betriebsabschnitt](#betrieb) prüfen.
