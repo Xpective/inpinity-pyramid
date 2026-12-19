@@ -190,6 +190,12 @@ def run(args):
     if args.command == "syntax-review":
         from knowledge import syntax_review
         return syntax_review.run(path, args.home / "dictionaries.sqlite", args)
+    if args.command == "dictionary-reverse":
+        from knowledge import dictionary_reverse
+        if args.expected is not None:
+            raise ValueError("dictionary-reverse uses its own dictionary snapshot")
+        return dictionary_reverse.run(args.home / "dictionaries.sqlite", args.language,
+                                      args.source, args.after_line, args.digits)
     if args.command == "pyramid-lab":
         from knowledge import pyramid_lab
         if args.expected is not None:
@@ -314,7 +320,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "contextual-questions", "pyramid-lab", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "contextual-questions", "pyramid-lab", "dictionary-reverse", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -322,6 +328,11 @@ def main():
         if name in ("learn", "ask"):
             p.add_argument("--task", default="sense", choices=("sense", "pos", "intent"))
             p.add_argument("--word", default="")
+        if name == "dictionary-reverse":
+            p.add_argument("--language", required=True, choices=("de","en","la","he","el","grc","ru"))
+            p.add_argument("--source")
+            p.add_argument("--after-line", type=int, default=0)
+            p.add_argument("--digits")
         if name == "pyramid-lab":
             mode = p.add_mutually_exclusive_group()
             mode.add_argument("--word")
