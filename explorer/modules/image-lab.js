@@ -142,7 +142,7 @@
   const percent=value=>value<1&&value>0.995?'> 99 %':Math.round(100*value)+' %';
   const language=el('shape-language'),labelInput=el('shape-label'),noteInput=el('shape-explanation');
   const languages=()=>[...language.options].map(o=>o.value);
-  for(const opt of el('coach-language').options)language.append(opt.cloneNode(true));
+  for(const opt of el('coach-language').options){language.append(opt.cloneNode(true));el('region-language').append(opt.cloneNode(true));}
   function maskCanvas(canvas,mask,ink){
     const c=canvas.getContext('2d');
     c.fillStyle='#07101e';c.fillRect(0,0,320,320);
@@ -192,7 +192,8 @@
         }catch{note.textContent='Beispiel konnte nicht entfernt werden.';}
       };
       const detail=document.createElement('p');
-      detail.textContent=(item.note?item.note+' · ':'')+item.reviews+' bestätigte Zuordnungsstände';
+      detail.textContent=(item.note?item.note+' · ':'')+item.reviews+' bestätigte Zuordnungsstände'+
+        (item.region?' · Ausschnitt '+item.region.width+' × '+item.region.height+' bei '+item.region.x+', '+item.region.y+' · Eltern-Root '+item.region.parentRoot.slice(0,12)+'…':'');
       box.append(canvas,detail,save,remove);
       wrap.append(box);
     });
@@ -286,13 +287,14 @@
       el('region-info').textContent=part.width+' × '+part.height+' Originalpixel · Konturstatus '+shape.state+
         (shape.geometry?' · Fläche '+shape.geometry.area+' Rasterzellen · Löcher '+shape.geometry.holes:'');
       el('region-text').textContent='';el('region-word').value='';el('region-note').value='';el('region-learning').textContent='';
+      el('region-language').value=language.value;
       const list=el('region-alternatives');list.replaceChildren();
       try{
         const rows=examples();
         for(const c of vision.alternatives(shape.mask,rows,tri.classify(features,rows))){
           const button=document.createElement('button');button.type='button';button.className='live-refresh';
           button.textContent=c.word+' ('+c.language+') · '+(c.kind==='colour'?'Farbvergleich':percent(c.score)+' Konturüberdeckung');
-          button.onclick=()=>{el('region-word').value=c.word;language.value=c.language;};
+          button.onclick=()=>{el('region-word').value=c.word;el('region-language').value=c.language;};
           list.append(button);
         }
       }catch{el('region-learning').textContent='Bildgedächtnis nicht lesbar.';}
@@ -320,16 +322,18 @@
   el('region-polarity').onchange=()=>{regionText=null;el('region-text-use').hidden=true;el('region-text').textContent='';};
   el('region-text-use').onclick=()=>{if(regionText)el('region-word').value=regionText;};
   el('region-learn').onclick=async()=>{
-    const r=region,word=el('region-word').value.trim(),note=el('region-note').value.trim(),lang=language.value;
+    const r=region,word=el('region-word').value.trim(),note=el('region-note').value.trim(),lang=el('region-language').value;
     if(!r||!word||r.parent!==frame)return;
+    if(r.width===frame.w&&r.height===frame.h){el('region-learning').textContent='Für das Gesamtbild bitte die normale Bestätigung verwenden.';return;}
     const button=el('region-learn');button.disabled=true;
     try{
-      const id=tri.hex(await tri.root(tri.encode(r.rgba,r.width,r.height)));
-      if(region!==r||frame!==r.parent||word!==el('region-word').value.trim()||note!==el('region-note').value.trim()||lang!==language.value)return;
+      const [id,parentRoot]=await Promise.all([tri.root(tri.encode(r.rgba,r.width,r.height)),tri.root(r.parent)]).then(values=>values.map(tri.hex));
+      if(region!==r||frame!==r.parent||word!==el('region-word').value.trim()||note!==el('region-note').value.trim()||lang!==el('region-language').value)return;
       const snapshot=localStorage.getItem(key);
-      const result=vision.saveExample(examples(),{id,word,language:lang,vector:r.features,mask:r.shape.mask,note},languages());
+      const origin={parentRoot,...r.box,parentWidth:r.parent.w,parentHeight:r.parent.h};
+      const result=vision.saveExample(examples(),{id,word,language:lang,vector:r.features,mask:r.shape.mask,note,region:origin},languages());
       if(result.changed){
-        if(!window.confirm('Nur diesen Bildausschnitt als „'+word+'“ bestätigen? Die Gesamtbild-Zuordnung bleibt getrennt.'))return;
+        if(!window.confirm('Nur diesen Bildausschnitt als „'+word+'“ bestätigen? Eine frühere Zuordnung desselben Raster-Roots wird ersetzt. Die Gesamtbild-Zuordnung bleibt getrennt.'))return;
         if(snapshot!==localStorage.getItem(key))throw Error();
         localStorage.setItem(key,JSON.stringify(result.rows));
       }

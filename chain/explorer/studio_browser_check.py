@@ -147,7 +147,55 @@ def check(browser, port):
     assert page.locator(".shape-gallery canvas").count() == 2
     page.once("dialog", lambda dialog: dialog.accept())
     page.get_by_text("Beispiel entfernen", exact=True).first.click()
-    assert page.locator(".shape-gallery canvas").count() == 1
+    assert page.locator(" .shape-gallery canvas".strip()).count() == 1
+    # Explicit, nested text region: test the fixed bitmap alphabet, not real OCR.
+    page.click("#studio-mobile")
+    page.click('#studio-nav a[href="#ai-image"]')
+    glyphs = [
+        "10000/10000/10000/10000/10000/10000/11111",
+        "11111/10000/10000/11110/10000/10000/11111",
+        "10001/11011/10101/10101/10001/10001/10001",
+        "01110/10001/10001/10001/10001/10001/01110",
+        "10001/11001/10101/10011/10001/10001/10001",
+        "01111/10000/10000/01110/00001/00001/11110",
+    ]
+    width, height = 160, 80
+    pixels = bytearray([10, 10, 10] * width * height)
+    for i, glyph in enumerate(glyphs):
+        for y, line in enumerate(glyph.split("/")):
+            for x, bit in enumerate(line):
+                if bit == "1":
+                    for dy in range(4):
+                        for dx in range(4):
+                            pos = 3 * ((34 + y * 4 + dy) * width + 8 + i * 24 + x * 4 + dx)
+                            pixels[pos:pos+3] = bytes([250, 250, 250])
+    raw = b"".join(b"\0" + pixels[y*width*3:(y+1)*width*3] for y in range(height))
+    picture = (image[:8] + chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, 8, 2, 0, 0, 0)) +
+               chunk(b"IDAT", zlib.compress(raw)) + chunk(b"IEND", b""))
+    page.set_input_files("#image-open", dict(name="glyphs.png", mimeType="image/png", buffer=picture))
+    page.wait_for_selector("#layer-results")
+    assert page.locator("#layer-choices button").count() > 0
+    for field, value in [("x", 6), ("y", 30), ("w", 148), ("h", 36)]:
+        page.fill("#region-" + field, str(value))
+    page.click("#region-select")
+    page.click("#region-read")
+    assert "LEMONS" in page.inner_text("#region-text")
+    page.click("#region-text-use")
+    assert page.input_value("#region-word") == "LEMONS"
+    page.select_option("#region-language", "en")
+    page.fill("#region-note", "Synthetic lettering")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#region-learn")
+    page.locator("#region-learning").filter(has_text="Region gespeichert").wait_for()
+    with page.expect_download() as grab:
+        page.click("#export-visual-examples")
+    region_backup = json.loads(grab.value.path().read_bytes())
+    region = next(r for r in region_backup["examples"] if r["word"] == "LEMONS")
+    assert region["language"] == "en"
+    assert region["region"]["x"] == 6 and region["region"]["width"] == 148
+    assert len(region["region"]["parentRoot"]) == 64
+    page.click("#region-coach")
+    assert page.input_value("#coach-word") == "LEMONS"
     assert not errors, errors
 
 

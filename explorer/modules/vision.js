@@ -108,6 +108,17 @@
     return typeof value==='string'&&value.length<=max&&
       (empty||value.length>0)&&value===value.trim()&&!/[\x00-\x1f\x7f-\x9f]/.test(value);
   }
+  function regionOrigin(r){
+    if(!r||!(/^[a-f0-9]{64}$/.test(r.parentRoot))||
+       !['x','y','width','height','parentWidth','parentHeight'].every(k=>Number.isInteger(r[k]))||
+       r.x<0||r.y<0||r.width<1||r.height<1||r.parentWidth<1||r.parentHeight<1||
+       r.parentWidth*r.parentHeight>8000000||Math.max(r.parentWidth,r.parentHeight)>8192||
+       r.x+r.width>r.parentWidth||r.y+r.height>r.parentHeight||
+       (r.width===r.parentWidth&&r.height===r.parentHeight))
+      throw Error('Ungültige Ausschnitt-Herkunft');
+    return {parentRoot:r.parentRoot,x:r.x,y:r.y,width:r.width,height:r.height,
+      parentWidth:r.parentWidth,parentHeight:r.parentHeight};
+  }
   function validateExamples(rows,languages){
     if(!Array.isArray(rows)||rows.length>LIMIT)throw Error('Ungültige Beispielsammlung');
     const seen=new Set();
@@ -123,7 +134,8 @@
       seen.add(r.id);
       // Canonicalize old examples without inventing a label or source.
       return {id:r.id,word:r.word,language:r.language,vector:r.vector.slice(),
-        ...(r.mask===undefined?{}:{mask:r.mask}),note:r.note||'',reviews:r.reviews??1};
+        ...(r.mask===undefined?{}:{mask:r.mask}),note:r.note||'',reviews:r.reviews??1,
+        ...(r.region===undefined?{}:{region:regionOrigin(r.region)})};
     });
   }
   function saveExample(rows,item,languages){

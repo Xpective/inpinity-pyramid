@@ -28,10 +28,14 @@ A region can be compared with existing examples and manually confirmed
 using its own cropped TRP1 root, colour features, optional silhouette
 and description in the existing browser-local collection (100 roots).
 A crop is a separate raster, not an assertion about the entire picture.
-No parent-root lineage retained in the example schema yet. The word
-can be sent to the existing Word Coach for a separately confirmed
-sentence lesson. The region language uses the existing picture-language
-selector. No pixels or crop data are sent to the server.
+The optional region metadata retains the parent TRP1 root, original
+rectangle and parent dimensions; validation checks bounds and rejects
+whole-image regions (use ordinary confirmation instead). Identical
+raster roots retain one current association, including current provenance;
+this is not a full revision or multi-parent history. The word can be sent
+to the existing Word Coach for a separately confirmed sentence lesson.
+A separate region-language selector avoids changing the whole-image
+language. No pixels or crop data are sent to the server.
 
 ## Text pilot
 Choose a tight, single horizontal line with separated capital Latin
@@ -52,4 +56,6 @@ node chain/explorer/test_vision.js
 node chain/explorer/test_tripixel.js
 python3 -B chain/explorer/studio_browser_check.py
 Local acceptance pending. Tests include nested colour regions, exact
-crop bounds, synthetic text, inverted polarity, blank rejection.
+crop bounds, synthetic text, inverted polarity, blank rejection and
+region provenance. Browser check additionally confirms a synthetic text
+region, exports its metadata and transfers the label to the Word Coach.

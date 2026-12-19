@@ -120,6 +120,11 @@ assert.equal(read.state,'candidate',JSON.stringify(read));assert.equal(read.text
 const inverse=Uint8ClampedArray.from(raster,(v,i)=>i%4===3?v:255-v);
 assert.equal(vision.readText(inverse,tw,th,'dark').text,'LEMONS');
 assert.equal(vision.readText(new Uint8ClampedArray(128*128*4),128,128).state,'unknown');
+const origin={parentRoot:'f'.repeat(64),x:45,y:14,width:35,height:14,parentWidth:128,parentHeight:128};
+const regionSave=vision.saveExample([],{...sample,region:origin},languages);
+assert.deepEqual(regionSave.rows[0].region,origin);
+assert.deepEqual(vision.mergeExamples([],{schema:'inpinity-visual-examples-v1',examples:regionSave.rows},languages),regionSave.rows);
+assert.throws(()=>vision.saveExample([],{...sample,region:{...origin,x:120}},languages));
 console.log({layers:'PASS',crop:'PASS',fixedGlyphReading:read.text});
 console.log({total,correct:total,colorOnlyCorrect:colors,colorWrong,colorAbstained,
   geometry:'PASS',alternatives:'PASS',reviewedExamples:'PASS',backup:'PASS'});
