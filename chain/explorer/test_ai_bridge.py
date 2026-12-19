@@ -73,6 +73,17 @@ class AIStudioTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             ai_bridge.arguments('curiosity', {'demo':True})
 
+    def test_vault_demo_only(self):
+        path = '/api/v1/ai/vault-demo'
+        status, result = self.request(path, headers=self.headers)
+        self.assertEqual(status, 200)
+        self.assertEqual((result["available"], result["reserved"], result["paid"]), (99,0,1))
+        self.assertFalse(result["real_payment"])
+        self.assertEqual(self.request(path)[0],403)
+        self.assertEqual(self.request(path,'POST',{},self.headers)[0],405)
+        self.assertEqual(self.request(path+'?amount=500',headers=self.headers)[0],400)
+        self.assertEqual(self.calls, [])
+
     def test_subprocess_contract(self):
         root=Path(self.temp.name); engine=root/'chain/ai-engine'; engine.mkdir(parents=True)
         (engine/'ai_core.py').touch(); home=root/'home'; folder=home/'.inpinity-ai/learning-core'; folder.mkdir(parents=True)

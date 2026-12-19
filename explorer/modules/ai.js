@@ -13,7 +13,7 @@
     return r.json();
   }
   let busy = false;
-  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; }
+  function lock(value) { busy=value; el('ai-refresh').disabled=value; el('ai-submit').disabled=value; el('ai-curiosity-refresh').disabled=value; el('ai-vault-run').disabled=value; }
   function metric(label, value) { const d=make('div','','live-metric'); d.append(make('span',label),make('strong',value)); return d; }
   async function refresh() {
     if (busy) return; lock(true);
@@ -69,5 +69,23 @@
     finally{lock(false);}
   }
   el('ai-curiosity-refresh').addEventListener('click',loadCuriosity);
+  async function simulateVault() {
+    if (busy) return; lock(true);
+    status('ai-vault-status','Running synthetic fixture…','info');
+    el('ai-vault-metrics').replaceChildren(); el('ai-vault-stages').replaceChildren(); text('ai-vault-json','—');
+    try {
+      const r=await request('vault-demo');
+      if (r.mode !== 'SIMULATED INPI' || r.fixture_only !== true || r.real_payment !== false || r.learning_mutated !== false || r.replay_verified !== true || !Array.isArray(r.stages) || r.available+r.reserved+r.paid !== r.initial) throw new Error('Invalid simulation report');
+      el('ai-vault-metrics').replaceChildren(metric('Available simulated INPI',r.available),metric('Reserved simulated INPI',r.reserved),metric('Paid simulated INPI',r.paid),metric('Daily simulation limit',r.daily_limit));
+      for (const stage of r.stages) {
+        const d=make('article','','ai-candidate');
+        d.append(make('h3',stage.stage),make('p','Available '+stage.available+' · Reserved '+stage.reserved+' · Paid '+stage.paid+' simulated INPI'));
+        el('ai-vault-stages').append(d);
+      }
+      text('ai-vault-json',JSON.stringify(r,null,2));
+      status('ai-vault-status','Simulation passed · replay verified · no real payment or learning','ok');
+    }catch(e){status('ai-vault-status',e.message,'warn');}finally{lock(false);}
+  }
+  el('ai-vault-run').addEventListener('click',simulateVault);
   el('ai-refresh').addEventListener('click',refresh); refresh();
 })();

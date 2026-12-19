@@ -8,6 +8,7 @@ import http.client
 import json
 import subprocess
 import ai_bridge
+import reward_sim
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -124,6 +125,12 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply_json(200, reference(self.server.root))
             except (OSError, EOFError, ValueError, KeyError, TypeError):
                 self.reply_json(503, {"error": "local production reference unavailable or invalid"})
+            return
+        if path == "/api/v1/ai/vault-demo":
+            if self.headers.get_all("X-Inpinity-AI") != ["1"]:
+                self.reply_json(403, {"error": "local AI request header required"})
+                return
+            self.reply_json(200, reward_sim.demo())
             return
         if path in ("/api/v1/ai/memory", "/api/v1/ai/audit", "/api/v1/ai/curiosity"):
             if self.headers.get_all("X-Inpinity-AI") != ["1"]:
