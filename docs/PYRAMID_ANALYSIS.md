@@ -1,5 +1,7 @@
 # Pyramid row analysis — deterministic off-chain reference
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 ## Purpose
 
 The `analysis` package provides general mathematical observations over the canonical Pi/Phi digit streams. It implements the read-only analysis ideas:

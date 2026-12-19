@@ -1,5 +1,7 @@
 # Readable research questions from archived word DNA
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 33f7cf1: operator confirmed 924 AI / 54 Explorer tests,
 JS syntax and path groups PASS, main synced 0/0. Browser acceptance
 of readable layers remains separate.

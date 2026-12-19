@@ -1,5 +1,7 @@
 # Research Control Center V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline f24e85c: 951 AI and 62 Explorer tests confirmed, actual
 read-only transfer/reward/vault endpoints PASS, 35 lessons, 30
 contexts, one simulation receipt, 99 available, chain height 6638,

@@ -1,5 +1,7 @@
 # Evolution DNA V1 — AIC-043
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 2026-12-18. Partial P1 candidate: local append-only knowledge checkpoint lineage. Not a new Knowledge Genome, model release manager, citizen identity or consensus registry. Reuse Genome V3 manifest (26 artifact pins), existing Core/Links replay, Dream, Memory and Curiosity; existing evolution_engine and evolution_controller remain responsible for their separate model benchmark and curriculum workflows. No model or curriculum controller is invoked here. AIC-032/039/043, E10/E11/S10, C01.
 
 ## Record and lineage

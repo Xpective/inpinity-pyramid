@@ -1,5 +1,7 @@
 # INPinity Cosmos-SDK-Chain
 
+> [Stand 20.12.2026 · Testchain](../docs/PROJECT_STATUS_2026-12-20.md#testchain)
+
 Der kanonische Cosmos-SDK-Anwendungsquellbaum liegt in diesem Verzeichnis. Das Repository wird auf dem Branch `main` entwickelt. Das Modul `x/pyramid` ist in der App registriert; das generische `x/chain`-Modul bleibt bis zu einer gesonderten Ablösungsentscheidung bestehen.
 
 ## Voraussetzungen
@@ -31,7 +33,7 @@ Die Buf-Befehle prüfen Proto-Quellen. Sie generieren keine Go-Dateien und bewei
 
 ## Aktueller Query-Status
 
-Der read-only RPC `GenesisInfo` ist implementiert:
+Die Read-only-RPCs `GenesisInfo` und `Digits` sind implementiert:
 
 - Proto-Definition: `proto/inpinity/pyramid/v1/query.proto`.
 - Query-Server und Keeper-Zugriff: `x/pyramid/keeper/query.go`.
@@ -40,7 +42,7 @@ Der read-only RPC `GenesisInfo` ist implementiert:
 - Query-Unit-Tests: `x/pyramid/keeper/query_test.go`.
 - Lokaler REST-Integrationstest am 17.12.2026 mit der kleinen DefaultGenesis (2 Reihen, 4 Slots): HTTP 200 und 7/7 unabhängige Antwort-/Genesis-Prüfungen bestanden; der Root wurde zusätzlich mit `merkle.GenesisRoot` neu berechnet und stimmte überein.
 
-Der Nachweis gilt ausdrücklich nur für die kleine Test-Genesis. Ein direkter gRPC-Client-Aufruf und ein Query-Test mit der vollständigen Produktions-Genesis sind noch offen. Proof- und Slot-Queries sind nicht implementiert und benötigen eine separate Spezifikation.
+Am 20.12. bestand zusätzlich die REST-Stichprobe am Millionenprofil mit `GenesisInfo` und `Digits` für die ersten zehn Nachkommastellen von π und φ. Ein direkter Live-gRPC-Aufruf bleibt offen. Proof- und Slot-Queries sind nicht implementiert und benötigen eine separate Spezifikation.
 
 ## Genesis- und Node-Sicherheit
 

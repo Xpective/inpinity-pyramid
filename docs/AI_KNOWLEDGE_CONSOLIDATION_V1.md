@@ -1,5 +1,7 @@
 # Knowledge consolidation V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Base 892d612: 43 tests passed, three recall attempts, five ledger records.
 E05/S08/S11/S12: derive unresolved recall errors and correction episodes from
 verified session history. Reuse adaptive replay and existing ledger. Each

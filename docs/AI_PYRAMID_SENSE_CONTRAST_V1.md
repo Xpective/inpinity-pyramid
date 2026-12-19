@@ -1,5 +1,7 @@
 # Fixed Hebrew contrast diagnostic V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 2236c30: multilingual catalog and live system PASS (height
 7055); 36 persistent lessons, 31 contexts. Manual Hebrew contrast
 baseline 0/6 correct, 0 wrong, 6 abstentions. Two temporary examples:

@@ -1,5 +1,7 @@
 # Local word research answers V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 0b7b4ae: operator confirmed 927 AI / 54 Explorer tests,
 JS PASS, main 0/0, chain height 5843, memory unchanged. Live readable
 Japan profile confirmed.

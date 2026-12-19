@@ -1,5 +1,7 @@
 # Dictionary-backed practice V1 — P1 actual learning
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 2026-12-18. Builds on the existing local context learner, Word DNA lookup, confirmed dialog and Skill Tree/Specialization. The purpose is to expand explicitly reviewed contextual lessons, rather than count imported dictionary entries as learned knowledge. No new AIC ID, prediction strategy, learner ledger schema, autonomous training or activation.
 
 ## Inputs and plan

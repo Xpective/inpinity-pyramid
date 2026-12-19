@@ -1,5 +1,7 @@
 # Pyramid Relations V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 1e93496: owner reported 861 AI tests, 45 Explorer tests, both
 index suites passing and full live check at height 4205. No user dictionary
 contents stored in this document.

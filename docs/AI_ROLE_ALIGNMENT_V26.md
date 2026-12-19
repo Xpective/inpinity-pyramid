@@ -1,5 +1,7 @@
 # German and English sense comparison V26
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run in chain/ai-engine using the original packet budget and prediction digest.
 
 ```sh

@@ -1,5 +1,7 @@
 # PoLT Explorer Test Vault V1 — synthetic candidate
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Curiosity local acceptance at 1db4cea: owner reported 15/15 Explorer tests,
 full system check PASS, 34 candidate review tasks, 10 selected (60 estimated
 minutes), no execution, promotion or activation. No private references copied.

@@ -1,5 +1,7 @@
 # M02 / P numeric exploration on S09 groups
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 From chain/ai-engine run python -B alignment_numbers_lab.py twice. The CLI
 checks the pinned 4952e392 batch and all seven local report commitments and
 group ordering under ~/.inpinity-ai/sense-alignments. It reads no SQLite data.

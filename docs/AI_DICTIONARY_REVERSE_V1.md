@@ -1,5 +1,7 @@
 # Dictionary reverse research V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Owner reported local acceptance at 4f02b69: 840 AI tests (including six Lab tests), 45 Explorer tests, live Lab discovery and full system PASS; seven encodable active vocabulary entries. No private records included here.
 
 This increment extends the existing Pyramid Lab in the CLI, using dictionary_sources and dictionary_entries in the existing local dictionaries.sqlite, opened read-only. No schema migration, persistent index, network fetch, exam data, or model/ledger changes. One language, one registered source, at most 1000 entries in source line order per invocation. Default first source; explicit source plus next_after_line continues the page. Up to 32 sources listed, report binds declared source digest and actual reported results (not re-verification of source files). Continuation is not an immutable multi-page snapshot. No automatic progression.

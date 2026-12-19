@@ -1,5 +1,7 @@
 # INPinity Pyramid — Zielarchitektur der Module
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 - Stand: 17.12.2026
 - Branch: `main`
 - Chain-Quellbaum: `chain/`

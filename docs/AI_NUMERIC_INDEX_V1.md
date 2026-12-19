@@ -1,5 +1,7 @@
 # Local numeric dictionary index V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern) — Bei einem leeren Testprofil kann der Wortkontext trotz erfolgreichem Pyramidenlabor fehlen. Zuerst den Indexstatus für de, grc und he lesen. Kein automatischer Neuaufbau und keine Änderung persönlicher Daten.
+
 Baseline 59fc883: owner reported 849 AI tests PASS, nine Reverse V2 tests
 PASS and live first page with 185 entry hits, 137 unique spellings, 134 codes.
 No private dictionary content copied here.

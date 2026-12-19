@@ -1,5 +1,7 @@
 # INPinity Pyramid Query API Contract
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain) — Der lokale Mac-Lauf prüfte über den Explorer GenesisInfo sowie Digits für pi und phi mit Start 0 und Länge 10. Die direkte gRPC-Abfrage am laufenden Prozess bleibt ein eigener Nachweis.
+
 - **API package:** `inpinity.pyramid.v1`
 - **Service:** `inpinity.pyramid.v1.Query`
 - **Version:** v1

@@ -1,5 +1,7 @@
 # Research Explorer word context V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern) — Der isolierte Browserlauf erhielt bei `research-words` HTTP 503. Die Route ruft `pyramid-word-context` auf. Im leeren Testprofil fehlt dessen lokaler Wörterbuch- oder Zahlenindex. Eine positive Abnahme mit vorhandenem Index steht aus.
+
 Baseline 04a0e94: 889 AI tests, 47 Explorer tests, live height 4542; owner
 confirmed archive UI loads but numbers and technical details were unclear.
 

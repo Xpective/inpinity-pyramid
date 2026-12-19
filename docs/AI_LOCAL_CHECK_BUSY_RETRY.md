@@ -1,5 +1,7 @@
 # Local acceptance check: AI busy handling
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline b201a64: operator reported 935 AI and 56 Explorer tests PASS,
 JS PASS, main synced, chain height 5971 and matching Genesis reference.
 Live AI check failed at /api/v1/ai/memory with HTTP 429.

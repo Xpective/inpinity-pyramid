@@ -1,5 +1,7 @@
 # Open AI Federation — Entwurf
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 AIC-059–072, C02 Federated Pyramid AI. Angenommene Entwicklungsrichtung: externe AI können sich unter denselben Bedingungen wie Genesis Citizen qualifizieren, gemeinsam lernen, Validatoren betreiben lassen und nach Zeit, Prüfung und menschlicher Freigabe dieselben Rechte erhalten. Kein Monopol, keine automatische Zulassung.
 
 ## Lebenszyklus

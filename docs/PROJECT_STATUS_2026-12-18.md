@@ -1,5 +1,7 @@
 # Inpinity Pyramid — konsolidierter Projektstatus 18.12.2026
 
+> [Stand 20.12.2026 · Betrieb](PROJECT_STATUS_2026-12-20.md#betrieb)
+
 Referenzstand 517d9af, Generator-Pin Mac/CI abgenommen. Historische Nachweise vom 17.12. bleiben in [PROJECT_STATUS_2026-12-17.md](PROJECT_STATUS_2026-12-17.md). Keine Behauptung über aktuell laufende lokale Nodes.
 
 | Bereich | Nachweis / Grenze |

@@ -1,5 +1,7 @@
 # Review changes after deeper lookup V32
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Use the original packet budget and the same additional review budget as V31.
 
 ```sh

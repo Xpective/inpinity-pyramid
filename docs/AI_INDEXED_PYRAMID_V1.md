@@ -1,5 +1,7 @@
 # Indexed Pyramid V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 5851228: local operator reported successful index lookup and
 10,000 rows scanned each for Greek and Hebrew (9,867 and 9,647 indexed).
 Full local suite output for this baseline was not supplied.

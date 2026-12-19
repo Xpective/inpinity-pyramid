@@ -1,5 +1,7 @@
 # Full research path navigation V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 79d40e1: owner reported 892 AI and 48 Explorer tests PASS, JS
 syntax checks PASS, height 4649 and unchanged learning memory.
 

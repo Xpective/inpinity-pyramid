@@ -1,5 +1,7 @@
 # KI-Studio und lokale Bildwerkstatt
 
+> [Stand 20.12.2026 · Bildwerkstatt](PROJECT_STATUS_2026-12-20.md#bildwerkstatt) — Unter **Bild generieren** ein bestätigtes Motiv in derselben Sprache abrufen. Zurücksetzen löscht den Vergleich, ein neuer Render prüft die Pixel. PNG und SVG bleiben bis zur Generierung gesperrt. Der Mac-Test prüfte auch den unveränderten lokalen Speicher.
+
 Stand auf Basis von b821c29. Die vorhandene Oberfläche bleibt unter
 `explorer/ai.html`. Server und Prüfungen liegen in `chain/explorer`,
 die Lernlogik bleibt in `chain/ai-engine`. Kein zweiter Node, kein neues

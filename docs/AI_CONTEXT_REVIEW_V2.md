@@ -1,5 +1,7 @@
 # S02 / S09 historical context review V2
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run python -B context_review_lab.py twice from chain/ai-engine. This separate
 review lab keeps the Word DNA V1 overlap baseline unchanged. It checks the
 pinned audit and variant reports, opens both SQLite databases read-only and

@@ -1,5 +1,7 @@
 # German exercise review V22
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Use the original prediction digest and the same budget as the exported
 [V21 packet](AI_ROLE_EXERCISES_V21.md). From chain/ai-engine run
 

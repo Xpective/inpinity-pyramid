@@ -1,5 +1,7 @@
 # Private German negative-object trial V36
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern) — Die Übertragung auf unabhängig erstellte deutsche Sätze bleibt eine eigene Prüfung. Die synthetische Testsuite ersetzt diesen Versuch nicht.
+
 Use a fresh ID under ~/.inpinity-ai/role-transfer. Files are private
 plaintext. An examiner should supply new original German sentences and
 choose dictionary senses or explicit abstention before prediction.

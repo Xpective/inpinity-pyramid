@@ -1,5 +1,7 @@
 # Pyramid Word DNA in AI Studio
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 0b31512: owner confirmed 918 AI tests, main 0/0, local
 chain height 5637 and unchanged lesson memory. Live Japan/Japans DNA
 reports each have ten layer hashes; archived dictionary lines 65 and

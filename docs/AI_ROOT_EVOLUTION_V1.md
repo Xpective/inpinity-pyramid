@@ -1,5 +1,7 @@
 # Root and Historical Evolution V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 L04/L05/P05 partial implementation; D02/D05/D06 and E08 reuse.
 Base 3ac8530: 55 local tests passed, three phonetic and morphology artifacts.
 Reuse semantic lookup, historical page search, etymology relationships and bounded evolution traversal.

@@ -1,5 +1,7 @@
 # Governance execution of the first AI receipt
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run `GOMAXPROCS=2 bash scripts/test_ai_knowledge_tx.sh --app` from the
 repository root. The tagged TestKnowledgeGovernance uses the existing
 temporary application overlay, an in-memory database and test receipt 1.

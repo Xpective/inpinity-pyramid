@@ -1,5 +1,7 @@
 # Knowledge receipt keeper V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 This internal x/ai transition is a draft for the first reviewed V3 receipt.
 Only keeper package tests call it. No transaction, RPC, application wiring,
 genesis migration or live registration is included.

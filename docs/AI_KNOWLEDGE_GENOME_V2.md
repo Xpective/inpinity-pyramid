@@ -1,5 +1,7 @@
 # Knowledge Genome V2
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Base 673ba04: 47 tests passed; controller cycle 5, six resolved errors.
 E11/E12/S10: extend a hash-verified historical V1 artifact with explicitly
 selected sense graphs and curricula, rebuilding curricula from graphs and

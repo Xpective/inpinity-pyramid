@@ -1,5 +1,7 @@
 # Lernkern V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Der lokale Kern verbindet Wort-DNA, Kontextlernen, Wiederholung, Prüfung und
 Merkle-Belege. Das Cosmos-Modul x/ai bleibt separat. Der Lernkern sendet
 keine Transaktionen. Er führt auch keine erkannten Absichten aus.

@@ -1,5 +1,7 @@
 # Sicherheit und Incident-Historie
 
+> [Stand 20.12.2026 · Betrieb](PROJECT_STATUS_2026-12-20.md#betrieb)
+
 Dieses Dokument ist eine Sicherheitsrichtlinie und ein historischer Hinweis. Es enthält absichtlich keine privaten Schlüssel, Seed-Phrasen, vollständigen Wallet-Adressen oder API-Zugangsdaten.
 
 ## Historischer Vorfall

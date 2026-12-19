@@ -1,5 +1,7 @@
 # INPinity Pyramid Chain — Sicherheits- und Betriebsgrundlagen
 
+> [Stand 20.12.2026 · Betrieb](PROJECT_STATUS_2026-12-20.md#betrieb)
+
 - **Status:** Betriebsentwurf
 - **Geltung:** Repository, lokale Entwicklung, Testnet-Vorbereitung
 - **Priorität:** Secrets-Schutz und sichere Reproduzierbarkeit

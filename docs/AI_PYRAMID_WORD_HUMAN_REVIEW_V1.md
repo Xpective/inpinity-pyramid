@@ -1,5 +1,7 @@
 # Human review of local word research answers V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 6ff2fca: operator confirmed 935 AI (unchanged) and 60 Explorer
 tests, main 0/0, live chain height 6042 and matching Genesis, AI memory
 unchanged. No real answer or review has yet been confirmed.

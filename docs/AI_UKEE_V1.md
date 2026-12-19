@@ -1,5 +1,7 @@
 # UKEE V1 — research increment
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Catalogue extension to 70 ideas: P08 Fractal Language Search (initial centered vertical, diagonal, row and stream paths); P09 Reverse Gematria Search (exact additive and concatenated letter targets, Pi/Phi/hybrid); P10 Evolutionary Learning Memory (local SQLite evidence and review history); M02 Universal Knowledge Evolution Engine (initial orchestration).
 
 Run from chain/ai-engine:

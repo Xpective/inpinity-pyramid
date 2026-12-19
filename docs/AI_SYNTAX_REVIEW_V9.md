@@ -1,5 +1,7 @@
 # Local syntax reviews V9
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run from chain/ai-engine. Preview first. The second command prompts for
 one answer, a locator or rationale and explicit confirmation.
 

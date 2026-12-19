@@ -1,5 +1,7 @@
 # Lernkern V6 – lokale Schlussregeln
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Im Verzeichnis `chain/ai-engine` liest der folgende Aufruf beide Speicher.
 Der optionale Wortfilter sucht im Ausgangssubjekt und im Fokuswort.
 

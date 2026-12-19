@@ -1,5 +1,7 @@
 # INPinity Pyramid Chain — verifizierter Projektstand
 
+> [Stand 20.12.2026 · Betrieb](PROJECT_STATUS_2026-12-20.md#betrieb)
+
 - **Dokumentationsstand:** 17. Dezember 2026
 - **Branch:** `main`
 - **Zweck:** Sachlicher Statusbericht. Historische Referenz-SHAs und frühere Prüfstände bleiben als solche gekennzeichnet; der aktuelle Repository-Stand ist über `main` und die Git-Historie festzustellen.

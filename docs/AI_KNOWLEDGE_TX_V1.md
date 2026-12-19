@@ -1,5 +1,7 @@
 # Knowledge receipt transaction candidate
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run `bash scripts/test_ai_knowledge_tx.sh` from the repository root.
 It uses Go, Python 3, Buf v1.50.0 and the existing gogo template. Module
 and Buf dependency downloads may be required. Generated code is staged

@@ -1,5 +1,7 @@
 # Learning sessions V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Optional --session-id on semantic_learning.py requires --answers and --memory.
 IDs are globally unique within one local ledger. Reuse the same ID for retry;
 use a new ID only for a genuinely new attempt. Identical answers in distinct

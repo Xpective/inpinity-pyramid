@@ -1,5 +1,7 @@
 # INPinity AI — Threat Model v0.1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Status: initialer Sicherheitsentwurf; vor Produktionsfreigabe zu reviewen.
 
 ## Schutzgüter

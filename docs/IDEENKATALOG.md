@@ -1,5 +1,7 @@
 # INPinity Pyramid Chain — konsolidierter Ideen- und Anforderungskatalog
 
+> [Stand 20.12.2026 · Ideen](PROJECT_STATUS_2026-12-20.md#ideen) — [Einzelstatus aller 391 Nummern](IDEA_TRACEABILITY_MATRIX.md) mit 36 belegten Teilzielen und 34 ausgewiesenen Teilständen. Eine Architekturentscheidung oder eine Gruppennummer allein erhält keinen Haken.
+
 - **Stand:** Dezember 2026
 - **Quellenbestand:** ursprüngliche Projektinhaber-Ideen 1–353; ergänzende Assistentenvorschläge 354–384; vom Projektinhaber angenommene Architektur-Leitlinien 385–391
 - **Status:** Konsolidierter Katalog, keine pauschale Implementierungsfreigabe

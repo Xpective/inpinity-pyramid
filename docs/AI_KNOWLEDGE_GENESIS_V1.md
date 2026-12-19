@@ -1,5 +1,7 @@
 # AI state export and restore candidate
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 The tagged KnowledgeGenesis Protobuf envelope embeds the existing
 GenesisState and an optional first V3 receipt. The original empty bootstrap
 validator remains unchanged. Use ValidateKnowledgeGenesis for this envelope.

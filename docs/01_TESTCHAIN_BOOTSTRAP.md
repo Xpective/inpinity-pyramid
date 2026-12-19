@@ -1,5 +1,7 @@
 # Local Testchain — bestehender Chain-Quellbaum
 
+> [Stand 20.12.2026 · Betrieb](PROJECT_STATUS_2026-12-20.md#betrieb)
+
 Der Cosmos-SDK-Anwendungsquellbaum ist bereits unter `chain/` versioniert und in `main` integriert. Diese Anleitung dient der sicheren Prüfung und dem Betrieb des vorhandenen Quellbaums; sie fordert nicht dazu auf, ein neues Scaffold zu erzeugen.
 
 ## Prerequisites

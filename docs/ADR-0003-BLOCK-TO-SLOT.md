@@ -1,5 +1,7 @@
 # ADR-0003: Zuordnung von CometBFT-Blöcken zu Pyramid-Slots
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 - **Status:** DRAFT — ENTSCHEIDUNG OFFEN
 - **Datum:** 2026-12-17
 - **Geltungsbereich:** Konsenssemantik von `x/pyramid`

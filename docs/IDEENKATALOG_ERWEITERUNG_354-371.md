@@ -1,5 +1,7 @@
 # INPinity Pyramid Chain — Architekturideen 354–371
 
+> [Stand 20.12.2026 · Ideen](PROJECT_STATUS_2026-12-20.md#ideen)
+
 - **Status:** ASSISTENTENVORSCHLÄGE — neu ergänzt am 17.12.2026
 - **Geltung:** Ergänzt den bestehenden Ideenkatalog. Keine Idee ist damit vom Projektinhaber beschlossen, implementiert oder Teil des v1.0-Konsenses.
 - **Ausgangspunkt:** Die vorhandenen Ideen 295–302 und 351–353 sowie die aktuelle Arbeit am Produktions-Genesis-Import/Export.

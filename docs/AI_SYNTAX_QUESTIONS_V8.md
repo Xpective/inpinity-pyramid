@@ -1,5 +1,7 @@
 # German syntax questions in Curiosity V8
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run from chain/ai-engine with the V7 dictionaries and local lesson ledger.
 
 ```sh

@@ -1,5 +1,7 @@
 # Inpinity Pyramid Chain — Konfigurationsentscheidungen
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 Dieses Dokument trennt bestätigte Designziele, den tatsächlich versionierten Chain-Konfigurationsstand und offene Parameter. Die aufgeführten ökonomischen Zielwerte sind nicht automatisch implementierte oder freigegebene Konsensregeln.
 
 ## Bestätigte Designziele

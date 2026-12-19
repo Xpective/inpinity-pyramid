@@ -1,5 +1,7 @@
 # x/ai — INPinity AI Registry
 
+> [Stand 20.12.2026 · Lernkern](../../../docs/PROJECT_STATUS_2026-12-20.md#lernkern)
+
 The on-chain module stores deterministic registry metadata and commitments only.
 Training, fine-tuning, inference, datasets and model artifacts remain off-chain.
 

@@ -1,5 +1,7 @@
 # Lexical context coverage audit V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 2e88d20: 978 AI tests passed, previously 63 Explorer tests.
 Actual fixed Hebrew diagnostic: two correct near-context predictions,
 four unseen-neighbor abstentions, one wrong shortcut-control prediction,

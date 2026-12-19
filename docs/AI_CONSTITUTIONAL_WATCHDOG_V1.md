@@ -1,5 +1,7 @@
 # Constitutional Watchdog V1 — AIC-053
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 2026-12-18. Partial P1 implementation candidate, offline deterministic advisory review. Reuses bounded JSON reader and commitment functions; references [Constitution](AI_CONSTITUTION.md), [63/37](HUMAN_SOVEREIGNTY_63_37.md), [Threat Model](AI_THREAT_MODEL.md). No live chain queries, code scanning, transaction execution, signing, sanction, veto, approval or new authority.
 
 ## Input and scope

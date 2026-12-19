@@ -1,5 +1,7 @@
 # S02 / S06 / S11 historical review tasks
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 From chain/ai-engine run python -B gap_review_lab.py twice. Only the pinned
 context report under ~/.inpinity-ai/context-reviews is read. The CLI checks
 its commitment and the IDs of its OCR occurrences. It stores a separate

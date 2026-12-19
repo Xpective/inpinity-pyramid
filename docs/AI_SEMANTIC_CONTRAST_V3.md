@@ -1,5 +1,7 @@
 # German semantic contrast V3
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run from `chain/ai-engine` after both German practice rounds.
 
 ```sh

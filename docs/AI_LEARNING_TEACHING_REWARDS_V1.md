@@ -1,5 +1,7 @@
 # AI Learning & Teaching Rewards — PoLT working draft V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Date: 2026-12-19. Status: project-owner suggestion recorded; specific parameters
 and implementation NOT approved. PoLT is an application-level contribution
 workflow, not a consensus proof, mint rule, or new AIC ID.

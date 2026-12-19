@@ -1,5 +1,7 @@
 # INPinity Chain — AI production handover (2026-12-18)
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern) — Übergabe nach V11. Explorer per Ctrl+C beendet, Node-Stopp separat prüfen. Der Arbeitstag endet mit der Dokumentation. Nächster Bildschritt ist ein Entwurf für zwei bestätigte Motive in einer Szene. Keine automatische Übernahme ins Lernprotokoll.
+
 ## Mandatory workflow
 Repository https://github.com/Xpective/inpinity-pyramid. User authorizes direct writes to main for reviewed changes. Verify actual connector permissions and remote HEAD before writes; never create branches, force push, or overwrite concurrent changes. Local checkout ~/Desktop/inpinity-pyramid-main. All chain implementation under chain/; retain existing docs/ and scripts/ conventions. Pull --ff-only before work, push local approved changes to main, verify 0/0 and clean status. Do not create another checkout. German instructions, small changesets, actual commits and local verification. Read all existing MD idea catalogs, ADRs and specifications before implementation; preserve original IDs and distinguish partial implementations from completed features.
 

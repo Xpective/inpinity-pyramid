@@ -1,5 +1,7 @@
 # Archived word network V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 2e088c6: owner confirmed 908 AI / 51 Explorer tests and letter
 overlay Node test PASS, main synced 0/0. Three persisted pages from the
 earlier 8baa042 run: 84 language/code hits among 192 examined.

@@ -1,5 +1,7 @@
 # INPinity Pyramid Chain — sieben Architekturpfeiler
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 - **Status:** Architektur-Zielbild; kein pauschaler Implementierungsauftrag
 - **Leitentscheidung:** PYRAMID-FIRST
 - **Reihenfolge:** Pyramid-Kern zuerst; alle weiteren Pfeiler bauen darauf auf.

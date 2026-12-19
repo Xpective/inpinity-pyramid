@@ -1,4 +1,6 @@
 # Cross-language Word Relations V1
+
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
 L12/S09 partial implementation; S05 evidence classification preparation.
 Reuses semantic_bridge lookup and content-addressed artifacts.
 Explicit translations only; target lookup capped at three entries per relation.

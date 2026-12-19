@@ -1,5 +1,7 @@
 # Deterministic protocol architecture
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 This document separates implemented chain foundations from planned protocol capabilities and defines deterministic constraints for both.
 
 ## 1. Layer boundaries

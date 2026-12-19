@@ -1,5 +1,7 @@
 # Archived word sense inventory V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 831154d: operator confirmed both JS tests, live system PASS
 (height 6766), 35 lessons, 30 contexts, five candidates, main 0/0.
 Previous Python tests 956 AI and 63 Explorer.

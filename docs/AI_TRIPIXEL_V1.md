@@ -1,5 +1,7 @@
 # Tripolygon-Pixel · Lokale Bildwerkstatt
 
+> [Stand 20.12.2026 · Bildwerkstatt](PROJECT_STATUS_2026-12-20.md#bildwerkstatt) — Der Mac-Test bestätigt die TRP1-Rückwandlung. Die separat gespeicherten Farbmodelle sind auf höchstens 32 × 32 Zellen und vier Bit je Kanal begrenzt. Ein daraus erstelltes PNG ersetzt kein Original.
+
 Stand 19.12.2026 auf Basis von 69fb3c4. Der [Masterplan](INPINITY_AI_MASTERPLAN.md)
 beschreibt die Zielbereiche, die folgende Geometrie ist eine erste konkrete Auslegung.
 Der [Explorer](AI_STUDIO_V1.md) verarbeitet das gesamte dekodierte Einzelbild.

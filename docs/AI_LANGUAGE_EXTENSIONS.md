@@ -1,5 +1,7 @@
 # Language and combinatorial research extensions
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Extends the 47 ideas (masterplan plus K01–K03) to 66. All IDs are local to the AI catalogue.
 
 | ID | Idea | Status |

@@ -1,5 +1,7 @@
 # S09 candidate sense alignment V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run twice from chain/ai-engine using the existing dictionaries.sqlite
 
     python -B sense_alignment_lab.py

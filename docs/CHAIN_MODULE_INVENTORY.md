@@ -1,5 +1,7 @@
 # Chain module inventory
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 - **Status:** read-only architecture inventory
 - **Reviewed:** 2026-12-18 (targeted update at d040853; historical test evidence retained)
 - **Branch:** `main`

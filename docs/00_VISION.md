@@ -1,5 +1,7 @@
 # Vision
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 Die Pi-/Phi-Pyramide ist der deterministische Zustandsraum der Inpinity Chain.
 Die Mittelspalte bildet die Symmetrieachse. Die Pyramide soll nach Bedarf
 erweiterbar sein: On-chain werden nur aktivierte Slots gespeichert; weitere

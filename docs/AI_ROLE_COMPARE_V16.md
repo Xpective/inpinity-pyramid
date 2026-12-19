@@ -1,5 +1,7 @@
 # Comparing local role answers V16
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 From chain/ai-engine, supply two to twelve distinct original sentences.
 The V15 ledger identifies queries by hash, so use the exact word and spelling.
 

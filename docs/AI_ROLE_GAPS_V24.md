@@ -1,5 +1,7 @@
 # German role evidence gaps V24
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run from chain/ai-engine with the prediction digest saved before grading.
 Use the same budget as the exported V21 packet.
 

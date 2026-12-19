@@ -1,5 +1,7 @@
 # Manual Pi/Phi word decoder V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline ba37658: 918 AI and 53 Explorer tests confirmed by operator,
 Node letter groups PASS, main 0/0. Previous live system height 5637.
 

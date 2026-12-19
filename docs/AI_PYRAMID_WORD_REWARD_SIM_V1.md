@@ -1,5 +1,7 @@
 # Word contribution simulation V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern) — Die Vorschau und der lokale Beleg simulieren die Vergütung. Ein bestätigtes Bild oder Wort erzeugt weder einen INPI-Transfer noch einen Anspruch auf Auszahlung.
+
 Baseline c8bf064: operator confirmed 945 AI tests and previously 61
 Explorer tests, main synced, real local reviewed POS lesson admitted
 and recalled, lessons 34 -> 35, contexts 29 -> 30, conflicts 0,

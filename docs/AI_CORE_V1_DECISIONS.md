@@ -1,5 +1,7 @@
 # AI Core V1 — implementation decisions (draft)
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Scope: A01, A02, A24, B01–B03, B06 from INPINITY_AI_MASTERPLAN.md.
 Status: initial types implementation; not activated or production-frozen.
 

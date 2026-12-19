@@ -1,5 +1,7 @@
 # Full Genesis exact scan V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline d368ac9: owner reported path Node assertions, syntax and 48
 Explorer tests PASS, local_check connection refused (default port 8000,
 current Explorer previously used 8001). No evidence of chain failure.

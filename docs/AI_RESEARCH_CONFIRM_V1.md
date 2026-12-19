@@ -1,5 +1,7 @@
 # Human terminal confirmation helper V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 715bace: 956 AI and 63 Explorer tests PASS, JS PASS, main
 synced, actual CLI inventory found one completed contribution, 35
 lessons, 30 contexts, zero conflicts, 99 simulated units available

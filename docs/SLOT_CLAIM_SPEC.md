@@ -1,5 +1,7 @@
 # INPINITY SLOT CLAIM SPECIFICATION
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 Version: 1.0.0-draft1
 Status: **Draft — NOT FROZEN**
 Origin branch: `work/testchain-bootstrap` (historical)

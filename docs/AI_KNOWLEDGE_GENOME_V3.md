@@ -1,5 +1,7 @@
 # E10 / E11 / S10 — Knowledge Genome V3
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run from chain/ai-engine with the existing local artifact store
 
     python -B knowledge_genome_v3.py

@@ -1,5 +1,7 @@
 # Lernplanung V4
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Im Ordner `chain/ai-engine` ausführen.
 
 ```bash

@@ -1,5 +1,7 @@
 # Merkle-Encoding-Audit — Genesis Commitment
 
+> [Stand 20.12.2026 · Betrieb](PROJECT_STATUS_2026-12-20.md#betrieb)
+
 - **Status:** DRAFT — NOT FROZEN
 - **Stand:** 2026-12-17
 - **Bezug:** Ideen 179–190, 206–207, 213, 295–302, 352, 360, 366; `docs/RECOVERY_PROTOCOL.md`

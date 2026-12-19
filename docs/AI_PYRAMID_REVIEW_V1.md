@@ -1,5 +1,7 @@
 # Pyramid Research Review V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 24c7978. Operator reported full control calculation PASS:
 9,999 permutations, 330 test labels, zero Bonferroni-adjusted p <= .05.
 The pasted suite output was from earlier commit 1e93496; 880 tests at

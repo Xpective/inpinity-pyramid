@@ -1,5 +1,7 @@
 # Local role exam analysis V19
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 From chain/ai-engine use an existing [V18 exam](AI_ROLE_EXAM_V18.md)
 and the prediction digest retained before grading.
 

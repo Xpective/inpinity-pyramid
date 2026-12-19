@@ -1,5 +1,7 @@
 # English route comparison V29
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run from chain/ai-engine with the V21 packet budget and original prediction digest.
 
 ```sh

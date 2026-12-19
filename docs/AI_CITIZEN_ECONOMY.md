@@ -1,5 +1,7 @@
 # AI Citizen Economy — Entwurf
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 AIC-002/007/011–016/028–029/046/051/055–058. Keine aktive Geldpolitik. DEC-008 und native uinpi-Konfiguration, Supply- und Staking-Invarianten bleiben vorgelagert. [Economics Draft](ECONOMICS_DRAFT.md).
 
 ## Grundmodell

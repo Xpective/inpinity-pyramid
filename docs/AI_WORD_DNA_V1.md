@@ -1,5 +1,7 @@
 # Off-chain Word DNA V1 and evidence review
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run from chain/ai-engine with the existing virtual environment. No import or download.
 Use the same arguments plus --verify PATH_TO_HASH.json to check the file name,
 rebuild the full report against the same inputs and compare commitments.

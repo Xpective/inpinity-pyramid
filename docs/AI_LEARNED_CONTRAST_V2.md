@@ -1,5 +1,7 @@
 # Learned German contrast V2
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 From chain/ai-engine:
 
     python -B ai_core.py contrast --learned

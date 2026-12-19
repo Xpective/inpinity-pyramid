@@ -1,5 +1,7 @@
 # INPinity AI Module — technische Spezifikation v0.1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 - Status: Implementierungsentwurf, nicht production-frozen
 - Ziel: `chain/x/ai`; Protobuf-Paket: `inpinity.ai.v1`
 - Modulname/Store-Key: `ai`; initiale Consensus-Version: 1

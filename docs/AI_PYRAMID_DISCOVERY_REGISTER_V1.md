@@ -1,5 +1,7 @@
 # Local full-Genesis discovery register V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 8fa5e3d: 902 AI, 50 Explorer tests passed at 31c2288; letter
 overlay Node regression passed at 8fa5e3d. Live check port 8001 height
 4958. Three first pages: de 38/64 in 5.57 s, grc 15/64 in 5.50 s,

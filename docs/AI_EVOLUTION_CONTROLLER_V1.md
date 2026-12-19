@@ -1,5 +1,7 @@
 # Evolution Controller V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Base d7a0e0e: 45 local tests passed; four recall attempts resolved six
 error events in a controlled answer-key test.
 

@@ -1,5 +1,7 @@
 # Technisches Audit — Ideenkatalog 1–33
 
+> [Stand 20.12.2026 · Ideen](PROJECT_STATUS_2026-12-20.md#ideen) — Der Nachweis zu 8–13 und 30–31 umfasst jetzt auch die REST-Stichprobe am lokalen Millionenprofil. Bei 24 bleibt die Bewertung der Achse mit Leitlinie 387 abzugleichen.
+
 - **Repository:** `Xpective/inpinity-pyramid`
 - **Branch:** `main`
 - **Audit-Basis:** Commit `987ab13` als dokumentierter Ausgangspunkt; Code und Tests direkt im Repository geprüft.

@@ -1,5 +1,7 @@
 # S09 / D05 spelling and historical evidence review
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run python -B variant_review_lab.py twice from chain/ai-engine.
 The CLI checks the S09 manifest, its reports and the locally saved audit
 6ba24d04d8ba4cf122c3a5c07f343fa62cea32c60b51f261cf791febc696270c.

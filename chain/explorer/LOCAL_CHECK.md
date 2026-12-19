@@ -1,5 +1,7 @@
 # Local INPINITY system acceptance
 
+> [Stand 20.12.2026 · Betrieb](../../docs/PROJECT_STATUS_2026-12-20.md#betrieb) — Der Mac-Browserlauf bestätigte den Chain-Teil über /api/v1/ai/chain-check. Für die vollständige Abnahme mit persönlichem Lernspeicher nach dem nächsten Start im Repository `python3 -B chain/explorer/local_check.py --port 8001 --wait 120` ausführen.
+
 Use the existing isolated production-candidate node home and the AI Studio server.
 Do not reset or initialize a node. Start the node and Explorer in separate terminals.
 

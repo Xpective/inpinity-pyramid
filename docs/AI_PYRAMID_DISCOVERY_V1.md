@@ -1,5 +1,7 @@
 # Full Genesis word discovery V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 6c0d969: operator confirmed 897 AI and 49 Explorer tests,
 full Genesis scan 10820070400200 recognized Ἰησοῦς in known vocabulary
 but zero matching paths in 42 variants, live check port 8001 height 4811.

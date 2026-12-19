@@ -1,5 +1,7 @@
 # Conditional German sense comparison V12
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 From chain/ai-engine run the following after the V6 role lessons and the
 V9 part-of-speech review for Grafiker.
 

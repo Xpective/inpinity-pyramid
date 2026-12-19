@@ -1,5 +1,7 @@
 # AI Keeper extensions — K01–K03
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Adds three ideas to the 44-entry masterplan (47 total). No existing catalogue IDs change.
 
 - K01 Evolution Fingerprint: proposed versioned domain-separated commitment linking artifact, parent and learning evidence. Canonical encoding and test vectors remain open; no new hash rule implemented.

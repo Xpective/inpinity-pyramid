@@ -1,5 +1,7 @@
 # Local follow-up dialogue V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Acceptance at a0d68a3: owner reported 38 Explorer tests, live review,
 reference recognition and contextual follow-up prompts, unchanged audit and
 full system PASS. No private answers or commitments copied here.

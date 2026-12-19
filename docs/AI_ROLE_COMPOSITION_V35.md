@@ -1,5 +1,7 @@
 # English noun phrase and component review V35
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run in chain/ai-engine with the V34 prediction pin and budgets.
 
 ```sh

@@ -1,5 +1,7 @@
 # INPinity Pyramid Chain — Entscheidungsregister
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 - **Status:** Aktiv
 - **Zweck:** Verhindern, dass Vorschläge oder ungeklärte Details versehentlich als Konsensregeln implementiert werden.
 - **Regel:** OPEN-Punkte benötigen dokumentierte Entscheidung, Spezifikation und passende Tests, bevor Code davon abhängt.

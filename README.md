@@ -1,5 +1,11 @@
 # Inpinity Pyramid Chain
 
+## Stand vom 20. Dezember 2026
+
+[Projektbericht](docs/PROJECT_STATUS_2026-12-20.md) · [Ideen und Abnahmen](docs/PROJECT_STATUS_2026-12-20.md#ideen) · [Node anhalten](docs/PROJECT_STATUS_2026-12-20.md#betrieb) · [Dokumentationsverzeichnis](docs/DOCUMENTATION_INDEX.md)
+
+Der Mac-Test bei `47c776d` bestätigt den lokalen Chain-Abgleich und den Bildgenerator V11. GitHub CI meldet 1.001 AI- und 69 Explorer-Tests. Die Wortkontextabfrage im isolierten Profil bleibt offen. Der Explorer wurde beendet. Der Node läuft als eigener Prozess.
+
 INPinity Pyramid ist eine geplante, eigenständige BFT-Blockchain auf Basis von CometBFT und Cosmos SDK. Ihr grundlegendes Identitäts- und Zustandsmodell ist eine deterministische Pi-/Phi-Pyramide mit einem kanonischen Genesis-Merkle-Commitment.
 
 ## Verbindliche Architektur
@@ -43,7 +49,7 @@ Die Pyramide ist das Fundament der Chain, keine optionale Anwendung. `x/pyramid`
 
 Die Genesis-Artefakte liegen unter **artifacts/genesis/**. Der Explorer unter **explorer/** ist derzeit eine statische, read-only Visualisierung und keine Live-RPC-Anbindung.
 
-## Aktueller Status — 18.12.2026
+## Historischer Status — 18.12.2026
 
 [Projektstatus 18.12.2026](docs/PROJECT_STATUS_2026-12-18.md) und [P0 CI-Gates](docs/AI_P0_CI_GATES.md) enthalten den neueren Abgleich: 344 AI-Tests, isolierte Go-AI-Tests und Produktions-Preflight lokal bestanden; regulärer Go-CI-Build und isolierte AI-CI erfolgreich; Query-Generator auf Go 1.26.11 vereinheitlicht (beide Query-Dateien Mac/Linux-CI bestätigt bei 517d9af). Digits ist implementiert, x/ai nicht produktiv aktiviert. Die folgenden älteren Beobachtungen bleiben historische Nachweise.
 
@@ -73,7 +79,7 @@ Der Konfigurationsentwurf dokumentiert `uinpi` als vorgesehene Basiseinheit mit 
 
 1. Produktions-Genesis-Export-/Import-Round-Trip für den bereits gestarteten Kandidaten nachweisen.
 2. 100 aufeinanderfolgende Blöcke, kontrollierten Neustart/Restore und unabhängige AppHash-Reproduzierbarkeit nachweisen.
-3. Protobuf-Neugenerierung, Clean-Checkout-Build und CI reproduzierbar machen.
+3. Die bestätigte Query-Generierung auf weitere Protobuf-Dateien und reproduzierbare Builds ausweiten.
 4. Direkten gRPC-Client-Aufruf für die bereits implementierte `GenesisInfo`-Query nachweisen; Proof-Queries separat spezifizieren.
 5. Block-zu-Slot-Semantik entscheiden und das Merkle-Format nach Review und Testvektoren formell einfrieren.
 6. Erst danach Recovery, Emission, Creator und weitere Module freigeben.
@@ -91,7 +97,7 @@ Der Konfigurationsentwurf dokumentiert `uinpi` als vorgesehene Basiseinheit mit 
 
 Der Cosmos-SDK-Anwendungsquellbaum ist unter `chain/` im Branch `main` versioniert. Lokale Node-Homes, Validator-Schlüssel, Passwörter, Datenbanken und Laufzeitlogs bleiben außerhalb des Repositories. Der aktuelle isolierte Test-Home-Pfad ist `$HOME/inpinity-localnet`; er ist nicht Teil des Git-Repositories.
 
-Vor jedem Commit gezielt Status und Diff prüfen. Keine pauschalen `git add .`, `git clean` oder destruktiven Reset-Befehle verwenden. Der aktuelle, nachgewiesene Implementierungsstand und die offenen Gates stehen in [docs/PROJECT_STATUS_2026-12-17.md](docs/PROJECT_STATUS_2026-12-17.md).
+Vor jedem Commit gezielt Status und Diff prüfen. Keine pauschalen `git add .`, `git clean` oder destruktiven Reset-Befehle verwenden. Die aktuellen Nachweise und offenen Aufgaben stehen im [Projektstatus](docs/PROJECT_STATUS_2026-12-20.md).
 
 ## AI Citizenship und 63/37 — angenommene Entwicklungsrichtung (18.12.2026)
 

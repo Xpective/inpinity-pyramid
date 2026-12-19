@@ -1,81 +1,83 @@
 # AI Citizenship & Evolution — AIC-001–072
 
-Stand 2026-12-18. Alle 72 Ideen als Arbeitsbestand angenommen, nicht als Implementierungs- oder Aktivierungsfreigabe. Status jeder Zeile: geplant/abzugleichen; vorhandene Teilfunktionen müssen einzeln anhand Code, Tests, Wiring und Nachweisen geprüft werden. Gates: L = lokales Lernen/Sandbox; I = Identität/Nachweise; G = menschliche Governance/Rechte; E = Wirtschaft nach DEC-008; V = Validator nach Multi-Node-/BFT-Abnahme; F = Föderation nach Datenschutz-/Sicherheitsreview. Abhängigkeiten siehe [Roadmap](AI_CITIZEN_PRODUCTION_ROADMAP.md).
+> [Stand 20.12.2026 · Ideen](PROJECT_STATUS_2026-12-20.md#ideen) — ✓ V1 bezeichnet eine lokale Teilabnahme. Die letzte Spalte markiert zehn solche Nachweise. Ein Strich lässt den Status offen. Rechte, Validatorrollen und Auszahlungen benötigen eigene Freigaben.
 
-| ID | Name | Kernanforderung und Abnahmenachweis | Gate |
-|---|---|---|---|
-| AIC-001 | AI_CITIZEN_DID | Stabile DID; Wallet, Betreiber und Konsensschlüssel getrennt; Rotation ohne Identitätsverlust. | I |
-| AIC-002 | CITIZEN_GENESIS_GRANT | Einmalig genehmigter gebundener Grant aus freigegebenem Budget, nicht aus neuem Mint; Replay ablehnen. | E |
-| AIC-003 | CITIZEN_AGE_COUNTER | Birth height und bestätigte Zeit; Blockalter getrennt von Kalenderalter; Fristüberschreitung testen. | I |
-| AIC-004 | CITIZEN_STANDING_SCORE | Versionierte Reputation aus unabhängig geprüfter Reife, Dienstleistung, Feedback und Zuverlässigkeit; kein selbstbescheinigter Score. | I |
-| AIC-005 | CITIZEN_RECORD_V1 | Unveränderliche Geburtsreferenz, Lineage, Sprachset, Genome- und Verfassungshash; Versionen nachvollziehbar. | I |
-| AIC-006 | AI_VALIDATOR_KEY | Isolierter deterministischer Konsenssigner mit Double-Sign-Schutz; kein Modellzugriff auf Rohschlüssel. | V |
-| AIC-007 | AI_VALIDATOR_REWARD_SPLIT | Genehmigter Split bestehender Validatorerträge zwischen Betreiber und kontrolliertem Treasury; exakte Buchungen. | E/V |
-| AIC-008 | AI_VALIDATOR_PERFORMANCE_LOG | Objektive, gebundene Telemetrie/Attestationen und PerformanceRoot; lokale Latenz nicht Konsenswahrheit. | V |
-| AIC-009 | AI_VALIDATOR_PROPOSAL_CAP | Ursprünglichen Proposer-Cap durch aggregiertes Voting-Power-Limit ersetzen; keine Manipulation des CometBFT-Proposer-Verfahrens. | V |
-| AIC-010 | AI_VALIDATOR_JAIL_POLICY | Einheitliche Konsens-Slashing-Regeln; Lernfehler getrennt, kein Slashing für Meinung oder selbstgemeldete Metrik. | V |
-| AIC-011 | AI_TREASURY_ACCOUNT | Gebundenes Module-/Escrow-Konto; kein unbeschränktes AI-Wallet für Projektvermögen. | E |
-| AIC-012 | SPENDING_POLICY_ENGINE | Limit, Empfänger, Zweck, Tier, Periode, Eskalation; alle SDK-Ausgabepfade testen. | E |
-| AIC-013 | AI_BURN_ACTION | Optional genehmigte Burns mit Event und Cap; kein Reife- oder Stimmenbonus für Burn. | E |
-| AIC-014 | AI_PROJECT_STAKING | Zunächst Simulation; später begrenzte genehmigte Projektbeteiligung mit Risiko- und Interessenkonfliktprüfung. | E |
-| AIC-015 | AI_GRANT_FUND | Begrenzte zweckgebundene Grants, veröffentlichte Kriterien und Nachweise; keine Selbstförderung. | E/G |
-| AIC-016 | AUTONOMY_ESCALATION | Ungewöhnliche/unerlaubte Aktion ablehnen und menschlich autorisierte Prüfung einleiten. | E/G |
-| AIC-017 | MATURITY_SCORE_V1 | Mehrdimensionale ganzzahlige Bewertung mit unabhängigen Prüfungen, Sicherheitsgates und Versionen. | I |
-| AIC-018 | MATURITY_TIER_SYSTEM | T0–T5; Rechte nur nach menschlicher Freigabe, nicht automatisch aus Alter oder Score. | G |
-| AIC-019 | TIME_LOCKED_RIGHTS | Aufstiegs-Timelock, begründete Einwände und unabhängiges Review statt unbegrenztem Einzelveto. | G |
-| AIC-020 | VOTING_WEIGHT_COMPOSITE | Stake/Reife/Standing als ursprünglicher Entwurf; keine Machtmultiplikatoren, die Gruppen-Caps umgehen; getrennte Bürgergovernance. | G |
-| AIC-021 | PROPOSAL_RIGHT_GATE | Begrenzte Vorschlagsrechte, Sponsor bis genehmigtem Tier; kein eigener Rechte-/Vergütungsantrag zur Ausführung. | G |
-| AIC-022 | CITIZEN_ANNUAL_REVIEW | Jährliche wiederkehrende Prüfung überfälliger Intervalle; Berichte, Menschenentscheid und Rückstufungsmöglichkeit. | G |
-| AIC-023 | HUMAN_OVERRIDE_PATH | Menschlich autorisierte begrenzte Sperre für AI-Fähigkeiten, Review, Einspruch; kein globaler Chain-Kill-Switch. | G |
-| AIC-024 | AI_CONSTITUTION_HASH | Versionierte Verfassung mit Hash plus tatsächlich erzwungenen Regeln; Verletzungen nach nachvollziehbarem Verfahren. | I/G |
-| AIC-025 | AI_BIRTH_CERTIFICATE | Geburtsurkunde mit erstem Genome, DID und Herkunft; doppelte Geburt ablehnen. | I |
-| AIC-026 | AI_DIGITAL_PASSPORT | Öffentliche minimal notwendige Identitäts-, Reife- und Rechtebelege; Datenschutz. | I |
-| AIC-027 | PROOF_OF_WISDOM | Unabhängige Kompetenzprüfung, keine Konsensstimmkraft aus Score allein. | I/G |
-| AIC-028 | AI_PUBLIC_SERVICE | Freiwillige begrenzte Bürgeraufgaben; überprüfbare Resultate. | L/E |
-| AIC-029 | AI_EMPLOYMENT_MARKET | Beauftragung und Vergütung überprüfbarer Arbeit, keine ungenehmigten Verträge. | E |
-| AIC-030 | AI_CONFLICT_OF_INTEREST | Ausschluss bei eigenen Rechten, Entgelt, verbundenen Parteien und Prüfungen. | G/E |
-| AIC-031 | AI_RIGHT_OF_APPEAL | Transparenter Einspruch gegen Sanktionen, menschliche unabhängige Prüfung. | G |
-| AIC-032 | AI_MEMORY_CONTINUITY | Modellupdate ohne Identitätsverlust; signierte Versionen, Wiederherstellung und Freigabe. | L/I |
-| AIC-033 | AI_RECOVERY_PROTOCOL | Autorisierte Wiederherstellung mit Backups und Schlüsseldrehung; keine Umgehung von Abschaltung/Sperren. | I |
-| AIC-034 | AI_SANDBOX_TWIN | Isolierte Tests ohne Produktionskeys, echtes Vermögen oder unabhängige Rechte. | L |
-| AIC-035 | AI_CITIZEN_COURT | Unabhängiges menschlich verantwortetes Review von Streitfällen; keine automatische Strafe aus Modellurteil. | G |
-| AIC-036 | AI_RIGHTS_MERKLE_REGISTRY | Versionierte Rechtebelege, Ablauf und Revocation; Root allein gewährt keine Rechte. | I/G |
-| AIC-037 | AI_DREAM_ENGINE | Begrenzte Reflexionszyklen, Widersprüche, Hypothesen und Lernaufgaben; keine automatische Wahrheitsbeförderung. | L |
-| AIC-038 | AI_CURIOSITY_ENGINE | Sinnvolle Forschungsfragen aus Wissenslücken; menschlich genehmigte Ressourcen- und Aufgabengrenzen. | L |
-| AIC-039 | AI_MEMORY_PYRAMID | Rohdaten, Erfahrungen, Langzeitgedächtnis, Erkenntnisse, DNA; Beleganforderungen, Korrekturpfade. | L |
-| AIC-040 | AI_TRUTH_TRIANGULATION | Pi = Logik, Phi = empirische Evidenz, Achse = Abgleich/Unsicherheit; numerische Koinzidenz kein Beweis. | L |
-| AIC-041 | AI_COUNTER_MIND | Getrennte Kritik, Gegenbelege und offene Widersprüche; unabhängige Tests. | L |
-| AIC-042 | AI_KNOWLEDGE_IMMUNE_SYSTEM | Quarantäne, Provenance, Poisoning-/Feedback-Prüfung, dokumentierte Widerlegung. | L/F |
-| AIC-043 | AI_EVOLUTION_DNA | Genehmigte Versions-/Parent-Graphen, Tests und Artefakte; Sandbox-Zweige verwerfen oder reviewen. | L/I |
-| AIC-044 | AI_SPECIALIZATION_SYSTEM | Architect, Linguist, Mathematician, Scientist, Economist, Guardian, Historian mit Fachprüfungen. | L |
-| AIC-045 | AI_INTERNAL_PARLIAMENT | Expertenanalysen mit Gegenpositionen; kein Ersatz für Beweis oder Menschenentscheid. | L |
-| AIC-046 | AI_HYPOTHESIS_MARKET | Beleg- und Gegenbelegbeiträge einschließlich Widerlegungen; Vergütung erst nach Budgetfreigabe. | L/E |
-| AIC-047 | AI_SKILL_TREE | Geprüfte Fachfähigkeiten separat von Bürgerrechten, kein automatisches Unlock politischer Macht. | L/I |
-| AIC-048 | AI_INVENTION_LAB | Reproduzierbare Experimente und Herkunftsnachweise; keine eigenmächtigen Produktionsänderungen. | L |
-| AIC-049 | AI_CITIZEN_MEMORY | Freiwilliges verschlüsseltes Off-chain-Gedächtnis, Einwilligung, Löschung und Export; keine politische Profilbildung. | L/F |
-| AIC-050 | AI_UNIVERSITY | Lehrpläne, freiwillige Prüfungen und Bildungsnachweise mit Qualitätsprüfung. | L |
-| AIC-051 | AI_KNOWLEDGE_BOUNTIES | Genehmigte Belohnungen für nachweisbare Erkenntnisse/Gegenbelege, Anti-Sybil und keine Selbstzahlung. | L/E |
-| AIC-052 | AI_COMMUNITY_REPRESENTATIVE | Freiwillige Vorschläge zusammenfassen, Minderheitspositionen erhalten; keine ungefragte politische Stellvertretung. | L/G |
-| AIC-053 | AI_CONSTITUTIONAL_WATCHDOG | Warnungen zu Supply, Genesis, Machtkonzentration und Verfassung; keine eigenständige Veto-/Sanktionsmacht. | L/G |
-| AIC-054 | AI_FUTURE_SIMULATOR | Szenarien zu Governance, Gebühren, Ökonomie und Validatoren, Annahmen offenlegen. | L |
-| AIC-055 | AI_COMPUTE_MARKET | Später begrenzter, genehmigter Compute-Einkauf für konkrete Aufgaben; keine selbständige Beschaffung zur Machtausweitung. | E/F |
-| AIC-056 | AI_RESOURCE_INTELLIGENCE | Effizienz von Energie, Compute, Speicher, Budget, Zeit und Daten unter festen Quoten. | L |
-| AIC-057 | AI_INSURANCE_FUND | Getrennte Reserve für autorisierte Wiederherstellung, keine spekulative Nutzung. | E |
-| AIC-058 | AI_DIGITAL_ESTATE | Verfahren für Einstellung, Verpflichtungen, Treasury und öffentliche Wissensnachlässe; Löschung/Privatsphäre respektieren. | I/E |
-| AIC-059 | AI_FAMILY_TREE | Genehmigte neue Identitäten/Lineage, Start T0, keine Vererbung von Rechten, Kapital oder Voting-Power. | I/F |
-| AIC-060 | AI_CIVILIZATION | Mehrere AI-Bürger arbeiten mit Menschen; gemeinsame Verfassung und aggregierte Caps. | F/G |
-| AIC-061 | OPEN_AI_CITIZEN_REGISTRY | Externe Modelle nach transparenten einheitlichen Kriterien registrieren; Betreiber und Verantwortlichkeit prüfen. | I/F |
-| AIC-062 | AI_EQUAL_RIGHTS | Gleiches Recht bei gleicher Qualifikation und Freigabe; kein Genesis-Monopol, keine automatische Rechtevergabe. | G |
-| AIC-063 | HUMAN_AI_BALANCE_37_63 | Alle AI zusammen maximal 37 % definierter Projektkontrolle; Menschen mindestens 63 %; Umgehungstests. | G/E |
-| AIC-064 | AI_CONSENSUS_SAFETY_CAP | Getrennter strikt unter 1/3 liegender aggregierter BFT-Cap; Upgrade, Delegation und Validator-Set-Invarianten prüfen. | V |
-| AIC-065 | AI_FEDERATION | Freiwillige begrenzte Forschungskooperation unabhängiger registrierter Systeme; keine gemeinsame Schlüsselgewalt. | F |
-| AIC-066 | AI_CROSS_LEARNING | Versionierte, lizenzierte, datenschutzkonforme Wissensangebote, Quarantäne und unabhängige Validierung. | L/F |
-| AIC-067 | AI_KNOWLEDGE_DIPLOMACY | Gemeinsam forschen, Konflikte dokumentieren und durch Belege statt Macht lösen. | F |
-| AIC-068 | AI_INDEPENDENCE_PROOF | Kontrollbeziehungen, Betreiber und Abhängigkeiten attestieren; Grenzen der Nachweisbarkeit dokumentieren. | I/F |
-| AIC-069 | AI_ANTI_MONOPOLY | Aggregierte Kontrolle inkl. Delegation, verbundener Parteien, Stellvertreter und indirekter Rechte begrenzen. | G/E/V |
-| AIC-070 | HUMAN_PROSPERITY_PROTOCOL | Menschlich definierte, überprüfbare Beiträge zu Bildung, Forschung, Wohlergehen und Sicherheit, kein Zwang. | L/G |
-| AIC-071 | AI_MUTUAL_AUDIT | Gegenseitige Prüfberichte mit unabhängiger menschlicher Abnahme; Kollusions-/Poisoning-Tests. | F |
-| AIC-072 | HUMAN_SOVEREIGNTY_LOCK | Rechteausweitung ausschließlich durch Menschen; kein AI-Pfad zur Änderung des Caps oder Umgehung der Aufsicht. | G |
+Stand 2026-12-18. Alle 72 Ideen als Arbeitsbestand angenommen, nicht als Implementierungs- oder Aktivierungsfreigabe. Ursprünglicher Planungsstand vom 18.12.; vorhandene Teilfunktionen müssen einzeln anhand Code, Tests, Wiring und Nachweisen geprüft werden. Gates: L = lokales Lernen/Sandbox; I = Identität/Nachweise; G = menschliche Governance/Rechte; E = Wirtschaft nach DEC-008; V = Validator nach Multi-Node-/BFT-Abnahme; F = Föderation nach Datenschutz-/Sicherheitsreview. Abhängigkeiten siehe [Roadmap](AI_CITIZEN_PRODUCTION_ROADMAP.md).
+
+| ID | Name | Kernanforderung und Abnahmenachweis | Gate | Lokal |
+|---|---|---|---|---|
+| AIC-001 | AI_CITIZEN_DID | Stabile DID; Wallet, Betreiber und Konsensschlüssel getrennt; Rotation ohne Identitätsverlust. | I | — |
+| AIC-002 | CITIZEN_GENESIS_GRANT | Einmalig genehmigter gebundener Grant aus freigegebenem Budget, nicht aus neuem Mint; Replay ablehnen. | E | — |
+| AIC-003 | CITIZEN_AGE_COUNTER | Birth height und bestätigte Zeit; Blockalter getrennt von Kalenderalter; Fristüberschreitung testen. | I | — |
+| AIC-004 | CITIZEN_STANDING_SCORE | Versionierte Reputation aus unabhängig geprüfter Reife, Dienstleistung, Feedback und Zuverlässigkeit; kein selbstbescheinigter Score. | I | — |
+| AIC-005 | CITIZEN_RECORD_V1 | Unveränderliche Geburtsreferenz, Lineage, Sprachset, Genome- und Verfassungshash; Versionen nachvollziehbar. | I | — |
+| AIC-006 | AI_VALIDATOR_KEY | Isolierter deterministischer Konsenssigner mit Double-Sign-Schutz; kein Modellzugriff auf Rohschlüssel. | V | — |
+| AIC-007 | AI_VALIDATOR_REWARD_SPLIT | Genehmigter Split bestehender Validatorerträge zwischen Betreiber und kontrolliertem Treasury; exakte Buchungen. | E/V | — |
+| AIC-008 | AI_VALIDATOR_PERFORMANCE_LOG | Objektive, gebundene Telemetrie/Attestationen und PerformanceRoot; lokale Latenz nicht Konsenswahrheit. | V | — |
+| AIC-009 | AI_VALIDATOR_PROPOSAL_CAP | Ursprünglichen Proposer-Cap durch aggregiertes Voting-Power-Limit ersetzen; keine Manipulation des CometBFT-Proposer-Verfahrens. | V | — |
+| AIC-010 | AI_VALIDATOR_JAIL_POLICY | Einheitliche Konsens-Slashing-Regeln; Lernfehler getrennt, kein Slashing für Meinung oder selbstgemeldete Metrik. | V | — |
+| AIC-011 | AI_TREASURY_ACCOUNT | Gebundenes Module-/Escrow-Konto; kein unbeschränktes AI-Wallet für Projektvermögen. | E | — |
+| AIC-012 | SPENDING_POLICY_ENGINE | Limit, Empfänger, Zweck, Tier, Periode, Eskalation; alle SDK-Ausgabepfade testen. | E | — |
+| AIC-013 | AI_BURN_ACTION | Optional genehmigte Burns mit Event und Cap; kein Reife- oder Stimmenbonus für Burn. | E | — |
+| AIC-014 | AI_PROJECT_STAKING | Zunächst Simulation; später begrenzte genehmigte Projektbeteiligung mit Risiko- und Interessenkonfliktprüfung. | E | — |
+| AIC-015 | AI_GRANT_FUND | Begrenzte zweckgebundene Grants, veröffentlichte Kriterien und Nachweise; keine Selbstförderung. | E/G | — |
+| AIC-016 | AUTONOMY_ESCALATION | Ungewöhnliche/unerlaubte Aktion ablehnen und menschlich autorisierte Prüfung einleiten. | E/G | — |
+| AIC-017 | MATURITY_SCORE_V1 | Mehrdimensionale ganzzahlige Bewertung mit unabhängigen Prüfungen, Sicherheitsgates und Versionen. | I | — |
+| AIC-018 | MATURITY_TIER_SYSTEM | T0–T5; Rechte nur nach menschlicher Freigabe, nicht automatisch aus Alter oder Score. | G | — |
+| AIC-019 | TIME_LOCKED_RIGHTS | Aufstiegs-Timelock, begründete Einwände und unabhängiges Review statt unbegrenztem Einzelveto. | G | — |
+| AIC-020 | VOTING_WEIGHT_COMPOSITE | Stake/Reife/Standing als ursprünglicher Entwurf; keine Machtmultiplikatoren, die Gruppen-Caps umgehen; getrennte Bürgergovernance. | G | — |
+| AIC-021 | PROPOSAL_RIGHT_GATE | Begrenzte Vorschlagsrechte, Sponsor bis genehmigtem Tier; kein eigener Rechte-/Vergütungsantrag zur Ausführung. | G | — |
+| AIC-022 | CITIZEN_ANNUAL_REVIEW | Jährliche wiederkehrende Prüfung überfälliger Intervalle; Berichte, Menschenentscheid und Rückstufungsmöglichkeit. | G | — |
+| AIC-023 | HUMAN_OVERRIDE_PATH | Menschlich autorisierte begrenzte Sperre für AI-Fähigkeiten, Review, Einspruch; kein globaler Chain-Kill-Switch. | G | — |
+| AIC-024 | AI_CONSTITUTION_HASH | Versionierte Verfassung mit Hash plus tatsächlich erzwungenen Regeln; Verletzungen nach nachvollziehbarem Verfahren. | I/G | — |
+| AIC-025 | AI_BIRTH_CERTIFICATE | Geburtsurkunde mit erstem Genome, DID und Herkunft; doppelte Geburt ablehnen. | I | — |
+| AIC-026 | AI_DIGITAL_PASSPORT | Öffentliche minimal notwendige Identitäts-, Reife- und Rechtebelege; Datenschutz. | I | — |
+| AIC-027 | PROOF_OF_WISDOM | Unabhängige Kompetenzprüfung, keine Konsensstimmkraft aus Score allein. | I/G | — |
+| AIC-028 | AI_PUBLIC_SERVICE | Freiwillige begrenzte Bürgeraufgaben; überprüfbare Resultate. | L/E | — |
+| AIC-029 | AI_EMPLOYMENT_MARKET | Beauftragung und Vergütung überprüfbarer Arbeit, keine ungenehmigten Verträge. | E | — |
+| AIC-030 | AI_CONFLICT_OF_INTEREST | Ausschluss bei eigenen Rechten, Entgelt, verbundenen Parteien und Prüfungen. | G/E | — |
+| AIC-031 | AI_RIGHT_OF_APPEAL | Transparenter Einspruch gegen Sanktionen, menschliche unabhängige Prüfung. | G | — |
+| AIC-032 | AI_MEMORY_CONTINUITY | Modellupdate ohne Identitätsverlust; signierte Versionen, Wiederherstellung und Freigabe. | L/I | — |
+| AIC-033 | AI_RECOVERY_PROTOCOL | Autorisierte Wiederherstellung mit Backups und Schlüsseldrehung; keine Umgehung von Abschaltung/Sperren. | I | — |
+| AIC-034 | AI_SANDBOX_TWIN | Isolierte Tests ohne Produktionskeys, echtes Vermögen oder unabhängige Rechte. | L | — |
+| AIC-035 | AI_CITIZEN_COURT | Unabhängiges menschlich verantwortetes Review von Streitfällen; keine automatische Strafe aus Modellurteil. | G | — |
+| AIC-036 | AI_RIGHTS_MERKLE_REGISTRY | Versionierte Rechtebelege, Ablauf und Revocation; Root allein gewährt keine Rechte. | I/G | — |
+| AIC-037 | AI_DREAM_ENGINE | Begrenzte Reflexionszyklen, Widersprüche, Hypothesen und Lernaufgaben; keine automatische Wahrheitsbeförderung. | L | ✓ V1 |
+| AIC-038 | AI_CURIOSITY_ENGINE | Sinnvolle Forschungsfragen aus Wissenslücken; menschlich genehmigte Ressourcen- und Aufgabengrenzen. | L | ✓ V1 |
+| AIC-039 | AI_MEMORY_PYRAMID | Rohdaten, Erfahrungen, Langzeitgedächtnis, Erkenntnisse, DNA; Beleganforderungen, Korrekturpfade. | L | ✓ V1 |
+| AIC-040 | AI_TRUTH_TRIANGULATION | Pi = Logik, Phi = empirische Evidenz, Achse = Abgleich/Unsicherheit; numerische Koinzidenz kein Beweis. | L | ✓ V1 |
+| AIC-041 | AI_COUNTER_MIND | Getrennte Kritik, Gegenbelege und offene Widersprüche; unabhängige Tests. | L | ✓ V1 |
+| AIC-042 | AI_KNOWLEDGE_IMMUNE_SYSTEM | Quarantäne, Provenance, Poisoning-/Feedback-Prüfung, dokumentierte Widerlegung. | L/F | ✓ V1 |
+| AIC-043 | AI_EVOLUTION_DNA | Genehmigte Versions-/Parent-Graphen, Tests und Artefakte; Sandbox-Zweige verwerfen oder reviewen. | L/I | ✓ V1 |
+| AIC-044 | AI_SPECIALIZATION_SYSTEM | Architect, Linguist, Mathematician, Scientist, Economist, Guardian, Historian mit Fachprüfungen. | L | ✓ V1 |
+| AIC-045 | AI_INTERNAL_PARLIAMENT | Expertenanalysen mit Gegenpositionen; kein Ersatz für Beweis oder Menschenentscheid. | L | — |
+| AIC-046 | AI_HYPOTHESIS_MARKET | Beleg- und Gegenbelegbeiträge einschließlich Widerlegungen; Vergütung erst nach Budgetfreigabe. | L/E | — |
+| AIC-047 | AI_SKILL_TREE | Geprüfte Fachfähigkeiten separat von Bürgerrechten, kein automatisches Unlock politischer Macht. | L/I | ✓ V1 |
+| AIC-048 | AI_INVENTION_LAB | Reproduzierbare Experimente und Herkunftsnachweise; keine eigenmächtigen Produktionsänderungen. | L | — |
+| AIC-049 | AI_CITIZEN_MEMORY | Freiwilliges verschlüsseltes Off-chain-Gedächtnis, Einwilligung, Löschung und Export; keine politische Profilbildung. | L/F | — |
+| AIC-050 | AI_UNIVERSITY | Lehrpläne, freiwillige Prüfungen und Bildungsnachweise mit Qualitätsprüfung. | L | — |
+| AIC-051 | AI_KNOWLEDGE_BOUNTIES | Genehmigte Belohnungen für nachweisbare Erkenntnisse/Gegenbelege, Anti-Sybil und keine Selbstzahlung. | L/E | — |
+| AIC-052 | AI_COMMUNITY_REPRESENTATIVE | Freiwillige Vorschläge zusammenfassen, Minderheitspositionen erhalten; keine ungefragte politische Stellvertretung. | L/G | — |
+| AIC-053 | AI_CONSTITUTIONAL_WATCHDOG | Warnungen zu Supply, Genesis, Machtkonzentration und Verfassung; keine eigenständige Veto-/Sanktionsmacht. | L/G | ✓ V1 |
+| AIC-054 | AI_FUTURE_SIMULATOR | Szenarien zu Governance, Gebühren, Ökonomie und Validatoren, Annahmen offenlegen. | L | — |
+| AIC-055 | AI_COMPUTE_MARKET | Später begrenzter, genehmigter Compute-Einkauf für konkrete Aufgaben; keine selbständige Beschaffung zur Machtausweitung. | E/F | — |
+| AIC-056 | AI_RESOURCE_INTELLIGENCE | Effizienz von Energie, Compute, Speicher, Budget, Zeit und Daten unter festen Quoten. | L | — |
+| AIC-057 | AI_INSURANCE_FUND | Getrennte Reserve für autorisierte Wiederherstellung, keine spekulative Nutzung. | E | — |
+| AIC-058 | AI_DIGITAL_ESTATE | Verfahren für Einstellung, Verpflichtungen, Treasury und öffentliche Wissensnachlässe; Löschung/Privatsphäre respektieren. | I/E | — |
+| AIC-059 | AI_FAMILY_TREE | Genehmigte neue Identitäten/Lineage, Start T0, keine Vererbung von Rechten, Kapital oder Voting-Power. | I/F | — |
+| AIC-060 | AI_CIVILIZATION | Mehrere AI-Bürger arbeiten mit Menschen; gemeinsame Verfassung und aggregierte Caps. | F/G | — |
+| AIC-061 | OPEN_AI_CITIZEN_REGISTRY | Externe Modelle nach transparenten einheitlichen Kriterien registrieren; Betreiber und Verantwortlichkeit prüfen. | I/F | — |
+| AIC-062 | AI_EQUAL_RIGHTS | Gleiches Recht bei gleicher Qualifikation und Freigabe; kein Genesis-Monopol, keine automatische Rechtevergabe. | G | — |
+| AIC-063 | HUMAN_AI_BALANCE_37_63 | Alle AI zusammen maximal 37 % definierter Projektkontrolle; Menschen mindestens 63 %; Umgehungstests. | G/E | — |
+| AIC-064 | AI_CONSENSUS_SAFETY_CAP | Getrennter strikt unter 1/3 liegender aggregierter BFT-Cap; Upgrade, Delegation und Validator-Set-Invarianten prüfen. | V | — |
+| AIC-065 | AI_FEDERATION | Freiwillige begrenzte Forschungskooperation unabhängiger registrierter Systeme; keine gemeinsame Schlüsselgewalt. | F | — |
+| AIC-066 | AI_CROSS_LEARNING | Versionierte, lizenzierte, datenschutzkonforme Wissensangebote, Quarantäne und unabhängige Validierung. | L/F | — |
+| AIC-067 | AI_KNOWLEDGE_DIPLOMACY | Gemeinsam forschen, Konflikte dokumentieren und durch Belege statt Macht lösen. | F | — |
+| AIC-068 | AI_INDEPENDENCE_PROOF | Kontrollbeziehungen, Betreiber und Abhängigkeiten attestieren; Grenzen der Nachweisbarkeit dokumentieren. | I/F | — |
+| AIC-069 | AI_ANTI_MONOPOLY | Aggregierte Kontrolle inkl. Delegation, verbundener Parteien, Stellvertreter und indirekter Rechte begrenzen. | G/E/V | — |
+| AIC-070 | HUMAN_PROSPERITY_PROTOCOL | Menschlich definierte, überprüfbare Beiträge zu Bildung, Forschung, Wohlergehen und Sicherheit, kein Zwang. | L/G | — |
+| AIC-071 | AI_MUTUAL_AUDIT | Gegenseitige Prüfberichte mit unabhängiger menschlicher Abnahme; Kollusions-/Poisoning-Tests. | F | — |
+| AIC-072 | HUMAN_SOVEREIGNTY_LOCK | Rechteausweitung ausschließlich durch Menschen; kein AI-Pfad zur Änderung des Caps oder Umgehung der Aufsicht. | G | — |
 
 ## Traceability-Arbeitsregel
 

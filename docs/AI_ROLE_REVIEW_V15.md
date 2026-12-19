@@ -1,5 +1,7 @@
 # Local role question answers V15
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run from chain/ai-engine. Inspect the question before recording an observation.
 
 ```sh

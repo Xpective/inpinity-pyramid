@@ -1,5 +1,7 @@
 # INPinity Pyramid Explorer — Visual Design and Data Contract
 
+> [Stand 20.12.2026 · Betrieb](PROJECT_STATUS_2026-12-20.md#betrieb)
+
 ## Purpose
 
 The Explorer is an off-chain, read-only visualization of the deterministic Pi/Phi pyramid geometry and the committed genesis digit artifacts. It is not a wallet, transaction signer, validator, indexer, or source of consensus truth.

@@ -1,5 +1,7 @@
 # Planning practice from German role exams V20
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 From chain/ai-engine use the existing exam and retained prediction digest.
 
 ```sh

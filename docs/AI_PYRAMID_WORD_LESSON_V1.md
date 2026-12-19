@@ -1,5 +1,7 @@
 # Controlled word lesson transfer V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 49075a3: operator confirmed 940 AI / 61 Explorer tests, JS
 PASS, main 0/0, live height 6206, Genesis matched, 34 lessons, 29
 contexts, five candidates, unchanged memory. Actual word answer list

@@ -1,5 +1,7 @@
 # AI Memory Pyramid V1 — AIC-039
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Stand 2026-12-18; erster lokaler P1-Baustein. Implementierungskandidat, keine Produktionsaktivierung. Wiederverwendung von Core, Links, Merkle und Commitment; kein weiterer Speicher. Bezug zu A22 Forgetting Curve, C01 Verifiable Learning, C03 Knowledge Graph, C04 Self Correction, AIC-032/039/042; bestehendes Study/Review und Genome V3 bleiben unverändert.
 
 ## Fünf Ebenen

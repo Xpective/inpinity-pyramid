@@ -1,5 +1,7 @@
 # INPinity AI Citizen Protocol (IACP) — Masterplan
 
+> [Stand 20.12.2026 · Ideen](PROJECT_STATUS_2026-12-20.md#ideen)
+
 Stand: 2026-12-18. Branch: main. Status: vom Projektinhaber angenommene Entwicklungsrichtung und 37/63-Architekturgrenze; konkrete Parameter und Produktionsaktivierung bleiben gesondert freizugeben. Keine Änderung des laufenden Protokolls.
 
 ## Ziel und verbindliche Leitplanken

@@ -1,5 +1,7 @@
 # S09 / D02 / D05 evidence audit V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 From chain/ai-engine run python -B evidence_audit_lab.py twice. The default
 home is ~/.inpinity-ai. The lab checks the pinned S09 manifest and all seven
 reports, then rebuilds the same alignment from dictionaries.sqlite before

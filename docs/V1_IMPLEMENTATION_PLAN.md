@@ -1,5 +1,7 @@
 # INPinity Pyramid Chain — v1.0 Implementierungsplan
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 - **Status:** Arbeitsplan — kein Release- oder Mainnet-Versprechen
 - **Leitentscheidung:** PYRAMID-FIRST, siehe [ADR-0001](ADR-0001-PYRAMID-FIRST.md)
 - **Ideenregister:** [IDEENKATALOG.md](IDEENKATALOG.md)
@@ -104,10 +106,10 @@ Bereits implementiert und in der App registriert sind:
 - kanonischer Genesis-State und Genesis-Root im Keeper-State;
 - Geometrie- und Genesis-Validierung;
 - Pi-/Phi-Datenhaltung und Export-/Import-Validierung;
-- read-only `GenesisInfo`-Query einschließlich REST-Gateway;
+- read-only `GenesisInfo` und `Digits` einschließlich REST-Gateway und lokaler Stichprobe am Millionenprofil;
 - Unit-Tests für Keeper-Queries und Merkle-Berechnung.
 
-Noch nicht als abgeschlossen gelten Produktions-Genesis-Round-Trip, vollständige Restore-/AppHash-Prüfung, direkte gRPC-Client-Verifikation, Proof-Queries, Slot-Queries und Block-zu-Slot-Semantik. Diese Punkte werden einzeln spezifiziert und getestet.
+Noch nicht als abgeschlossen gelten der Node-/CLI-Round-Trip, vollständige Restore-/AppHash-Prüfung, direkte gRPC-Client-Verifikation, Proof-Queries, Slot-Queries und Block-zu-Slot-Semantik. Diese Punkte werden einzeln spezifiziert und getestet.
 
 Das generische `x/chain`-Modul bleibt bestehen, bis eine vollständige Abhängigkeitsprüfung und eine gesonderte Ablösungsentscheidung vorliegen.
 

@@ -1,5 +1,7 @@
 # Word answer preflight V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 1b9a0a2: owner confirmed 931 AI and 55 Explorer tests,
 JS path PASS, main synced. Actual answer catalog empty.
 

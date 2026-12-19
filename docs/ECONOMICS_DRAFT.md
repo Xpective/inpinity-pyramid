@@ -1,5 +1,7 @@
 # INPinity Pyramid Chain — Tokenomics-Draft
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 - **Status:** Draft — NICHT FREIGEGEBEN
 - **Implementierung:** Nicht Teil des ersten lauffähigen Chain-Kerns
 - **Abhängigkeit:** Erst nach funktionsfähigem und getestetem x/pyramid

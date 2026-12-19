@@ -1,5 +1,7 @@
 # Archived sense contrast catalog V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline c7ee475: 967 AI and previously 63 Explorer tests confirmed.
 Operator explicitly admitted first archived sense lesson; 36 lessons,
 31 contexts, no conflicts. Exact recall matched, three informal

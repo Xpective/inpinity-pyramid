@@ -1,5 +1,7 @@
 # Pyramid Module Optimization: Ideas 372–384
 
+> [Stand 20.12.2026 · Ideen](PROJECT_STATUS_2026-12-20.md#ideen) — Abgehakte Teilziele in der Matrix sind 372, 373, 375, 377, 379 und 381–384. 374 verwendet den validierten Export ohne unabhängigen gespeicherten Vergleichswert, 378 ist teilweise umgesetzt. 376 und 380 bleiben blockiert.
+
 - Repository: `Xpective/inpinity-pyramid`
 - Target branch: `main`
 - Chain source tree: `chain/`

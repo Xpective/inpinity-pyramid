@@ -1,5 +1,7 @@
 # Knowledge Genome V3 verification in Go
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 The offline tool checks the frozen Python proof bundle against compiled
 commitments. It reads one file, with a 64 KiB limit. It needs no database,
 node or private OCR text. From the chain directory run

@@ -1,5 +1,7 @@
 # M02/P08 — multidirectional numeric controls
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run python -B alignment_paths_lab.py from chain/ai-engine. The CLI verifies
 the seven local S09 report commitments, ordered batch, numeric V1 report
 and genesis prefix before writing a separate report under ~/.inpinity-ai/alignment-paths.

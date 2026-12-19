@@ -1,5 +1,7 @@
 # Local Pyramid Research Archive V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 539436a: operator reported 884 AI and 45 Explorer tests PASS, live
 height 4443, four research questions and matching control report digest.
 New archive is separate from lessons, links and numeric index:

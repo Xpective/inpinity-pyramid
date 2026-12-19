@@ -1,5 +1,7 @@
 # AIC-047 — Skill Tree V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 2026-12-18. Partial P1 candidate following Examiner V1 acceptance. AIC-047 (competencies), prepares AIC-044 (specializations), AIC-027/071 (independent evaluation). The skill catalog is not a citizenship hierarchy. Neither skill evidence nor any hypothetical perfect score grants rights, rank, voting weight, spending or validator authority.
 
 ## Proposed catalog

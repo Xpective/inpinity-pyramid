@@ -1,5 +1,7 @@
 # INPinity Pyramid Chain — Ideenkatalog-Erweiterung 295–350
 
+> [Stand 20.12.2026 · Ideen](PROJECT_STATUS_2026-12-20.md#ideen)
+
 - **Status:** Vorschläge zur Architekturvertiefung
 - **Geltung:** Ergänzt `docs/IDEENKATALOG.md`; ersetzt keine bestehenden Ideen und friert keine Konsensregeln ein.
 - **Leitdokument:** [Sieben Architekturpfeiler](03_SEVEN_PILLARS.md)

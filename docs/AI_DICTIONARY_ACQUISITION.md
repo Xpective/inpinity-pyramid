@@ -1,5 +1,7 @@
 # Dictionary acquisition V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Official discovery page: https://kaikki.org/dictionary/rawdata.html
 Download the English Wiktionary raw JSONL gzip locally, retain the exact dump date and URL, license and attribution. Do not commit the corpus. CC BY-SA and GFDL terms apply; see https://en.wiktionary.org/wiki/Wiktionary:Copyrights. Glosses are primarily English. The full compressed snapshot is several GB; allow ample disk space for subsets and SQLite.
 

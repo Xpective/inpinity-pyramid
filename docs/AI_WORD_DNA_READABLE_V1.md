@@ -1,5 +1,7 @@
 # Human-readable Word DNA
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline b99c815: owner reported 922 AI and 54 Explorer tests PASS,
 JS path test PASS, main synced. Live decoder returned mom/Mom, Halm
 and reverse Elma for the six HALO slots. HALO absent from returned

@@ -1,5 +1,7 @@
 # Proof of Wisdom (PoWis) — Qualifikationsentwurf
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Kein Proof-of-Work und kein Konsensalgorithmus. AIC-003/004/017–022/027/047. Nur Qualifikationsnachweis, keine automatische Rechtevergabe.
 
 ## Bewertungsmodell (Vorschlag, DEC-027 OPEN)

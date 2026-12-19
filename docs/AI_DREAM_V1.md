@@ -1,5 +1,7 @@
 # Dream Engine V1 — AIC-037
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 2026-12-18. Partial P1 candidate: explicit local retrospective, not autonomous dreaming or a scheduler. Reuses replay-validated Core/Links, Memory Pyramid V1 and Curiosity V1 (which uses Study/Counter-Mind/V6). AIC-037/038/039/041/042, C01/C04, A22.
 
 Compare adjacent events within the same lesson context and declared source, or exact link identity/source/locator. Classify lesson label revision vs reaffirmation, link stance revision, withdrawal, reinstatement or metadata revision. Preserve before/after versions and commitments and whether the later record remains active now. A revision is not necessarily a correction or true. Separate sources and contexts are not revisions. No global chronology between the two independent ledgers. No historical event is applied again or used as an active premise. Full histories counted, bounded most-recent findings per ledger. Current review suggestions come from Curiosity; no new inference rules or independent factual review.

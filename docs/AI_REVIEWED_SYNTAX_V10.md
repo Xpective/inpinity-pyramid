@@ -1,5 +1,7 @@
 # Conditional syntax questions V10
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 From chain/ai-engine, after the [V9 review](AI_SYNTAX_REVIEW_V9.md) for
 the first sentence, compare the ordinary queue with the conditional queue.
 

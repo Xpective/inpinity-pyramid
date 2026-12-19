@@ -1,5 +1,7 @@
 # Geometrisches Sehen und Lernen aus Beispielen
 
+> [Stand 20.12.2026 · Bildwerkstatt](PROJECT_STATUS_2026-12-20.md#bildwerkstatt) — Der Generator bewertet Farbmodelle über Segmentierung und Silhouetten über das Alpha-Raster. Die 36 synthetischen Konturtests messen die Übertragung zwischen Formen. Der erneute Vergleich eines eigenen Renderings ist ein separater Funktionstest.
+
 Stand 19.12.2026 auf Basis von 479a4f2. Die Erweiterung arbeitet im
 [KI-Studio](AI_STUDIO_V1.md) auf dem rekonstruierten [TRP1-Raster](AI_TRIPIXEL_V1.md).
 Die Bilddatei, die Silhouetten und die Sammlung verlassen den Browser bei dieser

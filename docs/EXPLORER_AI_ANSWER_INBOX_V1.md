@@ -1,5 +1,7 @@
 # Local AI answer inbox V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Acceptance at 844c5eb: five contextual-question tests, 26 Explorer tests, live
 system check and ten resolved local questions reported PASS. No private text or
 commitments copied here.

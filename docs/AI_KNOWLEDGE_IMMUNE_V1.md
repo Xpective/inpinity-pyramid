@@ -1,5 +1,7 @@
 # Knowledge Immune System V1 — AIC-042
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 2026-12-18, P1 candidate. Reuses Core.validate, Links.edge/identity, provenance.evidence and existing replay/commitment code. Existing dictionary quarantine (Registry), evidence.compare, historical audit and counterproof remain unchanged. C01/C04/S04/S05, AIC-039/042/066. No new DB, no production authority.
 
 One bounded local JSON envelope (kind=lesson/link, payload=existing canonical lesson/link object, sha256=commitment(["immune-candidate-v1",kind,payload])). Python helper immune.envelope constructs it. A separate optional --expected-digest pin may be obtained through a trusted channel, not from the untrusted envelope. Pins establish content equality only. Source text and provenance hash are declarations, not authenticated authorship. Read up to 65536 bytes, reject duplicate JSON fields and nonfinite constants. Reuse schema/numeric validation before computing digest. Exact same ID with different content rejected; repeats distinguished, same-source revision flagged, contradictions scoped to existing exact context/claim, withdrawal without active record rejected. No inference about unexpressed conflicts, malicious intent or truth.

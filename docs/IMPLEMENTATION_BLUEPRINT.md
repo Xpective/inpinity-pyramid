@@ -1,5 +1,7 @@
 # INPinity Pyramid — Implementierungs-Blueprint
 
+> [Stand 20.12.2026 · Ideen](PROJECT_STATUS_2026-12-20.md#ideen)
+
 - **Stand:** 17.12.2026
 - **Branch:** `main`
 - **Geltungsbereich:** Architektur- und Umsetzungsstruktur für den Ideenkatalog 1–391; die zwölf Ökonomieideen 122–133 sind Teil des Ursprungskatalogs

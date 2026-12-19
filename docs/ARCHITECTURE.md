@@ -1,5 +1,7 @@
 # INPinity Pyramid — Architektur und technische Leitlinien
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 ## 1. Verbindliche Architekturentscheidung
 
 **Pyramid-first ist durch den Projektinhaber bestätigt.** Die Pyramide ist das Identitäts- und Zustandsfundament der gesamten INPinity-Blockchain. Sie ist kein optionales Anwendungsmodul und keine reine Explorer-Visualisierung.

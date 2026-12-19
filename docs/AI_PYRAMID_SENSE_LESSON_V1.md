@@ -1,5 +1,7 @@
 # Controlled sense lesson V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 78e8f42: 961 AI and previously 63 Explorer tests confirmed,
 actual archived Japan sense identified, sense memory unknown, 35 lessons,
 30 contexts, chain height 6822, live PASS, main synced.

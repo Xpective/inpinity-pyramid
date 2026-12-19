@@ -1,5 +1,7 @@
 # INPinity Pyramid — Genesis- und Modul-Kompatibilitätsmatrix
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 - **Status:** ASSISTENTENVORSCHLAG / technische Bestandsaufnahme
 - **Stand:** 17.12.2026
 - **Branch:** `main`

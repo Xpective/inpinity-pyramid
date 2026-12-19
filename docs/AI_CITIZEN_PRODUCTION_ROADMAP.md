@@ -1,5 +1,7 @@
 # AI Citizen Production Roadmap
 
+> [Stand 20.12.2026 · Ideen](PROJECT_STATUS_2026-12-20.md#ideen) — Zehn lokale V1-Teilabnahmen sind im [AIC-Katalog](AI_CITIZEN_IDEAS_001-072.md) markiert. Zu den ersten sieben kamen 040, 047 und 044. Die Freigaben für Identität, Geld, Föderation und Konsens bleiben getrennt.
+
 Stand 2026-12-18. Verbindliche Vorgehensweise ab Commit dieses Dokuments; bestehende Protokoll-Gates bleiben unverändert. Alle neuen Funktionen zunächst Vorschläge, keine unreviewte Produktion. User arbeitet ausschließlich auf main; lokale Kopie ~/Desktop/inpinity-pyramid-main, Quellcode unter chain/, docs und scripts in vorhandenen Pfaden. Vor Änderung remote HEAD/permissions prüfen, git pull --ff-only origin main, Diff klein halten, Tests beobachtbar dokumentieren, gezielt committen, push main, 0/0 und clean bestätigen. Keine weiteren Branches, Force-Pushes, Node-Homes, Secrets oder lokalen AI-Daten in Git.
 
 ## P0 — Konsolidieren (unmittelbar)

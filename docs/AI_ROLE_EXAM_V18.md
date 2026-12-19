@@ -1,5 +1,7 @@
 # Examiner-authored role cases V18
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run from chain/ai-engine with the target dictionary and lesson state.
 Use a fresh exam ID and original German sentences. The examiner should
 choose a sampling plan and expected meanings before seeing predictions.

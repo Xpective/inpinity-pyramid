@@ -1,5 +1,7 @@
 # Lerndialog im lokalen Explorer
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern) — Die Mac-Prüfung verband das Testwort Maus mit der Bildwerkstatt. Bestätigte Beispiele bleiben im jeweiligen Browserprofil. Der Wortkontext aus dem Zahlenindex hat eine eigene Abnahme.
+
 ## Arbeitsstand und Lücken
 
 Ausgangsstand 556c907 auf main. Der Abgleich umfasste 209 Markdown-Dateien

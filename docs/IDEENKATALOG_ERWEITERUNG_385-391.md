@@ -1,5 +1,7 @@
 # Architektur-Erweiterung 385–391 — Block-/Slot-Semantik und Invarianten
 
+> [Stand 20.12.2026 · Ideen](PROJECT_STATUS_2026-12-20.md#ideen)
+
 - **Stand:** 17.12.2026
 - **Branch:** `main`
 - **Status:** Sieben Architektur-Leitlinien vom Projektinhaber angenommen; keine konkrete Block-zu-Slot-Konsensregel beschlossen.

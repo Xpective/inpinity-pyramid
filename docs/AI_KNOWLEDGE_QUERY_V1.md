@@ -1,5 +1,7 @@
 # Knowledge receipt query V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 The candidate gRPC method `/inpinity.ai.v1.KnowledgeQuery/Receipt` takes
 one positive registry version. Registry version 1 records Genome schema 3.
 Zero is invalid and never selects a default. Only the first version is

@@ -1,5 +1,7 @@
 # German role sensitivity V13
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run from chain/ai-engine after the [V12](AI_ROLE_MEANING_V12.md) checks.
 
 ```sh

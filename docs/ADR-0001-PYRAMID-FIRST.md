@@ -1,5 +1,7 @@
 # ADR-0001: PYRAMID-FIRST — die Pyramide als Fundament der Chain
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 - **Status:** Accepted — Architekturentscheidung durch den Projektinhaber bestätigt
 - **Datum:** 2026-12-16
 - **Geltungsbereich:** Gesamtarchitektur von INPinity Pyramid Chain

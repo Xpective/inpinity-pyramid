@@ -1,5 +1,7 @@
 # INPINITY RECOVERY PROTOCOL
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 Version: 1.0.0-draft3
 Status: **Draft — NOT FROZEN**
 Branch-Herkunft des ursprünglichen Entwurfs: `work/testchain-bootstrap` (historische Provenienz; aktuelle Pflege erfolgt auf `main`).

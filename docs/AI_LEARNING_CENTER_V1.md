@@ -1,5 +1,7 @@
 # Learning Center V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Initial executable scaffolding for L04–L12 and M02: alphabet profiles, transliteration lookup, annotated morphology, root families, glosses, token lookup, exercises, exact-answer evaluation, typed graph edges and provenance. Run from chain/ai-engine:
 
     PYTHONDONTWRITEBYTECODE=1 python3 -m unittest -v

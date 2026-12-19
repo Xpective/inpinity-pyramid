@@ -1,5 +1,7 @@
 # INPINITY PYRAMID CHAIN — MASTER CONCEPT v1.0
 
+> [Stand 20.12.2026 · Ideen](docs/PROJECT_STATUS_2026-12-20.md#ideen)
+
 ## Aktueller ausführbarer Protokollkern
 
 Das Repository enthält inzwischen den vollständigen Cosmos-SDK-Quellbaum unter `chain/`. Das Modul `x/pyramid` ist mit Keeper, Genesis-Validierung, Export/Import und Depinject-/App-Registrierung integriert. Es wird vor dem generischen `x/chain`-Modul initialisiert.

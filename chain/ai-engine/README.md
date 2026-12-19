@@ -1,5 +1,7 @@
 # INPinity AI Engine — off-chain language laboratory
 
+> [Stand 20.12.2026 · Lernkern](../../docs/PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Python 3.11+, standard library only. Run from this directory:
     python3 -m unittest -v
     python3 run_lab.py --row 2 --limit 8

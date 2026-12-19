@@ -1,5 +1,7 @@
 # Word Network in AI Studio
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline dade129: owner provided live Japan report with five examined
 saved pages (de 2, grc 1, he 2), same eight physical slots for Japan /
 Japans, code-only relation with jap, equal-sum examples Jacht and Joel.

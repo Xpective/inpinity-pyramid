@@ -1,5 +1,7 @@
 # English definition review V27
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 From chain/ai-engine replay the original prediction and practice budget.
 
 ```sh

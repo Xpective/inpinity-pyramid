@@ -1,5 +1,7 @@
 # Pyramid Genesis Identity Fingerprint v1
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 **Status:** Implemented as an off-chain encoding; review required before production publication.  
 **Consensus status:** Not consensus state. Does not alter Genesis, the Merkle root, or module storage.
 

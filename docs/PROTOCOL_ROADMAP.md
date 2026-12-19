@@ -1,5 +1,7 @@
 # Protokoll-Roadmap und Abnahmekriterien
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlichungsdatums. Ein Schritt gilt erst als abgeschlossen, wenn die genannten Nachweise vorliegen.
 
 ## Arbeitsstand — 17.12.2026
@@ -9,7 +11,7 @@ Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlich
 - Lokale Nachweise laut Terminalausgaben: `go build ./...`, `go test ./... -count=1`, 15/15 Python-Genesis-Prüfungen und Python-/Go-Merkle-Root-Abgleich über 1.000.000 Slots.
 - Die lokale Ein-Validator-Chain `inpinity-local-1` hat Block 1 und 2 committed; eine spätere Statusabfrage zeigte Höhe 30. Der Validator war BONDED.
 - Export/Import und erneute Hash-/Root-Prüfung sind für die kleine 4-Slot-DefaultGenesis nachgewiesen.
-- Ein separater lokaler Ein-Validator-Kandidat `inpinity-pyramid-1` mit 1.000.000 Produktionsslots wurde gestartet (letzte dokumentierte Prüfung: Höhe 61, `catching_up=false`). Export-/Import-Round-Trip, 100-Block-/Neustart-/Restore-Gate, unabhängige AppHash-Prüfung, Clean-Checkout-/CI- und Protobuf-Reproduzierbarkeit bleiben offen.
+- Ein separater lokaler Ein-Validator-Kandidat `inpinity-pyramid-1` mit 1.000.000 Produktionsslots wurde gestartet (frühe Prüfung: Höhe 61, `catching_up=false`). Export-/Import-Round-Trip, 100-Block-/Neustart-/Restore-Gate, unabhängige AppHash-Prüfung, Clean-Checkout-/CI- und Protobuf-Reproduzierbarkeit bleiben offen.
 - Das Merkle-Encoding ist weiterhin DRAFT — NOT FROZEN.
 - Die lokale Testkonfiguration verwendet `stake`; native `uinpi`-Konfiguration ist nicht freigegeben.
 
@@ -76,7 +78,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Block 1 und 2 nachweislich finalisiert und committed.
 - [x] Spätere RPC-Statusabfrage zeigte Höhe 30 und `catching_up=false`.
 - [x] Validator-Abfrage zeigte `BOND_STATUS_BONDED`.
-- [x] Produktions-Genesis-Kandidat mit 1.000.000 Slots lokal gestartet; letzte dokumentierte Prüfung: Höhe 61, `catching_up=false`.
+- [x] Produktions-Genesis-Kandidat mit 1.000.000 Slots lokal gestartet; frühe Prüfung: Höhe 61, `catching_up=false`.
 - [ ] Mindestens 100 aufeinanderfolgende Blöcke mit Chain-ID, Genesis-Hash, App-Version und Blockhöhe protokollieren.
 - [ ] Kontrollierten Neustart und Restore testen.
 
@@ -94,7 +96,8 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Read-only `GenesisInfo`-Query implementiert: Proto, Query-Server, Gateway-Registrierung und Keeper-Unit-Tests vorhanden.
 - [x] Lokaler REST-Gateway-Integrationstest mit kleiner DefaultGenesis (2 Reihen, 4 Slots): HTTP 200, 7/7 Antwort-/Genesis-Prüfungen bestanden; erneute Go-Merkle-Root-Berechnung stimmte überein.
 - [ ] Direkten gRPC-Client-Aufruf separat nachweisen.
-- [ ] Query-Verhalten mit vollständiger Produktions-Genesis prüfen.
+- [x] REST-Stichprobe mit 1.000.000 Slots über GenesisInfo und beide Digits-Präfixe am 20.12. bestanden.
+- [ ] Weitere Live-Grenzfälle und direkte gRPC-Abfrage am Millionenprofil prüfen.
 - [ ] Proof-Services separat spezifizieren und implementieren.
 - [ ] DEC-002: konkretes Block-/Slot-Modell, Startblock, Referenz-vs.-Verbrauch, leere Blöcke, Fehler-/Replay-Semantik und Kapazitätsende entscheiden und deterministisch testen.
 - [ ] Slot-Identität, Blockreferenz und mutable Slot-State strikt getrennt halten; kein EndBlock-Hook in x/pyramid ohne Lifecycle-Vertrag.

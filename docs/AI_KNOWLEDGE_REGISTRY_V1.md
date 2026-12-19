@@ -1,5 +1,7 @@
 # Local knowledge commitment registry V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Registry version 1 records the reviewed Genome V3 snapshot. The receipt contains
 only commitments and format metadata. This is a local audit trail. It supplies
 no signature, timestamp or proof of blockchain inclusion.

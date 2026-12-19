@@ -1,5 +1,7 @@
 # D05 / S11 historical evidence graph and revisions
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run python -B historical_revision_lab.py twice from chain/ai-engine.
 The CLI checks the pinned context and gap reports, rebuilds the plan,
 then reads only the referenced pages from historical.sqlite in read-only

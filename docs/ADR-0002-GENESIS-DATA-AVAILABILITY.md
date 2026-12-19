@@ -1,5 +1,7 @@
 # ADR-0002: Kanonische Genesis-Datenhaltung für x/pyramid
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 - **Status:** Accepted — vom Projektinhaber am 2026-12-16 bestätigt
 - **Geltungsbereich:** Genesis-Transport, x/pyramid-State, Export/Import und Snapshot/Restore
 - **Implementierungsstatus:** Architekturentscheidung angenommen; Protobuf-Wire-Format und Code folgen als getrennte, testpflichtige Umsetzung.

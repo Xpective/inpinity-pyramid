@@ -1,5 +1,7 @@
 # Pyramid Patterns V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 729132c: operator reported 868 AI tests PASS, six Relations and
 seven Indexed Pyramid tests PASS, arithmetic CLI and displayed overlap
 research PASS. New standalone module, no change to existing search layouts,

@@ -1,5 +1,7 @@
 # Local syntax review search V11
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 After a [V9](AI_SYNTAX_REVIEW_V9.md) review, run from chain/ai-engine.
 
 ```sh

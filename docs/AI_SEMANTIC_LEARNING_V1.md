@@ -1,5 +1,7 @@
 # Semantic learning V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Confirmed at d9051c1: 36 tests passed; logos 35 nodes/34 edges/6 senses; shalom 75 nodes/71 edges/8 senses, repeated graph hash identical.
 
 S01–S12 roadmap (extends existing E/L/C ideas, no replacement):

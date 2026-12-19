@@ -1,5 +1,7 @@
 # Pyramiden-Spezifikation — Genesis und kanonische Identität
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
+
 - **Architektur:** PYRAMID-FIRST, siehe [ADR-0001](ADR-0001-PYRAMID-FIRST.md).
 - **Status:** Geometrie, Genesis-Artefakte und x/pyramid-Integration sind implementiert; das Merkle-Encoding bleibt DRAFT und ist nicht eingefroren.
 - **Technischer Stand:** `x/pyramid` ist unter `chain/x/pyramid` integriert und in der App registriert. Ein separater lokaler Ein-Validator-Kandidat mit 1.000.000 Genesis-Slots wurde unter Chain-ID `inpinity-pyramid-1` gestartet; letzte dokumentierte Prüfung: Höhe 61, `catching_up=false`. Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore-Gate und unabhängige AppHash-Prüfung bleiben offen. Kein öffentliches Testnet oder Mainnet.

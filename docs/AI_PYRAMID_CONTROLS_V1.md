@@ -1,5 +1,7 @@
 # Pyramid Controls V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline a70a0c7: owner reported 875 AI tests PASS, six Patterns and eight
 Indexed Pyramid tests PASS, live system height 4303 and Patterns CLI PASS.
 This is a fixed exploratory control family for already investigated targets

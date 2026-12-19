@@ -1,5 +1,7 @@
 # Explorer live integration V1 (Explorer V2, milestone 1)
 
+> [Stand 20.12.2026 · Betrieb](PROJECT_STATUS_2026-12-20.md#betrieb) — Port 8001 gehört zum Explorer. Die Chain-Prüfung liest RPC 26657 und REST 1317. Der erfolgreiche Check belegt den Zustand während der Anfrage. Ein beendeter Explorer beendet den Node nicht.
+
 Read-only local bridge and dashboard. Existing static geometry is unchanged; no module wiring, consensus, Genesis files or node keys change. The new server intentionally exposes only known Explorer files and fixed GET endpoints, bound to loopback. No generic RPC forwarding, CORS or transaction signing. Do not expose this development server publicly.
 
 ## Run

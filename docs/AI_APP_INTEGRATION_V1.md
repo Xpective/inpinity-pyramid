@@ -1,5 +1,7 @@
 # Isolated Cosmos SDK AI application integration
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run from the repository root with the same Go and Buf environment as the
 keeper suite.
 

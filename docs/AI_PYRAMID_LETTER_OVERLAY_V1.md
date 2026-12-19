@@ -1,5 +1,7 @@
 # Letter overlay for exact research paths V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 31c2288: operator reported 902 AI and 50 Explorer tests passed.
 Actual Halo example: 811215, slots 75,92,111,132,155,180. H=8, A=1,
 L=12 spans 111/132, O=15 spans 155/180. User requested letters in or

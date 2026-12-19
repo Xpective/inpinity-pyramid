@@ -1,5 +1,7 @@
 # Examiner preflight V1 — preparing the first external language exam
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 2026-12-18. P1 prerequisite for AIC-047/044 and later AIC-027/071. Holdout V1 accepted at bfe2928. This examiner-side command validates declared question/answer/rubric consistency and returns commitments. No model access, network, automatic writing, evaluation of actual language expertise, signature verification or authorization.
 
 ## First real exam — proposed starting scope

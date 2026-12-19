@@ -1,5 +1,7 @@
 # Produktions-Genesis — isolierter Import- und Startnachweis
 
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain) — Die lokale REST-Stichprobe am Millionenprofil bestand. App-Export und erneuter Import sind getestet. Der eigenständige CLI-Export mit Wiederanlauf in einer isolierten Umgebung bleibt offen.
+
 - **Status:** Produktions-Genesis wird durch einen automatisierten App-Level-Export-/Import-Round-Trip mit 1.000.000 Slots geprüft (`chain/app/pyramid_production_genesis_test.go`). Noch offen sind der Node-/CLI-Level-Export-/Import-Round-Trip, 100 aufeinanderfolgende Blöcke, Neustart/Snapshot-Restore und unabhängige AppHash-Reproduzierbarkeit.
 - **Priorität:** V1-KERN, vor Recovery, Tokenomics, Claims oder Creator-Funktionen.
 - **Grundsatz:** PYRAMID-FIRST. Bestehende Test-Homes und Validator-Schlüssel bleiben unangetastet.
@@ -162,7 +164,7 @@ Laut dokumentiertem lokalen Terminal-/RPC-Stand wurde ein separater Ein-Validato
 - Genesis: 1.000 vollständige Reihen und 1.000.000 Slots.
 - Genesis-Validierung erfolgreich; Gentx erzeugt und gesammelt.
 - CometBFT-Logs bestätigten Initialisierung und committed Blöcke.
-- Letzte dokumentierte RPC-Prüfung: Höhe 61 und `catching_up=false`; lokale Validator-Abfrage: Voting Power 100.
+- Frühe RPC-Prüfung: Höhe 61 und `catching_up=false`; lokale Validator-Abfrage: Voting Power 100.
 
 Dies ist ausschließlich ein lokaler Ein-Validator-Nachweis. Es ist kein öffentliches Testnet/Mainnet und beweist weder Export-/Import-Round-Trip noch 100 aufeinanderfolgende Blöcke, Restore oder unabhängige Multi-Node-AppHash-Reproduzierbarkeit. Das separate `$HOME/inpinity-localnet` mit Chain-ID `inpinity-local-1` bleibt die kleine 4-Slot-Testchain.
 

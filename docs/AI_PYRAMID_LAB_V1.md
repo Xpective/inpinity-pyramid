@@ -1,5 +1,7 @@
 # Pyramid Lab V1 — current AI V36 integration
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 32a974f: V36 negative-object transfer trial and automated synthetic
 maus02, V33 role priority, existing AIC-038 contextual queue and local
 follow-up dialogue. Do not change their policies, private exam data or

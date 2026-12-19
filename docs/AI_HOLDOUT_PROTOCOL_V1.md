@@ -1,5 +1,7 @@
 # Independent evaluation preparation — Holdout protocol V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 2026-12-18. P1 prerequisite for AIC-047, AIC-044 and later AIC-027/071. Reuse existing learning_core context learner and curriculum.evaluation exact scorer, supplement improvement V7 development/test/retention. No new learning rule or competence certificate.
 
 ## Two-stage procedure

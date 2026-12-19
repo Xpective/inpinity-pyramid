@@ -1,5 +1,7 @@
 # Phonetic Graph V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 L06 partial implementation, L05 and L11 preparation. Base f900e3b:
 52 tests passed locally; morphology artifacts produced for Logos and Shalom.
 Reuse source-addressed sense graphs and content-addressed persistence.

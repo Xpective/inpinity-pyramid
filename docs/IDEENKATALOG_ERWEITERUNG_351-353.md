@@ -1,5 +1,7 @@
 # INPinity Pyramid Chain — neue Ideen 351–353
 
+> [Stand 20.12.2026 · Ideen](PROJECT_STATUS_2026-12-20.md#ideen)
+
 - **Status:** Neue Vorschläge für den Ideenkatalog
 - **Geltung:** Ergänzt `docs/IDEENKATALOG.md` und die Erweiterung 295–350. Keine Idee ist damit beschlossen oder Teil des v1.0-Konsens.
 - **Leitplanke:** Erst nach Spezifikation, Threat Model, Testvektoren und expliziter Freigabe umsetzen.

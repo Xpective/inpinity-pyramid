@@ -1,5 +1,7 @@
 # German contrast comparison V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run from chain/ai-engine after human review of all twelve default practice contexts.
 
     python -B ai_core.py contrast

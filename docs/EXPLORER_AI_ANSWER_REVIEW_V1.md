@@ -1,5 +1,7 @@
 # Local answer review V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Acceptance at dd7f8bc: owner reported 32 Explorer tests and full system PASS,
 then first real local answer submission PASS with pending_review and no
 learning or reward mutation. No personal answer or reference copied here.

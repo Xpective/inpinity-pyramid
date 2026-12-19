@@ -1,5 +1,7 @@
 # Unified Research Explorer V1 — read-only transfer and simulation
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 1301c22: operator confirmed 951 AI tests, previously 61
 Explorer tests, main synced, real local research workflow passed
 through explicit POS lesson admission (35 lessons, 30 contexts) and

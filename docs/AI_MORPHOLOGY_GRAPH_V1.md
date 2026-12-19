@@ -1,5 +1,7 @@
 # Morphology Graph V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Base 1d2e6dc: 49 local tests passed; Genome V2 reproduced twice.
 L08 partial: source-listed inflection tags, surface lookup, ambiguity and
 lemma provenance. L04/L05/P05 preparation only: no inferred root or ancestry.

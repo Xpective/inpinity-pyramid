@@ -1,8 +1,10 @@
 # Repository audit and safe bootstrap
 
+> [Stand 20.12.2026 · Betrieb](PROJECT_STATUS_2026-12-20.md#betrieb)
+
 > **Historical snapshot — superseded:** This audit describes the repository before the Cosmos SDK application was committed under `chain/`. Its statements about the absence of `chain/go.mod`, `app/`, `cmd/`, SDK wiring and an executable node are no longer current.
 
-## Current repository state — 17.12.2026
+## Historical repository state — 17.12.2026
 
 The canonical Cosmos SDK application is versioned under `chain/` on `main`. It contains `app/`, `cmd/`, `x/chain/`, and `x/pyramid/`; the `x/pyramid` module is registered in the app. Local Go tests and `go vet` passed in the developer environment. A separate local single-validator candidate with the full 1,000,000-slot production Genesis was initialized and started. This is not a public testnet or mainnet. Production export/import round-trip, 100-block/restart/restore, independent multi-node AppHash reproducibility, clean-checkout build and reproducible protobuf generation remain open.
 

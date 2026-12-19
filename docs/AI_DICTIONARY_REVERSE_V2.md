@@ -1,5 +1,7 @@
 # Dictionary reverse research V2 — provenance and geometry
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 At cba9401 the owner reported 845 AI tests, 45 Explorer tests, and a live
 German dictionary page of 1000 entries, 215 skipped, 19,710 path queries
 and 185 matched entries. These are entry counts, not unique words or

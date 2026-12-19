@@ -1,5 +1,7 @@
 # AIC-044 — Specialization System V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 2026-12-18. Partial P1 candidate building on AIC-047. Seven advisory learning profiles, not seven independently executing agents. No citizenship, qualifications, permissions, treasury, governance or validator changes.
 
 ## Design

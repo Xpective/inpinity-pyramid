@@ -1,5 +1,7 @@
 # P0 CI gates — staged verification
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern) — Beide Root-Workflows waren bei `47c776d` erfolgreich. Im Python-Protokoll stehen 1.001 AI- und 69 Explorer-Tests. Der Playwright-Nachweis stammt aus dem separaten Mac-Lauf.
+
 2026-12-18. Integration V1 accepted at 19b106a. This change extends existing root workflows, without changing production Go wiring, Genesis, AI permissions, tokenomics, or private data. No additional branch. Normal Go tests/vet/build stay unchanged.
 
 ## Added automated checks

@@ -1,5 +1,7 @@
 # German role exercise candidates V21
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Run from chain/ai-engine using an existing V18 exam and its retained
 prediction digest. The following preview leaves all files unchanged.
 

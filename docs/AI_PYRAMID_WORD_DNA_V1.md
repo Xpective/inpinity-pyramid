@@ -1,5 +1,7 @@
 # Archived Pyramid Word DNA V1
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 Baseline 9c806c9: owner confirmed 913 AI and 52 Explorer tests, Node
 research-path and syntax checks, main 0/0. Browser acceptance separate.
 

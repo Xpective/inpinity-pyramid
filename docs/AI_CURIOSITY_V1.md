@@ -1,5 +1,7 @@
 # Curiosity Engine V1 — AIC-038
 
+> [Stand 20.12.2026 · Lernkern](PROJECT_STATUS_2026-12-20.md#lernkern)
+
 2026-12-18. Partial P1 candidate: read-only local review queue, not autonomous research. Reuses Study V4 plan, Counter-Mind V1, Reasoning V6 and replay-validated local ledgers. AIC-038/039/041/042, C01/C04, A22. Research V5 can be used separately by a human; numeric coincidences do not generate truth claims. No external calls, scheduler, tools, grants, new storage or self-directed execution.
 
 ## Policy and bounds

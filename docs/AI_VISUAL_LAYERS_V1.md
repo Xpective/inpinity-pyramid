@@ -1,5 +1,7 @@
 # TRP1 interior layers and experimental glyph reading V1
 
+> [Stand 20.12.2026 · Bildwerkstatt](PROJECT_STATUS_2026-12-20.md#bildwerkstatt) — Die Browserprüfung auf dem Mac ist für den gemeinsamen Stand V11 bestanden. Frühere offene Browservermerke beziehen sich auf die damaligen Zwischenstände. Unabhängige Fotos und freie Textgenerierung bleiben offen.
+
 Base: 11075c2 passed 999 AI and 69 Explorer tests on Mac, 36 synthetic
 shape cases, TRP1 and backup checks. Playwright installed but launch
 looked under temporary HOME; launch driver/browser before isolating HOME.
