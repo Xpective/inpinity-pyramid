@@ -175,6 +175,9 @@ def run(args):
                 raise ValueError("dream demo uses only synthetic fixtures")
             return dream.demo(args.limit, args.minutes)
         return dream.run(path, args.limit, args.minutes, args.expected, args.expected_links)
+    if args.command == "role-holdout":
+        from knowledge import role_holdout
+        return role_holdout.run(path, args.home / "dictionaries.sqlite", args)
     if args.command == "role-compare":
         from knowledge import role_compare
         return role_compare.run(path, args.home / "dictionaries.sqlite", args)
@@ -299,7 +302,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "curiosity", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "curiosity", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -361,7 +364,7 @@ def main():
             p.add_argument("--questions", type=Path)
             p.add_argument("--answers", type=Path)
             p.add_argument("--rubric", type=Path)
-        if name == "holdout":
+        if name in ("holdout", "role-holdout"):
             p.add_argument("--demo", action="store_true")
             p.add_argument("--questions", type=Path)
             p.add_argument("--question-sha256")

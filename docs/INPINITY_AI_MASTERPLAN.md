@@ -994,3 +994,9 @@ comparing answers across queries or considering promotion.
 [V16](AI_ROLE_COMPARE_V16.md) distinguishes repeated partners and reused
 lesson contexts from distinct partner support. Evaluate accuracy and
 abstention on independent cases before any promotion.
+
+### 2026-12-19 — Measuring abstention
+
+[V17](AI_ROLE_HOLDOUT_V17.md) measures errors avoided and correct answers
+withheld by the partner check. Keep public demos separate from external
+examiner packets and review case selection before interpreting scores.

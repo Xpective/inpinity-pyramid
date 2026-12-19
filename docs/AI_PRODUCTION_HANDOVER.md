@@ -573,3 +573,10 @@ Mac passed 600 tests at d34b3e5 and replayed one recorded cue.
 [V16](AI_ROLE_COMPARE_V16.md) compares selected local previews and reports
 shared evidence, missing support and conflicts. The development suite
 passed 611 tests. Mac validation pending.
+
+## 2026-12-19 — Paired German role evaluation
+
+Mac passed 611 tests at 20bc864. Two partners reused two cue contexts
+under one reviewer name. [V17](AI_ROLE_HOLDOUT_V17.md) adds paired V12
+and V13 predictions and separate grading. Development suite passed 623
+tests. Mac validation and independently authored cases remain pending.
