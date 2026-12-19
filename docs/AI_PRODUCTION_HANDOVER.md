@@ -587,3 +587,10 @@ Mac passed 623 tests at 58f3eda. In eight ungraded demo cases V12 made
 five proposals and V13 withheld all five. [V18](AI_ROLE_EXAM_V18.md)
 prepares private cases and runs V17 prediction and grading separately.
 Development suite passed 633 tests. Mac validation remains pending.
+
+## 2026-12-19 — Read-only role diagnostics
+
+The Mac completed V18 grading on twelve AI-assisted development cases.
+Seven correct answers were withheld and zero errors avoided. Independent
+validation remains open. [V19](AI_ROLE_ANALYSIS_V19.md) groups replayed
+outcomes by reason. Development suite passed 641 tests. Mac run pending.

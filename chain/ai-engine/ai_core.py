@@ -368,7 +368,7 @@ def main():
             p.add_argument("--answers", type=Path)
             p.add_argument("--rubric", type=Path)
         if name == "role-exam":
-            p.add_argument("stage", choices=("prepare", "predict", "grade"))
+            p.add_argument("stage", choices=("prepare", "predict", "grade", "analyze"))
             p.add_argument("--exam-id", required=True)
             p.add_argument("--word")
             p.add_argument("--source")

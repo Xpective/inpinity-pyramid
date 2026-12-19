@@ -1006,3 +1006,9 @@ examiner packets and review case selection before interpreting scores.
 [V18](AI_ROLE_EXAM_V18.md) supports local authoring with dictionary sense
 selection and explicit abstention. Collect independent cases with separate
 key custody before drawing conclusions about accuracy.
+
+### 2026-12-19 — Role exam diagnosis
+
+[V19](AI_ROLE_ANALYSIS_V19.md) separates filter losses from earlier
+abstentions. Evaluate fresh counterexamples and paired negations before
+changing partner thresholds or transferring observations into lessons.

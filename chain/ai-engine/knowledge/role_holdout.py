@@ -71,8 +71,10 @@ def score(rows, labels):
                 correct_withheld=changes["correct_withheld"], errors_avoided=changes["errors_avoided"])
 
 
-def run(path, db, args):
+def run(path, db, args, *, analyze=False):
     grading = (args.predictions, args.prediction_sha256, args.answers)
+    if analyze and not all(grading):
+        raise ValueError("analysis requires grading")
     pins = (args.questions, args.question_sha256, args.answer_sha256)
     if args.demo:
         if any(x is not None for x in pins + grading):
@@ -114,4 +116,8 @@ def run(path, db, args):
             raise ValueError("expected dictionary sense IDs or null")
         body.pop("rows")
         body.update(mode="graded", prediction_sha256=args.prediction_sha256, **score(rows, labels))
-    return dict(body, report_sha256=commitment(body))
+    report = dict(body, report_sha256=commitment(body))
+    if analyze:
+        from knowledge import role_analysis
+        return role_analysis.summarize(report, rows, labels)
+    return report
