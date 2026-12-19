@@ -5,7 +5,7 @@ from pathlib import Path
 
 from dictionaries.normalization import normalize
 from knowledge import numeric_index as ni, pyramid_discovery as pd, pyramid_register as pr
-from knowledge import pyramid_word_network as nw, research, word_dna
+from knowledge import pyramid_word_network as nw, research, word_dna, word_dna_view
 from linguistics.numeral_systems import encode
 from pyramid_language import commitment, load_genesis
 
@@ -63,6 +63,7 @@ def profile(db,node,word,digest):
                 encoding=word["encoding"],letters=word["letters"],sample=node["sample"],
                 report_sha256=node["report_sha256"],index_snapshot=node["index_snapshot"],
                 source_records=records,dna_sha256=commitment(dna),layer_sha256=dna["layer_sha256"],
+                layer_view=word_dna_view.build(dna,encode(word["word"],word["encoding"]["system"])),
                 dna_scope="existing normalized lexical lookup, up to 20 entries; may include other sources",
                 context_suggestion=dna["layers"]["context"]["suggestion"])
 

@@ -30,6 +30,34 @@ class PyramidWordDnaTests(unittest.TestCase):
         self.assertEqual(r["source_records"][0]["senses"][0]["glosses"],["Land"])
         self.assertIsNone(r["context_suggestion"])
 
+    def test_readable_layers(self):
+        r=wd.profile(self.db,self.node,self.word,"digest")
+        v=r["layer_view"]
+        self.assertEqual(set(v),set(r["layer_sha256"]))
+        self.assertEqual(v["senses"]["items"][0]["text"],"Land")
+        self.assertEqual(v["senses"]["items"][0]["line"],1)
+        self.assertTrue(any("Japans" in x["text"] for x in v["morphology"]["items"]))
+        self.assertEqual(v["roots"]["items"][0]["text"],"source text")
+        self.assertEqual(v["phonetics"]["items"],[])
+        self.assertIn("Keine Aussprache",v["phonetics"]["summary"])
+        self.assertIn("keine Behauptung",v["review"]["summary"])
+        self.assertIn("Kein Beispielsatz",v["context"]["summary"])
+        self.assertIn("10 + 1 + 16 + 1 + 14 = 42",v["numeric"]["items"][0]["text"])
+        self.assertEqual(v["numeric"]["items"][1]["text"],"10116114")
+
+    def test_readable_source_details_and_limits(self):
+        row=dict(word="Japan",pos="name",senses=[dict(glosses=["x"*500]*8,
+                 examples=[dict(text="source example")])],sounds=[dict(ipa="/test/")],
+                 translations=[dict(code="en",word="Japan",sense="country")])
+        self.db.execute("UPDATE dictionary_entries SET payload=?",(json.dumps(row),))
+        r=wd.profile(self.db,self.node,self.word,"digest")["layer_view"]
+        self.assertTrue(r["senses"]["truncated"])
+        self.assertEqual(r["senses"]["item_count"],9)
+        self.assertEqual(len(r["senses"]["items"]),6)
+        self.assertTrue(r["senses"]["items"][0]["text"].endswith(" …"))
+        self.assertEqual(r["phonetics"]["items"][0]["text"],"/test/")
+        self.assertEqual(r["relations"]["items"][0]["text"],"Japan · country")
+
     def test_source_reference_checks(self):
         for digest in ("wrong",):
             with self.assertRaises(ValueError):

@@ -455,9 +455,37 @@
       card.append(source);
     }
     const path=make('details','');path.append(make('summary','Buchstabenblöcke & Fundstelle'),pathView(p.sample,[p]));card.append(path);
-    const layers=make('details','');layers.append(make('summary','Word DNA · '+Object.keys(p.layer_sha256).length+' Schichten'));
-    for(const [key,value] of Object.entries(p.layer_sha256))layers.append(make('p',(dnaLayerNames[key]||key)+': '+value));
-    layers.append(make('p','Word-DNA-Hash: '+p.dna_sha256),make('p',p.dna_scope),make('p','Fundstellenbericht: '+p.report_sha256));card.append(layers);
+    const layers=make('section','','dna-knowledge');
+    layers.append(make('h4','Word DNA · 10 Wissensschichten'),make('p','Lesbare Inhalte aus der vorhandenen Sprachengine. Originaltexte der Quellen bleiben erhalten; die Vorschau ist begrenzt.'));
+    for(const [key,name] of Object.entries(dnaLayerNames)){
+      const view=p.layer_view?.[key];
+      const section=make('section','','dna-layer');
+      section.append(make('h5',name));
+      if(!view){section.append(make('p','Lesbare Daten fehlen. Explorer und AI Engine aktualisieren.'));layers.append(section);continue;}
+      section.append(make('p',view.summary));
+      if(view.items.length){
+        const detail=make('details','');
+        detail.open=true;
+        detail.append(make('summary','Inhalte ('+view.items.length+'/'+view.item_count+')'));
+        for(const entry of view.items){
+          const line=make('div','','dna-layer-item');
+          const body=make('p',entry.text);body.dir='auto';
+          line.append(make('strong',entry.label),body);
+          if(entry.source&&Number.isInteger(entry.line)){
+            const ref=make('details','');ref.append(make('summary','Quelle · Zeile '+entry.line),make('p',entry.source));line.append(ref);
+          }
+          detail.append(line);
+        }
+        if(view.truncated)detail.append(make('small','Weitere Inhalte im vollständigen Datenbestand; hier höchstens sechs Einträge.'));
+        section.append(detail);
+      }
+      layers.append(section);
+    }
+    const integrity=make('details','');
+    integrity.append(make('summary','Technische Prüfsummen (Hashes)'));
+    for(const [key,value] of Object.entries(p.layer_sha256))integrity.append(make('p',(dnaLayerNames[key]||key)+': '+value));
+    integrity.append(make('p','Word-DNA-Hash: '+p.dna_sha256),make('p',p.dna_scope),make('p','Fundstellenbericht: '+p.report_sha256));
+    layers.append(integrity);card.append(layers);
     return card;
   }
   function dnaControls(a,b=null){
