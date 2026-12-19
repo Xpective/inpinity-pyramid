@@ -2,9 +2,11 @@
 
 **Arbeitsstand** [47c776d](https://github.com/Xpective/inpinity-pyramid/commit/47c776df5ad1c7bf235a18a24f554080a1f2336f) auf `main`. Der Mac war vor dem Dokumentationsupdate sauber und synchron (0/0). Die folgende Übergabe ändert ausschließlich Markdown. [Verzeichnis aller Ausgangsdokumente](DOCUMENTATION_INDEX.md) · [Vorheriger Stand](PROJECT_STATUS_2026-12-18.md)
 
-**Ergebnis.** Der lokale Millionen-Kandidat hat die Referenzprüfung bestanden. Der Bildgenerator V11 ist auf dem Mac geprüft. Der Explorer wurde beendet. Für den separaten Node fehlt die Stoppbestätigung. Die Wortkontextabfrage im temporären Browserprofil lieferte HTTP 503. Eine positive Abnahme dieses Aufrufs ist noch offen.
+**Ergebnis.** Der lokale Millionen-Kandidat hat die Referenzprüfung bestanden. Der Bildgenerator V11 ist auf dem Mac geprüft. Der Explorer wurde beendet. Der Mac meldete zuletzt Höhe 9250 und abgeschlossene Synchronisation. Nach SIGINT war der Node beendet, RPC-Port 26657 frei und das Home weiterhin vorhanden. Der anschließende Git-Abgleich bei `dd6fbe9` ergab 0/0. Die Wortkontextabfrage im temporären Browserprofil lieferte HTTP 503. Eine positive Abnahme dieses Aufrufs ist noch offen.
 
 ## Betrieb
+
+**Aktualisierung nach dem bestätigten Stopp.** Die [fünf Verwaltungsskripte](../chain/readme.md#testchain-und-explorer-auf-dem-mac-verwalten) verwenden das bestehende Testprofil. Der erste echte Wiederanlauf ist offen. Die folgenden manuellen Anweisungen bleiben als Rückfallweg für ältere, manuell gestartete Prozesse erhalten.
 
 Der Explorer ist ein Python-Prozess auf 8001. Der Cosmos-Node stellt RPC auf 26657 und REST auf 1317 bereit. `Explorer stopped.` bestätigt nur den ersten Prozess. Ein einzelner lokaler Validator produziert nach dem Stoppen keine weiteren Blöcke. Der Neustart muss dasselbe Home und denselben aktuellen Validatorzustand verwenden.
 
@@ -59,7 +61,7 @@ Ein freier Port allein schließt einen anders konfigurierten Node nicht aus. Bei
 
 | Nachweis | Befund | Abgrenzung |
 |---|---|---|
-| Mac, 20.12. | Drei erfolgreiche Aufrufe von `/api/v1/ai/chain-check` während des Browsertests | Der HTTP-Log nennt keine aktuelle Höhe. Die früher dokumentierte Höhe 8793 bleibt historisch. |
+| Mac, 20.12. | Drei erfolgreiche Aufrufe von `/api/v1/ai/chain-check` während des Browsertests | Der HTTP-Log nennt keine aktuelle Höhe. Die separate RPC-Abfrage vor dem Stopp ergab 9250. |
 | RPC und REST | [Server](../chain/explorer/server.py) und [Prüflogik](../chain/explorer/local_check.py) verlangen `inpinity-pyramid-1`, positive Höhe, abgeschlossene Synchronisation und mindestens einen Validator. | Momentaufnahme. Kein öffentlicher Testnet- oder Multi-Validator-Nachweis. |
 | GenesisInfo | 1.000 Reihen, 1.000.000 Slots, Referenz-Root und Hashes für je 999.999 gespeicherte Nachkommastellen stimmen. Slot 1 nutzt die Ganzzahlteile 3 und 1. | Die Artefakte liefern je 1.000.000 Nachkommastellen. Die letzte wird im Millionenprofil nicht verbraucht. Merkle-Format bleibt Entwurf. |
 | Digits | Über REST wurden ab Index 0 für π `1415926535` und für φ `6180339887` geprüft. | Kein direkter gRPC-Client-Lauf, keine Proof-Abfrage. |
@@ -138,4 +140,4 @@ Der [Formtest](../chain/explorer/test_vision.js) klassifizierte 36 von 36 synthe
 
 ## Ergänzung zum Tagesabschluss
 
-[20 Lernideen und vier übergreifende Vorschläge](AI_LEARNING_EPOCHS.md) sind als Entwurf erfasst. Der Git-Zweig `main` und die Chain-ID sind getrennt. Das Schließen des Terminalfensters lässt den Prozessstatus offen. Vor einem Neustart zuerst den [Betriebsabschnitt](#betrieb) prüfen.
+[20 Lernideen und vier übergreifende Vorschläge](AI_LEARNING_EPOCHS.md) sind als Entwurf erfasst. Der Git-Zweig `main` und die Chain-ID sind getrennt. Der separat bestätigte Node-Stopp erfolgte nach dem Schließen des ursprünglichen Terminalfensters. Vor einem Neustart zuerst den [Betriebsabschnitt](#betrieb) prüfen.

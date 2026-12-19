@@ -4,6 +4,62 @@
 
 Der kanonische Cosmos-SDK-Anwendungsquellbaum liegt in diesem Verzeichnis. Das Repository wird auf dem Branch `main` entwickelt. Das Modul `x/pyramid` ist in der App registriert; das generische `x/chain`-Modul bleibt bis zu einer gesonderten Ablösungsentscheidung bestehen.
 
+## Testchain und Explorer auf dem Mac verwalten
+
+Vom Stammverzeichnis des Projekts aus aufrufen. Die Skripte liegen unter `chain/scripts/`. Jeder Start läuft im Hintergrund und kehrt nach der Bereitschaftsprüfung zum Prompt zurück. Weder ein Git-Pull noch eine Statusabfrage startet einen Dienst.
+
+| Aufgabe | Befehl |
+|---|---|
+| Beide Dienste prüfen | `./chain/scripts/status_testchain.sh` |
+| Bestehende lokale Testchain starten | `./chain/scripts/start_testchain.sh` |
+| KI-Studio und Explorer starten | `./chain/scripts/start_explorer.sh` |
+| Explorer beenden | `./chain/scripts/stop_explorer.sh` |
+| Testchain beenden | `./chain/scripts/stop_testchain.sh` |
+
+### Erster Start nach der Pause
+
+```bash
+cd "$HOME/Desktop/inpinity-pyramid-main"
+./chain/scripts/status_testchain.sh
+```
+
+Der letzte manuelle Mac-Lauf meldete Höhe 9250 und abgeschlossene Synchronisation vor dem Stopp. Der Prozess wurde beendet und der RPC-Port war frei. Die tatsächliche letzte Höhe kann beim Stopp bereits höher gewesen sein.
+
+Erst wenn der Node wieder laufen soll, im selben Verzeichnis ausführen
+
+```bash
+./chain/scripts/start_testchain.sh &&
+./chain/scripts/start_explorer.sh &&
+./chain/scripts/status_testchain.sh
+```
+
+Danach [Explorer](http://127.0.0.1:8001/explorer/) oder [Bildgenerator](http://127.0.0.1:8001/explorer/ai.html#ai-generate) öffnen. Für reine Bildarbeit reicht das Explorer-Skript. Das Studio aktiviert Word Coach, Research Review und Answer Inbox wie im bisherigen manuellen Aufruf. Es nutzt bevorzugt `$HOME/.inpinity-ai/venv/bin/python`. Ohne Node bleibt die Chain-Prüfung offline. Der Explorer ersetzt keinen fehlenden Wörterbuchindex.
+
+Die Bereitschaftsprüfung zeigt die RPC-Höhe und prüft die drei Studio-Optionen. Sobald die Chain synchronisiert ist, kann der ausführlichere [Systemtest](explorer/LOCAL_CHECK.md) mit `python3 -B chain/explorer/local_check.py --port 8001 --wait 120` folgen.
+
+### Verzeichnisse und Schutz vor Fehlstarts
+
+- Voraussetzungen sind Bash, Python 3.10 oder neuer, ps, lsof und für den ersten Node-Build die zum bestehenden `chain/go.mod` passende Go-Toolchain.
+- Der erste Node-Start baut `./cmd/chaind` mit `go build -mod=readonly` in `$HOME/.inpinity-local/bin/chaind`. Das Programm wird bei weiteren Starts wiederverwendet. Nach Go-Codeänderungen bei gestopptem Node gezielt neu bauen. Ein Git-Pull aktualisiert die Binärdatei nicht automatisch.
+- Nur das vorhandene Home `$HOME/inpinity-genesis-validation-1` wird verwendet. Der Start prüft Chain-ID, Slotzahl, Reihen, Genesis-Root, vorhandene Konfiguration, Schlüsseldateien, drei bestehende Standard-Datenbankverzeichnisse und einen positiven Validatorstand. Diese Vorprüfung ersetzt keine vollständige Datenbankprüfung. Abweichende DB-Backends oder Pfade müssen gesondert geprüft werden. Keine leeren Ersatzdateien anlegen.
+- Alle fünf Diensteingänge binden lokal an 127.0.0.1. Die Chain nutzt 26657, 26656, 1317 und 9090. Der Explorer nutzt 8001. Ein belegter Port oder ein bereits laufender Node mit demselben Home verhindert den Start einer weiteren Instanz. Niemals eine Kopie des Validators parallel starten.
+- Prozessinformationen, Verwaltungssperre und Logs liegen privat unter `$HOME/.inpinity-local/`. Die Skripte prüfen vor SIGINT die gespeicherte Prozessidentität und den Portinhaber. Sie übernehmen keine fremden oder manuell gestarteten Prozesse. Bei Zeitüberschreitung zuerst Status und Logs prüfen. Es gibt keinen erzwungenen Stopp, Reset oder automatischen Neustart.
+
+```bash
+tail -n 40 "$HOME/.inpinity-local/testchain.log"
+tail -n 40 "$HOME/.inpinity-local/explorer.log"
+```
+
+### Tagesabschluss
+
+```bash
+./chain/scripts/stop_explorer.sh
+./chain/scripts/stop_testchain.sh
+./chain/scripts/status_testchain.sh
+```
+
+Die Tests unter `python3 -B chain/scripts/test_local_services.py -v` benötigen freie Standardports. Sie nutzen ein temporäres HOME, einen simulierten RPC und den echten Explorer. Der erste Wiederanlauf der echten Mac-Datenbank steht noch aus.
+
 ## Voraussetzungen
 
 - Go gemäß `go.mod` (aktuelle Direktive: 1.26.11; lokal wurde Go 1.27.4 verwendet).
