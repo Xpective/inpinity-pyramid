@@ -190,6 +190,11 @@ def run(args):
     if args.command == "syntax-review":
         from knowledge import syntax_review
         return syntax_review.run(path, args.home / "dictionaries.sqlite", args)
+    if args.command == "pyramid-register":
+        from knowledge import pyramid_register
+        if args.expected is not None:
+            raise ValueError("pyramid-register is separate from the learning ledger")
+        return pyramid_register.run(args.home,args.action,args.language,args.source,args.after_code,args.snapshot)
     if args.command == "pyramid-discovery":
         from knowledge import pyramid_discovery
         if args.expected is not None:
@@ -373,7 +378,7 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "contextual-questions", "pyramid-lab", "dictionary-reverse", "numeric-index", "indexed-pyramid", "pyramid-arithmetic", "pyramid-patterns", "pyramid-controls", "pyramid-review", "pyramid-archive", "pyramid-word-context", "pyramid-scan", "pyramid-discovery", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "contextual-questions", "pyramid-lab", "dictionary-reverse", "numeric-index", "indexed-pyramid", "pyramid-arithmetic", "pyramid-patterns", "pyramid-controls", "pyramid-review", "pyramid-archive", "pyramid-word-context", "pyramid-scan", "pyramid-discovery", "pyramid-register", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -400,10 +405,12 @@ def main():
             p.add_argument("--language", required=True, choices=("de","en","la","he","el","grc","ru"))
             p.add_argument("--digits", required=True)
             p.add_argument("--source")
-        if name == "pyramid-discovery":
+        if name in ("pyramid-discovery","pyramid-register"):
+            if name == "pyramid-register":
+                p.add_argument("action", choices=("next","status","show"))
             p.add_argument("--language", required=True, choices=("de","en","la","he","el","grc","ru"))
             p.add_argument("--source")
-            p.add_argument("--after-code", default="")
+            p.add_argument("--after-code", default="" if name=="pyramid-discovery" else None)
             p.add_argument("--snapshot")
         if name == "indexed-pyramid":
             p.add_argument("--language", required=True, choices=("de","en","la","he","el","grc","ru"))

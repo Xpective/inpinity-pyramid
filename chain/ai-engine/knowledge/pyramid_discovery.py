@@ -115,16 +115,21 @@ def batch(pi,phi,codes,rows=1000):
     return results
 
 
-def build(dictionary,index,info,pi,phi,after_code="",snapshot=None,rows=1000):
-    if type(rows) is not int or not 1<=rows<=1000:
-        raise ValueError("invalid rows")
-    if after_code!="" and not ip.valid_code(after_code,MIN_CODE,MAX_CODE):
-        raise ValueError("invalid cursor")
+def scope(index,info,pi,phi,rows=1000):
     state=ni.progress(index,info)
     if not state["initialized"]:
         raise ValueError("build numeric index first")
     prefix=commitment([pi[:rows**2],phi[:rows**2]])
     binding=commitment([POLICY,info,state,prefix,rows,MIN_CODE,MAX_CODE,PAGE])
+    return state,prefix,binding
+
+
+def build(dictionary,index,info,pi,phi,after_code="",snapshot=None,rows=1000):
+    if type(rows) is not int or not 1<=rows<=1000:
+        raise ValueError("invalid rows")
+    if after_code!="" and not ip.valid_code(after_code,MIN_CODE,MAX_CODE):
+        raise ValueError("invalid cursor")
+    state,prefix,binding=scope(index,info,pi,phi,rows)
     if (after_code and snapshot is None) or (snapshot is not None and snapshot!=binding):
         raise ValueError("index progress or source changed; restart discovery")
     page=index.execute(
