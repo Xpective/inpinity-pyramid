@@ -64,6 +64,9 @@ def run(args):
             from knowledge import syntax_contrast
             core = learning_core.transact(path, expected=args.expected)[0]
             return syntax_contrast.run(core, args.home / "dictionaries.sqlite", args.word, args.sentence)
+        if args.role_meaning:
+            from knowledge import role_meaning
+            return role_meaning.run(path, args.home / "dictionaries.sqlite", args)
         if args.roles:
             from knowledge import role_contrast
             core = learning_core.transact(path, expected=args.expected)[0]
@@ -321,6 +324,7 @@ def main():
             mode.add_argument("--learned", action="store_true")
             mode.add_argument("--semantic", action="store_true")
             mode.add_argument("--syntax", action="store_true", help="Inspect German article cases and dictionary coverage")
+            mode.add_argument("--role-meaning", action="store_true", help="Compare reviewed roles with active sense lessons")
             mode.add_argument("--roles", action="store_true", help="Review German noun positions around a verb")
             mode.add_argument("--expanded", action="store_true", help="Compare V4 and V5 on known cases or one query")
             mode.add_argument("--pivot", action="store_true", help="Review German cues via English noun glosses")

@@ -964,3 +964,9 @@ remaining questions before considering broader use or activation.
 [V11](AI_REVIEW_SEARCH_V11.md) searches known local sentences by query
 digest and rechecks evidence before conditional reuse. Track unavailable
 texts and test role meaning separately from grammar.
+
+### 2026-12-19 — Comparing senses across word orders
+
+[V12](AI_ROLE_MEANING_V12.md) distinguishes unique and compatible lesson
+roles. Evaluate abstentions and wrong suggestions on independent cases
+before considering any change to default predictions.

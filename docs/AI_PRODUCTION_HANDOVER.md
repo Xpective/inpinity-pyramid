@@ -537,3 +537,10 @@ Mac passed 545 tests at 5c5c603. All three explicit replays identified
 Grafiker as subject and Maus as object. The meaning question remained open.
 [V11](AI_REVIEW_SEARCH_V11.md) locates reproducible reviews automatically
 on request. Development suite passed 554 tests. Mac validation pending.
+
+## 2026-12-19 — Conditional role and sense comparison
+
+Mac passed 554 tests at 6bd3c4d. V11 found the reviewed probe for both
+word orders and preserved the negation question. [V12](AI_ROLE_MEANING_V12.md)
+compares V11 readings with active lessons in a separate diagnostic.
+Development suite passed 566 tests. Mac dictionary validation pending.
