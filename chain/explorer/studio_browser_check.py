@@ -137,6 +137,7 @@ def check(browser, port):
     assert backup["schema"] == "inpinity-visual-examples-v1"
     assert len(backup["examples"]) == 2
     assert backup["examples"][0]["note"] == "Runde ausgefüllte Form"
+    assert all(r["model"]["policy"] == "trp1-mosaic-v1" for r in backup["examples"])
     page.click("#check-vision")
     assert "2 gleiche Bezeichnungen" in page.inner_text("#vision-test")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
@@ -148,6 +149,27 @@ def check(browser, port):
     page.once("dialog", lambda dialog: dialog.accept())
     page.get_by_text("Beispiel entfernen", exact=True).first.click()
     assert page.locator(" .shape-gallery canvas".strip()).count() == 1
+    # Reload: reconstruct solely from local stored geometry, no image input.
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#studio-refresh:enabled")
+    page.fill("#coach-word", "Scheibe")
+    page.select_option("#coach-language", "de")
+    page.locator("#coach-shapes").wait_for()
+    if not page.locator("#coach-shapes").evaluate("e=>e.open"):
+        page.click("#coach-shapes summary")
+    page.get_by_text("Aus Erinnerung nachkonstruieren", exact=True).click()
+    panel = page.locator(".construction-panel")
+    panel.locator("select").nth(1).select_option("90")
+    panel.locator("select").nth(2).select_option("125")
+    panel.get_by_role("button", name="Form konstruieren").click()
+    assert "Keine neue Lektion" in panel.inner_text()
+    assert panel.locator("canvas").is_visible()
+    with page.expect_download() as grab:
+        panel.get_by_role("button", name="Dreiecksnetz als SVG").click()
+    reconstructed = grab.value.path().read_text()
+    assert reconstructed.startswith("<svg ")
+    assert "<path " in reconstructed and "<image" not in reconstructed
+    assert "Scheibe" not in reconstructed
     # Explicit, nested text region: test the fixed bitmap alphabet, not real OCR.
     page.click("#studio-mobile")
     page.click('#studio-nav a[href="#ai-image"]')
@@ -206,6 +228,7 @@ def check(browser, port):
     assert region["region"]["x"] == 6 and region["region"]["width"] == 148
     assert len(region["region"]["parentRoot"]) == 64
     assert len(region["structure"]) == 64
+    assert region["model"]["policy"] == "trp1-mosaic-v1"
     assert "".join(g["letter"] for g in region["glyphs"]) == "LEMONS"
     page.click("#region-read")
     assert "6 mit persönlicher Vergleichsform" in page.inner_text("#region-text")

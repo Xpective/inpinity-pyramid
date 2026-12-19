@@ -150,6 +150,50 @@
     c.fillStyle=ink;
     for(let i=0;i<1024;i++)if(mask[i]==='1')c.fillRect((i%32)*9+16,Math.floor(i/32)*9+16,9,9);
   }
+  function constructionPanel(item,index){
+    const panel=document.createElement('details');panel.className='construction-panel';
+    const title=document.createElement('summary');title.textContent='Aus Erinnerung nachkonstruieren';
+    const controls=document.createElement('div');controls.className='ai-form';
+    const field=(name,choices)=>{
+      const label=document.createElement('label');label.textContent=name;
+      const select=document.createElement('select');
+      for(const [value,text] of choices){const option=document.createElement('option');option.value=value;option.textContent=text;select.append(option);}
+      label.append(select);controls.append(label);return select;
+    };
+    const mode=field('Modell',[
+      ...(item.model?[['colour','Farb-Dreiecke']]:[]),
+      ...(vision.valid(item.mask)?[['silhouette','Silhouette']]:[])
+    ]);
+    const rotation=field('Drehung',[[0,'0°'],[90,'90°'],[180,'180°'],[270,'270°']]);
+    const stretch=field('Formvariation',[[100,'Originalverhältnis'],[75,'Schmaler'],[125,'Breiter'],[150,'Deutlich breiter']]);
+    const scale=field('Größe',[[8,'8 Pixel je Zelle'],[4,'4 Pixel je Zelle'],[16,'16 Pixel je Zelle']]);
+    const canvas=document.createElement('canvas');canvas.hidden=true;
+    canvas.setAttribute('aria-label','Rekonstruktion aus bestätigtem Bildgedächtnis');
+    const status=document.createElement('p');status.className='live-note';
+    const actions=document.createElement('div');actions.className='actions';
+    const button=text=>{const b=document.createElement('button');b.type='button';b.className='live-refresh';b.textContent=text;actions.append(b);return b;};
+    const draw=button('Form konstruieren'),png=button('Konstruktion als PNG'),svg=button('Dreiecksnetz als SVG');
+    png.disabled=svg.disabled=true;let result=null;
+    const reset=()=>{result=null;canvas.hidden=true;png.disabled=svg.disabled=true;status.textContent='Neue Parameter: bitte konstruieren.';};
+    for(const input of [mode,rotation,stretch,scale])input.onchange=reset;
+    draw.onclick=()=>{
+      reset();
+      try{
+        result=vision.construct(item,{mode:mode.value,rotation:Number(rotation.value),stretch:Number(stretch.value),scale:Number(scale.value)});
+        canvas.width=result.width;canvas.height=result.height;
+        canvas.getContext('2d').putImageData(new ImageData(result.rgba,result.width,result.height),0,0);
+        canvas.hidden=false;png.disabled=svg.disabled=false;
+        status.textContent=result.width+' × '+result.height+' Pixel · '+result.occupied+' belegte Zellen · '+result.triangles+' Dreiecke · aus gespeichertem Modell. Keine neue Lektion.';
+      }catch(error){status.textContent=error.message||'Konstruktion fehlgeschlagen.';}
+    };
+    png.onclick=()=>{if(result)canvas.toBlob(blob=>{if(blob)download(blob,'inpinity-konstruktion-'+(index+1)+'.png');});};
+    svg.onclick=()=>{if(result)download(new Blob([result.svg],{type:'image/svg+xml'}),'inpinity-konstruktion-'+(index+1)+'.svg');};
+    // Keep the existing gallery lazy: the generated canvas is only added
+    // after the operator opens this individual construction panel.
+    panel.append(title,controls,status,actions);
+    panel.addEventListener('toggle',()=>{if(panel.open&&!canvas.isConnected)panel.insertBefore(canvas,status);});
+    return panel;
+  }
   function recall(){
     const out=el('coach-shapes');
     out.replaceChildren();
@@ -198,6 +242,7 @@
         (item.region?' · Ausschnitt '+item.region.width+' × '+item.region.height+' bei '+item.region.x+', '+item.region.y+' · Eltern-Root '+item.region.parentRoot.slice(0,12)+'…':'');
       if(vision.valid(item.mask))box.append(canvas,save);
       box.append(detail,remove);
+      if(item.model||vision.valid(item.mask))box.append(constructionPanel(item,index));
       if(item.glyphs?.length){
         const glyph=document.createElement('p');
         glyph.textContent='Bestätigte Schrift: '+item.glyphs.map(g=>g.letter).join('');
@@ -435,7 +480,7 @@
       if(region!==r||frame!==r.parent||word!==el('region-word').value.trim()||note!==el('region-note').value.trim()||lang!==el('region-language').value||teachGlyphs!==el('region-glyph-learn').checked||reading!==regionReading)return;
       const snapshot=localStorage.getItem(key);
       const origin={parentRoot,...r.box,parentWidth:r.parent.w,parentHeight:r.parent.h};
-      const result=vision.saveExample(examples(),{id,word,language:lang,vector:r.features,mask:r.shape.mask,note,region:origin,structure:r.structure.signature,glyphs},languages());
+      const result=vision.saveExample(examples(),{id,word,language:lang,vector:r.features,mask:r.shape.mask,note,region:origin,structure:r.structure.signature,glyphs,model:vision.rememberModel(r.rgba,r.width,r.height)},languages());
       if(result.changed){
         if(!window.confirm('Nur diesen Bildausschnitt als „'+word+'“ bestätigen? Eine frühere Zuordnung desselben Raster-Roots wird ersetzt. Die Gesamtbild-Zuordnung bleibt getrennt.'+(glyphs?' '+glyphs.length+' Buchstabenformen werden als persönliche Beispiele gespeichert.':'')))return;
         if(snapshot!==localStorage.getItem(key))throw Error();
@@ -547,9 +592,9 @@
       const id=tri.hex(await tri.root(current));
       if(token!==generation||current!==frame||word!==labelInput.value.trim()||lang!==language.value||note!==noteInput.value.trim())return;
       const snapshot=localStorage.getItem(key);
-      const result=vision.saveExample(examples(),{id,word,language:lang,vector,mask:analysis.mask,note},languages());
+      const result=vision.saveExample(examples(),{id,word,language:lang,vector,mask:analysis.mask,note,model:vision.rememberModel(restored,current.w,current.h)},languages());
       if(!result.changed){el('image-question').textContent='Dieses Bild mit derselben Erklärung ist bereits bestätigt. Kein zusätzliches Beispiel.';return;}
-      if(!window.confirm('„'+word+'“ mit deiner Erklärung, Farbraster und gegebenenfalls Silhouette lokal speichern? Eine frühere Zuordnung für dasselbe Bild wird ersetzt.'))return;
+      if(!window.confirm('„'+word+'“ mit deiner Erklärung, Farbraster, verkleinertem Farbmodell und gegebenenfalls Silhouette lokal speichern? Eine frühere Zuordnung für dasselbe Bild wird ersetzt.'))return;
       if(snapshot!==localStorage.getItem(key))throw Error('Beispiele wurden geändert');
       localStorage.setItem(key,JSON.stringify(result.rows));
       association={word,language:lang,digits:association?.word===word&&association.language===lang?association.digits:null};

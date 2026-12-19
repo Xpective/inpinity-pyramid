@@ -238,6 +238,64 @@
     if(!read||!Array.isArray(read.characters))throw Error('Zuerst Schrift lesen');
     return checkedGlyphs(word,read.characters.map((g,i)=>({letter:word[i],bits:g.bits})));
   }
+
+  // Compact local colour geometry. Each cell has four 4-bit RGBA channels.
+  // This is a sampled approximation, not the original image or a 3D scan.
+  function rememberModel(rgba,w,h){
+    const s=sampleRaster(rgba,w,h,32,32);
+    let cells='';
+    for(let i=0;i<s.data.length;i+=4){
+      const a=Math.round(s.data[i+3]/17);
+      cells+=a?[...s.data.subarray(i,i+3)].map(v=>Math.round(v/17).toString(16)).join('')+a.toString(16):'0000';
+    }
+    return checkedModel({policy:'trp1-mosaic-v1',width:s.width,height:s.height,cells});
+  }
+  function checkedModel(m){
+    if(!m||m.policy!=='trp1-mosaic-v1'||!Number.isInteger(m.width)||!Number.isInteger(m.height)||
+       m.width<1||m.height<1||m.width>32||m.height>32||typeof m.cells!=='string'||
+       m.cells.length!==4*m.width*m.height||!/^[0-9a-f]+$/.test(m.cells))
+      throw Error('Ungültiges Rekonstruktionsmodell');
+    return {policy:m.policy,width:m.width,height:m.height,cells:m.cells};
+  }
+  // Recover either the remembered colour mosaic, or an older silhouette.
+  // Transformations are explicit user choices and never become lessons.
+  function construct(item,{mode='colour',rotation=0,stretch=100,scale=8}={}){
+    if(!['colour','silhouette'].includes(mode)||![0,90,180,270].includes(rotation)||
+       !Number.isInteger(stretch)||stretch<50||stretch>150||!Number.isInteger(scale)||scale<2||scale>16)
+      throw Error('Ungültige Konstruktionsparameter');
+    let m;
+    if(mode==='colour'&&item.model!==undefined)m=checkedModel(item.model);
+    else if(valid(item.mask))m={width:32,height:32,cells:[...item.mask].map(b=>b==='1'?'4bef':'0000').join('')};
+    else throw Error('Kein passendes Modell gespeichert');
+    const rotated=rotation===90||rotation===270,sw=rotated?m.height:m.width,sh=rotated?m.width:m.height;
+    const dx=Math.round(scale*stretch/100),dy=scale,w=sw*dx,h=sh*dy;
+    const groups=new Map(),rgba=new Uint8ClampedArray(w*h*4);
+    let occupied=0;
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++){
+      const [u,v]=rotation===90?[y,m.height-1-x]:rotation===180?[m.width-1-x,m.height-1-y]:
+        rotation===270?[m.width-1-y,x]:[x,y];
+      const code=m.cells.slice(4*(v*m.width+u),4*(v*m.width+u)+4);
+      const color=[...code].map(c=>parseInt(c,16)*17);
+      if(!color[3])continue;
+      occupied++;
+      const x0=x*dx,y0=y*dy,x1=x0+dx,y1=y0+dy;
+      for(let j=y0;j<y1;j++)for(let i=x0;i<x1;i++)rgba.set(color,4*(j*w+i));
+      // Two triangles per occupied cell, grouped by colour. Numeric paths
+      // only, no user text, scripts, external references or image payloads.
+      const path='M'+x0+' '+y0+'L'+x1+' '+y0+'L'+x1+' '+y1+'ZM'+x0+' '+y0+'L'+x1+' '+y1+'L'+x0+' '+y1+'Z';
+      if(!groups.has(code))groups.set(code,[]);
+      groups.get(code).push(path);
+    }
+    const paths=[...groups].map(([code,parts])=>{
+      const rgb=[...code.slice(0,3)].map(c=>c+c).join('');
+      // One compound path per colour; the triangles have disjoint interiors.
+      return '<path fill="#'+rgb+'" opacity="'+(parseInt(code[3],16)/15).toFixed(6)+'" d="'+parts.join('')+'"/>';
+    }).join('');
+    const svg='<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+paths+'</svg>';
+    return {width:w,height:h,rgba,svg,occupied,triangles:occupied*2,mode,rotation,stretch,scale,
+      source:item.model&&mode==='colour'?'sampled_colour_model':'remembered_silhouette'};
+  }
+
   function regionOrigin(r){
     if(!r||!(/^[a-f0-9]{64}$/.test(r.parentRoot))||
        !['x','y','width','height','parentWidth','parentHeight'].every(k=>Number.isInteger(r[k]))||
@@ -268,7 +326,8 @@
         ...(r.mask===undefined?{}:{mask:r.mask}),note:r.note||'',reviews:r.reviews??1,
         ...(r.region===undefined?{}:{region:regionOrigin(r.region)}),
         ...(r.structure===undefined?{}:{structure:r.structure.slice()}),
-        ...(r.glyphs===undefined?{}:{glyphs:checkedGlyphs(r.word,r.glyphs)})};
+        ...(r.glyphs===undefined?{}:{glyphs:checkedGlyphs(r.word,r.glyphs)}),
+        ...(r.model===undefined?{}:{model:checkedModel(r.model)})};
     });
   }
   function saveExample(rows,item,languages){
@@ -639,7 +698,7 @@
     return {state:text.includes('?')?'partial':'candidate',text,characters,polarity};
   }
 
-  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions,glyphTraining,relatedExamples};
+  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText,structure,structureMatches,textRegions,glyphTraining,relatedExamples,rememberModel,construct};
   if(typeof module!=='undefined')module.exports=api;
   else window.InpinityVision=api;
 })();

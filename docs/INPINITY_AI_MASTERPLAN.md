@@ -1138,3 +1138,8 @@ from independent examiner results. See AI_ROLE_TRANSFER_V36.md.
 convex hull triangulation and exact sampled-cell coverage via rectangular
 triangle pairs (A17/A19/C05). Real facet inference and independent
 photographic generalization remain open. No new learning authority.
+
+## 2026-12-20 — Reconstruction from reviewed memory
+[Visual Layers V7](AI_VISUAL_LAYERS_V1.md) adds compact colour geometry,
+legacy silhouette recall, explicit shape transformations and vector/raster
+exports (A17/A19/C05). Unseen views and actual facet inference remain open.

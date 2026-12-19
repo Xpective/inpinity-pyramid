@@ -146,3 +146,25 @@ nur die Farbkarte und Zahlen. Hülle und Raster-Netz bleiben getrennte
 Messungen. Rechteck, L-Form und Lochkontrolle sind Testfälle. Es handelt
 sich nicht um die ursprünglichen künstlerischen Facetten und nicht um
 physische Tiefe. Keine Änderung des Lernspeichers oder der Chain.
+
+## V7 – reconstruction from reviewed local memory
+
+On explicit image or region confirmation, optionally retain a canonical
+trp1-mosaic-v1 model in the existing example row. Nearest-neighbour
+sampling preserves the aspect ratio within 32x32; each cell stores
+four quantized RGBA nibbles (maximum 4096 characters). Old backups and
+silhouettes still work. Transparent cells are omitted during construction.
+The model is a deliberately small, lossy visual approximation, including
+background for full images. The word coach offers a lazy construction
+panel per confirmed example, without reopening its original file.
+Select colour or silhouette, quarter-turn rotation, horizontal stretch
+and output scale. Generate two triangles per occupied cell, export SVG
+with only internally generated numeric paths, or raster PNG. No learned
+3D surface, no synthesis of unseen details or independent shape knowledge.
+Transformations are explicitly requested and never written back as lessons.
+Deletion/correction uses existing example semantics; no extra storage or
+network call. Existing 100-example and 2 MiB backup limits stay in place.
+Tests include alpha, rectangular aspect, rotation, scaling, backup,
+invalid model, legacy silhouette, and browser recall after reload.
+Baseline 15e5869: Mac JS/browser PASS; live height 8692, 36 lessons.
+New full Mac browser acceptance pending.

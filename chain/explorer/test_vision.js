@@ -196,5 +196,30 @@ assert.equal(vision.relatedExamples(graphRows,rootExample.id,languages).length,2
 assert.deepEqual(vision.relatedExamples(graphRows,unrelated.id,languages),[]);
 assert.equal(vision.relatedExamples(graphRows.filter(r=>r.id!==sibling.id),sample.id,languages).length,1);
 console.log({layers:'PASS',crop:'PASS',fixedGlyphReading:read.text,triangleStructure:'PASS',textRegions:'PASS',glyphMemory:'PASS',regionRelations:'PASS'});
+// Reconstruct from the stored model alone, including alpha and proportions.
+{
+  const pixels=new Uint8ClampedArray([255,0,0,255,0,255,0,255,0,0,0,0,0,0,255,255,255,255,0,255,255,0,255,255]);
+  const model=vision.rememberModel(pixels,3,2);
+  assert.deepEqual(model,{policy:'trp1-mosaic-v1',width:3,height:2,cells:'f00f0f0f000000ffff0ff0ff'});
+  const row=vision.saveExample([],{...sample,model},languages).rows[0];
+  const restored=vision.construct(row,{scale:2});
+  assert.equal(restored.width,6);assert.equal(restored.height,4);
+  assert.equal(restored.occupied,5);assert.equal(restored.triangles,10);
+  assert.deepEqual([...restored.rgba.slice(0,4)],[255,0,0,255]);
+  assert.deepEqual([...restored.rgba.slice(16,20)],[0,0,0,0]);
+  const turned=vision.construct(row,{rotation:90,scale:2});
+  assert.equal(turned.width,4);assert.equal(turned.height,6);
+  assert.deepEqual([...turned.rgba.slice(0,4)],[0,0,255,255]);
+  assert.equal(vision.construct(row,{stretch:150,scale:4}).width,18);
+  assert.equal(vision.construct(sample,{mode:'silhouette'}).source,'remembered_silhouette');
+  const copy=vision.mergeExamples([],{schema:'inpinity-visual-examples-v1',examples:[row]},languages)[0];
+  assert.equal(vision.construct(copy,{scale:2}).svg,restored.svg);
+  assert.ok(!restored.svg.includes('<image'));
+  assert.ok(!restored.svg.includes(sample.word));
+  assert.throws(()=>vision.construct(row,{scale:100}));
+  assert.throws(()=>vision.saveExample([],{...sample,model:{...model,cells:'<script>'}},languages));
+  assert.throws(()=>vision.construct({...sample,mask:undefined},{mode:'silhouette'}));
+  console.log('Remembered colour geometry & variants: PASS');
+}
 console.log({total,correct:total,colorOnlyCorrect:colors,colorWrong,colorAbstained,
   geometry:'PASS',alternatives:'PASS',reviewedExamples:'PASS',backup:'PASS'});
