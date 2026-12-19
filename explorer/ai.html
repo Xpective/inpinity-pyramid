@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b0d18"><title>INPINITY AI Studio</title><link rel="icon" href="./assets/logo.png"><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./live.css"><link rel="stylesheet" href="./ai.css"><script src="./modules/research-path.js" defer></script><script src="./modules/research-confirm.js" defer></script><script src="./modules/ai.js" defer></script><script src="./modules/image-lab.js" defer></script></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b0d18"><title>INPINITY AI Studio</title><link rel="icon" href="./assets/logo.png"><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./live.css"><link rel="stylesheet" href="./ai.css"><script src="./modules/research-path.js" defer></script><script src="./modules/research-confirm.js" defer></script><script src="./modules/ai.js" defer></script><script src="./modules/tripixel.js" defer></script><script src="./modules/image-lab.js" defer></script></head>
 <body><header class="topbar"><a class="brand" href="./"><img class="brand-logo" src="./assets/logo.png" alt=""><span>INPINITY <small>KI-STUDIO</small></span></a><a href="./" class="back">← Zum Chain-Explorer</a></header>
 <main class="shell studio">
 <button id="studio-mobile" aria-controls="studio-nav" aria-expanded="true">Bereich wählen</button>
@@ -35,15 +35,43 @@
 <section class="panel live-panel" id="ai-image" aria-labelledby="image-title">
 <div class="eyebrow">BILD &amp; ZAHLEN · LOKAL</div>
 <h2 id="image-title">Bildwerkstatt</h2>
-<p class="live-note">Wähle ein PNG oder JPEG bis 12 MiB, 8 Megapixel und 8192 Pixel pro Seite. Das Bild bleibt im Browser. Das Original bleibt erhalten.</p>
-<label class="pick-file">Bild öffnen <input type="file" id="image-open" accept="image/png,image/jpeg"></label>
+<p class="live-note">Öffne PNG oder JPEG bis 12 MiB oder ein eigenes TRP1-Bild. Maximal 8 Megapixel und 8192 Pixel pro Seite. Das Bild bleibt im Browser. Das Original bleibt erhalten.</p>
+<label class="pick-file">Bild öffnen <input type="file" id="image-open" accept="image/png,image/jpeg,.itri"></label>
 <p class="live-status" role="status" id="image-status">Noch kein Bild geöffnet.</p>
 <p class="live-note" id="image-link"></p><button id="unlink" class="live-refresh" hidden>Wortzuordnung entfernen</button>
 <div id="image-tools" hidden>
 <div class="pictures"><figure>Original<canvas id="original"></canvas></figure><figure>Bearbeitung<canvas id="edited"></canvas></figure></div>
 <div class="ai-form"><label>Helligkeit <output id="light-value">0</output><input type="range" id="light" min="-100" max="100" value="0"></label>
 <label>Farben<select id="colors"><option value="color">Originalfarben</option><option value="gray">Graustufen</option><option value="invert">Negativ</option></select></label></div>
+<div class="gains">
+<label>Rot <output id="red-value">100 %</output><input type="range" min="0" max="200" value="100" id="red"></label>
+<label>Grün <output id="green-value">100 %</output><input type="range" min="0" max="200" value="100" id="green"></label>
+<label>Blau <output id="blue-value">100 %</output><input type="range" min="0" max="200" value="100" id="blue"></label>
+</div>
 <div class="actions"><button id="rotate" class="live-refresh">90° drehen</button><button id="restore" class="live-refresh">Zurücksetzen</button><button id="save-image" class="primary-button">PNG speichern</button><button id="save-data" class="live-refresh">Protokoll speichern</button></div>
+<div class="tri-panel">
+<div class="eyebrow">TRIPOLYGON · RGB</div>
+<h3>Drei Dreiecke pro Pixel</h3>
+<p id="tri-count" class="live-note" role="status"></p>
+<div class="tri-grid">
+<div><h4>Gesamtes Relief</h4><canvas id="surface" aria-label="Gesamtbild mit Relief"></canvas>
+<p class="live-note">Klicke ins Bild, um die Lupe zu verschieben. Die Beleuchtung kommt von links oben.</p></div>
+<div><h4>Dreieckslupe</h4><canvas id="facets" width="720" height="540" aria-label="Höhen der drei Farbflächen"></canvas>
+<div class="actions" id="tri-zoom"><button class="live-refresh" data-size="1" aria-pressed="true">1 Pixel</button><button class="live-refresh" data-size="5" aria-pressed="false">5 × 5</button><button class="live-refresh" data-size="15" aria-pressed="false">15 × 15</button></div></div>
+</div>
+<div id="tri-heights"></div>
+<p class="live-note">Jeder Farbwert von 0 bis 255 ergibt eine Höhe von −255 bis +255. Der Regler verändert die Darstellung. Beim Speichern bleiben alle Höhen und die Transparenz erhalten.</p>
+<label for="depth">Reliefstärke · <output id="depth-value">55 %</output></label>
+<input id="depth" type="range" min="0" max="100" value="55">
+<div class="actions"><button id="save-tri" class="primary-button">Dreiecksdaten speichern</button>
+<button id="save-surface" class="live-refresh">Relief als PNG</button>
+<button id="save-facets" class="live-refresh">Lupe als PNG</button></div>
+<p class="live-note" id="tri-status" role="status">Die Datei .itri enthält das ganze Bild. Du kannst sie oben wieder öffnen.</p>
+</div>
+<h3>Aus Bildbeispielen lernen</h3>
+<p id="image-question" role="status"></p>
+<p class="live-note">Ich vergleiche 16 Farbfelder mit bestätigten Beispielen. Das ist ein Hinweis auf Farbähnlichkeit. Gegenstände kann ich so nicht zuverlässig erkennen. Nach Bestätigung bleiben Wort, Sprache, Bildprüfsumme und ein grobes Farbraster in diesem Browser gespeichert, unverschlüsselt und getrennt vom Lernkern.</p>
+<div class="actions"><a href="#word-coach">Zum Lerndialog →</a><button class="primary-button" id="learn-image" disabled>Erst ein Wort verbinden</button><button class="live-refresh" id="forget-images">Bildbeispiele löschen</button></div>
 <h3>Pixel untersuchen</h3><p class="live-note">Klicke in die Bearbeitung oder gib eine Position ein. Jede Farbe hat drei Werte von 0 bis 255. Der Farbcode enthält je drei Ziffern für Rot, Grün und Blau.</p>
 <div class="ai-form"><label>Spalte<input type="number" id="pixel-x" min="1" value="1"></label><label>Zeile<input type="number" id="pixel-y" min="1" value="1"></label></div>
 <p id="pixel-info" role="status"></p><button class="live-refresh" id="pixel-lab">Farbcode in π und φ suchen</button>

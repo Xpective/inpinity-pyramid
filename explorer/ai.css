@@ -61,3 +61,22 @@
 .pick-file{grid-template-columns:minmax(0,1fr)}
 .pick-file input{min-width:0;width:100%}
 .studio .primary-button{font-size:15px}
+.tri-panel{margin:24px 0;padding:20px;border-radius:16px;border:1px solid var(--line);background:#0b1524}
+.tri-panel h3{margin:8px 0;font-size:23px}
+.tri-panel h4{margin:12px 0}
+.tri-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.tri-grid canvas{width:100%;display:block;aspect-ratio:4/3;object-fit:contain;background:#07101e;border-radius:10px}
+#surface{cursor:crosshair;image-rendering:pixelated}
+#depth{display:block;width:100%;accent-color:var(--pi);margin:12px auto}
+#tri-zoom [aria-pressed=true]{color:var(--pi);border-color:var(--pi);background:#153342}
+#tri-heights{display:flex;flex-wrap:wrap;gap:12px;margin:12px 0}
+#tri-heights span{border-left:3px solid;padding:4px 10px;font-size:14px}
+#tri-heights span:nth-child(1){border-color:#ff7268}
+#tri-heights span:nth-child(2){border-color:#47df9d}
+#tri-heights span:nth-child(3){border-color:#639aff}
+@media(max-width:700px){.tri-grid{grid-template-columns:1fr}.tri-panel{padding:12px}}
+.gains{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.gains label{color:#bacde1;font-size:14px}
+.gains input{display:block;width:100%;margin:12px auto}
+#red{accent-color:#ff7268}#green{accent-color:#47df9d}#blue{accent-color:#639aff}
+@media(max-width:580px){.gains{grid-template-columns:1fr;gap:2px}}

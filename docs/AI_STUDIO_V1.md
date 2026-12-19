@@ -5,6 +5,9 @@ Stand auf Basis von b821c29. Die vorhandene Oberfläche bleibt unter
 die Lernlogik bleibt in `chain/ai-engine`. Kein zweiter Node, kein neues
 Chain-Modul, keine Datenbankmigration und keine neuen Schreibrechte.
 
+Aktuelle Erweiterung der Bildwerkstatt mit [TRP1 und lokalem Bildvergleich](AI_TRIPIXEL_V1.md).
+Die folgende Übersicht beschreibt weiterhin die Basisversion.
+
 ## Zuordnung der Kataloge
 
 | Bezug | Im Studio verbunden | Grenze |
@@ -13,7 +16,7 @@ Chain-Modul, keine Datenbankmigration und keine neuen Schreibrechte.
 | [AIC-039, 041, 038, 037, 043](AI_CITIZEN_IDEAS_001-072.md) | Gedächtnis, Gegenprüfung, Fragen, Reflexion und Entwicklung über ai_core.py integrate. Abgleich der Lektions- und Netzstände mit memory und audit. | Technische Konsistenz bestätigt keine inhaltliche Wahrheit. Die Fragenansicht hat ihr eigenes Budget und kann weniger Aufgaben anzeigen. |
 | AIC-042, 053 | Status der Quellen- und Regelprüfung | Ohne Kandidat bzw. Szenario ausdrücklich ungeprüft. Keine freie Dateieingabe per HTTP. |
 | [C03/C04 und A18/C05](INPINITY_AI_MASTERPLAN.md) | Sinnfragen in den [Lerndialog](AI_WORD_COACH_V1.md) übernehmen, Lernkern vergleichen, Wortnetz oder Pyramidenlabor öffnen, Wort manuell einem Bild zuordnen und Pixelcode untersuchen. | Persönliche Lektionen bleiben getrennt. Keine Ableitung von Bildbedeutung aus einer Zahlenfolge. |
-| A16/A17/A19 | Noch offen | Bild-Merkle-Baum, fraktale Rekonstruktion und Qualitätsvergleich benötigen eigene Testvektoren. Ein Datei-Hash ersetzt diese Verfahren nicht. |
+| A16/A17/A19 | [TRP1](AI_TRIPIXEL_V1.md) prüft nun Bildblöcke und die exakte RGBA-Rückwandlung. | Fraktale Rekonstruktion und externe Qualitätsmessung bleiben offen. |
 
 ## Ablauf und Daten
 
@@ -21,7 +24,7 @@ Chain-Modul, keine Datenbankmigration und keine neuen Schreibrechte.
 2. Wähle „Wort erklären“, dann „Mit Bild verbinden“. Die manuelle Zuordnung bleibt bis zum Entfernen, Ersetzen oder Neuladen im Tab sichtbar und gilt auch bei einem Bildwechsel.
 3. Öffne ein einzelnes PNG oder JPEG. Nur die im Browser dekodierte Ansicht wird bearbeitet. Bei animierten Dateien ist das ein Einzelbild. Das Limit von 12 MiB gilt vor dem Dekodieren, 8 Millionen Pixel und 8192 Pixel pro Seite werden danach geprüft.
 4. Bearbeite die Ansicht und wähle einen Pixel. Die Suche sendet nur den neunstelligen RGB-Code an das lokale Pyramidenlabor. Die erste Vorschau umfasst 900 Slots, die Gesamtsuche ist separat.
-5. Speichere PNG und JSON bei identischen Einstellungen. Nur die Downloads bleiben nach dem Neuladen erhalten. Das JSON enthält gegebenenfalls das Wort und ist privat. Exportierte Bilder können Metadaten oder Farbprofile verlieren.
+5. Speichere PNG und JSON bei identischen Einstellungen. Downloads und ausdrücklich bestätigte lokale Bildbeispiele bleiben nach dem Neuladen erhalten. Das JSON enthält gegebenenfalls das Wort und ist privat. Exportierte Bilder können Metadaten oder Farbprofile verlieren.
 
 `inpinity-image-v1` verwendet die Datei-Prüfsumme und getrennt SHA-256 der
 bearbeiteten Canvas-Rohbytes in sRGB, RGBA8, zeilenweise von links oben.
@@ -30,7 +33,7 @@ wahlweise Grauwert round((299R+587G+114B)/1000) oder Negativ 255−Kanal,
 dann Helligkeitswert je RGB-Kanal mit Begrenzung auf 0–255. Alpha bleibt
 unverändert und geht nicht in den Suchcode ein. Dekoder, Orientierung,
 Transparenzrundung und Farbmanagement können browserabhängig sein.
-Keine automatische Klassifikation, keine Speicherung von Bilddaten im
+Nur lokaler Farbvergleich, keine Speicherung von Bilddaten im
 Lernkern oder auf der Chain, keine Vergütung.
 
 ## Wiederholbare Prüfung

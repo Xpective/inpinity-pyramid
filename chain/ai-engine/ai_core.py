@@ -55,6 +55,9 @@ def demo():
 
 
 def run(args):
+    if args.command == "image-check":
+        from knowledge import tripixel
+        return tripixel.inspect(args.file, args.expected_root)
     if args.command in ("coach", "coach-index", "coach-discover"):
         from knowledge import word_coach
         if args.expected is not None:
@@ -466,6 +469,9 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
+    image = commands.add_parser("image-check")
+    image.add_argument("--file", type=Path, required=True)
+    image.add_argument("--expected-root")
     index = commands.add_parser("coach-index")
     index.add_argument("--file", type=Path, required=True)
     index.add_argument("--source", required=True)

@@ -62,6 +62,42 @@ def check(browser, port):
     with page.expect_download() as grab:
         page.click("#save-image")
     assert grab.value.path().read_bytes()[:8] == image[:8]
+    assert "6 Dreiecke" in page.inner_text("#tri-count")
+    assert report["tripolygon"]["score"] == {"errors": 0, "max": 0, "channels": 8}
+    page.locator("#red").fill("50")
+    assert "128000000" in page.inner_text("#pixel-info")
+    page.click("#restore")
+    page.click('[data-size="5"]')
+    page.locator("#depth").fill("0")
+    page.locator('#depth-value').filter(has_text='0 %').wait_for()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#learn-image")
+    assert "1 / 100" in page.inner_text("#image-question")
+    with page.expect_download() as grab:
+        page.click("#save-tri")
+    packed = grab.value.path().read_bytes()
+    verified = subprocess.check_output([
+        sys.executable, "-B", str(ROOT / "chain/ai-engine/ai_core.py"),
+        "image-check", "--file", str(grab.value.path()), "--expected-root", report["tripolygon"]["root"]
+    ])
+    assert json.loads(verified)["rgba_sha256"] == report["rgba_sha256"]
+    assert packed[:12] == b"TRP1" + struct.pack("<II", 2, 1)
+    assert packed[12:44].hex() == report["tripolygon"]["root"]
+    assert packed[44:] == struct.pack("<hhhBhhhB", 255, -255, -255, 255, -255, 255, -255, 255)
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#studio-refresh:enabled")
+    page.set_input_files("#image-open", dict(name="test.itri", mimeType="application/octet-stream",
+                                            buffer=packed[:-1]+b"\0"))
+    page.wait_for_selector("#image-status", state="visible")
+    page.locator('#image-status').filter(has_text='ungültig').wait_for()
+    assert not page.locator("#image-tools").is_visible()
+    page.set_input_files("#image-open", dict(name="test.itri", mimeType="application/octet-stream", buffer=packed))
+    page.wait_for_selector("#edited")
+    assert "Maus" in page.inner_text("#image-question")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.click("#forget-images")
+    assert "0 / 100" in page.inner_text("#image-question")
     page.click("#pixel-lab")
     page.wait_for_selector('#ai-pyramid-status[data-mode="ok"]')
     assert page.input_value("#ai-pyramid-input") == "255000000"

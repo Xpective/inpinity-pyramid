@@ -143,6 +143,10 @@ Alle 24 Ideen bleiben im Gesamtumfang enthalten. Die Einordnung als spätere Pha
 
 ### A.4 Bilder und mathematische Rekonstruktion
 
+[Stand 19.12.2026 · Tripolygon-Pixel im KI-Studio](AI_TRIPIXEL_V1.md).
+A16, A18, A19 und C05 sind lokal teilweise umgesetzt. A17 bleibt offen.
+Browserexport und Python-Prüfung sind getrennt von Chain und Lernfreigabe.
+
 | ID | Idee | Beschreibung | Ziel |
 |---|---|---|---|
 | A16 | `IMAGE_MERKLE_TREE` | Bilddaten in definierte Blöcke zerlegen und kryptografisch committen. | Bildintegrität und Herkunft nachweisen. |
