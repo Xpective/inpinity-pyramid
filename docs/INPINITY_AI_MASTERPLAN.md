@@ -149,6 +149,10 @@ A16, A18, A19 und C05 sind lokal teilweise umgesetzt.
 ergänzen A14/A15, die geometrische Rekonstruktion aus A17 und die
 Wort-Bild-Beispiele aus C05. Fraktale Rekonstruktion ist offen.
 Browserexport und Python-Prüfung sind getrennt von Chain und Lernfreigabe.
+[Innere Bildebenen und Schriftpilot](AI_VISUAL_LAYERS_V1.md) erweitern A08,
+A17–A19 und C03/C05 um Farbkomponenten, Kanten, exakte Ausschnitte,
+bestätigte Regionsbeispiele und einen begrenzten lokalen Großbuchstabenleser.
+Allgemeine OCR und unabhängige Bild-/Texttests bleiben offen.
 
 | ID | Idee | Beschreibung | Ziel |
 |---|---|---|---|

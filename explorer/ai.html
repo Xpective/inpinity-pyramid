@@ -65,6 +65,33 @@
 <p id="shape-score"></p>
 <p class="live-note">Ich zerlege die Fläche in immer kleinere Quadrate. Die Überdeckung vergleicht die Schnittfläche mit der Vereinigungsfläche der beiden Silhouetten. Sie sagt nichts über die Bedeutung des Bildes aus.</p>
 </div>
+<h3>Innere Bildregionen und Schrift</h3>
+<p class="live-note">Aus dem zurückgewonnenen TRP1-Raster: Farbgruppen, zusammenhängende Teilflächen und RGB-Kanten. Keine automatische Objektzuordnung. Wähle eine Region oder gib einen eigenen Ausschnitt an.</p>
+<button type="button" class="live-refresh" id="scan-layers">Innere Strukturen untersuchen</button>
+<div id="layer-results" hidden>
+<div class="tri-grid"><div><h4>Farbebenen</h4><canvas id="layer-colours" aria-label="Farbgruppen"></canvas></div>
+<div><h4>Innere Kanten</h4><canvas id="layer-edges" aria-label="RGB-Kanten"></canvas></div></div>
+<p class="live-note" id="layer-status"></p><div class="actions" id="layer-choices"></div>
+<div class="ai-form"><label>X (ab 0)<input type="number" id="region-x" min="0" value="0"></label>
+<label>Y (ab 0)<input type="number" id="region-y" min="0" value="0"></label>
+<label>Breite<input type="number" id="region-w" min="1" value="1"></label>
+<label>Höhe<input type="number" id="region-h" min="1" value="1"></label>
+<button type="button" class="live-refresh" id="region-select">Ausschnitt prüfen</button></div>
+<div id="region-result" hidden>
+<canvas id="region-canvas" aria-label="Ausgewählter Bildausschnitt"></canvas>
+<p id="region-info" class="live-note"></p>
+<label>Schriftkontrast<select id="region-polarity"><option value="light">Helle Schrift auf dunklem Grund</option><option value="dark">Dunkle Schrift auf hellem Grund</option></select></label>
+<div class="actions"><button type="button" class="live-refresh" id="region-read">Großbuchstaben lesen (Versuch)</button>
+<button type="button" class="live-refresh" id="region-text-use" hidden>Lesekandidat übernehmen</button></div>
+<p id="region-text" role="status" class="live-note"></p>
+<p class="live-note">Nur einzelne, getrennte lateinische Großbuchstaben in einer eng zugeschnittenen Zeile. Unklare Zeichen bleiben ?. Keine allgemeine OCR.</p>
+<div class="actions" id="region-alternatives"></div>
+<div class="ai-form"><label>Wort für diese Region<input id="region-word" maxlength="64" dir="auto"></label>
+<label>Beschreibung<input id="region-note" maxlength="240" dir="auto"></label>
+<button type="button" class="primary-button" id="region-learn">Region bestätigen und merken</button>
+<button type="button" class="live-refresh" id="region-coach" hidden>Bestätigtes Regionswort vertiefen</button></div>
+<p id="region-learning" class="live-note" role="status"></p>
+</div></div>
 <h3>Aus Bildbeispielen lernen</h3>
 <p id="image-question" role="status"></p>
 <p class="live-note">Bis zu drei Vergleichsvorschläge. Wähle eine Vermutung oder eine eigene Bezeichnung und bestätige erst danach.</p>

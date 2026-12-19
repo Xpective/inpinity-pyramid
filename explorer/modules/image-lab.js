@@ -240,6 +240,108 @@
     maskCanvas(el('shape-mask'),analysis.mask,'#75deeb');
     reconstruct();
   }
+  let region=null,regionText=null,regionConfirmed=null;
+  function clearRegion(){
+    region=null;regionText=null;regionConfirmed=null;
+    el('layer-results').hidden=true;el('region-result').hidden=true;
+    el('region-text-use').hidden=true;el('region-coach').hidden=true;
+  }
+  function inspectLayers(){
+    if(!frame)return;
+    try{
+      const result=vision.layers(restored,frame.w,frame.h);
+      for(const [id,data] of [['layer-colours',result.map],['layer-edges',result.edgeMap]]){
+        const canvas=el(id);canvas.width=result.width;canvas.height=result.height;
+        canvas.getContext('2d').putImageData(new ImageData(data,result.width,result.height),0,0);
+      }
+      el('layer-status').textContent=result.totalRegions+' Farbkomponenten · '+result.edges+
+        ' Kantenpunkte im '+result.width+' × '+result.height+'-Analyseraster; bis zu 24 Regionen angezeigt.';
+      const buttons=el('layer-choices');buttons.replaceChildren();
+      for(const r of result.regions){
+        const button=document.createElement('button');button.type='button';button.className='live-refresh';
+        button.textContent=r.name+' · '+r.cells+' Zellen';
+        button.onclick=()=>{
+          const b=r.box,pad=Math.ceil(Math.max(b.width,b.height)*.04);
+          const x=Math.max(0,b.x-pad),y=Math.max(0,b.y-pad);
+          setRegion({x,y,width:Math.min(frame.w,b.x+b.width+pad)-x,height:Math.min(frame.h,b.y+b.height+pad)-y});
+        };
+        buttons.append(button);
+      }
+      el('layer-results').hidden=false;
+      for(const [id,value] of [['region-x',0],['region-y',0],['region-w',frame.w],['region-h',frame.h]])el(id).value=value;
+      el('region-result').hidden=true;region=null;
+    }catch{message('Innere Bildstrukturen konnten nicht ausgewertet werden.');}
+  }
+  function setRegion(box){
+    region=null;regionConfirmed=null;regionText=null;
+    el('region-result').hidden=true;el('region-coach').hidden=true;el('region-text-use').hidden=true;
+    try{
+      const part=vision.crop(restored,frame.w,frame.h,box);
+      const shape=vision.analyze(part.rgba,part.width,part.height);
+      const features=tri.features(part.rgba,part.width,part.height);
+      region={...part,box,shape,features,parent:frame};
+      for(const [id,value] of [['region-x',box.x],['region-y',box.y],['region-w',box.width],['region-h',box.height]])el(id).value=value;
+      const canvas=el('region-canvas');canvas.width=part.width;canvas.height=part.height;
+      canvas.getContext('2d').putImageData(new ImageData(part.rgba,part.width,part.height),0,0);
+      el('region-info').textContent=part.width+' × '+part.height+' Originalpixel · Konturstatus '+shape.state+
+        (shape.geometry?' · Fläche '+shape.geometry.area+' Rasterzellen · Löcher '+shape.geometry.holes:'');
+      el('region-text').textContent='';el('region-word').value='';el('region-note').value='';el('region-learning').textContent='';
+      const list=el('region-alternatives');list.replaceChildren();
+      try{
+        const rows=examples();
+        for(const c of vision.alternatives(shape.mask,rows,tri.classify(features,rows))){
+          const button=document.createElement('button');button.type='button';button.className='live-refresh';
+          button.textContent=c.word+' ('+c.language+') · '+(c.kind==='colour'?'Farbvergleich':percent(c.score)+' Konturüberdeckung');
+          button.onclick=()=>{el('region-word').value=c.word;language.value=c.language;};
+          list.append(button);
+        }
+      }catch{el('region-learning').textContent='Bildgedächtnis nicht lesbar.';}
+      el('region-result').hidden=false;
+    }catch{el('layer-status').textContent='Ausschnitt ungültig. Bitte Koordinaten innerhalb des Bildes wählen.';}
+  }
+  el('scan-layers').onclick=inspectLayers;
+  el('region-select').onclick=()=>{
+    if(!frame)return;
+    const fields=['region-x','region-y','region-w','region-h'].map(id=>el(id).value);
+    if(fields.some(v=>!v.trim())){el('layer-status').textContent='Bitte alle vier Koordinaten eingeben.';return;}
+    const [x,y,width,height]=fields.map(Number);setRegion({x,y,width,height});
+  };
+  for(const id of ['region-x','region-y','region-w','region-h'])el(id).oninput=()=>{
+    region=null;regionConfirmed=null;el('region-result').hidden=true;
+  };
+  el('region-read').onclick=()=>{
+    if(!region)return;
+    const result=vision.readText(region.rgba,region.width,region.height,el('region-polarity').value);
+    regionText=result.state==='candidate'?result.text:null;
+    el('region-text-use').hidden=!regionText;
+    el('region-text').textContent=result.text?'Lesekandidat: '+result.text+' · '+result.state+
+      ' · Bitte Zeichen prüfen.':'Keine belastbare Buchstabenfolge. Schrift enger zuschneiden oder Kontrast ändern.';
+  };
+  el('region-polarity').onchange=()=>{regionText=null;el('region-text-use').hidden=true;el('region-text').textContent='';};
+  el('region-text-use').onclick=()=>{if(regionText)el('region-word').value=regionText;};
+  el('region-learn').onclick=async()=>{
+    const r=region,word=el('region-word').value.trim(),note=el('region-note').value.trim(),lang=language.value;
+    if(!r||!word||r.parent!==frame)return;
+    const button=el('region-learn');button.disabled=true;
+    try{
+      const id=tri.hex(await tri.root(tri.encode(r.rgba,r.width,r.height)));
+      if(region!==r||frame!==r.parent||word!==el('region-word').value.trim()||note!==el('region-note').value.trim()||lang!==language.value)return;
+      const snapshot=localStorage.getItem(key);
+      const result=vision.saveExample(examples(),{id,word,language:lang,vector:r.features,mask:r.shape.mask,note},languages());
+      if(result.changed){
+        if(!window.confirm('Nur diesen Bildausschnitt als „'+word+'“ bestätigen? Die Gesamtbild-Zuordnung bleibt getrennt.'))return;
+        if(snapshot!==localStorage.getItem(key))throw Error();
+        localStorage.setItem(key,JSON.stringify(result.rows));
+      }
+      regionConfirmed={word,language:lang};el('region-coach').hidden=false;
+      recall();suggest();
+      el('region-learning').textContent=result.changed?'Region gespeichert · '+result.rows.length+' Bildraster im Gedächtnis.':'Region bereits identisch gespeichert.';
+    }catch{el('region-learning').textContent='Region nicht gespeichert. Bitte Eingabe und Speicher prüfen.';}
+    finally{button.disabled=false;}
+  };
+  el('region-coach').onclick=()=>{
+    if(regionConfirmed)document.dispatchEvent(new CustomEvent('studio-shape',{detail:regionConfirmed}));
+  };
   function updateLabel(){
     const name=labelInput.value.trim();
     const button=el('learn-image');
@@ -403,6 +505,7 @@
       el('image-link').textContent='Zuordnung vom vorherigen Bildstand · '+association.word+'. Für diese Bearbeitung erneut bestätigen.';
       el('ask-confirmed').hidden=true;
     }
+    clearRegion();
     frame=tri.encode(d,edited.width,edited.height);
     restored=tri.decode(frame);
     score=tri.compare(d,restored);
@@ -467,6 +570,7 @@
       sourceHash=hash;
       reset();
       el('image-tools').hidden=false;
+      inspectLayers();
     }catch{
       if(token===generation)message(file.name.toLowerCase().endsWith('.itri')?'TRP1-Datei ungültig oder Prüfsumme falsch.':'Bild nicht lesbar oder zu groß. PNG/JPEG bis 12 MiB, 8 Megapixel und 8192 Pixel pro Seite wählen.');
     }finally{bitmap?.close();if(token===generation)e.target.value='';}

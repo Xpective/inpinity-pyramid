@@ -242,7 +242,156 @@
     }
     return result;
   }
-  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples};
+
+  // Internal RGB regions from the decoded TRP1 raster. Colour groups are
+  // hypotheses, not semantic segmentation or real surface depth.
+  const layerNames=['Transparent','Dunkel','Hell / neutral','Gelb / Gold','Grün','Türkis / Blau','Rot / Magenta','Sonstige'];
+  const layerPalette=[[0,0,0,0],[32,35,48,255],[230,230,230,255],[255,194,44,255],[75,192,85,255],[43,170,220,255],[211,72,106,255],[150,125,100,255]];
+  function checkRaster(rgba,w,h){
+    if(!Number.isInteger(w)||!Number.isInteger(h)||w<1||h<1||w*h>8000000||
+       Math.max(w,h)>8192||rgba.length!==w*h*4)throw Error('Ungültiges Raster');
+  }
+  function crop(rgba,w,h,box){
+    checkRaster(rgba,w,h);
+    const {x,y,width,height}=box;
+    if(![x,y,width,height].every(Number.isInteger)||x<0||y<0||width<1||height<1||
+       x+width>w||y+height>h)throw Error('Ausschnitt außerhalb des Bildes');
+    const data=new Uint8ClampedArray(width*height*4);
+    for(let j=0;j<height;j++)data.set(rgba.subarray(4*((y+j)*w+x),4*((y+j)*w+x+width)),j*width*4);
+    return {rgba:data,width,height};
+  }
+  function sampleRaster(rgba,w,h,maxW,maxH){
+    checkRaster(rgba,w,h);
+    const scale=Math.min(1,maxW/w,maxH/h),width=Math.max(1,Math.round(w*scale)),height=Math.max(1,Math.round(h*scale));
+    const data=new Uint8ClampedArray(width*height*4);
+    for(let y=0;y<height;y++)for(let x=0;x<width;x++){
+      const i=4*(Math.floor((y+.5)*h/height)*w+Math.floor((x+.5)*w/width));
+      data.set(rgba.subarray(i,i+4),4*(y*width+x));
+    }
+    return {data,width,height};
+  }
+  function colourClass(r,g,b,a){
+    if(a<32)return 0;
+    const max=Math.max(r,g,b),min=Math.min(r,g,b),diff=max-min;
+    if(max<65)return 1;
+    if(diff<35)return max>=165?2:7;
+    // Hue on the RGB hexagon; no semantic meaning assigned.
+    const hue=((max===r?(g-b)/diff:max===g?2+(b-r)/diff:4+(r-g)/diff)*60+360)%360;
+    return hue>=30&&hue<80?3:hue>=80&&hue<165?4:hue>=165&&hue<265?5:hue>=265||hue<30?6:7;
+  }
+  function layers(rgba,w,h){
+    const s=sampleRaster(rgba,w,h,256,256),sw=s.width,sh=s.height,n=sw*sh;
+    const labels=new Uint8Array(n),visited=new Uint8Array(n);
+    const map=new Uint8ClampedArray(n*4),edgeMap=new Uint8ClampedArray(n*4);
+    for(let i=0;i<n;i++){
+      labels[i]=colourClass(...s.data.subarray(4*i,4*i+4));
+      map.set(layerPalette[labels[i]],i*4);
+    }
+    let edges=0;
+    function differs(i,j){
+      let d=0;
+      for(let k=0;k<4;k++)d=Math.max(d,Math.abs(s.data[4*i+k]-s.data[4*j+k]));
+      return d>=40;
+    }
+    for(let i=0;i<n;i++){
+      const edge=(i%sw<sw-1&&differs(i,i+1))||(i+sw<n&&differs(i,i+sw));
+      if(edge)edges++;
+      edgeMap.set(edge?[255,255,255,255]:[12,18,30,255],4*i);
+    }
+    const regions=[];
+    for(let i=0;i<n;i++){
+      if(visited[i])continue;
+      const label=labels[i],q=[i];visited[i]=1;
+      let x0=sw,y0=sh,x1=0,y1=0;
+      for(let k=0;k<q.length;k++){
+        const j=q[k],x=j%sw,y=Math.floor(j/sw);
+        x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);
+        for(const z of [x?j-1:-1,x<sw-1?j+1:-1,y?j-sw:-1,y<sh-1?j+sw:-1])
+          if(z>=0&&!visited[z]&&labels[z]===label){visited[z]=1;q.push(z);}
+      }
+      if(q.length<Math.max(4,n*.0008)||label===0)continue;
+      const x=Math.floor(x0*w/sw),y=Math.floor(y0*h/sh);
+      const right=Math.ceil((x1+1)*w/sw),bottom=Math.ceil((y1+1)*h/sh);
+      regions.push({label,name:layerNames[label],cells:q.length,box:{x,y,width:right-x,height:bottom-y}});
+    }
+    regions.sort((a,b)=>b.cells-a.cells||a.label-b.label||a.box.y-b.box.y||a.box.x-b.box.x);
+    // Keep interior colour groups visible even beside a dominant background.
+    const selected=[],counts={};
+    for(const r of regions){
+      if((counts[r.label]||0)>=4)continue;
+      counts[r.label]=(counts[r.label]||0)+1;selected.push(r);
+      if(selected.length===24)break;
+    }
+    return {width:sw,height:sh,map,edgeMap,edges,regions:selected,totalRegions:regions.length};
+  }
+  // Fixed, local 5x7 uppercase Latin glyph templates. A deliberately narrow
+  // raster reading experiment, not a general OCR engine.
+  const glyphs={
+    A:'01110/10001/10001/11111/10001/10001/10001',B:'11110/10001/10001/11110/10001/10001/11110',
+    C:'01111/10000/10000/10000/10000/10000/01111',D:'11110/10001/10001/10001/10001/10001/11110',
+    E:'11111/10000/10000/11110/10000/10000/11111',F:'11111/10000/10000/11110/10000/10000/10000',
+    G:'01111/10000/10000/10111/10001/10001/01111',H:'10001/10001/10001/11111/10001/10001/10001',
+    I:'11111/00100/00100/00100/00100/00100/11111',J:'00111/00010/00010/00010/10010/10010/01100',
+    K:'10001/10010/10100/11000/10100/10010/10001',L:'10000/10000/10000/10000/10000/10000/11111',
+    M:'10001/11011/10101/10101/10001/10001/10001',N:'10001/11001/10101/10011/10001/10001/10001',
+    O:'01110/10001/10001/10001/10001/10001/01110',P:'11110/10001/10001/11110/10000/10000/10000',
+    Q:'01110/10001/10001/10001/10101/10010/01101',R:'11110/10001/10001/11110/10100/10010/10001',
+    S:'01111/10000/10000/01110/00001/00001/11110',T:'11111/00100/00100/00100/00100/00100/00100',
+    U:'10001/10001/10001/10001/10001/10001/01110',V:'10001/10001/10001/10001/10001/01010/00100',
+    W:'10001/10001/10001/10101/10101/11011/10001',X:'10001/10001/01010/00100/01010/10001/10001',
+    Y:'10001/10001/01010/00100/00100/00100/00100',Z:'11111/00001/00010/00100/01000/10000/11111'
+  };
+  function readText(rgba,w,h,polarity='light'){
+    if(!['light','dark'].includes(polarity))throw Error('Ungültiger Schriftkontrast');
+    const s=sampleRaster(rgba,w,h,1024,256),sw=s.width,sh=s.height;
+    const gray=new Uint8Array(sw*sh);
+    let lo=255,hi=0;
+    for(let i=0;i<gray.length;i++){
+      const [r,g,b,a]=s.data.subarray(i*4,i*4+4);
+      const background=polarity==='dark'?255:0;
+      gray[i]=Math.round(((299*r+587*g+114*b)/1000*a+background*(255-a))/255);
+      lo=Math.min(lo,gray[i]);hi=Math.max(hi,gray[i]);
+    }
+    if(hi-lo<50)return {state:'unknown',reason:'contrast',text:'',characters:[]};
+    const threshold=(lo+hi)/2,mask=Uint8Array.from(gray,v=>polarity==='light'?+(v>threshold):+(v<threshold));
+    const columns=Array(sw).fill(0);
+    let ink=0,top=sh,bottom=-1;
+    for(let y=0;y<sh;y++)for(let x=0;x<sw;x++)if(mask[y*sw+x]){
+      columns[x]++;ink++;top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+    const unknown=reason=>({state:'unknown',reason,text:'',characters:[]});
+    if(!ink||ink>mask.length*.65||bottom-top+1<7)return unknown('foreground');
+    const spans=[];
+    for(let x=0;x<sw;){
+      if(!columns[x]){x++;continue;}
+      const start=x;while(x<sw&&columns[x])x++;
+      spans.push([start,x]);
+    }
+    if(!spans.length||spans.length>32)return unknown('segments');
+    const characters=[];
+    for(const [left,right] of spans){
+      let y0=sh,y1=-1;
+      for(let y=top;y<=bottom;y++)for(let x=left;x<right;x++)if(mask[y*sw+x]){y0=Math.min(y0,y);y1=Math.max(y1,y);}
+      const bw=right-left,bh=y1-y0+1;
+      if(bh<7||bw<2||bw/bh>1.3||bh<(bottom-top+1)*.65){characters.push({letter:'?',distance:null,margin:null});continue;}
+      let bits='';
+      for(let y=0;y<7;y++)for(let x=0;x<5;x++){
+        const a=left+Math.floor(x*bw/5),b=left+Math.max(Math.floor(x*bw/5)+1,Math.ceil((x+1)*bw/5));
+        const c=y0+Math.floor(y*bh/7),d=y0+Math.max(Math.floor(y*bh/7)+1,Math.ceil((y+1)*bh/7));
+        let filled=0,count=0;
+        for(let v=c;v<d;v++)for(let u=a;u<b;u++){filled+=mask[v*sw+u];count++;}
+        bits+=filled*2>=count?'1':'0';
+      }
+      const scores=Object.entries(glyphs).map(([letter,pattern])=>({letter,distance:[...pattern.replaceAll('/','')].reduce((n,v,i)=>n+(v!==bits[i]),0)}))
+        .sort((a,b)=>a.distance-b.distance||a.letter.localeCompare(b.letter));
+      const [best,second]=scores,margin=second.distance-best.distance;
+      characters.push({letter:best.distance<=5&&margin>=2?best.letter:'?',distance:best.distance,margin});
+    }
+    const text=characters.map(c=>c.letter).join('');
+    return {state:text.includes('?')?'partial':'candidate',text,characters,polarity};
+  }
+
+  const api={valid,analyze,match,reconstruct,evaluate,geometry,alternatives,validateExamples,saveExample,mergeExamples,layers,crop,readText};
   if(typeof module!=='undefined')module.exports=api;
   else window.InpinityVision=api;
 })();

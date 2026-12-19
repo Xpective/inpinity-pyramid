@@ -91,3 +91,7 @@
 .visual-option{min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px}
 .visual-option button{width:100%;text-align:left}
 .visual-option p{overflow-wrap:anywhere;margin:8px 0 0}
+#layer-results canvas{width:100%;max-height:300px;object-fit:contain;image-rendering:pixelated;background:#07101e}
+#region-canvas{display:block;width:100%;max-height:340px;object-fit:contain;background:#07101e}
+#layer-choices button,#region-alternatives button{white-space:normal;overflow-wrap:anywhere}
+#region-result{margin-top:16px}

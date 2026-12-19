@@ -152,22 +152,32 @@ def check(browser, port):
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory() as home:
-        os.environ["HOME"] = home
-        subprocess.run([sys.executable, "-B", str(ROOT / "chain/ai-engine/ai_core.py"),
-                        "--home", str(Path(home) / ".inpinity-ai"), "learn", "--word", "Maus",
-                        "--language", "de", "--sentence", "Die Maus frisst Käse.",
-                        "--label", "Tier", "--source", "fixture", "--id", "fixture-a"],
-                       check=True, stdout=subprocess.DEVNULL)
-        with Server(0, word_coach_enabled=True, research_review_enabled=True) as server:
-            worker = threading.Thread(target=server.serve_forever, daemon=True)
-            worker.start()
-            try:
-                with sync_playwright() as pw:
-                    chromium = pw.chromium.launch(executable_path=os.getenv("STUDIO_CHROMIUM"))
-                    check(chromium, server.server_port)
-                    chromium.close()
-            finally:
-                server.shutdown()
-                worker.join()
+    # Start the Playwright driver/browser before isolating the AI home.
+    # Otherwise macOS resolves its installed Chromium cache under the
+    # temporary HOME rather than the actual user's Library/Caches.
+    with sync_playwright() as pw:
+        chromium = pw.chromium.launch(executable_path=os.getenv("STUDIO_CHROMIUM"))
+        previous_home = os.environ.get("HOME")
+        try:
+            with tempfile.TemporaryDirectory() as home:
+                os.environ["HOME"] = home
+                subprocess.run([sys.executable, "-B", str(ROOT / "chain/ai-engine/ai_core.py"),
+                                "--home", str(Path(home) / ".inpinity-ai"), "learn", "--word", "Maus",
+                                "--language", "de", "--sentence", "Die Maus frisst Käse.",
+                                "--label", "Tier", "--source", "fixture", "--id", "fixture-a"],
+                               check=True, stdout=subprocess.DEVNULL)
+                with Server(0, word_coach_enabled=True, research_review_enabled=True) as server:
+                    worker = threading.Thread(target=server.serve_forever, daemon=True)
+                    worker.start()
+                    try:
+                        check(chromium, server.server_port)
+                    finally:
+                        server.shutdown()
+                        worker.join()
+        finally:
+            if previous_home is None:
+                os.environ.pop("HOME", None)
+            else:
+                os.environ["HOME"] = previous_home
+            chromium.close()
     print("KI-Studio · Browsertest bestanden")

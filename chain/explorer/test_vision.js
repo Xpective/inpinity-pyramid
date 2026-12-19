@@ -89,5 +89,37 @@ assert.throws(()=>vision.mergeExamples(saved.rows,backup,languages));
 assert.throws(()=>vision.validateExamples([sample,sample],languages));
 assert.throws(()=>vision.saveExample([], {...sample,note:'x'.repeat(241)},languages));
 assert.equal(vision.validateExamples([{...sample,note:undefined}],languages)[0].reviews,1);
+// Internal regions must remain visible even inside a dark card.
+const card=new Uint8ClampedArray(128*128*4);
+for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+  const color=x<8||x>=120||y<8||y>=120?[250,250,250,255]:
+    (x-64)**2+(y-65)**2<24**2?[240,192,20,255]:
+    y>=14&&y<28&&x>=45&&x<80?[25,180,40,255]:[30,30,30,255];
+  card.set(color,4*(y*128+x));
+}
+const internal=vision.layers(card,128,128);
+assert.ok(internal.regions.some(r=>r.label===3));
+assert.ok(internal.regions.some(r=>r.label===4));
+assert.ok(internal.edges>0);
+const piece=vision.crop(card,128,128,{x:45,y:14,width:35,height:14});
+assert.deepEqual([...piece.rgba.slice(0,4)],[25,180,40,255]);
+assert.throws(()=>vision.crop(card,128,128,{x:127,y:0,width:2,height:1}));
+const patterns=['10000/10000/10000/10000/10000/10000/11111',
+  '11111/10000/10000/11110/10000/10000/11111',
+  '10001/11011/10101/10101/10001/10001/10001',
+  '01110/10001/10001/10001/10001/10001/01110',
+  '10001/11001/10101/10011/10001/10001/10001',
+  '01111/10000/10000/01110/00001/00001/11110'].map(s=>s.split('/'));
+const tw=6*24+4,th=36,raster=new Uint8ClampedArray(tw*th*4);
+for(let i=0;i<raster.length;i+=4)raster.set([10,10,10,255],i);
+for(let i=0;i<6;i++)for(let y=0;y<7;y++)for(let x=0;x<5;x++)
+  if(patterns[i][y][x]==='1')for(let dy=0;dy<4;dy++)for(let dx=0;dx<4;dx++)
+    raster.set([250,250,250,255],4*((4+y*4+dy)*tw+2+i*24+x*4+dx));
+const read=vision.readText(raster,tw,th,'light');
+assert.equal(read.state,'candidate',JSON.stringify(read));assert.equal(read.text,'LEMONS');
+const inverse=Uint8ClampedArray.from(raster,(v,i)=>i%4===3?v:255-v);
+assert.equal(vision.readText(inverse,tw,th,'dark').text,'LEMONS');
+assert.equal(vision.readText(new Uint8ClampedArray(128*128*4),128,128).state,'unknown');
+console.log({layers:'PASS',crop:'PASS',fixedGlyphReading:read.text});
 console.log({total,correct:total,colorOnlyCorrect:colors,colorWrong,colorAbstained,
   geometry:'PASS',alternatives:'PASS',reviewedExamples:'PASS',backup:'PASS'});

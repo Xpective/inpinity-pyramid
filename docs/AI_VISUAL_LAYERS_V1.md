@@ -1,0 +1,55 @@
+# TRP1 interior layers and experimental glyph reading V1
+
+Base: 11075c2 passed 999 AI and 69 Explorer tests on Mac, 36 synthetic
+shape cases, TRP1 and backup checks. Playwright installed but launch
+looked under temporary HOME; launch driver/browser before isolating HOME.
+
+## Existing idea IDs
+A08 script detection (only explicit Latin uppercase pilot, not automatic
+script identification); A16/A18 decoded TRP1 retains exact raster;
+A17/A19 partial geometry and digital edge evidence; C03/C05 reviewed
+word-region examples; A14/A15 and C04 synthetic positive/negative controls.
+AIC-038–042 remain separate review/uncertainty functions. No automatic
+knowledge admission, reward, change to consensus, or adaptive loop.
+
+## Layer workflow
+Open an image. The browser samples decoded RGBA at up to 256 on each
+axis. Eight fixed RGB/alpha groups, four-connected components and
+adjacent RGB/alpha maximum differences >=40 expose internal regions and
+edges. Up to 24 nontransparent components, at most four per class,
+with area cutoff and deterministic order. These are colour hypotheses,
+not object masks, semantic layers or physical depth. A bounding box
+may include other objects/background. A component click selects a
+padded rectangle; manual zero-based coordinates may select any exact
+rectangle in the edited full-resolution raster. Cropping does not
+modify the parent image or its TRP1 root. Edits invalidate the selection.
+
+A region can be compared with existing examples and manually confirmed
+using its own cropped TRP1 root, colour features, optional silhouette
+and description in the existing browser-local collection (100 roots).
+A crop is a separate raster, not an assertion about the entire picture.
+No parent-root lineage retained in the example schema yet. The word
+can be sent to the existing Word Coach for a separately confirmed
+sentence lesson. The region language uses the existing picture-language
+selector. No pixels or crop data are sent to the server.
+
+## Text pilot
+Choose a tight, single horizontal line with separated capital Latin
+letters. Choose light or dark foreground. The reader samples at up to
+1024x256, thresholds intensity at the midpoint of the observed range,
+splits by occupied columns, maps each glyph to 5x7 and compares fixed
+A-Z bit templates. Maximum five differing bits and margin at least two
+bits; otherwise ?. Only a complete candidate can fill the region word
+input, and it remains unconfirmed. Not general OCR; fails on touching,
+decorative, rotated, mixed-case, multilingual or noisy writing.
+Synthetic LEMONS in the known bitmap alphabet and inverted polarity
+are regression cases, not evidence that the submitted decorative
+LEMONS artwork is readable by this algorithm. No user artwork committed.
+Native offline OCR and independent text benchmarks are subsequent work.
+
+## Acceptance
+node chain/explorer/test_vision.js
+node chain/explorer/test_tripixel.js
+python3 -B chain/explorer/studio_browser_check.py
+Local acceptance pending. Tests include nested colour regions, exact
+crop bounds, synthetic text, inverted polarity, blank rejection.
