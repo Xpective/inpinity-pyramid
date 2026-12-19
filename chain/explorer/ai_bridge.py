@@ -57,6 +57,30 @@ def arguments(operation, data=None):
                 or len(set(languages))!=len(languages)):
             raise ValueError('invalid decoder languages')
         return ['pyramid-decoder','--slots='+','.join(map(str,slots)),'--source-mode='+mode,'--languages',*languages]
+    if operation in ('research-word-answer-status','research-word-answer-submit'):
+        if not isinstance(data,dict):
+            raise ValueError('invalid word answer request')
+        qid=data.get('question_id')
+        if not isinstance(qid,str) or not re.fullmatch('[a-f0-9]{64}',qid):
+            raise ValueError('invalid word question ID')
+        if operation=='research-word-answer-status':
+            if set(data)!={'question_id'}:
+                raise ValueError('unexpected status fields')
+            return ['pyramid-word-answers','status','--question-id='+qid]
+        required={'question_id','report_id','answer','source','confirm','language','word'}
+        if set(data) not in (required,required|{'related','related_language'}):
+            raise ValueError('invalid word answer fields')
+        rid=data['report_id']
+        if not isinstance(rid,str) or not re.fullmatch('[a-f0-9]{64}',rid) or data['confirm'] is not True:
+            raise ValueError('invalid report or confirmation')
+        for key,limit in (('answer',600),('source',200)):
+            value=data[key]
+            if not isinstance(value,str) or not 1<=len(value)<=limit or not value.strip() or any(not c.isprintable() and c not in '\n\t' for c in value):
+                raise ValueError('invalid answer text')
+        query={k:data[k] for k in ('language','word','related','related_language') if k in data}
+        dna_args=arguments('research-word-dna',query)
+        return ['pyramid-word-answers','submit','--question-id='+qid,'--report-id='+rid,
+                '--answer='+data['answer'],'--source='+data['source'],'--confirm',*dna_args[1:]]
     if operation == 'research-word-dna':
         if not isinstance(data,dict) or set(data) not in (
                 {'language','word'},{'language','word','related','related_language'}):

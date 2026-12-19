@@ -488,9 +488,55 @@
     layers.append(integrity);card.append(layers);
     return card;
   }
-  function dnaQuestions(questions,profiles){
+  function wordAnswerForm(q,query,reportId){
+    const detail=make('details','');
+    detail.append(make('summary','Antwort abgeben / gespeicherte Antwort lesen'));
+    const form=make('form','','dna-answer-form');
+    const label=make('label','Deine Antwort (max. 600 Zeichen)');
+    const answer=make('textarea','');answer.maxLength=600;answer.required=true;answer.rows=4;
+    label.append(answer);
+    const sourceLabel=make('label','Quelle oder nachvollziehbarer Rechenweg (max. 200 Zeichen)');
+    const source=make('input','');source.maxLength=200;source.required=true;sourceLabel.append(source);
+    const submit=make('button','Antwort lokal speichern','live-refresh');submit.type='submit';submit.disabled=true;
+    const message=make('p','Gespeicherten Status abrufen…');message.setAttribute('role','status');
+    form.append(label,sourceLabel,submit);detail.append(message,form);
+    function show(r){
+      if(r.kind!=='inpinity-pyramid-word-answers'||r.local_only!==true||
+        ['learning_mutated','consensus_mutated','reward_reserved','semantic_admitted','real_payment'].some(k=>r[k]!==false))
+        throw new Error('Ungültiger Antwortstatus');
+      const saved=r.answer_record;
+      if(saved===null){message.textContent='Noch keine Antwort gespeichert.';submit.disabled=false;return;}
+      if(saved.question_id!==q.id||saved.status!=='pending_review')throw new Error('Falscher Antwortbezug');
+      form.hidden=true;message.replaceChildren(make('strong','Gespeichert · Prüfung offen'),
+        make('p',saved.answer),make('p','Quelle: '+saved.source),
+        make('small','Noch kein Lernwissen oder INPI gutgeschrieben.'));
+    }
+    let loaded=false;
+    detail.addEventListener('toggle',async()=>{
+      if(!detail.open||loaded)return;
+      if(busy){message.textContent='AI beschäftigt. Bereich erneut öffnen.';return;}
+      lock(true);
+      try{show(await request('research-word-answer-status',{question_id:q.id}));loaded=true;}
+      catch(e){message.textContent=e.message+' · Explorer mit Forschungsfreigabe neu starten.';}
+      finally{lock(false);}
+    });
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();if(busy||submit.disabled)return;
+      if(!answer.value.trim()||!source.value.trim())return;
+      if(!window.confirm('Antwort und Quelle unveränderlich lokal speichern? Dies ist noch keine Wissensfreigabe.'))return;
+      lock(true);submit.disabled=true;
+      try{
+        const r=await request('research-word-answer-submit',{...query,question_id:q.id,report_id:reportId,
+          answer:answer.value,source:source.value,confirm:true});
+        show(r);
+      }catch(e){message.textContent=e.message+' · Frage oder Status erneut laden. Keine Speicherung bestätigt.';submit.disabled=false;}
+      finally{lock(false);}
+    });
+    return detail;
+  }
+  function dnaQuestions(questions,profiles,query,reportId){
     const panel=make('section','','dna-source');
-    panel.append(make('h4','Forschungsfragen zu dieser Fundstelle'),make('p','Automatisch vorbereitete Prüfvorschläge · noch nicht beantwortet oder gespeichert. Keine Vergütung reserviert.'));
+    panel.append(make('h4','Forschungsfragen zu dieser Fundstelle'),make('p','Automatisch vorbereitete Prüfvorschläge · Antworten lokal speicherbar. Keine automatische Wissensfreigabe oder Vergütung.'));
     if(!Array.isArray(questions)||!questions.length){panel.append(make('p','Keine Prüfvorschläge verfügbar.'));return panel;}
     for(const q of questions){
       const section=make('article','','dna-layer');
@@ -506,7 +552,7 @@
         line.append(make('strong',e.word+' · Wörterbuchzeile '+e.line),make('p',e.text||'Keine Definition im ausgewählten Auszug.'));
         const source=make('details','');source.append(make('summary','Quelle'),make('p',e.source),make('p',e.source_sha256));line.append(source);section.append(line);
       }
-      panel.append(section);
+      section.append(wordAnswerForm(q,query,reportId));panel.append(section);
     }
     return panel;
   }
@@ -554,7 +600,7 @@
           }
           out.append(evidence);
         }
-        out.append(dnaQuestions(r.research_questions,r.profiles));
+        out.append(dnaQuestions(r.research_questions,r.profiles,data,r.report_sha256));
         const raw=make('details','');raw.append(make('summary','Technischer DNA-Bericht'),make('pre',JSON.stringify(r,null,2),'ai-json'));out.append(raw);
       }catch(e){out.replaceChildren(make('p',e.message+' · gespeicherte Fundstelle, Wörterbuch und Forschungsfreigabe prüfen.'));}
       finally{run.disabled=false;first.disabled=false;if(second)second.disabled=false;lock(false);}

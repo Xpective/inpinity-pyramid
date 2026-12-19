@@ -175,6 +175,26 @@ class AIStudioTests(unittest.TestCase):
         self.assertEqual(self.request(base+'research-prepare','POST',{},self.headers)[0],405)
         self.assertEqual(self.calls,[('research-status',None),('research-show',data)])
 
+    def test_word_answer_routes(self):
+        status='/api/v1/ai/research-word-answer-status'
+        submit='/api/v1/ai/research-word-answer-submit'
+        q={'question_id':'a'*64}
+        data=dict(q,report_id='b'*64,answer='Land',source='fixture',confirm=True,language='de',word='Japan')
+        self.assertEqual(self.request(submit,'POST',data,self.headers)[0],405)
+        self.server.research_review_enabled=True
+        for path,body in ((status,q),(submit,data)):
+            self.assertEqual(self.request(path,'POST',body,self.headers)[0],200)
+            self.assertEqual(self.request(path,'POST',body,dict(self.headers,Origin='https://evil.test'))[0],403)
+        for bad in (dict(data,confirm=False),dict(data,answer=''),dict(data,source='x'*201),
+                    dict(data,question_id='bad'),dict(data,report_id='bad'),dict(data,home='/tmp'),
+                    dict(data,related='Japans')):
+            self.assertEqual(self.request(submit,'POST',bad,self.headers)[0],400)
+        self.assertEqual(self.request(status,'POST',dict(q,answer='x'),self.headers)[0],400)
+        self.assertEqual(self.calls,[('research-word-answer-status',q),('research-word-answer-submit',data)])
+        self.assertEqual(ai_bridge.arguments('research-word-answer-submit',data),
+                         ['pyramid-word-answers','submit','--question-id='+'a'*64,'--report-id='+'b'*64,
+                          '--answer=Land','--source=fixture','--confirm','--language=de','--word=Japan'])
+
     def test_research_word_dna_read_only(self):
         path='/api/v1/ai/research-word-dna'
         single={'language':'de','word':'Japan'}
