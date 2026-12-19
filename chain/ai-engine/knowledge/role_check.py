@@ -21,6 +21,13 @@ def omissions(evidence):
                    sufficient=total >= rules["min_partners"] and unique >= rules["min_unique_roles"])
 
 
+def extra_groups(core, prior, word, hit):
+    used = {uid for e in prior["evidence"] for uid in e["ids"]}
+    return [ids for ids in hit["evidence"] if not used.intersection(ids)
+            and prior["syntax"]["verb"] not in learning_core.context(
+                "sense", "de", word, core.events[ids[0]]["sentence"])[1]]
+
+
 def check(core, prior, word, sentence, cue):
     scope, tokens = learning_core.context("sense", "de", word, sentence)
     term = None
@@ -51,10 +58,7 @@ def check(core, prior, word, sentence, cue):
         hit = model["cues"].get(term)
         if not hit or model["conflicts"]:
             return finish("no_exclusive_cue")
-        used = {uid for e in prior["evidence"] for uid in e["ids"]}
-        groups = [ids for ids in hit["evidence"] if not used.intersection(ids)
-                  and prior["syntax"]["verb"] not in learning_core.context(
-                      "sense", "de", word, core.events[ids[0]]["sentence"])[1]]
+        groups = extra_groups(core, prior, word, hit)
         body["cue_evidence"] = dict(label=hit["label"], contexts=len(groups), ids=groups)
         if len(groups) < POLICY["min_extra_contexts"]:
             return finish("insufficient_extra_contexts")

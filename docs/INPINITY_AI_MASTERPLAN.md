@@ -976,3 +976,9 @@ before considering any change to default predictions.
 [V13](AI_ROLE_CHECK_V13.md) compares V12 proposals with partner omissions
 and additional cues. Measure the cost of abstention on independently
 labelled sentences before considering any activation.
+
+### 2026-12-19 — Asking about missing evidence
+
+[V14](AI_ROLE_QUESTIONS_V14.md) distinguishes retrieved possibilities
+from user observations. Assess question relevance and misleading
+associations on unseen examples before integrating answer collection.

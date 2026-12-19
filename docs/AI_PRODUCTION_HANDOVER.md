@@ -551,3 +551,11 @@ Mac passed 566 tests at d7f97d7. Eight proposals in twelve development
 cases all relied on two partners including one unambiguous partner.
 [V13](AI_ROLE_CHECK_V13.md) checks those counts and optional contextual
 cues. Development suite passed 577 tests. Mac validation pending.
+
+## 2026-12-19 — Contrastive context questions
+
+Mac passed 577 tests at 5dfb6f5. Twelve development runs with repeated
+sentences yielded ten V12 and four V13 suggestions. All four used
+supplied cues. [V14](AI_ROLE_QUESTIONS_V14.md) retrieves contrasting
+examples to ask about missing context. Development suite passed 587
+tests. Local Mac validation pending.
