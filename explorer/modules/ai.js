@@ -582,6 +582,24 @@
       status('ai-contribution-status',e.message+' · Forschungsfreigabe / Explorer-Version prüfen','warn');
     }finally{lock(false);}
   }
+  function terminalConfirmation(kind,data,preview){
+    const command=globalThis.InpinityResearchConfirm?.command(kind,data,preview);
+    if(!command)return null;
+    const detail=make('details','');
+    detail.append(make('summary','Vorbereiteten Terminalbefehl anzeigen'),
+      make('p',kind==='lesson'?'Ausführung übernimmt genau die angezeigte lokale Lektion.':
+        'Ausführung speichert genau einen nicht einlösbaren Simulationsnachweis.'),
+      make('p','Nur nach eigener Prüfung im Repository-Hauptverzeichnis ausführen. Der Befehl enthält die ausdrückliche Freigabe. Geänderte Prüfsummen erfordern eine neue Vorschau.'),
+      make('pre',command,'ai-json'));
+    const copy=make('button','Befehl kopieren','live-refresh');copy.type='button';
+    const feedback=make('small','');feedback.setAttribute('role','status');
+    copy.addEventListener('click',async()=>{
+      try{await navigator.clipboard.writeText(command);feedback.textContent='Kopiert · noch nicht ausgeführt.';}
+      catch(e){feedback.textContent='Kopieren nicht verfügbar. Text oben manuell auswählen.';}
+    });
+    detail.append(copy,feedback);
+    return detail;
+  }
   function wordTransfer(q,query,saved,review){
     const panel=make('section','','dna-source');
     panel.append(make('h5','Kontrollierte Lern- und Vergütungsvorschau'));
@@ -623,6 +641,7 @@
         out.replaceChildren(make('strong',names[r.status]),make('p',p.word+' · '+p.label+' · '+p.sentence),
           make('small','Quelle nicht unabhängig verifiziert. Keine Lernänderung durch diese Ansicht.'));
         const detail=make('details','');detail.append(make('summary','Lernvorschau und Referenzen'),make('pre',JSON.stringify(r,null,2),'ai-json'));out.append(detail);
+        const terminal=terminalConfirmation('lesson',body(s),r);if(terminal)out.append(terminal);
         if(r.status==='already_recorded'){checkedSentence=s;reward.disabled=false;}
       }catch(e){out.textContent=e.message+' · keine Lernvorschau bestätigt.';}
       finally{sentence.disabled=false;lesson.disabled=false;lock(false);}
@@ -647,6 +666,7 @@
           make('small','Keine echte Zahlung oder Einlösung. Diese Vorschau schreibt nichts.'));
         const detail=make('details','');detail.append(make('summary','Simulationsvorschau und Referenzen'),
           make('pre',JSON.stringify(r,null,2),'ai-json'));rewardOut.append(detail);
+        const terminal=terminalConfirmation('simulation',body(checkedSentence),r);if(terminal)rewardOut.append(terminal);
       }catch(e){rewardOut.textContent=e.message+' · keine Simulation bestätigt.';}
       finally{sentence.disabled=false;lesson.disabled=false;reward.disabled=false;lock(false);}
     });
