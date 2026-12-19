@@ -1054,3 +1054,9 @@ further languages or proposing equivalence.
 [V26](AI_ROLE_ALIGNMENT_V26.md) checks explicit German gloss qualifiers
 against English sense hypernyms. Preserve unresolved alternatives and
 review coverage before extending the rule.
+
+### 2026-12-19 — Definition candidates
+
+[V27](AI_ROLE_DEFINITIONS_V27.md) examines English definitions beyond
+explicit lexical links. Review candidate phrases against individual
+German senses before considering any language expansion.

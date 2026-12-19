@@ -643,3 +643,10 @@ Mac V25 reported 21 probes, 19 noun hits and seven terms with links.
 [V26](AI_ROLE_ALIGNMENT_V26.md) groups repeated visible evidence and
 flags exact qualifier overlaps for review. Development suite passed
 716 tests. Mac replay pending.
+
+## 2026-12-19 — English definition review
+
+Mac passed 716 tests and returned one V26 overlap for animal.
+[V27](AI_ROLE_DEFINITIONS_V27.md) examines definition openings,
+including unlinked senses. Development suite passed 726 tests.
+Mac dictionary coverage pending.
