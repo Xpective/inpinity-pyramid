@@ -650,3 +650,10 @@ Mac passed 716 tests and returned one V26 overlap for animal.
 [V27](AI_ROLE_DEFINITIONS_V27.md) examines definition openings,
 including unlinked senses. Development suite passed 726 tests.
 Mac dictionary coverage pending.
+
+## 2026-12-19 — Two-step English candidate paths
+
+The Mac V27 excerpt exposed adjective fragments at commas.
+[V28](AI_ROLE_PATHS_V28.md) checks English nouns and limits follow-up
+lookups to a single additional step. Development suite passed 736 tests.
+Mac path coverage pending.

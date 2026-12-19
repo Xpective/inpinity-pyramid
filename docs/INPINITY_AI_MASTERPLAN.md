@@ -1060,3 +1060,8 @@ review coverage before extending the rule.
 [V27](AI_ROLE_DEFINITIONS_V27.md) examines English definitions beyond
 explicit lexical links. Review candidate phrases against individual
 German senses before considering any language expansion.
+
+### 2026-12-19 — Bounded lexical paths
+
+[V28](AI_ROLE_PATHS_V28.md) follows two English noun steps in a local
+snapshot. Review intermediate senses before drawing conclusions from paths.
