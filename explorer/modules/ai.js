@@ -186,6 +186,8 @@
   function pathView(m) {
     const wrap=make('div','','research-path');
     if(!Array.isArray(m.coordinates)||!m.coordinates.length)return wrap;
+    const fullLink=window.InpinityResearchPath.link(m);
+    if(fullLink){const a=make('a','Gesamten Pfad in der Pyramide öffnen','live-refresh');a.href=fullLink;a.target='_blank';a.rel='noopener';wrap.append(a);}
     const points=make('div','','research-slots');
     const rows=m.coordinates.map(c=>c.row), cols=m.coordinates.map(c=>c.column);
     const minRow=Math.min(...rows), minCol=Math.min(...cols);
@@ -194,7 +196,7 @@
     if(spatial){points.classList.add('research-spatial');points.style.gridTemplateColumns='repeat('+width+',minmax(96px,1fr))';}
     for(const [i,c] of m.coordinates.entries()){
       if(!Number.isInteger(c.slot)||c.slot<1||c.slot>1000000)continue;
-      const a=make('a','','research-slot');a.href='./?slot='+c.slot+'#pyramid-view';a.target='_blank';a.rel='noopener';
+      const a=make('a','','research-slot');a.href=window.InpinityResearchPath.link(m,c.slot)||'./?slot='+c.slot+'#pyramid-view';a.target='_blank';a.rel='noopener';
       const source=m.sources?.[i];
       if(spatial){a.style.gridRow=String(c.row-minRow+1);a.style.gridColumn=String(c.column-minCol+1);}
       a.append(make('small',(i+1)+'. Slot '+c.slot+' · R'+c.row+'/P'+c.position),

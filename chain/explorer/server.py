@@ -29,6 +29,7 @@ STATIC = {
     "/explorer/styles.css": ("explorer/styles.css", "text/css; charset=utf-8"),
     "/explorer/live.css": ("explorer/live.css", "text/css; charset=utf-8"),
     "/explorer/app.js": ("explorer/app.js", "text/javascript; charset=utf-8"),
+    "/explorer/modules/research-path.js": ("explorer/modules/research-path.js", "text/javascript; charset=utf-8"),
     "/explorer/modules/live.js": ("explorer/modules/live.js", "text/javascript; charset=utf-8"),
     "/explorer/assets/logo.png": ("explorer/assets/logo.png", "image/png"),
     "/favicon.ico": ("explorer/assets/logo.png", "image/png"),

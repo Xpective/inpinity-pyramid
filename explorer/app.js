@@ -3,6 +3,8 @@
   const GENESIS_BASE = "../artifacts/genesis/";
   const MAX_VISIBLE_ROWS = 20;
   const state = { manifest: null, pi: "", phi: "", verified: false, rows: 7, startRow: 1, row: 2, position: 1, layer: "both", mirrorOverlay: true };
+  let researchPath=null;
+  const researchPoints=new Map();
   const byId = (id) => document.getElementById(id);
   const el = {
     status: byId("data-status"), source: byId("source-note"), pyramid: byId("pyramid"),
@@ -89,6 +91,22 @@
       state.position=slot-(state.row-1)**2;
       state.startRow=Math.max(1,state.row-Math.floor(state.rows/2));
     }
+    try {
+      researchPath=window.InpinityResearchPath.decode(location.search,availableRows,digitAt);
+      if(researchPath){
+        for(const p of researchPath.points)researchPoints.set(p.slot,p);
+        const first=researchPoints.get(Number(requested))||researchPath.points[0];
+        const rows=researchPath.points.map(p=>p.row),min=Math.min(...rows),max=Math.max(...rows);
+        state.rows=Math.min(maxRows,Math.max(state.rows,max-min+1));
+        el.rows.value=String(state.rows);
+        state.startRow=max-min+1<=state.rows?min:Math.max(1,first.row-Math.floor(state.rows/2));
+        state.row=first.row;state.position=first.position;
+        state.layer="both";el.layer.value="both";
+      }
+    } catch(error){
+      byId("research-path-panel").hidden=false;
+      byId("research-path-summary").textContent=error.message+" · Keine Pfadmarkierung.";
+    }
     updatePageControls(availableRows);
     render();
     if(requested && Number(requested)===(state.row-1)**2+state.position){
@@ -159,6 +177,12 @@
         button.type = "button";
         button.className = "slot";
         button.setAttribute("aria-label", "Row " + row + ", position " + position + ", Pi " + data.pi + ", Phi " + data.phi + (data.isAxis ? ", axis" : "") + ", mirror position " + data.mirrorPosition);
+        const point=researchPoints.get(data.globalIndex+1);
+        if(point){
+          button.classList.add("research-hit","research-"+point.source);
+          button.setAttribute("aria-label",button.getAttribute("aria-label")+", Pfadschritt "+point.order+", Wert "+point.digit);
+          const mark=document.createElement("span");mark.className="research-order";mark.textContent=String(point.order);button.append(mark);
+        }
         if (state.layer === "pi") button.classList.add("pi-only");
         if (state.layer === "phi") button.classList.add("phi-only");
         if (data.isAxis) button.classList.add("axis");
@@ -184,6 +208,28 @@
       el.pyramid.append(rowElement);
     }
     renderInspector();
+    renderResearchPath();
+  }
+
+  function renderResearchPath(){
+    if(!researchPath)return;
+    const panel=byId("research-path-panel"),steps=byId("research-path-steps");
+    panel.hidden=false;
+    const visible=researchPath.points.filter(p=>p.row>=state.startRow&&p.row<state.startRow+state.rows).length;
+    byId("research-path-summary").textContent="Ziffernfolge "+researchPath.target+" · "+visible+"/"+researchPath.points.length+" Slots sichtbar · "+(state.verified?"Genesis-Hash geprüft":"Genesis-Hash nicht verifiziert");
+    steps.replaceChildren();
+    for(const point of researchPath.points){
+      const b=document.createElement("button");b.type="button";b.className="research-step research-"+point.source;
+      b.textContent=point.order+". "+point.digit+" · "+({p:"π",f:"φ",b:"π/φ"})[point.source]+" · Slot "+point.slot;
+      b.setAttribute("aria-pressed",String(point.row===state.row&&point.position===state.position));
+      b.addEventListener("click",()=>{
+        state.row=point.row;state.position=point.position;
+        if(point.row<state.startRow||point.row>=state.startRow+state.rows)state.startRow=Math.max(1,point.row-Math.floor(state.rows/2));
+        render();
+        el.pyramid.querySelector(".selected")?.scrollIntoView({block:"center",inline:"center"});
+      });
+      steps.append(b);
+    }
   }
 
   function renderInspector() {
