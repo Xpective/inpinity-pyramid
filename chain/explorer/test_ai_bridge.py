@@ -175,6 +175,23 @@ class AIStudioTests(unittest.TestCase):
         self.assertEqual(self.request(base+'research-prepare','POST',{},self.headers)[0],405)
         self.assertEqual(self.calls,[('research-status',None),('research-show',data)])
 
+    def test_research_register_routes(self):
+        base='/api/v1/ai/research-register-'
+        data={'language':'de'}
+        page=dict(data,snapshot='a'*64,after_code='')
+        catalog=dict(data,snapshot='a'*64)
+        self.assertEqual(self.request(base+'next','POST',page,self.headers)[0],405)
+        self.server.research_review_enabled=True
+        for action,payload in (('status',data),('next',page),('show',page),('catalog',catalog)):
+            self.assertEqual(self.request(base+action,'POST',payload,self.headers)[0],200)
+            self.assertEqual(self.request(base+action,'POST',payload,dict(self.headers,Origin='https://evil.test'))[0],403)
+        for bad in (data,dict(page,after_code=None),dict(page,snapshot='bad'),dict(page,home='/tmp')):
+            self.assertEqual(self.request(base+'next','POST',bad,self.headers)[0],400)
+        self.assertEqual(self.calls,[('research-register-status',data),('research-register-next',page),
+                                    ('research-register-show',page),('research-register-catalog',catalog)])
+        self.assertEqual(ai_bridge.arguments('research-register-next',page),
+                         ['pyramid-register','next','--language=de','--snapshot='+'a'*64,'--after-code='])
+
     def test_research_discovery_read_only(self):
         path='/api/v1/ai/research-discover'
         data={'language':'de'}

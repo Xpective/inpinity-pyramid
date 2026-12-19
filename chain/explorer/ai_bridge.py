@@ -19,6 +19,30 @@ def arguments(operation, data=None):
         return ['curiosity', '--limit', '10', '--minutes', '60']
     if operation == 'research-status' and data is None:
         return ['pyramid-archive','status']
+    if operation in ('research-register-status','research-register-next','research-register-show','research-register-catalog'):
+        action=operation.rsplit('-',1)[-1]
+        fields={'language'}
+        if action in ('next','show'):
+            fields|={'after_code','snapshot'}
+        elif action=='catalog':
+            fields.add('snapshot')
+        if not isinstance(data,dict) or set(data)!=fields:
+            raise ValueError('invalid register request')
+        language=data['language']
+        if language not in ('de','en','la','he','el','grc','ru'):
+            raise ValueError('invalid register language')
+        args=['pyramid-register',action,'--language='+language]
+        if 'snapshot' in fields:
+            digest=data['snapshot']
+            if not isinstance(digest,str) or not re.fullmatch('[a-f0-9]{64}',digest):
+                raise ValueError('invalid register snapshot')
+            args+=['--snapshot='+digest]
+        if 'after_code' in fields:
+            cursor=data['after_code']
+            if not isinstance(cursor,str) or (cursor!='' and not re.fullmatch('[0-9]{4,128}',cursor)):
+                raise ValueError('invalid register cursor')
+            args+=['--after-code='+cursor]
+        return args
     if operation == 'research-discover':
         if not isinstance(data,dict) or set(data) not in ({'language'},{'language','after_code','snapshot'}):
             raise ValueError('invalid discovery request')

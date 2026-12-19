@@ -407,7 +407,7 @@ def main():
             p.add_argument("--source")
         if name in ("pyramid-discovery","pyramid-register"):
             if name == "pyramid-register":
-                p.add_argument("action", choices=("next","status","show"))
+                p.add_argument("action", choices=("next","status","show","catalog"))
             p.add_argument("--language", required=True, choices=("de","en","la","he","el","grc","ru"))
             p.add_argument("--source")
             p.add_argument("--after-code", default="" if name=="pyramid-discovery" else None)

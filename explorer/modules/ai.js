@@ -332,20 +332,15 @@
   }
   el('ai-pyramid-form').addEventListener('submit',e=>{e.preventDefault();const v=el('ai-pyramid-input').value.trim(),s=el('ai-pyramid-system').value;pyramidLab(s==='digits'||/^[0-9]+$/.test(v)?{digits:v}:{word:v,system:s});});
   el('ai-pyramid-discover').addEventListener('click',()=>pyramidLab({}));
-  async function discoverWords(resume){
-    if(busy||resume&&!discoveryCursor)return;
-    const language=el('ai-discovery-language').value;
-    if(resume&&language!==discoveryLanguage)return;
-    if(!resume){discoveryCursor=null;discoveryLanguage=language;}
-    lock(true);
+  function registerResult(r,action,language){
+    if(r.kind!=='inpinity-pyramid-register'||r.action!==action||r.language!==language||r.local_only!==true||
+       ['learning_mutated','consensus_mutated','reward_reserved','semantic_evidence','real_payment'].some(k=>r[k]!==false))throw new Error('Ungültiger Registerbericht');
+    return r;
+  }
+  function displayDiscovery(r){
     const out=el('ai-discovery-results');
-    status('ai-discovery-status','Wortcodes werden auf der gesamten Genesis geprüft…','info');
-    try{
-      const data=resume?{language,...discoveryCursor}:{language};
-      const r=await request('research-discover',data);
-      if(r.kind!=='inpinity-pyramid-discovery'||r.language!==language||r.slots!==1000000||
-         !Array.isArray(r.results)||['learning_mutated','consensus_mutated','reward_reserved','semantic_evidence'].some(k=>r[k]!==false))throw new Error('Ungültiger Entdeckungsbericht');
-      discoveryCursor=r.next_after_code?{after_code:r.next_after_code,snapshot:r.index_snapshot}:null;
+    if(r.kind!=='inpinity-pyramid-discovery'||r.slots!==1000000||!Array.isArray(r.results)||
+       ['learning_mutated','consensus_mutated','reward_reserved','semantic_evidence'].some(k=>r[k]!==false))throw new Error('Ungültiger Entdeckungsbericht');
       out.replaceChildren(make('p',r.scanned_codes+' Codes geprüft · '+r.matched_codes+' vollständige Codes gefunden · '+r.path_queries+' Suchvarianten · '+(r.index_progress.complete?'Index vollständig':'Teilindex')));
       out.append(make('p','Seite: '+(r.after_code||'Anfang')+' → '+(r.next_after_code||'Ende des aktuellen Indexbereichs')+' · Trefferzahlen können dieselben physischen Pfade enthalten.'));
       for(const hit of r.results){
@@ -361,13 +356,73 @@
         const meta=make('details','');meta.append(make('summary','Weitere Trefferzahlen und Quelle'),make('p',r.source+' · '+r.attribution+(hit.references_truncated?' · weitere Wörterbuchzeilen vorhanden':'')),make('pre',JSON.stringify(hit.paths,null,2),'ai-json'));d.append(meta);
         out.append(d);
       }
-      status('ai-discovery-status',discoveryCursor?'Suchseite abgeschlossen · nächste Seite verfügbar':'Letzte Suchseite des aktuellen Indexbereichs abgeschlossen','ok');
-    }catch(e){status('ai-discovery-status',e.message+' · bei geändertem Index neu starten','warn');}
+  }
+  async function savedPage(language,snapshot,cursor){
+    const r=registerResult(await request('research-register-show',{language,snapshot,after_code:cursor}),'show',language);
+    if(r.report?.index_snapshot!==snapshot||r.report?.after_code!==cursor||r.report?.language!==language)throw new Error('Falsche gespeicherte Seite');
+    displayDiscovery(r.report);
+  }
+  async function registerStatus(language,openLatest=true){
+    const r=registerResult(await request('research-register-status',{language}),'status',language);
+    const p=r.progress;
+    discoveryLanguage=language;
+    discoveryCursor=p.complete?null:{snapshot:r.index_snapshot,after_code:p.next_after_code};
+    el('ai-discovery-progress').replaceChildren(metric('Gespeicherte Seiten',p.pages),metric('Geprüfte Codes',p.scanned_codes),
+      metric('Gefundene Codes',p.matched_codes),metric('Indexierte Einträge',r.index_progress.indexed),
+      metric('Index',r.index_progress.complete?'Vollständig':'Teilindex'));
+    const history=el('ai-discovery-history');history.replaceChildren();
+    const snapshotSelect=make('select','');
+    for(const s of [{index_snapshot:r.index_snapshot,pages:p.pages},...r.previous_snapshots]){
+      const option=make('option',(s.index_snapshot===r.index_snapshot?'Aktueller Indexstand':'Früherer Indexstand')+' · '+s.pages+' Seiten · '+s.index_snapshot.slice(0,10));
+      option.value=s.index_snapshot;snapshotSelect.append(option);
+    }
+    const pageSelect=make('select',''),open=make('button','Gespeicherte Seite öffnen','live-refresh');open.type='button';
+    function pages(items){
+      pageSelect.replaceChildren();
+      for(const item of items){const option=make('option','Seite '+item.page+' · '+item.matched_codes+'/'+item.scanned_codes+' Treffer');option.value=item.after_code;pageSelect.append(option);}
+      if(items.length)pageSelect.selectedIndex=items.length-1;
+      open.disabled=!items.length;
+    }
+    pages(r.page_catalog);
+    const label=make('label','Indexstand: ');label.append(snapshotSelect);
+    const pageLabel=make('label','Suchseite: ');pageLabel.append(pageSelect);
+    history.append(label,pageLabel,open);
+    snapshotSelect.addEventListener('change',async()=>{
+      if(busy)return;lock(true);open.disabled=true;
+      try{
+        const cat=registerResult(await request('research-register-catalog',{language,snapshot:snapshotSelect.value}),'catalog',language);
+        if(cat.index_snapshot!==snapshotSelect.value)throw new Error('Falscher Indexstand');
+        pages(cat.page_catalog);
+      }catch(e){pageSelect.replaceChildren();status('ai-discovery-status',e.message,'warn');}
+      finally{lock(false);}
+    });
+    open.addEventListener('click',async()=>{
+      if(busy||pageSelect.selectedIndex<0)return;lock(true);
+      try{await savedPage(language,snapshotSelect.value,pageSelect.value);status('ai-discovery-status','Gespeicherte Seite geladen · keine Neuberechnung','ok');}
+      catch(e){status('ai-discovery-status',e.message,'warn');}
+      finally{lock(false);}
+    });
+    if(openLatest&&r.page_catalog.length)await savedPage(language,r.index_snapshot,r.page_catalog[r.page_catalog.length-1].after_code);
+    else if(openLatest)el('ai-discovery-results').replaceChildren(make('p','Noch keine Suchseite gespeichert. Nächste 64 Codes suchen & speichern.'));
+    status('ai-discovery-status',p.complete?'Aktueller Indexbereich abgeschlossen':'Register geladen · bereit zum Fortsetzen','ok');
+  }
+  async function discoverWords(resume){
+    if(busy||resume&&!discoveryCursor)return;
+    const language=el('ai-discovery-language').value;
+    if(resume&&language!==discoveryLanguage)return;
+    lock(true);
+    try{
+      if(!resume){await registerStatus(language);return;}
+      status('ai-discovery-status','Nächste Suchseite wird berechnet und lokal gespeichert…','info');
+      const r=registerResult(await request('research-register-next',{language,...discoveryCursor}),'next',language);
+      if(r.report)displayDiscovery(r.report);
+      await registerStatus(language,false);
+    }catch(e){discoveryCursor=null;status('ai-discovery-status',e.message+' · Register erneut laden (auch nach Verbindungsfehler)','warn');}
     finally{lock(false);}
   }
   el('ai-discovery-start').addEventListener('click',()=>discoverWords(false));
   el('ai-discovery-next').addEventListener('click',()=>discoverWords(true));
-  el('ai-discovery-language').addEventListener('change',()=>{discoveryCursor=null;el('ai-discovery-next').disabled=true;el('ai-discovery-results').replaceChildren();status('ai-discovery-status','Bereit für gewähltes Wörterbuch.','info');});
+  el('ai-discovery-language').addEventListener('change',()=>{discoveryCursor=null;el('ai-discovery-next').disabled=true;for(const id of ['ai-discovery-results','ai-discovery-progress','ai-discovery-history'])el(id).replaceChildren();status('ai-discovery-status','Register für gewähltes Wörterbuch laden.','info');});
   const decisionLabels={confirmed_observation:'Beobachtung bestätigt',needs_revision:'Weitere Prüfung erforderlich',rejected:'Zurückgewiesen'};
   function checkResearch(r,action) {
     if(r.kind!=='inpinity-pyramid-archive'||r.action!==action||r.local_only!==true||

@@ -75,12 +75,14 @@ def load(db,binding,after_code,language,source):
     return r
 
 
-def advance(db,dictionary,index,info,pi,phi,rows=1000):
+def advance(db,dictionary,index,info,pi,phi,rows=1000,expected_snapshot=None,expected_cursor=None):
     state,prefix,binding=pd.scope(index,info,pi,phi,rows)
     with db:
         db.execute("BEGIN IMMEDIATE")
         initialize(db)
         before=summary(db,binding)
+        if expected_snapshot is not None and (expected_snapshot!=binding or expected_cursor!=before["next_after_code"]):
+            raise ValueError("register changed; reload status before continuing")
         if before["pages"]:
             last=db.execute("SELECT after_code FROM pages WHERE snapshot=? AND seq=?",
                             (binding,before["pages"])).fetchone()[0]
@@ -103,11 +105,25 @@ def advance(db,dictionary,index,info,pi,phi,rows=1000):
         return dict(index_snapshot=binding,progress=summary(db,binding),report=r,stored=True)
 
 
+def catalog(db,binding,language,source):
+    progress=summary(db,binding)
+    rows=db.execute("""SELECT seq,after_code,scanned,matched FROM pages
+                        WHERE snapshot=? AND language=? AND source=? ORDER BY seq""",
+                    (binding,language,source)).fetchall()
+    if len(rows)!=progress["pages"]:
+        raise ValueError("register catalog reference mismatch")
+    return [dict(page=n,after_code=c,scanned_codes=s,matched_codes=m) for n,c,s,m in rows]
+
+
 def run(home,action,language,source=None,after_code=None,snapshot=None):
-    if action not in ("next","status","show"):
+    if action not in ("next","status","show","catalog"):
         raise ValueError("invalid register action")
-    if action!="show" and (after_code is not None or snapshot is not None):
-        raise ValueError("cursor and snapshot only for show")
+    if action=="status" and (after_code is not None or snapshot is not None):
+        raise ValueError("unexpected status arguments")
+    if action=="catalog" and after_code is not None:
+        raise ValueError("unexpected catalog cursor")
+    if action=="next" and (after_code is None)!=(snapshot is None):
+        raise ValueError("expected cursor and snapshot must be supplied together")
     if after_code is not None and after_code!="" and not valid_code(after_code,pd.MIN_CODE,pd.MAX_CODE):
         raise ValueError("invalid cursor")
     if snapshot is not None:
@@ -124,21 +140,25 @@ def run(home,action,language,source=None,after_code=None,snapshot=None):
         binding=snapshot or current
         if action=="next":
             with closing(ni.writable(path)) as db:
-                data=advance(db,dictionary,index,info,pi,phi)
-        elif action=="status" and not path.exists():
+                data=advance(db,dictionary,index,info,pi,phi,expected_snapshot=snapshot,expected_cursor=after_code)
+        elif action in ("status","catalog") and not path.exists():
             data=dict(index_snapshot=current,progress=dict(pages=0,scanned_codes=0,matched_codes=0,
-                      next_after_code="",complete=False,last_report_sha256=None),previous_snapshots=[])
+                      next_after_code="",complete=False,last_report_sha256=None),previous_snapshots=[],page_catalog=[])
         else:
             with closing(ni.readonly(path)) as db:
                 if action=="show":
                     data=dict(index_snapshot=binding,report=load(db,binding,after_code or "",language,info["source"]))
+                elif action=="catalog":
+                    data=dict(index_snapshot=binding,progress=summary(db,binding),
+                              page_catalog=catalog(db,binding,language,info["source"]))
                 else:
                     progress=summary(db,current)
                     old=db.execute("""SELECT snapshot,count(*) FROM pages WHERE language=? AND source=?
                                     AND snapshot<>? GROUP BY snapshot ORDER BY snapshot LIMIT ?""",
                                    (language,info["source"],current,MAX_PAGES)).fetchall()
                     data=dict(index_snapshot=current,progress=progress,
-                              previous_snapshots=[dict(index_snapshot=s,pages=n) for s,n in old])
+                              previous_snapshots=[dict(index_snapshot=s,pages=n) for s,n in old],
+                              page_catalog=catalog(db,current,language,info["source"]))
         return dict(data,schema=1,kind="inpinity-pyramid-register",action=action,language=language,
                     source=info["source"],current_snapshot=current,index_progress=state,
                     local_only=True,learning_mutated=False,consensus_mutated=False,
