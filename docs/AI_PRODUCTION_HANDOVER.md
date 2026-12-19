@@ -615,3 +615,10 @@ Mac passed 661 tests and exported eleven unlabeled exercises with no
 missing groups. [V22](AI_ROLE_PLAUSIBILITY_V22.md) compares the saved
 packet with replay and flags context, polarity and role reversal checks.
 Development suite passed 671 tests. Mac validation pending.
+
+## 2026-12-19 — Dictionary and graph review
+
+Mac passed 671 tests and reproduced eleven V22 review cases.
+[V23](AI_ROLE_RELATIONS_V23.md) lists sense-specific lexical candidates
+and checks directional local assertions. Development suite passed 681
+tests. Mac dictionary and graph coverage pending.

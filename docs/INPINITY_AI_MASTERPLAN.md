@@ -1030,3 +1030,9 @@ before teaching. Use separate evaluation material to assess changes.
 [V22](AI_ROLE_PLAUSIBILITY_V22.md) separates role predictions from manual
 event review. Measure reviewer agreement and retain unusual constructions
 as probes until their context is established.
+
+### 2026-12-19 — Review of directional claims
+
+[V23](AI_ROLE_RELATIONS_V23.md) separates dictionary senses from local
+claims about events. Inspect coverage and provenance before considering
+any inference or training from those claims.
