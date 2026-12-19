@@ -56,25 +56,29 @@ def prepare(path, db, args):
         raise ValueError("--role-questions requires --word and --sentence")
     core = learning_core.transact(path, expected=args.expected)[0]
     head, events = syntax_review.ledger(path.with_name("syntax-reviews.sqlite"))
-    choices, question = [], None
     with closing(sqlite3.connect(db.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
         conn.execute("BEGIN")
-        prior = role_meaning.report(core, conn, word, sentence, head, events)
-        baseline = role_check.check(core, prior, word, sentence, None)
-        reason = baseline["reason"]
-        if reason == "partner_sensitive":
-            choices, reason = options(core, conn, prior, word, sentence)
-            question = baseline["question"]
-            if choices:
-                a, b = (c["cue"] for c in choices)
-                question = (f"Was ist mit „{word}“ in „{sentence}“ gemeint? "
-                            f"Spielt „{a}“ oder „{b}“ im Kontext eine Rolle, "
-                            "passen beide Hinweise oder keiner? Auch „unklar“ ist möglich.")
-        elif reason == "v12_abstained":
-            if prior["reason"] == "negation_scope":
-                question = f"Was wird in „{sentence}“ verneint?"
-            elif prior["reason"] == "ambiguous_case":
-                question = f"Wer handelt in „{sentence}“? Ist das ohne weiteren Kontext entscheidbar?"
+        return inspect(core, conn, head, events, word, sentence)
+
+
+def inspect(core, conn, head, events, word, sentence):
+    choices, question = [], None
+    prior = role_meaning.report(core, conn, word, sentence, head, events)
+    baseline = role_check.check(core, prior, word, sentence, None)
+    reason = baseline["reason"]
+    if reason == "partner_sensitive":
+        choices, reason = options(core, conn, prior, word, sentence)
+        question = baseline["question"]
+        if choices:
+            a, b = (c["cue"] for c in choices)
+            question = (f"Was ist mit „{word}“ in „{sentence}“ gemeint? "
+                        f"Spielt „{a}“ oder „{b}“ im Kontext eine Rolle, "
+                        "passen beide Hinweise oder keiner? Auch „unklar“ ist möglich.")
+    elif reason == "v12_abstained":
+        if prior["reason"] == "negation_scope":
+            question = f"Was wird in „{sentence}“ verneint?"
+        elif prior["reason"] == "ambiguous_case":
+            question = f"Wer handelt in „{sentence}“? Ist das ohne weiteren Kontext entscheidbar?"
     body = dict(kind=POLICY["kind"], policy_sha256=commitment(POLICY), lesson_head=core.head,
                 review_head=head, v13_sha256=baseline["report_sha256"], v13_reason=baseline["reason"],
                 v12_reason=prior["reason"], reason=reason, question=question, options=choices,

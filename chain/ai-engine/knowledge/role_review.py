@@ -46,16 +46,22 @@ def run(path, db, args, read=input, write=print):
     if args.history and args.source is not None:
         raise ValueError("history is read-only")
     core, prior, report = role_questions.prepare(path, db, args)
+    store = path.with_name("role-reviews.sqlite")
+    head, rows = syntax_review.ledger(store, start=START)
+    return evaluate(core, prior, report, args, head, rows, editor=(path, db, read, write))
+
+
+def evaluate(core, prior, report, args, head, rows, *, editor=None):
     kind, question, choices = prompt(report, prior, args.word, args.sentence)
     query = commitment([args.word, args.sentence])
     scope = commitment([START, query])
     task = dict(id=commitment([POLICY, query, kind, question, list(choices)]), scope=scope)
     pin = report["report_sha256"]
-    store = path.with_name("role-reviews.sqlite")
-    head, rows = syntax_review.ledger(store, start=START)
     status, active = syntax_review.active(rows, task, pin)
     decision = "preview"
-    if question and args.source is not None:
+    if editor and question and args.source is not None:
+        path, db, read, write = editor
+        store = path.with_name("role-reviews.sqlite")
         source = learning_core.checked(args.source, 128)
         write(question)
         decision = "skipped"

@@ -566,3 +566,10 @@ Mac passed 587 tests at 0b0efb3. Ten questions appeared in eleven probes.
 [V15](AI_ROLE_REVIEW_V15.md) adds an interactive local answer history
 and requests a role example when partner evidence is insufficient.
 Development suite passed 600 tests. Mac validation pending.
+
+## 2026-12-19 — Comparing selected role answers
+
+Mac passed 600 tests at d34b3e5 and replayed one recorded cue.
+[V16](AI_ROLE_COMPARE_V16.md) compares selected local previews and reports
+shared evidence, missing support and conflicts. The development suite
+passed 611 tests. Mac validation pending.

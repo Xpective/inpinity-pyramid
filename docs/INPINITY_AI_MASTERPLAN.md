@@ -988,3 +988,9 @@ associations on unseen examples before integrating answer collection.
 [V15](AI_ROLE_REVIEW_V15.md) separates exact-query observations from
 active lessons. Evaluate reviewer disagreement and stale evidence before
 comparing answers across queries or considering promotion.
+
+### 2026-12-19 — Cross-query review
+
+[V16](AI_ROLE_COMPARE_V16.md) distinguishes repeated partners and reused
+lesson contexts from distinct partner support. Evaluate accuracy and
+abstention on independent cases before any promotion.
