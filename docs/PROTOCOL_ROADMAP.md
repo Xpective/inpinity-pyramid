@@ -130,6 +130,9 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 
 - [ ] Ein-Projekt-Regel und Creator-Identität spezifizieren. [Idee 398 / State-Vertrag](CREATOR_REGISTRY_V1.md) als Entwurf, keine Claim-Implementierung.
 - [x] [413–415](CREATOR_REGISTRY_MODEL_V1.md) Isolierte Projektreservierung für 398/400/401 mit Indexprüfung und Modellmigration implementiert.
+- [x] [416–418](CITIZEN_VALIDATOR_STUDY_V1.md) Idee 140 als isolierte Lock-Historie mit getrennter Belegung und Creator-Prüfung umgesetzt.
+- [x] 419–421 Validator-Anteile, Provision und Konzentration als Rechenmodell ergänzt.
+- [ ] Lock-Verwahrung, Denom, Unbonding, Slashing und Reward-Verteilung vor SDK-Integration entscheiden. Idee 148 bleibt Forschung.
 - [~] [Tokenfactory 400](NATIVE_TOKENFACTORY_V1.md): isolierter Go-Policy-Kandidat, keine App-Registrierung; Creator-/Bank-/Fee-Gates offen.
 - [~] [Creator Assurance 401](CREATOR_ASSURANCE_V1.md): isolierte Wartefrist-/Review-Policy, einjähriger Audit und optionaler früher Review; keine Claim- oder Score-Aktivierung.
 - [ ] Risikoindikatoren zunächst nur als Warn-/Flag-System starten.

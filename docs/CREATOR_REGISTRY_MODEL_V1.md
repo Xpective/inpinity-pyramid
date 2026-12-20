@@ -66,3 +66,9 @@ Zeitquelle und die offenen Entscheidungen einschließlich DEC-002 nötig.
 
 [GitHub Actions auf c69d5c9](https://github.com/Xpective/inpinity-pyramid/actions/runs/50632863082/job/156235444899)
 bestätigte die Go-Tests, Modulprüfung, Vet und Build.
+
+Am 20.12.2026 bestätigte der Betreiber auf `67162f9` alle fünf
+Registry-Tests sowie die sieben Creator- und acht Tokenfactory-Policy-Tests.
+Der Live-Vergleich auf einem Node umfasste Header 12.531–12.630.
+Die neue [Lock-Studie](CITIZEN_VALIDATOR_STUDY_V1.md) leitet die
+Berechtigung für neue Projektanträge aus einer Testhistorie ab.
