@@ -98,3 +98,73 @@
   async function poll() { await refresh(); setTimeout(poll, 5000); }
   poll();
 })();
+
+(() => {
+  "use strict";
+  const input = document.getElementById("profile-file");
+  if (!input) return;
+  const output = document.getElementById("profile-output");
+  const status = document.getElementById("profile-state");
+  const field = (tag, text, css) => {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    if (css) node.className = css;
+    return node;
+  };
+  const units = value => {
+    if (typeof value !== "string" || !/^\d{1,78}$/.test(value)) throw Error();
+    return BigInt(value).toLocaleString("en-US");
+  };
+  document.getElementById("profile-open").addEventListener("click", () => input.click());
+  input.addEventListener("change", async () => {
+    const file = input.files[0];
+    if (!file) return;
+    input.value = "";
+    output.replaceChildren();
+    status.textContent = "Reading local report…";
+    try {
+      if (file.size > 8388608) throw Error();
+      const p = JSON.parse(await file.text());
+      const rows = Object.entries(p.validators);
+      if (p.schema !== "inpinity.validator-profile.v1" || p.network !== "inpinity-pyramid-1" ||
+          !Number.isSafeInteger(p.sdk_height) || p.sdk_height < 1 || p.sdk_height + 2 !== p.comet_height ||
+          p.window.heights[1] !== p.comet_height || rows.length < 1 || rows.length > 1000 ||
+          rows.length !== p.window.last_set.size) throw Error();
+      const fragment = document.createDocumentFragment();
+      const grid = field("div", "", "live-grid");
+      for (const [label, value] of [["Bonded · " + p.denom, units(p.bonded_units)],
+        ["Supply · " + p.denom, units(p.supply_units)], ["Validators", rows.length],
+        ["Largest power share", p.window.last_set.largest_share]]) {
+        const card = field("div", "", "live-metric");
+        card.append(field("span", label), field("strong", value));
+        grid.append(card);
+      }
+      fragment.append(grid);
+      for (const [address, v] of rows) {
+        if (!/^[0-9A-F]{40}$/.test(address)) throw Error();
+        const votes = p.window.participation[address];
+        const details = field("dl", "", "live-detail");
+        const line = (name, value) => {
+          const item = field("div", "", "wide");
+          item.append(field("dt", name), field("dd", value));
+          details.append(item);
+        };
+        line("Operator", v.operator);
+        line("Commits / active heights", votes.commit + " / " + votes.active + " · absent " + votes.absent + " · nil " + votes.nil);
+        line("Power · self · delegated · rounding", [v.power, v.self_units, v.external_units, v.rounding_units].map(units).join(" · "));
+        const coins = Object.entries(v.rewards);
+        if (!coins.length) line("Outstanding rewards", "None reported");
+        for (const [denom, coin] of coins) {
+          line(denom + " · outstanding / included commission / remaining",
+            [coin.outstanding, coin.commission_included, coin.remaining].join(" / "));
+        }
+        fragment.append(details);
+      }
+      output.replaceChildren(fragment);
+      status.textContent = "Local snapshot · unverified · SDK " + p.sdk_height + " · CometBFT " + p.comet_height +
+        " · participation " + p.window.heights.join("–") + " · base units";
+    } catch {
+      status.textContent = "Could not read this profile. Choose a validator-profile.v1 JSON file up to 8 MiB.";
+    }
+  });
+})();

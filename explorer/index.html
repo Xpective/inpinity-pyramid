@@ -43,6 +43,15 @@
   </dl>
   <p class="live-note">Last browser check: <span id="live-checked">—</span>. Node responses are read-only and may be from different heights. The local archive contains 1,000,000 fractional digits per constant; the full pyramid uses 999,999 plus the integer digit. A reference match is not an independent state proof, a Merkle protocol freeze, or a public network attestation. The geometry below continues to use the local genesis artifacts. AI registry activation is not part of this release.</p>
 </section>
+<section class="panel live-panel" aria-labelledby="profile-title">
+  <div class="live-header">
+    <div><div class="eyebrow">LOCAL FILE · READ ONLY</div><h2 id="profile-title">Validator snapshot</h2></div>
+    <button class="live-refresh" id="profile-open" type="button">Open profile JSON</button>
+    <input id="profile-file" type="file" accept=".json,application/json" hidden>
+  </div>
+  <p class="live-note" id="profile-state" role="status">Open a validator_profile.py report. The file stays in this browser. Snapshots are unverified and do not refresh.</p>
+  <div id="profile-output"></div>
+</section>
 <section id="pyramid-view" class="workspace" aria-label="Pyramid explorer">
 <div class="visual-panel panel"><div class="panel-heading"><div><div class="eyebrow">GEOMETRY VIEW</div><h2>The living grid</h2></div><span class="soft-pill" id="row-count-label">7 rows</span></div>
 <div class="controls"><label class="control-group"><span>Digit layer</span><select id="layer-select"><option value="both">Pi + Phi</option><option value="pi">Pi only</option><option value="phi">Phi only</option></select></label><label class="control-group rows-control"><span>Visible depth <output id="rows-output">7</output></span><input id="rows-range" type="range" min="2" max="20" value="7"></label><label class="control-group rows-control"><span>Start row <output id="start-output">1</output></span><input id="start-range" type="range" min="1" max="994" value="1"></label><label class="toggle-control"><input id="mirror-toggle" type="checkbox" checked><span class="toggle-ui"></span><span>Mirror overlay</span></label></div>

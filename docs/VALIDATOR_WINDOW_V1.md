@@ -73,6 +73,15 @@ Höhen mit Validator-Power und Stimmenart. Kein Schreibzugriff auf den Node.
 
 | ID | Status | Prüfpfad | Grenze |
 |---|---|---|---|
-| 422 | [x] Commit-Auswertung synthetisch geprüft | chain/scripts/test_validator_window.py | Live-Lauf offen |
+| 422 | [x] Commit-Auswertung synthetisch geprüft | chain/scripts/test_validator_window.py | Lokal bestanden |
 | 423 | [x] Laufzeit und Reserve modelliert | chain/x/validator/study/position_test.go | Keine Auszahlung |
-| 424 | [x] Konzentration synthetisch geprüft | chain/scripts/validator_window.py | Betreiberzuordnung offen |
+| 424 | [x] Konzentration lokal geprüft | chain/scripts/validator_window.py | Betreiberzuordnung offen |
+
+## Betreiberlauf am 20.12.2026 auf `af9a820`
+
+Die beiden getrennten Fenster 12.631–12.730 und 12.739–12.838 meldeten
+je 100 Commits, null fehlende Stimmen und null Nil-Stimmen für einen
+Validator mit Power 100. Die acht Höhen dazwischen wurden hier nicht
+ausgewertet. Auch die Laufzeittests, 100 Python-Tests und Go-Prüfungen
+bestanden. Die letzte gemeldete Höhe war 12.857. Die Höhe der gebundenen
+Token prüft das [SDK-Profil](VALIDATOR_PROFILE_V1.md) separat.

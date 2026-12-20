@@ -31,12 +31,35 @@ def distribute(budget, groups):
     return result
 
 
+def reconcile(opening, income, groups, payouts, closing):
+    """Check a fixed-period simulation against operator and delegator payouts."""
+    for amount in (opening, income, closing):
+        if type(amount) is not int or amount < 0:
+            raise ValueError("Invalid ledger amount")
+    expected = distribute(income, groups)
+    if payouts.keys() != expected.keys():
+        raise ValueError("Missing or unknown group")
+    paid = 0
+    for key in sorted(expected):
+        if payouts[key].keys() != expected[key].keys():
+            raise ValueError("Invalid beneficiary classes")
+        for role, limit in expected[key].items():
+            value = payouts[key][role]
+            if type(value) is not int or not 0 <= value <= limit:
+                raise ValueError("Invalid payout")
+            paid += value
+    if opening + income != paid + closing:
+        raise ValueError("Unbalanced reward ledger")
+    return dict(opening=opening, income=income, paid=paid, unpaid=income-paid, closing=closing)
+
+
 def demo():
     model = economy.simulate(10, 0, "original")
     pool = model["buckets_units"]["validators"]
     groups = {"a": (1000, 2000, 1000), "b": (6000, 0, 0)}
-    return {"mode": "offline_example", "units_per_inpi": model["unit_scale"],
-            "validator_pool_units": pool, "groups": distribute(pool, groups)}
+    payouts = distribute(pool, groups)
+    return {"mode": "offline_example", "ledger": reconcile(0, pool, groups, payouts, 0), "units_per_inpi": model["unit_scale"],
+            "validator_pool_units": pool, "groups": payouts}
 
 
 if __name__ == "__main__":
