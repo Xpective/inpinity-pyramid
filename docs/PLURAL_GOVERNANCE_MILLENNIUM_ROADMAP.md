@@ -316,3 +316,11 @@ anteiliger Spendenverteilung. [GOV-061–068](HUMANITY_SOLIDARITY_FUND_V1.md)
 konkretisiert das Ziel und sieben weitere Vorschläge. Der ursprüngliche
 GOV-001–060-Katalog bleibt unverändert. Kein aktives Konto, keine
 zusätzliche Emission oder neue Konsensregel.
+
+### Freiwillige Solidaritätsbeiträge (GOV-069/070)
+
+[Humanity Vault, Solidarity Credits und Tier-Voting](HUMANITY_SOLIDARITY_FUND_V1.md#zwei-weitere-vorschläge--freiwilliges-engagement-und-tier-voting):
+positive, begrenzte Anerkennung, gleichwertiger nichtfinanzieller Weg,
+keine allgemeine soziale Rangordnung. Maximaler Bonus nur in separat
+budgetiertem freiwilligem Hilfsanteil; reguläre Stimmen gleichgewichtet.
+Vorschlag zur Entscheidung, keine neuen aktiven Rechte.

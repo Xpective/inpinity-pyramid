@@ -7,7 +7,7 @@ die [Einzelmatrix 1–391](IDEA_TRACEABILITY_MATRIX.md), [392–393](IDEENKATALO
 den [AI Citizen Katalog](AI_CITIZEN_IDEAS_001-072.md) und
 [AI-Masterplan](INPINITY_AI_MASTERPLAN.md). Kein zweites State-Modell.
 Separater Governance-Forschungskatalog: [GOV-001–060](PLURAL_GOVERNANCE_MILLENNIUM_ROADMAP.md), keine neuen DEC-Freigaben.
-Ergänzung: [GOV-061–068 / Humanity Fund](HUMANITY_SOLIDARITY_FUND_V1.md),
+Ergänzung: [GOV-061–070 / Humanity Fund](HUMANITY_SOLIDARITY_FUND_V1.md),
 10-%-Sozialziel vom Projektinhaber vorgegeben, Einnahmebasis und Aktivierung offen.
 
 ## Inventar und Arbeitsvertrag
@@ -39,7 +39,7 @@ tatsächlich getesteten Umfang.
 | Evolution und PoC | 123, 128, 144–156, 200–202, 319–326 | Versionierte Simulation, Evidence/Review; getrennt von Voting Power |
 | IBC, optionale Erweiterungen | 125, 174, 195–199, 237, 252, 335–342 | Gegenstellen-Threat-Model, Replay/Light-Client-Tests; SDK/IBC nutzen |
 | Explorer und Betrieb | 214–265, 343–350, 351–384, 392–393 | Abgleich mit kanonischen Queries, begrenzte Eingaben, reproduzierbare Nachweise |
-| Solidaritätsfonds | GOV-061–068; Economy, DEC-028 | 10-%-Basis, Budget-/Vote-Simulation, zweckgebundenes Konto und unabhängige Hilfeprüfung |
+| Solidaritätsfonds | GOV-061–070; Economy, DEC-028 | 10-%-Basis, Budget-/Vote-Simulation, zweckgebundenes Konto, unabhängige Hilfeprüfung, freiwillige SC-/Tier-Simulation |
 | Plurale Governance | GOV-001–060; DEC-024–031, Claim-/Economy-/Recovery-Grenzen | Offline Digital Twin, Rechte-/Budget- und Machtbegrenzung; keine neuen Konsensregeln |
 | AI | AIC-001–072, A/B/C, M01 und lokale Spezifikationen | lokale Lernprüfung, isolierte x/ai-Tests, danach freigegebene Identität, Rechte, Budget und Föderation |
 

@@ -110,7 +110,7 @@ def audit(documents):
     governance = re.findall(r"^\|\s*(GOV-\d{3})\s*\|", documents[GOVERNANCE], re.M)
     coverage(GOVERNANCE, governance, [f"GOV-{n:03}" for n in range(1, 61)], problems)
     solidarity = re.findall(r"^\|\s*(GOV-\d{3})\s*\|", documents[SOLIDARITY], re.M)
-    coverage(SOLIDARITY, solidarity, [f"GOV-{n:03}" for n in range(61, 69)], problems)
+    coverage(SOLIDARITY, solidarity, [f"GOV-{n:03}" for n in range(61, 71)], problems)
     citizen = re.findall(r"^\|\s*(AIC-\d{3})\s*\|", documents[AI_CITIZEN], re.M)
     coverage(AI_CITIZEN, citizen, [f"AIC-{n:03}" for n in range(1, 73)], problems)
     master = documents[AI_MASTER]

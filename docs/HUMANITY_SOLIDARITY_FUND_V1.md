@@ -1,6 +1,6 @@
 # INPINITY Humanity & Solidarity Fund (IHSF)
 
-Stand: 20.12.2026 · main · Governance-Erweiterung GOV-061–068.
+Stand: 20.12.2026 · main · Governance-Erweiterung GOV-061–070.
 **Projektinhaber-Vorgabe:** 10 % für Spenden und soziale Projekte,
 zweckgebunden verwaltet und durch gemeinschaftliche Abstimmungen
 anteilig verteilt. **Bemessungsgrundlage, Konten, Verfahren und
@@ -150,6 +150,123 @@ On-chain-Transfer beweist nicht automatisch die tatsächliche Hilfe.
 | GOV-067 | Seven Eyes Transparency | Sieben voneinander getrennte Prüffunktionen: Bedarf, Träger, Budget, Interessenkonflikte, Abstimmung, Auszahlung, Wirkung. Keine Behauptung, dass sieben Personen automatisch unabhängig sind. Audit, Rotation, Beschwerde und Betrugsprüfung. |
 | GOV-068 | Humanity Bridge / Local-to-Local | Freiwillige Partnerschaften zwischen Gemeinden, Zonen und vertrauenswürdigen lokalen Trägern, gemeinsame Projekte statt dauerhafter Abhängigkeit. Auszahlungs- und gegebenenfalls Wechselkursrisiken transparent machen; keine Doppelhilfe durch dieselbe Auszahlung, keine Ausgrenzung Bedürftiger ohne Wallet. |
 
+## Zwei weitere Vorschläge — freiwilliges Engagement und Tier-Voting
+
+Projektinhaber-Wunsch vom 20.12.2026: selbst in den Humanity Vault
+spenden, Social Credits sammeln, Engagementstufen erreichen und bei
+sozialen Hilfszuweisungen ein höheres Stimmgewicht erhalten.
+Die folgenden zwei Mechanismen sind eine Ausgestaltung zur Entscheidung.
+Sie ergänzen den gleichgewichteten Basispiloten, ersetzen ihn nicht.
+Keine aktive Reputation, Zahlung oder Voting-Berechtigung.
+
+| ID | Name | Kernmechanismus / Abnahme |
+|---|---|---|
+| GOV-069 | Humanity Vault & Solidarity Credits | Freiwillige, endgültig verbuchte eigene Spenden und gleichwertige geprüfte Hilfsarbeit ergeben begrenzte, nicht handelbare Anerkennungspunkte. Keine Punkte durch Pflichtquote, Matching-Gelder, Eigenüberweisungen oder mehrfach verwendete Belege. |
+| GOV-070 | Solidarity Citizen Tiers & Aid Vote | Freiwillige Engagementstufen mit kleinem, gedeckeltem Stimmbonus ausschließlich in einer separat budgetierten freiwilligen Hilfsrunde. Gleiches Basisstimmrecht für alle; keine Auswirkungen auf andere Governance, Bürgerrechte oder Konsens. |
+
+### GOV-069: Humanity Vault & Solidarity Credits (SC)
+
+Der Humanity Vault ist die zweckgebundene Empfangs- und Buchungsschicht
+des IHSF, kein zweiter Fonds. Pflichttranche, freiwillige Spenden,
+Matching-Reserve und bereits gebundene Mittel getrennt bilanzieren.
+Spenden sind keine Einlagen, kein Staking, kein Rückzahlungsanspruch
+und keine Renditezusage. Keine Schlüssel oder reale Adresse festgelegt.
+
+Empfohlener Pilot: höchstens ein SC pro verifiziertem Citizen und
+abgeschlossenem Monatszeitraum für eine qualifizierende freiwillige
+Spende **oder** einen gleichwertig überprüften persönlichen Hilfsbeitrag.
+Geldbeträge geben oberhalb einer noch zu prüfenden niedrigen
+Mindestschwelle keine zusätzlichen SC. Kostenfreie Wege wie geprüfte
+ehrenamtliche Arbeit, Übersetzung, Projektprüfung oder andere
+nachweisbare Hilfe sind gleichberechtigt. Kriterien barrierefrei
+gestalten. Kein KI-Urteil über die moralische Qualität eines Menschen.
+
+Rollendes Fenster: die letzten zwölf abgeschlossenen Monatszeiträume,
+maximal zwölf gültige SC. Kalender-/Zeitgrenze und Snapshot vor
+Implementierung normativ festlegen. Jede Zahlung und jeder Nachweis
+einmalig, nur nach tatsächlicher endgültiger Verbuchung bzw.
+unabhängiger Prüfung; keine Credits für Rückerstattungen, simulierte
+Spenden, eigene Projektzahlungen, Pflichtbeiträge, fremde Matching-
+Mittel oder doppelte Identitäten. Korrektur bei erwiesenem Fehler
+mit unabhängiger Prüfung und Einspruch. Kein negativer Score.
+Ältere Punkte fallen aus dem Fenster; erworbene Nachweise können
+freiwillig archiviert werden, ohne zusätzliche Macht zu erzeugen.
+SC sind kein Token, nicht übertragbar, nicht beleihbar und nicht
+käuflich. Freiwillige Anerkennung statt allgemeines Sozialranking:
+Keine Nachteile bei Nichtteilnahme, keine Bewertung von Weltanschauung,
+Lebensführung, Vermögen, Religion oder politischer Meinung.
+Öffentliche Anzeige eines Titels nur auf Wunsch; minimale Belege
+und private Identitätszuordnung, keine öffentlichen Hilfsbedürftigen-
+Daten. On-chain-Spenden können öffentlich nachvollziehbar sein;
+keine Anonymitätsgarantie.
+
+### GOV-070: Solidarity Citizen Tiers
+
+Vorgeschlagene, nicht freigegebene Staffel. Ein Mensch, eine
+Basisstimme, unabhängig vom Tier und von der Spendenhöhe.
+
+| Tier | Anerkennungstitel | Aktive SC | Stimmenbudget im freiwilligen Teilfonds |
+|---|---|---:|---:|
+| 0 | Citizen | 0 | 100 |
+| 1 | Helper | 1–2 | 105 |
+| 2 | Supporter | 3–5 | 110 |
+| 3 | Solidarity Ambassador | 6–8 | 115 |
+| 4 | Humanity Steward | 9–12 | 120 |
+
+Die Titel würdigen freiwillige Hilfe, nicht den menschlichen Wert.
+Alle bleiben in gleicher Weise Citizens mit denselben Grundrechten.
+In der allgemeinen IHSF-Abstimmung gilt weiterhin gleiches
+Stimmenbudget. Der Tierbonus ist ausschließlich für den zusätzlichen
+freiwilligen Verteilungstopf nach vorheriger Zustimmung zulässig.
+Vorschlag: höchstens 20 % eines genehmigten Rundenbudgets und niemals
+mehr als die dafür ausdrücklich verfügbaren, ungebundenen freiwilligen
+Spendengelder. Pflichttranche, Silent Needs Shield und Notfallreserve
+bleiben außerhalb des Tierbonus; keine Umwidmung zweckgebundener
+Spenden. Bei fehlender Freigabe gilt kein Bonus. Beispiel: 10.000 INPI
+Rundenbudget, davon mindestens 8.000 mit gleichem Gewicht und maximal
+2.000 mit Tiergewicht, sofern 2.000 geeignete freiwillige Mittel
+vorliegen. Die Stufen verändern nur die Aufteilung auf zugelassene
+Hilfsprojekte, niemals persönliche Auszahlungen. Maximalfaktor 1,20
+in diesem Teilfonds. Kein Einfluss auf Verfassung, SDK-Gov, allgemeine
+Citizen-Governance, Tokenrechte, BFT, persönliche Hilfeberechtigung
+oder AI-Befugnisse. Pilot menschlich, keine AI-Stimmen oder AI-Proxies.
+
+Jeder Berechtigte kann seine Punkte innerhalb des Stimmenbudgets auf
+mehrere Projekte verteilen. Quorum pro Runde, Snapshot vor Abstimmung,
+kein Stimmrechtskauf oder Weiterverkauf, keine Selbstbegünstigung,
+Prüfung und Ausstand bei Interessenkonflikten. Berechnung ganzzahlig,
+separate Budgets und deterministische Rundung wie in GOV-061.
+Vor Freigabe simulieren: sehr große Einzelspende vs. viele kleine
+Spenden, armutsbetroffener Citizen ohne Geld, kolludierende Spender,
+mehrere Wallets, Delegation, Rückerstattung, Enthaltung, Ablauf und
+Replay. Unabhängige Personhood-/Privacy-Prüfung, Budget- und
+Auszahlungsschutz, Einspruch. Bei nicht nachweisbarer Einzigartigkeit,
+unzulässigem Machtgewicht oder fehlender Budgetdeckung keine
+Tier-Freigabe. Kein neues Minting, keine Spendenpflicht.
+
+```mermaid
+flowchart TD
+    D["Freiwillige eigene Spende"] --> P["Einmalige Prüfung"]
+    V["Gleichwertiger ehrenamtlicher Beitrag"] --> P
+    P --> C["Solidarity Credits · maximal 1 pro Monat"]
+    C --> T["Tier 0–4 · maximal 20 Prozent Bonus"]
+    T --> W["Begrenzte freiwillige Hilfsrunde"]
+    E["Alle Citizens · gleiches Basisstimmrecht"] --> B["Reguläre Hilfszuweisung"]
+    E --> W
+    W --> H["Geprüfte Hilfsprojekte"]
+    B --> H
+```
+
+Konfliktauflösung: GOV-010/014/037 (Basisrechte), GOV-057
+(keine permanente soziale Rangordnung), GOV-061/065 (kein
+Stimmrechtskauf), DEC-028 (63/37). Die zuvor empfohlene Regel
+"kein zusätzlicher Einfluss durch Spendenhöhe" bleibt bestehen:
+Anerkennung entsteht durch begrenzte, wiederholte Beteiligung,
+nicht durch Höhe der Zahlung. Der separate Tierpilot ist eine
+neue offene Ausnahme zur bisherigen Gleichgewichtsempfehlung,
+nicht automatisch freigegeben. Keine Erweiterung auf allgemeine
+soziale Überwachung, Sanktionen oder Macht außerhalb des IHSF.
+
 ## Entwicklungspfad
 
 ```mermaid
@@ -181,3 +298,7 @@ Quellen im Projekt: [Economics Draft](ECONOMICS_DRAFT.md),
 Lokaler Ausgangsnachweis bei 0dcb5aa: 38/38 Skripttests, Audit 229/229,
 60 Governance-IDs, Node 9767 synchronisiert, Git 0/0. Diese Erweiterung
 wird als GOV-061–068 separat geprüft, ohne die 397 Chain-IDs zu ändern.
+
+Lokale Abnahme des vorherigen Stands `4d5f853`: 39/39 Skripttests,
+230/230 Markdown, 397 Chain-IDs, 68 GOV-IDs, Node 9843 synchronisiert,
+Git 0/0. GOV-069/070 sind neue Entwürfe; keine Aktivierung.
