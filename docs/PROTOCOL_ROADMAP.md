@@ -99,7 +99,12 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Direkter gRPC-Client-Aufruf: [opt-in Live-Transporttest 402](PYRAMID_TRANSPORT_INTEGRATION_V1.md) laut Betreiberlauf auf `743a504` lokal bestanden.
 - [x] REST-Stichprobe mit 1.000.000 Slots über GenesisInfo und beide Digits-Präfixe am 20.12. bestanden.
 - [x] Live-Grenzfälle am Millionenprofil in Test 402 lokal bestanden (10 gültige und 11 abgewiesene Anfragen).
-- [~] [Historische Projektion 403](PYRAMID_TRANSPORT_INTEGRATION_V1.md) für Modell A mit Testdaten geprüft. Live-Lauf offen.
+- [x] [403](PYRAMID_TRANSPORT_INTEGRATION_V1.md) lokal mit 100 historischen Blöcken von 12.201 bis 12.300 auf `9c34817` bestanden.
+- [x] 404 Go-Referenz für Modell A als isoliertes Paket mit Grenztests implementiert.
+- [x] 405 Gemeinsamen Prüfwert für eine Million Slots hinterlegt und mit Python geprüft.
+- [x] 406 Wiederholungsprüfung des festen historischen Fensters implementiert und mit Testdaten geprüft.
+- [ ] 404–405 Go-Tests und Übereinstimmung mit dem Python-Prüfwert bestätigen.
+- [ ] 406 Originalfenster mit `--check-403` auf dem Betreiber-Node erneut prüfen.
 - [ ] Proof-Services separat spezifizieren und implementieren. [Offline-Draft-Proof-Engine / Idee 395](PYRAMID_PROOF_ENGINE_V1.md) lokal als Draft abgenommen; [Genesis Guard / Idee 396](GENESIS_GUARD_V1.md) lokal abgenommen; kein Proof-RPC und kein Freeze.
 - [ ] DEC-002: konkretes Block-/Slot-Modell, Startblock, Referenz-vs.-Verbrauch, leere Blöcke, Fehler-/Replay-Semantik und Kapazitätsende entscheiden und deterministisch testen. [Offline-Studie 397](BLOCK_SLOT_STUDY_V1.md) vergleicht A/B ohne Transition; DEC-002 bleibt offen; fortlaufende Blockhöhen nach 1 Mio. bestätigt.
 - [ ] Slot-Identität, Blockreferenz und mutable Slot-State strikt getrennt halten; kein EndBlock-Hook in x/pyramid ohne Lifecycle-Vertrag.

@@ -1,4 +1,4 @@
-# Ideen 402–403 — Live Pyramid Transport & Integration Decision Gate
+# Ideen 402–406 — Live Pyramid Transport & Integration Decision Gate
 
 20.12.2026 · main · Testchain read-only. Keine Claim-/Ownership-
 Implementierung oder neue Konsensregel. Bezug: Gate 6, Ideen
@@ -138,4 +138,62 @@ Mehrknotentest bleiben offen. Keine Aktivierung im Node.
 
 | ID | Status | Code / Abnahme | Offene Grenze |
 |---|---|---|---|
-| 403 | Offline-Projektion mit Testdaten geprüft | chain/scripts/test_block_slot_replay.py | Live-Lauf und unabhängige Prüfung offen |
+| 403 | 100 historische Referenzen lokal bestanden | chain/scripts/test_block_slot_replay.py | Unabhängige Prüfung offen |
+
+Am 20.12.2026 bestätigte der Betreiber für `9c34817` die Höhen
+12.201–12.300 bei H0 = 1. Alle 100 Referenzen liegen in Reihe 111,
+von Position 101 bis 200. Der Node blieb von Höhe 12.301 bis 12.324
+synchronisiert. 83 Skripttests, Go-Tests, Vet, Build und Modulprüfung
+bestanden. Das Live-Fenster enthielt keinen Neustart.
+
+### 404. Isolierte Go-Referenz für Modell A
+
+`chain/x/pyramid/reference/model.go` berechnet die Zahl vollständiger
+Reihen bitweise aus H−H0. Nullhöhen sind Fehler. Vor H0 und nach Ende
+der Kapazität liefern eigene Statuswerte einen leeren Slot. Nur bei
+`reference` ist der Slot gültig. Die Funktion prüft vor jeder Addition
+die Kapazität. Die Grenztests umfassen beide beobachteten Fensterenden
+und H0 nahe dem uint64-Maximum. Keine App-Registrierung oder Freigabe
+von DEC-002.
+
+### 405. Gemeinsamer Prüfwert für alle Genesis-Positionen
+
+Die Studie 397 berechnet mit Python alle Positionen für H0 = 1.
+Go verwendet H0 = 100 und prüft zusätzlich den nullbasierten
+`geometry.GlobalIndex` sowie Spiegelung und Achse. Beide Tests lesen
+`chain/x/pyramid/reference/testdata/model_a.sha256`. Je Slot fließen
+Index, Reihe, Position und Spiegelposition als vier vorzeichenlose
+64-Bit-Ganzzahlen in Big-Endian-Reihenfolge und ein Achsenbyte
+(0 oder 1) in SHA-256 ein. Insgesamt sind es 33 Millionen Bytes in
+aufsteigender Indexfolge. Der Prüfwert gehört ausschließlich zum
+Testvektor. Genesis-Root und AppHash bleiben unverändert.
+
+### 406. Beobachtung 403 wiederholen
+
+`--check-403` wählt bei Live-Abfragen die feste Startposition 12.201.
+Bei `--input` prüft es das übergebene Bündel. Beide Wege verlangen
+H0 = 1 und genau das beobachtete Fenster. Die erste Prüfung vergleicht
+die Projektion einschließlich Blockhashes. Die zweite vergleicht den
+gesamten Nachweis einschließlich lokaler Genesis-Dateiprüfsumme.
+Schon eine andere Formatierung der Genesis-Datei kann den zweiten
+Vergleich scheitern lassen. Fehlende historische Daten führen zum
+Abbruch. Ohne Option bleibt das bisherige gleitende Fenster erhalten.
+
+| Beobachtung auf `9c34817` | SHA-256 |
+|---|---|
+| Projektion | `53cffdd3f7cc6a755f124129b41027a4bba29c91c0d014bde3577a4245d59d47` |
+| Quelle | `2074886149c3f106030325dc2a94ff64216ced6f58b1f2a4bd93eec5e4d0f63c` |
+
+Prüfweg ab Repository-Stamm
+
+```bash
+python3 -B -m unittest discover -s chain/scripts -p test_block_slot_replay.py -v
+(cd chain && GOMAXPROCS=2 go test ./x/pyramid/reference -count=1 -v)
+python3 -B chain/scripts/block_slot_replay.py --check-403 --genesis "$HOME/inpinity-genesis-validation-1/config/genesis.json"
+```
+
+| ID | Status | Code / Abnahme | Offene Grenze |
+|---|---|---|---|
+| 404 | [x] Go-Modell implementiert | chain/x/pyramid/reference/model_test.go | Go-Lauf ausstehend |
+| 405 | [x] Gemeinsamer Vektor erstellt, Python bestanden | TestModelAMillion und test_million_digest | Go-Vergleich ausstehend |
+| 406 | [x] Fester Vergleich implementiert, synthetisch geprüft | chain/scripts/block_slot_replay.py | Wiederholung auf Original-Node ausstehend |

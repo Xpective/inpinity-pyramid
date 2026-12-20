@@ -63,19 +63,42 @@ def replay(document):
             "rows_sha256": blocks.digest(rows), "rows": rows}
 
 
+# Operator observation at 9c34817. A checksum comparison does not authenticate RPC.
+OBSERVED_START = 12201
+OBSERVED_ROWS = "53cffdd3f7cc6a755f124129b41027a4bba29c91c0d014bde3577a4245d59d47"
+OBSERVED_SOURCE = "2074886149c3f106030325dc2a94ff64216ced6f58b1f2a4bd93eec5e4d0f63c"
+
+
+def check_observation(result):
+    blocks.require(result["initial_height"] == 1 and result["count"] == 100
+                   and result["rows"][0]["height"] == OBSERVED_START
+                   and result["rows"][-1]["height"] == OBSERVED_START + 99,
+                   "Expected observation 403 at H0=1, heights 12201..12300")
+    blocks.require(result["rows_sha256"] == OBSERVED_ROWS,
+                   "Observation 403 block hashes or slot projection changed")
+    blocks.require(result["source_sha256"] == OBSERVED_SOURCE,
+                   "Observation 403 rows match but source evidence differs")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--input", type=Path, help="Block bundle or restart report")
     source.add_argument("--genesis", type=Path, help="Read 100 historical blocks via local RPC")
     parser.add_argument("--full", action="store_true", help="Include every projected row")
+    parser.add_argument("--check-403", action="store_true",
+                        help="Require the exact historical observation at heights 12201..12300")
     args = parser.parse_args()
     try:
         if args.input:
             document = restart.read(args.input)
         else:
-            document = blocks.capture(blocks.rpc_client(26657), args.genesis)
+            document = blocks.capture(blocks.rpc_client(26657), args.genesis,
+                                      start=OBSERVED_START if args.check_403 else None)
         result = replay(document)
+        if args.check_403:
+            check_observation(result)
+            print("PASS observation 403: heights 12201..12300, rows and source", file=sys.stderr)
         if not args.full:
             rows = result.pop("rows")
             result.update(first=rows[0], last=rows[-1])
