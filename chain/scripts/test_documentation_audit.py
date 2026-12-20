@@ -30,6 +30,7 @@ class DocumentationAuditTest(unittest.TestCase):
         docs["docs/APP_RECOVERY_V1.md"] += "".join(f"| {n} | test |\n" for n in range(407, 413))
         docs["docs/CREATOR_REGISTRY_MODEL_V1.md"] += "".join(f"| {n} | test |\n" for n in range(413, 416))
         docs["docs/CITIZEN_VALIDATOR_STUDY_V1.md"] += "".join(f"| {n} | test |\n" for n in range(416, 422))
+        docs["docs/VALIDATOR_WINDOW_V1.md"] += "".join(f"| {n} | test |\n" for n in range(422, 425))
         docs[a.GOVERNANCE] = "".join(f"| GOV-{n:03} | idea |\n" for n in range(1, 61))
         docs[a.SOLIDARITY] = "".join(f"| GOV-{n:03} | idea |\n" for n in range(61, 71))
         docs[a.AI_CITIZEN] = "".join(f"| AIC-{n:03} | idea |\n" for n in range(1, 73))
@@ -45,7 +46,7 @@ class DocumentationAuditTest(unittest.TestCase):
     def test_complete(self):
         result = a.audit(self.fixtures())
         self.assertEqual(result["problems"], [])
-        self.assertEqual(result["chain_ids"], 421)
+        self.assertEqual(result["chain_ids"], 424)
         self.assertEqual(result["ai_master_ids"], 43)
         self.assertEqual(result["governance_ids"], 70)
 

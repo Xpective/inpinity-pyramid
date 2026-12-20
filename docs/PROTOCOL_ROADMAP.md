@@ -132,6 +132,8 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] [413–415](CREATOR_REGISTRY_MODEL_V1.md) Isolierte Projektreservierung für 398/400/401 mit Indexprüfung und Modellmigration implementiert.
 - [x] [416–418](CITIZEN_VALIDATOR_STUDY_V1.md) Idee 140 als isolierte Lock-Historie mit getrennter Belegung und Creator-Prüfung umgesetzt.
 - [x] 419–421 Validator-Anteile, Provision und Konzentration als Rechenmodell ergänzt.
+- [x] [422–424](VALIDATOR_WINDOW_V1.md) RPC-Auswertung für Teilnahme und Konzentration sowie Laufzeit-, Delegations- und Reward-Modelle implementiert.
+- [ ] Historisches Validatorfenster am lokalen Node prüfen. Unabhängige Validatoren und Betreiberzuordnung bleiben offen.
 - [ ] Lock-Verwahrung, Denom, Unbonding, Slashing und Reward-Verteilung vor SDK-Integration entscheiden. Idee 148 bleibt Forschung.
 - [~] [Tokenfactory 400](NATIVE_TOKENFACTORY_V1.md): isolierter Go-Policy-Kandidat, keine App-Registrierung; Creator-/Bank-/Fee-Gates offen.
 - [~] [Creator Assurance 401](CREATOR_ASSURANCE_V1.md): isolierte Wartefrist-/Review-Policy, einjähriger Audit und optionaler früher Review; keine Claim- oder Score-Aktivierung.

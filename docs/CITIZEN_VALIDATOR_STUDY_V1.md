@@ -90,3 +90,8 @@ GOMAXPROCS=2 go test ./x/citizen/... ./x/creator/... ./x/validator/... -count=1 
 
 [GitHub Actions auf e57cb3d](https://github.com/Xpective/inpinity-pyramid/actions/runs/50633941057/job/156238822892)
 bestätigte Go-Tests, Modulprüfung, Vet und Build.
+
+Betreiberlauf auf `4ed7cbd` am 20.12.2026 bestanden. Alle Tests der
+Ideen 416–421 sowie 92 Python-Tests, Go-Suite, Vet, Build und Modulprüfung
+waren erfolgreich. Der Einzelnode-Vergleich umfasste Header 12.631–12.730.
+Letzte gemeldete Höhe 12.731. Fortsetzung in [422–424](VALIDATOR_WINDOW_V1.md).

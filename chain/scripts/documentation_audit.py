@@ -39,6 +39,7 @@ CATALOGS = (
     ("docs/APP_RECOVERY_V1.md", 407, 412, HEADING, None),
     ("docs/CREATOR_REGISTRY_MODEL_V1.md", 413, 415, HEADING, None),
     ("docs/CITIZEN_VALIDATOR_STUDY_V1.md", 416, 421, HEADING, None),
+    ("docs/VALIDATOR_WINDOW_V1.md", 422, 424, HEADING, None),
 )
 AI_CITIZEN = "docs/AI_CITIZEN_IDEAS_001-072.md"
 GOVERNANCE = "docs/PLURAL_GOVERNANCE_MILLENNIUM_ROADMAP.md"
@@ -131,6 +132,8 @@ def audit(documents):
              numeric_ids(documents["docs/CREATOR_REGISTRY_MODEL_V1.md"], TABLE), range(413, 416), problems)
     coverage("docs/CITIZEN_VALIDATOR_STUDY_V1.md traceability",
              numeric_ids(documents["docs/CITIZEN_VALIDATOR_STUDY_V1.md"], TABLE), range(416, 422), problems)
+    coverage("docs/VALIDATOR_WINDOW_V1.md traceability",
+             numeric_ids(documents["docs/VALIDATOR_WINDOW_V1.md"], TABLE), range(422, 425), problems)
     governance = re.findall(r"^\|\s*(GOV-\d{3})\s*\|", documents[GOVERNANCE], re.M)
     coverage(GOVERNANCE, governance, [f"GOV-{n:03}" for n in range(1, 61)], problems)
     solidarity = re.findall(r"^\|\s*(GOV-\d{3})\s*\|", documents[SOLIDARITY], re.M)
