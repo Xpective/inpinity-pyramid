@@ -45,42 +45,7 @@ jobs:
           DIR="$(mktemp -d)"
           trap 'rm -rf "$DIR"' EXIT
           python -B scripts/genesis_guard.py --output "$DIR/vectors.json"
-          INPINITY_PROOF_VECTORS="$DIR/vectors.json" go test -mod=readonly ./x/pyramid/merkle -run '^TestDraftProofPythonCrossCheck        run: go vet -mod=readonly ./...
-
-      - name: Build all Go packages
-        run: go build -mod=readonly ./...
-
-  isolated-protocol-checks:
-    name: Isolated AI candidate and Pyramid protobuf checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 45
-    env:
-      GOMAXPROCS: "2"
-    steps:
-      - name: Check out repository
-        uses: actions/checkout@v4
-      - name: Set up Go from chain/go.mod
-        uses: actions/setup-go@v5
-        with:
-          go-version-file: chain/go.mod
-          cache: true
-          cache-dependency-path: chain/go.sum
-      - name: Set up Python for temporary overlay
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - name: Compare staged Pyramid query bindings
-        id: pyramid_proto
-        run: bash scripts/proto_gen.sh --check
-      - name: Isolated tagged AI keeper and app tests (not production wiring)
-        if: ${{ !cancelled() && (steps.pyramid_proto.outcome == 'success' || steps.pyramid_proto.outcome == 'failure') }}
-        run: bash scripts/test_ai_knowledge_tx.sh --app
-      - name: Verify checkout unchanged
-        if: always()
-        run: |
-          git status --short --branch
-          test -z "$(git status --porcelain)"
- -count=1 -v
+          INPINITY_PROOF_VECTORS="$DIR/vectors.json" go test -mod=readonly ./x/pyramid/merkle -run '^TestDraftProofPythonCrossCheck$' -count=1 -v
       - name: Run go vet
         run: go vet -mod=readonly ./...
 
