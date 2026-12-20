@@ -307,3 +307,12 @@ offline PASS. Letzte Höhe 9643, synchronisiert, Git 0/0.
 Kein kryptografischer Commit-Nachweis. Nächster Kernschritt:
 Entscheidungsvorlage DEC-002 und Creator-Spezifikation 398, ohne
 Konsensaktivierung vor Freigabe.
+
+## 9. Ergänzung — Humanity & Solidarity Fund
+
+Die Projektinhaber-Vorgabe vom 20.12.2026 reserviert 10 % einer noch
+zu bestimmenden Einnahmebasis für soziale Hilfe, mit gemeinschaftlicher
+anteiliger Spendenverteilung. [GOV-061–068](HUMANITY_SOLIDARITY_FUND_V1.md)
+konkretisiert das Ziel und sieben weitere Vorschläge. Der ursprüngliche
+GOV-001–060-Katalog bleibt unverändert. Kein aktives Konto, keine
+zusätzliche Emission oder neue Konsensregel.

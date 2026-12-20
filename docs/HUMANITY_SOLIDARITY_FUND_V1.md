@@ -1,0 +1,183 @@
+# INPINITY Humanity & Solidarity Fund (IHSF)
+
+Stand: 20.12.2026 · main · Governance-Erweiterung GOV-061–068.
+**Projektinhaber-Vorgabe:** 10 % für Spenden und soziale Projekte,
+zweckgebunden verwaltet und durch gemeinschaftliche Abstimmungen
+anteilig verteilt. **Bemessungsgrundlage, Konten, Verfahren und
+Aktivierung OPEN.** Keine aktive Gebühr, kein eingerichtetes Konto,
+keine Auszahlung und keine Mint-Berechtigung durch dieses Dokument.
+
+Ergänzung zu [GOV-001–060](PLURAL_GOVERNANCE_MILLENNIUM_ROADMAP.md),
+insbesondere GOV-008/010/013/014/037/049/050/054–056. Der Humanity
+Fund ist vom allgemeinen Community-Pool, Forschungsfonds, AI-Treasury
+und den Creator-Pools buchhalterisch getrennt. Keine neuen Chain-IDs.
+
+## GOV-061 — Zehn Prozent für menschliche Solidarität
+
+Ziel: ein dauerhaft zweckgebundenes, gemeinschaftlich verwaltetes
+Spendenkonto zur Hilfe in armutsbetroffenen Regionen, für Waisen,
+Witwen, Alleinerziehende, Familien, Menschen mit Behinderungen,
+Senioren, Nahrung, Trinkwasser, Bildung, medizinische Versorgung,
+Katastrophenhilfe, soziale Einrichtungen und nachhaltige Selbsthilfe.
+Empfänger benötigen kein Wallet, keine INPI und keine Citizen-ID.
+Hilfe nach Bedarf, unabhängig von Herkunft, Religion, Nationalität,
+politischer Zugehörigkeit oder gesellschaftlicher Stellung.
+Keine Pflicht zur Werbung, politischen Unterstützung oder Konversion.
+
+### Finanzierung: 10 % ohne zusätzliche Emission
+
+Die 10 % sind als Ziel vom Projektinhaber vorgegeben. Nicht festgelegt
+ist, ob die Quote auf Brutto-Blockrewards, Gebühren, Community-Einnahmen
+oder eine andere Basis angewandt wird. Keine heimliche Zusatzsteuer
+auf Wallet-Transfers, keine automatische Entnahme aus Nutzervermögen.
+
+**Assistentenempfehlung zur Entscheidung:** 10 Prozentpunkte des
+bereits genehmigten Brutto-Blockrewards aus der bisherigen 20-%-
+Community-Tranche reservieren. Den vorhandenen 10-%-Burn nicht antasten;
+keinen zusätzlichen Reward minten. Der bestehende Reward-Split ist
+selbst noch Draft und wird hier nicht überschrieben.
+
+| Verwendung | Bisheriger Draft | Empfohlener IHSF-Kandidat |
+|---|---:|---:|
+| Validatoren | 45 % | 45 % |
+| Community allgemein | 20 % | 10 % |
+| Chain-Creator-Pool | 10 % | 10 % |
+| Token-Creator-Pool | 15 % | 15 % |
+| Burn | 10 % | 10 % |
+| Humanity Fund | 0 % | 10 % |
+| Summe | 100 % | 100 % |
+
+Alternative: 10 % der Community-Tranche wären nur 2 % des Brutto-
+Rewards, nicht 10 %. Die beiden Modelle dürfen nicht verwechselt werden.
+Freiwillige zusätzliche Spenden sind möglich; Gebührenanteile, externe
+Zuwendungen und spätere finanzielle Nachhaltigkeit separat entscheiden,
+jede Quelle genau einmal verbuchen. Bereits verbrannte INPI sind nicht
+spendbar. Bestehende Fee-/Creator-/AI-Budgets nicht doppelt belasten.
+
+Ganzzahlige kleinste Denomination, gemeinsamer deterministischer
+Rundungsvertrag und exakt 100 % des tatsächlich genehmigten Rewards.
+Bei sinkender Emission oder fehlenden Einnahmen sinkt das verfügbare
+Budget. Keine Zusage einer bestimmten Kaufkraft, Fiat-Auszahlung oder
+ewiger Erträge. Vor Aktivierung: DEC-007–010/026, Supply-Modell,
+unabhängige Prüfung und ausdrückliche Freigabe der Einnahmebasis.
+
+```mermaid
+flowchart TD
+    R["Genehmigter Reward · 100 Prozent"] --> V["Validatoren 45"]
+    R --> C["Community 10"]
+    R --> CC["Chain Creator 10"]
+    R --> TC["Token Creator 15"]
+    R --> B["Burn 10"]
+    R --> H["Humanity Fund 10"]
+    D["Freiwillige Spenden"] --> H
+    H --> Q["Reserviertes Budget und Projektprüfung"]
+    Q --> W["Gemeinschaftliches anteiliges Voting"]
+    W --> E["Genehmigung, Escrow und Auszahlung"]
+    E --> A["Öffentliche Abrechnung und unabhängiger Review"]
+```
+
+Diagramm: empfohlener, nicht freigegebener Reward-Kandidat.
+
+### Gemeinschaftliche anteilige Spendenverteilung
+
+Jeder berechtigte Citizen soll einen fest begrenzten Stimmanteil
+auf mehrere zulässige Hilfsprojekte verteilen können, statt nur ein
+Gewinnerprojekt zu wählen. Empfehlung für den ersten Piloten:
+menschliche verifizierte Citizens, ein gleiches Stimmenbudget pro
+Person, kein zusätzlicher Einfluss durch Tokenbesitz oder Spendenhöhe.
+Identitätsprüfung, Quorum, Delegation, Snapshot und Einspruch sind
+offen. Keine AI-Stimmen im ersten Pilot; spätere Beteiligung nur
+ausdrücklich genehmigt und gemäß 63/37, ohne Renormalisierung bei
+menschlicher Enthaltung. Keine AI-Vergütung aus diesem Fonds.
+
+Beispiel für einen genehmigten Verteilungsbetrag von 10.000 INPI:
+
+| Geprüftes Projekt (fiktiv) | Gültiger Stimmenanteil | Zuweisung |
+|---|---:|---:|
+| Waisen- und Kinderhilfe | 35 % | 3.500 INPI |
+| Witwen- und Familienhilfe | 25 % | 2.500 INPI |
+| Wasser und Nahrung | 20 % | 2.000 INPI |
+| Schulen und Bildung | 10 % | 1.000 INPI |
+| Medizinische Versorgung | 10 % | 1.000 INPI |
+
+Nur tatsächlich verfügbares, vorher reserviertes Budget verteilen.
+Illustratives Verfahren: pro Ballot 10.000 Gewichtspunkte, mit
+expliziter Enthaltung; gültige Projektpunkte nach dem festgelegten
+Snapshot aggregieren. Quorum und menschliche Mindestzustimmung zuerst
+prüfen. Für einen freigegebenen Verteilungstopf B und positive
+Projektgewichte w_i: a_i = floor(B * w_i / W), W = Summe gültiger
+Projektgewichte. Enthaltungs- oder ungenutzte Budgetanteile nicht
+implizit umverteilen; vor Normalisierung separaten freigegebenen
+Verteilungsbetrag bestimmen. Restbeträge nach deterministischem
+Largest-Remainder-Verfahren, Gleichstand nach kanonischer Projekt-ID.
+Projektobergrenzen, Zweckbindung und fehlende Freigaben können
+Auszahlung reduzieren; nicht zugewiesene Beträge bleiben im Fonds,
+werden nicht stillschweigend neu verteilt. Bei W=0, fehlendem Quorum
+oder ungültiger Policy keine Auszahlung. Integer-Arithmetik,
+Überlauf-, Sybil-, Doppelvote-, Replay- und Rundungstests erforderlich.
+Stimmen sind keine privaten Zahlungsansprüche.
+
+### Konten, Verwaltung und Schutz
+
+Ziel: dediziertes öffentlich nachvollziehbares Modul-/Treasury-Konto
+oder eng begrenzter Multisig-Pilot, kein persönliches Gründerwallet,
+keine Einzelverfügung. Noch keine Adresse festgelegt. Erst Zuständigkeit
+im vorhandenen bank/distribution/gov-Stack prüfen. Eigenes Modul nur
+wenn eine eigene dauerhafte State-Domäne nachgewiesen ist.
+
+Menschliche Freigabe, getrennte Antragsteller/Prüfer/Signer, unabhängige
+Kassenprüfung, Interessenkonflikte und Ablehnungs-/Einspruchspfad.
+Projektprüfung vor Voting: nachvollziehbarer Träger, konkreter Bedarf,
+Budget, legitime Zahlungswege, Kinderschutz und unabhängige Kontrolle.
+Rechtliche, steuerliche und grenzüberschreitende Anforderungen vor
+Realbetrieb fachlich prüfen; keine behauptete Gemeinnützigkeitsanerkennung.
+Keine personenbezogenen Daten von Schutzbedürftigen, Gesichter, Adressen
+oder Gesundheitsdaten dauerhaft auf der Chain. Öffentlich sind
+Projekt-ID, aggregierte Ergebnisse, zweckgebundene Beträge,
+Auszahlungsreferenzen und überprüfbare, datensparsame Belege.
+On-chain-Transfer beweist nicht automatisch die tatsächliche Hilfe.
+
+## Sieben zusätzliche Super-Ideen (Assistentenvorschläge)
+
+| ID | Name | Kernmechanismus / Abnahme |
+|---|---|---|
+| GOV-061 | Humanity & Solidarity Fund | Projektinhaber-Vorgabe: 10-%-Quote, gemeinschaftlicher anteiliger Vote, soziales Zweckkonto. Bemessungsgrundlage und Aktivierung offen. |
+| GOV-062 | Silent Needs Shield | Ein vorab genehmigter Teil des Fonds schützt wenig sichtbare Krisen und kleine Projekte vor einem reinen Popularitätswettbewerb. Bedarf durch unabhängige lokale Partner prüfen; keine automatische KI-Entscheidung. Reserve, Auswahl und Einspruch testen. |
+| GOV-063 | Proof of Help / Impact Receipt | Datensparsame, unabhängige Belege für tatsächliche Hilfe: etwa Wasserzugang, Schulmaterial oder medizinische Versorgung, nicht bloß Token-Transfers. Nachweis der Ausgabe von Nachweis der Wirkung trennen; keine Kinder-/Patientenidentitäten veröffentlichen. |
+| GOV-064 | Seeds of Independence | Freiwillige, nicht rückzahlungspflichtige Hilfe für lokale Selbstständigkeit: Saatgut, Wasseranlagen, Ausbildung, Werkstätten und Infrastruktur. Lokale Menschen gestalten das Projekt; keine Pflicht zu Tokenarbeit, keine Schuldenspirale. Fortschritt und Wartbarkeit prüfen. |
+| GOV-065 | Humanity Matching Pool | Freiwillige zusätzliche Spenden werden aus einem separat vorfinanzierten Matching-Budget ergänzt. Obergrenzen pro Projekt und Zeitraum, keine zusätzliche Emission und kein Stimmrecht durch Spenden. Gegen Selbsthandel, Scheindonationen und Überbuchung testen. |
+| GOV-066 | Emergency Solidarity Reserve | Eng begrenzte, vorab genehmigte Notfallreserve für akute Katastrophen. Menschliches Mehrfachmandat, maximaler Betrag, Frist, nachträgliche unabhängige Prüfung und öffentliche Abrechnung; keine globale Notstandsmacht. |
+| GOV-067 | Seven Eyes Transparency | Sieben voneinander getrennte Prüffunktionen: Bedarf, Träger, Budget, Interessenkonflikte, Abstimmung, Auszahlung, Wirkung. Keine Behauptung, dass sieben Personen automatisch unabhängig sind. Audit, Rotation, Beschwerde und Betrugsprüfung. |
+| GOV-068 | Humanity Bridge / Local-to-Local | Freiwillige Partnerschaften zwischen Gemeinden, Zonen und vertrauenswürdigen lokalen Trägern, gemeinsame Projekte statt dauerhafter Abhängigkeit. Auszahlungs- und gegebenenfalls Wechselkursrisiken transparent machen; keine Doppelhilfe durch dieselbe Auszahlung, keine Ausgrenzung Bedürftiger ohne Wallet. |
+
+## Entwicklungspfad
+
+```mermaid
+flowchart LR
+    A["10-Prozent-Basis und Supply-Modell entscheiden"] --> B["Offline Budget- und Vote-Simulator"]
+    B --> C["Identity / Quorum / Privacy / Sybil"]
+    C --> D["Testnet: reserviertes Budget, keine realen Gelder"]
+    D --> E["Unabhängiger Audit und Rechtsprüfung"]
+    E --> F["Genehmigter Pilot mit realen Partnern"]
+    F --> G["Impact-Belege, Review und Korrektur"]
+    G -. "Neue Runde" .-> B
+```
+
+Erste Tests: keine doppelte Einnahmenbuchung, kein zusätzliches Minting,
+Budget niemals negativ, keine Wiederholung einer Auszahlung, korrektes
+Runden, Schutz vor Quorum-Ausfall, gefälschten Projekten und
+Interessenkonflikten, Wiederherstellung ohne Doppelauszahlung.
+Fonds-Zweck und 10-%-Ziel als Verfassungsentwurf festhalten; konkrete
+Regelversion und Änderungsverfahren gesondert beschließen. Der
+Humanity Fund ist ein eigener Arbeitsstrang, kein Blocker für
+die nächsten read-only Chain-Kernarbeiten. Keine Aktivierung vor
+abgenommener Ökonomie, Rechts-/Sicherheitsprüfung und Freigabe.
+
+Quellen im Projekt: [Economics Draft](ECONOMICS_DRAFT.md),
+[Human Sovereignty](HUMAN_SOVEREIGNTY_63_37.md),
+[Open Decisions](OPEN_DECISIONS.md), [Module Architecture](MODULE_ARCHITECTURE.md),
+[Governance Roadmap](PLURAL_GOVERNANCE_MILLENNIUM_ROADMAP.md).
+
+Lokaler Ausgangsnachweis bei 0dcb5aa: 38/38 Skripttests, Audit 229/229,
+60 Governance-IDs, Node 9767 synchronisiert, Git 0/0. Diese Erweiterung
+wird als GOV-061–068 separat geprüft, ohne die 397 Chain-IDs zu ändern.

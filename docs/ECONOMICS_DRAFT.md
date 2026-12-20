@@ -138,3 +138,13 @@ Bis dahin bleibt x/emission außerhalb des v1.0-Kerns.
 ## AI Citizen Economy (18.12.2026)
 
 Die [AI Citizen Economy](AI_CITIZEN_ECONOMY.md) ergänzt den Entwurf, ohne Supply, Reward-Split, Community-Tranche oder Denomination zu ändern. Kein automatischer Grant, Mint oder AI-Anspruch auf 37 % Supply. 37/63 bezieht sich auf definierte Projektkontrollrechte; alle AI gemeinsam begrenzt, Menschen entscheiden über Befugnisse. DEC-008/026 und vollständige Ausgabepfad-/Supply-Invarianten vor Aktivierung.
+
+## Humanity & Solidarity Fund (20.12.2026)
+
+Projektinhaber-Vorgabe: 10 % für soziale Spenden, zweckgebundenes Konto
+und anteilige Community-Abstimmung. [GOV-061–068](HUMANITY_SOLIDARITY_FUND_V1.md)
+vergleicht die noch offene Einnahmebasis. Empfehlung, nicht freigegeben:
+10 Prozentpunkte des Brutto-Blockrewards aus der 20-%-Community-Tranche,
+Burn unverändert; Gesamtsplit 100 %, keine zusätzliche Emission. Die
+Tabelle in Abschnitt 2 bleibt der bisherige Draft, bis DEC-007–010 und
+die konkrete neue Aufteilung ausdrücklich entschieden sind.

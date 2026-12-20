@@ -34,6 +34,7 @@ CATALOGS = (
 )
 AI_CITIZEN = "docs/AI_CITIZEN_IDEAS_001-072.md"
 GOVERNANCE = "docs/PLURAL_GOVERNANCE_MILLENNIUM_ROADMAP.md"
+SOLIDARITY = "docs/HUMANITY_SOLIDARITY_FUND_V1.md"
 AI_MASTER = "docs/INPINITY_AI_MASTERPLAN.md"
 DECISIONS = "docs/OPEN_DECISIONS.md"
 MATRIX = "docs/IDEA_TRACEABILITY_MATRIX.md"
@@ -108,6 +109,8 @@ def audit(documents):
              numeric_ids(documents["docs/BLOCK_SLOT_STUDY_V1.md"], TABLE), [397], problems)
     governance = re.findall(r"^\|\s*(GOV-\d{3})\s*\|", documents[GOVERNANCE], re.M)
     coverage(GOVERNANCE, governance, [f"GOV-{n:03}" for n in range(1, 61)], problems)
+    solidarity = re.findall(r"^\|\s*(GOV-\d{3})\s*\|", documents[SOLIDARITY], re.M)
+    coverage(SOLIDARITY, solidarity, [f"GOV-{n:03}" for n in range(61, 69)], problems)
     citizen = re.findall(r"^\|\s*(AIC-\d{3})\s*\|", documents[AI_CITIZEN], re.M)
     coverage(AI_CITIZEN, citizen, [f"AIC-{n:03}" for n in range(1, 73)], problems)
     master = documents[AI_MASTER]
@@ -125,7 +128,7 @@ def audit(documents):
     return {"markdown_count": len(documents), "indexed_count": len(set(listed)),
             "chain_catalog_counts": counts, "chain_ids": sum(counts.values()),
             "ai_citizen_ids": len(set(citizen)), "ai_master_ids": len(set(ai)),
-            "governance_ids": len(set(governance)),
+            "governance_ids": len(set(governance + solidarity)),
             "decisions": len(set(decisions)), "problems": problems}
 
 
