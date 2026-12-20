@@ -340,3 +340,15 @@ Die Lock-Historie stammt aus Testdaten. Der Store archiviert abgeleitete
 Claims ohne Signaturen. Ein Genesis-Import prüft die Historie, kann aber
 die ursprünglichen Signaturen nicht erneut prüfen. Das Verfahren ist
 kein öffentlicher Signierstandard und in chaind nicht registriert.
+
+### Bankdeckung des Test-Claims
+
+- [x] ClaimFundedBlock in `chain/x/creator/store/funded.go` liest für
+  jede Adresse die [Citizen-Einzahlung](CITIZEN_VALIDATOR_STUDY_V1.md)
+  aus dem getrennten SDK-Store und prüft das zugehörige Bankkonto.
+  Ein Widerspruch zur gespeicherten Historie bricht den Stapel ab.
+  Erst nach erfolgreicher Signatur- und Slot-Prüfung veröffentlicht der
+  äußere Cache die Historie und den Claim gemeinsam.
+- [ ] MsgClaimSlot als reguläre SDK-Nachricht mit eigener Sequenz-,
+  Gebühren- und Gasprüfung bleibt offen. Der signierte SDK-Banktransfer
+  und die gesondert signierte Slot-Freigabe sind zwei getrennte Schritte.

@@ -145,6 +145,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [ ] Verbindliche SDK-Regeln für ein Projekt und Creator-Identität spezifizieren. [Idee 398 / State-Vertrag](CREATOR_REGISTRY_V1.md) als Entwurf, keine Claim-Implementierung.
 - [x] [413–415](CREATOR_REGISTRY_MODEL_V1.md) Isolierte Projektreservierung für 398/400/401 mit Indexprüfung und Modellmigration implementiert.
 - [x] [416–418](CITIZEN_VALIDATOR_STUDY_V1.md) Idee 140 als isolierte Lock-Historie mit getrennter Belegung und Creator-Prüfung umgesetzt.
+- [x] 132, 140, 212 [Signierte SDK-Einzahlung und gedeckter Test-Claim](CITIZEN_VALIDATOR_STUDY_V1.md) in temporärer App. MsgClaimSlot und Freigaberegeln offen.
 - [x] 419–421 Validator-Anteile, Provision und Konzentration als Rechenmodell ergänzt.
 - [x] [422–424](VALIDATOR_WINDOW_V1.md) RPC-Auswertung für Teilnahme und Konzentration sowie Laufzeit-, Delegations- und Reward-Modelle implementiert.
 - [x] 422–424 Lokale Abnahme auf `af9a820` mit zwei Fenstern zu je 100 Commits und Laufzeitmodell.

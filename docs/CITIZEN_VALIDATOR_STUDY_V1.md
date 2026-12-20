@@ -7,7 +7,7 @@ Validator-Berechnungen beziehen sich auf Idee 136, den
 [Poolentwurf 399](INPI_ECONOMY_ENGINE_V1.md) und die
 [Staking-Planung](INPI_STAKING_MULTI_ASSET_AI_TREASURY_V1.md).
 Die Testchain verwendet in chain/app/config.go standardmäßig stake.
-Keine Bankbuchung, App-Registrierung, Belohnung oder Änderung der BFT-Stimmkraft.
+Die ursprüngliche Studie berechnet nur Modellwerte. Der separate SDK-Test unten bucht stake in einer temporären App. Die laufende Chain bleibt unverändert.
 
 ### 416. Lückenlose Bindungszeit
 
@@ -77,8 +77,8 @@ durch höheren Stake. Der PoC-Multiplikator aus Idee 148 bleibt offen.
 | ID | Status | Prüfpfad | Grenze |
 |---|---|---|---|
 | 416 | [x] Bindungszeit modelliert | chain/x/citizen/lock/lock_test.go | Vollständige Testhistorie |
-| 417 | [x] Belegung getrennt | TestAllocationIsolation | Kein Bank-Lock |
-| 418 | [x] Registry angebunden | chain/x/creator/registry/locks_test.go | Kein Claim-Keeper |
+| 417 | [x] Belegung getrennt | TestAllocationIsolation | Banktest unten, produktive Verwahrung offen |
+| 418 | [x] Registry angebunden | chain/x/creator/registry/locks_test.go | Signierter Test-Claim unten, kein MsgClaimSlot |
 | 419 | [x] Fester Pool modelliert | chain/x/validator/study/share_test.go | Keine Auszahlung |
 | 420 | [x] Provision aufgeschlüsselt | TestCommission | Beispielwerte |
 | 421 | [x] Anteil markiert | TestPoolAndConcentration | Keine BFT-Regel |
@@ -95,3 +95,51 @@ Betreiberlauf auf `4ed7cbd` am 20.12.2026 bestanden. Alle Tests der
 Ideen 416–421 sowie 92 Python-Tests, Go-Suite, Vet, Build und Modulprüfung
 waren erfolgreich. Der Einzelnode-Vergleich umfasste Header 12.631–12.730.
 Letzte gemeldete Höhe 12.731. Fortsetzung in [422–424](VALIDATOR_WINDOW_V1.md).
+
+## Citizen-Einzahlung in der temporären SDK-App
+
+`chain/app/citizen_bank_test.go` nutzt eine eigene Datenbank, ein neues
+Schlüsselpaar und 5.000 Basiseinheiten stake. Der Testbetrag von 1.000
+stake prüft die Buchungsmechanik. Er legt weder den INPI-Nennwert noch
+die Umrechnung in Basiseinheiten fest. Keine Zahlungen an Testadressen senden.
+
+- [x] 140 und 416. Eine SDK-signierte MsgSend an das vom Absender
+  abgeleitete Testkonto löst die Bankprüfung in
+  `chain/x/citizen/escrow/keeper.go` aus. Der Store citizen_fixture
+  enthält je 20-Byte-Absender die erste Einzahlungszeit als acht Bytes
+  Big Endian. Ein zweiter Eintrag für dieselbe Adresse ist ausgeschlossen.
+- [x] 417 und 212. Der Test prüft zu wenig Gas, zwei Einzahlungen in
+  einer Transaktion und die Wiederholung der erfolgreichen Transaktion.
+  Ein Fehler der zweiten Nachricht verwirft den ersten Transfer und den
+  Lock-Eintrag im SDK-Cache. Ante-Effekte wie Sequenzänderungen sind
+  davon getrennt. Nach der gültigen Buchung verbleiben 4.000 am Ursprung
+  und 1.000 im Testkonto. Nach jedem Commit werden alle Bankbestände
+  gegen die Supply geprüft.
+- [x] 132 und 418. Nach Wiederherstellung der App-Datenbank von Höhe 6
+  liest der Claim-Test Zeitpunkt und Deckung erneut. Eine Sekunde vor
+  Ablauf von 365 Tagen, bei einer fehlenden Einheit im Testkonto und
+  bei fehlender Signatur scheitert der Antrag. An der Grenze erhält
+  Slot 2 die aus dem Schlüssel abgeleitete Adresse.
+
+Die SDK-Bankprüfung läuft vor der Abbuchung und benötigt deshalb den
+Transaktionscache. Eine fremde Zahlung allein erzeugt keine Berechtigung.
+Das Modell prüft die aktuelle Deckung und den erfassten Einzahlungszeitpunkt.
+Es erkennt keine zwischenzeitliche Entnahme mit anschließender Auffüllung.
+Vor einer Aktivierung müssen alle Abflüsse, Freigaben, Unterbrechungen
+und die Behandlung fremder Einzahlungen verbindlich geregelt werden.
+Der Test stellt keine Auszahlungsfunktion bereit.
+
+Nur der Kontext des isolierten Claim-Tests springt um ein Jahr weiter.
+Die App verarbeitet sechs Blöcke. Der Claim selbst läuft im SDK-Cache
+ohne öffentliches Routing und ohne weiteren ABCI-Commit.
+
+Aus dem Verzeichnis chain
+
+```bash
+GOMAXPROCS=2 go test ./app -run '^TestCitizenBankClaim$' -count=1 -v
+```
+
+[Go-Test auf e6c5a9e](https://github.com/Xpective/inpinity-pyramid/actions/runs/50668508430/job/156347019411)
+mit TestCitizenBankClaim bestanden. Der vorherige CI-Lauf auf 068ed49
+scheiterte beim Kompilieren dreier Coin-Vergleiche. Der Folgelauf
+vergleicht die SDK-Werte direkt.
