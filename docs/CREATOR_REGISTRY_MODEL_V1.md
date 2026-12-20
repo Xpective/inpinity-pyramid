@@ -238,3 +238,48 @@ BaseApp-Option ausschließlich im Test. Der Handler ruft Install direkt
 auf. Die reguläre Modulverwaltung von chaind kennt den Store weiterhin
 nicht. Vor MsgClaimSlot bleiben verbindliche Citizen-Daten, ein
 Protobuf-Vertrag sowie Tests für Ante, Sequenz und Gas erforderlich.
+
+## Projektverwaltung im isolierten SDK-Store (304–306)
+
+Der Testaufbau übergibt das authentifizierte Konto an `Store.Manage`.
+Die Blockzeit kommt aus dem SDK-Kontext. Es gibt keine öffentliche
+Nachricht für diese Aktionen. Der Test verändert weder Bankguthaben noch
+die laufende Chain.
+
+- [x] **304** Der Inhaber bindet sein bereits reserviertes Projekt mit
+  `bind` an einen Creator-Namen und einen global eindeutigen Projektnamen.
+  Beide Namensräume verwenden `^[a-z][a-z0-9]{2,23}$`. Pro Konto bleibt
+  ein Creator-Name erhalten. Wallet und Denom bleiben im ursprünglichen
+  Vertrag. `Store.Project` liefert eine unabhängige Ansicht zum Projektnamen.
+- [x] **305** Der Entwurf entspricht `pending`. Die Tabelle beschreibt
+  alle zulässigen Statuswechsel. Archivierung entfernt die aktive
+  Reservierung und sperrt Denom und Projektnamen dauerhaft. Ein neues
+  Projekt unter demselben Creator unterliegt erneut der 30-Tage-Frist.
+- [x] **306** Nur der Inhaber vergibt und entzieht Rollen. Maximal 16
+  weitere Konten haben jeweils eine Rolle je Projekt. Ein Wechsel erfordert
+  vorherigen Widerruf. Archivierung entfernt alle Rollen. Bei einem
+  Streitfall bleibt nur der Widerruf möglich.
+
+| Ausgang | Aktion | Berechtigung | Ergebnis |
+|---|---|---|---|
+| pending | activate | Inhaber | active |
+| active | pause | Inhaber oder pauser | paused |
+| paused | resume | Inhaber | active |
+| active oder paused | dispute | reviewer | disputed |
+| paused | archive | Inhaber | archived |
+
+`Manage` veröffentlicht bis zu 32 Aktionen gemeinsam im SDK-Cache.
+Ein Fehler verwirft den gesamten Stapel. Das optionale Feld `Actions`
+liegt im bestehenden Schlüssel `projects` und im Genesis-Export.
+Ohne Aktionen bleibt die vorherige Kodierung erhalten. Beim Laden prüft
+der Store die Reihenfolge, ursprüngliche Claims und Locks, Berechtigungen
+und den Abgleich mit der Registry. Die Tests setzen einen vertrauenswürdigen
+Genesis-Ursprung voraus. Ein vollständig ersetztes Protokoll kann seinen
+Ursprung nicht selbst beweisen.
+
+Aus `chain/` prüft `go test -count=1 -v ./x/creator/store -run '^TestProject'`
+Namenskollisionen zwischen zwei Creatorn, die genaue Wartefrist, Entzug nach Genesis-Reimport,
+Streitsperre, Rollback und widersprüchliche Daten. Die Grenzwerte gelten
+für den Versuch. Vor Aktivierung fehlen ein signierter Nachrichtenpfad,
+eine Entscheidung über Streitfälle, Schlüsselwechsel sowie ein begrenzter
+Aufwand für lange Historien.

@@ -98,6 +98,21 @@ func (d directory) apply(e ProjectEvent) error {
 func (g Genesis) directory() (directory, error) {
 	d := directory{current: map[string]string{}, names: map[string]string{}, owners: map[string]string{}, denoms: map[string]string{},
 		projects: map[string]*ProjectView{}, last: map[string]int64{}}
+	if len(g.Actions) == 0 {
+		return d, nil
+	}
+	// Replay the claim history once for all original charters.
+	var bindings registry.Snapshot
+	for _, e := range g.Actions {
+		if e.Bound != nil {
+			bindings.Projects = append(bindings.Projects, *e.Bound)
+		}
+	}
+	view, err := registry.HistoricalContext(g.Evidence, bindings)
+	if err != nil {
+		return d, err
+	}
+	view.LastArchived, view.Unavailable = d.last, map[string]bool{}
 	var previous int64
 	for i, e := range g.Actions {
 		if e.At < previous || e.At > g.Evidence.Now {
@@ -106,11 +121,6 @@ func (g Genesis) directory() (directory, error) {
 		if e.Bound != nil {
 			// Check the original charter against its claim, lock and preceding cooldown.
 			old := registry.Snapshot{Version: 1, Projects: []registry.Project{*e.Bound}}
-			view, err := registry.HistoricalContext(g.Evidence, old)
-			if err != nil {
-				return d, err
-			}
-			view.LastArchived, view.Unavailable = d.last, map[string]bool{}
 			if _, err := registry.Migrate(view, old); err != nil {
 				return d, err
 			}

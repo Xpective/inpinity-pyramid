@@ -103,3 +103,32 @@ func TestProjectRollbackAndReplay(t *testing.T) {
 	g.Registry.Projects[0].Status = "paused"
 	require.Error(t, (AppModule{}).ValidateGenesis(nil, nil, encode(t, g)))
 }
+
+func TestProjectTwoCreators(t *testing.T) {
+	k, ctx, _ := mount(t, dbm.NewMemDB())
+	const other = "2222222222222222222222222222222222222222"
+	var g Genesis
+	require.NoError(t, json.Unmarshal(seed(t), &g))
+	h := g.Evidence.Locks[owner]
+	h.Owner = other
+	g.Evidence.Locks[other] = h
+	require.NoError(t, k.InitGenesis(ctx, encode(t, g)))
+	txs, req := inputs()
+	second := txs[0]
+	second.Index, second.Owner = 1, other
+	second.Messages = second.Messages[1:]
+	txs[0].Messages = txs[0].Messages[:1]
+	second.Messages[0].Index = 0
+	r := req[0]
+	r.Caller, r.Slot, r.Name = other, 4, "beta"
+	require.NoError(t, k.Apply(ctx, now, append(txs, second), append(req, r)))
+	ctx = ctx.WithBlockTime(time.Unix(now, 0))
+	alice := sdk.AccAddress(bytes.Repeat([]byte{0x11}, 20))
+	bob := sdk.AccAddress(bytes.Repeat([]byte{0x22}, 20))
+	require.NoError(t, k.Manage(ctx, alice, bindAtlas(), action("activate")))
+	require.Error(t, k.Manage(ctx, bob, ProjectAction{Kind: "bind", Project: "nova", Creator: "studio"}))
+	require.Error(t, k.Manage(ctx, bob, ProjectAction{Kind: "bind", Project: "atlas", Creator: "team"}))
+	require.NoError(t, k.Manage(ctx, bob, ProjectAction{Kind: "bind", Project: "nova", Creator: "team"}))
+	require.Error(t, k.Manage(ctx, bob, action("pause")))
+	require.Error(t, k.Manage(ctx, alice, ProjectAction{Kind: "activate", Project: "nova"}))
+}

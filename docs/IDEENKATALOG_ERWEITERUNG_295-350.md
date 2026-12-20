@@ -22,8 +22,11 @@
 303. **Slot Claim Receipt:** signierter Beleg für einen späteren Claim mit Slot-Koordinaten, Chain-ID, Root und Höhe.
    - [x] [Eigentümerbeleg nach Commit und Neustart](SLOT_CLAIM_SPEC.md) in der SDK-Test-App geprüft.
 304. **Creator Namespace:** kollisionssicherer Namensraum für Creator und Projekte, unabhängig von Wallet-Adressen.
+   - [x] [Creator- und Projektnamen im SDK-Test gebunden](CREATOR_REGISTRY_MODEL_V1.md).
 305. **Project Lifecycle:** Zustandsmaschine für Draft, Active, Paused, Archived und Disputed; genaue Übergänge bleiben zu spezifizieren.
+   - [x] [Statuswechsel und Archivfrist im SDK-Test umgesetzt](CREATOR_REGISTRY_MODEL_V1.md).
 306. **Team Roles:** delegierbare Rollen mit minimalen Berechtigungen und Widerruf.
+   - [x] [Pausen- und Prüfrolle samt Widerruf im SDK-Test umgesetzt](CREATOR_REGISTRY_MODEL_V1.md).
 307. **Claim Conflict Registry:** nachvollziehbare Behandlung konkurrierender Ansprüche und Einsprüche.
 308. **Claim Rate Limits:** Schutz gegen automatisierte Claim-Fluten und Sybil-Angriffe.
    - [x] [Testgrenzen pro Konto, Stapel und SDK-Block](SLOT_CLAIM_SPEC.md) geprüft. Sybil-Schutz offen.
