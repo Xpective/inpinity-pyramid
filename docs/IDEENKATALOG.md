@@ -105,6 +105,10 @@ Alle Werte sind ein ökonomischer Entwurf, keine implementierte oder freigegeben
 61. Ein aktives Token-Projekt pro Creator.
 62. Keine Neuanlage, solange ein Projekt aktiv ist.
 63. Mehrere Slots pro Creator möglich; Projektlimit ist nicht Slotlimit.
+
+- [x] 61–63 im [isolierten Registry-Modell](CREATOR_REGISTRY_MODEL_V1.md) mit Claim-Replay und Tokenfactory geprüft.
+- [ ] Persistente Durchsetzung im SDK und Authentifizierung für 132.
+
 64. Ein Projekt: normaler Status.
 65. Zwei Projekte innerhalb 24 Stunden: Warnungsvorschlag.
 66. Drei bis vier Projekte: vorgeschlagene Sperre für einen Monat.

@@ -204,6 +204,15 @@ in keiner Phase verwendet.
   (`bfa17351a6c26d7376b965361c8eda9dc7c443746b15e25c4f3e84f387b4bb63`).
   Der Restore verglich zusätzlich 2–101 und setzte die Produktion
   ab Signierstand 135 bis zur geprüften Höhe 145 fort.
-- [ ] Wiederholung des erweiterten Tests auf macOS. Fenster und Höhen
+- [x] Mac-Lauf auf 47de6f5 am 20.12.2026 mit inpinity-drill-353ed2b6b8f8.
+  Validator und Full Node stimmten für Header 2–101 überein. Der lokale
+  AppHash auf Höhe 102 stimmte mit Header 103 überein
+  (`0e663750a1afc7efdd75cfa64ba024ee593f5fa3bbf953c92ccc716c9fb066c0`).
+  Die Kaltsicherung bei Signierhöhe 123 lieferte 100 übereinstimmende
+  Datensätze und eine Fortsetzung bis 133. Das separate Betreiberprofil
+  blieb bei derselben PID synchronisiert. Die anschließende Live-Abfrage
+  13.687–13.786 war eine Wiederholung auf einem Node.
+
+  Fenster und Höhen
   können pro Lauf variieren. Das Vergleichsfenster beginnt frühestens
   bei 2, da der erste Block keinen Vorgängerhash besitzt.

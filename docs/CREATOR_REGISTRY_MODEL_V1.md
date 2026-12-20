@@ -72,3 +72,46 @@ Registry-Tests sowie die sieben Creator- und acht Tokenfactory-Policy-Tests.
 Der Live-Vergleich auf einem Node umfasste Header 12.531–12.630.
 Die neue [Lock-Studie](CITIZEN_VALIDATOR_STUDY_V1.md) leitet die
 Berechtigung für neue Projektanträge aus einer Testhistorie ab.
+
+## Ideen 61–63 und 132 · Projektantrag aus der Claim-Historie
+
+[OpenFromHistory](../chain/x/creator/registry/history.go) verbindet die
+bestehenden Modelle für Citizen-Lock, Claim, Registry und Tokenfactory.
+Der Einstieg akzeptiert weder eine fertige Slot-Zuordnung noch ein
+Berechtigungsflag. Die bisherigen Einzeltests können weiterhin direkt
+die tieferliegenden Funktionen mit vorbereiteten Daten aufrufen.
+
+1. Pro Konto liegt eine vollständige synthetische Lock-Historie vor.
+   Der Prüfer validiert sie bis zum Beobachtungszeitpunkt und wertet
+   für jeden erfolgreichen Claim nur die Ereignisse bis zur Claim-Zeit
+   aus. Bei gleicher Sekunde gehen im Modell alle Lock-Ereignisse vor.
+   Das ist eine Testkonvention. Eine SDK-Integration braucht die genaue
+   Ausführungsreihenfolge innerhalb des Blocks.
+2. Der Claim-Replay prüft Position, Reservierungen und Doppelbelegung.
+   Er bestimmt Konto und Slot-ID. Die Blockhöhe liefert über die geprüfte
+   Historie die Claim-Zeit. Ein fehlgeschlagener Claim gibt kein Recht.
+   Früher angelegte Projekte werden auch zum Eröffnungszeitpunkt geprüft.
+   Ein späterer Lock-Verlust löscht ein solches Projekt nicht.
+3. Die Registry prüft die aktuelle Berechtigung und die Wartezeit von
+   30 Tagen ab Claim oder späterer Archivierung. Das Konto darf mehrere
+   Slots haben. Ein Projekt im Zustand pending, active, paused oder
+   disputed blockiert einen zweiten Antrag über jeden weiteren Slot.
+   Die Tokenfactory erzeugt die Satzung mit GrossMinted gleich null.
+   Scheitert ein Antrag, bleiben Projekte und beide Indizes im Ausgangszustand.
+
+[Tests](../chain/x/creator/registry/history_test.go) ab Verzeichnis chain
+
+```bash
+GOMAXPROCS=2 go test ./x/creator/registry -run '^TestHistory' -count=1 -v
+```
+
+Der Slot ist hier eine überprüfte Herkunftsreferenz. Das Limit gilt
+pro Konto. Kontenübergreifende Identität, Signaturprüfung, SDK-Speicher,
+Gebühren, Bankbuchungen und echtes Minting bleiben offen. Die Eingaben
+einschließlich Historie, Archivierung und Belegung stammen aus Testdaten.
+Vollständige Wiederholungen sind für die Offline-Prüfung gedacht.
+
+- [x] [Go-Gesamttest auf 0df27b3](https://github.com/Xpective/inpinity-pyramid/actions/runs/50664680520/job/156335036563)
+  einschließlich TestHistoryMultipleSlotsOneProject, TestHistoryBatchRollback,
+  TestHistoryClaimProvenance und TestHistoryLockAtEachBoundary bestanden.
+- [ ] Lokale Wiederholung der neuen Registry-Tests auf macOS.

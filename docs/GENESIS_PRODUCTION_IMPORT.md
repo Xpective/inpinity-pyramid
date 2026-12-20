@@ -212,4 +212,7 @@ der Quellchain und der importierten Chain aus.
   mit Importhöhe 148, zehn geprüften Folgeheadern und Anfangshöhe 161
   im erneuten Export. Der kanonische Vergleich ergab pyramid_sha256
   `adc566be45b48a1d703176d1696496e36847e038b6c8484c1b9f8738e9700f8e`.
-- [ ] Lokale Wiederholung auf macOS mit frischen Prüfdaten.
+- [x] Mac-Lauf auf 47de6f5 mit Importhöhe 136, zehn Folgeheadern und
+  Anfangshöhe 148 im zweiten Export. Der kanonische Pyramid-Hash stimmt
+  mit dem obigen Linux-Lauf überein. Die getrennten Testketten haben
+  jeweils eigene Schlüssel und Blockhistorien.

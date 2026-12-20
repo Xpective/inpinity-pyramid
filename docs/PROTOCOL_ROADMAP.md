@@ -68,7 +68,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Separates Node-Home `$HOME/inpinity-genesis-validation-1` mit Chain-ID `inpinity-pyramid-1` und vollständigen 1.000.000 Produktionsslots initialisiert und gestartet (lokaler Ein-Validator-Nachweis).
 - [x] Produktions-Genesis validiert; Gentx erzeugt und gesammelt; CometBFT-Blockproduktion dokumentiert.
 - [ ] Export-/Import-Round-Trip der vollständigen Produktions-Genesis prüfen.
-- [x] App-Integrationstest für Produktions-Genesis ergänzt und lokal bestanden (Artefaktprüfung, Import, Export, erneuter Import in frische App-Instanz und Root-/Ziffernvergleich); vollständiger Go-Testlauf bestanden und GitHub Actions für `main` erfolgreich. Der [CLI-Export/Import](GENESIS_PRODUCTION_IMPORT.md) bestand in CI, die Mac-Wiederholung ist offen. Kaltsicherung siehe Idee 268.
+- [x] App-Integrationstest für Produktions-Genesis ergänzt und lokal bestanden (Artefaktprüfung, Import, Export, erneuter Import in frische App-Instanz und Root-/Ziffernvergleich); vollständiger Go-Testlauf bestanden und GitHub Actions für `main` erfolgreich. Der [CLI-Export/Import](GENESIS_PRODUCTION_IMPORT.md) bestand in CI und auf macOS (47de6f5). Kaltsicherung siehe Idee 268.
 
 **Abnahme:** Produktions-Genesis lokal gestartet; vollständige Import-/Export- und Restore-Abnahme bleibt offen.
 
@@ -138,7 +138,8 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 
 ## Gate 8 — Creator und Guardian
 
-- [ ] Ein-Projekt-Regel und Creator-Identität spezifizieren. [Idee 398 / State-Vertrag](CREATOR_REGISTRY_V1.md) als Entwurf, keine Claim-Implementierung.
+- [x] 61–63 Das [Go-Modell](CREATOR_REGISTRY_MODEL_V1.md) leitet Projekte aus Lock und Claim ab und prüft das Limit über mehrere Slots hinweg.
+- [ ] Verbindliche SDK-Regeln für ein Projekt und Creator-Identität spezifizieren. [Idee 398 / State-Vertrag](CREATOR_REGISTRY_V1.md) als Entwurf, keine Claim-Implementierung.
 - [x] [413–415](CREATOR_REGISTRY_MODEL_V1.md) Isolierte Projektreservierung für 398/400/401 mit Indexprüfung und Modellmigration implementiert.
 - [x] [416–418](CITIZEN_VALIDATOR_STUDY_V1.md) Idee 140 als isolierte Lock-Historie mit getrennter Belegung und Creator-Prüfung umgesetzt.
 - [x] 419–421 Validator-Anteile, Provision und Konzentration als Rechenmodell ergänzt.
