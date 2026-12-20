@@ -103,10 +103,10 @@ class RestoreTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 drill.compare(before, changed)
 
-    def pyramid(self, mtime, pi=b"1"):
+    def pyramid(self, mtime, pi=b"1", size=1_000_000):
         data = {"schema_version": 1, "genesis_slot_root": "fixture"}
         for prefix, digit in (("pi", pi), ("phi", b"6")):
-            raw = digit * 1_000_000
+            raw = digit * size
             data[prefix + "_digits_gzip"] = base64.b64encode(gzip.compress(raw, mtime=mtime)).decode()
             data[prefix + "_digits_uncompressed_length"] = str(len(raw))
             data[prefix + "_digits_sha256"] = base64.b64encode(hashlib.sha256(raw).digest()).decode()
@@ -115,7 +115,7 @@ class RestoreTest(unittest.TestCase):
     def test_export_identity_and_height(self):
         pyramid = self.pyramid(1)
         doc = {"chain_id": "test", "initial_height": "111",
-               "app_state": {"pyramid": self.pyramid(2)}}
+               "app_state": {"pyramid": self.pyramid(2, size=999999)}}
         self.assertNotEqual(doc["app_state"]["pyramid"], pyramid)
         self.assertEqual(drill.check_export(doc, "test", pyramid, 110), 111)
         for network, state, height in (("other", pyramid, 110), ("test", self.pyramid(2, b"2"), 110),
@@ -124,13 +124,26 @@ class RestoreTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 drill.check_export(doc, network, state, height)
 
+    def test_archive_and_export_have_distinct_lengths(self):
+        full = self.pyramid(1)
+        exported = self.pyramid(2, size=999999)
+        self.assertEqual(drill.canonical(full, archive=True), drill.canonical(exported))
+        with self.assertRaises(ValueError):
+            drill.canonical(full)
+        with self.assertRaises(ValueError):
+            drill.canonical(exported, archive=True)
+        changed = b"1" * 999999 + b"2"
+        full["pi_digits_gzip"] = base64.b64encode(gzip.compress(changed)).decode()
+        with self.assertRaisesRegex(ValueError, "checksum"):
+            drill.canonical(full, archive=True)
+
     def test_digit_corruption(self):
         pyramid = self.pyramid(1)
         for bad in (dict(pyramid, phi_digits_sha256=pyramid["pi_digits_sha256"]),
                     dict(pyramid, pi_digits_uncompressed_length="999999"),
                     self.pyramid(1, b"x")):
             with self.assertRaises(ValueError):
-                drill.canonical(bad)
+                drill.canonical(bad, archive=True)
 
     def peer_pair(self):
         node = fixtures.EvidenceTest()

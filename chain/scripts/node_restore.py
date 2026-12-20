@@ -184,24 +184,29 @@ def compare_nodes(primary, follower, network, first, second):
                 follower_app_height=height, follower_app_hash=local)
 
 
-def canonical(pyramid):
+def canonical(pyramid, *, archive=False):
     fields = dict(pyramid)
     for prefix in ("pi", "phi"):
         compressed = base64.b64decode(fields.pop(prefix + "_digits_gzip"), validate=True)
         size = number(fields[prefix + "_digits_uncompressed_length"])
-        require(size == 1_000_000, "Unexpected digit length")
+        require(size == (1_000_000 if archive else 999_999), f"Unexpected {prefix} length: {size}")
         with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as stream:
             digits = stream.read(size + 1)
         require(len(digits) == size and digits.isdigit(), "Invalid decimal payload")
         expected = base64.b64decode(fields[prefix + "_digits_sha256"], validate=True)
         require(hashlib.sha256(digits).digest() == expected, "Digit checksum mismatch")
-        fields[prefix + "_digits_gzip"] = digits.decode("ascii")
+        # Mirror types.ValidateGenesisState: authenticate the full input first.
+        # The integer pair occupies slot one, so only slots-1 decimals persist.
+        used = digits[:999_999]
+        fields[prefix + "_digits_gzip"] = used.decode("ascii")
+        fields[prefix + "_digits_uncompressed_length"] = len(used)
+        fields[prefix + "_digits_sha256"] = hashlib.sha256(used).hexdigest()
     return fields
 
 
 def check_export(doc, network, pyramid, previous):
     require(doc["chain_id"] == network, "Export network changed")
-    require(digest(canonical(doc["app_state"]["pyramid"])) == digest(canonical(pyramid)),
+    require(digest(canonical(doc["app_state"]["pyramid"])) == digest(canonical(pyramid, archive=True)),
             "Pyramid export drift")
     initial = number(doc["initial_height"])
     require(initial > previous, "Export height did not advance")
@@ -233,7 +238,7 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity):
     cli("export", "--output-document", second, home=fresh)
     next_height = check_export(json.loads(second.read_bytes()), new_id, pyramid, rows[-1]["height"])
     return {"network": new_id, "initial_height": initial, "reexport_height": next_height,
-            "verified_headers": len(rows), "pyramid_sha256": digest(canonical(pyramid))}
+            "verified_headers": len(rows), "pyramid_sha256": digest(canonical(pyramid, archive=True))}
 
 
 def drill(tmp):
