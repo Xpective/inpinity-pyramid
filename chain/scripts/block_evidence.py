@@ -86,7 +86,7 @@ def status_height(rpc):
     return number(sync["latest_block_height"])
 
 
-def block_record(rpc, height):
+def block_record(rpc, height, *, network=NETWORK):
     block = rpc("block", height=height)
     result = rpc("commit", height=height)
     header = block["block"]["header"]
@@ -95,7 +95,7 @@ def block_record(rpc, height):
     block_hash = hash32(block["block_id"]["hash"])
     require(result["canonical"] is True, f"Noncanonical commit at {height}")
     require(header == signed["header"], f"Header disagreement at {height}")
-    require(header["chain_id"] == NETWORK and number(header["height"]) == height and
+    require(header["chain_id"] == network and number(header["height"]) == height and
             number(commit["height"]) == height, f"Chain/height mismatch at {height}")
     require(hash32(commit["block_id"]["hash"]) == block_hash,
             f"Commit/block mismatch at {height}")

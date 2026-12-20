@@ -52,6 +52,10 @@ jobs:
       - name: Build all Go packages
         run: go build -mod=readonly ./...
 
+      - name: Isolated cold restore of disposable single-validator chain
+        run: python -B scripts/node_restore.py
+        timeout-minutes: 8
+
   isolated-protocol-checks:
     name: Isolated AI candidate and Pyramid protobuf checks
     runs-on: ubuntu-latest
