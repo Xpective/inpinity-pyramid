@@ -85,3 +85,7 @@ Kein Keeper, Proto, Claim- oder Ownership-Code in diesem Schritt.
 Lokale Strukturabnahme bei `8cc5389`: 46/46 Skripttests, Audit 231/231,
 398 Chain-IDs, Git 0/0, Node-Höhe 9959. Kein Creator-Keeper getestet;
 DEC-002 und Claim-/Lock-Vertrag weiterhin offen.
+
+[Idee 400](NATIVE_TOKENFACTORY_V1.md) ergänzt einen isolierten
+Tokenfactory-Policy-Kandidaten mit synthetischen Creator-Snapshots.
+Keine echte Claim-Berechtigung, kein Ersatz für x/creator.

@@ -1,0 +1,101 @@
+# Idee 400 — Native Tokenfactory: isolated policy candidate
+
+20.12.2026 · DRAFT / keine App-Registrierung. Der Projektinhaber
+beauftragt die Weiterentwicklung auf main. Claim-/Fee-/SDK-Freigaben
+bleiben offen. Bezug: Ideen 54–55, 131, 170, 191–193,
+[SLOT_CLAIM_SPEC](SLOT_CLAIM_SPEC.md), [Creator Registry 398](CREATOR_REGISTRY_V1.md),
+[Economy 399](INPI_ECONOMY_ENGINE_V1.md), [Modulplan](MODULE_ARCHITECTURE.md).
+
+### 400. Immutable Creator Supply Charter
+
+Ein Creator-Token erhält einen eigenen unveränderlichen Brutto-Cap
+und einen getrennten Zähler für tatsächlich gemintete und verbrannte
+Einheiten. In diesem Kandidaten kann der Creator zusätzlich seine
+Mint-Befugnis endgültig schließen. Diese Regeln sind ein Vorschlag
+für Creator-Tokens, nicht eine bereits beschlossene globale
+Tokenfactory-Policy. Die native INPI-Cap-Regel bleibt separat.
+
+| Domäne | Zuständigkeit |
+|---|---|
+| Genesis/Slot | x/pyramid, read-only |
+| Claim und ein aktives Projekt | zukünftiges x/creator |
+| Denom-Policy, Creator-Admin, Cap und Mint-/Burn-Historie | zukünftiges x/tokenfactory |
+| Kontobestände und aktueller Supply | vorhandenes SDK x/bank |
+| Handel, LP-Anteile, Lock und Incentives | spätere AMM-/Escrow-Domänen |
+
+## Ausführbarer Kandidat
+
+chain/x/tokenfactory/policy ist eine isolierte, rein funktionale
+Go-Bibliothek ohne Keeper, Speicher, Protobuf, Bank-Zugriff, Msg-Server
+oder App-Integration. Create nutzt hypothetische CreatorView-Daten;
+es prüft weder Claims noch Signaturen. Ein-Projekt-Regel und
+Denom-Kollision werden anhand des gelieferten Snapshots geprüft, nicht
+gegen persistenten State. Die tatsächliche Autorisierung muss x/creator
+im selben atomaren SDK-Übergang liefern; kein Guardian-Gate.
+
+Vorgeschlagener Namespace: factory/<synthetische 20-Byte-Hex-ID>/<subdenom>,
+lowercase ASCII, Subdenom 3–32 Zeichen, beginnt mit Buchstaben.
+Dies ist bewusst KEIN finaler Bech32-Vertrag. Bekannte reservierte
+Subdenoms (inpi, uinpi, ainpi, usdc, btc, eth) werden abgelehnt;
+das allein verhindert keine Markenimitation oder gefälschte Assets.
+Metadaten, echte Adressvalidierung, IBC-Denom-Traces, Registrierung
+und Anzeige unabhängig prüfen. Name ist nicht Asset-Herkunft.
+
+Beträge sind kanonische Dezimalstrings mit 256-Bit-Grenze;
+arithmetisch math/big, keine Float/uint64-Geldbeträge.
+Dezimalstellen 0–18 als Kandidat je Creator-Token. Cap wird bereits
+in kleinsten Einheiten übergeben. Admin ist in diesem Kandidaten
+unveränderlich der Creator; Mint zunächst nur an ihn, Transfers
+später über SDK bank. Holder-Burn ausschließlich eigener verfügbarer
+Bestand; keine fremden Bestände, keine Konfiskation. Brutto-Cap
+öffnet nach Burn keine neue Kapazität. MintClose permanent im
+Transitionsmodell, keine Wiederöffnung, kein Admin-Transfer.
+Projektdeprecation, Wiederaktivierung, Migration und Fee bleiben offen.
+
+```mermaid
+flowchart TD
+    C["x/creator · authentifizierte Claim- und Projektprüfung (zukünftig)"] --> T["Tokenfactory Policy / Cap"]
+    T --> P["Atomarer SDK-Übergang (zukünftig)"]
+    P --> B["x/bank · Supply / Mint / Burn"]
+    P --> R["Tokenfactory · Bruttozähler / Burn / MintClose"]
+    B --> D["AMM / Creator-LP (zukünftig)"]
+```
+
+Der Kandidat überprüft supply = grossMinted - burned und grossMinted
+<= cap anhand eines gelieferten Bank-Snapshots. Mint/Burn liefert
+nur einen neuen Record und erwartete Bank-Werte, keine Ausführung.
+Records sind Werte mit unveränderlichen Stringfeldern (keine
+big.Int-Aliasbildung); sie sind keine fälschungssicheren Belege.
+Determinismus ist kein Replay-Schutz. Realer SDK-Übergang benötigt
+Signatur, Nonce, atomare State-/Bank-Prüfung, Fee-Abwicklung,
+vollständigen Mint-/Burn-/IBC-Pfad-Audit, Genesis-/Export/Restore und
+unabhängige AppHash-Reproduktion. Insbesondere externe Burns müssen
+mit demselben Zähler reconciled werden, IBC-Escrow und Voucher
+dürfen nicht als neue originäre Creator-Emission zählen.
+Native INPI darf nie als Tokenfactory-Denom gemintet werden.
+
+## Abnahme
+
+```bash
+cd chain
+GOMAXPROCS=2 go test ./x/tokenfactory/policy -count=1 -v
+GOMAXPROCS=2 go test ./... -count=1
+GOMAXPROCS=2 go vet ./...
+GOMAXPROCS=2 go build ./...
+go mod verify
+```
+
+Go-CI nimmt das Paket über die vorhandene ./...-Suite auf.
+Kein eigener zweiter Bank-State, keine neue Dependency.
+Nächste Voraussetzung: DEC-002 und Claim-/Lock-/Fee-Vertrag,
+danach tatsächliche Creator-Registry und Tokenfactory-Keeper
+mit SDK-Integrationstests. Keine Token-Erstellungsgebühr von 1.000 INPI
+aktiviert (54–55/131 Entwurf); Cap-, Admin-, Lifecycle-, Fee- und
+Denom-Entscheidungen vor Freeze ausdrücklich bestätigen.
+
+| ID | Status | Code / Abnahme | Offene Grenze |
+|---|---|---|---|
+| 400 | Isolierter Policy-Kandidat | chain/x/tokenfactory/policy; 8 Go-Tests | echte Claim-/Bank-/Fee-Autorisierung, State, SDK-Wiring, Freigabe |
+
+Vorheriger Stand 382c3b4 lokal: 77/77 Skripttests, Audit 235/235,
+399 Chain-IDs, 70 GOV-IDs, Node 10360 synchronisiert, Git 0/0.

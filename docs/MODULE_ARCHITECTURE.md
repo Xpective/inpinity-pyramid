@@ -137,3 +137,10 @@ Das vorhandene `chain/x/chain` ist weiterhin ein generisches Scaffold und derzei
 ## AI Citizen Zielmodul (18.12.2026)
 
 [AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.md): x/ai bleibt Knowledge Registry; x/citizenship und entsprechende Proto-Pfade sind ein Modulvorschlag, kein bestehendes Wiring. Identität, Rechte, Treasury, menschliche Citizen Governance, Audit und Validator-Eligibility getrennt; Standardmodule prüfen. Off-chain unter chain/ai-engine; 37/63 und separater BFT-Cap gemäß [Sovereignty](HUMAN_SOVEREIGNTY_63_37.md). DEC-024–031 und Produktions-Gates vor Umsetzung.
+
+## Tokenfactory-Kandidat (20.12.2026)
+
+[Idee 400](NATIVE_TOKENFACTORY_V1.md): rein funktionales Go-Paket
+unter chain/x/tokenfactory/policy, kein registriertes SDK-Modul.
+Cap-/Burn-/Admin-/Namespace-Regeln als Entwurf, x/creator und x/bank
+bleiben die vorgesehenen Autoritäten. Keine Konsensaktivierung.

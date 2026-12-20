@@ -120,6 +120,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 ## Gate 8 — Creator und Guardian
 
 - [ ] Ein-Projekt-Regel und Creator-Identität spezifizieren. [Idee 398 / State-Vertrag](CREATOR_REGISTRY_V1.md) als Entwurf, keine Claim-Implementierung.
+- [~] [Tokenfactory 400](NATIVE_TOKENFACTORY_V1.md): isolierter Go-Policy-Kandidat, keine App-Registrierung; Creator-/Bank-/Fee-Gates offen.
 - [ ] Risikoindikatoren zunächst nur als Warn-/Flag-System starten.
 - [ ] Einspruchs- und Review-Verfahren implementieren.
 - [ ] Sanktionen an klare Governance-Regeln und Timelocks binden.

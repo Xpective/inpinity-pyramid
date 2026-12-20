@@ -172,3 +172,8 @@ Lokale Abnahme des vorherigen Stands 82b8bff: 69/69 Skripttests,
 234/234 Markdown, 399 Chain-IDs, 70 GOV-IDs, Node 10293,
 Git 0/0. Growth-Rechnung 5 Mio. INPI + 2500 USDC bei
 konstantem Modellpreis, 91 Mio. Reserve unverbraucht.
+
+Lokale Abnahme bei `382c3b4`: 8/8 neue Tests, 77/77 Skripttests,
+Audit 235/235, Node 10360 synchronisiert, Git 0/0. Nur synthetische
+Berechnung, keine Handels- oder Staking-Freigabe. Nächster
+[Tokenfactory-Kandidat 400](NATIVE_TOKENFACTORY_V1.md).
