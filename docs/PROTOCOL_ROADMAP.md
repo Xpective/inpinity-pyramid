@@ -11,7 +11,7 @@ Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlich
 - Lokale Nachweise laut Terminalausgaben: `go build ./...`, `go test ./... -count=1`, 15/15 Python-Genesis-Prüfungen und Python-/Go-Merkle-Root-Abgleich über 1.000.000 Slots.
 - Die lokale Ein-Validator-Chain `inpinity-local-1` hat Block 1 und 2 committed; eine spätere Statusabfrage zeigte Höhe 30. Der Validator war BONDED.
 - Export/Import und erneute Hash-/Root-Prüfung sind für die kleine 4-Slot-DefaultGenesis nachgewiesen.
-- Ein separater lokaler Ein-Validator-Kandidat `inpinity-pyramid-1` mit 1.000.000 Produktionsslots wurde gestartet (frühe Prüfung: Höhe 61, `catching_up=false`). 100-Block- und Neustartnachweis sowie isolierter App-Restore bestanden. Node-Export und -Restore, Mehrknoten-AppHash-Prüfung, Clean-Checkout-/CI- und Protobuf-Reproduzierbarkeit bleiben offen.
+- Ein separater lokaler Ein-Validator-Kandidat `inpinity-pyramid-1` mit 1.000.000 Produktionsslots wurde gestartet (frühe Prüfung: Höhe 61, `catching_up=false`). 100-Block- und Neustartnachweis sowie isolierter App-Restore bestanden. Kaltsicherung und Wiederherstellung einer temporären Node bestanden. Node-Export/Import, Mehrknoten-AppHash-Prüfung, Clean-Checkout-/CI- und Protobuf-Reproduzierbarkeit bleiben offen.
 - Das Merkle-Encoding ist weiterhin DRAFT — NOT FROZEN.
 - Die lokale Testkonfiguration verwendet `stake`; native `uinpi`-Konfiguration ist nicht freigegeben.
 
@@ -68,7 +68,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Separates Node-Home `$HOME/inpinity-genesis-validation-1` mit Chain-ID `inpinity-pyramid-1` und vollständigen 1.000.000 Produktionsslots initialisiert und gestartet (lokaler Ein-Validator-Nachweis).
 - [x] Produktions-Genesis validiert; Gentx erzeugt und gesammelt; CometBFT-Blockproduktion dokumentiert.
 - [ ] Export-/Import-Round-Trip der vollständigen Produktions-Genesis prüfen.
-- [x] App-Integrationstest für Produktions-Genesis ergänzt und lokal bestanden (Artefaktprüfung, Import, Export, erneuter Import in frische App-Instanz und Root-/Ziffernvergleich); vollständiger Go-Testlauf bestanden und GitHub Actions für `main` erfolgreich. Der lokale Node-Level-Export/Import- und Restore-Nachweis bleibt offen.
+- [x] App-Integrationstest für Produktions-Genesis ergänzt und lokal bestanden (Artefaktprüfung, Import, Export, erneuter Import in frische App-Instanz und Root-/Ziffernvergleich); vollständiger Go-Testlauf bestanden und GitHub Actions für `main` erfolgreich. Der lokale CLI-Export/Import bleibt offen. Kaltsicherung siehe Idee 268.
 
 **Abnahme:** Produktions-Genesis lokal gestartet; vollständige Import-/Export- und Restore-Abnahme bleibt offen.
 
@@ -89,9 +89,10 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] [407–412](APP_RECOVERY_V1.md) Isolierte App-Wiederherstellung, AppHash-Vergleich, Abweichungsdiagnose und RPC-Prüfung implementiert.
 - [x] 412 Einzelnode-Wiederholung auf `fa63a1b` für 100 Header bestanden.
 - [ ] 412 RPC-Vergleich mit zwei getrennten, synchronisierten Nodes durchführen.
-- [ ] Snapshot-/Restore-Test auf Node-Ebene separat durchführen.
+- [x] 268 [Node-Kaltsicherung und Wiederherstellung](APP_RECOVERY_V1.md) in GitHub Actions auf 31769e8 geprüft. 100 historische Blöcke stimmen überein, Fortsetzung von Signierhöhe 103 bis 113.
+- [ ] SDK-Snapshot und unabhängige Wiederherstellung über State Sync prüfen.
 
-**Abnahme:** Lokaler Testchain-Start und erste Blockproduktion nachgewiesen; 100-Block-RPC-Nachweis erbracht; kontrollierter Restart bestanden; Produktions-Genesis-/Restore-Nachweis noch offen.
+**Abnahme:** Lokaler Testchain-Start und erste Blockproduktion nachgewiesen; 100-Block-RPC-Nachweis erbracht; kontrollierter Restart bestanden; isolierter Node-Restore mit Produktionsgeometrie bestanden. CLI-Export/Import bleibt offen.
 
 ## Gate 6 — Pyramiden-Protokoll
 

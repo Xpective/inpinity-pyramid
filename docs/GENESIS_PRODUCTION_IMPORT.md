@@ -2,7 +2,7 @@
 
 > [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain) — Die lokale REST-Stichprobe am Millionenprofil bestand. App-Export und erneuter Import sind getestet. Der eigenständige CLI-Export mit Wiederanlauf in einer isolierten Umgebung bleibt offen.
 
-- **Status:** Produktions-Genesis wird durch einen automatisierten App-Level-Export-/Import-Round-Trip mit 1.000.000 Slots geprüft (`chain/app/pyramid_production_genesis_test.go`). Noch offen sind der Node-/CLI-Level-Export-/Import-Round-Trip, 100 aufeinanderfolgende Blöcke, Neustart/Snapshot-Restore und unabhängige AppHash-Reproduzierbarkeit.
+- **Status:** Produktions-Genesis wird durch einen automatisierten App-Level-Export-/Import-Round-Trip mit 1.000.000 Slots geprüft (`chain/app/pyramid_production_genesis_test.go`). Noch offen sind der Node-/CLI-Level-Export-/Import-Round-Trip, SDK-State-Sync und unabhängige AppHash-Reproduzierbarkeit. Für 100 Blöcke, Neustart und isolierte Kaltsicherung siehe [Idee 268](APP_RECOVERY_V1.md).
 - **Priorität:** V1-KERN, vor Recovery, Tokenomics, Claims oder Creator-Funktionen.
 - **Grundsatz:** PYRAMID-FIRST. Bestehende Test-Homes und Validator-Schlüssel bleiben unangetastet.
 

@@ -303,3 +303,11 @@ Aus dem Verzeichnis chain ausführen
 ```bash
 GOMAXPROCS=2 go test ./x/creator/claim -count=1 -v
 ```
+
+### Betreiberlauf auf 0329b38 am 20.12.2026
+
+Alle vier Go-Tests des Pakets claim bestanden auf dem Mac des Betreibers.
+TestExclusiveOwnerAndReplay, TestGenesisBoundsAndLateFailure,
+TestFailedTxAndStableOrder und TestCitizenBoundary prüfen das isolierte
+Modell. Der Begleitlauf der Testchain bis Höhe 13.344 enthält keine
+Claim-Transaktion als Nachweis.

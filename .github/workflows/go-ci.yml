@@ -53,7 +53,9 @@ jobs:
         run: go build -mod=readonly ./...
 
       - name: Isolated cold restore of disposable single-validator chain
-        run: python -B scripts/node_restore.py
+        run: |
+          python -B -m unittest discover -s scripts -p test_node_restore.py -v
+          python -B scripts/node_restore.py
         timeout-minutes: 8
 
   isolated-protocol-checks:

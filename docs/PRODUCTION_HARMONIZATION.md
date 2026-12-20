@@ -112,4 +112,4 @@ Nächste bestehende Abnahmen in Reihenfolge
 
 1. [x] 212 und 35 lokal geprüft. Zeitabweichung bei DEC-007 berücksichtigen.
 2. [x] 206–208 auf 13.051–13.150 und 13.136–13.235 lesend geprüft. [Claim-Replay](SLOT_CLAIM_SPEC.md) für 209–211 und 388 isoliert ergänzt.
-3. 268 auf Node-Ebene abschließen. Wiederherstellung nur isoliert und ohne parallelen Validator-Signer.
+3. [x] 268 [Kaltsicherung und Node-Restore](APP_RECOVERY_V1.md) mit einem temporären Validator bestanden. Mehrknotenvergleich 390 offen.

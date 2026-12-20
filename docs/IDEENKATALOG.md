@@ -314,7 +314,7 @@ Die exakten Preimages und Byte-Längen bleiben bis zu unabhängigen Cross-Tests 
 
 266. Phase 0 — Repository und Architektur: Scaffold und Kernmodul sind versioniert; Dokumentationsabgleich und reproduzierbare Clean-Checkout-Prüfung bleiben offen.
 267. Phase 1 — Genesis-Generator: vorhanden; Genesis-Artefaktprüfung 15/15 bestanden.
-268. Phase 2 — lokale Testchain: Ein-Validator-Chain gestartet; Block 1 und 2 committed, spätere Statusabfrage zeigte Höhe 30; 100-Block-/Restore-Gate offen.
+268. Phase 2 — lokale Testchain: Ein-Validator-Chain gestartet; Block 1 und 2 committed, spätere Statusabfrage zeigte Höhe 30; 100 Blöcke, Neustart und [isolierter Node-Restore](APP_RECOVERY_V1.md) belegt.
 269. Phase 3 — x/pyramid: SDK-Modul integriert; Genesis-Validierung, Keeper und Export/Import vorhanden; Produktions-Genesis und Proof-Queries offen.
 270. Phase 4 — Recovery-Anchor/Checkpoint.
 271. Phase 5 — Tokenomics und Emission.
@@ -421,7 +421,7 @@ Drei zusätzliche Ideen sind in [IDEENKATALOG_ERWEITERUNG_351-353.md](IDEENKATAL
 
 Die Einträge 354–384 sind Assistentenvorschläge. Die nachstehenden lokalen Testangaben beziehen sich auf die am 17.12.2026 nach Synchronisierung auf `main` ausgeführten Python- und Go-Prüfungen; sie ersetzen weder CI-Nachweise noch offene Produktions-/Upgrade-Gates.
 
-- [x] **354 — App-Level Production Genesis Round-Trip:** Integrationstest für Produktionsartefakte vorhanden und im lokalen vollständigen Go-Testlauf bestanden. Node-Level-Export/Import und Restore bleiben offen.
+- [x] **354 — App-Level Production Genesis Round-Trip:** Integrationstest für Produktionsartefakte vorhanden und im lokalen vollständigen Go-Testlauf bestanden. Node-Level-Export/Import bleibt offen. Kaltsicherung siehe 268.
 - [~] **355 — Import Resource Budget:** Größen- und Dekompressionsgrenzen sowie negative Tests vorhanden; Betriebsprofiling und vollständige Failure-Injection offen.
 - [~] **356 — AppState Compatibility Matrix:** Matrix und App-Kompatibilitätstest vorhanden; Upgrade-Migrationspfade und Binary-Kompatibilität offen.
 - [~] **357 — Failure Injection:** Validierungs- und beschädigte Genesis-Fälle getestet; gezielte Store-Schreibfehler-/Rollback-Injektion offen.
@@ -438,7 +438,7 @@ Die Einträge 354–384 sind Assistentenvorschläge. Die nachstehenden lokalen T
 - [x] **374 — Eigenständiger Genesis-Integritätsaudit:** vollständige Go-Test-Suite lokal bestanden; Audit bleibt read-only und Merkle DRAFT.
 - [x] **375 — Begrenzte Ziffern-Range-Queries:** vollständige Go-Test-Suite einschließlich gRPC-/REST-Gateway-Tests lokal bestanden; Query bleibt read-only und auf 1.024 Ziffern begrenzt.
 - [ ] **376 — Getrennte Proof-Query-Schnittstelle:** BLOCKED bis Merkle-Freeze, unabhängiges Review, Proof-Vertrag und erforderliche ADR-Freigabe.
-- [x] **377 — Kanonischer Genesis-Exportvergleich:** vollständige Go-Test-Suite einschließlich App-Produktions-Genesis-Fixture lokal bestanden; Node-Level-Round-Trip und Restore bleiben offen.
+- [x] **377 — Kanonischer Genesis-Exportvergleich:** vollständige Go-Test-Suite einschließlich App-Produktions-Genesis-Fixture lokal bestanden; Node-Level-Round-Trip bleibt offen. Kaltsicherung siehe 268.
 - [~] **378 — Manifest-Provenienzprüfung:** Python-Artefakt- und Mutationstests lokal bestanden; zusätzliche Manifestfelder bleiben ohne Schemaentscheidung ausgeschlossen.
 - [x] **379 — Query-Kompatibilitätsvertrag:** Dokumentation sowie Go-Tests für Query-/Gateway-Verhalten in der vollständigen Suite lokal bestanden.
 - [ ] **380 — Pyramid-State-Migrationsprüfer:** BLOCKED bis eine reale Vorgänger-State-Version und ein Migrationsvertrag existieren.
