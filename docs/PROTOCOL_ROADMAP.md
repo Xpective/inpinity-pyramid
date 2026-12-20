@@ -81,7 +81,10 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Produktions-Genesis-Kandidat mit 1.000.000 Slots lokal gestartet; frühe Prüfung: Höhe 61, `catching_up=false`.
 - [x] Mindestens 100 aufeinanderfolgende Blöcke mit Chain-ID, Genesis-Hash, App-Version und Blockhöhe protokollieren. [Block Evidence V1 / Idee 392](BLOCK_EVIDENCE_V1.md): lokaler RPC-Nachweis 9288–9387 und Offline-Prüfung am 20.12.2026 bei 0956592 bestanden.
 - [x] 206–208 [Versionsvergleich](BLOCK_EVIDENCE_V1.md) und gemeinsame Go-/Python-Vektoren implementiert.
-- [ ] 206–208 Auf den Höhen 13.051–13.150 live prüfen. Release-Bindung separat nachweisen.
+- [x] 206–208 Zwei [Regelfenster](BLOCK_EVIDENCE_V1.md) mit 185 verschiedenen Höhen und übereinstimmenden Regelwerten geprüft.
+- [ ] Autorisierte Release-Bindung separat nachweisen.
+- [x] 209–211 und 388 [isolierter Claim-Replay](SLOT_CLAIM_SPEC.md) mit Citizen-Prüfung, Reihenfolge und Negativtests.
+- [ ] SDK-Transaktionen, Gebühren und persistente Claim-Invarianten nach Spezifikationsfreigabe prüfen.
 - [x] Kontrollierten Neustart testen: [Restart Evidence / Idee 394](RESTART_EVIDENCE_V1.md), lokale Abnahme 20.12.2026 bei f8ddf29, zwei neue Blöcke nach Start und identische Historie.
 - [x] [407–412](APP_RECOVERY_V1.md) Isolierte App-Wiederherstellung, AppHash-Vergleich, Abweichungsdiagnose und RPC-Prüfung implementiert.
 - [x] 412 Einzelnode-Wiederholung auf `fa63a1b` für 100 Header bestanden.

@@ -267,3 +267,39 @@ konkretisiert die vorgeschlagene zusätzliche 30-Tage-Frist nach Claim
 und Archivierung. Kein Ersatz der bisherigen Citizen-Lock-Frist,
 keine Freigabe des konkreten DEC-002-Modells, Axis-/Vesting-/Fee- oder
 SDK-Vertrags. Frühreview/Score umgehen keine Claim- oder Projektgrenze.
+
+## Isolierte Prüfung der Ideen 209–211 und 388
+
+Das Go-Paket [claim](../chain/x/creator/claim/replay.go) rekonstruiert
+aus synthetischen Transaktionsergebnissen eine separate Zuordnung von
+Slot-ID zu Konto und Ausführungsposition. Die Eingabe umfasst eine
+statische Reservierungsliste und eine geordnete Historie ab leerem Bestand.
+
+- [x] 209 Pro Slot ist nur ein Konto zulässig. Eine fremde Belegung
+  ergibt ErrOwner, eine Reservierung ErrReserved.
+- [x] 210 Die Geometrie prüft Reihe und Position. Die ID ist der
+  nullbasierte GlobalIndex plus eins. Der Test durchläuft 1 bis 1.000.000
+  und prüft ungültige Randwerte. Die Achse bleibt rein geometrisch.
+- [x] 211 Eine erneute Belegung durch dasselbe Konto ergibt ErrRepeat,
+  auch innerhalb einer Transaktion und an einer späteren Höhe.
+- [x] 388 Im Testmodell steigen Höhe und Transaktionsindex lexikografisch.
+  Innerhalb der Transaktion steigen die Nachrichtenindizes strikt. Lücken
+  erlauben andere Nachrichten. Alle Transaktionen einer Höhe verwenden
+  dieselbe Zeit. Fehlgeschlagene Transaktionen belegen keine Slots.
+  Ein widersprüchlicher Erfolg verwirft die gesamte abgeleitete Ansicht.
+
+Die Eingabe liefert pro Transaktion ein Konto mit synthetischer Lock-Historie.
+Das Paket prüft diese Historie zur Blockzeit mit x/citizen/lock. Es setzt
+die Richtigkeit der Eingaben voraus, einschließlich der Zuordnung des
+Kontos, der Vorgeschichte und des gemeldeten Ausführungsergebnisses.
+Die Ausgabe ist eine lokale Prüfansicht ohne persistente Schreibrechte.
+
+- [ ] SDK-Integration mit authentifiziertem Absender, verbindlichem Lock-State,
+  Gebühren, Ante-Fehlern, Gas, Rollback, Restart und autorisierter Aktivierung.
+  Keine Aktivierung von MsgClaimSlot, NFTs, Auktionen oder Projektfreigaben.
+
+Aus dem Verzeichnis chain ausführen
+
+```bash
+GOMAXPROCS=2 go test ./x/creator/claim -count=1 -v
+```

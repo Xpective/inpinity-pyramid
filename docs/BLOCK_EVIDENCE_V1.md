@@ -100,3 +100,24 @@ Für eine erneute Prüfung mit gleicher Starthöhe kann zusätzlich
 Die Blockprüfsumme umfasst auch die lokale Genesis-Datei. Geänderte
 Formatierung oder fehlende Historie können die Prüfung scheitern lassen.
 Das Werkzeug startet keinen Node und ändert weder Konsens noch Genesis.
+
+### Betreiberlauf 20.12.2026 auf 948a001
+
+- [x] 206 und 208 auf inpinity-pyramid-1 in zwei Fenstern abgefragt.
+  Beide ergaben jeweils ein Segment mit Blockprotokoll 11, Header-App 0
+  und Parameter-App 0. Die 15 gemeinsamen Höhen 13.136–13.150 ergeben
+  zusammen mit den übrigen Höhen 185 verschiedene Blöcke.
+- [x] 207 Lokale Referenz mit Manifest 1, inpinity.slot.v1 und Pyramid-Modul 1
+  durch TestRuleWindowVectors und den Python-Lauf geprüft.
+- [ ] Release-/Binary-Zuordnung, autorisierte Regelwechsel und unabhängige
+  Gegenprüfung offen. Beide Fenster stammen vom selben Node.
+
+| Höhen | timeline_sha256 |
+|---|---|
+| 13.051–13.150 | `63170c789dbca9e8223c9a9956a2b943a7ffd25b24f900d1ff44c012df7fd65a` |
+| 13.136–13.235 | `f8797c0e30b66bdab1d6886584a82eb22f67c58d541c2b1b1e5bd17657bdc890` |
+
+Die erste Blockprüfsumme entsprach dem obigen Supply-Lauf.
+Für das zweite Fenster gilt `de1510f9e9c8a5b730cd3df6ceb83d6f70acd9c0d6eeca3a31b93b319245ec28`.
+Beide Segmente liefern rules_sha256
+`0ae6893c04e6384e68746e3faee2ce917c1815206246cdd98a272ed219dcc5a2`.

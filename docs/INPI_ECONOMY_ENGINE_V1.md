@@ -170,3 +170,13 @@ zwischen Höhen und Kalenderzeit relevant. Ausschließlich als Rechenbeispiel
 würden 499.320.000 Intervalle bei konstant diesem Mittel etwa 81,30
 Modelljahre zu 365 Tagen dauern. 99 Intervalle reichen für keine Prognose.
 Die laufende Chain verwendet stake. Es wurde keine INPI-Emission aktiviert.
+
+### Zweite Stichprobe auf 948a001
+
+Auf den Höhen 13.162–13.261 stieg die Gesamtmenge von 100.026.324
+auf 100.026.522 stake. Der Distribution-Saldo stieg von 26.324 auf
+26.522, der gebundene Pool blieb bei 100.000.000. Der Lauf erfasste
+198 Mint und 0 Burn über 99 Übergänge. Das mittlere Intervall betrug
+rund 5,126 Sekunden. Die Gesamtdauer lag 86,531852 Sekunden unter
+dem Sechs-Sekunden-Ziel. Die beiden Stichproben decken die zwölf
+Übergänge zwischen 13.150 und 13.162 nicht ab.

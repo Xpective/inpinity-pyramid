@@ -402,8 +402,9 @@ Drei zusätzliche Ideen sind in [IDEENKATALOG_ERWEITERUNG_351-353.md](IDEENKATAL
 ### 18.3 Versionierung und Invarianten — Ideen 206–213
 
 - [~] **206–207 — Versionierungsgrundlagen:** Genesis-Schema-Version und Modul-ConsensusVersion sind vorhanden; eigenständige, vollständige Protokoll-/Leaf-Encoding-Versionierung und App-Binary-Versionierung sind noch offen.
-- [~] **208 — eindeutige Regelversion pro Block:** [Regelsegmente 206–208](BLOCK_EVIDENCE_V1.md) lesend implementiert. Protokoll- und Upgrade-Zuordnung offen.
-- [ ] **209–211 — Ownership-, Claim- und Replay-Invarianten** bleiben bis zum Claim-Vertrag offen.
+- [~] **208 — eindeutige Regelversion pro Block:** [Regelsegmente 206–208](BLOCK_EVIDENCE_V1.md) in zwei Live-Fenstern geprüft. Protokoll- und Upgrade-Zuordnung offen.
+- [x] **209–211 — isolierter [Claim-Replay](SLOT_CLAIM_SPEC.md)** prüft eindeutige Kontozuordnung, gültige Positionen und Doppelbelegung.
+- [ ] Durchsetzung im SDK und persistenter Claim-State nach Freigabe.
 - [x] **212 — Supply und Salden** im SDK-Replay, beim App-Restore und für stake im Live-Fenster geprüft. [Betreiberlauf](INPI_ECONOMY_ENGINE_V1.md)
 - [~] **213 — Genesis-Root-Schutz:** es gibt keinen normalen Msg-Pfad zur Änderung des Genesis-Roots und InitGenesis lehnt eine zweite Initialisierung ab. Ein vollständiger Invariant-/Restore-Nachweis steht noch aus.
 
