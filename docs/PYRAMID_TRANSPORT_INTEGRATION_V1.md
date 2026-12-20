@@ -1,4 +1,4 @@
-# Idee 402 — Live Pyramid Transport & Integration Decision Gate
+# Ideen 402–403 — Live Pyramid Transport & Integration Decision Gate
 
 20.12.2026 · main · Testchain read-only. Keine Claim-/Ownership-
 Implementierung oder neue Konsensregel. Bezug: Gate 6, Ideen
@@ -27,7 +27,7 @@ unabhängigen Validators. Chain-ID und Synchronisation separat
 über vorhandenen RPC-Status prüfen; gRPC-Identitätsvergleich allein
 beweist nicht, dass beide Ports demselben Prozess gehören.
 Die Standard-CI kompiliert den Test, führt den Live-Pfad jedoch
-bewusst nicht ohne den lokalen Millionen-Node aus. Abnahme offen.
+bewusst nicht ohne den lokalen Millionen-Node aus. Lokale Abnahme am 20.12.2026 laut Betreiberprotokoll bestanden.
 
 ```bash
 bash chain/scripts/status_testchain.sh
@@ -88,9 +88,54 @@ nur Geometrie; konkrete Claim-/Auktionsregel DEC-013 offen.
 
 | ID | Status | Code / Abnahme | Offene Grenze |
 |---|---|---|---|
-| 402 | Live-Transporttest vorbereitet | chain/app/pyramid_live_grpc_test.go; opt-in | lokale gRPC-Abnahme, DEC-002-Auswahl und Review, keine Claim-Aktivierung |
+| 402 | Live-Transporttest lokal bestanden | chain/app/pyramid_live_grpc_test.go; opt-in | DEC-002-Auswahl und Review, keine Claim-Aktivierung |
 
 Vorheriger Stand 1e06275 lokal: 77/77 Skripttests, 7/7 Creator-
 und 8/8 Tokenfactory-Go-Tests, gesamte Go-Suite, Vet, Build,
 mod verify bestanden; 237/237 Markdown, 401 Chain-IDs,
 70 GOV-IDs, Node 10558 synchronisiert, Git 0/0.
+
+
+### 403. Historische Blockreferenzen für Modell A prüfen
+
+Am Stand `743a504` meldete der Betreiber für Idee 402 sieben
+übereinstimmende GenesisInfo-Felder vor und nach zehn gültigen und
+elf abgewiesenen Anfragen. Die lokale Testchain blieb mit PID 10126
+von Höhe 11919 bis 11941 synchronisiert. Die 77 Skripttests, Go-Tests,
+Vet, Build und Modulprüfung bestanden. Der Explorer-Port war separat
+durch PID 6191 belegt. Diese Beobachtung gilt nur für diesen Lauf.
+
+`chain/scripts/block_slot_replay.py` verbindet die Nachweise aus
+392 und 394 mit der Studie 397. Pro Block wird die Reihe per binärer
+Suche über die 1000 Reihenenden bestimmt. Der Vergleich mit der
+Ganzzahlwurzel aus Studie 397 umfasst Status, Anzahl, Index, Reihe,
+Position, Spiegelposition und Achse. H0 stammt aus dem geprüften
+Genesis-Nachweis einschließlich dessen Normalisierung. Der erste
+Genesis-Block selbst ist in den historischen Bündeln ausgeschlossen.
+Nach einer Million Referenzen bleiben die folgenden Slots leer (null).
+
+Vom Repository-Stamm aus liest der erste Befehl 100 historische
+Blöcke über den lokalen RPC-Port 26657. Der zweite verarbeitet ein
+vorhandenes Blockbündel oder einen Neustartbericht vollständig offline.
+
+```bash
+python3 -B chain/scripts/block_slot_replay.py --genesis "$HOME/inpinity-genesis-validation-1/config/genesis.json"
+python3 -B chain/scripts/block_slot_replay.py --input "$REPORT" --full
+```
+
+Der Neustartbericht muss die bisherigen Identitäts- und Historienprüfungen
+bestehen. Alle 100 überlappenden Projektionen müssen gleich bleiben.
+Der Bericht umfasst danach 102 Blöcke. Bei einem einfachen Bündel ist
+`restart_overlap` null (0). Für wiederholte Vergleiche dasselbe Bündel
+verwenden, weil das Live-Fenster mit der Blockhöhe wandert.
+`source_sha256` bindet das kanonisch serialisierte Eingabedokument,
+`rows_sha256` die vollständige Projektion samt Blockhashes.
+
+Die Prüfung erkennt interne Widersprüche. Sie authentifiziert weder
+Signaturen noch die Herkunft der Eingabe. Sie führt keine Transaktionen
+erneut aus und berechnet keinen AppHash. DEC-002 und der unabhängige
+Mehrknotentest bleiben offen. Keine Aktivierung im Node.
+
+| ID | Status | Code / Abnahme | Offene Grenze |
+|---|---|---|---|
+| 403 | Offline-Projektion mit Testdaten geprüft | chain/scripts/test_block_slot_replay.py | Live-Lauf und unabhängige Prüfung offen |

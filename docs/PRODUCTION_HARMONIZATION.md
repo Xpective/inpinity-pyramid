@@ -3,7 +3,7 @@
 Basis: main 93bf827, 20.12.2026. Dieser Plan ergänzt den bestehenden
 [Modulplan](MODULE_ARCHITECTURE.md), die [Roadmap](PROTOCOL_ROADMAP.md),
 die [Einzelmatrix 1–391](IDEA_TRACEABILITY_MATRIX.md), [392–393](IDEENKATALOG_ERWEITERUNG_392-393.md), [394](RESTART_EVIDENCE_V1.md),
-[395](PYRAMID_PROOF_ENGINE_V1.md), [396](GENESIS_GUARD_V1.md), [397](BLOCK_SLOT_STUDY_V1.md), [398](CREATOR_REGISTRY_V1.md), [399](INPI_ECONOMY_ENGINE_V1.md), [400](NATIVE_TOKENFACTORY_V1.md), [401](CREATOR_ASSURANCE_V1.md), [402](PYRAMID_TRANSPORT_INTEGRATION_V1.md),
+[395](PYRAMID_PROOF_ENGINE_V1.md), [396](GENESIS_GUARD_V1.md), [397](BLOCK_SLOT_STUDY_V1.md), [398](CREATOR_REGISTRY_V1.md), [399](INPI_ECONOMY_ENGINE_V1.md), [400](NATIVE_TOKENFACTORY_V1.md), [401](CREATOR_ASSURANCE_V1.md), [402–403](PYRAMID_TRANSPORT_INTEGRATION_V1.md),
 den [AI Citizen Katalog](AI_CITIZEN_IDEAS_001-072.md) und
 [AI-Masterplan](INPINITY_AI_MASTERPLAN.md). Kein zweites State-Modell.
 Separater Governance-Forschungskatalog: [GOV-001–060](PLURAL_GOVERNANCE_MILLENNIUM_ROADMAP.md), keine neuen DEC-Freigaben.
@@ -32,7 +32,7 @@ tatsächlich getesteten Umfang.
 
 | Pfad | Originalquellen / Ideen | Ausführbare nächste Abnahme |
 |---|---|---|
-| Pyramid und Chain-Basis | 1–33, 157–213, 295–302, 351–391; ADR-0001/2/3 | Blocknachweis 392 und Restart 394 lokal bestanden; Restore und unabhängiger AppHash offen; Draft-Proofs 395 und Genesis Guard 396 lokal bestanden; Offline-Studie 397, direkter gRPC-Transporttest 402 und Entscheidungsvorlage DEC-002, Merkle-Review und Proof-Vertrag |
+| Pyramid und Chain-Basis | 1–33, 157–213, 295–302, 351–391; ADR-0001/2/3 | Blocknachweis 392 und Restart 394 lokal bestanden; Restore und unabhängiger AppHash offen; Draft-Proofs 395 und Genesis Guard 396 lokal bestanden; Offline-Studie 397, direkter gRPC-Transporttest 402 lokal bestanden, historische Projektion 403 für Modell A und Entscheidungsvorlage DEC-002, Merkle-Review und Proof-Vertrag |
 | Creator, Citizen, Assets | 61–84, 127, 132, 303–318; SLOT_CLAIM_SPEC | Spezifikationskandidat 398 und Lifecycle-/Review-Kandidat 401; Claim-/Registry-Vertikalschnitt nach DEC-002 und Claim-/Lock-Vertrag; unveränderte Genesis |
 | Economy und Tokenfactory | 34–60, 122, 126, 129–131, 170, 191–193; ECONOMICS_DRAFT | Offline-Emissionsmodell 399 und [Liquiditätskandidat](INPI_LIQUIDITY_BOOTSTRAP_V1.md), [Growth Vault](INPI_EXCHANGE_GROWTH_VAULT_V1.md), Supply-/Fee-Invarianten, vorhandene SDK-Module, isolierter Creator-Denom-Policy-Kandidat 400, danach SDK-Integration und geprüfte DEX-Integration; [Staking / Multi-Asset / AI Treasury](INPI_STAKING_MULTI_ASSET_AI_TREASURY_V1.md) |
 | Recovery und Witness | 85–120, 124, 141–143, 327–334; RECOVERY_PROTOCOL | Unabhängige Checkpoint-/Proof-Nachweise, Restore ohne Änderung finalisierter Historie |

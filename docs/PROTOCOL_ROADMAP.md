@@ -96,9 +96,10 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [ ] Merkle-Encoding nach unabhängiger Review und formalen Testvektoren einfrieren.
 - [x] Read-only `GenesisInfo`-Query implementiert: Proto, Query-Server, Gateway-Registrierung und Keeper-Unit-Tests vorhanden.
 - [x] Lokaler REST-Gateway-Integrationstest mit kleiner DefaultGenesis (2 Reihen, 4 Slots): HTTP 200, 7/7 Antwort-/Genesis-Prüfungen bestanden; erneute Go-Merkle-Root-Berechnung stimmte überein.
-- [~] Direkter gRPC-Client-Aufruf: [opt-in Live-Transporttest 402](PYRAMID_TRANSPORT_INTEGRATION_V1.md) vorbereitet; lokale Abnahme offen.
+- [x] Direkter gRPC-Client-Aufruf: [opt-in Live-Transporttest 402](PYRAMID_TRANSPORT_INTEGRATION_V1.md) laut Betreiberlauf auf `743a504` lokal bestanden.
 - [x] REST-Stichprobe mit 1.000.000 Slots über GenesisInfo und beide Digits-Präfixe am 20.12. bestanden.
-- [~] Live-Grenzfälle am Millionenprofil im Test 402 vorbereitet; tatsächliche Ausführung offen.
+- [x] Live-Grenzfälle am Millionenprofil in Test 402 lokal bestanden (10 gültige und 11 abgewiesene Anfragen).
+- [~] [Historische Projektion 403](PYRAMID_TRANSPORT_INTEGRATION_V1.md) für Modell A mit Testdaten geprüft. Live-Lauf offen.
 - [ ] Proof-Services separat spezifizieren und implementieren. [Offline-Draft-Proof-Engine / Idee 395](PYRAMID_PROOF_ENGINE_V1.md) lokal als Draft abgenommen; [Genesis Guard / Idee 396](GENESIS_GUARD_V1.md) lokal abgenommen; kein Proof-RPC und kein Freeze.
 - [ ] DEC-002: konkretes Block-/Slot-Modell, Startblock, Referenz-vs.-Verbrauch, leere Blöcke, Fehler-/Replay-Semantik und Kapazitätsende entscheiden und deterministisch testen. [Offline-Studie 397](BLOCK_SLOT_STUDY_V1.md) vergleicht A/B ohne Transition; DEC-002 bleibt offen; fortlaufende Blockhöhen nach 1 Mio. bestätigt.
 - [ ] Slot-Identität, Blockreferenz und mutable Slot-State strikt getrennt halten; kein EndBlock-Hook in x/pyramid ohne Lifecycle-Vertrag.
