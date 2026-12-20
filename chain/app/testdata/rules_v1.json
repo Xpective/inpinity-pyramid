@@ -1,0 +1,58 @@
+{
+  "manifest_version": 1,
+  "manifest_sha256": "450ae2a6de5f8cad170aeb1f5a80304671507879d4015feec13b181150f79b39",
+  "leaf_encoding_version": "inpinity.slot.v1",
+  "genesis_root": "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356",
+  "pyramid_module_version": 1,
+  "leaves": [
+    {
+      "input": [
+        1,
+        1,
+        3,
+        1
+      ],
+      "sha256": "b704534c2b9b6d838e9c039dd2abaff791355987b51d797dab9889f72ca08f90"
+    },
+    {
+      "input": [
+        2,
+        2,
+        4,
+        1
+      ],
+      "sha256": "3cf10e7704647f50ff13ebf496f7cf19445b9eae0e63005149bbb128e460d393"
+    },
+    {
+      "input": [
+        1000,
+        1999,
+        0,
+        9
+      ],
+      "sha256": "d6542d70edd15b7c498a497fe8c2694496e7a7ed6e3ff3da8caf3f5b36cd629a"
+    }
+  ],
+  "params": [
+    {
+      "max_bytes": 22020096,
+      "max_gas": -1,
+      "hash": "048091bc7ddc283f77bfbf91d73c44da58c3df8a9cbc867405d8b7f3daada22f"
+    },
+    {
+      "max_bytes": 100,
+      "max_gas": 0,
+      "hash": "c0bffeaab8e16948afec4ac6e56088d8072a68d0788301b53e60560e8d85ce58"
+    },
+    {
+      "max_bytes": 128,
+      "max_gas": 10000000,
+      "hash": "42bb348f95ed4bc03aff9f0042e7fb64d71d4809a64080b9135a57a4e44f9c00"
+    },
+    {
+      "max_bytes": -1,
+      "max_gas": -1,
+      "hash": "ffda397555868142f34e699c9a0bccaac26032a1db0594933147130a434c3d00"
+    }
+  ]
+}
