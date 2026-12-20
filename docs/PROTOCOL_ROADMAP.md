@@ -103,7 +103,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] 404 Go-Referenz für Modell A als isoliertes Paket mit Grenztests implementiert.
 - [x] 405 Gemeinsamen Prüfwert für eine Million Slots hinterlegt und mit Python geprüft.
 - [x] 406 Wiederholungsprüfung des festen historischen Fensters implementiert und mit Testdaten geprüft.
-- [ ] 404–405 Go-Tests und Übereinstimmung mit dem Python-Prüfwert bestätigen.
+- [x] 404–405 Go-Tests und Übereinstimmung mit dem Python-Prüfwert auf [3d1e81a](https://github.com/Xpective/inpinity-pyramid/actions/runs/50631287484/job/156230439437) bestätigt.
 - [ ] 406 Originalfenster mit `--check-403` auf dem Betreiber-Node erneut prüfen.
 - [ ] Proof-Services separat spezifizieren und implementieren. [Offline-Draft-Proof-Engine / Idee 395](PYRAMID_PROOF_ENGINE_V1.md) lokal als Draft abgenommen; [Genesis Guard / Idee 396](GENESIS_GUARD_V1.md) lokal abgenommen; kein Proof-RPC und kein Freeze.
 - [ ] DEC-002: konkretes Block-/Slot-Modell, Startblock, Referenz-vs.-Verbrauch, leere Blöcke, Fehler-/Replay-Semantik und Kapazitätsende entscheiden und deterministisch testen. [Offline-Studie 397](BLOCK_SLOT_STUDY_V1.md) vergleicht A/B ohne Transition; DEC-002 bleibt offen; fortlaufende Blockhöhen nach 1 Mio. bestätigt.
