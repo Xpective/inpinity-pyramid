@@ -5,6 +5,7 @@ import json
 import re
 import sqlite3
 
+from dictionaries.normalization import normalize
 from knowledge import proofs, repetition, word_dna
 from knowledge.merkle import Accumulator
 from pyramid_language import commitment
@@ -40,9 +41,26 @@ def context(task, language, word, sentence):
         focus = ""
     else:
         focus = word_dna.tokens(checked(word, 100))
-        if len(focus) != 1 or words.count(focus[0]) != 1:
-            raise ValueError("focus word must occur exactly once")
-        focus = focus[0]
+        if task == "sense" and len(focus) > 1:
+            # Previously invalid phrases form a separate scope. Keep every
+            # existing single-token key and its replay behaviour unchanged.
+            term = normalize(word)
+            text = normalize(sentence)
+            starts = []
+            for match in re.finditer("(?=" + re.escape(term) + ")", text):
+                before, after = text[:match.start()], text[match.start()+len(term):]
+                prefix = word_dna.tokens(before)
+                if prefix + focus + word_dna.tokens(after) == words:
+                    starts.append(len(prefix))
+            if len(starts) != 1:
+                raise ValueError("focus expression must occur exactly once")
+            start = starts[0]
+            words[start:start+len(focus)] = [term]
+            focus = term
+        else:
+            if len(focus) != 1 or words.count(focus[0]) != 1:
+                raise ValueError("focus word must occur exactly once")
+            focus = focus[0]
     return (task, language, focus), tuple(words)
 
 

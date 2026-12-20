@@ -2,6 +2,15 @@
 
 Das lokale Wortregister verbindet den Lerndialog mit der Wortforschung. Es erweitert die Arbeit an L04/L05 und P05 sowie den Lernideen 5 und 8 zu Quellen, Versionierung und offenen Fragen. Die Trennung von Genesis-Identität und veränderlichen Daten folgt den Leitlinien 385–391. Ein gespeicherter Eintrag erzeugt weder einen Besitzanspruch noch eine Vergütung.
 
+## Beliebige Begriffe im KI-Studio
+
+Das Register gilt für alle elf Sprachen des Lerndialogs. Ein Suchbegriff darf bis zu 64 Zeichen umfassen. Für eine Einzelabfrage bleibt der Beispielsatz leer. Auch Ausdrücke wie „Goldener Schnitt“, „E-Mail“ und „O’Neill“ lassen sich nachschlagen, als persönliche Lektion bestätigen und separat archivieren. Im Beispielsatz muss der Ausdruck genau einmal vorkommen. Für mehrteilige Ausdrücke bleiben Trennzeichen und Wortfolge relevant.
+
+- Text in einem Ergebnis markieren, Sprache prüfen und „Auswahl erklären“ wählen. Das funktioniert auch in Buchstellen. Eine markierte Stelle löst von sich aus keine Suche aus. Escape schließt die Auswahl.
+- In der Wortentdeckung, im Wortnetz, bei verlinkten Wortformen und Übersetzungen den Begriff anklicken. Der Lerndialog prüft die verfügbaren lokalen Quellen. „Ins Wortregister aufnehmen“ speichert nach Bestätigung.
+- Bei mehreren Lesarten vergleicht der Lerndialog Wörter aus dem Satz mit den angezeigten Definitionen und Beispielen. Ein identischer Beispielsatz zählt nicht als Hinweis. Nur Wörter, die genau eine der betrachteten Lesarten kennzeichnen, beeinflussen deren Reihenfolge. Das ist eine Suchhilfe. Sie schreibt keine Lektion.
+- Ohne numerische Kodierung bleiben Wortregister, Textsuche und persönliche Lektionen verfügbar. Fehlende Wörterbuchbelege, Wurzeln oder Pyramidenpfade werden nicht erfunden. Das Wortregister speichert nur den gewählten Begriff mit seinen Quellen. Verknüpfte Wörter lassen sich als eigene Einträge aufnehmen.
+
 ## Beispiel Zug
 
 1. Im [Lerndialog](http://127.0.0.1:8001/explorer/ai.html#word-coach) Deutsch wählen, Zug eingeben und „Nur Wort nachschlagen“ drücken. Für eine konkrete Lesart einen Satz wie „Der Zug fährt ab.“ oder „Du bist am Zug.“ verwenden und „Wort erklären“ drücken.

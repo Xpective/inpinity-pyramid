@@ -241,7 +241,7 @@ def dictionary_bundle(home, language, word):
                                 definitions.append(dict(text=text,origin=origin(other)))
                 translations.append(dict(language=code,word=target,sense=sense[:240],
                     origin=origin(entry),definitions=definitions,
-                    lookup_available=len(tokens(target))==1,
+                    lookup_available=bool(tokens(target)) and target==target.strip(),
                     status="source_listed_translation"))
     return dict(status="found" if entries else "not_found",options=options[:32],
                 entries=readable,translations=translations)
@@ -304,6 +304,20 @@ def explain_text(word, preferred, conflict, exact, books, options):
     return f"Für „{word}“ finde ich in meinen lokalen Quellen noch keine Erklärung."
 
 
+def contextual_options(options, cues, word, sentence):
+    """Show distinctive lexical hints without turning overlap into a lesson."""
+    import collections
+    hints = []
+    for option in options:
+        evidence = [option["text"], *(example for example in option["examples"]
+                                      if tokens(example) != tokens(sentence))]
+        hints.append((set(tokens(" ".join(evidence))) & cues) - set(tokens(word)))
+    counts = collections.Counter(term for group in hints for term in group)
+    rows = [dict(option, cues=sorted(term for term in group if counts[term] == 1))
+            for option,group in zip(options,hints)]
+    return sorted(rows, key=lambda row: -len(row["cues"]))
+
+
 def explain(home, language, word, sentence, *, pin=None, choice=None, experience=None):
     """Resolve current evidence again before admitting one explicitly confirmed example."""
     if language not in {"de","en","el","grc","he","ru","la","arc","got","goh","gmh"}:
@@ -327,6 +341,7 @@ def explain(home, language, word, sentence, *, pin=None, choice=None, experience
     archive = archived_path(home, board, language, word, fact)
     # Rank only the retrieved excerpts. The rank never votes on a sense.
     cues = set(context[1]) - {context[0][2]} - set(learning_core.ARTICLES.get(language, ()))
+    options = contextual_options(options, cues, word, sentence)
     for book in books:
         book["id"] = commitment(["book-passage-v1", book["sha256"], book["location"], book["text"]])
         book["matches"] = sorted(set(tokens(book["text"])) & cues)
@@ -404,6 +419,9 @@ def explain(home, language, word, sentence, *, pin=None, choice=None, experience
     elif local or learned:
         question = None if exact else (
             f"Passt die vermutete Bedeutung von „{word}“ auch in diesem neuen Satz?")
+    elif len(options) > 1 and len(options[0]["cues"]) > len(options[1]["cues"]):
+        detail = " · ".join(options[0]["cues"][:4])
+        question = f'„{detail}“ passt eher zu „{options[0]["text"][:150]}“. Meinst du diese Lesart von „{word}“?'
     elif len(options) > 1:
         question = f"Welche Lesart von „{word}“ meinst du in diesem Satz?"
     elif options or books:

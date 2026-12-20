@@ -150,12 +150,13 @@
   function focusCoach(language, word, sentence='') {
     if (busy) return;
     el('coach-language').value=language;
+    el('coach-language').dispatchEvent(new Event('change'));
     el('coach-word').value=word;
-    el('coach-sentence').value=sentence;
+    el('coach-sentence').value=sentence===word?'':sentence;
     document.dispatchEvent(new Event('studio-recall'));
     picks.replaceChildren();
     results.replaceChildren();
-    coachStatus(sentence?'Prüfe den übernommenen Satz und wähle „Wort erklären“.':'Schreibe einen Beispielsatz mit „'+word+'“.');
+    coachStatus(sentence?'Prüfe den übernommenen Begriff und wähle „Wort erklären“.':'Schreibe einen Beispielsatz mit „'+word+'“.');
     openPanel('word-coach');
     el('coach-sentence').focus({preventScroll:true});
   }
@@ -164,12 +165,44 @@
        [...el('coach-language').options].some(o=>o.value===detail.language))
       focusCoach(detail.language,detail.word,detail.word);
   });
+  function canLookup(word){
+    return typeof word==='string'&&Array.from(word).length<=64&&word.trim()===word&&
+      /[\p{L}\p{N}]/u.test(word)&&!/[\p{C}\p{Zl}\p{Zp}]/u.test(word);
+  }
+  function lookupTerm(language,word){
+    if(busy||!canLookup(word))return;
+    focusCoach(language,word,word);
+    coachForm.requestSubmit();
+  }
+  const lookupBar=el('selection-lookup'),lookupLang=el('selection-lang');
+  for(const opt of el('coach-language').options)lookupLang.append(opt.cloneNode(true));
+  function closeLookup(){lookupBar.hidden=true;}
+  document.addEventListener('selectionchange',()=>{
+    const s=window.getSelection();
+    if(!s||s.isCollapsed)return;
+    const container=s.getRangeAt(0).commonAncestorContainer;
+    const area=container.nodeType===1?container:container.parentElement;
+    if(area.closest('#selection-lookup'))return;
+    if(!area.closest('.desk > section')||area.closest('pre,button,input,textarea,select,form'))return closeLookup();
+    const word=s.toString().trim().normalize('NFC');
+    if(!canLookup(word))return closeLookup();
+    el('selection-text').textContent=word;
+    lookupLang.value=el('coach-language').value;
+    lookupBar.hidden=false;
+  });
+  lookupBar.onsubmit=e=>{
+    e.preventDefault();
+    if(busy)return;
+    closeLookup();
+    lookupTerm(lookupLang.value,el('selection-text').textContent);
+  };
+  el('selection-close').onclick=closeLookup;
+  window.addEventListener('hashchange',closeLookup);
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')closeLookup();});
+  document.addEventListener('pointerdown',e=>{if(!lookupBar.contains(e.target))closeLookup();});
   function linkedWord(word,language){
-    if(!/^[\p{L}\p{M}\p{N}]{1,64}$/u.test(word))return make('span',word);
-    return action(word,()=>{
-      focusCoach(language,word,word);
-      coachForm.requestSubmit();
-    });
+    if(!canLookup(word))return make('span',word);
+    return action(word,()=>lookupTerm(language,word));
   }
   function origins(r){
     const box=make('details','','ai-candidate');
@@ -284,9 +317,9 @@
       throw new Error('Unerwartete Antwort');
     }
     const card=make('article','','ai-candidate');
-    card.append(make('h3',r.word+' · '+r.sentence));
+    card.append(make('h3',r.word_only?r.word:r.word+' · '+r.sentence));
     card.append(make('p',r.explanation));
-    if(r.word_only)card.append(make('p','Einzelwort-Lektion: noch keine Aussage darüber, welche Bedeutung in einem anderen Satz passt.'));
+    if(r.word_only)card.append(make('p','Ohne Beispielsatz bleibt offen, welche Bedeutung im Kontext passt.'));
     for(const [name,value,reason] of [['Lernkern',r.learned,r.reason],['Deine Erfahrung',r.local,r.personal_reason]]){
       if(value)card.append(make('p',name+(reason==='recall'?' · gleicher Kontext':' · Vermutung aus ähnlichen Sätzen')+' — '+value));
     }
@@ -391,11 +424,9 @@
         const button=make('button','Dieses Wort nachschlagen','live-refresh');
         button.onclick=()=>{
           if(busy)return;
-          focusCoach(t.language,t.word,t.word);
-          coachRequest('coach',coachInput());
+          lookupTerm(t.language,t.word);
         };
         if(t.lookup_available)row.append(button);
-        else row.append(make('small','Mehrwort-Ausdruck: derzeit nur als Wörterbuchtext verfügbar.'));
         section.append(row);
       }
       section.append(make('small','Übersetzungen sind Quellenangaben, keine automatisch bestätigte Gleichheit aller Bedeutungen.'));
@@ -405,13 +436,14 @@
     const senses=make('details','','ai-candidate');
     if(r.options.length){
       senses.append(make('summary','Bedeutungen und Beispiele · '+r.options.length));
-      senses.open=r.options.length<=3;
+      senses.open=r.options.length<=3||Boolean(r.options[0]?.cues?.length);
       results.append(senses);
     }
     for(const item of r.options){
       const option=make('article','','ai-candidate');
       option.append(make('h3',item.text+(item.truncated?' …':'')),
                     make('p','Wörterbuch · '+item.origin.source+' · Zeile '+item.origin.line+(item.pos?' · '+item.pos:'')));
+      if(item.cues?.length)option.append(make('p','Unterscheidende Wörter im Satz · '+item.cues.join(' · ')));
       for(const example of item.examples||[])option.append(make('p','Quellenbeispiel: '+example));
       if(r.preview&&!item.truncated){
         const select=make('button','Diese Lesart bestätigen','live-refresh');
@@ -445,7 +477,7 @@
         if(r.kind!=='word-coach-discovery'||r.language!==data.language)throw new Error();
         for(const item of r.items){
           const button=make('button',item.word+' · '+item.senses+' Lesarten','live-refresh');
-          button.onclick=()=>focusCoach(data.language,item.word);
+          button.onclick=()=>lookupTerm(data.language,item.word);
           picks.append(button,wordActions(data.language,item.word,item.code));
         }
         coachStatus(r.examined+' Wörter auf '+r.pages+' Archivseiten geprüft. '+r.items.length+
@@ -456,14 +488,13 @@
         error.message?.includes('429')?'KI beschäftigt. Bitte erneut versuchen.':
         op==='coach-discover'?'Prüfe das Wörterbuch und gespeicherte Suchseiten für diese Sprache.':
         op==='coach-confirm'?'Speicherung nicht bestätigt. Bitte erneut abfragen und die Auswahl prüfen.':
-        'Bitte prüfe, ob das Wort genau einmal vorkommt und die lokalen Daten verfügbar sind.','warn');
+        'Bitte prüfe, ob der Begriff im Satz genau einmal in dieser Schreibweise vorkommt und die lokalen Daten verfügbar sind.','warn');
     }finally{
       for(const control of coachForm.elements)control.disabled=false;
       lock(false);
     }
   }
-  let lastWord=el("coach-word").value;
-  coachForm.oninput=e=>{if(e.target.id==='coach-word'&&el('coach-sentence').value===lastWord)el('coach-sentence').value='';lastWord=el('coach-word').value;results.replaceChildren();coachStatus('Bereit für eine neue Abfrage.');};
+  coachForm.oninput=()=>{results.replaceChildren();coachStatus('Bereit für eine neue Abfrage.');};
   el('coach-language').onchange=()=>{
     picks.replaceChildren();
     const available=['de','en','la','ru','el','grc','he'].includes(coachInput().language);
@@ -472,14 +503,14 @@
   };
   coachForm.onsubmit=e=>{
     e.preventDefault();
-    if(!el('coach-sentence').value.trim())el('coach-sentence').value=el('coach-word').value.trim();
-    lastWord=el("coach-word").value;
-    coachRequest('coach',coachInput());
+    const data=coachInput();
+    if(!data.sentence)data.sentence=data.word;
+    coachRequest('coach',data);
   };
   el('coach-lookup').onclick=()=>{
     if(busy||!el('coach-word').value.trim())return;
-    el('coach-sentence').value=el('coach-word').value.trim();
-    coachRequest('coach',coachInput());
+    el('coach-sentence').value='';
+    coachForm.requestSubmit();
   };
   el('coach-discover').onclick=()=>coachRequest('coach-discover',{language:coachInput().language});
   function metric(label, value) { const d=make('div','','live-metric'); d.append(make('span',label),make('strong',value)); return d; }
@@ -789,6 +820,7 @@
       if(r.kind!=='inpinity-pyramid-lab'||r.learning_mutated!==false||r.consensus_mutated!==false||r.reward_reserved!==false||!Array.isArray(r.results))throw new Error('Ungültiger Pyramidenbericht');
       const out=el('ai-pyramid-results');
       for(const w of r.words){
+        if(w.language)out.append(linkedWord(w.word,w.language));
         out.append(make('p',w.word+' · '+w.system+' · '+w.encoding.values.join(' + ')+' = '+w.encoding.sum+' · Ziffernfolge '+w.encoding.digits));
       }
       for(const t of r.results){
@@ -921,7 +953,7 @@
     const heading=make('h4',p.word);heading.dir='auto';
     card.append(heading,make('p',(networkLanguages[p.language]||p.language)+' · Σ '+p.encoding.sum+' · Code '+p.code));
     const teach=make('button','Im Lerndialog erklären','live-refresh');
-    teach.onclick=()=>focusCoach(p.language,p.word);
+    teach.onclick=()=>lookupTerm(p.language,p.word);
     card.append(teach);
     const letters=make('div','','research-letters');
     for(const l of p.letters){

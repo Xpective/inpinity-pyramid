@@ -23,6 +23,12 @@
 <a href="#ai-teach">Lernhilfe</a>
 </nav>
 <div class="desk">
+<form id="selection-lookup" hidden>
+<strong dir="auto" id="selection-text"></strong>
+<select aria-label="Sprache der Auswahl" id="selection-lang"></select>
+<button class="live-refresh">Auswahl erklären</button>
+<button type="button" class="live-refresh" aria-label="Auswahl schließen" id="selection-close">×</button>
+</form>
 <header class="overview">
 <div class="live-header"><div><div class="eyebrow">INPINITY · LOKAL</div><h1>KI-Studio</h1></div>
 <button type="button" class="live-refresh" id="studio-refresh">↻ Stand prüfen</button></div>
@@ -210,15 +216,15 @@
 <div role="status"></div></details>
 <form class="ai-form" id="coach-form">
 <label>Sprache<select id="coach-language"><option value="de">Deutsch</option><option value="en">Englisch</option><option value="he">Hebräisch</option><option value="el">Griechisch</option><option value="grc">Altgriechisch</option><option value="la">Latein</option><option value="ru">Russisch</option><option value="goh">Althochdeutsch</option><option value="gmh">Mittelhochdeutsch</option><option value="arc">Aramäisch</option><option value="got">Gotisch</option></select></label>
-<label>Wort<input id="coach-word" required maxlength="64" value="Maus" dir="auto"></label>
-<label class="ai-wide">Beispielsatz (optional) · verwende das Wort genau einmal<input id="coach-sentence" maxlength="512" placeholder="z. B. Der Zug fährt ab." dir="auto"></label>
+<label>Wort<input id="coach-word" required maxlength="64" placeholder="Wort oder Ausdruck" dir="auto"></label>
+<label class="ai-wide">Beispielsatz (optional) · verwende den Suchbegriff genau einmal<input id="coach-sentence" maxlength="512" placeholder="z. B. Der Zug fährt ab." dir="auto"></label>
 <button type="submit" class="primary-button">Wort erklären</button>
 <button type="button" class="live-refresh" id="coach-lookup">Nur Wort nachschlagen</button>
 <button type="button" class="live-refresh" id="coach-discover">Wörter aus der Pyramide finden</button>
 </form>
 <p class="live-note">Bestätigte Bildbeispiele können im Wortgedächtnis ohne das Original als verkleinerte Farbmodelle oder Silhouetten nachkonstruiert werden. Drehung, Größe und Breite sind frei wählbare Varianten, keine automatisch gelernten Fakten.</p>
 <details id="coach-shapes" hidden></details>
-<p id="coach-status" class="live-status" role="status">Probiere den Beispielsatz aus oder entdecke ein Wort.</p>
+<p id="coach-status" class="live-status" role="status">Gib einen Begriff ein oder markiere Text in einem Ergebnis, um ihn nachzuschlagen.</p>
 <div id="coach-picks" class="research-letters"></div>
 <div id="coach-results" class="ai-candidates"></div>
 <details><summary>Quellen und Datenspeicherung</summary>

@@ -81,3 +81,39 @@ class IndexTests(unittest.TestCase):
             db.execute("UPDATE profiles SET payload='{}'")
         with self.assertRaises(ValueError):
             wi.process(self.home, dict(op="open",id=q["id"]))
+
+    def test_all_studio_languages(self):
+        for lang, word in (("de","Frühling"), ("en","rainbow"), ("la","luna"), ("el","νερό"),
+                           ("grc","λόγος"), ("he","שלום"), ("ru","река"), ("arc","ܫܠܡܐ"),
+                           ("got","𐌲𐌿𐌸"), ("goh","wazzar"), ("gmh","liebe")):
+            with self.subTest(language=lang):
+                result = wi.attach(self.home, word_coach.explain(self.home,lang,word,word))
+                request = dict(op="save",word=word,language=lang,sentence=word,
+                               id=result["profile_id"],confirm=True)
+                self.assertTrue(wi.process(self.home,request)["added"])
+                self.assertEqual(wi.search(self.home,word,lang)[0]["word"],word)
+
+    def test_multi_token_feedback_and_registration(self):
+        for word in ("E-Mail", "Goldener Schnitt", "O'Neill", "E Mail"):
+            sentence = "Hier steht "+word+"."
+            preview = word_coach.explain(self.home,"de",word,sentence)
+            self.assertIsNone(preview["local"])
+            word_coach.explain(self.home,"de",word,sentence,pin=preview["preview"],experience="Beispiel "+word)
+            r = wi.attach(self.home,word_coach.explain(self.home,"de",word,sentence))
+            self.assertEqual(r["local"],"Beispiel "+word)
+            request = dict(op="save",word=word,language="de",sentence=sentence,
+                           id=r["profile_id"],confirm=True)
+            self.assertTrue(wi.process(self.home,request)["added"])
+            self.assertEqual(wi.search(self.home,word)[0]["word"],word)
+        self.assertIsNone(word_coach.explain(self.home,"de","Mail","Hier steht Mail.")["local"])
+        for text in ("E-Mail und E-Mail", "Eine E Mail", "Mail"):
+            with self.assertRaises(ValueError):
+                word_coach.explain(self.home,"de","E-Mail",text)
+
+    def test_contextual_suggestions_are_not_confirmations(self):
+        senses = [dict(text="Sitzmöbel aus Holz",examples=[]),dict(text="Kredit für Kunden",examples=[])]
+        result = word_coach.contextual_options(senses,{"kredit"},"Bank","Bank und Kredit")
+        self.assertEqual(result[0]["cues"],["kredit"])
+        self.assertEqual(result[0]["text"],senses[1]["text"])
+        self.assertNotIn("cues",senses[1])
+        self.assertFalse(wi.search(self.home))

@@ -30,6 +30,8 @@ def check(browser, port):
     page.goto(f"http://127.0.0.1:{port}/explorer/ai.html", wait_until="domcontentloaded")
     page.wait_for_selector("#studio-refresh:enabled")
     assert "Verbindungen geprüft" in page.inner_text("#studio-check")
+    assert page.input_value("#coach-word") == ""
+    page.fill("#coach-word", "Maus")
     page.click("#coach-form button[type=submit]")
     page.get_by_text("Mit Bild verbinden", exact=True).click()
     page.wait_for_selector("#ai-image")
@@ -387,6 +389,16 @@ def check(browser, port):
     page.locator("#word-coach .register-panel details summary").first.click()
     page.get_by_role("button", name="Mit heutigen Quellen prüfen").click()
     page.get_by_text("Bereits im Wortregister", exact=True).wait_for()
+    page.fill("#coach-word", "Goldener Schnitt")
+    page.click("#coach-lookup")
+    page.locator("#coach-results h3").filter(has_text="Goldener Schnitt").first.wait_for()
+    page.locator("#coach-results h3").first.evaluate("""h=>{
+        const r=document.createRange(); r.setStart(h.firstChild,9); r.setEnd(h.firstChild,16);
+        const s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
+    }""")
+    page.click("#selection-lookup button:first-of-type")
+    page.get_by_role("heading",name="Schnitt",exact=True).wait_for()
+    assert page.input_value("#coach-word") == "Schnitt"
     assert not errors, errors
 
 

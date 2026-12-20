@@ -105,3 +105,6 @@
 .register-panel summary,.profile-actions summary{cursor:pointer;padding:.4rem 0}
 .profile-actions{margin:1rem 0}
 .profile-actions>button{border-color:#65daba;color:#95efd9}
+#selection-lookup:not([hidden]){position:fixed;z-index:100;bottom:1rem;left:50%;transform:translateX(-50%);display:flex;flex-wrap:wrap;gap:.6rem;align-items:center;width:max-content;max-width:92vw;box-sizing:border-box;border:1px solid #65daba;border-radius:14px;background:#111b30;box-shadow:0 6px 24px #0008;padding:.8rem}
+#selection-text{max-width:min(18rem,75vw);overflow-wrap:anywhere}
+#selection-lang{padding:.5rem;background:#111b30;color:inherit;border:1px solid #485c79;border-radius:8px}
