@@ -15,7 +15,14 @@ def compare(left, right):
         if field != "local_file_sha256":
             blocks.require(a["genesis"][field] == b["genesis"][field],
                            f"Genesis mismatch: {field}")
-    x, y = a["records"], b["records"]
+    result = compare_records(a["records"], b["records"])
+    result["evidence_sha256"] = [left["evidence_sha256"], right["evidence_sha256"]]
+    return result
+
+
+def compare_records(x, y):
+    """Compare already checked records, including disposable networks."""
+    blocks.require(x and y, "Empty history")
     blocks.require(len(x) == len(y) and x[0]["height"] == y[0]["height"],
                    "Different historical windows")
     for first, second in zip(x, y):
@@ -28,8 +35,7 @@ def compare(left, right):
     return {"schema": "inpinity.state-compare.v1", "count": len(x),
             "header_heights": [x[0]["height"], x[-1]["height"]],
             "state_heights": [x[0]["height"] - 1, x[-1]["height"] - 1],
-            "prior_app_hashes_sha256": blocks.digest([r["prior_app_hash"] for r in x]),
-            "evidence_sha256": [left["evidence_sha256"], right["evidence_sha256"]]}
+            "prior_app_hashes_sha256": blocks.digest([r["prior_app_hash"] for r in x])}
 
 
 def observe(first, second, genesis, peer=False):

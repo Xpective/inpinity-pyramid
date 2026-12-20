@@ -1,5 +1,7 @@
 """Disposable single-validator cold restore. Never takes a home or key argument."""
 import base64
+from contextlib import contextmanager
+import state_compare
 import hashlib
 import json
 import os
@@ -52,9 +54,9 @@ def configure(home):
     config.write_text(data)
 
 
-def history(rpc, network, last):
+def history(rpc, network, last, first=2):
     rows = []
-    for height in range(2, last + 1):
+    for height in range(first, last + 1):
         row = block_record(rpc, height, network=network)
         if rows:
             require(row["previous_block_hash"] == rows[-1]["block_hash"], "Broken link")
@@ -87,19 +89,37 @@ def startup_error(home, code, log, reason):
                       + (", ".join(hints) or "no known diagnostic"))
 
 
-def observe(binary, home, env, network, last):
+def ports():
+    with socket.socket() as a, socket.socket() as b:
+        for sock in (a, b):
+            sock.bind(("127.0.0.1", 0))
+        return a.getsockname()[1], b.getsockname()[1]
+
+
+def observe(binary, home, env, network, last, first=2):
+    with running(binary, home, env, network, last) as (rpc, status, _):
+        identity = (status["node_info"]["id"], status["validator_info"]["address"])
+        require(all(identity) and number(status["validator_info"]["voting_power"]) > 0,
+                "Validator unavailable")
+        return identity, history(rpc, network, last, first)
+
+
+@contextmanager
+def running(binary, home, env, network, last, peer=None):
     with tempfile.TemporaryFile(dir=home.parent) as log:
-        return run_node(binary, home, env, network, last, log)
+        with run_node(binary, home, env, network, last, log, peer) as ready:
+            yield ready
 
 
-def run_node(binary, home, env, network, last, log):
-    with socket.socket() as sock:
-        sock.bind(("127.0.0.1", 0))
-        port = sock.getsockname()[1]
+@contextmanager
+def run_node(binary, home, env, network, last, log, peer=None):
+    port, p2p = ports()
     rpc = rpc_client(port)
     args = [binary, "start", "--home", home, "--rpc.laddr", f"tcp://127.0.0.1:{port}",
-            "--p2p.laddr", "tcp://127.0.0.1:0", "--grpc.enable=false", "--api.enable=false",
+            "--p2p.laddr", f"tcp://127.0.0.1:{p2p}", "--grpc.enable=false", "--api.enable=false",
             "--minimum-gas-prices", "0stake"]
+    if peer:
+        args += ["--p2p.persistent_peers", peer]
     proc = sp.Popen(args, env=env, cwd=home, stdout=log, stderr=log)
     try:
         deadline = time.monotonic() + 150
@@ -117,13 +137,9 @@ def run_node(binary, home, env, network, last, log):
             sync = status["sync_info"]
             if sync["catching_up"] is False and number(sync["latest_block_height"]) > last:
                 break
-        identity = (status["node_info"]["id"], status["validator_info"]["address"])
-        require(all(identity) and number(status["validator_info"]["voting_power"]) > 0,
-                "Validator unavailable")
-        rows = history(rpc, network, last)
+        yield rpc, status, p2p
         if proc.poll() is not None:
             raise startup_error(home, proc.returncode, log, "Unexpected shutdown")
-        return identity, rows
     finally:
         if proc.poll() is None:
             proc.send_signal(signal.SIGTERM)
@@ -136,6 +152,72 @@ def run_node(binary, home, env, network, last, log):
             require(proc.returncode == 0, "Unclean shutdown")
 
 
+def compare_nodes(primary, follower, network, first, second):
+    ids = [node["node_info"]["id"] for node in (first, second)]
+    require(all(ids) and ids[0] != ids[1], "Node IDs must differ")
+    require(number(first["validator_info"]["voting_power"]) > 0 and
+            number(second["validator_info"].get("voting_power", 0)) == 0 and
+            first["validator_info"]["address"] != second["validator_info"]["address"],
+            "Expected one validator and one separate follower")
+    info = follower("abci_info")["response"]
+    height = number(info["last_block_height"])
+    require(height >= 101, "Follower application behind")
+    local = base64.b64decode(info["last_block_app_hash"], validate=True).hex()
+    deadline = time.monotonic() + 30
+    while number(primary("status")["sync_info"]["latest_block_height"]) <= height + 1:
+        require(time.monotonic() < deadline, "Missing app commitment")
+        time.sleep(0.2)
+    require(local == block_record(primary, height + 1, network=network)["prior_app_hash"],
+            "Follower application differs from validator header")
+    last = height - 1
+    rows = [history(rpc, network, last, last - 99) for rpc in (primary, follower)]
+    for rpc, expected in zip((primary, follower), ids):
+        status = rpc("status")
+        require(status["node_info"]["id"] == expected and
+                status["node_info"]["network"] == network and
+                status["sync_info"]["catching_up"] is False and
+                number(status["sync_info"]["latest_block_height"]) >= height,
+                "Unstable peer")
+    return dict(state_compare.compare_records(*rows), mode="validator_and_follower",
+                follower_app_height=height, follower_app_hash=local)
+
+
+def check_export(doc, network, pyramid, previous):
+    require(doc["chain_id"] == network, "Export network changed")
+    require(digest(doc["app_state"]["pyramid"]) == digest(pyramid), "Pyramid export drift")
+    initial = number(doc["initial_height"])
+    require(initial > previous, "Export height did not advance")
+    return initial
+
+
+def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity):
+    print("Exporting stopped restored node", flush=True)
+    path = tmp / "export.json"
+    cli("export", "--output-document", path, home=stopped)
+    doc = json.loads(path.read_bytes())
+    signed = number(json.loads((stopped / "data/priv_validator_state.json").read_bytes())["height"])
+    initial = check_export(doc, network, pyramid, signed)
+    # A new isolated chain uses the full exported state, no previous block DB.
+    new_id = network + "-new"
+    fresh = tmp / "imported"
+    cli("init", "imported", "--chain-id", new_id, home=fresh)
+    configure(fresh)
+    doc["chain_id"] = new_id
+    (fresh / "config/genesis.json").write_text(json.dumps(doc))
+    cli("genesis", "validate", home=fresh)
+    # Move only the disposable validator identity and its matching signing state.
+    for name in ("config/priv_validator_key.json", "data/priv_validator_state.json"):
+        (stopped / name).replace(fresh / name)
+    print("Starting CLI import", new_id, initial, flush=True)
+    current, rows = observe(binary, fresh, env, new_id, initial + 10, initial + 1)
+    require(current[0] != identity[0] and current[1] == identity[1], "Wrong imported identity")
+    second = tmp / "reexport.json"
+    cli("export", "--output-document", second, home=fresh)
+    next_height = check_export(json.loads(second.read_bytes()), new_id, pyramid, rows[-1]["height"])
+    return {"network": new_id, "initial_height": initial, "reexport_height": next_height,
+            "verified_headers": len(rows), "pyramid_sha256": digest(pyramid)}
+
+
 def drill(tmp):
     binary = tmp / "chaind"
     sp.run(["go", "build", "-mod=readonly", "-o", binary, "./cmd/chaind"],
@@ -145,8 +227,8 @@ def drill(tmp):
     source, image, target = (tmp / name for name in ("source", "image", "restored"))
     genesis = Path("config/genesis.json")
     with (tmp / "private.log").open("wb") as log:
-        def cli(*args):
-            sp.run([binary, *args, "--home", source], env=env, cwd=tmp, check=True,
+        def cli(*args, home=source):
+            sp.run([binary, *args, "--home", home], env=env, cwd=tmp, check=True,
                    stdout=log, stderr=log, timeout=60)
 
         cli("init", "drill", "--chain-id", network)
@@ -167,7 +249,17 @@ def drill(tmp):
         cli("genesis", "validate")
         configure(source)
         print("Starting disposable node", network, flush=True)
-        identity, before = observe(binary, source, env, network, 101)
+        follower = tmp / "follower"
+        cli("init", "follower", "--chain-id", network, home=follower)
+        configure(follower)
+        shutil.copyfile(source / genesis, follower / genesis)
+        with running(binary, source, env, network, 2) as (rpc, status, port):
+            identity = (status["node_info"]["id"], status["validator_info"]["address"])
+            peer = f"{identity[0]}@127.0.0.1:{port}"
+            with running(binary, follower, env, network, 101, peer) as (other, second, _):
+                peers = compare_nodes(rpc, other, network, status, second)
+                before = history(rpc, network, 101)
+                print("Peer comparison", json.dumps(peers), flush=True)
         signed = number(json.loads((source / "data/priv_validator_state.json").read_bytes())["height"])
         require(signed >= 102, "Signing state behind observed tip")
         expected = inventory(source)
@@ -180,7 +272,9 @@ def drill(tmp):
         restored, after = observe(binary, target, env, network, signed + 10)
         require(restored == identity, "Node or validator changed")
         compare(before, after)
-        return {"network": network, "matched_blocks": 100, "matched_heights": [2, 101],
+        imported = roundtrip(tmp, binary, env, network, target, cli, pyramid, identity)
+        return {"peer_comparison": peers, "cli_roundtrip": imported,
+                "network": network, "matched_blocks": 100, "matched_heights": [2, 101],
                 "history_sha256": digest(before), "signed_before": signed,
                 "verified_through": after[-1]["height"], "pyramid_root": ROOT}
 
