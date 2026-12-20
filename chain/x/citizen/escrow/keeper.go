@@ -1,5 +1,5 @@
 // Package escrow rehearses one fixed Citizen deposit per account in a test
-// app. It has no withdrawal policy and must not be installed in chaind.
+// app. It must not be installed in chaind.
 package escrow
 
 import (
@@ -16,6 +16,7 @@ import (
 )
 
 type Bank interface {
+	SendCoins(context.Context, sdk.AccAddress, sdk.AccAddress, sdk.Coins) error
 	GetBalance(context.Context, sdk.AccAddress, string) sdk.Coin
 }
 
@@ -36,16 +37,26 @@ func Deposit() sdk.Coin {
 // so it requires the SDK transaction cache to roll back on later failure.
 // Unrelated transfers do not confer rights, even if sent to another vault.
 func (k Keeper) Observe(c context.Context, from, to sdk.AccAddress, coins sdk.Coins) (sdk.AccAddress, error) {
+	ctx := sdk.UnwrapSDKContext(c)
+	kv := ctx.KVStore(k.Key)
+	if len(from) == 32 && kv.Has(from) {
+		owner := sdk.AccAddress(kv.Get(from))
+		if ctx.Value(refundKey{}) != string(owner) || !to.Equals(owner) || !coins.Equal(sdk.NewCoins(Deposit())) {
+			return nil, fmt.Errorf("unauthorized vault debit")
+		}
+		return to, nil
+	}
 	if len(from) != 20 || !to.Equals(Vault(from)) {
 		return to, nil
 	}
-	ctx := sdk.UnwrapSDKContext(c)
-	kv := ctx.KVStore(k.Key)
+	raw := kv.Get(from)
 	at := ctx.BlockTime().Unix()
-	if at <= 0 || !coins.Equal(sdk.NewCoins(Deposit())) || kv.Has(from) {
+	if at <= 0 || !coins.Equal(sdk.NewCoins(Deposit())) || len(raw)%16 != 0 ||
+		(len(raw) > 0 && uint64(at) < binary.BigEndian.Uint64(raw[len(raw)-8:])) {
 		return nil, fmt.Errorf("invalid or duplicate citizen deposit")
 	}
-	kv.Set(from, binary.BigEndian.AppendUint64(nil, uint64(at)))
+	kv.Set(to, from)
+	kv.Set(from, binary.BigEndian.AppendUint64(append([]byte(nil), raw...), uint64(at)))
 	return to, nil
 }
 
@@ -56,16 +67,42 @@ func (k Keeper) Eligible(ctx sdk.Context, owner sdk.AccAddress) (lock.History, e
 		return lock.History{}, fmt.Errorf("invalid citizen address")
 	}
 	raw := ctx.KVStore(k.Key).Get(owner)
-	if len(raw) != 8 || k.Bank.GetBalance(ctx, Vault(owner), sdk.DefaultBondDenom).Amount.LT(Deposit().Amount) {
+	if len(raw)%16 != 8 || k.Bank.GetBalance(ctx, Vault(owner), sdk.DefaultBondDenom).Amount.LT(Deposit().Amount) {
 		return lock.History{}, fmt.Errorf("missing or underfunded citizen deposit")
 	}
 	h := lock.History{
 		Owner: hex.EncodeToString(owner), Budget: lock.Minimum,
-		Events: []lock.Event{{At: int64(binary.BigEndian.Uint64(raw)), Purpose: lock.Citizen, Amount: lock.Minimum}},
+		Events: make([]lock.Event, len(raw)/8),
+	}
+	for i := range h.Events {
+		h.Events[i] = lock.Event{At: int64(binary.BigEndian.Uint64(raw[i*8:])), Purpose: lock.Citizen, Amount: lock.Minimum, Release: i%2 == 1}
 	}
 	state, err := lock.Replay(h, ctx.BlockTime().Unix())
 	if err != nil || !state.Eligible {
 		return lock.History{}, fmt.Errorf("citizen deposit not mature")
 	}
 	return h, nil
+}
+
+type refundKey struct{}
+
+// Release is called with the authenticated SDK signer. No alternate payee.
+// The bank restriction admits exactly the fixed refund in this cache.
+func (k Keeper) Release(ctx sdk.Context, owner sdk.AccAddress) error {
+	cache, publish := ctx.CacheContext()
+	if _, err := k.Eligible(cache, owner); err != nil {
+		return err
+	}
+	kv := cache.KVStore(k.Key)
+	vault := Vault(owner)
+	if !owner.Equals(sdk.AccAddress(kv.Get(vault))) {
+		return fmt.Errorf("missing vault binding")
+	}
+	raw := append([]byte(nil), kv.Get(owner)...)
+	kv.Set(owner, binary.BigEndian.AppendUint64(raw, uint64(ctx.BlockTime().Unix())))
+	if err := k.Bank.SendCoins(cache.WithValue(refundKey{}, string(owner)), vault, owner, sdk.NewCoins(Deposit())); err != nil {
+		return err
+	}
+	publish()
+	return nil
 }

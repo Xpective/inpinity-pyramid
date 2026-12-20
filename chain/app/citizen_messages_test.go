@@ -1,0 +1,130 @@
+package app
+
+import (
+	"bytes"
+	"compress/gzip"
+	"context"
+	"fmt"
+
+	msgv1 "cosmossdk.io/api/cosmos/msg/v1"
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/cosmos-sdk/types/msgservice"
+	gogo "github.com/cosmos/gogoproto/proto"
+	"google.golang.org/grpc"
+	"google.golang.org/protobuf/proto"
+	d "google.golang.org/protobuf/types/descriptorpb"
+
+	"github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
+	"github.com/xpective/inpinity-pyramid/chain/x/creator/claim"
+	creator "github.com/xpective/inpinity-pyramid/chain/x/creator/store"
+)
+
+// Test-only Protobuf contract. The descriptor and router are absent from chaind.
+const fixturePkg = "inpinity.citizen.fixture.v1"
+const fixtureFile = "inpinity/citizen/fixture/v1/tx.proto"
+
+type MsgClaimSlot struct {
+	Owner    string `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
+	Row      uint64 `protobuf:"varint,2,opt,name=row,proto3" json:"row,omitempty"`
+	Position uint64 `protobuf:"varint,3,opt,name=position,proto3" json:"position,omitempty"`
+}
+type MsgReleaseCitizen struct {
+	Owner string `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
+}
+type CitizenResponse struct{}
+
+func (m *MsgClaimSlot) Reset()                   { *m = MsgClaimSlot{} }
+func (*MsgClaimSlot) ProtoMessage()              {}
+func (m *MsgClaimSlot) String() string           { return gogo.CompactTextString(m) }
+func (*MsgClaimSlot) Descriptor() ([]byte, []int) { return fixtureDescriptor, []int{0} }
+
+func (m *MsgReleaseCitizen) Reset()              { *m = MsgReleaseCitizen{} }
+func (*MsgReleaseCitizen) ProtoMessage()         {}
+func (m *MsgReleaseCitizen) String() string      { return gogo.CompactTextString(m) }
+func (*MsgReleaseCitizen) Descriptor() ([]byte, []int) { return fixtureDescriptor, []int{1} }
+
+func (m *CitizenResponse) Reset()                { *m = CitizenResponse{} }
+func (*CitizenResponse) ProtoMessage()           {}
+func (*CitizenResponse) String() string          { return "{}" }
+func (*CitizenResponse) Descriptor() ([]byte, []int) { return fixtureDescriptor, []int{2} }
+
+var fixtureDescriptor []byte
+
+func init() {
+	field := func(name string, n int32, kind d.FieldDescriptorProto_Type) *d.FieldDescriptorProto {
+		return &d.FieldDescriptorProto{Name: proto.String(name), Number: proto.Int32(n),
+			Type: kind.Enum(), Label: d.FieldDescriptorProto_LABEL_OPTIONAL.Enum()}
+	}
+	svc := &d.ServiceDescriptorProto{Name: proto.String("Msg"), Options: &d.ServiceOptions{}}
+	proto.SetExtension(svc.Options, msgv1.E_Service, true)
+	fd := &d.FileDescriptorProto{Name: proto.String(fixtureFile), Package: proto.String(fixturePkg),
+		Syntax: proto.String("proto3"), Dependency: []string{"cosmos/msg/v1/msg.proto"},
+		Service: []*d.ServiceDescriptorProto{svc}}
+	for _, name := range []string{"ClaimSlot", "ReleaseCitizen"} {
+		m := &d.DescriptorProto{Name: proto.String("Msg"+name), Options: &d.MessageOptions{},
+			Field: []*d.FieldDescriptorProto{field("owner", 1, d.FieldDescriptorProto_TYPE_STRING)}}
+		proto.SetExtension(m.Options, msgv1.E_Signer, []string{"owner"})
+		if name == "ClaimSlot" {
+			m.Field = append(m.Field, field("row", 2, d.FieldDescriptorProto_TYPE_UINT64), field("position", 3, d.FieldDescriptorProto_TYPE_UINT64))
+		}
+		fd.MessageType = append(fd.MessageType, m)
+		svc.Method = append(svc.Method, &d.MethodDescriptorProto{Name: proto.String(name),
+			InputType: proto.String("."+fixturePkg+".Msg"+name), OutputType: proto.String("."+fixturePkg+".CitizenResponse")})
+	}
+	fd.MessageType = append(fd.MessageType, &d.DescriptorProto{Name: proto.String("CitizenResponse")})
+	raw, err := proto.Marshal(fd)
+	if err != nil { panic(err) }
+	var buf bytes.Buffer
+	w := gzip.NewWriter(&buf)
+	if _, err := w.Write(raw); err != nil { panic(err) }
+	if err := w.Close(); err != nil { panic(err) }
+	fixtureDescriptor = buf.Bytes()
+	gogo.RegisterType((*MsgClaimSlot)(nil), fixturePkg+".MsgClaimSlot")
+	gogo.RegisterType((*MsgReleaseCitizen)(nil), fixturePkg+".MsgReleaseCitizen")
+	gogo.RegisterType((*CitizenResponse)(nil), fixturePkg+".CitizenResponse")
+	gogo.RegisterFile(fixtureFile, fixtureDescriptor)
+}
+
+type fixtureServer struct {
+	deposits escrow.Keeper
+	claims creator.Keeper
+}
+
+func (s fixtureServer) handle(c context.Context, req any) (any, error) {
+	ctx := sdk.UnwrapSDKContext(c)
+	var err error
+	switch m := req.(type) {
+	case *MsgClaimSlot:
+		addr, e := sdk.AccAddressFromBech32(m.Owner)
+		if e != nil { return nil, e }
+		err = s.claims.ClaimFromSDK(ctx, s.deposits, addr, claim.Slot{Row: m.Row, Position: m.Position})
+	case *MsgReleaseCitizen:
+		addr, e := sdk.AccAddressFromBech32(m.Owner)
+		if e != nil { return nil, e }
+		err = s.deposits.Release(ctx, addr)
+	default:
+		return nil, fmt.Errorf("unknown fixture request")
+	}
+	if err != nil { return nil, err }
+	return &CitizenResponse{}, nil
+}
+
+func fixtureMethod(name string, newRequest func() sdk.Msg) grpc.MethodDesc {
+	return grpc.MethodDesc{MethodName: name, Handler: func(server any, ctx context.Context, decode func(any) error, interceptor grpc.UnaryServerInterceptor) (any, error) {
+		req := newRequest()
+		if err := decode(req); err != nil { return nil, err }
+		call := func(c context.Context, m any) (any, error) { return server.(fixtureServer).handle(c, m) }
+		if interceptor == nil { return call(ctx, req) }
+		return interceptor(ctx, req, &grpc.UnaryServerInfo{Server: server, FullMethod: "/"+fixturePkg+".Msg/"+name}, call)
+	}}
+}
+
+func (s fixtureServer) register(a *App) {
+	desc := &grpc.ServiceDesc{ServiceName: fixturePkg+".Msg", Metadata: fixtureFile, HandlerType: (*interface{})(nil),
+		Methods: []grpc.MethodDesc{
+			fixtureMethod("ClaimSlot", func() sdk.Msg { return new(MsgClaimSlot) }),
+			fixtureMethod("ReleaseCitizen", func() sdk.Msg { return new(MsgReleaseCitizen) }),
+		}}
+	msgservice.RegisterMsgServiceDesc(a.InterfaceRegistry(), desc)
+	a.MsgServiceRouter().RegisterService(desc, s)
+}

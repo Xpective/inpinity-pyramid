@@ -42,7 +42,9 @@ func TestCitizenBankClaim(t *testing.T) {
 			baseapp.SetChainID(restoreChain), func(b *baseapp.BaseApp) { b.MountStores(key, s.Key) })
 		k := escrow.Keeper{Key: key, Bank: a.BankKeeper}
 		a.BankKeeper.AppendSendRestriction(k.Observe)
-		return a, k, creator.Keeper{Store: s}
+		claims := creator.Keeper{Store: s}
+		fixtureServer{k, claims}.register(a)
+		return a, k, claims
 	}
 	db := dbm.NewMemDB()
 	a, deposits, claims := open(db)
@@ -61,9 +63,10 @@ func TestCitizenBankClaim(t *testing.T) {
 	_, err = a.InitChain(&abci.RequestInitChain{ChainId: restoreChain, InitialHeight: 1, Time: start,
 		AppStateBytes: raw, ConsensusParams: &params})
 	require.NoError(t, err)
+	offset := time.Duration(0)
 	step := func(height int64, txs ...[]byte) []*abci.ExecTxResult {
 		t.Helper()
-		res, err := a.FinalizeBlock(&abci.RequestFinalizeBlock{Height: height, Time: start.Add(time.Duration(height)*time.Second),
+		res, err := a.FinalizeBlock(&abci.RequestFinalizeBlock{Height: height, Time: start.Add(time.Duration(height)*time.Second + offset),
 			NextValidatorsHash: validators.Hash(), Txs: txs})
 		require.NoError(t, err)
 		_, err = a.Commit()
@@ -122,8 +125,8 @@ func TestCitizenBankClaim(t *testing.T) {
 	batch := []creator.SignedClaim{{Slot: slot, PublicKey: priv.PubKey().Bytes(), Signature: sig}}
 	require.Error(t, claims.ClaimFundedBlock(ctx.WithBlockTime(ctx.BlockTime().Add(-time.Second)), deposits, batch))
 	short, _ := ctx.CacheContext()
-	require.NoError(t, a.BankKeeper.SendCoins(short, vault, owner, sdk.NewCoins(sdk.NewInt64Coin(funds.Denom, 1))))
-	require.Error(t, claims.ClaimFundedBlock(short, deposits, batch))
+	require.Error(t, a.BankKeeper.SendCoins(short, vault, owner, sdk.NewCoins(sdk.NewInt64Coin(funds.Denom, 1))))
+	require.Equal(t, escrow.Deposit(), a.BankKeeper.GetBalance(short, vault, funds.Denom))
 	batch[0].Signature = nil
 	require.Error(t, claims.ClaimFundedBlock(ctx, deposits, batch))
 	require.Equal(t, m.DefaultGenesis(nil), m.ExportGenesis(ctx, nil))
@@ -135,4 +138,50 @@ func TestCitizenBankClaim(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, hex.EncodeToString(owner), out.AsMap()["owner"])
 	t.Logf("PASS signed bank deposit gas=%d, rollback, replay, restart and funded fixture claim", result.GasUsed)
+
+	// Replay the same height-6 image through the SDK Msg router and real commits.
+	second, err := restoreImage(image, sha256.Sum256(image))
+	require.NoError(t, err)
+	a, deposits, claims = open(second)
+	m = creator.AppModule{Store: claims.Store}
+	m.InitGenesis(view(), nil, m.DefaultGenesis(nil))
+	release := &MsgReleaseCitizen{Owner: owner.String()}
+	request := &MsgClaimSlot{Owner: owner.String(), Row: 2, Position: 1}
+	const gas = 1000000
+	require.NotZero(t, step(7, tx(gas, release))[0].Code)
+	require.NotZero(t, step(8, tx(gas, request))[0].Code)
+	offset = time.Duration(lock.Year-5)*time.Second
+	require.NotZero(t, step(9, tx(1, request))[0].Code)
+	signedClaim := tx(gas, request)
+	got := step(10, signedClaim)[0]
+	require.Zero(t, got.Code, got.Log)
+	require.Positive(t, got.GasUsed)
+	require.NotZero(t, step(11, signedClaim)[0].Code)
+	require.NotZero(t, step(12, tx(gas, request))[0].Code)
+	require.NotZero(t, step(13, tx(gas, release, release))[0].Code)
+	require.Equal(t, escrow.Deposit(), a.BankKeeper.GetBalance(view(), vault, funds.Denom))
+	refund := step(14, tx(gas, release))[0]
+	require.Zero(t, refund.Code, refund.Log)
+	require.Equal(t, funds, a.BankKeeper.GetBalance(view(), owner, funds.Denom))
+	require.True(t, a.BankKeeper.GetBalance(view(), vault, funds.Denom).IsZero())
+	require.NotZero(t, step(15, tx(gas, release))[0].Code)
+	require.Zero(t, step(16, tx(gas, send))[0].Code)
+	request.Position = 3
+	require.NotZero(t, step(17, tx(gas, request))[0].Code)
+	reload := recoveryImage(t, second)
+	restarted, err := restoreImage(reload, sha256.Sum256(reload))
+	require.NoError(t, err)
+	a, deposits, claims = open(restarted)
+	offset += time.Duration(lock.Year-3)*time.Second
+	require.NotZero(t, step(18, tx(gas, request))[0].Code)
+	again := step(19, tx(gas, request))[0]
+	require.Zero(t, again.Code, again.Log)
+	v, err := claims.Snapshot(view())
+	require.NoError(t, err)
+	for _, id := range []uint64{2, 4} {
+		entry, err := v.Lookup(view(), wrapperspb.UInt64(id))
+		require.NoError(t, err)
+		require.Equal(t, hex.EncodeToString(owner), entry.AsMap()["owner"])
+	}
+	t.Logf("PASS SDK MsgClaimSlot gas=%d, release gas=%d, re-lock and restart", got.GasUsed, refund.GasUsed)
 }
