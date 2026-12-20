@@ -106,7 +106,7 @@ GOMAXPROCS=2 go test ./x/creator/registry -run '^TestHistory' -count=1 -v
 ```
 
 Der Slot ist hier eine überprüfte Herkunftsreferenz. Das Limit gilt
-pro Konto. Kontenübergreifende Identität, Signaturprüfung, SDK-Speicher,
+pro Konto. Kontenübergreifende Identität, Signaturprüfung, produktiver SDK-Speicher,
 Gebühren, Bankbuchungen und echtes Minting bleiben offen. Die Eingaben
 einschließlich Historie, Archivierung und Belegung stammen aus Testdaten.
 Vollständige Wiederholungen sind für die Offline-Prüfung gedacht.
@@ -114,4 +114,67 @@ Vollständige Wiederholungen sind für die Offline-Prüfung gedacht.
 - [x] [Go-Gesamttest auf 0df27b3](https://github.com/Xpective/inpinity-pyramid/actions/runs/50664680520/job/156335036563)
   einschließlich TestHistoryMultipleSlotsOneProject, TestHistoryBatchRollback,
   TestHistoryClaimProvenance und TestHistoryLockAtEachBoundary bestanden.
-- [ ] Lokale Wiederholung der neuen Registry-Tests auf macOS.
+- [x] Mac-Lauf auf 5590dca am 20.12.2026 mit allen vier TestHistory-Tests bestanden. State- und Supply-Bericht teilen für die Header 13.764–13.863 dieselbe Blockprüfsumme. Die Testchain blieb bis Höhe 13.864 synchronisiert.
+
+## Isolierter SDK-Speicher für 310, 369 und 385
+
+Der [Store](../chain/x/creator/store/store.go) verwendet einen eigenen
+IAVL-Speicher im Test. Die laufende Anwendung registriert diesen Schlüssel
+nicht. Die Projektdaten bleiben synthetisch. Die drei Schlüssel gehören
+zum Testformat und sind keine endgültige Speicherbelegung für ein Upgrade.
+
+| Schlüssel | Inhalt | Prüfung |
+|---|---|---|
+| evidence | Zeit, Lock-Historien, Reservierungen, Claim-Transaktionen, Archiv- und Denomdaten | Replay, Zuordnung und zeitliche Reihenfolge |
+| claims | Slot-ID auf Konto und Claim-Zeit | Aus der Historie neu berechnen und abgleichen |
+| projects | Registry V2 mit Projektliste und zwei Indizes | Satzungen, Berechtigung bei Eröffnung, Slot und Kontolimit |
+
+Apply übernimmt neue Claims nur nach dem letzten Beobachtungszeitpunkt.
+Lock-Historien, Reservierungen und Archivdaten sind für diesen Lauf fix.
+Der SDK-Cache erhält die Claim-Änderungen vor der Projektprüfung. Erst
+nach erfolgreicher Prüfung des gesamten Antragsstapels schreibt der
+Cache in den übergeordneten Kontext. Der Commit des Multistore bleibt
+Aufgabe des Aufrufers. Fehler dürfen keinen vorgemerkten Claim übernehmen.
+
+Der Export enthält Evidence und Registry. InitGenesis akzeptiert nur
+die exakte JSON-Ausgabe des Go-Testformats und einen leeren Zielbestand.
+Die synthetische Version 1 liefert Projekte ohne Indizes. Die Migration
+baut die beiden Projektindizes auf. Version 2 prüft sie unmittelbar.
+Beide Wege rekonstruieren den Slotindex. Die Versionsnummern gehören zum
+Registry-Modell und bezeichnen keine Modul-ConsensusVersion.
+
+Die [Speichertests](../chain/x/creator/store/store_test.go) verwenden
+eine temporäre GoLevelDB für Schließen und Wiederöffnen. Zwei frische
+Speicher vergleichen den ersten Commit nach direktem V2-Import und
+V1-Migration. Ein beschädigter Claim-Index sperrt Export und Fortschreibung.
+
+Grenzen des Nachweises
+
+- Der Zeitstempel und die Konten kommen aus Testdaten. Signaturprüfung,
+  Bank, Gebühren, Berechtigungsquellen und Msg-Handler bleiben offen.
+- Ganze JSON-Bestände und vollständige Replays sind für kleine Tests
+  vorgesehen. Produktion braucht begrenzte Zugriffe und versionierte
+  Schlüssel pro Datensatz sowie einen freigegebenen Upgrade-Pfad.
+- Ein SDK-Cache-Test belegt keine vollständige Ante-, Gas- oder
+  Transaktionssemantik der laufenden Chain.
+
+### Gemeinsame Datenbank
+
+Der erste Kombinationstest auf f736ca2 scheiterte beim ersten Commit.
+Bei expliziter Übergabe derselben Datenbank an beide Mounts verwendete
+das SDK denselben Präfix s/_/. Seit 5f1a063 erhalten beide IAVL-Bäume
+über MountStoreWithDB mit nil die vom [SDK-Multistore](https://github.com/cosmos/cosmos-sdk/blob/v0.55.2/store/rootmulti/store.go)
+vergebenen Präfixe s/k:creator_fixture/ und s/k:pyramid/.
+Die Testkonfiguration registriert keinen Store im laufenden chaind.
+
+Ab Verzeichnis chain
+
+```bash
+GOMAXPROCS=2 go test ./x/creator/store ./app -run '^TestCreator' -count=1 -v
+```
+
+- [x] [CI auf 5f1a063](https://github.com/Xpective/inpinity-pyramid/actions/runs/50665811980/job/156338693883)
+  mit TestCreatorDiskReopen, TestCreatorCacheRollback,
+  TestCreatorMigrationAndIndexAudit und TestCreatorPyramidIsolation bestanden.
+  Der parallel geprüfte Node-Export enthält den isolierten Teststore nicht.
+- [ ] Lokale Wiederholung der vier SDK-Tests auf macOS.

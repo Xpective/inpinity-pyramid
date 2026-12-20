@@ -107,7 +107,8 @@ Alle Werte sind ein ökonomischer Entwurf, keine implementierte oder freigegeben
 63. Mehrere Slots pro Creator möglich; Projektlimit ist nicht Slotlimit.
 
 - [x] 61–63 im [isolierten Registry-Modell](CREATOR_REGISTRY_MODEL_V1.md) mit Claim-Replay und Tokenfactory geprüft.
-- [ ] Persistente Durchsetzung im SDK und Authentifizierung für 132.
+- [x] Speicherung der Projektbegrenzung über den Neustart einer isolierten SDK-Datenbank für 310 geprüft.
+- [ ] Persistente Durchsetzung in der laufenden App und Authentifizierung für 132.
 
 64. Ein Projekt: normaler Status.
 65. Zwei Projekte innerhalb 24 Stunden: Warnungsvorschlag.
@@ -397,7 +398,7 @@ Drei zusätzliche Ideen sind in [IDEENKATALOG_ERWEITERUNG_351-353.md](IDEENKATAL
 - [x] **30–31 — Genesis-Artefakte und SHA-256:** komprimierte Pi-/Phi-Artefakte, Manifest und Hash-Prüfungen vorhanden.
 - [~] **32 — keine On-Demand-Aktivierung in v1.0:** als Architekturgrenze dokumentiert; kein Aktivierungsmechanismus implementiert.
 - [ ] **1 und 7 — mathematisch unbegrenzter Zustandsraum:** die aktuelle Go-Geometrie arbeitet mit uint64; eine unbegrenzte mathematische Domäne ist damit nicht vollständig repräsentiert.
-- [~] **33 — Trennung von unveränderlicher Genesis-Identität und mutablem Slot-State:** Architekturprinzip durch Idee 385 angenommen; konkrete State-Struktur und Owner bleiben offen.
+- [~] **33 — Trennung von unveränderlicher Genesis-Identität und mutablem Slot-State:** Im isolierten SDK-Test sind die Speicher getrennt. Die Aktivierungsregeln und die endgültige Zuständigkeit bleiben offen.
 
 ### 18.2 Genesis- und Merkle-Protokoll — Ideen 179–190
 

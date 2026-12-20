@@ -28,7 +28,8 @@ Ein Block-zu-Slot-Verweis ist deshalb nicht gleichbedeutend mit Slot-Aktivierung
 - Claims, Creator-Zuordnung, Reservierung, Aktivierungsstatus und sonstige spätere Attribute gehören in einen getrennten, versionierten State.
 - `x/pyramid` bleibt die Autorität für Genesis-Identität und Geometrie. Ein späteres Domänenmodul darf diese Daten referenzieren, aber nicht überschreiben.
 - Ein Slot kann referenziert werden, ohne aktiviert oder beansprucht zu sein.
-- **Abnahme später:** Tests weisen nach, dass beliebige erlaubte Slot-State-Änderungen den Genesis-Root und die kanonischen Genesis-Ziffern byte-identisch lassen.
+- [x] [Isolierter SDK-Test](../chain/app/creator_isolation_test.go) für Slot 1.000.000. Nach Claim und Projekteröffnung bleiben Root, Pi-/Phi-Ziffern und Geometrie unverändert.
+- [ ] Dieselbe Prüfung für alle später freigegebenen Übergänge in der laufenden App.
 
 ### 386. Deterministische Block-Slot-Referenz als getrennte Funktion
 

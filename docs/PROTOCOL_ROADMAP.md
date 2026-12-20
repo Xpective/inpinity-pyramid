@@ -139,6 +139,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 ## Gate 8 — Creator und Guardian
 
 - [x] 61–63 Das [Go-Modell](CREATOR_REGISTRY_MODEL_V1.md) leitet Projekte aus Lock und Claim ab und prüft das Limit über mehrere Slots hinweg.
+- [x] 310, 369, 385 [isolierter SDK-Speicher](CREATOR_REGISTRY_MODEL_V1.md) mit Commit, Neustart, Rollback und Importprüfung. Kein App-Wiring.
 - [ ] Verbindliche SDK-Regeln für ein Projekt und Creator-Identität spezifizieren. [Idee 398 / State-Vertrag](CREATOR_REGISTRY_V1.md) als Entwurf, keine Claim-Implementierung.
 - [x] [413–415](CREATOR_REGISTRY_MODEL_V1.md) Isolierte Projektreservierung für 398/400/401 mit Indexprüfung und Modellmigration implementiert.
 - [x] [416–418](CITIZEN_VALIDATOR_STUDY_V1.md) Idee 140 als isolierte Lock-Historie mit getrennter Belegung und Creator-Prüfung umgesetzt.

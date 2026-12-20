@@ -175,6 +175,6 @@ Ein Offline-Preflight prüft vor Node-Start die Chain-ID, App-Binärversion, Mod
 1. **364 — State Invariants:** als nächster sinnvoller Code-/Testblock nach Bestätigung des Lifecycle-Tests.
 2. **367 — Authority/Params:** parallel als gezielte Bestandsaufnahme, bevor Governance- oder Admin-Funktionen erweitert werden.
 3. **365 und 366 — Konsensentscheidungen:** Spezifikation und unabhängiges Review vor jeder Implementierung.
-4. **369 — Migrationen:** auf Basis des nun erweiterten Genesis-Lifecycle-Vertrags.
+4. **369 — Migrationen** im [Creator-Testformat](CREATOR_REGISTRY_MODEL_V1.md) von V1 nach V2 geprüft. Modulübergreifende Abdeckung und SDK-Upgrade bleiben offen.
 5. **368 und 370 — Ökonomie und Proofs:** erst nach Klärung der maßgeblichen Tokenomics und des Merkle-Formats.
 6. **371 — Release-Preflight:** nach Festlegung der App-Binary-Version und Kompatibilitätsmatrix.

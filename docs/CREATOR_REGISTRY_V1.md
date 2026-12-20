@@ -102,3 +102,14 @@ Lock-Freigaben bleiben offen. Kein Score erzeugt Validatorrechte.
 [Integrationsgate 402](PYRAMID_TRANSPORT_INTEGRATION_V1.md): konkrete
 DEC-002-Entscheidungsvorlage und direkter read-only gRPC-Test.
 Die bestehende Implementierungssperre bleibt bestehen.
+
+## Nachweis im isolierten SDK-Test
+
+Die [Registry-Tests](CREATOR_REGISTRY_MODEL_V1.md) verwenden den
+SDK-Multistore für synthetische Claim- und Projektdaten. Im
+[Isolationstest](../chain/app/creator_isolation_test.go) liegt die
+Millionen-Pyramide unter einem eigenen Schlüssel. Ein Claim und eine
+Projekteröffnung am letzten Slot ändern die Commit-Hashes des gesamten
+Teststores. Die kanonischen Ziffern und der Genesis-Root der Pyramide
+bleiben gleich. Die offenen Entscheidungen gelten weiterhin für die
+Aktivierung in der Anwendung.
