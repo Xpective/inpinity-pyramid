@@ -96,9 +96,24 @@ def identity(pid, service):
     line = result.stdout.strip()
     args = command(service)
     expected = " ".join(args if service == "testchain" else args[1:])
-    if line.split()[0] != str(os.getuid()) or not line.endswith(" " + expected):
+    if not line or line.split()[0] != str(os.getuid()) or not line.endswith(" " + expected):
         return None
     return line
+
+
+def same_identity(current, recorded, service):
+    # ps can change the interpreter spelling after exec, or pad fields
+    # differently. Both observations must still match the exact service
+    # arguments, UID and process birth time. Old records remain readable.
+    if not isinstance(current, str) or not isinstance(recorded, str):
+        return False
+    args = command(service)
+    expected = " ".join(args if service == "testchain" else args[1:])
+    if not all(line.endswith(" " + expected) for line in (current, recorded)):
+        return False
+    a, b = current.split(maxsplit=6), recorded.split(maxsplit=6)
+    return (len(a) == len(b) == 7 and a[:6] == b[:6]
+            and a[0] == str(os.getuid()))
 
 
 def record(service):
@@ -106,7 +121,7 @@ def record(service):
     if not path.exists():
         return None
     data = json.loads(path.read_text())
-    if data["identity"] and identity(data["pid"], service) == data["identity"]:
+    if same_identity(identity(data["pid"], service), data["identity"], service):
         return data
     print(f"{service}: veralteter Prozesseintrag, kein Signal gesendet.")
     return None
@@ -209,6 +224,12 @@ def start(service):
             raise RuntimeError(f"Start fehlgeschlagen. Siehe {log}")
         info = probe(service)
         if info and listeners(PORTS[service][0]) == {child.pid}:
+            settled = identity(child.pid, service)
+            require(same_identity(settled, signature, service),
+                    f"Prozessidentität nach Start abweichend. Siehe {log}")
+            temp = path.with_suffix(".tmp")
+            temp.write_text(json.dumps({"pid": child.pid, "identity": settled}))
+            temp.replace(path)
             print(f"{service}: PID {child.pid} · {info}")
             return
         time.sleep(.5)
@@ -225,11 +246,11 @@ def stop(service):
         return
     pid = data["pid"]
     require(not owners or owners == {pid}, "Abweichender Portinhaber. Kein Signal gesendet.")
-    require(identity(pid, service) == data["identity"], "Prozess hat gewechselt.")
+    require(same_identity(identity(pid, service), data["identity"], service), "Prozess hat gewechselt.")
     os.kill(pid, signal.SIGINT)
     for _ in range(120):
         time.sleep(.25)
-        if identity(pid, service) != data["identity"]:
+        if not same_identity(identity(pid, service), data["identity"], service):
             require(not listeners(port), f"Port {port} weiterhin belegt.")
             (RUN / (service + ".json")).unlink(missing_ok=True)
             print(f"{service}: beendet · Port {port} frei.")

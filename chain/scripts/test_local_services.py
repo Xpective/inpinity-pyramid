@@ -48,7 +48,17 @@ class LocalServicesTest(unittest.TestCase):
                                 cwd=Path(__file__).resolve().parent,
                                 env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, timeout=20)
-        self.assertEqual(result.returncode == 0, success, result.stdout)
+        if (result.returncode == 0) != success:
+            diagnostics = []
+            for service in ("explorer", "testchain"):
+                state = self.run_dir / (service + ".json")
+                if state.exists():
+                    saved = json.loads(state.read_text())
+                    observed = subprocess.run(
+                        ["ps", "-ww", "-p", str(saved["pid"]), "-o", "uid=", "-o", "lstart=", "-o", "command="],
+                        env=dict(self.env, LC_ALL="C"), capture_output=True, text=True)
+                    diagnostics.append(f"{service}: saved={saved!r}; observed={observed.stdout!r}")
+            self.fail(result.stdout + "\n" + "\n".join(diagnostics))
         return result.stdout
 
     def fixture(self):
@@ -112,6 +122,17 @@ except KeyboardInterrupt:
                 self.assertIsNone(other.poll())
             finally:
                 other.terminate()
+
+    def test_identity_normalizes_interpreter_only(self):
+        uid = str(os.getuid())
+        args = " ".join(svc.command("explorer")[1:])
+        before = f"{uid} Sun Dec 20 10:00:00 2026 /usr/bin/python3 {args}"
+        after = f"{uid}  Sun Dec  20 10:00:00 2026 /opt/python3 {args}"
+        self.assertTrue(svc.same_identity(after, before, "explorer"))
+        self.assertFalse(svc.same_identity(after.replace("10:00:00", "10:00:01"),
+                                           before, "explorer"))
+        self.assertFalse(svc.same_identity(after + " --different", before, "explorer"))
+        self.assertFalse(svc.same_identity(None, before, "explorer"))
 
     def test_lifecycle(self):
         self.fixture()
