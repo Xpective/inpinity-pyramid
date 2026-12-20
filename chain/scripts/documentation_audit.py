@@ -28,6 +28,7 @@ CATALOGS = (
     ("docs/IDEENKATALOG_ERWEITERUNG_385-391.md", 385, 391, HEADING, None),
     ("docs/IDEENKATALOG_ERWEITERUNG_392-393.md", 392, 393, HEADING, None),
     ("docs/RESTART_EVIDENCE_V1.md", 394, 394, HEADING, None),
+    ("docs/PYRAMID_PROOF_ENGINE_V1.md", 395, 395, HEADING, None),
 )
 AI_CITIZEN = "docs/AI_CITIZEN_IDEAS_001-072.md"
 AI_MASTER = "docs/INPINITY_AI_MASTERPLAN.md"
@@ -96,6 +97,8 @@ def audit(documents):
     coverage(SUPPLEMENT + " traceability", numeric_ids(documents[SUPPLEMENT], TABLE), range(392, 394), problems)
     coverage("docs/RESTART_EVIDENCE_V1.md traceability",
              numeric_ids(documents["docs/RESTART_EVIDENCE_V1.md"], TABLE), [394], problems)
+    coverage("docs/PYRAMID_PROOF_ENGINE_V1.md traceability",
+             numeric_ids(documents["docs/PYRAMID_PROOF_ENGINE_V1.md"], TABLE), [395], problems)
     citizen = re.findall(r"^\|\s*(AIC-\d{3})\s*\|", documents[AI_CITIZEN], re.M)
     coverage(AI_CITIZEN, citizen, [f"AIC-{n:03}" for n in range(1, 73)], problems)
     master = documents[AI_MASTER]

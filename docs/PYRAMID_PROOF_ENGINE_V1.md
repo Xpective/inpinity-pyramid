@@ -1,0 +1,53 @@
+# Idee 395 – Pyramid Merkle Proof Engine (Draft)
+
+Bezug: 179–190, 295–302, 352, 366, 370, 376, 383, 385–391.
+[Encoding-Audit](MERKLE_ENCODING_AUDIT.md), [Recovery](RECOVERY_PROTOCOL.md)
+und [Moduloptimierung](PYRAMID_MODULE_OPTIMIZATION_372-384.md) bleiben
+maßgeblich. **DRAFT – NOT FROZEN.** Kein RPC, kein Keeper-Wiring, keine
+Konsensaktivierung, kein neuer State, kein Claim- oder Rarity-Nachweis.
+
+### 395. Reusable Genesis Proof Tree
+
+Ein begrenzter Offline-Baum im vorhandenen Go-Paket
+`chain/x/pyramid/merkle` berechnet die bestehende Genesis-Verpflichtung,
+vergleicht sie mit einem extern vorgegebenen Root und liefert wiederholt
+einzelne Pfade oder bis zu 64 unabhängige Pfade in einer Anfrage. Keine
+komprimierten Multiproofs; Idee 352 bleibt teilweise offen.
+
+Die bestehende Leaf-/Internal-/Padding-Kodierung bleibt bytegleich. Die
+Proof-Struktur unterscheidet Proof-Version und Encoding-Version, enthält
+Slot-Anzahl, Root, Koordinaten, Pi/Phi und Geschwister von unten nach oben.
+Links/rechts wird aus dem nullbasierten Leaf-Index abgeleitet. Der
+Verifier verlangt den erwarteten Root und die erwartete Slot-Anzahl
+aus einer extern vertrauenswürdigen Quelle. Kein selbstbezeugter Root.
+Hashalgorithmus SHA-256 und Padding-Regel sind durch die Draft-Version
+festgelegt. Chain-ID-Bindung und Transportformat bleiben im späteren
+Proof-Query-Vertrag; ein Slot-Proof allein authentifiziert keine Chain.
+
+Für 1.000.000 reale Leaves: 20 Geschwister zu je 32 Bytes (640 Bytes),
+zusätzlich Descriptor und Slotdaten. Der wiederverwendbare Baum belegt
+ca. 64 MiB für die Heap-Hashes plus Ziffernkopien; Verifikation O(log n),
+Aufbau O(n) Hashoperationen (Koordinatenberechnung separat). Maximal
+1.000.000 reale Slots in diesem Kandidaten. Keine erneute Hash-Berechnung
+des Baums pro Anfrage; Rückgabe kopiert die Pfade. Kein persistenter Cache.
+
+## Prüfung
+
+```bash
+cd chain
+GOMAXPROCS=2 go test ./x/pyramid/merkle -count=1 -v
+GOMAXPROCS=2 go test ./... -count=1
+GOMAXPROCS=2 go vet ./...
+GOMAXPROCS=2 go build ./...
+```
+
+Tests: Einzelblatt, Drei-Leaf-/Padding-Vektor aus der vorhandenen Python-
+Referenz, veränderte Daten/Versionen/Koordinaten/Pfade, Begrenzungen,
+Input-/Output-Isolation und fünf Slotpfade des Millionenprofils
+einschließlich erstem und letztem realen Leaf. Vollständiger unabhängiger
+Python-Proof-Cross-Check, unabhängiges Review, Proof-Transport und Freeze
+sind noch offen. Keine Änderung des laufenden Binary erforderlich.
+
+| ID | Status | Code / Abnahme | Offene Grenze |
+|---|---|---|---|
+| 395 | Draft-Kandidat zur Abnahme | chain/x/pyramid/merkle/proof.go; proof_test.go | unabhängige Proof-Vektoren, Proof-Query-Vertrag, Review und Freeze |

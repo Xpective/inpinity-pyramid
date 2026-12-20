@@ -49,4 +49,13 @@ aufbewahrte Hashes nötig, um nachträgliche Manipulation zu erkennen.
 
 | ID | Status | Code / Abnahme | Offene Grenze |
 |---|---|---|---|
-| 394 | Implementierung zur Abnahme | chain/scripts/restart_evidence.py; Regressionstests und lokaler kontrollierter Restart | Snapshot-Restore, unabhängiger Replay, kryptografische Commit-Prüfung |
+| 394 | Lokale Restart-Abnahme bestanden | chain/scripts/restart_evidence.py; Regressionstests und lokaler kontrollierter Restart | Snapshot-Restore, unabhängiger Replay, kryptografische Commit-Prüfung |
+
+## Lokaler Nachweis 20.12.2026
+
+Bei `f8ddf29`: 27/27 Skripttests, Audit 225/225, Vorher-Spanne
+9335–9434, nach kontrolliertem Stop/Start PID 7584 → 10126 und
+RPC-Höhe 9435 → 9437, zwei neue Blöcke nach Start beobachtet.
+Historie bis 9436 geprüft; Offline-Verifikation PASS. Report-SHA256:
+`06146ce863b5ac46ffd1ccc36489a7f89b1c7cc2935826d1e68bc69940ffcb17`.
+Snapshot-Restore und unabhängiger Replay unverändert offen.

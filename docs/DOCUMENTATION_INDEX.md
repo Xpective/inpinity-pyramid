@@ -234,7 +234,7 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 - [docs/REPOSITORY_AUDIT.md](REPOSITORY_AUDIT.md)
 - [docs/SECURITY_AND_OPERATIONS.md](SECURITY_AND_OPERATIONS.md)
 
-## Nachträge · 10
+## Nachträge · 11
 
 - [docs/AI_INPIMAGE_READING.md](AI_INPIMAGE_READING.md)
 - [docs/AI_VISUAL_MEMORY_V2.md](AI_VISUAL_MEMORY_V2.md)
@@ -246,5 +246,6 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 - [docs/IDEENKATALOG_ERWEITERUNG_392-393.md](IDEENKATALOG_ERWEITERUNG_392-393.md)
 - [docs/PRODUCTION_HARMONIZATION.md](PRODUCTION_HARMONIZATION.md)
 - [docs/RESTART_EVIDENCE_V1.md](RESTART_EVIDENCE_V1.md)
+- [docs/PYRAMID_PROOF_ENGINE_V1.md](PYRAMID_PROOF_ENGINE_V1.md)
 
 Der automatische [Coverage-Check](PRODUCTION_HARMONIZATION.md) prüft den aktuellen vollständigen Index; historische Zählungen der Lesepfade bleiben unverändert.
