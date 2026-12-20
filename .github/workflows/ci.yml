@@ -41,6 +41,8 @@ jobs:
         run: python -B -m unittest discover -s chain/scripts -p test_block_slot_study.py -v
       - name: Synthetic solidarity policy tests
         run: python -B -m unittest discover -s chain/scripts -p test_solidarity_study.py -v
+      - name: Integer economy candidate tests
+        run: python -B -m unittest discover -s chain/scripts -p test_economy_study.py -v
       - name: Production preflight regression tests
         run: python -B -m unittest scripts.test_preflight -v
       - name: Offline production Genesis preflight

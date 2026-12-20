@@ -108,7 +108,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 
 ## Gate 7 — Native INPI-Ökonomie
 
-- [ ] Emissionssimulation für Halving und 100-Mrd.-Cap erstellen.
+- [~] Emissionssimulation für Halving und 100-Mrd.-Cap: [Offline-Kandidat 399](INPI_ECONOMY_ENGINE_V1.md), Tests und Modellfreigabe offen.
 - [ ] Rundungsrest-Regel und Verteilungsbuchungen festlegen.
 - [ ] Supply-Zähler und Mint-Cap als Konsenszustand implementieren.
 - [ ] Halving-Grenzen, Cap-Erschöpfung, Überlauf und Genesis-Allokation testen.

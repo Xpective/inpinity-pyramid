@@ -320,3 +320,8 @@ Einnahme-/Budgetregeln bleiben vor Aktivierung zu entscheiden.
 python3 -B chain/scripts/solidarity_study.py
 python3 -B -m unittest discover -s chain/scripts -p test_solidarity_study.py -v
 ```
+
+Lokale Abnahme der synthetischen GOV-069/070-Simulation bei `8cc5389`:
+7/7 neue Tests, 46/46 insgesamt, fiktive Verteilung 4909/5091 INPI.
+Keine echte Zahlung oder Stimmrechtsaktivierung. [Ökonomiemodell 399](INPI_ECONOMY_ENGINE_V1.md)
+vergleicht separat die vorgeschlagene 10-%-Reward-Tranche.

@@ -148,3 +148,10 @@ vergleicht die noch offene Einnahmebasis. Empfehlung, nicht freigegeben:
 Burn unverändert; Gesamtsplit 100 %, keine zusätzliche Emission. Die
 Tabelle in Abschnitt 2 bleibt der bisherige Draft, bis DEC-007–010 und
 die konkrete neue Aufteilung ausdrücklich entschieden sind.
+
+## Integer-Referenzmodell
+
+[Idee 399](INPI_ECONOMY_ENGINE_V1.md) ergänzt eine isolierte,
+ganzzahlige Emissions- und Split-Simulation. Brutto-Cap inklusive Burn,
+sechs Dezimalstellen und per-Block-Restregel sind Modellannahmen,
+keine Freigaben. Kein SDK-Mint-Wiring. Vergleich Original/Humanity.
