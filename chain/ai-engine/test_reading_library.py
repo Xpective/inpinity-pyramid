@@ -7,6 +7,18 @@ import reading_library as library
 
 
 class ReadingLibraryTests(unittest.TestCase):
+    def test_neural_readings(self):
+        with tempfile.TemporaryDirectory() as root:
+            with patch("sys.argv", ["reading_library.py", "--home", root, "--topics", "ki"]), patch.object(
+                    library, "fetch", return_value=[dict(title="Perzeptron", lastrevid=7,
+                    extract="Ein Perzeptron ist ein Modell.")]) as fetch:
+                library.main()
+            titles = fetch.call_args.args[0]
+            self.assertEqual(len(set(titles)), 10)
+            self.assertIn("Sprachsynthese", titles)
+            self.assertIn("Backpropagation", titles)
+            self.assertIn("Perzeptron", library.coach.reading(Path(root),"de","Modell")["books"][0]["source"])
+
     def test_import_and_read(self):
         with tempfile.TemporaryDirectory() as root:
             home = Path(root)

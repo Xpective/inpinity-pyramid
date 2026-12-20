@@ -150,3 +150,7 @@ Specialization V1 local 426/426 and Python CI passed at d032c7c; isolated Go CI 
 ## AIC-038 · Rückfragen aus Lektüren · 20.12.2026
 
 Der Wort-Coach erzeugt [Fragen zu konkreten Textstellen](AI_WORD_REGISTER.md#beispiele-aus-lektüren) innerhalb fester Suchgrenzen. Die Tests in `test_word_coach.py` prüfen Mehrdeutigkeit, Mehrwortsuche, Treffergrenze und persönliche Bestätigung. Der Explorer prüft den Weg vom Textausschnitt bis zur gespeicherten Zuordnung in `studio_browser_check.py`. Das ergänzt die lokale V1. Offen bleiben die Übergabe an die übergreifende Aufgabenplanung und die Messung an unabhängigen Fällen.
+
+## 20.12.2026 · Zusammenarbeit und Projektkompetenz
+
+[15 Ideen in fünf Schritten](AI_WORKERS_AND_PROJECTS.md) ergänzen AIC-038 und AIC-041 um Prüfungen im Lerndialog und AIC-044/047 um projektbezogene Anforderungen. Die Zusatznummern gelten nur im verlinkten Dokument. AIC-027 bleibt ohne Kompetenzbescheinigung. Eine lokale Empfehlung verleiht keine Projekt- oder Auszahlungsrechte.

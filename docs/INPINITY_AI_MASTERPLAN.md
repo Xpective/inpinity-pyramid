@@ -1185,3 +1185,7 @@ Free-form text-to-image synthesis remains open.
 Das [Wortumfeld](AI_WORD_REGISTER.md#wortumfeld-und-vergleich) verknüpft direkte und indirekte Wörterbuchverweise mit lokalen Buchstellen. Der Explorer schlägt bei Lücken eigene Beispielsätze als nächsten Arbeitsschritt vor und vergleicht die Belegauswahl mit einem bestätigten Stand. Die Freigabe einer Bedeutung bleibt eine eigene Entscheidung.
 
 [AIC-038](AI_CITIZEN_IDEAS_001-072.md) und die [Lernideen 8 und 13](AI_LEARNING_EPOCHS.md) sind im Wort-Coach teilweise umgesetzt. [Lokale Lektürebeispiele](AI_WORD_REGISTER.md#beispiele-aus-lektüren) verbinden den Buchindex mit Wörterbuchhinweisen, Rückfragen, persönlicher Bestätigung und dem Wortregister. Als Nächstes sollen unabhängige Beispielsätze zeigen, ob die Zuordnung auch in neuem Kontext trägt.
+
+## Zusammenarbeit, Dialog und Projektprüfung
+
+[Je drei Ideen für fünf Schritte](AI_WORKERS_AND_PROJECTS.md) verbinden Wissenstransfer, Lücken, gemeinsames Gedächtnis, InpImage und Lernepochen. Der Wort-Coach prüft Buchbeispiele gegen beide Gedächtnisse und testet Vermutungen mit ausgelassenen Hinweisen. Die lokale Vorlesefunktion bleibt optional. Als Nächstes sollen unbekannte Formulierungen unter unabhängiger Auswertung folgen. Eigene Chain-Projekte bleiben bis zum Nachweis der Fachkompetenz und einer getrennten Freigabe offen.

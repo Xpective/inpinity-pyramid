@@ -204,6 +204,74 @@
     if(!canLookup(word))return make('span',word);
     return action(word,()=>lookupTerm(language,word));
   }
+  let speaking;
+  function stopCoachVoice(){
+    if(!speaking)return;
+    speaking.button.textContent='Antwort vorlesen';
+    speaking.note.textContent='';
+    speaking=null;
+    window.speechSynthesis.cancel();
+  }
+  window.addEventListener('pagehide',stopCoachVoice);
+  window.addEventListener('hashchange',stopCoachVoice);
+  new MutationObserver(()=>{
+    if(speaking&&!speaking.button.isConnected)stopCoachVoice();
+  }).observe(results,{childList:true});
+  function coachReview(card,r){
+    const review=r.review;
+    if(!review)return;
+    const box=make('details','','family-panel');
+    box.append(make('summary','Nächster Schritt · '+review.decision),
+      make('p','Lektüren · '+review.examined+' Treffer geprüft, '+review.sources+' verschiedene Dateien in der Auswahl.'),
+      make('p','Wissensnetz · '+review.disputed+' umstrittene Verweise in der Auswahl.'),
+      make('p','Lernkern und persönliche Erfahrung prüfen bis zu drei Buchbeispiele. Beide können dieselbe Quelle verwenden.'));
+    if(review.probes.length){
+      box.append(make('p','Probe mit verändertem Satz. Das Entfernen eines Wortes kann auch die Bedeutung verändern.'));
+      for(const p of review.probes)box.append(make('p',p.worker+' · ohne „'+p.cue+'“ · '+p.outcome));
+    }
+    if(review.focus!==null){
+      const example=r.reading_review.examples[review.focus];
+      box.open=true;
+      box.append(make('p',example.sentence),action('Abweichung prüfen',()=>{
+        focusCoach(r.language,r.word,example.sentence);
+        coachForm.requestSubmit();
+      }));
+    }
+    card.append(box);
+    const line=make('div','','actions');
+    const note=make('small');
+    note.setAttribute('role','status');
+    const button=action('Antwort vorlesen',()=>{
+      if(speaking){
+        stopCoachVoice();
+        button.textContent='Antwort vorlesen';
+        note.textContent='Gestoppt.';
+        return;
+      }
+      const voice=window.speechSynthesis?.getVoices().find(v=>v.localService===true&&/^de(-|$)/i.test(v.lang));
+      if(!voice||!window.SpeechSynthesisUtterance){
+        note.textContent='Keine lokale deutsche Stimme verfügbar. Prüfe die installierten Systemstimmen.';
+        return;
+      }
+      const message=new SpeechSynthesisUtterance([r.explanation,r.question].filter(Boolean).join(' '));
+      message.voice=voice;
+      message.lang=voice.lang;
+      const finish=error=>{
+        if(speaking?.message!==message)return;
+        speaking=null;
+        button.textContent='Antwort vorlesen';
+        note.textContent=error?'Vorlesen fehlgeschlagen.':'';
+      };
+      message.onend=()=>finish(false);
+      message.onerror=()=>finish(true);
+      speaking={message,button,note};
+      button.textContent='Vorlesen stoppen';
+      note.textContent='Lokale Stimme · '+voice.name;
+      try{window.speechSynthesis.speak(message);}catch{finish(true);}
+    });
+    line.append(button,note);
+    card.append(line);
+  }
   function readingPanel(r){
     const panel=make('div','','family-panel');
     const review=r.reading_review;
@@ -213,9 +281,10 @@
       make('p',review.examined+' lokale Treffer geprüft'+(review.limited?' · weitere vorhanden':'')+
         '. Aus den angezeigten Buchstellen stammen diese Ausschnitte. Wortüberschneidungen sind Hinweise.','live-note'));
     if(!review.examples.length)section.append(make('p','Kein weiterer geeigneter Ausschnitt mit genau einem Vorkommen. Gib einen eigenen Satz ein.'));
-    for(const example of review.examples){
+    for(const [index,example] of review.examples.entries()){
       const row=make('article','','word-branch');
       row.append(make('small',example.source+' · '+example.location),make('p',example.sentence));
+      if(r.review)row.append(make('p','Gegenprüfung · '+r.review.examples[index].result));
       if(example.sense)row.append(make('p','Gemeinsame Wörter „'+example.cues.join(' · ')+'“ – passt die Lesart „'+example.sense+'“?'));
       else if(example.ambiguous)row.append(make('p','Mehrere Lesarten haben gemeinsame Wörter. Welche passt hier?'));
       else row.append(make('p','Wie verstehst du „'+r.word+'“ in diesem Ausschnitt?'));
@@ -417,6 +486,7 @@
       card.append(make('p','Wissensnetz · '+edge.subject+' '+edge.predicate+' '+edge.value+
         (edge.contested?' (umstritten)':edge.stance==='supports'?' (gestützt)':' (Gegenbeleg)')));
     }
+    coachReview(card,r);
     card.append(readingPanel(r));
     if(r.lexical){
       card.append(profileControls(r));

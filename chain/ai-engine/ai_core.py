@@ -149,14 +149,21 @@ def run(args):
                 raise ValueError("specialize demo uses only synthetic fixtures")
             return specialization.demo(args.track, args.language)
         return specialization.run(path, *values, track=args.track, language=args.language)
-    if args.command == "skills":
+    if args.command in ("skills", "project-review"):
         from knowledge import skill_tree
         values = (args.preflight, args.preflight_sha256, args.grade, args.grade_sha256, args.expected)
         if args.demo:
             if any(x is not None for x in values):
                 raise ValueError("skills demo uses only synthetic fixtures")
-            return skill_tree.demo()
-        return skill_tree.run(path, *values)
+            if args.command == "skills":
+                return skill_tree.demo()
+            skills = skill_tree.demo()["skill_tree"]
+        else:
+            skills = skill_tree.run(path, *values)
+        if args.command == "skills":
+            return skills
+        from knowledge import project_review
+        return project_review.review(skills, args.project, args.language, demo=args.demo)
     if args.command == "examiner":
         from knowledge import examiner
         values = (args.questions, args.answers, args.rubric, args.expected)
@@ -517,7 +524,7 @@ def main():
     answer = coach.add_mutually_exclusive_group()
     answer.add_argument("--choice")
     answer.add_argument("--experience")
-    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "contextual-questions", "pyramid-lab", "dictionary-reverse", "numeric-index", "indexed-pyramid", "pyramid-arithmetic", "pyramid-patterns", "pyramid-controls", "pyramid-review", "pyramid-archive", "pyramid-word-context", "pyramid-scan", "pyramid-discovery", "pyramid-register", "pyramid-word-network", "pyramid-word-dna", "pyramid-word-senses", "pyramid-sense-catalog", "pyramid-sense-contrast", "pyramid-sense-context-audit", "pyramid-sense-lesson", "pyramid-word-answers", "pyramid-word-preflight", "pyramid-word-review", "pyramid-word-lesson", "pyramid-word-reward", "research-control", "pyramid-decoder", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "contextual-questions", "pyramid-lab", "dictionary-reverse", "numeric-index", "indexed-pyramid", "pyramid-arithmetic", "pyramid-patterns", "pyramid-controls", "pyramid-review", "pyramid-archive", "pyramid-word-context", "pyramid-scan", "pyramid-discovery", "pyramid-register", "pyramid-word-network", "pyramid-word-dna", "pyramid-word-senses", "pyramid-sense-catalog", "pyramid-sense-contrast", "pyramid-sense-context-audit", "pyramid-sense-lesson", "pyramid-word-answers", "pyramid-word-preflight", "pyramid-word-review", "pyramid-word-lesson", "pyramid-word-reward", "research-control", "pyramid-decoder", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "project-review", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -677,7 +684,11 @@ def main():
             group.add_argument("--demo", action="store_true")
             group.add_argument("--file", type=Path)
             p.add_argument("--expected-digest")
-        if name in ("skills", "specialize"):
+        if name == "project-review":
+            from knowledge import project_review
+            p.add_argument("--project", choices=tuple(project_review.PROJECTS), required=True)
+            p.add_argument("--language", default="de")
+        if name in ("skills", "specialize", "project-review"):
             p.add_argument("--demo", action="store_true")
             p.add_argument("--preflight", type=Path)
             p.add_argument("--preflight-sha256")

@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-from knowledge import learning_core, links, pyramid_lab, pyramid_sense_catalog, reading_context, research
+from knowledge import coach_workers, learning_core, links, pyramid_lab, pyramid_sense_catalog, reading_context, research
 from knowledge import pyramid_word_dna as dna, numeric_index as ni
 from knowledge.pyramid_sense_context_audit import inspect
 from knowledge.semantic_bridge import lookup
@@ -432,7 +432,7 @@ def explain(home, language, word, sentence, *, pin=None, choice=None, experience
         question = f"Wie würdest du „{word}“ in diesem Zusammenhang mit eigenen Worten erklären?"
     else:
         question = f"Wo ist dir „{word}“ begegnet und was bedeutet es dort?"
-    return dict(kind="word-coach", language=language, word=word, sentence=sentence,
+    report = dict(kind="word-coach", language=language, word=word, sentence=sentence,
                 explanation=explain_text(word, preferred, conflict, exact, books, options),
                 support=primary + personal_examples, reading_review=reading_review,
                 preview=None if pin else preview, options=options, books=books, measurement=fact,
@@ -442,3 +442,5 @@ def explain(home, language, word, sentence, *, pin=None, choice=None, experience
                 fields=subjects(sentence), experience_count=len(human.events),
                 experience_changed=bool(pin), learning_mutated=bool(pin), main_ledger_changed=False, real_payment=False,
                 source_verified=False, consensus_mutated=False)
+    report["review"] = coach_workers.review(report, core, human)
+    return report

@@ -56,7 +56,8 @@ def suggest(language, word, sentence, books, options, contextual_options):
             # Multiple possible readings stay open even when their scores differ.
             hint = matches[0] if len(matches) == 1 and not matches[0]["truncated"] else None
             rows.append(dict(sentence=span, source=book["source"], location=book["location"],
-                             book_id=book["id"], sense=hint["text"] if hint else None,
+                             book_id=book["id"], sense_id=hint["id"] if hint else None,
+                             sense=hint["text"] if hint else None,
                              cues=hint["cues"][:5] if hint else [], ambiguous=len(matches)>1))
             break
     return rows

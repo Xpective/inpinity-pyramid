@@ -721,3 +721,7 @@ sowie die fachliche Quellenprüfung. Bestehende Node-Homes bleiben unverändert.
 ## KI-Studio und Bildwerkstatt
 
 [Modulabgleich, Katalogzuordnung, Pixelkodierung und Browserprüfung](AI_STUDIO_V1.md). Persönliche Lektionen, Forschungsprüfung und simulierte Vergütung bleiben getrennt.
+
+## 20.12.2026 · Lokale Prüfung im Lerndialog
+
+Basis db0ae24. [Katalog, Quellen und Befehle](AI_WORKERS_AND_PROJECTS.md). AIC-038/041/044/047, Vorarbeit zu AIC-027. Im Verzeichnis `chain/ai-engine` prüfen `python3 -B -m unittest test_coach_workers test_reading_library` den Kontextvergleich, den Projektbericht und den simulierten Import. Gesamtlauf im Entwicklungsarbeitsbereich mit 1.029 KI-Tests und 71 Explorer-Tests bestanden. `chain/explorer/studio_browser_check.py` lief in Chromium mit simulierten Stimmen. Hörtest und echter Abruf des neuen Themenpakets auf dem Mac stehen aus. Keine Go-Änderung, keine Chain-Freigabe. Nächster Nachweis ist der Transfer auf zurückgehaltene Formulierungen.

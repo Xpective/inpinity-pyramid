@@ -15,6 +15,7 @@ from urllib.request import Request, urlopen
 from knowledge import word_coach as coach
 
 TOPICS = {
+    "ki": "Künstliches neuronales Netz|Perzeptron|Backpropagation|Maschinelles Lernen|Deep Learning|Transformer (Maschinelles Lernen)|Spracherkennung|Sprachsynthese|Überanpassung|Kreuzvalidierungsverfahren",
     "woerter": "Wort|Bedeutung (Sprachphilosophie)|Semantik|Synonym|Homonym|Polysemie|Etymologie|Grammatik|Metapher|Wörterbuch",
     "bild": "Bild|Bildkomposition|Perspektive|Farbkreis|Farbtheorie|Licht|Schatten|Schraffur|Fotografie|Bildende Kunst",
     "kunst": "Malerei|Aquarell|Ölmalerei|Pointillismus|Impressionismus|Expressionismus|Kubismus|Surrealismus|Realismus (Kunst)|Barock",

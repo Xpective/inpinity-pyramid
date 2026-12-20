@@ -380,7 +380,27 @@ def check(browser, port):
     page.locator("#word-coach").get_by_text("Runde ausgefüllte Form", exact=False).first.wait_for()
     page.fill("#coach-word", "Scheibe")
     page.click("#coach-lookup")
+    page.locator("#coach-results summary").filter(has_text="Nächster Schritt").first.wait_for()
+    page.evaluate("""() => {
+        window.calls=[];
+        window.SpeechSynthesisUtterance=class {constructor(text){ this.text=text; }};
+        Object.defineProperty(window,'speechSynthesis',{configurable:true,value:{
+            getVoices:()=>[{localService:false,lang:'de-DE',name:'Fern'}],
+            speak:m=>calls.push([m.voice.name,m.text]),cancel:()=>calls.push('stop')
+        }});
+    }""")
+    page.get_by_role("button", name="Antwort vorlesen").click()
+    page.get_by_text("Keine lokale deutsche Stimme", exact=False).wait_for()
+    assert page.evaluate("calls.length") == 0
+    page.evaluate("""() => {speechSynthesis.getVoices=()=>[
+        {localService:false,lang:'de-DE',name:'Fern'},
+        {localService:true,lang:'de-DE',name:'Lokal'}];}""")
+    page.get_by_role("button", name="Antwort vorlesen").click()
+    assert page.evaluate("calls[0][0]==='Lokal' && calls[0][1].includes('Scheibe')")
+    page.get_by_role("button", name="Vorlesen stoppen").click()
+    assert page.evaluate("calls[1]") == "stop"
     page.click("#coach-results .reading-context summary")
+    page.locator(".reading-context").get_by_text("Gegenprüfung ·", exact=False).first.wait_for()
     page.get_by_role("button", name="Im Satz prüfen", exact=True).click()
     page.locator("#coach-results h3").filter(has_text="Die blaue Scheibe im Aquarell.").first.wait_for()
     assert page.input_value("#coach-sentence") == "Die blaue Scheibe im Aquarell."
