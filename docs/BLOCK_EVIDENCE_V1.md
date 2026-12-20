@@ -8,7 +8,10 @@ Der Read-only-Prüfer liest 100–1000 historische, aufeinanderfolgende Blöcke
 des lokalen Millionenprofils über CometBFT RPC. Er vergleicht den lokalen
 Genesis-App-State mit dem RPC-Genesis-App-State, prüft die bekannte
 Pyramid-Identität, Block-/Commit-Konsistenz, Höhe, Chain-ID und Verkettung.
-Die App- und Block-Protokollversion wird pro Header festgehalten. Der
+Die App- und Block-Protokollversion wird pro Header festgehalten. Ein
+fehlendes `version.app` wird gemäß dem Protobuf-JSON-Default als 0
+interpretiert; explizit ungültige Werte werden abgelehnt. `version.block`
+bleibt erforderlich. Der
 Header-AppHash bei Höhe H bezeichnet den vorherigen Anwendungszustand,
 nicht den nach Block H. Der Tip wird bewusst ausgeschlossen.
 

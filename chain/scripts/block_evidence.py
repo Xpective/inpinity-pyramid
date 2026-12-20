@@ -102,7 +102,9 @@ def block_record(rpc, height):
     return {"height": height, "block_hash": block_hash,
             "previous_block_hash": hash32(header["last_block_id"]["hash"]),
             "prior_app_hash": hash32(header["app_hash"]),
-            "app_version": number(header["version"]["app"]),
+            # CometBFT protobuf JSON omits the zero-valued app field.
+            # Explicit null or malformed values still fail number().
+            "app_version": number(header["version"].get("app", 0)),
             "block_version": number(header["version"]["block"])}
 
 

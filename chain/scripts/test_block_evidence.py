@@ -43,6 +43,12 @@ class EvidenceTest(unittest.TestCase):
         header = {"chain_id": e.NETWORK, "height": str(height),
                   "last_block_id": {"hash": h(height - 1)},
                   "app_hash": h(-height), "version": {"app": "0", "block": "11"}}
+        if self.fault == "omitted_app":
+            del header["version"]["app"]
+        elif self.fault == "nonzero_app":
+            header["version"]["app"] = "7"
+        elif self.fault == "invalid_app":
+            header["version"]["app"] = None
         if self.fault == "link" and height == 60:
             header["last_block_id"]["hash"] = h(999)
         if method == "block":
@@ -62,6 +68,21 @@ class EvidenceTest(unittest.TestCase):
         self.assertEqual(body["records"][-1]["height"], 149)
         self.assertEqual(body["records"][0]["prior_app_hash"], h(-50))
         self.assertEqual(e.capture(self.rpc, self.path, 50), bundle)
+
+    def test_omitted_zero_app_version(self):
+        explicit = e.capture(self.rpc, self.path)
+        self.fault = "omitted_app"
+        omitted = e.capture(self.rpc, self.path)
+        self.assertEqual(explicit, omitted)
+        self.assertTrue(all(row["app_version"] == 0
+                            for row in e.verify(omitted)["records"]))
+
+    def test_nonzero_and_invalid_app_version(self):
+        self.fault = "nonzero_app"
+        self.assertEqual(e.block_record(self.rpc, 50)["app_version"], 7)
+        self.fault = "invalid_app"
+        with self.assertRaises(ValueError):
+            e.block_record(self.rpc, 50)
 
     def test_reject_faults(self):
         for fault in ("sync", "genesis", "link", "canonical", "commit"):
