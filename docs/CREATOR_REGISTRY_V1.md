@@ -1,0 +1,83 @@
+# Idee 398 — Creator Registry: State Contract & Decision Gate
+
+Stand 20.12.2026 · DRAFT / keine Claim-Implementierungsfreigabe.
+Quellen: [Claim Spec](SLOT_CLAIM_SPEC.md), [ADR-0003](ADR-0003-BLOCK-TO-SLOT.md),
+[385–391](IDEENKATALOG_ERWEITERUNG_385-391.md),
+[Module Architecture](MODULE_ARCHITECTURE.md), [Decisions](OPEN_DECISIONS.md).
+DEC-002 bleibt OPEN. Die Zustimmung zu GOV-069/070 ist keine
+Auswahl des Block-/Slot-Modells oder Geldpolitik.
+
+### 398. Creator Provenance Envelope
+
+Vorschlag: ein versioniertes Herkunfts- und Zuständigkeitsmodell
+für den späteren x/creator-Vertikalschnitt. Ein Creator-Nachweis
+verknüpft unveränderliche Genesis-Identität mit separatem Claim- und
+Projekt-State, niemals mit einem sozialen Score. Die folgenden
+logischen Felder sind keine eingefrorenen Protobuf-Tags oder KV-Präfixe.
+
+| State / Referenz | Zuständigkeit | Invariante |
+|---|---|---|
+| Chain-ID, Genesis-Root, Koordinate, Pi/Phi | x/pyramid / Chain-Kontext | unverändert, read-only |
+| Claim-Record: Slot, Account, committed Height/Tx/Msg, Creator-Key | zukünftiges x/creator | eindeutig je Slot, nicht übertragbar in V1 |
+| Creator-Index: Account -> eigene Claim-IDs | zukünftiges x/creator | vollständig, konsistent mit Claim-Records |
+| Aktives Projekt: Account -> Denom/Claim-Referenz | zukünftiges x/creator | maximal ein aktives Projekt pro Creator |
+| Denom-Admin / Supply | zukünftiges x/tokenfactory + SDK bank | keine doppelte Supply-Wahrheit |
+| Citizen-Lock-Eligibility | noch zu entscheidender Lock-State-Owner | nicht aus Wallet-Saldo oder SC ableiten |
+| Herkunftsbeleg / NFT | zukünftige separate Schnittstelle | Format/Transferregeln offen, kein automatisches Mint |
+| Humanity Vault, SC, Aid Vote | getrennte Governance-/Fondsdomäne | keinerlei Creator-Eligibility, Claim-Vorteil oder Staking-Power |
+
+Vorschlag Provenance Envelope: versionierte Chain-ID, Genesis-Root,
+Slot-Koordinate, Claim-ID und bestätigter Ausführungsbezug, optional
+verifizierter Merkle-Pfad sowie Projekt-Denom. Genesis-Mitgliedschaft
+ist kein Nachweis für heutigen Besitz; ein authentifizierter
+State-Proof für Claim/Projekt und ein vertrauenswürdiger Header sind
+zusätzlich nötig. Keine endgültige Hashkodierung vor Review.
+
+```mermaid
+flowchart TD
+    P["x/pyramid · immutable"] --> C["x/creator · Claim Registry (geplant)"]
+    L["Citizen Lock · Owner offen"] --> C
+    C --> T["Tokenfactory · ein aktives Projekt"]
+    C --> E["Creator Provenance Envelope"]
+    T --> E
+    H["Humanity Fund · getrennte Domäne"] -. "keine Claim-Rechte" .-> E
+```
+
+## Entscheidungsvorlage und Freigabe
+
+Empfehlung DEC-002: A als reine Blockreferenz, H0 = initial_height,
+auch leere committed Blöcke referenzieren; keine Slot-Verbrauchslogik,
+kein Cursor, nach 1 Mio. keine weitere Genesis-Referenz. Claims
+separat, unabhängig von Blockreferenz, erst nach bestätigter
+Eligibility und atomarer Ausführung. Nicht als Beschluss behandeln.
+
+Vor Code: DEC-002 normativ entscheiden, Lock-Owner und genaue
+Denomination/Claim-Fee (DEC-008/010), Achsenbehandlung (DEC-013/014),
+Rarity/NFT optional separat, Projekt-Lifecycle und Admin-Transfer
+spezifizieren. Die 1.000-INPI-Lock-/365-Tage- und 1.000-INPI-Fee-
+Vorschläge aus SLOT_CLAIM_SPEC bleiben Entwurf. Keine Guardian-
+Autorisierung, keine Wallet-Migration, kein Social-Credit-Claimbonus.
+
+Vorgesehene Reihenfolge nach Freigabe: Proto/State/Genesis-Vertrag,
+Keeper-Invarianten und App-isolierter Test, Msg/Query mit
+atomarem Fee-/Claim-Übergang, anschließend Projekt-Lifecycle
+und erst dann Tokenfactory-Integration. Kein leeres Modul-Scaffold.
+
+## Abnahmevektoren zur späteren SDK-Suite
+
+| Fall | Erwartete Invariante / offene Semantik |
+|---|---|
+| Erster/letzter gültiger Slot, außerhalb der Million | Geometrie exakt, kein Wrap-around |
+| Zwei Claims für gleichen Slot im committed Block | höchstens einer erfolgreich, Reihenfolge und Fee atomar testen |
+| Ante-Fehler, fehlgeschlagene Msg, mehrere Msgs | kein partieller Claim, SDK-Gas-/Rollback-Details festlegen |
+| Qualifying Lock unterbrochen | kein Anspruch aus früherem Lock; exakten Owner-Vertrag entscheiden |
+| Zweites aktives Projekt | ablehnen; Deprecation/Migration vorher normativ definieren |
+| Restart/Restore/Replay | gleiche Indizes und AppHash bei identischen committed Daten |
+| Donation/Tier/Guardian | keine Claim-, Admin-, Mint- oder Konsensbefugnis |
+| Alle erlaubten State-Änderungen | Genesis-Root und gespeicherte Ziffern unverändert |
+
+| ID | Status | Code / Abnahme | Offene Grenze |
+|---|---|---|---|
+| 398 | Spezifikationskandidat | dieses Dokument; künftige SDK-Integrationstests | DEC-002, Lock/Fee/Projekt-Lifecycle, Proof-Format, Freigabe |
+
+Kein Keeper, Proto, Claim- oder Ownership-Code in diesem Schritt.

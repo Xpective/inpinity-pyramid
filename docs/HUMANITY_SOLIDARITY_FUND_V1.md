@@ -302,3 +302,21 @@ wird als GOV-061–068 separat geprüft, ohne die 397 Chain-IDs zu ändern.
 Lokale Abnahme des vorherigen Stands `4d5f853`: 39/39 Skripttests,
 230/230 Markdown, 397 Chain-IDs, 68 GOV-IDs, Node 9843 synchronisiert,
 Git 0/0. GOV-069/070 sind neue Entwürfe; keine Aktivierung.
+
+## Isolierter Simulationskandidat (20.12.2026)
+
+Projektinhaber stimmt der Entwicklungsrichtung GOV-069/070 zu. Bei
+`c1f96b4` bestanden 39/39 Skripttests, Audit 230/230, 70 GOV-IDs,
+Node 9893, Git 0/0. `chain/scripts/solidarity_study.py` simuliert
+nur fiktive Monatsindizes, bereits qualifizierte Monatsbeiträge,
+Stimmenbudgets und die 80/20-Obergrenze. Kein echtes Identitätsregister,
+keine Belegprüfung, kein reales Quorum, keine Bankbuchung oder Zahlung.
+Quorum und Freigabe sind hypothetische Eingaben; nicht produktionsreif.
+Enthaltungen bleiben im Topf; deterministische Ganzzahlrundung.
+Keine echte Bewertung von Personen. Die genauen Rechts-/Identity-/
+Einnahme-/Budgetregeln bleiben vor Aktivierung zu entscheiden.
+
+```bash
+python3 -B chain/scripts/solidarity_study.py
+python3 -B -m unittest discover -s chain/scripts -p test_solidarity_study.py -v
+```
