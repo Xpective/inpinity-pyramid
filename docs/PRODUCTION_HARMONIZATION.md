@@ -110,6 +110,6 @@ offen sein. Diese Zahlen sind keine Fertigstellungsquote.
 
 Nächste bestehende Abnahmen in Reihenfolge
 
-1. 212 und 35 am lokalen SDK prüfen. Bei Abweichungen zuerst die betroffene Höhe und Einheit klären.
-2. 206–208 mit den bestehenden Versions- und Blocknachweisen abgleichen.
+1. [x] 212 und 35 lokal geprüft. Zeitabweichung bei DEC-007 berücksichtigen.
+2. [ ] 206–208 mit dem vorhandenen Blocknachweis 13.051–13.150 live vergleichen.
 3. 268 auf Node-Ebene abschließen. Wiederherstellung nur isoliert und ohne parallelen Validator-Signer.

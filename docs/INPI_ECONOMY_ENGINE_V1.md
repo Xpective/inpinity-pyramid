@@ -144,3 +144,29 @@ direkt aus dem BankKeeper. Sie läuft im bestehenden ABCI-Recovery-Test nach
 jedem Commit und direkt nach dem Restore. Eine Verschiebung zwischen
 Denominationen wird auch bei unveränderter Gesamtsumme erkannt. Die Prüfung
 ist Teil der Tests und erhöht die Kosten des produktiven Blockpfads nicht.
+
+## Betreiberlauf am 20.12.2026 · e70ffa3
+
+Die Ideen 35, 171, 212 und der lesende Teil von 368 wurden auf
+inpinity-pyramid-1 für SDK-Höhen 13.051 bis 13.150 geprüft.
+
+| Bestand in stake | 13.051 | 13.150 | Änderung |
+|---|---:|---:|---:|
+| Gesamtmenge | 100.026.102 | 100.026.300 | +198 |
+| Gebundener Pool | 100.000.000 | 100.000.000 | 0 |
+| Distribution | 26.102 | 26.300 | +198 |
+| Übrige Salden zusammen | 0 | 0 | 0 |
+
+99 Übergänge, 198 Mint, kein beobachteter Burn. Das entspricht im
+Mittel zwei stake-Basiseinheiten pro Übergang. Der Lauf belegt keine
+dauerhaft konstante Rate. Der gesamte Nettozuwachs ist im Distribution-
+Modulkonto sichtbar. Keine Aussage über eine Auszahlung an eine Wallet.
+
+Die Headerzeiten überspannten 508,350846 Sekunden. Das sind 85,649154
+Sekunden weniger als 594 Sekunden beim Zielwert. Das mittlere Intervall
+lag bei 5,134857 Sekunden, rund 14,42 Prozent unter dem Ziel. Die Spanne
+reichte von 5,100176 bis 5,228942 Sekunden. Für DEC-007 bleibt die Wahl
+zwischen Höhen und Kalenderzeit relevant. Ausschließlich als Rechenbeispiel
+würden 499.320.000 Intervalle bei konstant diesem Mittel etwa 81,30
+Modelljahre zu 365 Tagen dauern. 99 Intervalle reichen für keine Prognose.
+Die laufende Chain verwendet stake. Es wurde keine INPI-Emission aktiviert.

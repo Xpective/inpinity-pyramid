@@ -80,6 +80,8 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Validator-Abfrage zeigte `BOND_STATUS_BONDED`.
 - [x] Produktions-Genesis-Kandidat mit 1.000.000 Slots lokal gestartet; frühe Prüfung: Höhe 61, `catching_up=false`.
 - [x] Mindestens 100 aufeinanderfolgende Blöcke mit Chain-ID, Genesis-Hash, App-Version und Blockhöhe protokollieren. [Block Evidence V1 / Idee 392](BLOCK_EVIDENCE_V1.md): lokaler RPC-Nachweis 9288–9387 und Offline-Prüfung am 20.12.2026 bei 0956592 bestanden.
+- [x] 206–208 [Versionsvergleich](BLOCK_EVIDENCE_V1.md) und gemeinsame Go-/Python-Vektoren implementiert.
+- [ ] 206–208 Auf den Höhen 13.051–13.150 live prüfen. Release-Bindung separat nachweisen.
 - [x] Kontrollierten Neustart testen: [Restart Evidence / Idee 394](RESTART_EVIDENCE_V1.md), lokale Abnahme 20.12.2026 bei f8ddf29, zwei neue Blöcke nach Start und identische Historie.
 - [x] [407–412](APP_RECOVERY_V1.md) Isolierte App-Wiederherstellung, AppHash-Vergleich, Abweichungsdiagnose und RPC-Prüfung implementiert.
 - [x] 412 Einzelnode-Wiederholung auf `fa63a1b` für 100 Header bestanden.
@@ -119,7 +121,8 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 
 - [x] 34, 36–53 Offline-Simulation mit Cap-, Halving-, Burn- und Rundungstests geprüft. [Ergebnisse](INPI_ECONOMY_ENGINE_V1.md)
 - [x] 212 Salden und Supply für jede Denomination im SDK-Replay und nach Wiederherstellung geprüft, einschließlich Negativtests.
-- [ ] 35, 171, 212, 368 Live-Lauf über 100 Header mit SDK-Salden und Mint-/Burn-Abgleich bestätigen.
+- [x] 35, 171, 212, 368 [SDK-Lauf](INPI_ECONOMY_ENGINE_V1.md) auf e70ffa3 bestanden. 198 stake netto in 99 Übergängen. Das 6-s-Ziel wurde im Fenster unterschritten.
+- [ ] DEC-007 Kalender oder Blockhöhe festlegen. Die Messung allein ändert den Zeitplan nicht.
 - [ ] Rundungsrest-Regel und Verteilungsbuchungen festlegen.
 - [~] [Liquidity Bootstrap](INPI_LIQUIDITY_BOOTSTRAP_V1.md): Brutto-Cap ohne Remint und 100 Mio. Reserve bestätigt; 18er-Präzision, LP-Simulation und freiwilliger Burn als Testkandidaten, keine Aktivierung.
 - [ ] Supply-Zähler und Mint-Cap als Konsenszustand implementieren.
