@@ -189,7 +189,7 @@ def canonical(pyramid):
     for prefix in ("pi", "phi"):
         compressed = base64.b64decode(fields.pop(prefix + "_digits_gzip"), validate=True)
         size = number(fields[prefix + "_digits_uncompressed_length"])
-        require(size == 999999, "Unexpected digit length")
+        require(size == 1_000_000, "Unexpected digit length")
         with gzip.GzipFile(fileobj=io.BytesIO(compressed)) as stream:
             digits = stream.read(size + 1)
         require(len(digits) == size and digits.isdigit(), "Invalid decimal payload")

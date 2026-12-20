@@ -1,4 +1,7 @@
+import base64
 import copy
+import gzip
+import hashlib
 from pathlib import Path
 import tempfile
 import unittest
@@ -99,3 +102,75 @@ class RestoreTest(unittest.TestCase):
             changed[idx][key] = "a" * 64
             with self.assertRaises(ValueError):
                 drill.compare(before, changed)
+
+    def pyramid(self, mtime, pi=b"1"):
+        data = {"schema_version": 1, "genesis_slot_root": "fixture"}
+        for prefix, digit in (("pi", pi), ("phi", b"6")):
+            raw = digit * 1_000_000
+            data[prefix + "_digits_gzip"] = base64.b64encode(gzip.compress(raw, mtime=mtime)).decode()
+            data[prefix + "_digits_uncompressed_length"] = str(len(raw))
+            data[prefix + "_digits_sha256"] = base64.b64encode(hashlib.sha256(raw).digest()).decode()
+        return data
+
+    def test_export_identity_and_height(self):
+        pyramid = self.pyramid(1)
+        doc = {"chain_id": "test", "initial_height": "111",
+               "app_state": {"pyramid": self.pyramid(2)}}
+        self.assertNotEqual(doc["app_state"]["pyramid"], pyramid)
+        self.assertEqual(drill.check_export(doc, "test", pyramid, 110), 111)
+        for network, state, height in (("other", pyramid, 110), ("test", self.pyramid(2, b"2"), 110),
+                                       ("test", pyramid, 111), ("test", dict(pyramid, schema_version=True), 110),
+                                       ("test", dict(pyramid, genesis_slot_root="other"), 110)):
+            with self.assertRaises(ValueError):
+                drill.check_export(doc, network, state, height)
+
+    def test_digit_corruption(self):
+        pyramid = self.pyramid(1)
+        for bad in (dict(pyramid, phi_digits_sha256=pyramid["pi_digits_sha256"]),
+                    dict(pyramid, pi_digits_uncompressed_length="999999"),
+                    self.pyramid(1, b"x")):
+            with self.assertRaises(ValueError):
+                drill.canonical(bad)
+
+    def peer_pair(self):
+        node = fixtures.EvidenceTest()
+        node.setUp()
+        self.addCleanup(node.doCleanups)
+        self.app = fixtures.h(-121)
+        self.statuses = []
+
+        def endpoint(name, power, tip):
+            status = {"node_info": {"id": name, "network": fixtures.e.NETWORK},
+                      "validator_info": {"address": name, "voting_power": power},
+                      "sync_info": {"latest_block_height": tip, "catching_up": False}}
+            self.statuses.append(status)
+
+            def rpc(method, **params):
+                if method == "status":
+                    return status
+                if method == "abci_info":
+                    return {"response": {"last_block_height": "120", "last_block_app_hash":
+                                         base64.b64encode(bytes.fromhex(self.app)).decode()}}
+                return node.rpc(method, **params)
+            return rpc
+        return endpoint("a", "100", 125), endpoint("b", "0", 120), fixtures.e.NETWORK
+
+    def test_independent_application_and_window(self):
+        pair = self.peer_pair()
+        result = drill.compare_nodes(*pair, *self.statuses)
+        self.assertEqual(result["header_heights"], [20, 119])
+        self.assertEqual(result["state_heights"], [19, 118])
+        self.assertEqual(result["follower_app_height"], 120)
+        self.app = "00" * 32
+        with self.assertRaisesRegex(ValueError, "application differs"):
+            drill.compare_nodes(*pair, *self.statuses)
+
+    def test_peer_isolation(self):
+        for field, key, value in (("node_info", "id", "a"),
+                                  ("validator_info", "address", "a"),
+                                  ("validator_info", "voting_power", "100"),
+                                  ("sync_info", "catching_up", True)):
+            pair = self.peer_pair()
+            self.statuses[1][field][key] = value
+            with self.assertRaises(ValueError):
+                drill.compare_nodes(*pair, *self.statuses)
