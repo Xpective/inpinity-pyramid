@@ -46,13 +46,42 @@ class RestoreTest(unittest.TestCase):
     def test_isolated_config(self):
         (self.image / "config").mkdir()
         path = self.image / "config/config.toml"
-        path.write_text('pex = true\npersistent_peers = "peer"\nseeds = "seed"\ntimeout_commit = "5s"\n')
+        path.write_text('pprof_laddr = "localhost:6060"\npex = true\npersistent_peers = "peer"\n'
+                        'seeds = "seed"\ntimeout_commit = "5s"\n')
         drill.configure(self.image)
         self.assertEqual(path.read_text(),
-                         'pex = false\npersistent_peers = ""\nseeds = ""\ntimeout_commit = "150ms"\n')
+                         'pprof_laddr = ""\npex = false\npersistent_peers = ""\n'
+                         'seeds = ""\ntimeout_commit = "150ms"\n')
+        drill.configure(self.image)
         path.write_text(path.read_text() + 'pex = true\n')
         with self.assertRaisesRegex(ValueError, "ambiguous"):
             drill.configure(self.image)
+
+    def test_missing_profiler_setting(self):
+        (self.image / "config").mkdir()
+        path = self.image / "config/config.toml"
+        original = 'timeout_commit = "5s"\npex = true\npersistent_peers = ""\nseeds = ""\n'
+        path.write_text(original)
+        with self.assertRaisesRegex(ValueError, "pprof_laddr"):
+            drill.configure(self.image)
+        self.assertEqual(path.read_text(), original)
+
+    def test_exit_diagnostic(self):
+        with tempfile.TemporaryFile() as log:
+            log.write(b"private fixture\npprof HTTP server failed to listen: "
+                      b"listen tcp 127.0.0.1:6060: bind: address already in use")
+            failure = str(drill.startup_error(self.target, 1, log, "Node exited early"))
+            for term in ("target", "exit=1", "localhost:6060", "address already in use", "pprof"):
+                self.assertIn(term, failure)
+            self.assertNotIn("private fixture", failure)
+
+    def test_unknown_exit_does_not_dump_logs(self):
+        with tempfile.TemporaryFile() as log:
+            log.write(b"private fixture")
+            failure = str(drill.startup_error(self.image, -9, log, "Node exited early"))
+            self.assertIn("exit=-9", failure)
+            self.assertIn("no known diagnostic", failure)
+            self.assertNotIn("private fixture", failure)
 
     def test_history(self):
         node = fixtures.EvidenceTest()

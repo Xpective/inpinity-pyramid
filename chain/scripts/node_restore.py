@@ -44,7 +44,8 @@ def restore(image, destination, expected):
 def configure(home):
     config = home / "config/config.toml"
     data = config.read_text()
-    for key, value in (("timeout_commit", '"150ms"'), ("pex", "false"),
+    # SDK v0.55.2 writes localhost:6060 on init. A second node may own it.
+    for key, value in (("timeout_commit", '"150ms"'), ("pprof_laddr", '""'), ("pex", "false"),
                        ("persistent_peers", '""'), ("seeds", '""')):
         data, n = re.subn(r"(?m)^" + key + r"\s*=.*$", key + " = " + value, data)
         require(n == 1, "Missing or ambiguous config: " + key)
@@ -67,7 +68,31 @@ def compare(before, after):
     require(after[100]["previous_block_hash"] == before[-1]["block_hash"], "Broken extension")
 
 
-def observe(binary, home, env, network, last, log):
+def startup_error(home, code, log, reason):
+    # Only classify known diagnostics. Never forward the key-generation log
+    # or untrusted daemon output to the terminal or CI.
+    log.flush()
+    offset = max(0, os.fstat(log.fileno()).st_size - 65536)
+    tail = os.pread(log.fileno(), 65536, offset).lower()
+    hints = []
+    for marker in ("pprof http server failed to listen", "address already in use",
+                   "too many open files", "permission denied", "no space left on device",
+                   "failed to initialize", "invalid genesis", "panic:", "fatal error"):
+        if marker.encode() in tail:
+            hints.append(marker)
+    match = re.search(rb"listen tcp[46]? (?:127\.0\.0\.1|localhost|\[::1\]):([0-9]{1,5})\b", tail)
+    if match:
+        hints.append("localhost:" + match[1].decode())
+    return ValueError(f"{home.name}: {reason}, exit={code}, "
+                      + (", ".join(hints) or "no known diagnostic"))
+
+
+def observe(binary, home, env, network, last):
+    with tempfile.TemporaryFile(dir=home.parent) as log:
+        return run_node(binary, home, env, network, last, log)
+
+
+def run_node(binary, home, env, network, last, log):
     with socket.socket() as sock:
         sock.bind(("127.0.0.1", 0))
         port = sock.getsockname()[1]
@@ -79,8 +104,10 @@ def observe(binary, home, env, network, last, log):
     try:
         deadline = time.monotonic() + 150
         while True:
-            require(proc.poll() is None, "Node exited early")
-            require(time.monotonic() < deadline, "Node timeout")
+            if proc.poll() is not None:
+                raise startup_error(home, proc.returncode, log, "Node exited early")
+            if time.monotonic() >= deadline:
+                raise startup_error(home, "running", log, "Node timeout")
             time.sleep(0.25)
             try:
                 status = rpc("status")
@@ -94,7 +121,8 @@ def observe(binary, home, env, network, last, log):
         require(all(identity) and number(status["validator_info"]["voting_power"]) > 0,
                 "Validator unavailable")
         rows = history(rpc, network, last)
-        require(proc.poll() is None, "Unexpected shutdown")
+        if proc.poll() is not None:
+            raise startup_error(home, proc.returncode, log, "Unexpected shutdown")
         return identity, rows
     finally:
         if proc.poll() is None:
@@ -139,7 +167,7 @@ def drill(tmp):
         cli("genesis", "validate")
         configure(source)
         print("Starting disposable node", network, flush=True)
-        identity, before = observe(binary, source, env, network, 101, log)
+        identity, before = observe(binary, source, env, network, 101)
         signed = number(json.loads((source / "data/priv_validator_state.json").read_bytes())["height"])
         require(signed >= 102, "Signing state behind observed tip")
         expected = inventory(source)
@@ -149,7 +177,7 @@ def drill(tmp):
         restore(image, target, expected)
         shutil.rmtree(image)
         print("Cold image verified, restarting at signing height", signed, flush=True)
-        restored, after = observe(binary, target, env, network, signed + 10, log)
+        restored, after = observe(binary, target, env, network, signed + 10)
         require(restored == identity, "Node or validator changed")
         compare(before, after)
         return {"network": network, "matched_blocks": 100, "matched_heights": [2, 101],

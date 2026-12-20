@@ -55,7 +55,16 @@ jobs:
       - name: Isolated cold restore of disposable single-validator chain
         run: |
           python -B -m unittest discover -s scripts -p test_node_restore.py -v
-          python -B scripts/node_restore.py
+          python -B - <<'PY'
+          import socket
+          import subprocess
+          import sys
+          with socket.socket() as busy:
+              busy.bind(("127.0.0.1", 6060))
+              busy.listen()
+              print("Testing full restore with 127.0.0.1:6060 occupied", flush=True)
+              subprocess.run([sys.executable, "-B", "scripts/node_restore.py"], check=True)
+          PY
         timeout-minutes: 8
 
   isolated-protocol-checks:

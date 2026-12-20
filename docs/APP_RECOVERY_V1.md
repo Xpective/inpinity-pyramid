@@ -139,3 +139,23 @@ bleiben separate Prüfungen.
   Der laufbezogene Hash der Vergleichsdaten lautet
   `f0438b7a2f3e178c352cf18fee89aa847a13b074128717b66d04401ce5378375`.
   Neue Testschlüssel und Zeiten ergeben pro Lauf einen eigenen Hash.
+
+### Parallelbetrieb mit dem Betreiberprofil · Idee 268
+
+Auf macOS bestand mit e2be1ac die synthetische Prüfung. Der erste
+temporäre chaind-Prozess beendete sich vor der Sicherung. Die alte
+Fehlermeldung enthielt keine Ursache. Der Linux-Nachweis bleibt gültig,
+die lokale Wiederholung auf macOS ist offen.
+
+- [x] Nur im temporären Home setzt der Test `pprof_laddr = ""`.
+  [Cosmos SDK v0.55.2](https://github.com/cosmos/cosmos-sdk/blob/v0.55.2/server/util.go)
+  setzt beim Anlegen der Konfiguration standardmäßig localhost:6060.
+  [CometBFT v0.40.1](https://github.com/cometbft/cometbft/blob/v0.40.1/node/node.go)
+  kann bei einem belegten Anschluss bereits beim Start abbrechen.
+  Diese Ursache ist für den ersten Mac-Lauf eine Hypothese.
+- [x] Beide Startphasen protokollieren getrennt von der Schlüsselerzeugung.
+  Bei frühem Prozessende meldet der Test Phase, Exitcode und erkannte
+  Fehlerkategorien aus den letzten 64 KiB. Unbekannte Ausgaben bleiben privat.
+- [x] Die CI belegt 127.0.0.1:6060 während des gesamten Wiederherstellungstests.
+- [ ] Mac-Wiederholung im Parallelbetrieb. Am laufenden Profil keine Ports
+  freigeben, keine Schlüssel kopieren und keinen Prozess beenden.
