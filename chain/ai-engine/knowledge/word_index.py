@@ -83,7 +83,8 @@ def read_entries(db, entries):
 def profile(home, report):
     data = {k:report[k] for k in ("word", "language", "sentence", "explanation", "books", "archive",
                                    "links", "learned", "local", "question", "conflict")}
-    data["schema"] = 2
+    data["schema"] = 3
+    data["reading_review"] = report["reading_review"]
     data["lexical"] = lexical(home, data["word"], data["language"])
     data["senses"] = [dict(text=o["text"], origin=o["origin"], examples=o["examples"])
                       for o in report["options"]]

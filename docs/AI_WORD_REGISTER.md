@@ -46,3 +46,14 @@ Wähle im Wort-Coach ein Wort oder einen Ausdruck und öffne nach der Erklärung
 Die Suche folgt ausdrücklich genannten Grundformen, Ableitungen und verwandten Einträgen einen weiteren Schritt. Pro Suche erscheinen bis zu acht direkte und insgesamt zwölf verschiedene Nachbarn. Gleiche normalisierte Schreibweisen erscheinen nur auf dem ersten gefundenen Weg. Die erste verfügbare Definition und eine lokale Buchstelle bieten Kontext. Sie können eine andere Lesart betreffen. Ein Verweis belegt keine historische Abstammung. Ohne lokales Wörterbuch liefern Bücher weiterhin Textstellen, aber kein solches Verweisnetz.
 
 Erst die bestätigte Aufnahme macht indirekte Verweise im Register rückwärts durchsuchbar. **Mit heutigen Quellen prüfen** vergleicht Lesarten, Buchstellen, historische Treffer und Verweise mit dem jüngsten passenden Stand unter den letzten 50 Registertreffern für das Suchwort. Wort, Sprache und Satz müssen übereinstimmen. Geänderte Belege zählen als entfallen und neu. Je Gruppe zeigt der Explorer bis zu sechs Beispiele. Alte Profile bleiben unverändert lesbar. In Version 1 fehlte das Wortumfeld, deshalb können beim ersten Vergleich bereits vorhandene Verweise als neu erscheinen.
+
+## Beispiele aus Lektüren
+
+1. Suche im Wort-Coach nach einem Begriff aus einem indexierten Text, etwa „Kreis“. Auch Ausdrücke wie „Goldener Schnitt“ sind möglich.
+2. Öffne **Beispiele aus Lektüren**. Der Bereich erscheint bei Buchtreffern. Prüfe Quelle, Zeile oder Scanseite und die vorgeschlagene Frage.
+3. **Im Satz prüfen** startet eine frische Suche mit dem Ausschnitt. Bei einem älteren Registereintrag können inzwischen andere Quellen vorliegen.
+4. Öffne **Buchstellen** und prüfe die Quelle. **Diese Stelle als Beleg merken** erfordert deine Bestätigung und speichert eine persönliche Zuordnung. **Ins Wortregister aufnehmen** archiviert dagegen die Vorschau mit den Beispielen. Das funktioniert unabhängig von einer Lektion.
+
+Der Wort-Coach prüft bis zu 128 Volltexttreffer. Bei vorhandenem Kontext bevorzugt er den wörtlichen Satz, danach gemeinsame Wörter. Bei Gleichstand wechseln sich die Quellen ab. Aus acht sichtbaren Stellen entstehen höchstens drei verschiedene Ausschnitte mit genau einem Vorkommen des Suchbegriffs. Ein Ausschnitt kann an der Grenze einer Textstelle enden. Bei mehreren passenden Lesarten bleibt die Frage offen. Die Wortüberschneidung prüft weder die Aussage noch die Sprache des Buchs.
+
+Profilversion 3 enthält diese Auswahl. Frühere Profile bleiben lesbar. Der Vergleich zählt weiterhin die Belege, ein neuer Fragevorschlag allein zählt nicht als neuer Beleg. Die Suche läuft lokal und erzeugt keine automatische Lektion. Wie bisher kann der Coach eine Zahlenmessung protokollieren.

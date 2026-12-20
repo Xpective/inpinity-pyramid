@@ -146,3 +146,7 @@ AIC-047 V1 CI 410/410 and local reports confirmed at 9e87790 (local unittest sum
 ## AIC-044 / actual learning (2026-12-18)
 
 Specialization V1 local 426/426 and Python CI passed at d032c7c; isolated Go CI blocked at checkout twice. AIC-047 local regression 16/16 confirmed. [Dictionary practice V1](AI_DICTIONARY_PRACTICE_V1.md) prepares reviewed contextual learning (AIC-044/047 prerequisite), not new AIC ID or credentials. 18 tests pending.
+
+## AIC-038 · Rückfragen aus Lektüren · 20.12.2026
+
+Der Wort-Coach erzeugt [Fragen zu konkreten Textstellen](AI_WORD_REGISTER.md#beispiele-aus-lektüren) innerhalb fester Suchgrenzen. Die Tests in `test_word_coach.py` prüfen Mehrdeutigkeit, Mehrwortsuche, Treffergrenze und persönliche Bestätigung. Der Explorer prüft den Weg vom Textausschnitt bis zur gespeicherten Zuordnung in `studio_browser_check.py`. Das ergänzt die lokale V1. Offen bleiben die Übergabe an die übergreifende Aufgabenplanung und die Messung an unabhängigen Fällen.

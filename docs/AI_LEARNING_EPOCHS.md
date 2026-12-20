@@ -70,3 +70,7 @@ Beim geplanten [Sechs-Sekunden-Ziel](CHAIN_CONFIGURATION.md) ergeben zwölf Blö
 - [ ] Bei fehlender Quittung, widersprüchlichem Vorgänger oder schlechtem Prüfergebnis die Aktivierung sperren. Neustart ohne doppelte Aufnahme prüfen.
 
 Die erste Erprobung braucht weder einen laufenden Node noch eine Transaktion, einen Token-Transfer oder eine Änderung an der Genesis.
+
+## Teilstand zu 8 und 13 · 20.12.2026
+
+[Beispiele aus Lektüren](AI_WORD_REGISTER.md#beispiele-aus-lektüren) liefern lokale Rückfragen mit Quellenbezug und können nach Bestätigung als persönliche Belege wieder erscheinen. Das Wiedererkennen desselben Satzes prüft den Abruf. Für einen Transfernachweis fehlen unabhängige neue Sätze und ein Vergleich mit dem vorherigen Stand.

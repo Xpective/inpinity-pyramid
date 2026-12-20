@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import sqlite3
 
-from knowledge import learning_core, links, pyramid_lab, pyramid_sense_catalog, research
+from knowledge import learning_core, links, pyramid_lab, pyramid_sense_catalog, reading_context, research
 from knowledge import pyramid_word_dna as dna, numeric_index as ni
 from knowledge.pyramid_sense_context_audit import inspect
 from knowledge.semantic_bridge import lookup
@@ -336,16 +336,20 @@ def explain(home, language, word, sentence, *, pin=None, choice=None, experience
     word_only = len(context[1]) == 1
     board = genesis()
     with closing(store(home)) as db, db:
-        books = search_books(db, word)
+        books = search_books(db, word, limit=reading_context.WINDOW + 1)
         fact = measure(db, board, language, word)
     archive = archived_path(home, board, language, word, fact)
     # Rank only the retrieved excerpts. The rank never votes on a sense.
     cues = set(context[1]) - {context[0][2]} - set(learning_core.ARTICLES.get(language, ()))
     options = contextual_options(options, cues, word, sentence)
+    examined = min(len(books), reading_context.WINDOW)
+    limited = len(books) > examined
+    books = reading_context.rank(books[:examined], cues, sentence)
     for book in books:
         book["id"] = commitment(["book-passage-v1", book["sha256"], book["location"], book["text"]])
-        book["matches"] = sorted(set(tokens(book["text"])) & cues)
-    books.sort(key=lambda b: -len(b["matches"]))
+    reading_review = dict(examined=examined, limited=limited,
+                          examples=reading_context.suggest(language, word, sentence, books,
+                                                           options, contextual_options))
     predicted = core.predict(*args)
     feedback = human.predict(*args)
     preview = commitment(["word-coach-v3", args, core.head, human.head, network.head,
@@ -430,7 +434,7 @@ def explain(home, language, word, sentence, *, pin=None, choice=None, experience
         question = f"Wo ist dir „{word}“ begegnet und was bedeutet es dort?"
     return dict(kind="word-coach", language=language, word=word, sentence=sentence,
                 explanation=explain_text(word, preferred, conflict, exact, books, options),
-                support=primary + personal_examples,
+                support=primary + personal_examples, reading_review=reading_review,
                 preview=None if pin else preview, options=options, books=books, measurement=fact,
                 archive=archive, word_only=word_only, dictionary_data=dictionary_data,
                 links=claims, learned=learned, reason=predicted["reason"], local=local,

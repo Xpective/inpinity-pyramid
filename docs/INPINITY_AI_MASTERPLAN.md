@@ -1183,3 +1183,5 @@ Free-form text-to-image synthesis remains open.
 [Wortregister und Beispiel Zug](AI_WORD_REGISTER.md) verbinden L04/L05 und P05 mit dem Lerndialog. Gespeicherte Quellenstände sind über Wortformen, Beziehungen, Übersetzungen und Zahlencodes auffindbar. Die historische Abstammung und automatische semantische Freigabe bleiben offen.
 
 Das [Wortumfeld](AI_WORD_REGISTER.md#wortumfeld-und-vergleich) verknüpft direkte und indirekte Wörterbuchverweise mit lokalen Buchstellen. Der Explorer schlägt bei Lücken eigene Beispielsätze als nächsten Arbeitsschritt vor und vergleicht die Belegauswahl mit einem bestätigten Stand. Die Freigabe einer Bedeutung bleibt eine eigene Entscheidung.
+
+[AIC-038](AI_CITIZEN_IDEAS_001-072.md) und die [Lernideen 8 und 13](AI_LEARNING_EPOCHS.md) sind im Wort-Coach teilweise umgesetzt. [Lokale Lektürebeispiele](AI_WORD_REGISTER.md#beispiele-aus-lektüren) verbinden den Buchindex mit Wörterbuchhinweisen, Rückfragen, persönlicher Bestätigung und dem Wortregister. Als Nächstes sollen unabhängige Beispielsätze zeigen, ob die Zuordnung auch in neuem Kontext trägt.

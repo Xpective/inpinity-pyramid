@@ -204,6 +204,31 @@
     if(!canLookup(word))return make('span',word);
     return action(word,()=>lookupTerm(language,word));
   }
+  function readingPanel(r){
+    const panel=make('div','','family-panel');
+    const review=r.reading_review;
+    if(!review?.examined)return panel;
+    const section=make('details','','reading-context');
+    section.append(make('summary','Beispiele aus Lektüren · '+review.examples.length),
+      make('p',review.examined+' lokale Treffer geprüft'+(review.limited?' · weitere vorhanden':'')+
+        '. Aus den angezeigten Buchstellen stammen diese Ausschnitte. Wortüberschneidungen sind Hinweise.','live-note'));
+    if(!review.examples.length)section.append(make('p','Kein weiterer geeigneter Ausschnitt mit genau einem Vorkommen. Gib einen eigenen Satz ein.'));
+    for(const example of review.examples){
+      const row=make('article','','word-branch');
+      row.append(make('small',example.source+' · '+example.location),make('p',example.sentence));
+      if(example.sense)row.append(make('p','Gemeinsame Wörter „'+example.cues.join(' · ')+'“ – passt die Lesart „'+example.sense+'“?'));
+      else if(example.ambiguous)row.append(make('p','Mehrere Lesarten haben gemeinsame Wörter. Welche passt hier?'));
+      else row.append(make('p','Wie verstehst du „'+r.word+'“ in diesem Ausschnitt?'));
+      row.append(action('Im Satz prüfen',()=>{
+        if(busy)return;
+        focusCoach(r.language,r.word,example.sentence);
+        coachForm.requestSubmit();
+      }));
+      section.append(row);
+    }
+    panel.append(section);
+    return panel;
+  }
   function familyPanel(r){
     const wrapper=make('div','','family-panel');
     const family=r.lexical?.family;
@@ -296,7 +321,7 @@
   const register=body=>request('coach-archive',body);
   function archiveView(p){
     const card=make('article','','ai-candidate');
-    card.append(make('h3',p.word+' · '+p.language),make('p',p.sentence),make('p',p.explanation),familyPanel(p),origins(p));
+    card.append(make('h3',p.word+' · '+p.language),make('p',p.sentence),make('p',p.explanation),readingPanel(p),familyPanel(p),origins(p));
     if(p.local)card.append(make('p','Persönliche Erklärung · '+p.local));
     if(p.question)card.append(make('p','Rückfrage · '+p.question));
     for(const sense of p.senses)card.append(make('p',sense.text),make('small',sense.origin.source+' · Zeile '+sense.origin.line));
@@ -392,6 +417,7 @@
       card.append(make('p','Wissensnetz · '+edge.subject+' '+edge.predicate+' '+edge.value+
         (edge.contested?' (umstritten)':edge.stance==='supports'?' (gestützt)':' (Gegenbeleg)')));
     }
+    card.append(readingPanel(r));
     if(r.lexical){
       card.append(profileControls(r));
       if(r.comparison)card.append(changes(r.comparison));

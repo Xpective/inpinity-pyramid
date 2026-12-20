@@ -133,6 +133,42 @@ class CoachTests(unittest.TestCase):
             self.ask("Eine Maus rennt.", pin=pin, experience="Tier")
         self.assertEqual(self.ask()["experience_count"],0)
 
+    def test_local_reading_review_and_confirmation(self):
+        path = self.home/"band.txt"
+        path.write_text("Maus und Maus. Die Maus ist ein Tier. Die Maus ist ein Tier. "
+                        "Die Maus verbindet Tier und Computer.", encoding="utf-8")
+        wc.index_book(self.home, path, "Handbuch")
+        with closing(sqlite3.connect(self.home/"dictionaries.sqlite")) as db, db:
+            db.execute("CREATE TABLE dictionary_sources(id,digest,language,attribution)")
+            db.execute("CREATE TABLE dictionary_entries(source,line,normalized,payload)")
+            db.execute("INSERT INTO dictionary_sources VALUES('src','digest','de','Test')")
+            entry = dict(word="Maus", pos="noun", senses=[dict(glosses=["Tier"]),dict(glosses=["Computer"])])
+            db.execute("INSERT INTO dictionary_entries VALUES('src',1,'maus',?)", (json.dumps(entry),))
+        r = self.ask("Maus")
+        example = r["reading_review"]["examples"][0]
+        self.assertEqual(example["sentence"], "Die Maus ist ein Tier.")
+        self.assertEqual(example["sense"], "Tier")
+        self.assertEqual(example["cues"], ["tier"])
+        self.assertEqual(r["experience_count"], 0)
+        check = self.ask(example["sentence"])
+        other = check["reading_review"]["examples"][0]
+        self.assertTrue(other["ambiguous"])
+        self.assertIsNone(other["sense"])
+        self.assertFalse(check["learning_mutated"])
+        self.ask(example["sentence"], pin=check["preview"], choice=example["book_id"])
+        self.assertIn("Handbuch", self.ask(example["sentence"])["local"])
+
+    def test_expression_and_window(self):
+        path = self.home/"band.txt"
+        path.write_text("Ein Goldener Schnitt in der Kunst.\n" * 130, encoding="utf-8")
+        wc.index_book(self.home, path, "Kunst")
+        r = wc.explain(self.home, "de", "Goldener Schnitt", "Goldener Schnitt")
+        review = r["reading_review"]
+        self.assertTrue(review["limited"])
+        self.assertEqual(review["examined"], 128)
+        self.assertEqual(len(review["examples"]), 1)
+        self.assertEqual(len(r["books"]), 8)
+
     def test_two_books_and_stale_preview(self):
         pre = self.ask()
         for i, body in enumerate(("Die Maus ist ein Säugetier.", "Ein Eingabegerät ist die Maus.")):
@@ -157,6 +193,11 @@ class CoachTests(unittest.TestCase):
         for i in range(10):
             path.write_text("Maus Maus Maus "+str(i), encoding="utf-8")
             wc.index_book(self.home, path, f"Band {i}")
+        self.assertEqual(self.ask()["books"][0]["source"], "Handbuch")
+        # Give eight stronger-ranked sources the same context to exercise fallback.
+        for i in range(8):
+            path.write_text(self.sentence + " Maus Maus " + str(i), encoding="utf-8")
+            wc.index_book(self.home, path, f"Neu {i}")
         self.assertNotIn("Handbuch", [b["source"] for b in self.ask()["books"]])
         self.assertIn("Handbuch, Zeile 1", self.ask()["local"])
         with closing(wc.store(self.home)) as db, db:
