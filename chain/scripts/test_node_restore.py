@@ -150,6 +150,7 @@ class RestoreTest(unittest.TestCase):
         node.setUp()
         self.addCleanup(node.doCleanups)
         self.app = fixtures.h(-121)
+        self.height = 120
         self.statuses = []
 
         def endpoint(name, power, tip):
@@ -162,7 +163,7 @@ class RestoreTest(unittest.TestCase):
                 if method == "status":
                     return status
                 if method == "abci_info":
-                    return {"response": {"last_block_height": "120", "last_block_app_hash":
+                    return {"response": {"last_block_height": str(self.height), "last_block_app_hash":
                                          base64.b64encode(bytes.fromhex(self.app)).decode()}}
                 return node.rpc(method, **params)
             return rpc
@@ -177,6 +178,15 @@ class RestoreTest(unittest.TestCase):
         self.app = "00" * 32
         with self.assertRaisesRegex(ValueError, "application differs"):
             drill.compare_nodes(*pair, *self.statuses)
+
+    def test_skip_genesis_header(self):
+        pair = self.peer_pair()
+        self.height = 101
+        with self.assertRaisesRegex(ValueError, "Follower application behind"):
+            drill.compare_nodes(*pair, *self.statuses)
+        self.height = 102
+        self.app = fixtures.h(-103)
+        self.assertEqual(drill.compare_nodes(*pair, *self.statuses)["header_heights"], [2, 101])
 
     def test_peer_isolation(self):
         for field, key, value in (("node_info", "id", "a"),

@@ -163,7 +163,7 @@ def compare_nodes(primary, follower, network, first, second):
             "Expected one validator and one separate follower")
     info = follower("abci_info")["response"]
     height = number(info["last_block_height"])
-    require(height >= 101, "Follower application behind")
+    require(height >= 102, "Follower application behind")
     local = base64.b64decode(info["last_block_app_hash"], validate=True).hex()
     deadline = time.monotonic() + 30
     while number(primary("status")["sync_info"]["latest_block_height"]) <= height + 1:
@@ -279,7 +279,7 @@ def drill(tmp):
         with running(binary, source, env, network, 2) as (rpc, status, port):
             identity = (status["node_info"]["id"], status["validator_info"]["address"])
             peer = f"{identity[0]}@127.0.0.1:{port}"
-            with running(binary, follower, env, network, 101, peer) as (other, second, _):
+            with running(binary, follower, env, network, 102, peer) as (other, second, _):
                 peers = compare_nodes(rpc, other, network, status, second)
                 before = history(rpc, network, 101)
                 print("Peer comparison", json.dumps(peers), flush=True)
