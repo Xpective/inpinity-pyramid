@@ -175,7 +175,7 @@ Recovery-Drafts bleiben nicht eingefroren. Die ursprüngliche Genesis-Identität
 130. First-Creator-Bonus mit Vesting.
 131. Token-Gebühr in INPI mit Burn-Anteil.
 132. Pyramiden-Slot als Creator-Identität.
-   - [x] [Signierter Test-Claim mit geprüftem Bankbestand](SLOT_CLAIM_SPEC.md).
+   - [x] [SDK-Claim mit geprüftem Bankbestand und Commit](SLOT_CLAIM_SPEC.md).
 133. Automatisierte Scam-Erkennung.
 
 Diese Mechanismen sind nicht automatisch miteinander kompatibel. Insbesondere dynamische Inflation, feste Emission, Cap und Rückkauf müssen in einem gemeinsamen Supply-Modell simuliert werden.
@@ -189,7 +189,7 @@ Diese Mechanismen sind nicht automatisch miteinander kompatibel. Insbesondere dy
 138. On-chain Bounty mit Escrow und Reviewern.
 139. Reputation-basiertes Lending.
 140. Chain-Bürger-Programm mit 1.000 INPI Lock über zwölf Monate.
-   - [x] [SDK-Test mit stake](CITIZEN_VALIDATOR_STUDY_V1.md) einschließlich Neustart und Jahresgrenze. Produktive INPI-Verwahrung offen.
+   - [x] [SDK-Test mit stake](CITIZEN_VALIDATOR_STUDY_V1.md) einschließlich Rückzahlung, Neubindung und Neustart. Produktive INPI-Verwahrung offen.
 
 ## 7. Chain-Master / Guardian-Idee (141–143)
 
@@ -284,7 +284,7 @@ Die exakten Preimages und Byte-Längen bleiben bis zu unabhängigen Cross-Tests 
 209. Slot darf nicht zwei Eigentümer haben (falls Claims später eingeführt werden).
 210. Ungültige Position darf nicht beansprucht werden.
 211. Claim darf nicht doppelt ausführbar sein.
-   - [x] 209 und 211 im [signierten SDK-Test](SLOT_CLAIM_SPEC.md) geprüft.
+   - [x] 209 und 211 mit Replay und erneut signiertem Claim im [SDK-Test](SLOT_CLAIM_SPEC.md) geprüft.
 212. Supply und Kontensalden müssen konsistent sein.
    - [x] [Kontensummen vor und nach Test-Einzahlung](CITIZEN_VALIDATOR_STUDY_V1.md) und Rollback geprüft.
 213. Genesis-Merkle-Root darf nicht unbemerkt verändert werden.

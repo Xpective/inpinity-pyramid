@@ -78,7 +78,7 @@ durch höheren Stake. Der PoC-Multiplikator aus Idee 148 bleibt offen.
 |---|---|---|---|
 | 416 | [x] Bindungszeit modelliert | chain/x/citizen/lock/lock_test.go | Vollständige Testhistorie |
 | 417 | [x] Belegung getrennt | TestAllocationIsolation | Banktest unten, produktive Verwahrung offen |
-| 418 | [x] Registry angebunden | chain/x/creator/registry/locks_test.go | Signierter Test-Claim unten, kein MsgClaimSlot |
+| 418 | [x] Registry angebunden | chain/x/creator/registry/locks_test.go | MsgClaimSlot in temporärer App |
 | 419 | [x] Fester Pool modelliert | chain/x/validator/study/share_test.go | Keine Auszahlung |
 | 420 | [x] Provision aufgeschlüsselt | TestCommission | Beispielwerte |
 | 421 | [x] Anteil markiert | TestPoolAndConcentration | Keine BFT-Regel |
@@ -96,7 +96,7 @@ Ideen 416–421 sowie 92 Python-Tests, Go-Suite, Vet, Build und Modulprüfung
 waren erfolgreich. Der Einzelnode-Vergleich umfasste Header 12.631–12.730.
 Letzte gemeldete Höhe 12.731. Fortsetzung in [422–424](VALIDATOR_WINDOW_V1.md).
 
-## Citizen-Einzahlung in der temporären SDK-App
+## Citizen-Einzahlung in der temporären SDK-App auf 36f6aa2 (historisch)
 
 `chain/app/citizen_bank_test.go` nutzt eine eigene Datenbank, ein neues
 Schlüsselpaar und 5.000 Basiseinheiten stake. Der Testbetrag von 1.000
@@ -143,3 +143,38 @@ GOMAXPROCS=2 go test ./app -run '^TestCitizenBankClaim$' -count=1 -v
 mit TestCitizenBankClaim bestanden. Der vorherige CI-Lauf auf 068ed49
 scheiterte beim Kompilieren dreier Coin-Vergleiche. Der Folgelauf
 vergleicht die SDK-Werte direkt.
+
+## Rückzahlung und erneute Bindung im SDK-Test
+
+Am 20.12.2026 bestätigte der Betreiberlauf auf 36f6aa2 die signierte
+Einzahlung mit 65.788 Gas sowie den Upgrade-Test bei Höhe 102. Die
+lokale Chain lief separat bis 14.299. Die folgenden Erweiterungen
+vom 21.12.2026 betreffen ausschließlich die temporäre Test-App.
+
+- [x] 140 und 416. Der Keeper speichert je Konto eine Folge von
+  acht Byte langen Zeitstempeln in Big Endian. Einzahlung und vollständige
+  Freigabe wechseln sich ab. Ein zweiter Schlüssel verbindet die 32 Byte
+  lange Verwahradresse mit dem 20 Byte langen Eigentümer. Die Test-App
+  startet mit einer frischen Datenbank. Alte Testabbilder ohne diese
+  Zuordnung benötigen vor einer Freigabe eine gesonderte Migration.
+- [x] 417 und 212. MsgReleaseCitizen gibt nach mindestens 365 Tagen
+  genau 1.000 stake an den ursprünglichen Einzahler zurück. Das ist
+  eine Testannahme. Die Nachricht hat kein Empfänger- oder Betragsfeld.
+  Die Bankprüfung sperrt direkte SendCoins-Abflüsse aus registrierten
+  Verwahrkonten. Nur der Rückzahlungspfad setzt die interne Freigabe.
+  Eine zweite Rückzahlung in derselben Transaktion verwirft beide.
+- [x] 132 und 418. Nach erneuter Einzahlung beginnt die Wartezeit von
+  vorn. Die historische Berechtigung für Slot 2 bleibt nachweisbar.
+  Der Test lädt die Datenbank nach Block 17 erneut. Eine Sekunde vor
+  Fristende scheitert der Antrag für Slot 4. Bei Fristende in Block 19
+  wird er übernommen. Die Blockzeiten sind simuliert.
+
+Der zweite Testpfad startet mit einer Kopie von Höhe 6. Er verarbeitet
+signierte [SDK-Nachrichten](SLOT_CLAIM_SPEC.md) mit FinalizeBlock und
+Commit. Der erste Pfad prüft weiterhin die getrennte Claim-Signatur.
+Der Schutz gilt für den geprüften Bankpfad. Andere Modulzugriffe,
+Fremdeinzahlungen, die endgültige INPI-Skalierung und die Folgen
+einer Freigabe für bestehende Projekte sind offen. Keine Aktivierung
+in chaind und keine Auszahlung realer Guthaben.
+
+[CI auf 1dadc08](https://github.com/Xpective/inpinity-pyramid/actions/runs/50693340666/job/156425422726) mit SDK-Claim, Freigabe und erneuter Bindung bestanden. Weitere Negativtests prüfen fremde Schlüssel und eine simulierte Unterdeckung um eine Einheit.

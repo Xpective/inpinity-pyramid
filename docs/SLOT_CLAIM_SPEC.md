@@ -349,6 +349,23 @@ kein öffentlicher Signierstandard und in chaind nicht registriert.
   Ein Widerspruch zur gespeicherten Historie bricht den Stapel ab.
   Erst nach erfolgreicher Signatur- und Slot-Prüfung veröffentlicht der
   äußere Cache die Historie und den Claim gemeinsam.
-- [ ] MsgClaimSlot als reguläre SDK-Nachricht mit eigener Sequenz-,
-  Gebühren- und Gasprüfung bleibt offen. Der signierte SDK-Banktransfer
-  und die gesondert signierte Slot-Freigabe sind zwei getrennte Schritte.
+
+### Signierte SDK-Nachrichten in der Test-App
+
+- [x] Der Test in `chain/app/citizen_messages_test.go` registriert
+  einen handgeschriebenen Protobuf-Deskriptor für den Dienst
+  `inpinity.citizen.fixture.v1.Msg`. Beide Nachrichten markieren
+  owner (Feld 1, Bech32-String) als SDK-Signer. MsgClaimSlot enthält
+  auch row und position (Felder 2 und 3, uint64). MsgReleaseCitizen
+  verwendet ausschließlich owner.
+- [x] TestCitizenBankClaim sendet die kodierten Transaktionen durch
+  die SDK-App. Er prüft Gas, Wiederholung, doppelte Belegung, Rückzahlung
+  und erneute Bindung. Der Test setzt keine positive Mindestgebühr.
+- [x] ClaimFromSDK prüft die Deckung und verlangt, dass die gespeicherte
+  Historie ein unveränderter Anfang der neuen Historie ist. Der Test
+  verwendet höchstens einen erfolgreichen Claim je Block und strikt
+  steigende Unix-Sekunden. Die Begrenzung des alten Stapelmodells
+  ist keine Durchsatzgarantie für den SDK-Pfad.
+- [ ] Generierte öffentliche Bindings, Gebührenpolitik, mehrere Claims
+  pro Block, gleichzeitige Freigabe und Claim, verbindliche Migration
+  und Freigabe für chaind bleiben offen.

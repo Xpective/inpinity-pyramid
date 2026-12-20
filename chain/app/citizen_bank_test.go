@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -28,6 +29,13 @@ import (
 	"github.com/xpective/inpinity-pyramid/chain/x/creator/claim"
 	creator "github.com/xpective/inpinity-pyramid/chain/x/creator/store"
 )
+
+// Simulate damaged bank coverage without disabling the debit restriction.
+type shortBank struct{ escrow.Bank }
+
+func (b shortBank) GetBalance(ctx context.Context, addr sdk.AccAddress, denom string) sdk.Coin {
+	return b.Bank.GetBalance(ctx, addr, denom).Sub(sdk.NewInt64Coin(denom, 1))
+}
 
 func TestCitizenBankClaim(t *testing.T) {
 	priv := secp256k1.GenPrivKey()
@@ -79,15 +87,18 @@ func TestCitizenBankClaim(t *testing.T) {
 	view := func() sdk.Context {
 		return a.NewUncachedContext(false, cmtproto.Header{ChainID: restoreChain, Height: a.LastBlockHeight()})
 	}
-	tx := func(gas uint64, msgs ...sdk.Msg) []byte {
+	sign := func(key *secp256k1.PrivKey, gas uint64, msgs ...sdk.Msg) []byte {
 		t.Helper()
 		acc := a.AuthKeeper.GetAccount(view(), owner)
 		signed, err := simtestutil.GenSignedMockTx(rand.New(rand.NewSource(1)), a.TxConfig(), msgs, nil, gas, restoreChain,
-			[]uint64{acc.GetAccountNumber()}, []uint64{acc.GetSequence()}, priv)
+			[]uint64{acc.GetAccountNumber()}, []uint64{acc.GetSequence()}, key)
 		require.NoError(t, err)
 		bz, err := a.TxConfig().TxEncoder()(signed)
 		require.NoError(t, err)
 		return bz
+	}
+	tx := func(gas uint64, msgs ...sdk.Msg) []byte {
+		return sign(priv, gas, msgs...)
 	}
 	send := banktypes.NewMsgSend(owner, vault, sdk.NewCoins(escrow.Deposit()))
 	require.NotZero(t, step(2, tx(1, send))[0].Code)
@@ -127,6 +138,10 @@ func TestCitizenBankClaim(t *testing.T) {
 	short, _ := ctx.CacheContext()
 	require.Error(t, a.BankKeeper.SendCoins(short, vault, owner, sdk.NewCoins(sdk.NewInt64Coin(funds.Denom, 1))))
 	require.Equal(t, escrow.Deposit(), a.BankKeeper.GetBalance(short, vault, funds.Denom))
+	damaged := deposits
+	damaged.Bank = shortBank{deposits.Bank}
+	require.ErrorContains(t, claims.ClaimFundedBlock(short, damaged, batch), "underfunded")
+	require.ErrorContains(t, damaged.Release(short, owner), "underfunded")
 	batch[0].Signature = nil
 	require.Error(t, claims.ClaimFundedBlock(ctx, deposits, batch))
 	require.Equal(t, m.DefaultGenesis(nil), m.ExportGenesis(ctx, nil))
@@ -151,7 +166,15 @@ func TestCitizenBankClaim(t *testing.T) {
 	require.NotZero(t, step(7, tx(gas, release))[0].Code)
 	require.NotZero(t, step(8, tx(gas, request))[0].Code)
 	offset = time.Duration(lock.Year-5)*time.Second
-	require.NotZero(t, step(9, tx(1, request))[0].Code)
+	foreign := secp256k1.GenPrivKey()
+	before := a.AuthKeeper.GetAccount(view(), owner).GetSequence()
+	rejected := step(9, tx(1, request), sign(foreign, gas, request), sign(foreign, gas, release))
+	for _, r := range rejected {
+		require.NotZero(t, r.Code)
+	}
+	require.Equal(t, before, a.AuthKeeper.GetAccount(view(), owner).GetSequence())
+	require.Equal(t, escrow.Deposit(), a.BankKeeper.GetBalance(view(), vault, funds.Denom))
+	require.Equal(t, m.DefaultGenesis(nil), m.ExportGenesis(view(), nil))
 	signedClaim := tx(gas, request)
 	got := step(10, signedClaim)[0]
 	require.Zero(t, got.Code, got.Log)
