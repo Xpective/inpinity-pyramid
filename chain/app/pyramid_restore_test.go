@@ -127,6 +127,7 @@ func TestPyramidRecoveryAndIndependentReplay(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, height, instance.LastBlockHeight())
 		require.Equal(t, hash, instance.LastCommitID().Hash, "commit height %d", height)
+		assertBankSupply(t, instance)
 		return hash
 	}
 	const checkpoint int64 = 100
@@ -148,6 +149,7 @@ func TestPyramidRecoveryAndIndependentReplay(t *testing.T) {
 		simtestutil.AppOptionsMap{flags.FlagHome: t.TempDir()}, baseapp.SetChainID(restoreChain))
 	require.Equal(t, checkpoint, restored.LastBlockHeight())
 	require.Equal(t, first.LastCommitID(), restored.LastCommitID())
+	assertBankSupply(t, restored)
 	exported, _ := exportPyramidGenesis(t, restored)
 	assertProductionGenesisEquivalent(t, expected, exported)
 	for height := checkpoint + 1; height <= checkpoint+10; height++ {
@@ -155,5 +157,6 @@ func TestPyramidRecoveryAndIndependentReplay(t *testing.T) {
 		require.Equal(t, want, step(second, height), "independent height %d", height)
 		require.Equal(t, want, step(restored, height), "restored height %d", height)
 	}
+	t.Log("PASS idea 212: all account balances match bank supply across both replays and restore")
 	t.Log("PASS independent ABCI replay 1..110, image restored at 100, continuation 101..110")
 }
