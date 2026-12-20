@@ -114,7 +114,7 @@ def find(dictionary,index,register,pi,phi,language,word):
     state,_,binding=pd.scope(index,info,pi,phi)
     pages=pr.catalog(register,binding,language,info["source"])
     matches=[]
-    for page in pages[:nw.MAX_PAGES]:
+    for page in nw.selected_pages(pages,info,word):
         r=pr.load(register,binding,page["after_code"],language,info["source"])
         if r["source_sha256"]!=info["source_sha256"]:
             raise ValueError("archive source digest mismatch")
@@ -126,7 +126,7 @@ def find(dictionary,index,register,pi,phi,language,word):
     exact=[pair for pair in matches if pair[1]["word"]==word]
     candidates=exact or matches
     if len(candidates)!=1:
-        raise ValueError("word missing or ambiguous in first two archived pages; use exact spelling")
+        raise ValueError("word missing or ambiguous in archived code window; use exact spelling")
     node,w=candidates[0]
     return node,profile(dictionary,node,w,info["source_sha256"]),dict(
         language=language,index_snapshot=binding,index_progress=state,

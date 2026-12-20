@@ -97,3 +97,7 @@
 #region-result{margin-top:16px}
 
 .construction-panel{margin-top:12px;min-width:0}.construction-panel .ai-form{grid-template-columns:1fr}.construction-panel canvas{image-rendering:pixelated;max-height:300px;object-fit:contain;background:#07101e}.construction-panel button{white-space:normal;overflow-wrap:anywhere;max-width:100%}.construction-panel canvas[hidden]{display:none}
+#ip-canvas{display:block;width:min(100%,512px);height:auto;margin:1rem auto;border-radius:12px}
+#inpimage select{min-width:0;max-width:100%}
+#inpimage,#saved-words{overflow-wrap:anywhere}
+#saved-words input{width:auto}

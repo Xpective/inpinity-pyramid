@@ -139,6 +139,20 @@ def build(reports,pi,phi,rows=1000,word=None):
                 nodes=[nodes[k] for k in sorted(ids)],relations=selected)
 
 
+def selected_pages(pages, info, word):
+    """Match the register's exclusive after_code cursor, including exact boundaries."""
+    if not word or len(pages) <= MAX_PAGES:
+        return pages[:MAX_PAGES]
+    try:
+        code = ni.encode(word, info["system"])["digits"]
+    except (ValueError, KeyError):
+        return pages[:MAX_PAGES]
+    from bisect import bisect_left
+    pos = bisect_left([p["after_code"] for p in pages], code) - 1
+    start = max(0, min(pos, len(pages) - MAX_PAGES))
+    return pages[start:start + MAX_PAGES]
+
+
 def run(home,languages=None,word=None):
     languages=tuple(languages or DEFAULT_LANGUAGES)
     if (not 1<=len(languages)<=MAX_LANGUAGES or len(set(languages))!=len(languages)
@@ -158,7 +172,7 @@ def run(home,languages=None,word=None):
             state,_,binding=pd.scope(index,info,pi,phi)
             progress=pr.summary(register,binding)
             pages=pr.catalog(register,binding,language,info["source"])
-            for p in pages[:MAX_PAGES]:
+            for p in selected_pages(pages,info,word):
                 reports.append(pr.load(register,binding,p["after_code"],language,info["source"]))
             scopes.append(dict(language=language,source=info["source"],index_snapshot=binding,
                                index_progress=state,saved_pages=progress["pages"],
@@ -166,7 +180,7 @@ def run(home,languages=None,word=None):
                                truncated=len(pages)>MAX_PAGES))
     report=dict(build(reports,pi,phi,word=word),schema=1,kind="inpinity-pyramid-word-network",
                 scopes=scopes,report_ids=[r["report_sha256"] for r in reports],
-                selection="first two saved pages per selected current index snapshot",
+                selection="code window of current snapshot" if word else "first two saved pages per selected current index snapshot",
                 geometry_scope="one archived representative path per language/source/code; not all hits",
                 statistical_control="not_run; descriptive relationships only",
                 local_only=True,learning_mutated=False,consensus_mutated=False,

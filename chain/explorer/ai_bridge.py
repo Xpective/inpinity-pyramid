@@ -10,6 +10,7 @@ MAX_BODY = 4096
 MAX_OUTPUT = 2 * 1024 * 1024
 LANGUAGES = frozenset(('de','en','el','grc','he','ru','la','arc','got','goh','gmh'))
 BUSY = threading.BoundedSemaphore(1)
+READING_BUSY = threading.BoundedSemaphore(2)
 VISUAL_BUSY = threading.BoundedSemaphore(2)
 
 
@@ -19,6 +20,12 @@ def coach_arguments(operation, data):
     lang = data.get("language")
     if not isinstance(lang, str) or lang not in LANGUAGES:
         raise ValueError("invalid language")
+    if operation == "coach-reading":
+        word = data.get("word")
+        if (set(data) != {"word","language"} or not isinstance(word,str) or not word.isprintable()
+                or not word.strip() or len(word)>64):
+            raise ValueError("invalid reading")
+        return ["coach-reading", "--language="+lang, "--word="+word]
     if operation == "coach-discover":
         if set(data) != {"language"} or lang not in ("de","en","el","grc","he","ru","la"):
             raise ValueError("invalid discovery")
@@ -47,10 +54,10 @@ def coach_arguments(operation, data):
 
 def arguments(operation, data=None):
     if operation == "visual-memory":
-        if not isinstance(data, dict) or data.get("op") not in ("observe","review","forget","status","word"):
+        if not isinstance(data, dict) or data.get("op") not in ("observe","review","forget","status","word","motif"):
             raise ValueError("invalid visual request")
         return ["visual-memory"]
-    if operation in ("coach","coach-confirm","coach-discover"):
+    if operation in ("coach","coach-confirm","coach-discover","coach-reading"):
         return coach_arguments(operation, data)
     if operation in ('memory', 'audit', 'integrate', 'contextual-questions') and data is None:
         return [operation]
@@ -311,7 +318,8 @@ def run(root, operation, data=None):
             return json.loads(completed.stdout)
         finally:
             VISUAL_BUSY.release()
-    if not BUSY.acquire(blocking=False):
+    gate = READING_BUSY if operation == "coach-reading" else BUSY
+    if not gate.acquire(blocking=False):
         raise RuntimeError('AI busy')
     try:
         completed = subprocess.run([sys.executable,'-E','-s','-B',str(engine/'ai_core.py'),
@@ -325,4 +333,4 @@ def run(root, operation, data=None):
             raise ValueError('invalid AI result')
         return result
     finally:
-        BUSY.release()
+        gate.release()

@@ -213,6 +213,17 @@ def check(browser, port):
     page.fill("#generate-word", "Scheibe")
     page.click("#generate-form button")
     assert "1 bestätigte Vorbilder" in page.inner_text("#generate-status")
+    page.wait_for_selector("#ip-canvas")
+    assert page.input_value("#ip-style") == "Aquarell"
+    assert page.input_value("#ip-color") == "Blau"
+    screenshots = set()
+    for style in ("Relief","Schraffur","Aquarell","Pointillismus"):
+        page.select_option("#ip-style",style)
+        screenshots.add(page.locator("#ip-canvas").evaluate("canvas => canvas.toDataURL()"))
+    assert len(screenshots) == 4
+    with page.expect_download() as grab:
+        page.click("#ip-save")
+    assert grab.value.path().read_bytes()[:24] == image[:16] + struct.pack(">II",512,512)
     generator = page.locator("#generate-result .construction-panel")
     generator.get_by_role("button", name="Bild generieren", exact=True).click()
     assert generator.locator("canvas").is_visible()
@@ -380,6 +391,11 @@ if __name__ == "__main__":
                                 "--home", str(Path(home) / ".inpinity-ai"), "learn", "--word", "Maus",
                                 "--language", "de", "--sentence", "Die Maus frisst Käse.",
                                 "--label", "Tier", "--source", "fixture", "--id", "fixture-a"],
+                               check=True, stdout=subprocess.DEVNULL)
+                reading = Path(home)/"kunst.txt"
+                reading.write_text("Die blaue Scheibe im Aquarell.", encoding="utf-8")
+                subprocess.run([sys.executable, "-B", str(ROOT / "chain/ai-engine/ai_core.py"),
+                                "coach-index", "--file", str(reading), "--source", "Kunst"],
                                check=True, stdout=subprocess.DEVNULL)
                 with Server(0, visual_memory_enabled=True, word_coach_enabled=True, research_review_enabled=True) as server:
                     worker = threading.Thread(target=server.serve_forever, daemon=True)

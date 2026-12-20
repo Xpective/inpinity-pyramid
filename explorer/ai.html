@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b0d18"><title>INPINITY AI Studio</title><link rel="icon" href="./assets/logo.png"><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./live.css"><link rel="stylesheet" href="./ai.css"><script src="./modules/research-path.js" defer></script><script src="./modules/research-confirm.js" defer></script><script src="./modules/ai.js" defer></script><script src="./modules/tripixel.js" defer></script><script src="./modules/vision.js" defer></script><script src="./modules/image-lab.js" defer></script></head>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b0d18"><title>INPINITY AI Studio</title><link rel="icon" href="./assets/logo.png"><link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./live.css"><link rel="stylesheet" href="./ai.css"><script src="./modules/research-path.js" defer></script><script src="./modules/research-confirm.js" defer></script><script src="./modules/ai.js" defer></script><script src="./modules/tripixel.js" defer></script><script src="./modules/vision.js" defer></script><script src="./modules/inpimage.js" defer></script><script src="./modules/image-lab.js" defer></script></head>
 <body><header class="topbar"><a class="brand" href="./"><img class="brand-logo" src="./assets/logo.png" alt=""><span>INPINITY <small>KI-STUDIO</small></span></a><a href="./" class="back">← Zum Chain-Explorer</a></header>
 <main class="shell studio">
 <button id="studio-mobile" aria-controls="studio-nav" aria-expanded="true">Bereich wählen</button>
@@ -36,13 +36,28 @@
 <section class="panel live-panel" id="ai-generate" aria-labelledby="generate-title">
 <div class="eyebrow">CONSTRUCTION DNA · LOKALES BILDGEDÄCHTNIS</div>
 <h2 id="generate-title">Bild generieren</h2>
-<p class="live-note">Erzeuge ein Bild aus deinen bestätigten Farbmodellen oder Silhouetten. Kein Originalbild nötig. Die Engine rekonstruiert vorhandenes Bildwissen und berechnet geometrische Varianten; sie erfindet keine unbekannten Motive aus Wörterbuchtext.</p>
+<p class="live-note">Rufe ein Motiv ab. InpImage kombiniert bestätigte Beispiele mit Licht, Farbe und Zeichenstilen. Die ursprüngliche geometrische Rekonstruktion bleibt separat verfügbar.</p>
 <form class="ai-form" id="generate-form">
 <label>Sprache<select id="generate-language"></select></label>
 <label>Motiv / gelerntes Wort<input id="generate-word" maxlength="64" required dir="auto" list="generate-known" placeholder="z. B. Zitrone"></label>
 <datalist id="generate-known"></datalist>
 <button type="submit" class="primary-button">Bildwissen abrufen</button>
 </form>
+<section id="inpimage" class="tri-panel" hidden>
+<h3>InpImage · Illustration</h3>
+<p id="ip-info" role="status"></p>
+<div id="ip-tools" hidden>
+<div class="ai-form">
+<label>Vorlage<select id="ip-model"></select></label>
+<label>Technik<select id="ip-style"><option>Relief</option><option>Aquarell</option><option>Pointillismus</option><option>Schraffur</option></select></label>
+<label>Licht von<select id="ip-light"><option value="-1">Links</option><option value="1">Rechts</option></select></label>
+<label>Farbgebung<select id="ip-color"><option value="">Bildfarben</option><option>Rot</option><option>Grün</option><option>Blau</option><option>Gelb</option><option>Violett</option></select></label>
+</div>
+<canvas id="ip-canvas" width="512" height="512" aria-label="Stilisierte Illustration aus lokalem Bildwissen"></canvas>
+<div class="actions"><button type="button" class="live-refresh" id="ip-save">Illustration als PNG</button></div>
+</div>
+<div id="ip-text"></div>
+</section>
 <p class="live-note" id="generate-inventory"></p>
 <p class="live-status" id="generate-status" role="status">Wähle ein gelerntes Motiv.</p>
 <div id="generate-sources" hidden><label>Bestätigtes Vorbild<select id="generate-source"></select></label></div>
@@ -253,7 +268,10 @@ python3 -B ai_core.py coach-index --file "$HOME/Downloads/Band1.txt" --source "B
 </section>
 <section class="panel live-panel" id="ai-word-network" aria-labelledby="word-network-title">
 <div class="eyebrow">GENESIS · WORTNETZWERK</div><h2 id="word-network-title">Wortnetz</h2>
-<p class="live-note">Vergleicht gespeicherte Wortcodes und beispielhafte Pfade ohne erneute Genesis-Suche. Erste zwei gespeicherte Seiten je ausgewählter Sprache im aktuellen Indexstand. Zahlenähnlichkeit ist kein Beweis für gemeinsame Bedeutung oder Herkunft. Über Word DNA kannst du einzelne Wörter oder beide Wörter einer Beziehung anhand ihrer gespeicherten Quellen vergleichen.</p>
+<p class="live-note">Vergleicht gespeicherte Wortcodes und beispielhafte Pfade ohne erneute Genesis-Suche. Mit Suchwort wird die passende Seite über den Zahlencode im aktuellen Archiv gesucht. Verglichen werden höchstens zwei Seiten je Sprache. Ohne Suchwort beginnt der Vergleich auf Seite eins. Zahlenähnlichkeit ist kein Beweis für gemeinsame Bedeutung oder Herkunft. Über Word DNA kannst du einzelne Wörter oder beide Wörter einer Beziehung anhand ihrer gespeicherten Quellen vergleichen.</p>
+<details open><summary>Mein Wortarchiv · in diesem Browser</summary>
+<p class="live-note">Merke Fundstellen aus der Wortentdeckung oder dem Wortnetz. Wähle zwei davon für den Vergleich der Wort-DNA.</p>
+<div id="saved-words"></div><div id="saved-comparison"></div></details>
 <form id="ai-network-form" class="ai-form"><label>Wort (optional)<input id="ai-network-word" maxlength="64" placeholder="z. B. Maus"></label><label>Sprachraum<select id="ai-network-language"><option value="all">Deutsch · Altgriechisch · Hebräisch</option><option value="de">Deutsch</option><option value="grc">Altgriechisch</option><option value="he">Hebräisch</option><option value="en">Englisch</option><option value="la">Lateinisch</option><option value="el">Griechisch</option><option value="ru">Russisch</option></select></label><button id="ai-network-load" class="primary-button ai-wide" type="submit">Wortnetzwerk laden</button></form>
 <p id="ai-network-status" class="live-status" role="status">Bereit.</p><div id="ai-network-metrics" class="live-grid"></div><p id="ai-network-scope" class="live-note"></p>
 <label class="network-filter">Beziehungsfilter <select id="ai-network-filter"><option value="all">Alle angezeigten Beziehungen</option><option value="geometry">Gemeinsame Pfade</option><option value="code">Zahlencodes</option><option value="sum">Gleiche Summen</option><option value="cross">Sprachübergreifend</option></select></label>

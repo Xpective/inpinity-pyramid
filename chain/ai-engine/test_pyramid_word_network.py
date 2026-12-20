@@ -9,6 +9,16 @@ def sample_node(code,slots,language="de",total=1):
 
 
 class WordNetworkTests(unittest.TestCase):
+    def test_seek_archived_word_by_exclusive_cursor(self):
+        pages = [dict(after_code=x) for x in ("", "1000", "1200", "1300", "1500", "1600")]
+        info = {"system": nw.ni.SYSTEMS["de"]}
+        # Maus = 13 1 21 19. Exact last code of a page stays on that page.
+        code = nw.ni.encode("Maus", info["system"])["digits"]
+        self.assertEqual(nw.selected_pages(pages, info, "Maus"), pages[3:5])
+        pages[4]["after_code"] = code
+        self.assertEqual(nw.selected_pages(pages, info, "Maus"), pages[3:5])
+        self.assertEqual(nw.selected_pages(pages, info, None), pages[:2])
+
     def test_numeric(self):
         for a,b,expected in (("1234","1234","identical"),("1234","4321","reversed"),
             ("1234","123456","contained"),("1234","654321","reverse_contained"),

@@ -15,6 +15,7 @@ from linguistics.numeral_systems import encode
 from pyramid_language import commitment, load_genesis
 
 FIELDS = {
+    "Kunst": "kunst malerei aquarell impressionismus expressionismus kubismus pointillismus perspektive schraffur farbkreis landschaftsmalerei bildkomposition",
     "Physik": "kraft energie masse beschleunigung trägheit bewegung spannung strom physik gravitation",
     "Chemie": "atom molekül reaktion element sauerstoff wasserstoff chemie säure verbindung",
     "Mathematik": "gleichung zahl algebra summe funktion mathematik bruch produkt",
@@ -88,14 +89,14 @@ def index_book(home, path, source):
         return dict(source=source, sha256=sha, added=True, passages=count)
 
 
-def search_books(db, word):
+def search_books(db, word, limit=8):
     if not db.execute("SELECT 1 FROM sqlite_master WHERE name='books'").fetchone():
         return []
     query = '"' + word.replace('"', '""') + '"'
     rows = db.execute("""SELECT p.source,location,b.digest,
         snippet(passages,2,'','',' … ',36) FROM passages p
         JOIN books b ON p.source=b.source WHERE passages MATCH ?
-        ORDER BY rank,p.rowid LIMIT 8""", (query,))
+        ORDER BY rank,p.rowid LIMIT ?""", (query,limit))
     return [dict(source=s, location=l, sha256=h, text=t[:600], fields=subjects(t[:600]))
             for s, l, h, t in rows]
 
@@ -137,7 +138,7 @@ def measure(db, board, language, word):
 
 def archived_path(home, board, language, word, fact):
     """Reuse current Word DNA archive validation, without creating any files."""
-    result = dict(status="unavailable", scope="first two saved pages of current snapshot",
+    result = dict(status="unavailable", scope="code window of current snapshot",
                   profile=None, source_verified=False, semantic_evidence=False)
     if language not in dna.nw.LANGUAGES or fact is None:
         return dict(result, status="unsupported")
@@ -151,7 +152,7 @@ def archived_path(home, board, language, word, fact):
         try:
             _, profile, scope = dna.find(db, index, reg, pi, phi, language, word)
         except ValueError as exc:
-            if str(exc) == "word missing or ambiguous in first two archived pages; use exact spelling":
+            if str(exc) == "word missing or ambiguous in archived code window; use exact spelling":
                 return dict(result, status="missing_or_ambiguous")
             if str(exc) in ("dictionary source unavailable", "build numeric index first"):
                 return result
@@ -246,6 +247,32 @@ def dictionary_bundle(home, language, word):
                 entries=readable,translations=translations)
 
 
+def resolve_sense(home, language, word, identifier):
+    """Only show a gloss if its source-addressed sense ID matches exactly."""
+    path = home / "dictionaries.sqlite"
+    if not identifier or not path.is_file():
+        return None
+    with closing(ni.readonly(path)) as db:
+        for entry in lookup(db, word, language, 100):
+            for node in graph([entry])["nodes"]:
+                if node["kind"] == "sense" and node["id"] == identifier.removeprefix("sense:"):
+                    glosses = [g[:400] for g in node["sense"].get("glosses", []) if isinstance(g,str) and g.strip()]
+                    if glosses:
+                        return dict(sense=node["id"], glosses=glosses[:3], origin=node["origin"])
+    return None
+
+
+def reading(home, language, word):
+    learning_core.checked(word, 64)
+    path = home/"word-coach"/"sources.sqlite"
+    books = []
+    if path.is_file():
+        with closing(ni.readonly(path)) as db:
+            books = search_books(db, word)
+    options = dictionary_bundle(home, language, word)["options"]
+    return dict(word=word, language=language, books=books[:4], options=options[:3])
+
+
 def dictionary(home, language, word):
     return dictionary_bundle(home, language, word)["options"]
 
@@ -332,10 +359,23 @@ def explain(home, language, word, sentence, *, pin=None, choice=None, experience
         raise ValueError("confirmation required")
 
     def gloss(sid):
-        return next((o["text"] for o in options if o["id"] == sid), None)
+        visible = next((o["text"] for o in options if o["id"] == sid), None)
+        if visible or not sid:
+            return visible
+        match = resolve_sense(home, language, word, sid)
+        return " · ".join(match["glosses"]) if match else None
 
     answer = feedback["answer"] or ""
     cited = next((b for b in books if "book:"+b["id"] == answer), None)
+    if not cited and answer.startswith("book:"):
+        # A newer book can displace an old selection from the eight visible hits.
+        with closing(store(home)) as db:
+            for candidate in search_books(db, word, limit=256):
+                digest = commitment(["book-passage-v1", candidate["sha256"],
+                                     candidate["location"], candidate["text"]])
+                if answer == "book:" + digest:
+                    cited = candidate
+                    break
     if cited:
         local = f"{cited['text']} ({cited['source']}, {cited['location']})"
     elif answer.startswith("note:"):

@@ -38,6 +38,10 @@ class CoachTests(unittest.TestCase):
         r=self.ask("Maus")
         self.assertTrue(r["word_only"])
         self.assertEqual(r["options"][0]["text"],"Tier")
+        sid = r["options"][0]["id"]
+        self.assertEqual(wc.resolve_sense(self.home,"de","Maus","sense:"+sid)["glosses"], ["Tier"])
+        self.assertIsNone(wc.resolve_sense(self.home,"de","Maus","f"*64))
+        self.assertIsNone(wc.resolve_sense(self.home,"en","mouse",sid))
         self.assertEqual(r["options"][0]["examples"],["Die Maus frisst."])
         self.assertEqual(r["dictionary_data"]["entries"][0]["forms"],["Mäuse"])
         self.assertEqual(r["dictionary_data"]["translations"][0]["definitions"][0]["text"],"small rodent")
@@ -150,6 +154,11 @@ class CoachTests(unittest.TestCase):
         self.ask(pin=r["preview"],choice=r["books"][0]["id"])
         self.assertIn("Handbuch, Zeile 1", self.ask()["local"])
         self.assertIsNone(self.ask()["learned"])
+        for i in range(10):
+            path.write_text("Maus Maus Maus "+str(i), encoding="utf-8")
+            wc.index_book(self.home, path, f"Band {i}")
+        self.assertNotIn("Handbuch", [b["source"] for b in self.ask()["books"]])
+        self.assertIn("Handbuch, Zeile 1", self.ask()["local"])
         with closing(wc.store(self.home)) as db, db:
             db.execute("DELETE FROM passages")
         self.assertIsNone(self.ask()["local"])
@@ -203,7 +212,7 @@ class CoachTests(unittest.TestCase):
         with patch.object(wc.dna,"find",return_value=({},dict(p,word="maus"),scope)):
             self.assertEqual(wc.archived_path(self.home,(("1","1"),"fixture"),"de","Maus",fact)["status"],
                              "spelling_differs")
-        with patch.object(wc.dna,"find",side_effect=ValueError("word missing or ambiguous in first two archived pages; use exact spelling")):
+        with patch.object(wc.dna,"find",side_effect=ValueError("word missing or ambiguous in archived code window; use exact spelling")):
             self.assertEqual(wc.archived_path(self.home,(("1","1"),"fixture"),"de","Maus",fact)["status"],
                              "missing_or_ambiguous")
         with patch.object(wc.dna,"find",side_effect=ValueError("archive source digest mismatch")):

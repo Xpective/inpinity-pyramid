@@ -30,12 +30,15 @@ class VisualMemoryTests(unittest.TestCase):
         self.assertEqual(self.review(a)["error"], "stale")
         self.assertEqual(self.observe()["stats"]["steps"], 1)
         lookup = lambda lang: self.call(op="word", language=lang, word="Buch")["examples"]
+        models = lambda: self.call(op="motif", word="Buch", language="de")["models"]
+        self.assertEqual(models()[0]["mask"], self.mask)
         self.assertFalse(lookup("en"))
         self.assertEqual(lookup("de")[0]["note"], "Zwei Seiten")
         b = self.observe("b", mask=format(list(rotations(self.mask))[1], "01024b"))
         self.assertEqual(b["suggestion"]["word"], "Buch")
         rejected = self.review(saved, "no", "")
         self.assertFalse(lookup("de"))
+        self.assertFalse(models())
         self.assertEqual(self.review(b, "yes", "")["error"], "stale")
         self.assertEqual(self.observe()["suggestion"]["reason"], "no")
         fixed = self.review(rejected, word="Heft")

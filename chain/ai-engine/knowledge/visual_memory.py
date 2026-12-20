@@ -27,7 +27,7 @@ def validate(q):
     require(isinstance(q, dict))
     op = q.get("op")
     keys = {
-        "status": "", "word": "language word",
+        "status": "", "motif": "language word", "word": "language word",
         "observe": "id mask vector template", "forget": "id revision confirm",
         "review": "id revision verdict word language note confirm",
     }
@@ -128,6 +128,12 @@ def process(home, request):
         initialize(db)
         result = dict(kind="visual-memory-v1", changed=False, consensus_mutated=False)
         op = q["op"]
+        if op == "motif":
+            result["models"] = [dict(id=uid, mask=mask, vector=json.loads(vector), note=note)
+                for uid,mask,vector,note in db.execute("""SELECT i.id,i.mask,i.vector,l.note
+                FROM images i JOIN latest l ON i.id=l.id WHERE l.word=? AND l.language=?
+                AND l.verdict IN ('yes','correct') ORDER BY l.seq DESC LIMIT 8""",
+                (q["word"],q["language"]))]
         if op == "word":
             result["examples"] = [dict(r) for r in db.execute("""SELECT id,note,created FROM latest
                 WHERE word=? AND language=? AND verdict IN ('yes','correct') ORDER BY seq DESC LIMIT 8""",

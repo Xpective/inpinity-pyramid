@@ -367,8 +367,56 @@
     }
     return section;
   }
+  let ipVersion=0;
+  async function illustrate(word,language,local){
+    const version=++ipVersion, panel=el('inpimage'), tools=el('ip-tools'), info=el('ip-info');
+    const source=el('ip-model'),style=el('ip-style'),color=el('ip-color'),light=el('ip-light');
+    const text=el('ip-text'),canvas=el('ip-canvas');
+    panel.hidden=false;tools.hidden=true;text.replaceChildren();
+    info.textContent='Suche bestätigte Motive und Lektüren …';
+    const [visual,reading]=await Promise.all([window.visualService,window.readingService]);
+    const [memory,material]=await Promise.allSettled([
+      visual?.({op:'motif',word,language}), reading?.({word,language})]);
+    if(version!==ipVersion)return;
+    const rows=[...local];
+    for(const entry of memory.value?.models||[]){
+      const old=rows.find(r=>r.id===entry.id);
+      if(old)old.note=entry.note;
+      else rows.push(entry);
+    }
+    const passages=material.value?.books||[],options=material.value?.options||[];
+    const lines=[...passages.map(p=>[p.source+' · '+p.location,p.text]),...options.map(o=>[o.origin.source,o.text])];
+    for(const [title,body] of lines){
+      const d=document.createElement('details'),s=document.createElement('summary'),p=document.createElement('p');
+      s.textContent=title;p.textContent=body;d.append(s,p);text.append(d);
+    }
+    if(memory.status==='rejected'||material.status==='rejected')text.append('Eine lokale Quelle war nicht erreichbar.');
+    if(!rows.length){
+      info.textContent='Kein bestätigtes Motiv. Lektüren allein legen die Form nicht fest.';
+      return;
+    }
+    tools.hidden=false;
+    source.replaceChildren(...rows.map((r,i)=>new Option((i+1)+' · '+(r.note||word).slice(0,42)+' · '+(r.model?'Farbmodell':r.mask?'Kontur':'Farbfelder'),i)));
+    function render(){
+      const entry=rows[Number(source.value)];
+      window.InpImage.draw(canvas,entry,style.value,Number(light.value),color.value);
+    }
+    source.onchange=()=>{
+      const note=rows[Number(source.value)].note||'';
+      const personal=window.InpImage.hints(note),suggest=window.InpImage.hints(lines.map(x=>x[1]).join(' '));
+      color.value=personal.color||suggest.color;
+      style.value=personal.style==='Relief'?suggest.style:personal.style;
+      info.textContent='Vorschlag für „'+word+'“ · '+style.value+' · '+(color.value||'Bildfarben')+
+        ' · '+lines.length+' Textstellen. Farb- und Stilwörter aus Notiz und Texten sind Hinweise. Keine neue Lektion.';
+      render();
+    };
+    source.onchange();
+    style.onchange=color.onchange=light.onchange=render;
+    el('ip-save').onclick=()=>canvas.toBlob(blob=>{if(blob)download(blob,'inpimage.png');});
+  }
   let generatorSnapshot;
   function resetGenerator(message='Motiv eingeben und Bildwissen abrufen.'){
+    ipVersion++;el('inpimage').hidden=true;
     el('generate-sources').hidden=true;
     el('generate-source').replaceChildren();
     el('generate-result').replaceChildren();
@@ -400,8 +448,9 @@
     try{
       const rows=examples(),word=el('generate-word').value,lang=el('generate-language').value;
       const matches=vision.generationSources(rows,lang,word,languages());
+      illustrate(word.trim().normalize('NFC'),lang,matches).catch(()=>{el('ip-info').textContent='Illustration konnte nicht erstellt werden.';});
       if(!matches.length){
-        el('generate-status').textContent='Kein bestätigtes Bildmodell für dieses Wort. Bitte zuerst ein Bildbeispiel lernen.';
+        el('generate-status').textContent='Kein bestätigtes Bildmodell im Browser für die geometrische Rekonstruktion.';
         return;
       }
       const source=el('generate-source');

@@ -68,6 +68,9 @@ def run(args):
     if args.command == "image-check":
         from knowledge import tripixel
         return tripixel.inspect(args.file, args.expected_root)
+    if args.command == "coach-reading":
+        from knowledge import word_coach
+        return word_coach.reading(args.home, args.language, args.word)
     if args.command in ("coach", "coach-index", "coach-discover"):
         from knowledge import word_coach
         if args.expected is not None:
@@ -457,6 +460,10 @@ def run(args):
                                               args.word, args.sentence)
             result["learned_candidate"] = next((c for c in result["dictionary"]["candidates"]
                                                 if args.task == "sense" and c["sense"] == result["answer"]), None)
+            if args.task == "sense" and result["answer"] and not result["learned_candidate"]:
+                from knowledge import word_coach
+                result["learned_candidate"] = word_coach.resolve_sense(
+                    args.home, args.language, args.word, result["answer"])
         return result
     if args.command == "next":
         return core.complete(args.language, args.sentence)
@@ -492,6 +499,9 @@ def main():
     index.add_argument("--source", required=True)
     discover = commands.add_parser("coach-discover")
     discover.add_argument("--language", required=True)
+    reading = commands.add_parser("coach-reading")
+    reading.add_argument("--language", required=True)
+    reading.add_argument("--word", required=True)
     coach = commands.add_parser("coach")
     for field in ("language", "word", "sentence"):
         coach.add_argument("--"+field, required=True)

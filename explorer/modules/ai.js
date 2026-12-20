@@ -59,6 +59,13 @@
       }));
     }
     if(r.measurement)row.append(action('Zahlencode prüfen',()=>digitsLab(r.measurement.digits)));
+    row.append(action('In InpImage öffnen',()=>{
+      openPanel('ai-generate');
+      el('generate-language').value=language;
+      el('generate-language').dispatchEvent(new Event('change'));
+      el('generate-word').value=word;
+      el('generate-form').requestSubmit();
+    }));
     row.append(action('Mit Bild verbinden',()=>{
       document.dispatchEvent(new CustomEvent('studio-word',{detail:{word,language,digits:r.measurement?.digits??null}}));
       openPanel('ai-image');
@@ -85,6 +92,7 @@
     }
   }
   const studio=request('studio');
+  window.readingService=studio.then(f=>f.coach?body=>request('coach-reading',body):null,()=>null);
   window.visualService=studio.then(f=>f.visual?body=>request('visual-memory',body):null,()=>null);
   async function flags(){
     try{
@@ -214,7 +222,7 @@
       }else{
         const labels={unavailable:'Aktueller Archivindex nicht verfügbar.',
           unsupported:'Keine unterstützte Archivkodierung.',
-          missing_or_ambiguous:'Kein eindeutiger Treffer auf den ersten zwei aktuellen Archivseiten.',
+          missing_or_ambiguous:'Kein eindeutiger Treffer im aktuellen Archivbereich.',
           spelling_differs:'Nur eine abweichende archivierte Schreibweise gefunden.'};
         section.append(make('p',labels[archive.status]||'Keine bestätigte Archivfundstelle angezeigt.'));
       }
@@ -224,6 +232,12 @@
     for(const book of r.books){
       const box=make('article','','ai-candidate');
       box.append(make('h3',book.source+' · '+book.location),make('p',book.text));
+      const wiki=/^Wikipedia · .+ · ([0-9]+)$/.exec(book.source);
+      if(wiki){
+        const link=make('a','Wikipedia · Artikelversion und Autoren');
+        link.href='https://de.wikipedia.org/w/index.php?oldid='+wiki[1];
+        link.target='_blank';link.rel='noopener noreferrer';box.append(link);
+      }
       if(book.matches.length)box.append(make('p','Gemeinsame Wörter · '+book.matches.join(', ')));
       if(fields(book.fields))box.append(make('p','Fachhinweise · '+fields(book.fields)));
       if(r.preview){
@@ -309,7 +323,7 @@
         for(const item of r.items){
           const button=make('button',item.word+' · '+item.senses+' Lesarten','live-refresh');
           button.onclick=()=>focusCoach(data.language,item.word);
-          picks.append(button);
+          picks.append(button,wordActions(data.language,item.word,item.code));
         }
         coachStatus(r.examined+' Wörter auf '+r.pages+' Archivseiten geprüft. '+r.items.length+
           ' mehrdeutige Vorschläge. Wähle ein Wort für ein Beispiel.','ok');
@@ -378,12 +392,12 @@
       const r=await request('ask',submitted);
       const candidates=r.dictionary?.candidates ?? [];
       const known=r.answer!==null && r.answer!==undefined;
-      answer.append(make('strong',known?'Gelernte Antwort':'Keine bestätigte Vorhersage'),make('p',known?(r.learned_candidate?.glosses?.join(' · ') || r.answer):'Die Wörterbuchvorschläge sind noch nicht gelernt.'),make('p','Grund · '+String(r.reason ?? 'unbekannt')+' · Belege · '+String(r.support_count ?? '—')));
+      answer.append(make('strong',known?'Gelernte Antwort':'Keine bestätigte Vorhersage'),make('p',known?(r.learned_candidate?.glosses?.join(' · ') || readableAnswer(r.answer)):'Die Wörterbuchvorschläge sind noch nicht gelernt.'),make('p','Grund · '+String(r.reason ?? 'unbekannt')+' · Belege · '+String(r.support_count ?? '—')));
       const input=submitted;
       if(input.word.length<=64&&input.sentence.length<=512)
         answer.append(action('Im Lerndialog prüfen',()=>focusCoach(input.language,input.word,input.sentence)));
       answer.hidden=false;
-      for(const c of candidates){const d=make('article','','ai-candidate'); d.append(make('h3',(c.glosses ?? []).join(' · ') || 'Unbenannte Lesart'),make('p','Wortart · '+(c.pos ?? '—')+' · Hinweise · '+((c.overlap ?? []).join(', ') || 'none')),make('p','Lesart · '+c.sense),make('p','Quelle · '+(c.origin?.source ?? '—')+' · Zeile '+(c.origin?.line ?? '—')));el('ai-candidates').append(d);}
+      for(const c of candidates){const d=make('article','','ai-candidate'); d.append(make('h3',(c.glosses ?? []).join(' · ') || 'Unbenannte Lesart'),make('p','Wortart · '+(c.pos ?? '—')+' · Hinweise · '+((c.overlap ?? []).join(', ') || 'keine')),make('p','Quelle · '+(c.origin?.source ?? '—')+' · Zeile '+(c.origin?.line ?? '—')));el('ai-candidates').append(d);}
       text('ai-answer-json',JSON.stringify(r,null,2));
       status('ai-answer-status',candidates.length+' Wörterbuchvorschläge · nur gelesen','ok');
     }catch(e){status('ai-answer-status',e.message,'warn');}finally{lock(false);}
@@ -598,6 +612,7 @@
         for(const w of g.displayed_words){
           const d=make('details','','research-word');
           d.append(make('summary',w.word+' · '+w.fields.map(f=>f==='sum'?'Summe '+w.encoding.sum:'Code '+w.code).join(' · ')));
+          d.append(wordActions(g.language,w.word,w.encoding.digits));
           d.append(make('p',w.fields.map(f=>f==='sum'?'Gleiche Summe':'Gleiche vollständige Ziffernfolge').join(' · ')));
           const chips=make('div','','research-letters');
           for(const l of w.letters){const chip=make('span','','research-letter');chip.append(make('b',l.letter),make('small',l.value));chips.append(chip);}
@@ -696,7 +711,7 @@
         const d=make('details','','research-word');
         d.append(make('summary',hit.words.map(w=>w.word).join(' / ')+' · '+hit.code+' · '+hit.positive_queries+' positive Varianten'));
         for(const w of hit.words){
-          d.append(make('h4',w.word));
+          d.append(make('h4',w.word),wordActions(r.language,w.word,hit.code,r));
           const chips=make('div','','research-letters');
           for(const l of w.letters){const chip=make('span','','research-letter');chip.append(make('b',l.letter),make('small',l.value));chips.append(chip);}
           d.append(chips,make('p','Vollständiger Code '+w.encoding.digits+' · Buchstabensumme '+w.encoding.sum+' · Wörterbuchzeilen '+w.entry_lines.join(', ')));
@@ -1116,7 +1131,25 @@
     const source=make('input','');source.maxLength=200;source.required=true;sourceLabel.append(source);
     const submit=make('button','Antwort lokal speichern','live-refresh');submit.type='submit';submit.disabled=true;
     const message=make('p','Gespeicherten Status abrufen…');message.setAttribute('role','status');
-    form.append(label,sourceLabel,submit);detail.append(message,form);
+    const help=make('div','','actions');
+    function draft(title,body,reference){
+      help.append(action(title,()=>{
+        if((answer.value||source.value)&&!confirm('Vorhandenen Entwurf ersetzen?'))return;
+        answer.value=body.slice(0,600);
+        source.value=reference.slice(0,200);
+        answer.focus();
+      }));
+    }
+    for(const entry of q.evidence){
+      if(entry.text)draft('Beleg als Entwurf übernehmen',entry.text,entry.source+' · Zeile '+entry.line);
+    }
+    if(q.kind==='exact_path'){
+      const ref=q.words[0];
+      draft('Pfad zur Prüfung einfügen',ref.word+' · '+ref.code+' · Slots '+ref.slots.join(' → '),
+        'Lokaler Archivbericht '+ref.report_sha256);
+    }
+    if(help.childElementCount)help.append(make('p','Bitte ergänze deine eigene Prüfung. Erst „Antwort lokal speichern“ sendet den Text.'));
+    form.append(help,label,sourceLabel,submit);detail.append(message,form);
     function show(r){
       if(r.kind!=='inpinity-pyramid-word-answers'||r.local_only!==true||
         ['learning_mutated','consensus_mutated','reward_reserved','semantic_admitted','real_payment'].some(k=>r[k]!==false))
@@ -1226,6 +1259,71 @@
     if(second)second.addEventListener('change',()=>out.replaceChildren());
     return wrap;
   }
+  function readableAnswer(value){
+    const raw=String(value);
+    return /^(?:sense:|book:)?[a-f0-9]{64}$/i.test(raw)?
+      'Die Textquelle zu dieser Kennung ist lokal nicht verfügbar. Im Lerndialog nachschlagen.':raw;
+  }
+  const archiveKey='inpinity.word-references.v1';
+  function references(){
+    const rows=JSON.parse(localStorage.getItem(archiveKey)||'[]');
+    if(!Array.isArray(rows)||rows.length>100)throw Error('Wortarchiv ungültig');
+    return rows;
+  }
+  function wordActions(language,word,code,report){
+    const row=make('div','','actions');
+    row.append(action('Erklären · '+word,()=>{
+      focusCoach(language,word,word);
+      el('coach-form').requestSubmit();
+    }),action('Im Wortnetz suchen',()=>{
+      el('ai-network-language').value=language;
+      el('ai-network-word').value=word;
+      openPanel('ai-word-network');
+      el('ai-network-form').requestSubmit();
+    }));
+    if(code)row.append(action('Im Pyramidenlabor prüfen',()=>digitsLab(code)));
+    if(report){
+      const save=action('Im Wortarchiv merken',()=>{
+        try{
+          const entry={language,word,code,index_snapshot:report.index_snapshot,report_sha256:report.report_sha256};
+          const rows=references().filter(r=>r.language!==language||r.word!==word);
+          if(rows.length>=100)throw Error('Archiv voll');
+          localStorage.setItem(archiveKey,JSON.stringify([entry,...rows]));
+          renderReferences();
+          save.textContent='Gemerkt · im Wortnetz öffnen';
+          save.onclick=()=>openPanel('ai-word-network');
+        }catch{save.textContent='Speichern fehlgeschlagen · Speicher und Grenze von 100 prüfen';}
+      });
+      row.append(save);
+    }
+    return row;
+  }
+  function renderReferences(){
+    const list=el('saved-words'),compare=el('saved-comparison');
+    list.replaceChildren();compare.replaceChildren();
+    try{
+      const rows=references(),selected=new Set();
+      if(!rows.length)list.append(make('p','Noch keine Fundstellen gemerkt.'));
+      for(const r of rows){
+        const line=make('details',''),label=make('label',''),box=document.createElement('input');
+        box.type='checkbox';
+        box.onchange=()=>{
+          if(box.checked&&selected.size===2){box.checked=false;return;}
+          if(box.checked)selected.add(r);else selected.delete(r);
+          compare.replaceChildren();
+          if(selected.size===2)compare.append(dnaControls(...[...selected].map(n=>({...n,words:[{word:n.word}]}))));
+        };
+        label.append(box,document.createTextNode(' Vergleichen · '+r.word+' ('+r.language+')'));
+        line.append(make('summary','Code '+r.code+' · öffnen'),wordActions(r.language,r.word,r.code),
+          action('Entfernen',()=>{
+            localStorage.setItem(archiveKey,JSON.stringify(references().filter(n=>n.report_sha256!==r.report_sha256||n.word!==r.word)));
+            renderReferences();
+          }));
+        list.append(label,line);
+      }
+    }catch{list.textContent='Lokales Wortarchiv nicht lesbar.';}
+  }
+  renderReferences();
   function networkWord(n,shared=[]){
     const card=make('div','','network-word');
     const title=make('strong',n.words.map(w=>w.word).join(' / '));title.dir='auto';
@@ -1246,6 +1344,7 @@
       detail.append(pathView(n.sample,n.words));
       const ref=make('details','');ref.append(make('summary','Wörterbuch und Bericht'),make('p',n.source),make('p','Bericht: '+n.report_sha256),make('p','Wörterbuchzeilen: '+n.words.flatMap(w=>w.entry_lines).join(', ')));detail.append(ref);
     }});
+    for(const w of n.words)card.append(wordActions(n.language,w.word,n.code,n));
     card.append(detail,dnaControls(n));return card;
   }
   function displayNetwork(){

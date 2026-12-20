@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
+    "/explorer/modules/inpimage.js": ("explorer/modules/inpimage.js", "text/javascript; charset=utf-8"),
     "/explorer/modules/vision.js": ("explorer/modules/vision.js", "text/javascript; charset=utf-8"),
     "/explorer/modules/tripixel.js": ("explorer/modules/tripixel.js", "text/javascript; charset=utf-8"),
     "/explorer/modules/image-lab.js": ("explorer/modules/image-lab.js", "text/javascript; charset=utf-8"),
@@ -251,7 +252,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         research_route = self.path in ("/api/v1/ai/research-show", "/api/v1/ai/research-review", "/api/v1/ai/research-words", "/api/v1/ai/research-scan", "/api/v1/ai/research-discover", "/api/v1/ai/research-register-status", "/api/v1/ai/research-register-next", "/api/v1/ai/research-register-show", "/api/v1/ai/research-register-catalog", "/api/v1/ai/research-word-network", "/api/v1/ai/research-word-dna", "/api/v1/ai/research-decoder", "/api/v1/ai/research-word-answer-status", "/api/v1/ai/research-word-answer-submit", "/api/v1/ai/research-word-preflight", "/api/v1/ai/research-word-review-status", "/api/v1/ai/research-word-review-decide", "/api/v1/ai/research-word-lesson-preview", "/api/v1/ai/research-word-reward-preview", "/api/v1/ai/research-word-reward-status", "/api/v1/ai/research-control")
         coach_route = self.path in ("/api/v1/ai/coach", "/api/v1/ai/coach-confirm",
-                                    "/api/v1/ai/coach-discover")
+                                    "/api/v1/ai/coach-discover", "/api/v1/ai/coach-reading")
         visual_route = self.path == "/api/v1/ai/visual-memory"
         if visual_route:
             if not self.server.visual_memory_enabled:
