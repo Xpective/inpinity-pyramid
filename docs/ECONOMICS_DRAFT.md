@@ -155,3 +155,12 @@ die konkrete neue Aufteilung ausdrücklich entschieden sind.
 ganzzahlige Emissions- und Split-Simulation. Brutto-Cap inklusive Burn,
 sechs Dezimalstellen und per-Block-Restregel sind Modellannahmen,
 keine Freigaben. Kein SDK-Mint-Wiring. Vergleich Original/Humanity.
+
+## Teilentscheidungen des Projektinhabers 20.12.2026
+
+[Liquidity Bootstrap](INPI_LIQUIDITY_BOOTSTRAP_V1.md): kumulierter
+Brutto-Cap 100 Mrd. inklusive aller Burns; freiwilliger eigener Burn;
+100 Mio. INPI Genesis-Liquiditätsreserve innerhalb des Cap, kein
+zusätzliches Minting. 18 Dezimalstellen als zu prüfender Kandidat.
+Reward-Split, Fee, Genesis-Restallokation, LP-Lock-Vertrag und tatsächliche
+Aktivierung weiterhin offen. Kein automatischer Verkauf der Reserve.

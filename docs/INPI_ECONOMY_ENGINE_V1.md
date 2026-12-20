@@ -21,9 +21,9 @@ statt Milliarden Einzelblöcke zu iterieren; die Pool-Buchungen sind
 - Sechs Dezimalstellen als Kandidat, nicht aktive Denomination.
 - Reward-Ordinal 1 = erster reward-tragender Block; Verhältnis zur
   tatsächlichen CometBFT-Höhe noch offen. Reward = floor(initial_units/2^epoch).
-- Konservative Obergrenze für Genesis-Allokation plus kumulierte
-  Bruttoemission (inklusive Reward-Burn); Burn öffnet keine neue
-  Emissionskapazität. Alternative Netto-Supply-Grenze bleibt zu entscheiden.
+- Bestätigte Richtung: Genesis-Allokation plus kumulierte Bruttoemission
+  (inklusive Reward-Burn); Burn öffnet keine neue Emissionskapazität.
+  Freiwilliger eigener Burn vorgesehen, siehe Ergänzung unten.
 - Letzter Reward wird am Cap begrenzt; nach ausgeschöpfter Kapazität
   keine weitere Emission. Auch nach Ende der ganzzahligen Rewards
   kann die Chain weiterlaufen.
@@ -86,3 +86,11 @@ Keine neue Wallet, keine Bankbuchung, kein x/emission-Modul.
 | ID | Status | Code / Abnahme | Offene Grenze |
 |---|---|---|---|
 | 399 | Offline-Kandidat | chain/scripts/economy_study.py und Tests | ökonomische Freigaben, SDK-Mint/Bank/Distribution, unabhängige Prüfung |
+
+## Ergänzung 20.12.2026
+
+[Liquidity Bootstrap](INPI_LIQUIDITY_BOOTSTRAP_V1.md) dokumentiert
+bestätigten Brutto-Cap/no-remint, 100 Mio. Genesis-Reserve und den
+18-Dezimal-Vergleich. Der 6-Dezimal-Modellpfad bleibt reproduzierbar.
+CI für ursprünglichen Kandidaten `19cdfd2`: go-ci und repository-checks
+bestanden. Keine lokale Abnahme gemeldet. Keine Änderung der Live-Chain.

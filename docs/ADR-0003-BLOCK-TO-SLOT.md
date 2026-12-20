@@ -114,3 +114,12 @@ Der Projektinhaber hat die sieben Leitlinien aus [IDEENKATALOG_ERWEITERUNG_385-3
 außerhalb von x/pyramid. Keine Transition, keine Auswahl, keine Freigabe.
 Die Empfehlung A als reine Referenz bleibt ausdrücklich offen; C/D
 werden ohne normative Claim-Regeln nicht implementiert.
+
+## Fortlaufende Blockhöhen (Teilentscheidung 20.12.2026)
+
+Projektinhaber bestätigt: 1.000.000 ist keine Blockhöhen-Grenze.
+1.000.001 und folgende Blöcke werden fortlaufend produziert, kein
+Reset. Unveränderlicher Genesis-Root und endliche committed Slots
+bleiben getrennt. Geometrische Fortsetzung ist kein automatischer
+Claim oder Merkle-Nachweis; Erweiterungscommitment separat entscheiden.
+Modell A–D, Startregel und Claim-Semantik bleiben DEC-002 OPEN.

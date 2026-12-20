@@ -100,7 +100,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] REST-Stichprobe mit 1.000.000 Slots über GenesisInfo und beide Digits-Präfixe am 20.12. bestanden.
 - [ ] Weitere Live-Grenzfälle und direkte gRPC-Abfrage am Millionenprofil prüfen.
 - [ ] Proof-Services separat spezifizieren und implementieren. [Offline-Draft-Proof-Engine / Idee 395](PYRAMID_PROOF_ENGINE_V1.md) lokal als Draft abgenommen; [Genesis Guard / Idee 396](GENESIS_GUARD_V1.md) lokal abgenommen; kein Proof-RPC und kein Freeze.
-- [ ] DEC-002: konkretes Block-/Slot-Modell, Startblock, Referenz-vs.-Verbrauch, leere Blöcke, Fehler-/Replay-Semantik und Kapazitätsende entscheiden und deterministisch testen. [Offline-Studie 397](BLOCK_SLOT_STUDY_V1.md) vergleicht A/B ohne Transition; DEC-002 bleibt offen.
+- [ ] DEC-002: konkretes Block-/Slot-Modell, Startblock, Referenz-vs.-Verbrauch, leere Blöcke, Fehler-/Replay-Semantik und Kapazitätsende entscheiden und deterministisch testen. [Offline-Studie 397](BLOCK_SLOT_STUDY_V1.md) vergleicht A/B ohne Transition; DEC-002 bleibt offen; fortlaufende Blockhöhen nach 1 Mio. bestätigt.
 - [ ] Slot-Identität, Blockreferenz und mutable Slot-State strikt getrennt halten; kein EndBlock-Hook in x/pyramid ohne Lifecycle-Vertrag.
 - [ ] Zwei unabhängige Nodes mit identischer Genesis und identischen Blöcken auf denselben AppHash prüfen.
 
@@ -110,6 +110,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 
 - [~] Emissionssimulation für Halving und 100-Mrd.-Cap: [Offline-Kandidat 399](INPI_ECONOMY_ENGINE_V1.md), Tests und Modellfreigabe offen.
 - [ ] Rundungsrest-Regel und Verteilungsbuchungen festlegen.
+- [~] [Liquidity Bootstrap](INPI_LIQUIDITY_BOOTSTRAP_V1.md): Brutto-Cap ohne Remint und 100 Mio. Reserve bestätigt; 18er-Präzision, LP-Simulation und freiwilliger Burn als Testkandidaten, keine Aktivierung.
 - [ ] Supply-Zähler und Mint-Cap als Konsenszustand implementieren.
 - [ ] Halving-Grenzen, Cap-Erschöpfung, Überlauf und Genesis-Allokation testen.
 - [ ] Treasury-Ausgaben mit Timelock und öffentlichem Audit-Trail definieren.

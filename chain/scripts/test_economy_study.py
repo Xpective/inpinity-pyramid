@@ -86,6 +86,35 @@ class EconomyStudyTest(unittest.TestCase):
         self.assertLessEqual(r["gross_issued_units"], e.CAP)
         self.assertEqual(r, e.simulate(e.MAX_BLOCKS, 0, "humanity"))
 
+    def test_eighteen_decimal_cap_and_reserve(self):
+        unit = 10**18
+        genesis = e.GENESIS_LIQUIDITY_RESERVE_INPI * unit
+        r = e.simulate(1000*e.BLOCKS_PER_YEAR, genesis, "humanity", 18)
+        self.assertEqual(r["cap_units"], 10**29)
+        self.assertEqual(r["genesis_units"], 10**26)
+        self.assertEqual(r["gross_reward_units"], 99_792_140_625 * unit)
+        self.assertEqual(r["gross_issued_units"], 99_892_140_625 * unit)
+        self.assertGreater(r["cap_units"], e.MAX_BLOCKS)
+        self.assertEqual(e.string_integers(r)["cap_units"], str(10**29))
+
+    def test_voluntary_burn_does_not_restore_capacity(self):
+        genesis = e.CAP - e.INITIAL_REWARD
+        a = e.simulate(3, genesis, "humanity")
+        b = e.simulate(3, genesis, "humanity", voluntary_burn_units=123)
+        self.assertEqual(a["gross_reward_units"], b["gross_reward_units"])
+        self.assertEqual(a["unissued_capacity_units"], 0)
+        self.assertEqual(b["unissued_capacity_units"], 0)
+        self.assertEqual(a["net_supply_units"] - b["net_supply_units"], 123)
+        with self.assertRaises(ValueError):
+            e.simulate(0, 0, "humanity", voluntary_burn_units=1)
+        with self.assertRaises(ValueError):
+            e.simulate(1, 0, "humanity", decimals=8)
+
+    def test_block_count_crosses_genesis_million(self):
+        a = e.simulate(1_000_000, 0, "humanity")
+        b = e.simulate(1_000_001, 0, "humanity")
+        self.assertEqual(b["gross_reward_units"] - a["gross_reward_units"], e.INITIAL_REWARD)
+
 
 if __name__ == "__main__":
     unittest.main()

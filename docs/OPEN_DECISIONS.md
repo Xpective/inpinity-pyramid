@@ -26,9 +26,11 @@
 
 ### DEC-002 — Block-zu-Slot-Zuordnung
 
-**Status:** OPEN — Konsensblocker; sieben Architektur-Leitlinien angenommen, Zuordnungsmodell nicht entschieden.
+**Status:** OPEN — Konsensblocker; sieben Architektur-Leitlinien und fortlaufende Blockhöhen nach 1.000.000 angenommen, Zuordnungsmodell nicht entschieden.
 
 Der Projektinhaber hat die Leitlinien 385–391 in [IDEENKATALOG_ERWEITERUNG_385-391.md](IDEENKATALOG_ERWEITERUNG_385-391.md) angenommen. Damit gelten folgende Architekturgrenzen: unveränderliche Genesis-Slot-ID getrennt von mutablem Slot-State; Blockreferenz getrennt von Aktivierung/Claim; Achsen-Slots zunächst reine Geometrie; deterministische Claim-Reihenfolge; endlicher Genesis-Slot-Raum ohne Wrap-around; Restart-/Replay-/Multi-Validator-Reproduzierbarkeit; versionierte Zuordnungs- und Übergangsregeln.
+
+**Teilentscheidung 20.12.2026:** Die Blockproduktion läuft nach 1.000.000 weiter, ohne Reset oder Wrap-around. Neue Blöcke sind nicht automatisch neue committed Genesis-Slots; spätere Erweiterungscommitments separat spezifizieren.
 
 **Weiterhin ausdrücklich NICHT entschieden:**
 - Modell A, B, C oder D aus ADR-0003;
@@ -76,9 +78,9 @@ Sechs Sekunden sind ein Zielwert, keine garantierte Blockzeit. Zu definieren ist
 
 ### DEC-008 — INPI-Emission
 
-**Status:** OPEN
+**Status:** TEILWEISE ACCEPTED — Projektinhaber 20.12.2026; Aktivierung OPEN.
 
-Zu bestätigen: Cap, Reward, Epochendauer, Rundung, kleinste Denomination, Validator-/Community-/Creator-Aufteilung, Burn, unbeanspruchte Rewards und Stoppen am Cap.
+Bestätigt: fixer kumulierter Brutto-Cap 100 Mrd. INPI, endgültiger Burn ohne Remint, freiwilliger eigener Burn, 100 Mio. INPI Genesis-Liquiditätsreserve innerhalb des Cap. Gewünscht: gesperrte Gründerliquidität und öffentliche LP-Beteiligung. [Spezifikation](INPI_LIQUIDITY_BOOTSTRAP_V1.md). Noch offen: Reward, Epochendauer, Rundung, Denomination (18 als Kandidat), übrige Genesis-Allokationen, Reward-Aufteilung, Burn-Transaktionspfad, Lock-/Fee-/LP-Vertrag, unbeanspruchte Rewards und SDK-Integration.
 
 ### DEC-009 — Token-Creator-Volumenpool
 
