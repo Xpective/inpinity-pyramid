@@ -38,3 +38,11 @@ printf '%s\n' '{"op":"search","query":"Zug"}' | python3 -B chain/ai-engine/ai_co
 ```
 
 Der erste Aufruf erstellt eine Vorschau und kann die übliche Zahlenmessung speichern. Erst nach der Aufnahme im Explorer ist ein Registertreffer zu erwarten.
+
+## Wortumfeld und Vergleich
+
+Wähle im Wort-Coach ein Wort oder einen Ausdruck und öffne nach der Erklärung das **Wortumfeld**. Es erscheint bei passenden Wörterbuchverweisen. Über **Quellennachweis** oder **Quelle und Buchstelle** kannst du den Verweis prüfen. Ein Klick auf einen verfügbaren Begriff startet eine neue Suche. **Offene Fragen** führt bei fehlenden Belegen oder Widersprüchen zu höchstens drei Vorschlägen für eigene Beispiele.
+
+Die Suche folgt ausdrücklich genannten Grundformen, Ableitungen und verwandten Einträgen einen weiteren Schritt. Pro Suche erscheinen bis zu acht direkte und insgesamt zwölf verschiedene Nachbarn. Gleiche normalisierte Schreibweisen erscheinen nur auf dem ersten gefundenen Weg. Die erste verfügbare Definition und eine lokale Buchstelle bieten Kontext. Sie können eine andere Lesart betreffen. Ein Verweis belegt keine historische Abstammung. Ohne lokales Wörterbuch liefern Bücher weiterhin Textstellen, aber kein solches Verweisnetz.
+
+Erst die bestätigte Aufnahme macht indirekte Verweise im Register rückwärts durchsuchbar. **Mit heutigen Quellen prüfen** vergleicht Lesarten, Buchstellen, historische Treffer und Verweise mit dem jüngsten passenden Stand unter den letzten 50 Registertreffern für das Suchwort. Wort, Sprache und Satz müssen übereinstimmen. Geänderte Belege zählen als entfallen und neu. Je Gruppe zeigt der Explorer bis zu sechs Beispiele. Alte Profile bleiben unverändert lesbar. In Version 1 fehlte das Wortumfeld, deshalb können beim ersten Vergleich bereits vorhandene Verweise als neu erscheinen.

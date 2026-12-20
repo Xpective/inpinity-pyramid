@@ -60,10 +60,48 @@ class IndexTests(unittest.TestCase):
         path = self.home/"zug.txt"
         path.write_text("Der Zug kommt.",encoding="utf-8")
         word_coach.index_book(self.home,path,"Neu")
+        r = wi.attach(self.home, word_coach.explain(self.home,"de","Zug","Der Zug kommt."))
+        self.assertEqual(r["comparison"]["added"]["count"], 1)
+        self.assertEqual(r["comparison"]["removed"]["count"], 0)
+        other = wi.attach(self.home, word_coach.explain(self.home,"de","Zug","Mein Zug."))
+        self.assertIsNone(other["comparison"])
         self.assertEqual(wi.process(self.home,q)["error"],"stale")
         self.assertTrue(wi.process(self.home,self.preview())["added"])
         self.assertEqual(len(wi.search(self.home,"Zug")),2)
         self.assertEqual(wi.process(self.home,dict(op="open",id=q["id"]))["profile"]["books"],[])
+
+    def test_family_cycle_depth_and_reverse_search(self):
+        records = [
+            dict(word="lese", senses=[dict(form_of=[dict(word="lesen")])]),
+            dict(word="lesen", senses=[dict(glosses=["Testdefinition"])],
+                 derived=[dict(word="Leser"), dict(word="lese")]),
+            dict(word="Leser", senses=[], derived=[dict(word="Leserschaft")])]
+        with closing(sqlite3.connect(self.home/"dictionaries.sqlite")) as db, db:
+            for n, entry in enumerate(records, 2):
+                db.execute("INSERT INTO dictionary_entries VALUES('src',?,?,?,?)",
+                           (n, entry["word"], entry["word"].lower(), json.dumps(entry)))
+        path = self.home/"lesen.txt"
+        path.write_text("Der Leser liest.", encoding="utf-8")
+        word_coach.index_book(self.home, path, "Testbuch")
+        r = wi.attach(self.home, word_coach.explain(self.home, "de", "lese", "Ich lese."))
+        rows = r["lexical"]["family"]["rows"]
+        self.assertEqual([(i["word"], i["depth"]) for i in rows], [("lesen",1),("Leser",2)])
+        self.assertEqual(rows[0]["definition"]["text"], "Testdefinition")
+        self.assertEqual(rows[1]["book"]["source"], "Testbuch")
+        self.assertFalse(wi.search(self.home, "Leser"))
+        wi.process(self.home, dict(op="save", word="lese", language="de", sentence=r["sentence"],
+                                   id=r["profile_id"], confirm=True))
+        self.assertEqual(wi.search(self.home,"Leser")[0]["match"], "Indirekter Verweis")
+        self.assertFalse(wi.search(self.home,"Leserschaft"))
+
+    def test_limit_and_questions(self):
+        entry = dict(word="Test", senses=[], forms=[dict(form="Test"+c) for c in "abcdefghijk"])
+        with closing(sqlite3.connect(self.home/"dictionaries.sqlite")) as db, db:
+            db.execute("INSERT INTO dictionary_entries VALUES('src',2,'Test','test',?)",(json.dumps(entry),))
+        r = wi.attach(self.home, word_coach.explain(self.home, "de", "Test", "Ein Test."))
+        self.assertTrue(r["lexical"]["family"]["limited"])
+        self.assertEqual(len(r["lexical"]["family"]["rows"]), 8)
+        self.assertEqual(len(r["followups"]), 3)
 
     def test_history_tamper(self):
         with closing(sqlite3.connect(self.home/"historical.sqlite")) as db, db:

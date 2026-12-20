@@ -1,4 +1,6 @@
 """Optional Playwright smoke test against an isolated Explorer and synthetic ledger."""
+from contextlib import closing
+import sqlite3
 import hashlib
 import json
 import os
@@ -389,6 +391,21 @@ def check(browser, port):
     page.locator("#word-coach .register-panel details summary").first.click()
     page.get_by_role("button", name="Mit heutigen Quellen prüfen").click()
     page.get_by_text("Bereits im Wortregister", exact=True).wait_for()
+    page.get_by_text("Seit Eintrag Nr. 1", exact=False).first.wait_for()
+    with closing(sqlite3.connect(Path.home()/".inpinity-ai/dictionaries.sqlite")) as db, db:
+        db.execute("CREATE TABLE dictionary_sources(id,digest,language,attribution)")
+        db.execute("INSERT INTO dictionary_sources VALUES('src','digest','de','Test')")
+        db.execute("CREATE TABLE dictionary_entries(source,line,word,normalized,payload)")
+        for n, (word, child) in enumerate([("Klang","Klangbild"),("Klangbild","Klangfarbe")],1):
+            entry = dict(word=word, pos="noun", senses=[dict(glosses=["Test"])], derived=[dict(word=child)])
+            db.execute("INSERT INTO dictionary_entries VALUES('src',?,?,?,?)",
+                       (n, word, word.lower(), json.dumps(entry)))
+    page.fill("#coach-word", "Klang")
+    page.click("#coach-lookup")
+    page.locator("#coach-results .family-map > summary").first.click()
+    page.locator("#coach-results .word-child").get_by_role("button",name="Klangfarbe",exact=True).click()
+    page.get_by_role("heading",name="Klangfarbe",exact=True).wait_for()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     page.fill("#coach-word", "Goldener Schnitt")
     page.click("#coach-lookup")
     page.locator("#coach-results h3").filter(has_text="Goldener Schnitt").first.wait_for()

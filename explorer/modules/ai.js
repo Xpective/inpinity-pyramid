@@ -204,6 +204,64 @@
     if(!canLookup(word))return make('span',word);
     return action(word,()=>lookupTerm(language,word));
   }
+  function familyPanel(r){
+    const wrapper=make('div','','family-panel');
+    const family=r.lexical?.family;
+    if(!family)return wrapper;
+    const rows=family.rows;
+    if(rows.length){
+      const section=make('details','','family-map');
+      const indirect=rows.filter(row=>row.depth===2).length;
+      section.append(make('summary','Wortumfeld · '+(rows.length-indirect)+' direkt · '+indirect+' über ein weiteres Wort'));
+      section.append(make('p','Wähle einen Begriff zum Nachschlagen. Jeder Pfeil zeigt einen einzelnen Wörterbuchverweis. Die Verbindung belegt keine gemeinsame Herkunft.','live-note'));
+      for(const row of rows.filter(row=>row.depth===1)){
+        const branch=make('div','','word-branch');
+        for(const target of [row,...rows.filter(child=>child.depth===2&&child.parent===row.word)]){
+          const line=make('div','',target.depth===2?'word-child':'word-parent');
+          const heading=make('div','','network-tags');
+          heading.append(make('span',target.parent+' → '+target.relation),linkedWord(target.word,r.language));
+          line.append(heading);
+          if(target.definition)line.append(make('p',target.definition.text));
+          if(!target.definition&&!target.book)line.append(make('small','Keine Definition oder Buchstelle im geprüften Ausschnitt.'));
+          const source=make('details');
+          source.append(make('summary',target.book?'Quelle und Buchstelle':'Quellennachweis'),
+            make('p','Verweis · '+target.origin.source+' · Zeile '+target.origin.line));
+          if(target.definition)source.append(make('p','Definition · '+target.definition.word+' · '+target.definition.source+' · Zeile '+target.definition.line));
+          if(target.book)source.append(make('p',target.book.text),make('small',target.book.source+' · '+target.book.location));
+          line.append(source);branch.append(line);
+        }
+        section.append(branch);
+      }
+      if(family.limited)section.append(make('p','Weitere Verweise vorhanden. Folge einem Begriff, um dort weiterzusuchen.'));
+      wrapper.append(section);
+    }
+    if(r.followups?.length){
+      const prompts=make('details');
+      prompts.append(make('summary','Offene Fragen · '+r.followups.length));
+      for(const q of r.followups){
+        prompts.append(make('p',q.text),action('Beispiel für „'+q.word+'“ eingeben',()=>{
+          focusCoach(r.language,q.word);
+          coachStatus(q.text+' Trage einen Satz ein und wähle „Wort erklären“.');
+        }));
+      }
+      wrapper.append(prompts);
+    }
+    return wrapper;
+  }
+  function changes(delta){
+    const box=make('details','','family-panel');
+    const total=delta.added.count+delta.removed.count;
+    box.open=total>0;
+    box.append(make('summary','Seit Eintrag Nr. '+delta.number+' · '+(total?
+      delta.added.count+' neu · '+delta.removed.count+' entfallen':'gleiche Belegauswahl')));
+    box.append(make('p',delta.created+' UTC · Vergleich für denselben Satz. Änderungen betreffen die angezeigte Auswahl. Auch eine andere Reihenfolge der Treffer kann die Auswahl ändern.','live-note'));
+    if(delta.previous_schema===1)box.append(make('p','Dieser ältere Stand enthielt noch keine vertiefte Wortforschung.'));
+    for(const [name,group] of [['Neu',delta.added],['Entfallen',delta.removed]]){
+      for(const item of group.items)box.append(make('p',name+' · '+item.kind+' · '+item.text),make('small',item.source));
+      if(group.count>group.items.length)box.append(make('small','Weitere Änderungen in dieser Gruppe · '+(group.count-group.items.length)));
+    }
+    return box;
+  }
   function origins(r){
     const box=make('details','','ai-candidate');
     const lex=r.lexical;
@@ -238,7 +296,7 @@
   const register=body=>request('coach-archive',body);
   function archiveView(p){
     const card=make('article','','ai-candidate');
-    card.append(make('h3',p.word+' · '+p.language),make('p',p.sentence),make('p',p.explanation),origins(p));
+    card.append(make('h3',p.word+' · '+p.language),make('p',p.sentence),make('p',p.explanation),familyPanel(p),origins(p));
     if(p.local)card.append(make('p','Persönliche Erklärung · '+p.local));
     if(p.question)card.append(make('p','Rückfrage · '+p.question));
     for(const sense of p.senses)card.append(make('p',sense.text),make('small',sense.origin.source+' · Zeile '+sense.origin.line));
@@ -334,7 +392,11 @@
       card.append(make('p','Wissensnetz · '+edge.subject+' '+edge.predicate+' '+edge.value+
         (edge.contested?' (umstritten)':edge.stance==='supports'?' (gestützt)':' (Gegenbeleg)')));
     }
-    if(r.lexical)card.append(profileControls(r),origins(r));
+    if(r.lexical){
+      card.append(profileControls(r));
+      if(r.comparison)card.append(changes(r.comparison));
+      card.append(familyPanel(r),origins(r));
+    }
     if(r.index_unavailable)card.append(make('p','Wortregister oder historische Quellen nicht lesbar. Keine Archivierung möglich.'));
     transfer(card,data,r);
     window.visualService.then(async api=>{
