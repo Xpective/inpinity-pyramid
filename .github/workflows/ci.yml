@@ -47,6 +47,8 @@ jobs:
         run: python -B -m unittest discover -s chain/scripts -p test_liquidity_study.py -v
       - name: Synthetic liquidity growth budget tests
         run: python -B -m unittest discover -s chain/scripts -p test_liquidity_growth_study.py -v
+      - name: Synthetic funded rewards and treasury risk tests
+        run: python -B -m unittest discover -s chain/scripts -p test_treasury_risk_study.py -v
       - name: Production preflight regression tests
         run: python -B -m unittest scripts.test_preflight -v
       - name: Offline production Genesis preflight

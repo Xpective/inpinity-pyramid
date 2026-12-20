@@ -15,3 +15,11 @@ Beispielbudget (nicht aktiv): 30 % Infrastruktur, 25 % Lernen/Forschung, 20 % Co
 ## Tests
 
 Unberechtigte Transfer-/Mint-/Stake-/IBC-/Authz-Pfade, Limits und Rundung, Replay/Double-Spend, Interessenkonflikte, Budgeterschöpfung, Emergency Freeze und Recovery, Cap bei indirekten Kontrollrechten, keine doppelte Emission mit Cosmos Mint. 37/63 betrifft definierte Kontrollrechte, nicht garantierte Verteilung frei handelbarer Coins. Keine Produktionsmittel vor DEC-026.
+
+## Treasury-Handelsforschung 20.12.2026
+
+Projektinhaber wünscht begrenzte Buy/Sell-/Burn-Fähigkeit. Der
+[neue Forschungsentwurf](INPI_STAKING_MULTI_ASSET_AI_TREASURY_V1.md)
+konkretisiert Budget-/Scope-/Review-Grenzen, ohne autonomes spekulatives
+Handeln zu erlauben. Keine AI-Mint-Rechte, keine künstliche Kursstützung,
+keine Freigabe von DEC-026. Isolierter Offline-Kandidat ohne Ausführung.

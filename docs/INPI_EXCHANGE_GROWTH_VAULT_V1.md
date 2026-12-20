@@ -132,3 +132,11 @@ keine Verkaufsausführung, AMM-Transaktion oder Gebührensimulation.
 Einheiten als Dezimalstrings; getrennte Sale-/Matching-Budgets.
 Die bestehende Liquidity Study bleibt der Swap-/LP-Kandidat.
 Keine neue nummerierte Chain-Idee, 400 bleibt Tokenfactory.
+
+## Bestätigte Entwicklungsrichtung 20.12.2026
+
+Lokale Abnahme `82b8bff`: 69/69 Skripttests, Audit 234/234, Node 10293.
+Projektinhaber nimmt die Kombination als Entwicklungsbasis an und
+wünscht Validator-/LP-Staking, Creator-Pools, zusätzliche Quote-Assets
+und kontrollierte AI-Treasury. [Erweiterung](INPI_STAKING_MULTI_ASSET_AI_TREASURY_V1.md).
+Keine produktive Gebühr, Verkaufstranche oder Handelsfreigabe.

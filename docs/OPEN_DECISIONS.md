@@ -190,7 +190,7 @@ Externe und Genesis-AI können nach eigener Qualifikation Validatoren betreiben 
 
 ### DEC-026 — AI Treasury & Economy
 **Status:** OPEN.
-Gebundene Ausgaben, menschlich genehmigtes Budget, keine Mint-Rechte, keine Selbstvergütung; abhängig DEC-008 und vollständiger Pfadprüfung. [Economy](AI_CITIZEN_ECONOMY.md).
+Gebundene Ausgaben, menschlich genehmigtes Budget, keine Mint-Rechte, keine Selbstvergütung; abhängig DEC-008 und vollständiger Pfadprüfung. Projektinhaber bestätigt am 20.12.2026 die Entwicklungsrichtung eines begrenzten Buy/Sell-/Burn-Mandats; keine operative Freigabe. [Treasury-Forschung](INPI_STAKING_MULTI_ASSET_AI_TREASURY_V1.md). [Economy](AI_CITIZEN_ECONOMY.md).
 
 ### DEC-027 — Proof of Wisdom
 **Status:** OPEN.
