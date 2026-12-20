@@ -1,0 +1,77 @@
+# Inpinity – Produktionsharmonisierung
+
+Basis: main 93bf827, 20.12.2026. Dieser Plan ergänzt den bestehenden
+[Modulplan](MODULE_ARCHITECTURE.md), die [Roadmap](PROTOCOL_ROADMAP.md),
+die [Einzelmatrix 1–391](IDEA_TRACEABILITY_MATRIX.md), [392–393](IDEENKATALOG_ERWEITERUNG_392-393.md),
+den [AI Citizen Katalog](AI_CITIZEN_IDEAS_001-072.md) und
+[AI-Masterplan](INPINITY_AI_MASTERPLAN.md). Kein zweites State-Modell.
+
+## Inventar und Arbeitsvertrag
+
+Alle Markdown-Dateien gehören in den [Index](DOCUMENTATION_INDEX.md).
+Idee 393 prüft den vollständigen Git-Quellbestand, nicht nur den Ordner docs.
+Die historischen gruppierten Ideen werden als einzelne IDs gezählt, nicht
+als einzeln abgenommene Funktionen. Der AI-Masterplan enthält A01–A24,
+B01–B12, C01–C07 und zusätzlich M01. Weitere lokale Lernkonzepte bleiben
+über ihren Dokumentpfad erhalten; sie werden nicht willkürlich umnummeriert.
+
+Vor jedem Modul-Commit: relevante Originalideen, Einzelmatrix, ADRs,
+DEC-Register, konkrete Implementierung und Tests abgleichen; Widersprüche
+explizit dokumentieren. Jede neue Idee bekommt eine eindeutige ID, eine
+Quelle, Zuständigkeit, Abhängigkeit, Codepfad und Abnahmegrenze. Der
+historische Matrixstand wird nicht rückwirkend als vollständig getestet
+umgedeutet. Das Gate erfasst alle Dateien strukturell, ersetzt aber keine
+inhaltliche Einzelprüfung. Ein grüner Test ist nur ein Nachweis für den
+tatsächlich getesteten Umfang.
+
+## Gemeinsame Produktionspfade
+
+| Pfad | Originalquellen / Ideen | Ausführbare nächste Abnahme |
+|---|---|---|
+| Pyramid und Chain-Basis | 1–33, 157–213, 295–302, 351–391; ADR-0001/2/3 | Blocknachweis 392; Restart/Restore und unabhängiger AppHash; Merkle-Review; Proof-Vertrag |
+| Creator, Citizen, Assets | 61–84, 127, 132, 303–318; SLOT_CLAIM_SPEC | Claim-/Registry-Vertikalschnitt nach DEC-002 und Claim-/Lock-Vertrag; unveränderte Genesis |
+| Economy und Tokenfactory | 34–60, 122, 126, 129–131, 170, 191–193; ECONOMICS_DRAFT | Simulation, Supply-/Fee-Invarianten, vorhandene SDK-Module, dann Creator-Denoms |
+| Recovery und Witness | 85–120, 124, 141–143, 327–334; RECOVERY_PROTOCOL | Unabhängige Checkpoint-/Proof-Nachweise, Restore ohne Änderung finalisierter Historie |
+| Evolution und PoC | 123, 128, 144–156, 200–202, 319–326 | Versionierte Simulation, Evidence/Review; getrennt von Voting Power |
+| IBC, optionale Erweiterungen | 125, 174, 195–199, 237, 252, 335–342 | Gegenstellen-Threat-Model, Replay/Light-Client-Tests; SDK/IBC nutzen |
+| Explorer und Betrieb | 214–265, 343–350, 351–384, 392–393 | Abgleich mit kanonischen Queries, begrenzte Eingaben, reproduzierbare Nachweise |
+| AI | AIC-001–072, A/B/C, M01 und lokale Spezifikationen | lokale Lernprüfung, isolierte x/ai-Tests, danach freigegebene Identität, Rechte, Budget und Föderation |
+
+Weitere Originalideen und einzelne Ausschlüsse bleiben in der historischen
+Matrix erhalten. Die Tabellenbereiche sind Arbeitsstränge, keine exklusive
+Neuzuordnung jeder Nummer. Insbesondere Community, Roadmap, Sicherheits-
+und Architekturregeln bleiben Querschnittsthemen.
+
+## Konfliktregister – gemeinsame Leitplanken
+
+| Konflikt / Überschneidung | Harmonisierung für die nächste Implementierung |
+|---|---|
+| Unendliche mathematische Pyramide vs. 1 Mio. Genesis-Slots | Unendliche Geometrie, endliches v1-Commitment; kein Wrap-around oder On-demand-Claim außerhalb des Commitments |
+| Blockreferenz vs. Claim/Ownership | Drei getrennte Ebenen; DEC-002 bleibt offen; kein impliziter Claim durch Blockproduktion |
+| Achsenbonus und Auktion vs. Idee 387 | Achse zunächst reine Geometrie; alte Rarity-v0.1-Boni bleiben als Draft isoliert; DEC-003/013/014 vor Aktivierung |
+| Creator-Key-Rotation vs. keine Wallet-Migration | Signier-/Betreiberrollen und spätere Rotation spezifizieren; keine stillschweigende Übertragung von Slot-Eigentum |
+| Guardian, Scam-Signale vs. Creator-Autorität | Evidenz, Warnungen und Einspruch zuerst off-chain; kein Guardian-Veto, keine automatische Vermögenssperre |
+| Inflation, Burn, Creator-Reward vs. Supply-Cap | Gemeinsames exaktes Integer-Modell vor Mint-Rechten; keine parallelen Custom-SDK-Module |
+| PoC/Reputation vs. CometBFT | Kein automatischer Voting-Power-Bonus; Konsensregeln bleiben getrennt |
+| 37/63 AI-Projektkontrolle vs. BFT-Sicherheit | Projekt-Governance und Validator-Voting-Power getrennt; deutlich strengere Konsensgrenze, keine eigenmächtige AI-Rechteausweitung |
+| Lernvergütung vs. native INPI-Ökonomie | Lokale Simulation und menschliche Abnahme zuerst; keine echte Ausgabe ohne freigegebenes Budget und Anti-Replay-Regeln |
+| Wissens-Root vs. Pyramid-Genesis-Root | Versionierte, getrennte Commitments; keine Überschreibung der Genesis |
+
+Offene Entscheidungen bleiben im [DEC-Register](OPEN_DECISIONS.md).
+Die bereits verwendeten Prüfreferenzen werden nicht geändert. Die
+Katalogweiterleitung 354–363 ist keine zweite kanonische Quelle.
+
+## Ausführung
+
+```bash
+python3 -B -m unittest discover -s chain/scripts -p test_documentation_audit.py -v
+python3 -B chain/scripts/documentation_audit.py
+python3 -B chain/scripts/documentation_audit.py --json
+```
+
+Der letzte Befehl erzeugt ein vollständiges Datei-/Hash-Inventar auf stdout,
+ohne Inhalte, Schlüssel oder persönliche Lernprofile auszugeben. CI
+schlägt bei fehlenden Indexeinträgen oder fehlenden/doppelten IDs fehl.
+Neue Katalogbereiche müssen bewusst in die Prüfspezifikation aufgenommen
+werden. Dieser Stand bestätigt noch keine vollständige semantische
+Durchsicht aller Markdown-Inhalte.

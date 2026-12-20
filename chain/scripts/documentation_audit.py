@@ -1,0 +1,133 @@
+"""Read-only inventory of every Git-tracked Markdown document and canonical idea ID.
+
+This checks coverage and structural drift, not semantic correctness or implementation.
+Run from a checkout with Git available; no network or private local files are read.
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+ROOT = Path(__file__).resolve().parents[2]
+INDEX = "docs/DOCUMENTATION_INDEX.md"
+NUMBERED = r"^(\d+)(?:[–-](\d+))?\.\s"
+HEADING = r"^### (\d+)\.\s"
+TABLE = r"^\|\s*(\d+)\s*\|"
+CATALOGS = (
+    ("docs/IDEENKATALOG.md", 1, 294, NUMBERED, "## Verbindliche Priorität"),
+    ("docs/IDEENKATALOG_ERWEITERUNG_295-350.md", 295, 350, NUMBERED, None),
+    ("docs/IDEENKATALOG_ERWEITERUNG_351-353.md", 351, 353, HEADING, None),
+    ("docs/IDEENKATALOG_ERWEITERUNG_354-371.md", 354, 371, HEADING, None),
+    ("docs/PYRAMID_MODULE_OPTIMIZATION_372-384.md", 372, 384, r"^### (\d+)\s+[–-]", None),
+    ("docs/IDEENKATALOG_ERWEITERUNG_385-391.md", 385, 391, HEADING, None),
+    ("docs/IDEENKATALOG_ERWEITERUNG_392-393.md", 392, 393, HEADING, None),
+)
+AI_CITIZEN = "docs/AI_CITIZEN_IDEAS_001-072.md"
+AI_MASTER = "docs/INPINITY_AI_MASTERPLAN.md"
+DECISIONS = "docs/OPEN_DECISIONS.md"
+MATRIX = "docs/IDEA_TRACEABILITY_MATRIX.md"
+SUPPLEMENT = "docs/IDEENKATALOG_ERWEITERUNG_392-393.md"
+
+
+def git(root, *args):
+    return subprocess.check_output(["git", "-C", str(root), *args])
+
+
+def tracked_markdown(root):
+    paths = git(root, "ls-files", "-z").decode("utf-8").split("\0")
+    return sorted({p for p in paths if p.lower().endswith(".md")})
+
+
+def read_markdown(root, paths):
+    documents, manifest = {}, []
+    for name in paths:
+        path = root / name
+        if not path.is_file() or path.is_symlink() or not path.resolve().is_relative_to(root.resolve()):
+            raise ValueError(f"Not a regular in-repository document: {name}")
+        raw = path.read_bytes()
+        content = raw.decode("utf-8")
+        documents[name] = content
+        manifest.append({"path": name, "sha256": hashlib.sha256(raw).hexdigest(),
+                         "bytes": len(raw), "headings": len(re.findall(r"^#{1,6}\s", content, re.M))})
+    return documents, manifest
+
+
+def numeric_ids(content, pattern, stop=None):
+    if stop:
+        if stop not in content:
+            raise ValueError(f"Missing catalog boundary: {stop}")
+        content = content.split(stop, 1)[0]
+    ids = []
+    for match in re.finditer(pattern, content, re.M):
+        start = int(match[1])
+        end = int(match[2]) if match.lastindex == 2 and match[2] else start
+        if not 1 <= start <= end <= 10000:
+            raise ValueError("Invalid idea ID range")
+        ids.extend(range(start, end + 1))
+    return ids
+
+
+def coverage(label, actual, expected, problems):
+    counts = Counter(actual)
+    missing = sorted(set(expected) - counts.keys())
+    extra = sorted(counts.keys() - set(expected))
+    duplicate = sorted(k for k, v in counts.items() if v > 1)
+    if missing or extra or duplicate:
+        problems.append({"source": label, "missing": missing, "extra": extra, "duplicate": duplicate})
+
+
+def audit(documents):
+    problems = []
+    counts = {}
+    listed = re.findall(r"^\s*-\s+\[([^\]\n]+\.md)\]\(", documents[INDEX], re.M | re.I)
+    coverage(INDEX, listed, documents, problems)
+    for path, first, last, pattern, stop in CATALOGS:
+        ids = numeric_ids(documents[path], pattern, stop)
+        coverage(path, ids, range(first, last + 1), problems)
+        counts[path] = len(set(ids))
+    coverage(MATRIX, numeric_ids(documents[MATRIX], TABLE), range(1, 392), problems)
+    coverage(SUPPLEMENT + " traceability", numeric_ids(documents[SUPPLEMENT], TABLE), range(392, 394), problems)
+    citizen = re.findall(r"^\|\s*(AIC-\d{3})\s*\|", documents[AI_CITIZEN], re.M)
+    coverage(AI_CITIZEN, citizen, [f"AIC-{n:03}" for n in range(1, 73)], problems)
+    master = documents[AI_MASTER]
+    ai = re.findall(r"^\|\s*([AB]\d{2})\s*\|", master, re.M)
+    ai += re.findall(r"^### (C\d{2})\s+[–-]", master, re.M)
+    expected_ai = [f"{letter}{n:02}" for letter, count in (("A", 24), ("B", 12), ("C", 7))
+                   for n in range(1, count + 1)]
+    coverage(AI_MASTER, ai, expected_ai, problems)
+    if not re.search(r"^## 6\. .*INPINITY_META_ARCHITECT", master, re.M) or "M01" not in master:
+        problems.append({"source": AI_MASTER, "missing": ["M01"]})
+    decisions = re.findall(r"^### (DEC-\d{3})\s+[–-]", documents[DECISIONS], re.M)
+    # Decisions may grow independently; all existing IDs must remain unique and contiguous.
+    highest = max((int(d.split("-")[1]) for d in decisions), default=0)
+    coverage(DECISIONS, decisions, [f"DEC-{n:03}" for n in range(1, max(31, highest) + 1)], problems)
+    return {"markdown_count": len(documents), "indexed_count": len(set(listed)),
+            "chain_catalog_counts": counts, "chain_ids": sum(counts.values()),
+            "ai_citizen_ids": len(set(citizen)), "ai_master_ids": len(set(ai)),
+            "decisions": len(set(decisions)), "problems": problems}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--json", action="store_true", help="Include per-document byte hashes and counts")
+    args = parser.parse_args()
+    try:
+        docs, manifest = read_markdown(ROOT, tracked_markdown(ROOT))
+        result = audit(docs)
+        if args.json:
+            result["documents"] = manifest
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 1 if result["problems"] else 0
+    except (OSError, ValueError, KeyError, subprocess.SubprocessError) as exc:
+        print(f"Documentation audit failed: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

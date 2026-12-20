@@ -1,0 +1,74 @@
+import tempfile
+from pathlib import Path
+import unittest
+
+import documentation_audit as a
+
+
+class DocumentationAuditTest(unittest.TestCase):
+    def fixtures(self):
+        docs = {}
+        for path, first, last, pattern, stop in a.CATALOGS:
+            if pattern == a.NUMBERED:
+                content = f"{first}–{last}. grouped\n"
+            elif pattern == a.HEADING:
+                content = "".join(f"### {n}. idea\n" for n in range(first, last + 1))
+            else:
+                content = "".join(f"### {n} – idea\n" for n in range(first, last + 1))
+            docs[path] = content + (stop + "\n1. later list\n" if stop else "")
+        docs[a.MATRIX] = "".join(f"| {n} | test |\n" for n in range(1, 392))
+        docs[a.SUPPLEMENT] += "| 392 | one |\n| 393 | two |\n"
+        docs[a.AI_CITIZEN] = "".join(f"| AIC-{n:03} | idea |\n" for n in range(1, 73))
+        docs[a.AI_MASTER] = "".join(f"| {c}{n:02} | idea |\n" for c, count in
+                                    (("A", 24), ("B", 12)) for n in range(1, count + 1))
+        docs[a.AI_MASTER] += "".join(f"### C{n:02} — idea\n" for n in range(1, 8))
+        docs[a.AI_MASTER] += "## 6. INPINITY_META_ARCHITECT\nM01\n"
+        docs[a.DECISIONS] = "".join(f"### DEC-{n:03} — draft\n" for n in range(1, 32))
+        docs[a.INDEX] = ""
+        docs[a.INDEX] = "".join(f"- [{p}](target)\n" for p in docs)
+        return docs
+
+    def test_complete(self):
+        result = a.audit(self.fixtures())
+        self.assertEqual(result["problems"], [])
+        self.assertEqual(result["chain_ids"], 393)
+        self.assertEqual(result["ai_master_ids"], 43)
+
+    def test_unindexed_document(self):
+        docs = self.fixtures()
+        docs["docs/new.md"] = "# New\n"
+        self.assertIn("docs/new.md", a.audit(docs)["problems"][0]["missing"])
+
+    def test_duplicate_and_missing_ids(self):
+        docs = self.fixtures()
+        docs[a.MATRIX] = docs[a.MATRIX].replace("| 2 |", "| 1 |")
+        problem = next(x for x in a.audit(docs)["problems"] if x["source"] == a.MATRIX)
+        self.assertEqual(problem["missing"], [2])
+        self.assertEqual(problem["duplicate"], [1])
+
+    def test_grouped_ids_and_boundary(self):
+        self.assertEqual(a.numeric_ids("1–3. abc\n4. xyz\nSTOP\n1. later",
+                                      a.NUMBERED, "STOP"), [1, 2, 3, 4])
+        with self.assertRaises(ValueError):
+            a.numeric_ids("4–2. bad", a.NUMBERED)
+
+    def test_meta_and_decisions(self):
+        docs = self.fixtures()
+        docs[a.AI_MASTER] = docs[a.AI_MASTER].replace("M01", "")
+        docs[a.DECISIONS] = docs[a.DECISIONS].replace("DEC-031", "DEC-032")
+        issues = a.audit(docs)["problems"]
+        self.assertEqual(len(issues), 2)
+        self.assertIn("DEC-031", issues[1]["missing"])
+
+    def test_manifest(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp)
+            (path / "x.md").write_text("# A\n", encoding="utf-8")
+            docs, manifest = a.read_markdown(path, ["x.md"])
+            self.assertEqual(docs["x.md"], "# A\n")
+            self.assertEqual(manifest[0]["headings"], 1)
+            self.assertEqual(len(manifest[0]["sha256"]), 64)
+
+
+if __name__ == "__main__":
+    unittest.main()

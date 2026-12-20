@@ -2,7 +2,7 @@
 
 [Projektbericht](PROJECT_STATUS_2026-12-20.md) · [Katalogstatus](PROJECT_STATUS_2026-12-20.md#ideen)
 
-Alle 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach Lesepfad geordnet. Hinzu kommen dieses Verzeichnis, der Projektbericht und der Entwurf zu den Lernepochen. Die mit „Prüfreferenz“ markierten Texte bleiben bytegleich, weil der Watchdog ihre Prüfsummen erfasst. Datierte Nachweise gelten für ihren jeweiligen Commit.
+Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach Lesepfad geordnet. Hinzu kommen dieses Verzeichnis, der Projektbericht und der Entwurf zu den Lernepochen. Die mit „Prüfreferenz“ markierten Texte bleiben bytegleich, weil der Watchdog ihre Prüfsummen erfasst. Datierte Nachweise gelten für ihren jeweiligen Commit.
 
 ## Testchain · 26
 
@@ -233,3 +233,17 @@ Alle 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach Lesepfad geordnet. 
 - [docs/PROJECT_STATUS_2026-12-18.md](PROJECT_STATUS_2026-12-18.md)
 - [docs/REPOSITORY_AUDIT.md](REPOSITORY_AUDIT.md)
 - [docs/SECURITY_AND_OPERATIONS.md](SECURITY_AND_OPERATIONS.md)
+
+## Nachträge · 9
+
+- [docs/AI_INPIMAGE_READING.md](AI_INPIMAGE_READING.md)
+- [docs/AI_VISUAL_MEMORY_V2.md](AI_VISUAL_MEMORY_V2.md)
+- [docs/AI_WORD_REGISTER.md](AI_WORD_REGISTER.md)
+- [docs/AI_WORKERS_AND_PROJECTS.md](AI_WORKERS_AND_PROJECTS.md)
+- [docs/BLOCK_EVIDENCE_V1.md](BLOCK_EVIDENCE_V1.md)
+- [docs/DOCUMENTATION_INDEX.md](DOCUMENTATION_INDEX.md)
+- [docs/PROJECT_STATUS_2026-12-20.md](PROJECT_STATUS_2026-12-20.md)
+- [docs/IDEENKATALOG_ERWEITERUNG_392-393.md](IDEENKATALOG_ERWEITERUNG_392-393.md)
+- [docs/PRODUCTION_HARMONIZATION.md](PRODUCTION_HARMONIZATION.md)
+
+Der automatische [Coverage-Check](PRODUCTION_HARMONIZATION.md) prüft den aktuellen vollständigen Index; historische Zählungen der Lesepfade bleiben unverändert.
