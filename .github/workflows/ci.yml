@@ -33,6 +33,8 @@ jobs:
           python -B chain/scripts/documentation_audit.py
       - name: Local block evidence tests
         run: python -B -m unittest discover -s chain/scripts -p test_block_evidence.py -v
+      - name: Restart continuity evidence tests
+        run: python -B -m unittest discover -s chain/scripts -p test_restart_evidence.py -v
       - name: Production preflight regression tests
         run: python -B -m unittest scripts.test_preflight -v
       - name: Offline production Genesis preflight

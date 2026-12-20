@@ -79,10 +79,11 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Spätere RPC-Statusabfrage zeigte Höhe 30 und `catching_up=false`.
 - [x] Validator-Abfrage zeigte `BOND_STATUS_BONDED`.
 - [x] Produktions-Genesis-Kandidat mit 1.000.000 Slots lokal gestartet; frühe Prüfung: Höhe 61, `catching_up=false`.
-- [ ] Mindestens 100 aufeinanderfolgende Blöcke mit Chain-ID, Genesis-Hash, App-Version und Blockhöhe protokollieren. [Block Evidence V1 / Idee 392](BLOCK_EVIDENCE_V1.md) stellt den Read-only-Prüfer bereit; der lokale Live-Nachweis steht aus.
-- [ ] Kontrollierten Neustart und Restore testen.
+- [x] Mindestens 100 aufeinanderfolgende Blöcke mit Chain-ID, Genesis-Hash, App-Version und Blockhöhe protokollieren. [Block Evidence V1 / Idee 392](BLOCK_EVIDENCE_V1.md): lokaler RPC-Nachweis 9288–9387 und Offline-Prüfung am 20.12.2026 bei 0956592 bestanden.
+- [ ] Kontrollierten Neustart testen: [Restart Evidence / Idee 394](RESTART_EVIDENCE_V1.md), Live-Abnahme offen.
+- [ ] Snapshot-/Restore-Test separat durchführen.
 
-**Abnahme:** Lokaler Testchain-Start und erste Blockproduktion nachgewiesen; vollständiges 100-Block-/Produktions-Genesis-/Restore-Gate noch offen.
+**Abnahme:** Lokaler Testchain-Start und erste Blockproduktion nachgewiesen; 100-Block-RPC-Nachweis erbracht; vollständiger Produktions-Genesis-/Restart-/Restore-Nachweis noch offen.
 
 ## Gate 6 — Pyramiden-Protokoll
 
