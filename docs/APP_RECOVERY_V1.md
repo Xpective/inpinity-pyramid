@@ -80,9 +80,19 @@ vergleichen. Fehler liefern einen Exitcode ungleich null.
 | 409 | [x] Abweichungsdiagnose getestet | chain/scripts/test_state_compare.py | Keine Signaturprüfung |
 | 410 | [x] Beschädigungen abgefangen | TestPyramidRecoveryImageRejectsDamage | Prüfsumme lokal |
 | 411 | [x] Zehn weitere Commits verglichen | TestPyramidRecoveryAndIndependentReplay | Leere Blöcke |
-| 412 | [x] RPC-Vergleich implementiert und synthetisch geprüft | chain/scripts/state_compare.py | Live-Läufe offen |
+| 412 | [x] RPC-Vergleich implementiert und synthetisch geprüft | chain/scripts/state_compare.py | Einzelnode bestanden, Peer offen |
 
 [Go-Tests, Vet und Build auf 2b4df3c](https://github.com/Xpective/inpinity-pyramid/actions/runs/50632021890/job/156232751545)
 bestanden. 92 Python-Skripttests bestanden in der Entwicklungsumgebung.
 Die CometBFT-Blockdatenbank, der Signierzustand und das SDK-Snapshotformat
 gehören nicht zum Testabbild. Ein vollständiger Node-Restore bleibt offen.
+
+## Betreiberlauf auf `fa63a1b` am 20.12.2026
+
+Beide Abfragen von Header 12.394 bis 12.493 ergaben für dieselbe Node
+den identischen Bündelhash
+`4732ef57bffb39630ab3be514cb5f1f7789fbbbb042679adf9609a0c749508bf`.
+Die Zustände reichen von 12.393 bis 12.492. Der Modus war
+`single_node_repeat`. Auch der isolierte Restore bei Höhe 100 und
+die Fortsetzung bis 110 bestanden. Die Testchain erreichte synchronisiert
+Höhe 12.517. Der Nachweis eines zweiten Nodes bleibt offen.
