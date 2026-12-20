@@ -60,6 +60,14 @@ class DocumentationAuditTest(unittest.TestCase):
         self.assertEqual(len(issues), 2)
         self.assertIn("DEC-031", issues[1]["missing"])
 
+    def test_dash_variants(self):
+        for dash in ("-", "–", "—"):
+            with self.subTest(dash=dash):
+                docs = self.fixtures()
+                for path in (a.AI_MASTER, a.DECISIONS):
+                    docs[path] = docs[path].replace("—", dash)
+                self.assertEqual(a.audit(docs)["problems"], [])
+
     def test_manifest(self):
         with tempfile.TemporaryDirectory() as temp:
             path = Path(temp)

@@ -16,7 +16,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 INDEX = "docs/DOCUMENTATION_INDEX.md"
-NUMBERED = r"^(\d+)(?:[–-](\d+))?\.\s"
+NUMBERED = r"^(\d+)(?:[–—-](\d+))?\.\s"
 HEADING = r"^### (\d+)\.\s"
 TABLE = r"^\|\s*(\d+)\s*\|"
 CATALOGS = (
@@ -24,7 +24,7 @@ CATALOGS = (
     ("docs/IDEENKATALOG_ERWEITERUNG_295-350.md", 295, 350, NUMBERED, None),
     ("docs/IDEENKATALOG_ERWEITERUNG_351-353.md", 351, 353, HEADING, None),
     ("docs/IDEENKATALOG_ERWEITERUNG_354-371.md", 354, 371, HEADING, None),
-    ("docs/PYRAMID_MODULE_OPTIMIZATION_372-384.md", 372, 384, r"^### (\d+)\s+[–-]", None),
+    ("docs/PYRAMID_MODULE_OPTIMIZATION_372-384.md", 372, 384, r"^### (\d+)\s+[–—-]", None),
     ("docs/IDEENKATALOG_ERWEITERUNG_385-391.md", 385, 391, HEADING, None),
     ("docs/IDEENKATALOG_ERWEITERUNG_392-393.md", 392, 393, HEADING, None),
 )
@@ -97,13 +97,13 @@ def audit(documents):
     coverage(AI_CITIZEN, citizen, [f"AIC-{n:03}" for n in range(1, 73)], problems)
     master = documents[AI_MASTER]
     ai = re.findall(r"^\|\s*([AB]\d{2})\s*\|", master, re.M)
-    ai += re.findall(r"^### (C\d{2})\s+[–-]", master, re.M)
+    ai += re.findall(r"^### (C\d{2})\s+[–—-]", master, re.M)
     expected_ai = [f"{letter}{n:02}" for letter, count in (("A", 24), ("B", 12), ("C", 7))
                    for n in range(1, count + 1)]
     coverage(AI_MASTER, ai, expected_ai, problems)
     if not re.search(r"^## 6\. .*INPINITY_META_ARCHITECT", master, re.M) or "M01" not in master:
         problems.append({"source": AI_MASTER, "missing": ["M01"]})
-    decisions = re.findall(r"^### (DEC-\d{3})\s+[–-]", documents[DECISIONS], re.M)
+    decisions = re.findall(r"^### (DEC-\d{3})\s+[–—-]", documents[DECISIONS], re.M)
     # Decisions may grow independently; all existing IDs must remain unique and contiguous.
     highest = max((int(d.split("-")[1]) for d in decisions), default=0)
     coverage(DECISIONS, decisions, [f"DEC-{n:03}" for n in range(1, max(31, highest) + 1)], problems)
