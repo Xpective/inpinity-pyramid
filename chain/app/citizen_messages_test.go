@@ -101,7 +101,7 @@ func (s fixtureServer) handle(c context.Context, req any) (any, error) {
 	case *MsgReleaseCitizen:
 		addr, e := sdk.AccAddressFromBech32(m.Owner)
 		if e != nil { return nil, e }
-		err = s.deposits.Release(ctx, addr)
+		err = s.claims.ReleaseFromSDK(ctx, s.deposits, addr)
 	default:
 		return nil, fmt.Errorf("unknown fixture request")
 	}

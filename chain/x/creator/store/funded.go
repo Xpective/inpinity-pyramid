@@ -1,6 +1,7 @@
 package store
 
 import (
+	"encoding/hex"
 	"fmt"
 	"slices"
 
@@ -62,9 +63,9 @@ func extends(old, h lock.History) bool {
 }
 
 // ClaimFromSDK uses the owner authenticated by the SDK ante handler.
-// This fixture accepts at most one claim per strictly increasing block time.
+// Preserve absolute transaction and message positions, including gaps.
 func (k Keeper) ClaimFromSDK(ctx sdk.Context, deposits escrow.Keeper, owner sdk.AccAddress, slot claim.Slot) error {
-	if ctx.BlockHeight() <= 0 {
+	if ctx.BlockHeight() <= 0 || ctx.TxIndex() < 0 || ctx.MsgIndex() < 0 {
 		return fmt.Errorf("invalid claim height")
 	}
 	h, err := deposits.Eligible(ctx, owner)
@@ -83,15 +84,54 @@ func (k Keeper) ClaimFromSDK(ctx sdk.Context, deposits escrow.Keeper, owner sdk.
 		return fmt.Errorf("conflicting citizen history")
 	}
 	g.Evidence.Locks[h.Owner] = h
-	g.Evidence.Now = max(g.Evidence.Now, h.Events[len(h.Events)-1].At)
-	if err := k.Store.save(cache, g); err != nil {
+	tx := registry.ClaimTx{Owner: h.Owner, Time: ctx.BlockTime().Unix(), Height: uint64(ctx.BlockHeight()),
+		Index: uint64(ctx.TxIndex()), Messages: []claim.Message{{Slot: slot, Index: uint64(ctx.MsgIndex())}}}
+	if tx.Time < g.Evidence.Now {
+		return fmt.Errorf("retroactive claim")
+	}
+	if err := checkBlock(g.Evidence.Transactions, tx); err != nil {
 		return err
 	}
-	tx := registry.ClaimTx{Owner: h.Owner, Time: ctx.BlockTime().Unix(), Height: uint64(ctx.BlockHeight()),
-		Messages: []claim.Message{{Slot: slot}}}
-	if err := k.Store.Apply(cache, tx.Time, []registry.ClaimTx{tx}, nil); err != nil {
+	g.Evidence.Now = tx.Time
+	g.Evidence.Transactions = append(g.Evidence.Transactions, tx)
+	if err := k.Store.save(cache, g); err != nil {
 		return err
 	}
 	publish()
 	return nil
+}
+
+// Only successful claims consume capacity. SDK rollback discards staged entries.
+func checkBlock(history []registry.ClaimTx, next registry.ClaimTx) error {
+	count := 0
+	for i := len(history)-1; i >= 0 && history[i].Height == next.Height; i-- {
+		tx := history[i]
+		if tx.Failed || len(tx.Messages) == 0 {
+			continue
+		}
+		if tx.Owner == next.Owner {
+			return fmt.Errorf("one claim per account per block")
+		}
+		count += len(tx.Messages)
+		if count >= MaxClaimsPerBlock {
+			return fmt.Errorf("claim limit reached")
+		}
+	}
+	return nil
+}
+
+// ReleaseFromSDK prevents a later withdrawal in the same second from
+// invalidating an earlier claim during timestamp-based lock replay.
+func (k Keeper) ReleaseFromSDK(ctx sdk.Context, deposits escrow.Keeper, owner sdk.AccAddress) error {
+	g, err := k.Store.load(ctx)
+	if err != nil {
+		return err
+	}
+	id := hex.EncodeToString(owner)
+	for _, tx := range g.Evidence.Transactions {
+		if tx.Owner == id && !tx.Failed && len(tx.Messages) > 0 && tx.Time >= ctx.BlockTime().Unix() {
+			return fmt.Errorf("release must follow claim second")
+		}
+	}
+	return deposits.Release(ctx, owner)
 }

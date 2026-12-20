@@ -40,6 +40,8 @@ func (b shortBank) GetBalance(ctx context.Context, addr sdk.AccAddress, denom st
 func TestCitizenBankClaim(t *testing.T) {
 	priv := secp256k1.GenPrivKey()
 	owner := sdk.AccAddress(priv.PubKey().Address())
+	peerKey := secp256k1.GenPrivKey()
+	peer := sdk.AccAddress(peerKey.PubKey().Address())
 	vault := escrow.Vault(owner)
 	start := time.Unix(1700000000, 0).UTC()
 	open := func(db dbm.DB) (*App, escrow.Keeper, creator.Keeper) {
@@ -63,8 +65,12 @@ func TestCitizenBankClaim(t *testing.T) {
 	account := authtypes.NewBaseAccount(owner, priv.PubKey(), 0, 0)
 	funds := sdk.NewInt64Coin(sdk.DefaultBondDenom, 5000)
 	state, err := simtestutil.GenesisStateWithValSet(a.AppCodec(), a.DefaultGenesis(), validators,
-		[]authtypes.GenesisAccount{account}, banktypes.Balance{Address: owner.String(), Coins: sdk.NewCoins(funds)})
+		[]authtypes.GenesisAccount{account, authtypes.NewBaseAccount(peer, peerKey.PubKey(), 1, 0)},
+		banktypes.Balance{Address: owner.String(), Coins: sdk.NewCoins(funds)},
+		banktypes.Balance{Address: peer.String(), Coins: sdk.NewCoins(funds)})
 	require.NoError(t, err)
+	genesis, expected := loadProductionGenesis(t)
+	state["pyramid"] = a.AppCodec().MustMarshalJSON(genesis)
 	raw, err := json.Marshal(state)
 	require.NoError(t, err)
 	params := *simtestutil.DefaultConsensusParams
@@ -89,7 +95,11 @@ func TestCitizenBankClaim(t *testing.T) {
 	}
 	sign := func(key *secp256k1.PrivKey, gas uint64, msgs ...sdk.Msg) []byte {
 		t.Helper()
-		acc := a.AuthKeeper.GetAccount(view(), owner)
+		addr := owner
+		if key == peerKey {
+			addr = peer
+		}
+		acc := a.AuthKeeper.GetAccount(view(), addr)
 		signed, err := simtestutil.GenSignedMockTx(rand.New(rand.NewSource(1)), a.TxConfig(), msgs, nil, gas, restoreChain,
 			[]uint64{acc.GetAccountNumber()}, []uint64{acc.GetSequence()}, key)
 		require.NoError(t, err)
@@ -108,7 +118,10 @@ func TestCitizenBankClaim(t *testing.T) {
 	require.True(t, a.BankKeeper.GetBalance(view(), vault, funds.Denom).IsZero())
 	seq := a.AuthKeeper.GetAccount(view(), owner).GetSequence()
 	valid := tx(500000, send)
-	result := step(4, valid)[0]
+	peerSend := banktypes.NewMsgSend(peer, escrow.Vault(peer), sdk.NewCoins(escrow.Deposit()))
+	paid := step(4, valid, sign(peerKey, 500000, peerSend))
+	require.Zero(t, paid[1].Code, paid[1].Log)
+	result := paid[0]
 	require.Zero(t, result.Code, result.Log)
 	require.Positive(t, result.GasUsed)
 	require.Equal(t, seq+1, a.AuthKeeper.GetAccount(view(), owner).GetSequence())
@@ -176,7 +189,10 @@ func TestCitizenBankClaim(t *testing.T) {
 	require.Equal(t, escrow.Deposit(), a.BankKeeper.GetBalance(view(), vault, funds.Denom))
 	require.Equal(t, m.DefaultGenesis(nil), m.ExportGenesis(view(), nil))
 	signedClaim := tx(gas, request)
-	got := step(10, signedClaim)[0]
+	peerClaim := &MsgClaimSlot{Owner: peer.String(), Row: 2, Position: 2}
+	block := step(10, signedClaim, sign(peerKey, gas, peerClaim))
+	require.Zero(t, block[1].Code, block[1].Log)
+	got := block[0]
 	require.Zero(t, got.Code, got.Log)
 	require.Positive(t, got.GasUsed)
 	require.NotZero(t, step(11, signedClaim)[0].Code)
@@ -206,5 +222,41 @@ func TestCitizenBankClaim(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, hex.EncodeToString(owner), entry.AsMap()["owner"])
 	}
+	// Both signers can claim in one block. Failed batches leave no reservation.
+	first := &MsgClaimSlot{Owner: owner.String(), Row: 3, Position: 1}
+	last := &MsgClaimSlot{Owner: owner.String(), Row: 3, Position: 2}
+	require.NotZero(t, step(20, tx(gas, first, last))[0].Code)
+	require.NotZero(t, step(21, tx(gas, first, release))[0].Code)
+	_, err = claims.ReceiptFor(view(), expected.GenesisSlotRoot, 5)
+	require.Error(t, err)
+	payment := banktypes.NewMsgSend(owner, peer, sdk.NewCoins(sdk.NewInt64Coin(funds.Denom, 1)))
+	peerClaim.Row, peerClaim.Position = 3, 1
+	race := step(22, tx(gas, payment, first), sign(peerKey, gas, peerClaim))
+	require.Zero(t, race[0].Code, race[0].Log)
+	require.NotZero(t, race[1].Code)
+	receipt, err := claims.ReceiptFor(view(), expected.GenesisSlotRoot, 5)
+	require.NoError(t, err)
+	require.Equal(t, uint64(22), receipt.Height)
+	require.Equal(t, uint64(0), receipt.TxIndex)
+	require.Equal(t, uint64(1), receipt.MsgIndex)
+	require.Equal(t, hex.EncodeToString(owner), receipt.Owner)
+	earlier, err := claims.ReceiptFor(view(), expected.GenesisSlotRoot, 3)
+	require.NoError(t, err)
+	require.Equal(t, uint64(1), earlier.TxIndex)
+	require.Equal(t, hex.EncodeToString(peer), earlier.Owner)
+	payload, err := receipt.SignBytes()
+	require.NoError(t, err)
+	proof, err := priv.Sign(payload)
+	require.NoError(t, err)
+	saved := recoveryImage(t, restarted)
+	finalDB, err := restoreImage(saved, sha256.Sum256(saved))
+	require.NoError(t, err)
+	a, _, claims = open(finalDB)
+	restored, err := claims.ReceiptFor(view(), expected.GenesisSlotRoot, 5)
+	require.NoError(t, err)
+	require.True(t, receipt.Verify(restored, priv.PubKey().Bytes(), proof))
+	pyramid, _ := exportPyramidGenesis(t, a)
+	assertProductionGenesisEquivalent(t, expected, pyramid)
+	t.Log("PASS two signers, rollback, competing claims and restored receipt at 22/0/1")
 	t.Logf("PASS SDK MsgClaimSlot gas=%d, release gas=%d, re-lock and restart", got.GasUsed, refund.GasUsed)
 }
