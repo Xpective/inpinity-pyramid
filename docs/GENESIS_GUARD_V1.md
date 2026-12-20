@@ -36,4 +36,9 @@ Proof-Format-Freeze, DEC-002 und Snapshot-Restore bleiben offen.
 
 | ID | Status | Code / Abnahme | Offene Grenze |
 |---|---|---|---|
-| 396 | Draft-Kandidat zur Abnahme | chain/scripts/genesis_guard.py; chain/x/pyramid/merkle/proof_cross_test.go; Python/Go und Live-Abgleich | unabhängiges Review, authentifizierte State-Proofs und Freeze |
+| 396 | Draft lokal abgenommen | chain/scripts/genesis_guard.py; chain/x/pyramid/merkle/proof_cross_test.go; Python/Go und Live-Abgleich | unabhängiges Review, authentifizierte State-Proofs und Freeze |
+
+Lokale Abnahme 20.12.2026 bei `6c190ce`: 30/30 Skripttests, sechs
+Python/Go-Slotpfade mit 120 Geschwisterhashes, sieben Live-GenesisInfo-Felder
+bei Höhe 9560, vollständige Go-Suite, Vet, Build und Mod Verify bestanden.
+Cross-Check 0,78 s. Kein Format-Freeze oder unabhängiges Review.

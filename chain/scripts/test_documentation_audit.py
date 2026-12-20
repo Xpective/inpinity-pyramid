@@ -21,6 +21,7 @@ class DocumentationAuditTest(unittest.TestCase):
         docs["docs/RESTART_EVIDENCE_V1.md"] += "| 394 | restart |\n"
         docs["docs/PYRAMID_PROOF_ENGINE_V1.md"] += "| 395 | draft proof |\n"
         docs["docs/GENESIS_GUARD_V1.md"] += "| 396 | guard |\n"
+        docs["docs/BLOCK_SLOT_STUDY_V1.md"] += "| 397 | study |\n"
         docs[a.AI_CITIZEN] = "".join(f"| AIC-{n:03} | idea |\n" for n in range(1, 73))
         docs[a.AI_MASTER] = "".join(f"| {c}{n:02} | idea |\n" for c, count in
                                     (("A", 24), ("B", 12)) for n in range(1, count + 1))
@@ -34,7 +35,7 @@ class DocumentationAuditTest(unittest.TestCase):
     def test_complete(self):
         result = a.audit(self.fixtures())
         self.assertEqual(result["problems"], [])
-        self.assertEqual(result["chain_ids"], 396)
+        self.assertEqual(result["chain_ids"], 397)
         self.assertEqual(result["ai_master_ids"], 43)
 
     def test_unindexed_document(self):

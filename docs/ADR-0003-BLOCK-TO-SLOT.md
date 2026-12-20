@@ -107,3 +107,10 @@ Der Projektinhaber hat die sieben Leitlinien aus [IDEENKATALOG_ERWEITERUNG_385-3
 - [ ] App-/Keeper-Integration erst nach diesen Gates.
 
 **Bis dahin:** Keine Block-zu-Slot-Transition und keine Slot-Zuweisungslogik in `chain/x/pyramid` implementieren.
+
+## 8. Offline-Vergleich (20.12.2026)
+
+[Idee 397](BLOCK_SLOT_STUDY_V1.md) liefert hypothetische A/B-Referenzvektoren
+außerhalb von x/pyramid. Keine Transition, keine Auswahl, keine Freigabe.
+Die Empfehlung A als reine Referenz bleibt ausdrücklich offen; C/D
+werden ohne normative Claim-Regeln nicht implementiert.

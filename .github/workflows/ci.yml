@@ -37,6 +37,8 @@ jobs:
         run: python -B -m unittest discover -s chain/scripts -p test_restart_evidence.py -v
       - name: Genesis guard reference tests
         run: python -B -m unittest discover -s chain/scripts -p test_genesis_guard.py -v
+      - name: Offline block-slot scenario tests
+        run: python -B -m unittest discover -s chain/scripts -p test_block_slot_study.py -v
       - name: Production preflight regression tests
         run: python -B -m unittest scripts.test_preflight -v
       - name: Offline production Genesis preflight
