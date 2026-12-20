@@ -11,7 +11,7 @@ Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlich
 - Lokale Nachweise laut Terminalausgaben: `go build ./...`, `go test ./... -count=1`, 15/15 Python-Genesis-Prüfungen und Python-/Go-Merkle-Root-Abgleich über 1.000.000 Slots.
 - Die lokale Ein-Validator-Chain `inpinity-local-1` hat Block 1 und 2 committed; eine spätere Statusabfrage zeigte Höhe 30. Der Validator war BONDED.
 - Export/Import und erneute Hash-/Root-Prüfung sind für die kleine 4-Slot-DefaultGenesis nachgewiesen.
-- Ein separater lokaler Ein-Validator-Kandidat `inpinity-pyramid-1` mit 1.000.000 Produktionsslots wurde gestartet (frühe Prüfung: Höhe 61, `catching_up=false`). Export-/Import-Round-Trip, 100-Block-/Neustart-/Restore-Gate, unabhängige AppHash-Prüfung, Clean-Checkout-/CI- und Protobuf-Reproduzierbarkeit bleiben offen.
+- Ein separater lokaler Ein-Validator-Kandidat `inpinity-pyramid-1` mit 1.000.000 Produktionsslots wurde gestartet (frühe Prüfung: Höhe 61, `catching_up=false`). 100-Block- und Neustartnachweis sowie isolierter App-Restore bestanden. Node-Export und -Restore, Mehrknoten-AppHash-Prüfung, Clean-Checkout-/CI- und Protobuf-Reproduzierbarkeit bleiben offen.
 - Das Merkle-Encoding ist weiterhin DRAFT — NOT FROZEN.
 - Die lokale Testkonfiguration verwendet `stake`; native `uinpi`-Konfiguration ist nicht freigegeben.
 
@@ -81,7 +81,9 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Produktions-Genesis-Kandidat mit 1.000.000 Slots lokal gestartet; frühe Prüfung: Höhe 61, `catching_up=false`.
 - [x] Mindestens 100 aufeinanderfolgende Blöcke mit Chain-ID, Genesis-Hash, App-Version und Blockhöhe protokollieren. [Block Evidence V1 / Idee 392](BLOCK_EVIDENCE_V1.md): lokaler RPC-Nachweis 9288–9387 und Offline-Prüfung am 20.12.2026 bei 0956592 bestanden.
 - [x] Kontrollierten Neustart testen: [Restart Evidence / Idee 394](RESTART_EVIDENCE_V1.md), lokale Abnahme 20.12.2026 bei f8ddf29, zwei neue Blöcke nach Start und identische Historie.
-- [ ] Snapshot-/Restore-Test separat durchführen.
+- [x] [407–412](APP_RECOVERY_V1.md) Isolierte App-Wiederherstellung, AppHash-Vergleich, Abweichungsdiagnose und RPC-Prüfung implementiert.
+- [ ] 412 RPC-Vergleich mit zwei getrennten, synchronisierten Nodes durchführen.
+- [ ] Snapshot-/Restore-Test auf Node-Ebene separat durchführen.
 
 **Abnahme:** Lokaler Testchain-Start und erste Blockproduktion nachgewiesen; 100-Block-RPC-Nachweis erbracht; kontrollierter Restart bestanden; Produktions-Genesis-/Restore-Nachweis noch offen.
 
@@ -104,7 +106,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] 405 Gemeinsamen Prüfwert für eine Million Slots hinterlegt und mit Python geprüft.
 - [x] 406 Wiederholungsprüfung des festen historischen Fensters implementiert und mit Testdaten geprüft.
 - [x] 404–405 Go-Tests und Übereinstimmung mit dem Python-Prüfwert auf [3d1e81a](https://github.com/Xpective/inpinity-pyramid/actions/runs/50631287484/job/156230439437) bestätigt.
-- [ ] 406 Originalfenster mit `--check-403` auf dem Betreiber-Node erneut prüfen.
+- [x] 406 Originalfenster auf `84298cd` erneut geprüft. Quelle und Projektion stimmen überein.
 - [ ] Proof-Services separat spezifizieren und implementieren. [Offline-Draft-Proof-Engine / Idee 395](PYRAMID_PROOF_ENGINE_V1.md) lokal als Draft abgenommen; [Genesis Guard / Idee 396](GENESIS_GUARD_V1.md) lokal abgenommen; kein Proof-RPC und kein Freeze.
 - [ ] DEC-002: konkretes Block-/Slot-Modell, Startblock, Referenz-vs.-Verbrauch, leere Blöcke, Fehler-/Replay-Semantik und Kapazitätsende entscheiden und deterministisch testen. [Offline-Studie 397](BLOCK_SLOT_STUDY_V1.md) vergleicht A/B ohne Transition; DEC-002 bleibt offen; fortlaufende Blockhöhen nach 1 Mio. bestätigt.
 - [ ] Slot-Identität, Blockreferenz und mutable Slot-State strikt getrennt halten; kein EndBlock-Hook in x/pyramid ohne Lifecycle-Vertrag.

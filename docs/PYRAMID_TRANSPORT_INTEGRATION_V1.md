@@ -196,6 +196,6 @@ python3 -B chain/scripts/block_slot_replay.py --check-403 --genesis "$HOME/inpin
 |---|---|---|---|
 | 404 | [x] Go-Modell implementiert | chain/x/pyramid/reference/model_test.go | Go-Tests bestanden, DEC-002 offen |
 | 405 | [x] Gemeinsamer Vektor erstellt, Python bestanden | TestModelAMillion und test_million_digest | Go-Vergleich bestanden |
-| 406 | [x] Fester Vergleich implementiert, synthetisch geprüft | chain/scripts/block_slot_replay.py | Wiederholung auf Original-Node ausstehend |
+| 406 | [x] Fester Vergleich implementiert, synthetisch geprüft | chain/scripts/block_slot_replay.py | Wiederholung auf Original-Node bestanden |
 
-Auf [3d1e81a](https://github.com/Xpective/inpinity-pyramid/actions/runs/50631287484/job/156230439437) bestanden die Go-Tests einschließlich des Millionenvergleichs, Modulprüfung, Vet und Build. Die lokale Python-Skriptsuite bestand mit 86 Tests. Die Wiederholung von 406 auf dem ursprünglichen Node bleibt offen.
+Auf [3d1e81a](https://github.com/Xpective/inpinity-pyramid/actions/runs/50631287484/job/156230439437) bestanden die Go-Tests einschließlich des Millionenvergleichs, Modulprüfung, Vet und Build. Die lokale Python-Skriptsuite bestand mit 86 Tests. Der Betreiber bestätigte auf `84298cd` für 406 beide Prüfsummen der Höhen 12.201–12.300. Das zusätzliche Fenster 12.292–12.391 überquerte die Grenze zwischen Reihe 111 und 112. Der synchronisierte Node erreichte Höhe 12.412.
