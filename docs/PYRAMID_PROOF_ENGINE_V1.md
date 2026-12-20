@@ -50,4 +50,9 @@ sind noch offen. Keine Änderung des laufenden Binary erforderlich.
 
 | ID | Status | Code / Abnahme | Offene Grenze |
 |---|---|---|---|
-| 395 | Draft-Kandidat zur Abnahme | chain/x/pyramid/merkle/proof.go; proof_test.go | unabhängige Proof-Vektoren, Proof-Query-Vertrag, Review und Freeze |
+| 395 | Draft lokal abgenommen | chain/x/pyramid/merkle/proof.go; proof_test.go | unabhängige Proof-Vektoren, Proof-Query-Vertrag, Review und Freeze |
+
+Lokale Abnahme 20.12.2026 bei `1a26f26`: alle sechs neuen Go-Testgruppen,
+27 Skripttests, vollständige Go-Suite, Vet, Build und Mod Verify bestanden.
+Produktionsproof-Test 0,82 s; kein Format-Freeze. Weiterer Cross-Check:
+[Idee 396](GENESIS_GUARD_V1.md).
