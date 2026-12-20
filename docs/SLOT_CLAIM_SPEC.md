@@ -311,3 +311,32 @@ TestExclusiveOwnerAndReplay, TestGenesisBoundsAndLateFailure,
 TestFailedTxAndStableOrder und TestCitizenBoundary prüfen das isolierte
 Modell. Der Begleitlauf der Testchain bis Höhe 13.344 enthält keine
 Claim-Transaktion als Nachweis.
+
+### Isolierter Keeper für signierte Claims
+
+Im Testpaket `chain/x/creator/store` nimmt Keeper.ClaimBlock pro Höhe
+einen geordneten Stapel aus dem Testtreiber entgegen. Der SDK-Kontext
+liefert Chain-ID, Höhe und Blockzeit. ClaimBytes kodiert mit Go json.Marshal
+die Felder Domain, Network, Height und Slot in dieser Reihenfolge.
+Die Domain lautet `inpinity.creator.fixture.v1`. Slot ist die geprüfte
+einsbasierte ID. Das SDK prüft die secp256k1-Signatur über diese Bytes.
+Die Adresse ergibt sich aus dem öffentlichen Schlüssel als 40 kleine
+Hexzeichen. Der Antrag enthält kein frei wählbares Eigentümerfeld.
+
+- [x] 209 und 211 im SDK-Test. Eine andere Chain, eine andere Höhe,
+  ein veränderter Slot oder ein fremder Schlüssel machen die Freigabe
+  ungültig. Auch eine neue gültige Signatur für einen belegten Slot
+  scheitert an der Eigentumsprüfung.
+- [x] 308 als Teilversuch. Maximal 16 Einträge im Stapel und einer pro
+  Adresse. Die Grenze ist ein Testwert. Ein ungültiger Eintrag verwirft
+  den gesamten Stapel. Der alte Export bleibt unverändert.
+- [ ] Mehrere Schlüssel derselben Person, Gebühren, Mempool und die
+  Behandlung voneinander unabhängiger SDK-Transaktionen bleiben offen.
+
+Der Testtreiber muss alle Claims einer Höhe gemeinsam übergeben.
+Die Speicherregel verlangt strikt steigende Unix-Sekunden zwischen
+Claim-Stapeln. Auch zwei Höhen in derselben Sekunde wären damit blockiert.
+Die Lock-Historie stammt aus Testdaten. Der Store archiviert abgeleitete
+Claims ohne Signaturen. Ein Genesis-Import prüft die Historie, kann aber
+die ursprünglichen Signaturen nicht erneut prüfen. Das Verfahren ist
+kein öffentlicher Signierstandard und in chaind nicht registriert.

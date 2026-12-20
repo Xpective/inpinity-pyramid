@@ -25,8 +25,10 @@
 306. **Team Roles:** delegierbare Rollen mit minimalen Berechtigungen und Widerruf.
 307. **Claim Conflict Registry:** nachvollziehbare Behandlung konkurrierender Ansprüche und Einsprüche.
 308. **Claim Rate Limits:** Schutz gegen automatisierte Claim-Fluten und Sybil-Angriffe.
+   - [x] [Testgrenzen pro Konto und Stapel](SLOT_CLAIM_SPEC.md) geprüft. Sybil-Schutz offen.
 309. **Creator Key Rotation:** Wechsel von Signaturschlüsseln mit nachvollziehbarer Historie und Recovery-Regeln.
 310. **Slot/Project Separation:** mehrere Slots pro Creator zulassen, aber Slot-Zahl und aktive Projektzahl getrennt regeln.
+   - [x] [Projekt am Ursprungsslot](CREATOR_REGISTRY_MODEL_V1.md) über isoliertes gRPC geprüft.
 
 ## 18. Proof-of-Origin & Digital Assets (311–318)
 
@@ -81,6 +83,7 @@
 347. **Audit Export Bundle:** maschinenlesbares Paket aus Slot-Daten, Proof, Manifest und relevanten Events.
 348. **Network Health Dashboard:** Validator-Teilnahme, Blockzeiten, Peer-Verbindungen und Checkpoint-Status getrennt anzeigen.
 349. **Query Cost Controls:** Pagination, Antwortgrößenlimits und Rate Limits für große Slot-/Proof-Abfragen.
+   - [x] Einzelabfrage mit fünf Feldern im [Creator-Test](CREATOR_REGISTRY_MODEL_V1.md). Rate Limits offen.
 350. **Explorer Integrity Monitor:** Alarm bei Root-, Manifest- oder Indexer-Abweichungen.
 
 ## Priorisierung

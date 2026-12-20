@@ -281,6 +281,7 @@ Die exakten Preimages und Byte-Längen bleiben bis zu unabhängigen Cross-Tests 
 209. Slot darf nicht zwei Eigentümer haben (falls Claims später eingeführt werden).
 210. Ungültige Position darf nicht beansprucht werden.
 211. Claim darf nicht doppelt ausführbar sein.
+   - [x] 209 und 211 im [signierten SDK-Test](SLOT_CLAIM_SPEC.md) geprüft.
 212. Supply und Kontensalden müssen konsistent sein.
 213. Genesis-Merkle-Root darf nicht unbemerkt verändert werden.
 

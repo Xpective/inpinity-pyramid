@@ -177,4 +177,36 @@ GOMAXPROCS=2 go test ./x/creator/store ./app -run '^TestCreator' -count=1 -v
   mit TestCreatorDiskReopen, TestCreatorCacheRollback,
   TestCreatorMigrationAndIndexAudit und TestCreatorPyramidIsolation bestanden.
   Der parallel geprüfte Node-Export enthält den isolierten Teststore nicht.
-- [ ] Lokale Wiederholung der vier SDK-Tests auf macOS.
+- [x] Lokale Wiederholung der vier SDK-Tests auf macOS auf e1b73b4 bestanden.
+
+### Leseschnittstelle im isolierten SDK-Test
+
+Beim Mac-Lauf auf e1b73b4 blieb die Testchain von Höhe 13.985 bis
+14.010 synchronisiert. Die zwei Abfragen desselben Knotens und der
+Supply-Bericht verwenden die Header 13.910 bis 14.009. Die Supply stieg
+über 99 Übergänge von 100.027.820 auf 100.028.018 stake.
+Dieser Lauf testete den Creator-Store in einer separaten Datenbank.
+
+- [x] 310 und 349 als begrenzter Leseversuch. Keeper.Snapshot prüft
+  die Indizes und kopiert öffentliche Felder in eine eigene Ansicht.
+  Der Aufbau liest die vollständige Historie. Eine Abfrage greift danach
+  per Slot-ID auf genau einen Eintrag zu. Änderungen erscheinen erst
+  nach erneutem Aufbau und Registrierung einer neuen Ansicht.
+- [x] gRPC über bufconn im Test. Der Aufruf
+  `/inpinity.creator.fixture.v1.Query/Lookup` nimmt UInt64Value und
+  liefert ein Struct mit slot, owner, claimed_at, project_denom und
+  project_status als Strings. Nur der Ursprungsslot enthält Projektdaten.
+  Leere Projektfelder sind auch bei einem anderen Slot desselben Kontos
+  möglich. InvalidArgument kennzeichnet ungültige IDs, NotFound einen
+  fehlenden Claim. Daraus folgt keine Freigabe reservierter Slots.
+- [ ] Öffentlicher Query-Vertrag, Bindung an eine belegbare Commit-Höhe,
+  Lastgrenzen und Einbindung in chaind bleiben offen.
+
+Die Schreibprüfung steht in der [Claim-Spezifikation](SLOT_CLAIM_SPEC.md).
+Aus dem Verzeichnis chain ausführen
+
+```bash
+GOMAXPROCS=2 go test ./x/creator/store -run '^TestCreator(SignedBlock|LookupGRPC)$' -count=1 -v
+```
+
+- [x] [Go-CI auf b23419e](https://github.com/Xpective/inpinity-pyramid/actions/runs/50666716088/job/156341406074) einschließlich beider Tests, Vet, Build und separatem Node-Restore bestanden.
