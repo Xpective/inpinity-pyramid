@@ -137,6 +137,7 @@ func TestPyramidRecoveryAndIndependentReplay(t *testing.T) {
 
 	image := recoveryImage(t, db)
 	pin := sha256.Sum256(image)
+	rehearseCreatorUpgrade(t, image, pin, expected, step)
 	path := filepath.Join(t.TempDir(), "application.json")
 	require.NoError(t, os.WriteFile(path, image, 0o600))
 	saved, err := os.ReadFile(path)
