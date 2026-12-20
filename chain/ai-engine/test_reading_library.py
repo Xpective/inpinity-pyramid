@@ -1,6 +1,7 @@
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 
 import reading_library as library
 
@@ -19,3 +20,51 @@ class ReadingLibraryTests(unittest.TestCase):
             self.assertEqual(set(found["fields"]), {"Astronomie","Kunst"})
             self.assertIn("oldid=123", (home/"reading/de/123.json").read_text())
             self.assertFalse((home/"learning-core").exists())
+
+
+class TransportTests(unittest.TestCase):
+    def failure(self, code):
+        exc = library.ssl.SSLCertVerificationError("test")
+        exc.verify_code = code
+        return library.URLError(exc)
+
+    def test_expired_or_wrong_host_never_switches(self):
+        for code in (10, 62):
+            with patch.object(library, "python_read", side_effect=self.failure(code)), \
+                 patch.object(library, "mac_read") as mac:
+                with self.assertRaises(library.URLError):
+                    library.fetch(["Kreis"])
+                mac.assert_not_called()
+
+    def test_verified_bundle_reused(self):
+        with patch.dict("sys.modules", certifi=Mock(where=lambda: "test.pem")), \
+             patch.object(library.ssl, "create_default_context") as ctx, \
+             patch.object(library, "python_read", side_effect=[self.failure(20), b"ok", b"next"]) as read:
+            reader = library.Reader()
+            self.assertEqual(reader("first"), b"ok")
+            self.assertEqual(reader("second"), b"next")
+            ctx.assert_called_once_with(cafile="test.pem")
+            read.assert_called_with("second", ctx.return_value)
+
+    def test_mac_fallback(self):
+        with patch.dict("sys.modules", certifi=None), patch.object(library.sys, "platform", "darwin"), \
+             patch.object(Path, "is_file", return_value=True), \
+             patch.object(library, "python_read", side_effect=self.failure(20)), \
+             patch.object(library.subprocess, "run") as run:
+            run.return_value = Mock(returncode=0, stdout=b'{"query":{"pages":[]}}')
+            self.assertEqual(library.fetch(["Grün & Blau"]), [])
+            cmd = run.call_args.args[0]
+            self.assertEqual(cmd[:4], ["/usr/bin/curl", "--disable", "--proto", "=https"])
+            self.assertNotIn("--insecure", cmd)
+            self.assertIn("Gr%C3%BCn+%26+Blau", cmd[-1])
+            run.return_value = Mock(returncode=60)
+            with self.assertRaises(library.TrustError):
+                library.fetch(["Kreis"])
+
+    def test_no_trust_and_response_limit(self):
+        with patch.dict("sys.modules", certifi=None), patch.object(library.sys, "platform", "linux"), \
+             patch.object(library, "python_read", side_effect=self.failure(20)):
+            with self.assertRaises(library.TrustError):
+                library.fetch(["Mond"])
+        with self.assertRaisesRegex(ValueError, "zu groß"):
+            library.fetch(["Mond"], lambda req: b"x"*(library.LIMIT+1))

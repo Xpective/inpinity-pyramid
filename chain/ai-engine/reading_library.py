@@ -4,6 +4,10 @@ from contextlib import closing
 import json
 from pathlib import Path
 import sqlite3
+import ssl
+import subprocess
+import sys
+from urllib.error import URLError
 import time
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -21,17 +25,89 @@ TOPICS = {
     "geographie": "Geographie|Kontinent|Gebirge|Fluss|Ozean|Insel|Klima|Geographische Koordinaten|Kartografie|Landschaft",
     "biologie": "Biologie|Art (Biologie)|Taxonomie|Pflanzen|Tiere|Pilze|Säugetiere|Vögel|Insekten|Zelle (Biologie)",
 }
+INPIMAGE = (
+    "Fibonacci-Folge|Fraktal|Platonischer Körper|Tetraeder|Oktaeder|Ikosaeder|Dodekaeder|"
+    "Projektive Geometrie|Differentialgeometrie|Computergrafik|Raytracing|Dreiecksnetz|"
+    "Textur (Computergrafik)|Farbmodell|RGB-Farbraum|Anatomie|Proportionslehre|Renaissance|Fotorealismus"
+).split("|")
 LIMIT = 2_000_000
+AGENT = "InpinityReading/1.1 (https://github.com/Xpective/inpinity-pyramid)"
 
 
-def fetch(titles):
+class TrustError(OSError):
+    """Stop the remaining batches if HTTPS trust could not be established."""
+
+
+def missing_issuer(exc):
+    cause = getattr(exc, "reason", exc)
+    if isinstance(exc, ssl.SSLCertVerificationError):
+        cause = exc
+    return isinstance(cause, ssl.SSLCertVerificationError) and cause.verify_code in (2, 20, 21)
+
+
+def python_read(req, context=None):
+    with urlopen(req, timeout=30, context=context) as response:
+        return response.read(LIMIT+1)
+
+
+def mac_read(req):
+    # Fixed system executable, no curlrc, no redirects and no TLS exceptions.
+    try:
+        result = subprocess.run(
+            ["/usr/bin/curl", "--disable", "--proto", "=https", "--fail", "--silent",
+             "--show-error", "--max-time", "30", "--max-filesize", str(LIMIT),
+             "--user-agent", AGENT, "--url", req.full_url],
+            capture_output=True, timeout=35)
+    except subprocess.TimeoutExpired as exc:
+        raise OSError("Zeitüberschreitung beim macOS-Abruf") from exc
+    if result.returncode == 60:
+        raise TrustError("Auch macOS konnte das Zertifikat nicht bestätigen.")
+    if result.returncode:
+        raise OSError(result.stderr.decode("utf-8", "replace")[:300])
+    return result.stdout
+
+
+class Reader:
+    def __init__(self):
+        self.read = python_read
+
+    def __call__(self, req):
+        try:
+            return self.read(req)
+        except (URLError, ssl.SSLCertVerificationError) as exc:
+            if not missing_issuer(exc):
+                raise
+        # A missing issuer is common with a separate Conda/OpenSSL installation.
+        try:
+            import certifi
+            context = ssl.create_default_context(cafile=certifi.where())
+        except (ImportError, OSError):
+            pass
+        else:
+            try:
+                raw = python_read(req, context)
+            except (URLError, ssl.SSLCertVerificationError) as exc:
+                if not missing_issuer(exc):
+                    raise
+            else:
+                print("HTTPS geprüft mit certifi", flush=True)
+                self.read = lambda request: python_read(request, context)
+                return raw
+        if sys.platform == "darwin" and Path("/usr/bin/curl").is_file():
+            self.read = mac_read
+            print("Verwende macOS-System-curl mit Zertifikatsprüfung", flush=True)
+            return self.read(req)
+        raise TrustError("Aussteller unbekannt. Bitte lokale Zertifikate und Netzwerk prüfen.")
+
+
+
+def fetch(titles, reader=None):
     query = urlencode(dict(action="query", prop="extracts|info", exintro=1, explaintext=1,
                            exlimit=len(titles), redirects=1, titles="|".join(titles),
                            format="json", formatversion=2, maxlag=5))
     req = Request("https://de.wikipedia.org/w/api.php?" + query, headers={
-        "User-Agent": "InpinityReading/1.0 (https://github.com/Xpective/inpinity-pyramid)"})
-    with urlopen(req, timeout=30) as response:
-        raw = response.read(LIMIT+1)
+        "User-Agent": AGENT})
+    raw = (reader or Reader())(req)
     if len(raw) > LIMIT:
         raise ValueError("Antwort zu groß")
     data = json.loads(raw)
@@ -71,11 +147,15 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home()/".inpinity-ai")
     parser.add_argument("--topics", nargs="+", choices=list(TOPICS)+["alle"])
     parser.add_argument("--title", action="append", default=[])
+    parser.add_argument("--inpimage", action="store_true",
+                        help="19 Titel zu Geometrie, Computergrafik und Kunst ergänzen")
     parser.add_argument("--folder", type=Path)
     parser.add_argument("--discovered-de", action="store_true",
                         help="Sendet die deutschen Wortvorschläge der lokalen Wortentdeckung an Wikipedia")
     args = parser.parse_args()
     home = args.home.expanduser()
+    if args.inpimage:
+        args.title.extend(INPIMAGE)
     if args.discovered_de:
         catalog = coach.pyramid_sense_catalog.run(home, ["de"])
         words = [item["word"] for item in catalog["groups"][0]["items"]]
@@ -104,12 +184,19 @@ def main():
     topics = args.topics or []
     titles = list(dict.fromkeys([title for key in (TOPICS if "alle" in topics else topics)
                                  for title in TOPICS[key].split("|")] + args.title))
+    reader = Reader()
+    if titles:
+        print("Eindeutige Suchbegriffe", len(titles), flush=True)
     for pos in range(0, len(titles), 10):
         if pos:
             time.sleep(2)
         batch = titles[pos:pos+10]
         try:
-            pages = fetch(batch)
+            pages = fetch(batch, reader)
+        except TrustError as exc:
+            print("HTTPS-Prüfung fehlgeschlagen.", exc, "Weitere Abrufe gestoppt.")
+            errors += 1
+            break
         except (ValueError, KeyError, OSError) as exc:
             print("Abruf fehlgeschlagen", batch, exc)
             errors += 1

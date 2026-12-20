@@ -55,3 +55,13 @@ python3 -B chain/explorer/studio_browser_check.py
 ```
 
 Der letzte Test benötigt Playwright und Chromium und arbeitet mit einer temporären Datenbank.
+
+## Kombinierter Abruf und macOS-Zertifikate
+
+```sh
+python3 -B chain/ai-engine/reading_library.py --topics alle --inpimage --discovered-de
+```
+
+Der Schalter `--inpimage` ergänzt die 19 Titel zu Geometrie, Grafik und Kunst. Fraktal ist bereits im Grundbestand. Gleiche Suchbegriffe werden einmal angefragt. Nur mit `--discovered-de` werden zusätzlich lokale deutsche Wortvorschläge an Wikipedia gesendet. Ohne Entdeckungskatalog diesen Schalter weglassen.
+
+Wenn Python die ausstellende Zertifizierungsstelle nicht findet, probiert der Importer das lokale CA-Paket von certifi, sofern vorhanden. Auf macOS kann er anschließend das Systemprogramm /usr/bin/curl mit aktiver HTTPS-Prüfung verwenden. Bei abgelaufenen oder für einen anderen Host ausgestellten Zertifikaten wird kein alternativer Vertrauensspeicher gewählt. Bei weiterhin unbekanntem Aussteller endet der Onlineabruf. In diesem Fall die Zertifikate der Python-Umgebung und des Netzwerks prüfen. Der Import verändert die Systemeinstellungen nicht.
