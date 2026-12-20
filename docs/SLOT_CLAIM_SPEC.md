@@ -362,10 +362,47 @@ kein öffentlicher Signierstandard und in chaind nicht registriert.
   die SDK-App. Er prüft Gas, Wiederholung, doppelte Belegung, Rückzahlung
   und erneute Bindung. Der Test setzt keine positive Mindestgebühr.
 - [x] ClaimFromSDK prüft die Deckung und verlangt, dass die gespeicherte
-  Historie ein unveränderter Anfang der neuen Historie ist. Der Test
-  verwendet höchstens einen erfolgreichen Claim je Block und strikt
-  steigende Unix-Sekunden. Die Begrenzung des alten Stapelmodells
-  ist keine Durchsatzgarantie für den SDK-Pfad.
-- [ ] Generierte öffentliche Bindings, Gebührenpolitik, mehrere Claims
-  pro Block, gleichzeitige Freigabe und Claim, verbindliche Migration
-  und Freigabe für chaind bleiben offen.
+  Historie ein unveränderter Anfang der neuen Historie ist.
+- [ ] Generierte öffentliche Bindings, Gebührenpolitik, verbindliche
+  Migration und Aktivierung in chaind bleiben offen.
+
+### SDK-Reihenfolge und Eigentümerbelege · 21.12.2026
+
+- [x] 388. ClaimFromSDK speichert Höhe, TxIndex und MsgIndex aus dem
+  SDK-Kontext. Beide Indizes beginnen bei null. Die Test-App akzeptiert
+  in Block 10 zwei getrennt signierte Claims verschiedener Konten.
+  In Block 20 scheitert die zweite Claim-Nachricht desselben Kontos.
+  Block 21 kombiniert Claim und Freigabe. Die Freigabe ist frühestens
+  in einer späteren Unix-Sekunde zulässig, damit ein Replay der
+  Lock-Ereignisse den früheren Anspruch weiterhin nachvollziehen kann.
+  Beide fehlgeschlagenen Transaktionen lassen Slot 5 frei.
+- [x] 308. Im Test sind höchstens 16 erfolgreiche Claims pro Höhe und
+  einer je Konto und Höhe vorgesehen. TestClaimBlockCapacity prüft die
+  Zählung einschließlich fehlgeschlagener Einträge und Höhenwechsel.
+  Das ist kein Lasttest mit 16 Wallets. Schutz gegen mehrere Adressen
+  desselben Betreibers bleibt offen.
+- [x] 303. In Block 22 gewinnt der erste erfolgreiche Antrag auf Slot 5.
+  Er steht nach einer Banknachricht an Position 22/0/1. Das andere Konto
+  scheitert. Der Test liest den Beleg nach Commit, signiert ihn mit dem
+  Eigentümerschlüssel und prüft ihn gegen die wiederhergestellte App.
+  Der unveränderte Pyramid-Export wird mit den Git-Artefakten verglichen.
+
+Der Beleg in `chain/x/creator/store/receipt.go` verwendet die JSON-Ausgabe
+von Go json.Marshal in Deklarationsreihenfolge. Die Domäne lautet
+`inpinity.claim.receipt.v1`. Signiert werden auch Chain-ID, Genesis-Root,
+Eigentümer, Slot-ID, Reihe, Position, Höhe und beide Indizes. Der Aufrufer
+muss den Root unabhängig validieren und ReceiptFor mit einem bestätigten
+Zustand aufrufen. Verify erwartet einen separat rekonstruierten Beleg.
+Die Signatur belegt die Erklärung des Eigentümers. Für die Blockaufnahme
+braucht ein unabhängiger Client weiterhin einen vertrauenswürdigen
+Zustand oder einen verifizierbaren Inklusionsnachweis. Das Testverfahren
+liest die gesamte Historie und stellt keinen öffentlichen RPC bereit.
+
+Aus dem Verzeichnis chain
+
+```bash
+go test ./x/creator/store -run 'TestReceiptBinding|TestClaimBlockCapacity' -count=1 -v
+go test ./app -run '^TestCitizenBankClaim$' -count=1 -v
+```
+
+[CI auf 5a862ce](https://github.com/Xpective/inpinity-pyramid/actions/runs/50694192718/job/156428156867) mit Go-Gesamttests, Vet, Build und separater Node-Wiederherstellung bestanden.

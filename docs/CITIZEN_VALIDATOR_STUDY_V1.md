@@ -178,3 +178,5 @@ einer Freigabe für bestehende Projekte sind offen. Keine Aktivierung
 in chaind und keine Auszahlung realer Guthaben.
 
 [CI auf 1dadc08](https://github.com/Xpective/inpinity-pyramid/actions/runs/50693340666/job/156425422726) mit SDK-Claim, Freigabe und erneuter Bindung bestanden. Weitere Negativtests prüfen fremde Schlüssel und eine simulierte Unterdeckung um eine Einheit.
+
+Der erweiterte [SDK-Test](SLOT_CLAIM_SPEC.md) verwendet zwei Konten mit je 5.000 stake und das Produktions-Genesis der Pyramide. Er prüft die Reihenfolge bis Block 22. Ein Claim und eine anschließende Rückzahlung desselben Kontos in derselben Sekunde werden im Test getrennt. Bei Kombination in einer Transaktion verwirft der SDK-Cache beide Änderungen.

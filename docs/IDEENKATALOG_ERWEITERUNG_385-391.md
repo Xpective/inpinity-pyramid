@@ -52,6 +52,7 @@ Ein Block-zu-Slot-Verweis ist deshalb nicht gleichbedeutend mit Slot-Aktivierung
 - **Abnahme später:** Geometrie- und State-Tests zeigen, dass Achsen-Flags keine Genesis-Daten und keine nicht freigegebenen Rechte verändern.
 
 ### 388. Deterministische Reihenfolge für zustandsändernde Claims
+- [x] [SDK-Test mit zwei Konten, konkurrierenden Claims und absoluten Nachrichtenindizes](SLOT_CLAIM_SPEC.md). CheckTx separat offen.
 
 - Wenn spätere Claims eingeführt werden, muss die Reihenfolge ausschließlich aus der tatsächlich committed Transaktionshistorie und einer präzisen Nachrichtenposition abgeleitet werden.
 - Die Spezifikation muss Transaktionsindex und Nachrichtenindex, mehrere Pyramid-Nachrichten pro Transaktion, Ante-Fehler, fehlgeschlagene Nachrichten, atomare Rollbacks und Wiederholungen behandeln.

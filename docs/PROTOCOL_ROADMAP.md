@@ -142,6 +142,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] 310, 369, 385 [isolierter SDK-Speicher](CREATOR_REGISTRY_MODEL_V1.md) mit Commit, Neustart, Rollback und Importprüfung. Kein App-Wiring.
 - [x] 202, 369, 391 [SDK-Upgrade-Probe](APP_RECOVERY_V1.md) mit Creator-Store ab Testhöhe 102 und AppHash-Vergleich bis 104.
 - [x] 209, 211, 308, 310 und 349 im isolierten Test erweitert. [Signierte Claims](SLOT_CLAIM_SPEC.md) und [gRPC-Einzelabfrage](CREATOR_REGISTRY_MODEL_V1.md) bleiben außerhalb von chaind.
+- [x] 303, 308, 388 [Signierter Eigentümerbeleg, Blockgrenzen und geordnete SDK-Claims](SLOT_CLAIM_SPEC.md) in der temporären App.
 - [ ] Verbindliche SDK-Regeln für ein Projekt und Creator-Identität spezifizieren. [Idee 398 / State-Vertrag](CREATOR_REGISTRY_V1.md) als Entwurf, keine Claim-Implementierung.
 - [x] [413–415](CREATOR_REGISTRY_MODEL_V1.md) Isolierte Projektreservierung für 398/400/401 mit Indexprüfung und Modellmigration implementiert.
 - [x] [416–418](CITIZEN_VALIDATOR_STUDY_V1.md) Idee 140 als isolierte Lock-Historie mit getrennter Belegung und Creator-Prüfung umgesetzt.

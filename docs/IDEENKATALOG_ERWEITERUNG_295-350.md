@@ -20,12 +20,13 @@
 ## 17. Slot Ownership & Creator Registry (303–310)
 
 303. **Slot Claim Receipt:** signierter Beleg für einen späteren Claim mit Slot-Koordinaten, Chain-ID, Root und Höhe.
+   - [x] [Eigentümerbeleg nach Commit und Neustart](SLOT_CLAIM_SPEC.md) in der SDK-Test-App geprüft.
 304. **Creator Namespace:** kollisionssicherer Namensraum für Creator und Projekte, unabhängig von Wallet-Adressen.
 305. **Project Lifecycle:** Zustandsmaschine für Draft, Active, Paused, Archived und Disputed; genaue Übergänge bleiben zu spezifizieren.
 306. **Team Roles:** delegierbare Rollen mit minimalen Berechtigungen und Widerruf.
 307. **Claim Conflict Registry:** nachvollziehbare Behandlung konkurrierender Ansprüche und Einsprüche.
 308. **Claim Rate Limits:** Schutz gegen automatisierte Claim-Fluten und Sybil-Angriffe.
-   - [x] [Testgrenzen pro Konto und Stapel](SLOT_CLAIM_SPEC.md) geprüft. Sybil-Schutz offen.
+   - [x] [Testgrenzen pro Konto, Stapel und SDK-Block](SLOT_CLAIM_SPEC.md) geprüft. Sybil-Schutz offen.
 309. **Creator Key Rotation:** Wechsel von Signaturschlüsseln mit nachvollziehbarer Historie und Recovery-Regeln.
 310. **Slot/Project Separation:** mehrere Slots pro Creator zulassen, aber Slot-Zahl und aktive Projektzahl getrennt regeln.
    - [x] [Projekt am Ursprungsslot](CREATOR_REGISTRY_MODEL_V1.md) über isoliertes gRPC geprüft.
