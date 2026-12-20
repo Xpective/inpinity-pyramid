@@ -76,6 +76,7 @@ Ein Block-zu-Slot-Verweis ist deshalb nicht gleichbedeutend mit Slot-Aktivierung
 - **Abnahme später:** deterministische Replay-Fixtures, Neustart-/Restore-Test und unabhängiger Multi-Node-AppHash-Vergleich.
 
 ### 391. Versionierte Zuordnungs- und Übergangsregeln
+- [x] [Aktivierungsgrenze im Creator-Test](APP_RECOVERY_V1.md) mit Versionskarte und Neustart geprüft. Block-Slot-Regel unverändert.
 
 - Eine spätere Block-/Slot-Regel erhält eine eindeutig identifizierbare Protokollversion und kanonische Parameter.
 - Ein Wechsel der Regel ist eine Konsens-/Upgrade-Änderung, keine stille Codeänderung.

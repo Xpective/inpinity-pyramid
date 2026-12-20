@@ -146,6 +146,8 @@ Bank-, Staking-, Fee-, Mint- und spätere INPI-Modulzustände erhalten gemeinsam
 **Grenze:** Der aktuelle Scaffold verwendet laut `chain/app/config.go` noch `stake` als Bond-Denomination. Eine Umstellung auf `uinpi`, Supply-Cap oder Dezimalpräzision darf erst nach Abgleich der maßgeblichen Spezifikation erfolgen.
 
 ### 369. Module State Schema and Migration Test Harness
+- [x] [Creator-Store nachträglich hinzufügen und App erneut laden](APP_RECOVERY_V1.md).
+
 Für jedes eigene Modul werden gespeicherte State-Felder, Collections-Schlüssel, Codierung und Modul-ConsensusVersion inventarisiert. Bei jeder schema- oder konsensrelevanten Änderung muss ein Test den alten Zustand laden, die Migration ausführen, den neuen Zustand validieren und Export/Re-Import prüfen. Nicht unterstützte Versionssprünge werden explizit abgelehnt.
 
 **Nutzen:** Macht zukünftige Upgrades reproduzierbar und reduziert das Risiko verlorener oder falsch interpretierter Validatorzustände.
@@ -175,6 +177,6 @@ Ein Offline-Preflight prüft vor Node-Start die Chain-ID, App-Binärversion, Mod
 1. **364 — State Invariants:** als nächster sinnvoller Code-/Testblock nach Bestätigung des Lifecycle-Tests.
 2. **367 — Authority/Params:** parallel als gezielte Bestandsaufnahme, bevor Governance- oder Admin-Funktionen erweitert werden.
 3. **365 und 366 — Konsensentscheidungen:** Spezifikation und unabhängiges Review vor jeder Implementierung.
-4. **369 — Migrationen** im [Creator-Testformat](CREATOR_REGISTRY_MODEL_V1.md) von V1 nach V2 geprüft. Modulübergreifende Abdeckung und SDK-Upgrade bleiben offen.
+4. **369 — Migrationen** im [Creator-Testformat](CREATOR_REGISTRY_MODEL_V1.md) von V1 nach V2 geprüft. SDK-Upgrade im App-Test geprüft. Modulübergreifende Abdeckung und Freigabe bleiben offen.
 5. **368 und 370 — Ökonomie und Proofs:** erst nach Klärung der maßgeblichen Tokenomics und des Merkle-Formats.
 6. **371 — Release-Preflight:** nach Festlegung der App-Binary-Version und Kompatibilitätsmatrix.

@@ -216,3 +216,42 @@ in keiner Phase verwendet.
   Fenster und Höhen
   können pro Lauf variieren. Das Vergleichsfenster beginnt frühestens
   bei 2, da der erste Block keinen Vorgängerhash besitzt.
+
+## Creator-Upgrade in Kopien der ABCI-Datenbank
+
+`chain/app/creator_upgrade_test.go` erweitert den Test
+`TestPyramidRecoveryAndIndependentReplay`. Die Originalstrecke bis Höhe
+110 bleibt ohne Creator-Store. Die folgenden Höhen gelten nur im Test.
+
+| Höhe | Vorgang | Prüfkriterium |
+|---|---|---|
+| Block 100 | Geprüftes Abbild der App in eine eigene Datenbank laden | Creator fehlt im Standard-Genesis |
+| Block 101 | Direkt über UpgradeKeeper geplanten Wechsel für 102 mitcommitten | Beide Kopien übernehmen denselben Commit und dieselbe Vorgeschichte |
+| Block 102 | StoreUpgrades.Added öffnet den neuen IAVL-Store. Der SDK-PreBlocker ruft den Handler auf | Leerer Creator-Export entspricht dem Modulstandard |
+| Block 103–104 | Eine Kopie läuft weiter, die andere lädt das Abbild von 102 mit regulärem Loader und weiterhin registriertem Handler | Gleiche AppHashes beider Upgrade-Pfade für 102–104, eine Ausführung je Pfad, Abschluss auf 102 |
+
+Der Test prüft die Bankbilanz nach jedem Schritt. Zum Schluss vergleicht
+er die Pyramid-Daten mit den Produktionsartefakten und die Modulversionen
+mit der alten Tabelle plus creator_fixture. Die AppHashes werden zwischen
+den zwei aktualisierten Instanzen verglichen. Die unveränderte App führt
+einen anderen Zustand.
+
+- [x] 202 und 369 als Test einer geplanten Store-Erweiterung mit dem
+  SDK-UpgradeKeeper und anschließendem Neustart.
+- [x] 391 als Teiltest der Aktivierungsgrenze. Ein Wechsel der
+  Block-zu-Slot-Regel ist weiterhin offen.
+- [ ] Governance-Abstimmung, Cosmovisor, Binärwechsel eines Validatornetzes
+  und tatsächliche Slot-Regeländerung separat prüfen.
+
+Der Test legt den Plan direkt in der kopierten App an. Er verwendet
+keinen Node-Home-Ordner des Betreibers. Die Testdatenbank darf nur mit
+dem Test-Loader und Handler fortgesetzt werden. Für chaind gibt es
+keinen freigegebenen Upgrade-Plan.
+
+Aus dem Verzeichnis chain
+
+```bash
+GOMAXPROCS=2 go test ./app -run '^TestPyramidRecoveryAndIndependentReplay$' -count=1 -v
+```
+
+- [x] [GitHub-CI auf 93974e7](https://github.com/Xpective/inpinity-pyramid/actions/runs/50667566881/job/156344041468) mit App-Test, Vet, Build und separater Node-Wiederherstellung bestanden.

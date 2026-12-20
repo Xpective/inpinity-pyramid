@@ -271,6 +271,7 @@ Die exakten Preimages und Byte-Längen bleiben bis zu unabhängigen Cross-Tests 
 194. DEX-Pools als Pyramiden-Slots: Konzept, nicht festgelegt.
 195–199. IBC v2/Eureka, Assets, Transfers und Pools: spätere Interoperabilität; jede Verbindung braucht konkrete Protokoll- und Sicherheitsanalyse.
 200–202. Governance-Upgrades, Cosmovisor und Upgrade-Slots als spätere Betriebs-/Governance-Ideen.
+   - [x] 202 [Upgrade-Höhe im SDK-Test](APP_RECOVERY_V1.md) geprüft. Governance und Cosmovisor offen.
 203–205. DePIN, Proof-of-Storage, RWA und Oracles als langfristige Erweiterungen.
 
 ### 9.6 Versionierung und Invarianten

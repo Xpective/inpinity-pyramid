@@ -210,3 +210,31 @@ GOMAXPROCS=2 go test ./x/creator/store -run '^TestCreator(SignedBlock|LookupGRPC
 ```
 
 - [x] [Go-CI auf b23419e](https://github.com/Xpective/inpinity-pyramid/actions/runs/50666716088/job/156341406074) einschließlich beider Tests, Vet, Build und separatem Node-Restore bestanden.
+
+## SDK-Modul im Upgrade-Test
+
+- [x] Auf f873bf6 bestanden TestCreatorSignedBlock und TestCreatorLookupGRPC
+  auf macOS. Der getrennte Betreiberlauf beobachtete die Höhen 13.996 bis
+  14.095 zweimal auf demselben Knoten. Die Supply stieg um 198 stake.
+  Die signierten Claims liefen ausschließlich im Test.
+- [x] AppModule in `chain/x/creator/store/module.go` implementiert
+  module.AppModule und module.HasGenesis. TestCreatorModuleGenesis
+  prüft den leeren Initialzustand, Export, erneute Initialisierung
+  und die Ablehnung alter und unbekannter Formate.
+- [x] TestCreatorInstallGuards prüft Höhen vor und nach dem Termin,
+  leere Versionstabellen, vorhandene Einträge und Wiederholung.
+  Install erstellt eine neue Versionstabelle erst nach erfolgreicher
+  Speicherung. Die Eingabetabelle bleibt unverändert.
+
+Der Store creator_fixture hat die Modulversion 1. Das enthaltene
+Registry-Schema hat Version 2. Die drei Schlüssel evidence, claims und
+projects enthalten kanonisches Go-JSON. Die Modulgrenze erwartet die
+exakte Kodierung des Testformats. Nur der getrennte Store-Import
+migriert synthetische V1-Register. Die leere Evidence beginnt bei
+Testsekunde 1 und enthält keine berechtigten Konten.
+
+Die [Upgrade-Probe](APP_RECOVERY_V1.md) montiert den Store per
+BaseApp-Option ausschließlich im Test. Der Handler ruft Install direkt
+auf. Die reguläre Modulverwaltung von chaind kennt den Store weiterhin
+nicht. Vor MsgClaimSlot bleiben verbindliche Citizen-Daten, ein
+Protobuf-Vertrag sowie Tests für Ante, Sequenz und Gas erforderlich.
