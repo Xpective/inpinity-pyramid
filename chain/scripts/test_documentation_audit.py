@@ -25,6 +25,7 @@ class DocumentationAuditTest(unittest.TestCase):
         docs["docs/CREATOR_REGISTRY_V1.md"] += "| 398 | creator spec |\n"
         docs["docs/INPI_ECONOMY_ENGINE_V1.md"] += "| 399 | economy |\n"
         docs["docs/NATIVE_TOKENFACTORY_V1.md"] += "| 400 | tokenfactory |\n"
+        docs["docs/CREATOR_ASSURANCE_V1.md"] += "| 401 | creator assurance |\n"
         docs[a.GOVERNANCE] = "".join(f"| GOV-{n:03} | idea |\n" for n in range(1, 61))
         docs[a.SOLIDARITY] = "".join(f"| GOV-{n:03} | idea |\n" for n in range(61, 71))
         docs[a.AI_CITIZEN] = "".join(f"| AIC-{n:03} | idea |\n" for n in range(1, 73))
@@ -40,7 +41,7 @@ class DocumentationAuditTest(unittest.TestCase):
     def test_complete(self):
         result = a.audit(self.fixtures())
         self.assertEqual(result["problems"], [])
-        self.assertEqual(result["chain_ids"], 400)
+        self.assertEqual(result["chain_ids"], 401)
         self.assertEqual(result["ai_master_ids"], 43)
         self.assertEqual(result["governance_ids"], 70)
 

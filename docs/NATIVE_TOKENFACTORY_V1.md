@@ -99,3 +99,8 @@ Denom-Entscheidungen vor Freeze ausdrücklich bestätigen.
 
 Vorheriger Stand 382c3b4 lokal: 77/77 Skripttests, Audit 235/235,
 399 Chain-IDs, 70 GOV-IDs, Node 10360 synchronisiert, Git 0/0.
+
+Lokale Abnahme 92e159c: 8/8 Tokenfactory-Go-Tests, gesamte Go-Suite,
+Vet, Build und mod verify bestanden, 77/77 Skripttests, Node 10445.
+[Creator Assurance 401](CREATOR_ASSURANCE_V1.md) ergänzt getrennte
+Lifecycle- und Review-Snapshots; kein SDK-Wiring oder echter Claim.

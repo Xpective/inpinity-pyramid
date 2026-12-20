@@ -89,3 +89,12 @@ DEC-002 und Claim-/Lock-Vertrag weiterhin offen.
 [Idee 400](NATIVE_TOKENFACTORY_V1.md) ergänzt einen isolierten
 Tokenfactory-Policy-Kandidaten mit synthetischen Creator-Snapshots.
 Keine echte Claim-Berechtigung, kein Ersatz für x/creator.
+
+## Teilbestätigung 20.12.2026
+
+Projektinhaber bestätigt Claim-Richtung, ein aktives Projekt und
+wünscht einen Monat Wartefrist. [Idee 401](CREATOR_ASSURANCE_V1.md)
+interpretiert dies als zusätzliche 30 Tage nach Claim bzw. Archivierung,
+mit einjährigem LP-Lock-/Projekt-Audit und dynamischem Projektscore.
+Die genaue Zeitsemantik ist Kandidat; DEC-002 und technische Claim-/Fee-/
+Lock-Freigaben bleiben offen. Kein Score erzeugt Validatorrechte.

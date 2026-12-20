@@ -144,7 +144,7 @@ Bitcoin OP_RETURN und Ethereum Finality-/Light-Client-Verfahren müssen separat 
 
 **Status:** OPEN
 
-Preis-/Liquiditätsdaten, Holder-Verteilung, Wallet-Beziehungen, Einspruch, False Positives und Sanktionsdauer definieren. Keine permanente Sanktion nur auf Grundlage eines externen Signals.
+Preis-/Liquiditätsdaten, Holder-Verteilung, Wallet-Beziehungen, Einspruch, False Positives und Sanktionsdauer definieren. Keine permanente Sanktion nur auf Grundlage eines externen Signals. Projektinhaber bestätigt am 20.12.2026 die Richtung eines einjährigen Projekt-/LP-Lock-Audits, eines aktualisierbaren Projektscores 0–100 und optionalen frühen unabhängigen Audits. [Idee 401](CREATOR_ASSURANCE_V1.md); genaue Rubrik, Lock-/Review- und Freigabeverträge offen. Keine Sanktion oder Validator-Stimmkraft aus Score.
 
 ### DEC-019 — Proof-of-Contribution
 

@@ -257,3 +257,13 @@ Before this document can be frozen, the project MUST resolve:
 ---
 
 End of INPINITY SLOT CLAIM SPECIFICATION v1.0.0-draft1
+
+## Nachtrag 20.12.2026 — Creator Lifecycle
+
+Projektinhaber bestätigt die Claim-Richtung und ein Projekt pro Wallet,
+wünscht einen Monat Wartefrist, ein Jahr Projekt-/LP-Lock-Audit und
+optionalen frühen unabhängigen Audit. [Idee 401](CREATOR_ASSURANCE_V1.md)
+konkretisiert die vorgeschlagene zusätzliche 30-Tage-Frist nach Claim
+und Archivierung. Kein Ersatz der bisherigen Citizen-Lock-Frist,
+keine Freigabe des konkreten DEC-002-Modells, Axis-/Vesting-/Fee- oder
+SDK-Vertrags. Frühreview/Score umgehen keine Claim- oder Projektgrenze.
