@@ -51,4 +51,9 @@ deterministisch, kein Nachweis eines Multi-Validator-Replays.
 
 | ID | Status | Code / Abnahme | Offene Grenze |
 |---|---|---|---|
-| 397 | Offline-Studie zur Abnahme | chain/scripts/block_slot_study.py und Tests | DEC-002, normative Transition, SDK-Integration, unabhängiger Replay |
+| 397 | Offline-Studie lokal abgenommen | chain/scripts/block_slot_study.py und Tests | DEC-002, normative Transition, SDK-Integration, unabhängiger Replay |
+
+Lokale Abnahme 20.12.2026 bei `19cb8cb`: 37/37 Skripttests, A/B-
+Grenzfälle, Audit 228/228 und RPC-Blocknachweis 9537–9636 bestanden.
+DEC-002 bleibt OPEN. Weitere Empfehlung und Langzeitpfade:
+[Governance-Roadmap](PLURAL_GOVERNANCE_MILLENNIUM_ROADMAP.md).
