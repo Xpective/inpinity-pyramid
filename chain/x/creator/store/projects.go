@@ -1,0 +1,207 @@
+package store
+
+import (
+	"encoding/hex"
+	"fmt"
+	"regexp"
+	"slices"
+
+	sdk "github.com/cosmos/cosmos-sdk/types"
+
+	"github.com/xpective/inpinity-pyramid/chain/x/creator/registry"
+)
+
+var (
+	handle  = regexp.MustCompile("^[a-z][a-z0-9]{2,23}$")
+	account = regexp.MustCompile("^[0-9a-f]{40}$")
+)
+
+// ProjectAction uses separate namespaces. Only bind takes a creator name.
+type ProjectAction struct {
+	Kind, Project, Creator, Member, Role string
+}
+
+// ProjectEvent records the original pending charter once, at binding.
+type ProjectEvent struct {
+	At     int64
+	Actor  string
+	Action ProjectAction
+	Bound  *registry.Project
+}
+
+type ProjectView struct {
+	Creator    string
+	Project    registry.Project
+	Roles      map[string]string
+	ArchivedAt int64
+}
+
+type directory struct {
+	names, owners, denoms map[string]string
+	current               map[string]string
+	projects              map[string]*ProjectView
+	last                  map[string]int64
+}
+
+func (d directory) apply(e ProjectEvent) error {
+	a := e.Action
+	if !account.MatchString(e.Actor) || !handle.MatchString(a.Project) || e.At <= 0 ||
+		(a.Kind != "grant" && a.Role != "") || (a.Kind != "grant" && a.Kind != "revoke" && a.Member != "") {
+		return fmt.Errorf("invalid project action")
+	}
+	v := d.projects[a.Project]
+	if a.Kind == "bind" {
+		p := e.Bound
+		if v != nil || d.current[e.Actor] != "" || p == nil || !handle.MatchString(a.Creator) || p.Charter.Creator != e.Actor ||
+			p.Status != "pending" || p.OpenedAt > e.At || d.denoms[p.Charter.Denom] != "" ||
+			(d.names[a.Creator] != "" && d.names[a.Creator] != e.Actor) ||
+			(d.owners[e.Actor] != "" && d.owners[e.Actor] != a.Creator) {
+			return fmt.Errorf("invalid or occupied binding")
+		}
+		d.names[a.Creator], d.owners[e.Actor], d.denoms[p.Charter.Denom] = e.Actor, a.Creator, a.Project
+		d.current[e.Actor] = a.Project
+		d.projects[a.Project] = &ProjectView{Creator: a.Creator, Project: *p, Roles: make(map[string]string)}
+		return nil
+	}
+	if v == nil || e.Bound != nil || a.Creator != "" || v.ArchivedAt != 0 {
+		return fmt.Errorf("invalid project reference")
+	}
+	p := &v.Project
+	own := e.Actor == p.Charter.Creator
+	switch {
+	case a.Kind == "activate" && own && p.Status == "pending":
+		p.Status = "active"
+	case a.Kind == "pause" && (own || v.Roles[e.Actor] == "pauser") && p.Status == "active":
+		p.Status = "paused"
+	case a.Kind == "resume" && own && p.Status == "paused":
+		p.Status = "active"
+	case a.Kind == "dispute" && v.Roles[e.Actor] == "reviewer" && (p.Status == "active" || p.Status == "paused"):
+		p.Status = "disputed"
+	case a.Kind == "archive" && own && p.Status == "paused":
+		p.Status, v.ArchivedAt = "archived", e.At
+		clear(v.Roles)
+		delete(d.current, e.Actor)
+		d.last[e.Actor] = e.At
+	case a.Kind == "grant" && own && p.Status != "disputed" && account.MatchString(a.Member) &&
+		a.Member != e.Actor && v.Roles[a.Member] == "" && len(v.Roles) < 16 &&
+		(a.Role == "pauser" || a.Role == "reviewer"):
+		v.Roles[a.Member] = a.Role
+	case a.Kind == "revoke" && own && v.Roles[a.Member] != "":
+		delete(v.Roles, a.Member)
+	default:
+		return fmt.Errorf("forbidden action or state transition")
+	}
+	return nil
+}
+
+// Replay permissions in order and reconcile both live and retired charters.
+func (g Genesis) directory() (directory, error) {
+	d := directory{current: map[string]string{}, names: map[string]string{}, owners: map[string]string{}, denoms: map[string]string{},
+		projects: map[string]*ProjectView{}, last: map[string]int64{}}
+	var previous int64
+	for i, e := range g.Actions {
+		if e.At < previous || e.At > g.Evidence.Now {
+			return d, fmt.Errorf("invalid event time at %d", i)
+		}
+		if e.Bound != nil {
+			// Check the original charter against its claim, lock and preceding cooldown.
+			old := registry.Snapshot{Version: 1, Projects: []registry.Project{*e.Bound}}
+			view, err := registry.HistoricalContext(g.Evidence, old)
+			if err != nil {
+				return d, err
+			}
+			view.LastArchived, view.Unavailable = d.last, map[string]bool{}
+			if _, err := registry.Migrate(view, old); err != nil {
+				return d, err
+			}
+		}
+		if err := d.apply(e); err != nil {
+			return d, fmt.Errorf("event %d: %w", i, err)
+		}
+		previous = e.At
+	}
+	live := make(map[string]registry.Project)
+	for _, p := range g.Registry.Projects {
+		live[p.Charter.Denom] = p
+	}
+	for _, v := range d.projects {
+		c := v.Project.Charter
+		if v.ArchivedAt != 0 {
+			if !g.Evidence.Unavailable[c.Denom] || g.Evidence.LastArchived[c.Creator] != d.last[c.Creator] {
+				return d, fmt.Errorf("archive evidence mismatch")
+			}
+		} else if live[c.Denom] != v.Project {
+			return d, fmt.Errorf("project replay mismatch")
+		}
+	}
+	return d, nil
+}
+
+// Manage is an isolated SDK fixture. The harness supplies the authenticated actor.
+func (s Store) Manage(ctx sdk.Context, actor sdk.AccAddress, actions ...ProjectAction) error {
+	cache, publish := ctx.CacheContext()
+	g, err := s.load(cache)
+	if err != nil {
+		return err
+	}
+	at, id := ctx.BlockTime().Unix(), hex.EncodeToString(actor)
+	if at < g.Evidence.Now || len(actions) == 0 || len(actions) > 32 {
+		return fmt.Errorf("invalid project batch")
+	}
+	d, err := g.directory()
+	if err != nil {
+		return err
+	}
+	g.Evidence.Now = at
+	for _, a := range actions {
+		e := ProjectEvent{At: at, Actor: id, Action: a}
+		if a.Kind == "bind" {
+			for _, p := range g.Registry.Projects {
+				if p.Charter.Creator == id {
+					copyOfProject := p
+					e.Bound = &copyOfProject
+					break
+				}
+			}
+		}
+		if err := d.apply(e); err != nil {
+			return err
+		}
+		p := d.projects[a.Project].Project
+		c := p.Charter
+		i := slices.IndexFunc(g.Registry.Projects, func(q registry.Project) bool { return q.Charter.Denom == c.Denom })
+		if i < 0 {
+			return fmt.Errorf("missing reserved project")
+		}
+		if p.Status == "archived" {
+			g.Registry.Projects = slices.Delete(g.Registry.Projects, i, i+1)
+			delete(g.Registry.ByOwner, id)
+			delete(g.Registry.ByDenom, c.Denom)
+			g.Evidence.LastArchived[id], g.Evidence.Unavailable[c.Denom] = at, true
+		} else {
+			g.Registry.Projects[i] = p
+		}
+		g.Actions = append(g.Actions, e)
+	}
+	if err := s.save(cache, g); err != nil {
+		return err
+	}
+	publish()
+	return nil
+}
+
+// Project returns a detached view, including retired projects.
+func (s Store) Project(ctx sdk.Context, name string) (ProjectView, error) {
+	g, err := s.load(ctx)
+	if err != nil {
+		return ProjectView{}, err
+	}
+	d, err := g.directory()
+	if err != nil {
+		return ProjectView{}, err
+	}
+	if v := d.projects[name]; v != nil {
+		return *v, nil
+	}
+	return ProjectView{}, fmt.Errorf("unknown project")
+}

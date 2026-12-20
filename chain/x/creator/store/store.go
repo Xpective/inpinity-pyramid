@@ -26,6 +26,7 @@ const (
 type Genesis struct {
 	Evidence registry.Evidence
 	Registry registry.Snapshot
+	Actions  []ProjectEvent `json:",omitempty"`
 }
 
 type Store struct {
@@ -45,6 +46,9 @@ func (g Genesis) validate() (map[uint64]registry.Claim, error) {
 	if err := registry.Check(view, g.Registry); err != nil {
 		return nil, err
 	}
+	if _, err := g.directory(); err != nil {
+		return nil, err
+	}
 	return view.Claims, nil
 }
 
@@ -60,6 +64,12 @@ func decode(raw []byte, dst any) error {
 	return nil
 }
 
+// Embedded fields preserve legacy project bytes until the first binding.
+type projectData struct {
+	registry.Snapshot
+	Actions []ProjectEvent `json:",omitempty"`
+}
+
 func (s Store) save(ctx sdk.Context, g Genesis) error {
 	claims, err := g.validate()
 	if err != nil {
@@ -69,7 +79,7 @@ func (s Store) save(ctx sdk.Context, g Genesis) error {
 	for _, entry := range []struct {
 		key string
 		val any
-	}{{evidenceKey, g.Evidence}, {claimsKey, claims}, {projectsKey, g.Registry}} {
+	}{{evidenceKey, g.Evidence}, {claimsKey, claims}, {projectsKey, projectData{g.Registry, g.Actions}}} {
 		data, err := json.Marshal(entry.val)
 		if err != nil {
 			return err
@@ -81,16 +91,18 @@ func (s Store) save(ctx sdk.Context, g Genesis) error {
 
 func (s Store) load(ctx sdk.Context) (Genesis, error) {
 	var g Genesis
+	var projects projectData
 	var index map[uint64]registry.Claim
 	kv := ctx.KVStore(s.Key)
 	for _, entry := range []struct {
 		key string
 		dst any
-	}{{evidenceKey, &g.Evidence}, {claimsKey, &index}, {projectsKey, &g.Registry}} {
+	}{{evidenceKey, &g.Evidence}, {claimsKey, &index}, {projectsKey, &projects}} {
 		if err := decode(kv.Get([]byte(entry.key)), entry.dst); err != nil {
 			return Genesis{}, fmt.Errorf("%s: %w", entry.key, err)
 		}
 	}
+	g.Registry, g.Actions = projects.Snapshot, projects.Actions
 	claims, err := g.validate()
 	if err != nil {
 		return Genesis{}, err
