@@ -94,3 +94,8 @@ bestätigten Brutto-Cap/no-remint, 100 Mio. Genesis-Reserve und den
 18-Dezimal-Vergleich. Der 6-Dezimal-Modellpfad bleibt reproduzierbar.
 CI für ursprünglichen Kandidaten `19cdfd2`: go-ci und repository-checks
 bestanden. Keine lokale Abnahme gemeldet. Keine Änderung der Live-Chain.
+
+Lokale Abnahme bei `c354418`: 12/12 Economy-Tests und 64/64
+Skripttests bestanden, Brutto inklusive 100 Mio. Reserve
+99.892.140.625 INPI im 1000-Jahre-Modell. [Growth Vault](INPI_EXCHANGE_GROWTH_VAULT_V1.md)
+als ergänzender Finanzierungskandidat, keine Geldpolitik-Freigabe.

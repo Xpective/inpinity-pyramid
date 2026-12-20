@@ -118,3 +118,11 @@ Quellen: [Economics Draft](ECONOMICS_DRAFT.md),
 [Cosmos SDK Bank](https://pkg.go.dev/github.com/cosmos/cosmos-sdk/x/bank/types).
 Diese Ergänzung bleibt bei Idee 399; Idee 400 bleibt für Tokenfactory
 reserviert. Keine Aussage zu aktueller Marktliquidität.
+
+## Lokale Abnahme und Wachstumspfad
+
+Bei `c354418` am 20.12.2026: 64/64 Skripttests, Audit 233/233,
+18-Dezimal-Modell, 6/6 LP-Tests, Node 10208 synchronisiert, Git 0/0.
+CI go-ci und repository-checks bestanden. [Exchange Growth Vault](INPI_EXCHANGE_GROWTH_VAULT_V1.md)
+präzisiert die neue hypothetische Seed-Größe 1 Mio. INPI / 500 USDC,
+getrennte Verkaufstranche und Matching-Reserve; keine Aktivierung.

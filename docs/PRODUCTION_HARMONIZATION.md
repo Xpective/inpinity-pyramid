@@ -34,7 +34,7 @@ tatsächlich getesteten Umfang.
 |---|---|---|
 | Pyramid und Chain-Basis | 1–33, 157–213, 295–302, 351–391; ADR-0001/2/3 | Blocknachweis 392 und Restart 394 lokal bestanden; Restore und unabhängiger AppHash offen; Draft-Proofs 395 und Genesis Guard 396 lokal bestanden; Offline-Studie 397, DEC-002, Merkle-Review und Proof-Vertrag |
 | Creator, Citizen, Assets | 61–84, 127, 132, 303–318; SLOT_CLAIM_SPEC | Spezifikationskandidat 398; Claim-/Registry-Vertikalschnitt nach DEC-002 und Claim-/Lock-Vertrag; unveränderte Genesis |
-| Economy und Tokenfactory | 34–60, 122, 126, 129–131, 170, 191–193; ECONOMICS_DRAFT | Offline-Emissionsmodell 399 und [Liquiditätskandidat](INPI_LIQUIDITY_BOOTSTRAP_V1.md), Supply-/Fee-Invarianten, vorhandene SDK-Module, dann Creator-Denoms |
+| Economy und Tokenfactory | 34–60, 122, 126, 129–131, 170, 191–193; ECONOMICS_DRAFT | Offline-Emissionsmodell 399 und [Liquiditätskandidat](INPI_LIQUIDITY_BOOTSTRAP_V1.md), [Growth Vault](INPI_EXCHANGE_GROWTH_VAULT_V1.md), Supply-/Fee-Invarianten, vorhandene SDK-Module, dann Creator-Denoms und geprüfte DEX-Integration |
 | Recovery und Witness | 85–120, 124, 141–143, 327–334; RECOVERY_PROTOCOL | Unabhängige Checkpoint-/Proof-Nachweise, Restore ohne Änderung finalisierter Historie |
 | Evolution und PoC | 123, 128, 144–156, 200–202, 319–326 | Versionierte Simulation, Evidence/Review; getrennt von Voting Power |
 | IBC, optionale Erweiterungen | 125, 174, 195–199, 237, 252, 335–342 | Gegenstellen-Threat-Model, Replay/Light-Client-Tests; SDK/IBC nutzen |

@@ -1,0 +1,134 @@
+# INPINITY Exchange & Liquidity Growth Vault — V1 research
+
+20.12.2026 · Ergänzung zu Idee 399 · DRAFT / keine Aktivierung.
+Projektinhaber wünscht als Szenario 1.000.000 INPI / 500 USDC,
+schrittweisen Aufbau in Richtung 5.000 EUR Poolwert, anteilige
+Einnahmen und später eigene Chain-Liquidität für Creator-Projekte.
+Dies ist keine Freigabe eines öffentlichen Verkaufs oder einer
+Gebühren-/DEX-Regel. Kein Konto, keine Zahlung, keine Token-Ausgabe.
+
+## 1. Drei Finanzierungswege, nicht vermischen
+
+- Swap: Käufer erhält bestehende Pool-INPI; USDC hinein, INPI hinaus.
+  Kein garantierter Poolzuwachs. Der Gegenwert ist volatil.
+- Begrenzter Reserveverkauf: Käufer erhält INPI aus genehmigter
+  Verkaufstranche; Nettoerlös wird zweckgebunden für proportionalen
+  Liquiditätsaufbau reserviert. Verkauf und Matching nutzen **verschiedene**
+  INPI aus der 100-Mio.-Genesis-Reserve, keine zweite Emission.
+  Verkaufspreis, Tranche, Teilnehmerrechte, Fristen, Kosten, Rückabwicklung
+  und Rechtsprüfung vorab. Kein dauerhafter Fixpreis gegen Marktpreis.
+- Public LP: Teilnehmer zahlen beide Assets im aktuellen Verhältnis
+  ein und erhalten anteilige einlösbare LP-Rechte. Kein Tokenverkauf,
+  keine zugesicherte Rendite. Seed-LP bleibt separat gesperrt.
+
+## 2. Zahlenbeispiel (USDC, keine EUR-Umrechnung)
+
+Start: 1 Mio. INPI und 500 USDC, Spot 0,0005 USDC/INPI,
+rechnerischer Gesamtwert zum eigenen Spot 1.000 USDC.
+Ziel: 2.500 USDC Gegenreserve / 5.000 USDC Spot-Poolwert.
+Bei konstantem Preis, vollständiger Nachfrage und ohne Kosten:
+4 Mio. INPI verkaufen für 2.000 USDC, dazu weitere 4 Mio. INPI
+aus separater Reserve zur Poolpaarung. Ergebnis 5 Mio. INPI /
+2.500 USDC, 4 Mio. INPI bei Käufern, 91 Mio. ungenutzte Reserve.
+100 Mio. = 5 Mio. + 4 Mio. + 91 Mio. Kein Minting.
+Das echte EUR-Ziel setzt einen externen Wechselkurs voraus.
+Eigenes Spot-TVL ist keine unabhängige Bewertung oder auszahlbarer
+Betrag. Swaps, Spread, Gebühren, Nachfrage und Preise verändern das
+Ergebnis. Bei Kosten zählt der tatsächlich verfügbare Nettoerlös,
+nicht die Bruttozahlung. Alternative: 4 Mio. INPI und 2.000 USDC
+von Public LPs, ohne Reserveverkauf; LPs besitzen ihre Einlageanteile.
+
+## 3. Zielarchitektur
+
+```mermaid
+flowchart TD
+    U["Käufer: USDC / BTC / ETH"] --> G["Geprüfter Gateway / externe Abwicklung"]
+    G --> S["Autorisierte Reserve-Verkaufstranche"]
+    S --> T["INPI an Käufer"]
+    S --> V["Gebundener Nettoerlös"]
+    R["Separater INPI-Matching-Bestand"] --> P["INPI / USDC AMM"]
+    V --> P
+    P --> L["Gesperrte Seed-LP-Rechte"]
+    LP["Public LP: beide Assets"] --> P
+    P --> F["Einlösbare Public LP-Rechte"]
+    C["x/creator + x/tokenfactory"] --> D["Weitere Creator-Pools"]
+    D --> P2["Optionaler Multi-Hop Router"]
+    P --> P2
+```
+
+Eigene DEX-Schicht als Architektur-Kandidat, z.B. x/liquidity bzw.
+x/amm erst nach Prüfung vorhandener SDK-kompatibler Module.
+x/tokenfactory erzeugt/verwaltet Creator-Denoms, SDK bank hält
+Balances, AMM besitzt Pool-State, LP-Supply und Lock-Vertrag.
+Keine doppelten State-Owner, kein leerer Scaffold.
+Zunächst ein Paar mit Testassets; erst später permissionless
+Creator/INPI und nach Freigabe weitere Quote-Assets. Jeder Pool
+separat bilanziert. Kein Anspruch auf Genesis-Reserve für Creator.
+Routing Creator A -> INPI -> USDC erst nach Slippage-/Mehrhop-Tests.
+
+Externes BTC/ETH kann nicht als nativer Assetbestand auf Inpinity
+erscheinen. Bevorzugt V1: ein rechtlich und technisch geeigneter
+externer Dienst wandelt auf Nutzerauftrag in USDC um; anschließend
+unterstützter, auditierter IBC-/Bridge-Pfad. Keine fremden Gelder im
+privaten Wallet, keine fingierten BTC/ETH-IOUs. Origin, Denom-Trace,
+Finalität, Replay und Rückzahlung bei Fehlern vor Integration.
+Circle CCTP unterstützt ausgewählte Domains; daraus folgt keine
+direkte Unterstützung von Inpinity. BTC-/ETH-Quote-Pools erst nach
+eigenem Threat Model und Genehmigung. Liquidität nicht zu früh auf
+kleine fragmentierte Pools aufteilen.
+
+## 4. Gründervergütung und transparente Reinvestition (Entwurf)
+
+LP-Erträge proportional zu tatsächlich eingebrachtem Kapital und
+LP-Rechten; Gebühren gesperrter Seed-LP verbleiben im Pool.
+Separat ausgewiesene Betriebsvergütung aus genehmigten
+Protokollgebühren ist möglich, kein privater Zugriff auf Poolprincipal
+oder zweckgebundene Verkaufserlöse. Kein garantierter Ertrag.
+
+Beispiel 0,30% Swapgebühr: 0,25% LP, 0,05% Protokoll.
+Von letzterer illustrativ 70% Growth Vault, 20% Betrieb/Entwicklung
+(inkl. genehmigter Gründervergütung), 10% Humanity Fund.
+Bei 10.000 USDC äquivalentem Volumen: 30 Gebühren, 25 LP,
+5 Protokoll, davon 3,50 Growth / 1 Betrieb / 0,50 Humanity.
+Kein automatisches Anrecht des Gründers auf Betriebsbudget, keine
+doppelte Gebührenbuchung. Charity-Basis gesondert entscheiden;
+der 10%-Reward-Kandidat bleibt unverändert. Gebühren je tatsächlichem
+Asset, kein erfundener USDC-Bestand. Ohne Volumen kein Fee-Ertrag.
+Growth Vault paart nur verfügbare Assets zum aktuellen zulässigen
+Verhältnis; keine Preisstützungsgarantie, kein automatisches Minting.
+
+## 5. Gates und Risiken
+
+1. Offline-Modell und Reservebuchhaltung; keine Live-Ausführung.
+2. Creator-/Tokenfactory-State-Vertrag und SDK-Bank-Invarianten.
+3. Isolierter AMM-Keeper oder geprüfte Integration, Testassets,
+   LP-Ownership, slippage/min-out, deadlines, atomic rollback, Lock,
+   Bank-Supply, Rundung, Manipulation/MEV und unabhängiges Audit.
+4. Rechtsprüfung (u.a. EU MiCA, öffentliche Angebote und ggf.
+   Krypto-Dienstleistungen, Steuern, AML und Verbraucherschutz).
+   Kleine Beträge sind keine pauschale Ausnahme. Vor öffentlichem
+   Fundraising tatsächliche Zulässigkeit und Offenlegung klären.
+5. Bridge-/IBC-Sicherheit, Liquiditäts- und Exit-Stresstest.
+6. Erst bei ausdrücklicher Freigabe und unabhängiger Prüfung realer Pilot.
+   Kein Rendite-, Preis-, TVL- oder Kapitalrückzahlungsversprechen.
+
+Referenzen: [Bootstrap](INPI_LIQUIDITY_BOOTSTRAP_V1.md),
+[Economy](INPI_ECONOMY_ENGINE_V1.md),
+[Creator](CREATOR_REGISTRY_V1.md),
+[Module Architecture](MODULE_ARCHITECTURE.md),
+[Uniswap Pool Mechanics](https://developers.uniswap.org/docs/protocols/v2/concepts/pools),
+[Circle Supported Domains](https://developers.circle.com/crosschain-transfers/supported-blockchains),
+[MiCA](https://eur-lex.europa.eu/eli/reg/2023/1114/oj/eng).
+
+## 6. Offline-Abnahme
+
+```bash
+python3 -B -m unittest discover -s chain/scripts -p test_liquidity_growth_study.py -v
+python3 -B chain/scripts/liquidity_growth_study.py --target-quote-units 2500000000
+```
+
+Nur idealisierte, konstante Preisrechnung mit 18/6 Dezimalstellen,
+keine Verkaufsausführung, AMM-Transaktion oder Gebührensimulation.
+Einheiten als Dezimalstrings; getrennte Sale-/Matching-Budgets.
+Die bestehende Liquidity Study bleibt der Swap-/LP-Kandidat.
+Keine neue nummerierte Chain-Idee, 400 bleibt Tokenfactory.
