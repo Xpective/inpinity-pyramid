@@ -28,10 +28,11 @@ func TestCreatorPyramidIsolation(t *testing.T) {
 	db := dbm.NewMemDB()
 	defer db.Close()
 	ms := store.NewCommitMultiStore(db, log.NewNopLogger())
+	// Let the multistore allocate a separate database prefix for each IAVL tree.
 	pyramidKey := storetypes.NewKVStoreKey("pyramid")
 	creator := creatorstore.Store{Key: storetypes.NewKVStoreKey("creator_fixture")}
-	ms.MountStoreWithDB(pyramidKey, storetypes.StoreTypeIAVL, db)
-	ms.MountStoreWithDB(creator.Key, storetypes.StoreTypeIAVL, db)
+	ms.MountStoreWithDB(pyramidKey, storetypes.StoreTypeIAVL, nil)
+	ms.MountStoreWithDB(creator.Key, storetypes.StoreTypeIAVL, nil)
 	require.NoError(t, ms.LoadLatestVersion())
 	ctx := sdk.NewContext(ms, cmtproto.Header{}, false, log.NewNopLogger())
 	pyramid := keeper.NewKeeper(runtime.NewKVStoreService(pyramidKey))

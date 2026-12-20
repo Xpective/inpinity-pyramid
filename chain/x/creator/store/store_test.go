@@ -28,7 +28,7 @@ func mount(t *testing.T, db dbm.DB) (Store, sdk.Context, storetypes.CommitMultiS
 	t.Helper()
 	k := Store{Key: storetypes.NewKVStoreKey("creator_fixture")}
 	ms := store.NewCommitMultiStore(db, log.NewNopLogger())
-	ms.MountStoreWithDB(k.Key, storetypes.StoreTypeIAVL, db)
+	ms.MountStoreWithDB(k.Key, storetypes.StoreTypeIAVL, nil)
 	require.NoError(t, ms.LoadLatestVersion())
 	return k, sdk.NewContext(ms, cmtproto.Header{}, false, log.NewNopLogger()), ms
 }
