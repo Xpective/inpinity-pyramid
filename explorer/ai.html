@@ -205,10 +205,13 @@
 <div class="eyebrow">WORTWISSEN · LOKAL</div>
 <h2 id="coach-title">Was bedeutet das Wort hier?</h2>
 <p class="live-note">Ich vergleiche deine Lektionen, das Wörterbuch und lokale Buchstellen. Berechnete π/φ-Messwerte speichere ich automatisch. Eine persönliche Erklärung übernehme ich erst nach deiner Bestätigung.</p>
+<details class="register-panel"><summary>Lokales Wortregister · gespeicherte Stände</summary>
+<form class="ai-form word-register"><label>Wort, Wortform, Beziehung oder Zahlencode<input maxlength="100" placeholder="Leer lassen für die letzten 50 Einträge"></label><button class="live-refresh">Register durchsuchen</button></form>
+<div role="status"></div></details>
 <form class="ai-form" id="coach-form">
 <label>Sprache<select id="coach-language"><option value="de">Deutsch</option><option value="en">Englisch</option><option value="he">Hebräisch</option><option value="el">Griechisch</option><option value="grc">Altgriechisch</option><option value="la">Latein</option><option value="ru">Russisch</option><option value="goh">Althochdeutsch</option><option value="gmh">Mittelhochdeutsch</option><option value="arc">Aramäisch</option><option value="got">Gotisch</option></select></label>
 <label>Wort<input id="coach-word" required maxlength="64" value="Maus" dir="auto"></label>
-<label class="ai-wide">Beispielsatz (optional) · verwende das Wort genau einmal<input id="coach-sentence" maxlength="512" value="Die Maus bewegt den Zeiger." dir="auto"></label>
+<label class="ai-wide">Beispielsatz (optional) · verwende das Wort genau einmal<input id="coach-sentence" maxlength="512" placeholder="z. B. Der Zug fährt ab." dir="auto"></label>
 <button type="submit" class="primary-button">Wort erklären</button>
 <button type="button" class="live-refresh" id="coach-lookup">Nur Wort nachschlagen</button>
 <button type="button" class="live-refresh" id="coach-discover">Wörter aus der Pyramide finden</button>
@@ -269,7 +272,10 @@ python3 -B ai_core.py coach-index --file "$HOME/Downloads/Band1.txt" --source "B
 <section class="panel live-panel" id="ai-word-network" aria-labelledby="word-network-title">
 <div class="eyebrow">GENESIS · WORTNETZWERK</div><h2 id="word-network-title">Wortnetz</h2>
 <p class="live-note">Vergleicht gespeicherte Wortcodes und beispielhafte Pfade ohne erneute Genesis-Suche. Mit Suchwort wird die passende Seite über den Zahlencode im aktuellen Archiv gesucht. Verglichen werden höchstens zwei Seiten je Sprache. Ohne Suchwort beginnt der Vergleich auf Seite eins. Zahlenähnlichkeit ist kein Beweis für gemeinsame Bedeutung oder Herkunft. Über Word DNA kannst du einzelne Wörter oder beide Wörter einer Beziehung anhand ihrer gespeicherten Quellen vergleichen.</p>
-<details open><summary>Mein Wortarchiv · in diesem Browser</summary>
+<details class="register-panel"><summary>Lokales Wortregister · gespeicherte Stände</summary>
+<form class="ai-form word-register"><label>Wort, Wortform, Beziehung oder Zahlencode<input maxlength="100" placeholder="Leer lassen für die letzten 50 Einträge"></label><button class="live-refresh">Register durchsuchen</button></form>
+<div role="status"></div></details>
+<details><summary>Gemerkte Pyramidenpfade · in diesem Browser</summary>
 <p class="live-note">Merke Fundstellen aus der Wortentdeckung oder dem Wortnetz. Wähle zwei davon für den Vergleich der Wort-DNA.</p>
 <div id="saved-words"></div><div id="saved-comparison"></div></details>
 <form id="ai-network-form" class="ai-form"><label>Wort (optional)<input id="ai-network-word" maxlength="64" placeholder="z. B. Maus"></label><label>Sprachraum<select id="ai-network-language"><option value="all">Deutsch · Altgriechisch · Hebräisch</option><option value="de">Deutsch</option><option value="grc">Altgriechisch</option><option value="he">Hebräisch</option><option value="en">Englisch</option><option value="la">Lateinisch</option><option value="el">Griechisch</option><option value="ru">Russisch</option></select></label><button id="ai-network-load" class="primary-button ai-wide" type="submit">Wortnetzwerk laden</button></form>

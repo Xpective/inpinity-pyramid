@@ -374,6 +374,19 @@ def check(browser, port):
     page.select_option("#coach-language", "de")
     page.click("#coach-form button[type=submit]")
     page.locator("#word-coach").get_by_text("Runde ausgefüllte Form", exact=False).first.wait_for()
+    page.fill("#coach-word", "Zug")
+    page.click("#coach-lookup")
+    page.once("dialog", lambda dialog: dialog.accept())
+    page.get_by_role("button", name="Ins Wortregister aufnehmen").click()
+    page.get_by_text("Im lokalen Wortregister gespeichert.", exact=True).wait_for()
+    page.reload(wait_until="domcontentloaded")
+    page.wait_for_selector("#studio-refresh:enabled")
+    page.click("#word-coach .register-panel > summary")
+    page.fill("#word-coach .word-register input", "Zug")
+    page.click("#word-coach .word-register button")
+    page.locator("#word-coach .register-panel details summary").first.click()
+    page.get_by_role("button", name="Mit heutigen Quellen prüfen").click()
+    page.get_by_text("Bereits im Wortregister", exact=True).wait_for()
     assert not errors, errors
 
 

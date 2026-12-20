@@ -239,8 +239,8 @@ class Handler(BaseHTTPRequestHandler):
             self.reply_json(429, {"error": "AI busy"})
             return
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
-            if operation == "visual-memory" and isinstance(exc, ValueError):
-                self.reply_json(400, {"error": "invalid visual request"})
+            if operation in ("visual-memory","coach-archive") and isinstance(exc, ValueError):
+                self.reply_json(400, {"error": "invalid local request"})
                 return
             self.reply_json(503, {"error": "local AI unavailable or invalid"})
             return
@@ -252,7 +252,7 @@ class Handler(BaseHTTPRequestHandler):
     def do_POST(self) -> None:
         research_route = self.path in ("/api/v1/ai/research-show", "/api/v1/ai/research-review", "/api/v1/ai/research-words", "/api/v1/ai/research-scan", "/api/v1/ai/research-discover", "/api/v1/ai/research-register-status", "/api/v1/ai/research-register-next", "/api/v1/ai/research-register-show", "/api/v1/ai/research-register-catalog", "/api/v1/ai/research-word-network", "/api/v1/ai/research-word-dna", "/api/v1/ai/research-decoder", "/api/v1/ai/research-word-answer-status", "/api/v1/ai/research-word-answer-submit", "/api/v1/ai/research-word-preflight", "/api/v1/ai/research-word-review-status", "/api/v1/ai/research-word-review-decide", "/api/v1/ai/research-word-lesson-preview", "/api/v1/ai/research-word-reward-preview", "/api/v1/ai/research-word-reward-status", "/api/v1/ai/research-control")
         coach_route = self.path in ("/api/v1/ai/coach", "/api/v1/ai/coach-confirm",
-                                    "/api/v1/ai/coach-discover", "/api/v1/ai/coach-reading")
+                                    "/api/v1/ai/coach-discover", "/api/v1/ai/coach-reading", "/api/v1/ai/coach-archive")
         visual_route = self.path == "/api/v1/ai/visual-memory"
         if visual_route:
             if not self.server.visual_memory_enabled:

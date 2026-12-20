@@ -164,6 +164,119 @@
        [...el('coach-language').options].some(o=>o.value===detail.language))
       focusCoach(detail.language,detail.word,detail.word);
   });
+  function linkedWord(word,language){
+    if(!/^[\p{L}\p{M}\p{N}]{1,64}$/u.test(word))return make('span',word);
+    return action(word,()=>{
+      focusCoach(language,word,word);
+      coachForm.requestSubmit();
+    });
+  }
+  function origins(r){
+    const box=make('details','','ai-candidate');
+    const lex=r.lexical;
+    box.append(make('summary','Wortstamm, Herkunft und Beziehungen · '+lex.entries.length+' Einträge'));
+    if(!lex.entries.length)box.append(make('p','Keine Wörterbuchquelle zur Herkunft vorhanden.'));
+    for(const entry of lex.entries){
+      const o=entry.origin;
+      box.append(make('h4',o.word+' · '+o.source+' · Zeile '+o.line));
+      if(entry.etymology)box.append(make('p',entry.etymology));
+      else box.append(make('p','Herkunft in diesem Eintrag offen.'));
+      if(entry.stem_hint)box.append(make('p','Möglicher Stamm „'+entry.stem_hint+'“ aus dem gemeinsamen Anfang von Wortformen. Sprachlich ungeprüft.'));
+      const groups=new Map([['Grundform',entry.bases],['Stamm laut Quelle',entry.stems],
+        ['Wurzel laut Quelle',entry.roots],['Wortformen',entry.forms]]);
+      for(const link of entry.relations){
+        if(!groups.has(link.kind))groups.set(link.kind,[]);
+        groups.get(link.kind).push(link.word);
+      }
+      for(const [name,words] of groups){
+        if(!words.length)continue;
+        const row=make('div','','network-tags');
+        row.append(make('strong',name));
+        for(const word of words)row.append(name==='Wurzel laut Quelle'?make('span',word):linkedWord(word,r.language));
+        box.append(row);
+      }
+    }
+    if(lex.historical.length){
+      box.append(make('h4','Historische Texttreffer · keine gesicherte Abstammung'));
+      for(const h of lex.historical)box.append(make('p',h.text),make('small',h.source+' · Scanseite '+h.page));
+    }else box.append(make('small',lex.history_available?'Kein historischer Texttreffer.':'Historischer Seitenindex nicht installiert.'));
+    return box;
+  }
+  const register=body=>request('coach-archive',body);
+  function archiveView(p){
+    const card=make('article','','ai-candidate');
+    card.append(make('h3',p.word+' · '+p.language),make('p',p.sentence),make('p',p.explanation),origins(p));
+    if(p.local)card.append(make('p','Persönliche Erklärung · '+p.local));
+    if(p.question)card.append(make('p','Rückfrage · '+p.question));
+    for(const sense of p.senses)card.append(make('p',sense.text),make('small',sense.origin.source+' · Zeile '+sense.origin.line));
+    for(const b of p.books)card.append(make('p',b.text),make('small',b.source+' · '+b.location));
+    for(const link of p.links)card.append(make('p',[link.subject,link.predicate,link.value].join(' ')));
+    const words=make('div','','network-tags');
+    for(const t of p.translations)words.append(make('span',t.language),linkedWord(t.word,t.language));
+    card.append(words);
+    if(p.measurement.digits)card.append(action('π / φ · '+p.measurement.digits,()=>digitsLab(p.measurement.digits)));
+    card.append(action('Mit heutigen Quellen prüfen',()=>{
+      focusCoach(p.language,p.word,p.sentence);coachForm.requestSubmit();
+    }));
+    return card;
+  }
+  function registerRows(rows){
+    const box=make('div');
+    for(const row of rows){
+      const d=make('details');
+      d.append(make('summary',row.word+' · '+row.language+' · Nr. '+row.number+' · '+row.created+' UTC · '+row.match));
+      d.ontoggle=async()=>{
+        if(!d.open||d.childElementCount>1)return;
+        const slot=make('div','Lade gespeicherten Stand …');d.append(slot);
+        try{
+          const saved=await register({op:'open',id:row.id});
+          slot.replaceChildren(archiveView(saved.profile));
+        }catch{slot.textContent='Eintrag nicht lesbar. Bitte Suche wiederholen.';}
+      };
+      box.append(d);
+    }
+    return box;
+  }
+  for(const form of document.querySelectorAll('.word-register')){
+    const output=form.nextElementSibling;
+    let version=0;
+    form.onsubmit=async event=>{
+      event.preventDefault();
+      const token=++version;
+      output.textContent='Suche im lokalen Register …';
+      try{
+        const {rows}=await register({op:'search',query:form.querySelector('input').value.trim()});
+        if(token!==version)return;
+        output.replaceChildren(rows.length?registerRows(rows):make('p','Kein gespeicherter Eintrag. Im Lerndialog ein Wort nachschlagen und aufnehmen.'));
+      }catch{if(token===version)output.textContent='Wortregister nicht erreichbar. Lerndialog im Explorer aktivieren.';}
+    };
+  }
+  function profileControls(r){
+    const box=make('div','','profile-actions');
+    const status=make('p','','live-note');status.setAttribute('role','status');
+    const button=action('Ins Wortregister aufnehmen',async()=>{
+      if(!confirm('„'+r.word+'“ mit Satz, persönlichen Angaben, Quellen und Zahlencode lokal im Klartext archivieren?'))return;
+      button.disabled=true;
+      status.textContent='Quellen werden erneut geprüft …';
+      try{
+        const result=await register({op:'save',word:r.word,language:r.language,sentence:r.sentence,id:r.profile_id,confirm:true});
+        if(result.id!==r.profile_id||result.learning_mutated!==false)throw Error();
+        status.textContent=result.added?'Im lokalen Wortregister gespeichert.':'Dieser Stand ist bereits gespeichert.';
+        button.textContent='Im Register';
+      }catch{
+        status.textContent='Speicherung nicht bestätigt. Bitte das Wort erneut nachschlagen und die Quellen prüfen.';
+        button.disabled=false;
+      }
+    });
+    if(r.indexed.some(row=>row.id===r.profile_id)){button.disabled=true;button.textContent='Bereits im Wortregister';}
+    box.append(button,status);
+    if(r.indexed.length){
+      const saved=make('details');
+      saved.append(make('summary','Passende Registereinträge · '+r.indexed.length),registerRows(r.indexed));
+      box.append(saved);
+    }
+    return box;
+  }
   function showCoach(r, data) {
     if(r.kind!=='word-coach'||r.word!==data.word||r.sentence!==data.sentence||
        r.language!==data.language||r.main_ledger_changed!==false||r.learning_mutated!==Boolean(data.confirm)||r.real_payment!==false||
@@ -188,6 +301,8 @@
       card.append(make('p','Wissensnetz · '+edge.subject+' '+edge.predicate+' '+edge.value+
         (edge.contested?' (umstritten)':edge.stance==='supports'?' (gestützt)':' (Gegenbeleg)')));
     }
+    if(r.lexical)card.append(profileControls(r),origins(r));
+    if(r.index_unavailable)card.append(make('p','Wortregister oder historische Quellen nicht lesbar. Keine Archivierung möglich.'));
     transfer(card,data,r);
     window.visualService.then(async api=>{
       if(!api)return;
@@ -229,6 +344,8 @@
       section.append(make('small','Archivpfad und Vorwärtsstrom sind getrennte Suchbereiche. Zahlen sind kein Bedeutungsnachweis.'));
       card.append(section);
     }
+    const books=make('details','','ai-candidate');
+    if(r.books.length){books.append(make('summary','Buchstellen · '+r.books.length));results.append(books);}
     for(const book of r.books){
       const box=make('article','','ai-candidate');
       box.append(make('h3',book.source+' · '+book.location),make('p',book.text));
@@ -245,7 +362,7 @@
         cite.onclick=()=>confirmLesson({choice:book.id});
         box.append(cite);
       }
-      results.append(box);
+      books.append(box);
     }
     function confirmLesson(answer) {
       if(busy||!r.preview)return;
@@ -255,7 +372,7 @@
     }
     const lexical=r.dictionary_data;
     if(lexical){
-      const section=make('details','','ai-candidate');section.open=true;
+      const section=make('details','','ai-candidate');
       section.append(make('summary','Wörterbuch · Wortformen und Übersetzungen'));
       if(lexical.status!=='found')section.append(make('p',lexical.status==='not_installed'?
         'Lokale Wörterbuchdatei fehlt.':'Kein Eintrag für diese Schreibweise in dieser Sprache.'));
@@ -285,6 +402,12 @@
       results.append(section);
     }
     if(r.question)results.append(make('strong',r.question));
+    const senses=make('details','','ai-candidate');
+    if(r.options.length){
+      senses.append(make('summary','Bedeutungen und Beispiele · '+r.options.length));
+      senses.open=r.options.length<=3;
+      results.append(senses);
+    }
     for(const item of r.options){
       const option=make('article','','ai-candidate');
       option.append(make('h3',item.text+(item.truncated?' …':'')),
@@ -295,7 +418,7 @@
         select.onclick=()=>confirmLesson({choice:item.id});
         option.append(select);
       }
-      results.append(option);
+      senses.append(option);
     }
     if(r.preview){
       const feedback=make('form','','ai-form');
@@ -339,7 +462,8 @@
       lock(false);
     }
   }
-  coachForm.oninput=()=>{results.replaceChildren();coachStatus('Bereit für eine neue Abfrage.');};
+  let lastWord=el("coach-word").value;
+  coachForm.oninput=e=>{if(e.target.id==='coach-word'&&el('coach-sentence').value===lastWord)el('coach-sentence').value='';lastWord=el('coach-word').value;results.replaceChildren();coachStatus('Bereit für eine neue Abfrage.');};
   el('coach-language').onchange=()=>{
     picks.replaceChildren();
     const available=['de','en','la','ru','el','grc','he'].includes(coachInput().language);
@@ -349,6 +473,7 @@
   coachForm.onsubmit=e=>{
     e.preventDefault();
     if(!el('coach-sentence').value.trim())el('coach-sentence').value=el('coach-word').value.trim();
+    lastWord=el("coach-word").value;
     coachRequest('coach',coachInput());
   };
   el('coach-lookup').onclick=()=>{
@@ -1384,6 +1509,12 @@
     text('ai-network-scope','');text('ai-network-json','—');
     status('ai-network-status','Gespeicherte Wortpfade werden verglichen…','info');
     const language=el('ai-network-language').value,word=el('ai-network-word').value.trim();
+    const registerForm=document.querySelector('#ai-word-network .word-register');
+    if(word){
+      registerForm.closest('details').open=true;
+      registerForm.querySelector('input').value=word;
+      registerForm.requestSubmit();
+    }
     const data={languages:language==='all'?['de','grc','he']:[language]};
     if(word)data.word=word;
     try{

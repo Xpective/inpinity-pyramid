@@ -53,6 +53,10 @@ def coach_arguments(operation, data):
 
 
 def arguments(operation, data=None):
+    if operation == "coach-archive":
+        if not isinstance(data, dict) or data.get("op") not in ("search","open","save"):
+            raise ValueError("invalid archive request")
+        return ["coach-archive"]
     if operation == "visual-memory":
         if not isinstance(data, dict) or data.get("op") not in ("observe","review","forget","status","word","motif"):
             raise ValueError("invalid visual request")
@@ -300,7 +304,7 @@ def run(root, operation, data=None):
         raise OSError('existing local AI engine or ledger unavailable')
     if operation == 'ask' and not (home / 'dictionaries.sqlite').is_file():
         raise OSError('local dictionary unavailable')
-    if operation == "visual-memory":
+    if operation in ("visual-memory", "coach-archive"):
         # Separate SQLite transactions. Never put private labels or notes in argv.
         payload = json.dumps(data, ensure_ascii=False).encode("utf-8")
         if len(payload) > MAX_BODY:

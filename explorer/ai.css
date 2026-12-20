@@ -101,3 +101,7 @@
 #inpimage select{min-width:0;max-width:100%}
 #inpimage,#saved-words{overflow-wrap:anywhere}
 #saved-words input{width:auto}
+.register-panel{margin:1rem 0;padding:1rem;border:1px solid #354560;border-radius:12px;overflow-wrap:anywhere}
+.register-panel summary,.profile-actions summary{cursor:pointer;padding:.4rem 0}
+.profile-actions{margin:1rem 0}
+.profile-actions>button{border-color:#65daba;color:#95efd9}

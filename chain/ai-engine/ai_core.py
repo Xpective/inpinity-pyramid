@@ -68,6 +68,10 @@ def run(args):
     if args.command == "image-check":
         from knowledge import tripixel
         return tripixel.inspect(args.file, args.expected_root)
+    if args.command == "coach-archive":
+        import sys
+        from knowledge import word_index
+        return word_index.process(args.home, json.loads(sys.stdin.buffer.read(8192)))
     if args.command == "coach-reading":
         from knowledge import word_coach
         return word_coach.reading(args.home, args.language, args.word)
@@ -81,8 +85,10 @@ def run(args):
             return word_coach.discover(args.home, args.language)
         if args.confirm != bool(args.preview) or args.preview == "":
             raise ValueError("explicit confirmation and preview required together")
-        return word_coach.explain(args.home, args.language, args.word, args.sentence,
+        from knowledge import word_index
+        result = word_coach.explain(args.home, args.language, args.word, args.sentence,
                                   pin=args.preview, choice=args.choice, experience=args.experience)
+        return word_index.attach(args.home, result)
     if args.command == "demo":
         return demo()
     path = args.home / "learning-core" / "lessons.sqlite"
@@ -499,6 +505,7 @@ def main():
     index.add_argument("--source", required=True)
     discover = commands.add_parser("coach-discover")
     discover.add_argument("--language", required=True)
+    commands.add_parser("coach-archive")
     reading = commands.add_parser("coach-reading")
     reading.add_argument("--language", required=True)
     reading.add_argument("--word", required=True)

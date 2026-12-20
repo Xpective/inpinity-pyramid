@@ -1177,3 +1177,7 @@ Free-form text-to-image synthesis remains open.
 ## InpImage und gemeinsame Quellen
 
 [Import, Wortarchiv, Belegabruf und InpImage](AI_INPIMAGE_READING.md) verbinden lokale Quellen über vorhandene Indizes. Die gezielte Wortsuche kann über den Seitencursor spätere Fundstellen erreichen. Lektüren liefern Hinweise für die Illustration. Eine allgemeine Text-zu-Bild-Generierung bleibt offen.
+
+## Lokales Wortregister
+
+[Wortregister und Beispiel Zug](AI_WORD_REGISTER.md) verbinden L04/L05 und P05 mit dem Lerndialog. Gespeicherte Quellenstände sind über Wortformen, Beziehungen, Übersetzungen und Zahlencodes auffindbar. Die historische Abstammung und automatische semantische Freigabe bleiben offen.

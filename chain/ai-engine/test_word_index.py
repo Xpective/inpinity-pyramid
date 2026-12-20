@@ -1,0 +1,83 @@
+"""Synthetic source assertions only, including the placeholder root."""
+from contextlib import closing
+import hashlib
+import json
+from pathlib import Path
+import sqlite3
+import tempfile
+import unittest
+
+from dictionaries.registry import Registry
+from knowledge import word_coach, word_index as wi
+
+
+class IndexTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.home = Path(tmp.name)
+        entry = dict(word="Zug", pos="noun", forms=[dict(form="Züge"), dict(form="Zuges")],
+                     etymology_text="Herkunft aus der Testquelle",
+                     etymology_templates=[dict(name="root", args={"1":"de","2":"test","3":"*test"})],
+                     senses=[dict(glosses=["Verkehrsmittel"], synonyms=[dict(word="Bahn")]),
+                             dict(glosses=["Spielhandlung"])],
+                     translations=[dict(code="en", word="train")])
+        with closing(Registry(self.home/"dictionaries.sqlite")) as registry, registry.db as db:
+            db.execute("INSERT INTO dictionary_sources VALUES('src','digest','de','Test')")
+            db.execute("INSERT INTO dictionary_entries VALUES('src',1,'Zug','zug',?)",(json.dumps(entry),))
+        with closing(sqlite3.connect(self.home/"historical.sqlite")) as db, db:
+            db.execute("CREATE TABLE historical_pages(pdf,page,source,text,digest)")
+            db.execute("INSERT INTO historical_pages VALUES('a',14,'Band 1','Ein Zug',?)",
+                       (hashlib.sha256(b"Ein Zug").hexdigest(),))
+
+    def preview(self):
+        r = wi.attach(self.home, word_coach.explain(self.home,"de","Zug","Der Zug kommt."))
+        return dict(op="save", word="Zug", language="de", sentence=r["sentence"],
+                    id=r["profile_id"], confirm=True)
+
+    def test_reverse_links_and_replay(self):
+        q = self.preview()
+        self.assertFalse(wi.search(self.home))
+        self.assertTrue(wi.process(self.home,q)["added"])
+        self.assertFalse(wi.process(self.home,q)["added"])
+        for word in ("Zug","ZÜGE","Bahn","*test","train","26217"):
+            self.assertEqual(wi.search(self.home, word)[0]["id"],q["id"])
+        self.assertFalse(wi.search(self.home,"train","de"))
+        saved = wi.process(self.home,dict(op="open",id=q["id"]))["profile"]
+        self.assertEqual(saved["lexical"]["historical"][0]["page"],14)
+        self.assertEqual(saved["lexical"]["entries"][0]["stem_hint"],"Zug")
+        self.assertEqual(len(saved["senses"]),2)
+        self.assertEqual(saved["lexical"]["entries"][0]["roots"],["*test"])
+        self.assertFalse(wi.search(self.home,"test"))
+        self.assertEqual(self.preview(),q)
+
+    def test_stale_and_confirm(self):
+        q = self.preview()
+        for bad in (dict(q,confirm=1),dict(q,arbitrary="x")):
+            with self.assertRaises(ValueError):
+                wi.process(self.home,bad)
+        wi.process(self.home,q)
+        path = self.home/"zug.txt"
+        path.write_text("Der Zug kommt.",encoding="utf-8")
+        word_coach.index_book(self.home,path,"Neu")
+        self.assertEqual(wi.process(self.home,q)["error"],"stale")
+        self.assertTrue(wi.process(self.home,self.preview())["added"])
+        self.assertEqual(len(wi.search(self.home,"Zug")),2)
+        self.assertEqual(wi.process(self.home,dict(op="open",id=q["id"]))["profile"]["books"],[])
+
+    def test_history_tamper(self):
+        with closing(sqlite3.connect(self.home/"historical.sqlite")) as db, db:
+            db.execute("UPDATE historical_pages SET text='Zug geändert'")
+        r = wi.attach(self.home,word_coach.explain(self.home,"de","Zug","Zug"))
+        self.assertTrue(r["index_unavailable"])
+        self.assertNotIn("profile_id",r)
+
+    def test_no_dictionary_or_history(self):
+        (self.home/"dictionaries.sqlite").unlink()
+        (self.home/"historical.sqlite").unlink()
+        q = self.preview()
+        self.assertTrue(wi.process(self.home,q)["added"])
+        with closing(sqlite3.connect(self.home/"word-coach/profiles.sqlite")) as db, db:
+            db.execute("UPDATE profiles SET payload='{}'")
+        with self.assertRaises(ValueError):
+            wi.process(self.home, dict(op="open",id=q["id"]))

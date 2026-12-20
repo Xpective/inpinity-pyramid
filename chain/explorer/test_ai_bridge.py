@@ -92,6 +92,14 @@ class AIStudioTests(unittest.TestCase):
         self.assertEqual(self.request(path+'-discover','POST',{'language':'de'},self.headers)[0],200)
         self.assertEqual(self.request(path+'-index','POST',data,self.headers)[0],405)
 
+    def test_register_needs_local_opt_in(self):
+        path = "/api/v1/ai/coach-archive"
+        data = {"op":"search","query":"Zug"}
+        self.assertEqual(self.request(path,"POST",data,self.headers)[0],405)
+        self.server.word_coach_enabled = True
+        self.assertEqual(self.request(path,"POST",data,dict(self.headers,Origin="https://invalid.test"))[0],403)
+        self.assertEqual(self.request(path,"POST",data,self.headers)[0],200)
+
     def test_coach_real_roundtrip(self):
         self.server.word_coach_enabled = True
         self.server.root = Path(__file__).resolve().parents[2]
