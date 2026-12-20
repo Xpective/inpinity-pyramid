@@ -1,5 +1,6 @@
 """Integration checks with a temporary HOME, a fake RPC and the real Explorer."""
 import base64
+from contextlib import ExitStack
 import json
 import os
 from pathlib import Path
@@ -22,9 +23,29 @@ class LocalServicesTest(unittest.TestCase):
         self.home = self.root / "inpinity-genesis-validation-1"
         self.env = dict(os.environ, HOME=str(self.root))
         self.env["PATH"] = str(Path(sys.executable).parent) + os.pathsep + os.environ["PATH"]
+        # Reserve distinct ephemeral ports together, never the live service ports.
+        # Release before child startup; a subsequent bind race fails closed.
+        with ExitStack() as stack:
+            ports = []
+            while len(ports) < 5:
+                sock = stack.enter_context(socket.socket())
+                sock.bind(("127.0.0.1", 0))
+                port = sock.getsockname()[1]
+                if port not in {p for group in svc.PORTS.values() for p in group}:
+                    ports.append(port)
+        self.ports = {"testchain": ports[:4], "explorer": ports[4:]}
+        self.explorer_port = ports[4]
 
     def invoke(self, action, success=True):
-        result = subprocess.run([str(Path(__file__).with_name(action + ".sh"))],
+        # Override ports only inside this test subprocess. Production shell
+        # wrappers and their fixed ports remain unchanged.
+        harness = (
+            "import json,sys; import local_services as svc; "
+            "svc.PORTS=json.loads(sys.argv.pop(1)); svc.main()"
+        )
+        result = subprocess.run([sys.executable, "-B", "-c", harness,
+                                 json.dumps(self.ports), action],
+                                cwd=Path(__file__).resolve().parent,
                                 env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, timeout=20)
         self.assertEqual(result.returncode == 0, success, result.stdout)
@@ -46,13 +67,15 @@ class LocalServicesTest(unittest.TestCase):
         fake.parent.mkdir()
         fake.write_text("""#!/usr/bin/env python3
 from http.server import BaseHTTPRequestHandler, HTTPServer
+import sys
 class Status(BaseHTTPRequestHandler):
     def do_GET(self):
         self.send_response(200)
         self.end_headers()
         self.wfile.write(b'{"result":{"node_info":{"network":"inpinity-pyramid-1"},"sync_info":{"latest_block_height":"9251","catching_up":false}}}')
 try:
-    HTTPServer(("127.0.0.1", 26657), Status).serve_forever()
+    address = sys.argv[sys.argv.index("--rpc.laddr") + 1]
+    HTTPServer(("127.0.0.1", int(address.rsplit(":", 1)[1])), Status).serve_forever()
 except KeyboardInterrupt:
     pass
 """)
@@ -74,11 +97,11 @@ except KeyboardInterrupt:
 
     def test_busy_port(self):
         with socket.socket() as sock:
-            sock.bind(("127.0.0.1", 8001))
+            sock.bind(("127.0.0.1", self.explorer_port))
             sock.listen()
             self.assertIn("bereits belegt", self.invoke("start_explorer", False))
             self.assertIn("Kein Signal", self.invoke("stop_explorer", False))
-            self.assertEqual(sock.getsockname()[1], 8001)
+            self.assertEqual(sock.getsockname()[1], self.explorer_port)
 
     def test_unknown_process(self):
         with subprocess.Popen(["sleep", "30"]) as other:
@@ -94,7 +117,7 @@ except KeyboardInterrupt:
         self.fixture()
         self.addCleanup(self.invoke, "stop_testchain")
         self.addCleanup(self.invoke, "stop_explorer")
-        self.assertIn("8001", self.invoke("start_explorer"))
+        self.assertIn(str(self.explorer_port), self.invoke("start_explorer"))
         self.assertIn("9251", self.invoke("start_testchain"))
         for service in ("explorer", "testchain"):
             state = self.run_dir / (service + ".json")
@@ -103,10 +126,10 @@ except KeyboardInterrupt:
             self.assertEqual(state.read_bytes(), original)
         status = self.invoke("status_testchain")
         self.assertIn("9251", status)
-        self.assertIn("8001", status)
+        self.assertIn(str(self.explorer_port), status)
         self.assertIn("beendet", self.invoke("stop_testchain"))
         self.assertIn("bereits gestoppt", self.invoke("stop_testchain"))
-        self.assertIn("8001", self.invoke("status_testchain"))
+        self.assertIn(str(self.explorer_port), self.invoke("status_testchain"))
         self.assertIn("beendet", self.invoke("stop_explorer"))
         self.assertEqual(self.invoke("status_testchain").count("gestoppt"), 2)
 

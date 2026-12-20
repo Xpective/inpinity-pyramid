@@ -23,7 +23,9 @@ NETWORK = "inpinity-pyramid-1"
 ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 HOST = "127.0.0.1"
 PORTS = {"testchain": (26657, 26656, 1317, 9090), "explorer": (8001,)}
-URL = "http://127.0.0.1:8001/explorer/"
+def explorer_url():
+    return f"http://{HOST}:{PORTS['explorer'][0]}/explorer/"
+
 
 
 def require(ok, message):
@@ -71,13 +73,14 @@ def build():
 
 def command(service):
     if service == "testchain":
+        rpc, p2p, api, grpc = PORTS[service]
         return [str(BINARY), "start", "--home", str(HOME),
-                "--rpc.laddr", "tcp://127.0.0.1:26657", "--api.enable=true",
-                "--api.address", "tcp://127.0.0.1:1317", "--grpc.address", "127.0.0.1:9090",
-                "--p2p.laddr", "tcp://127.0.0.1:26656"]
+                "--rpc.laddr", f"tcp://{HOST}:{rpc}", "--api.enable=true",
+                "--api.address", f"tcp://{HOST}:{api}", "--grpc.address", f"{HOST}:{grpc}",
+                "--p2p.laddr", f"tcp://{HOST}:{p2p}"]
     venv = Path.home() / ".inpinity-ai/venv/bin/python"
     return [str(venv) if venv.is_file() else sys.executable, "-B",
-            str(CHAIN / "explorer/server.py"), "--port", "8001", "--enable-word-coach",
+            str(CHAIN / "explorer/server.py"), "--port", str(PORTS[service][0]), "--enable-word-coach",
             "--enable-research-review", "--enable-answer-inbox"]
 
 
@@ -128,7 +131,7 @@ def probe(service):
             return None
         obj = json.loads(response.read(1024 * 1024))
         if service == "explorer":
-            return URL if all(obj[k] is True for k in ("coach", "research", "inbox")) else None
+            return explorer_url() if all(obj[k] is True for k in ("coach", "research", "inbox")) else None
         node = obj["result"]
         require(node["node_info"]["network"] == NETWORK, "Unerwartetes RPC-Netzwerk.")
         sync = node["sync_info"]
