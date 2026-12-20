@@ -35,11 +35,26 @@ class AIStudioTests(unittest.TestCase):
             r=c.getresponse(); return r.status,json.loads(r.read())
         finally: c.close()
 
+    def test_private_visual_service(self):
+        path = "/api/v1/ai/visual-memory"
+        data = {"op": "status"}
+        self.assertEqual(self.request(path, "POST", data, self.headers)[0], 405)
+        self.server.visual_memory_enabled = True
+        bad = dict(self.headers, Origin="https://invalid.test")
+        self.assertEqual(self.request(path, "POST", data, bad)[0], 403)
+        self.server.root = Path(__file__).resolve().parents[2]
+        self.server.ai_reader = ai_bridge.run
+        with patch.dict("os.environ", HOME=self.temp.name):
+            status, result = self.request(path, "POST", data, self.headers)
+            self.assertEqual(status, 200)
+            self.assertEqual(result["stats"]["images"], 0)
+            self.assertEqual(self.request(path, "POST", dict(data, file="x"), self.headers)[0], 400)
+
     def test_studio_capabilities_and_integration(self):
         for op in ("studio", "chain-check", "integrate"):
             self.assertEqual(self.request("/api/v1/ai/"+op)[0], 403)
         fetch = lambda op: self.request("/api/v1/ai/"+op, headers=self.headers)
-        self.assertEqual(fetch("studio"), (200, dict(coach=False, research=False, inbox=False)))
+        self.assertEqual(fetch("studio"), (200, dict(coach=False, visual=False, research=False, inbox=False)))
         self.server.word_coach_enabled = True
         self.assertTrue(fetch("studio")[1]["coach"])
         self.assertEqual(fetch("integrate")[0], 200)

@@ -55,6 +55,16 @@ def demo():
 
 
 def run(args):
+    if args.command in ("visual-memory", "visual-status", "visual-word"):
+        import sys
+        from knowledge import visual_memory
+        if args.command == "visual-memory":
+            data = json.loads(sys.stdin.buffer.read(8192))
+        elif args.command == "visual-word":
+            data = dict(op="word", word=args.word, language=args.language)
+        else:
+            data = dict(op="status")
+        return visual_memory.process(args.home, data)
     if args.command == "image-check":
         from knowledge import tripixel
         return tripixel.inspect(args.file, args.expected_root)
@@ -469,6 +479,11 @@ def main():
     parser.add_argument("--home", type=Path, default=Path.home() / ".inpinity-ai")
     parser.add_argument("--expected", help="require this previous ledger head")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("visual-memory", help="local visual episode as JSON on stdin")
+    commands.add_parser("visual-status")
+    visual = commands.add_parser("visual-word")
+    visual.add_argument("--word", required=True)
+    visual.add_argument("--language", default="de")
     image = commands.add_parser("image-check")
     image.add_argument("--file", type=Path, required=True)
     image.add_argument("--expected-root")

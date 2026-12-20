@@ -10,6 +10,7 @@ MAX_BODY = 4096
 MAX_OUTPUT = 2 * 1024 * 1024
 LANGUAGES = frozenset(('de','en','el','grc','he','ru','la','arc','got','goh','gmh'))
 BUSY = threading.BoundedSemaphore(1)
+VISUAL_BUSY = threading.BoundedSemaphore(2)
 
 
 def coach_arguments(operation, data):
@@ -45,6 +46,10 @@ def coach_arguments(operation, data):
 
 
 def arguments(operation, data=None):
+    if operation == "visual-memory":
+        if not isinstance(data, dict) or data.get("op") not in ("observe","review","forget","status","word"):
+            raise ValueError("invalid visual request")
+        return ["visual-memory"]
     if operation in ("coach","coach-confirm","coach-discover"):
         return coach_arguments(operation, data)
     if operation in ('memory', 'audit', 'integrate', 'contextual-questions') and data is None:
@@ -284,10 +289,28 @@ def run(root, operation, data=None):
     args = arguments(operation, data)
     engine = root / 'chain/ai-engine'
     home = Path.home() / '.inpinity-ai'
-    if not (engine / 'ai_core.py').is_file() or (not operation.startswith(('research-', 'coach')) and not (home / 'learning-core/lessons.sqlite').is_file()):
+    if not (engine / 'ai_core.py').is_file() or (not operation.startswith(('research-', 'coach', 'visual-memory')) and not (home / 'learning-core/lessons.sqlite').is_file()):
         raise OSError('existing local AI engine or ledger unavailable')
     if operation == 'ask' and not (home / 'dictionaries.sqlite').is_file():
         raise OSError('local dictionary unavailable')
+    if operation == "visual-memory":
+        # Separate SQLite transactions. Never put private labels or notes in argv.
+        payload = json.dumps(data, ensure_ascii=False).encode("utf-8")
+        if len(payload) > MAX_BODY:
+            raise ValueError("visual request too large")
+        if not VISUAL_BUSY.acquire(blocking=False):
+            raise RuntimeError("visual memory busy")
+        try:
+            completed = subprocess.run([sys.executable, "-E", "-s", "-B", str(engine/"ai_core.py"),
+                                        "--home", str(home), *args], cwd=engine, input=payload,
+                                       capture_output=True, timeout=20, check=False)
+            if completed.returncode == 2:
+                raise ValueError("invalid visual request")
+            if completed.returncode or len(completed.stdout) > MAX_OUTPUT:
+                raise OSError("visual request failed")
+            return json.loads(completed.stdout)
+        finally:
+            VISUAL_BUSY.release()
     if not BUSY.acquire(blocking=False):
         raise RuntimeError('AI busy')
     try:

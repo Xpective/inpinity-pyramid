@@ -118,18 +118,26 @@ def check(browser, port):
         assert "Kreis" in page.inner_text("#shape-note")
         page.locator("#shape-depth").fill("5")
         assert "100 %" in page.inner_text("#shape-score")
+        page.wait_for_selector("#visual-decision")
         if cx == 44:
+            assert "Kreis" in page.inner_text("#visual-answer")
+            page.click('[data-vote="partial"]')
+            page.locator("#visual-answer").filter(has_text="Was fehlt").wait_for()
             assert page.locator("#image-alternatives button").count() >= 2
             page.locator("#image-alternatives button").filter(has_text="Kreis").first.click()
             assert page.input_value("#shape-label") == "Kreis"
             page.fill("#shape-label", "Scheibe")
             page.fill("#shape-explanation", "Runde ausgefüllte Form")
         else:
+            assert "Scheibe" in page.inner_text("#visual-answer")
+            page.click('[data-vote="yes"]')
+            page.locator("#visual-answer").filter(has_text="Deine Zuordnung").wait_for()
             assert "Scheibe" in page.inner_text("#image-question")
             assert "Runde ausgefüllte Form" in page.inner_text("#image-alternatives")
             page.click("#use-guess")
         page.once("dialog", lambda dialog: dialog.accept())
         page.click("#learn-image")
+        page.locator("#visual-history").get_by_text("Eigene Zuordnung · Scheibe", exact=False).first.wait_for(state="attached")
     assert "2 unterschiedliche Bildraster" in page.inner_text("#image-learning-count")
     with page.expect_download() as grab:
         page.click("#export-visual-examples")
@@ -348,6 +356,13 @@ def check(browser, port):
     page.set_input_files("#image-open", dict(name="fake.png",mimeType="image/png",buffer=b"<svg/>"))
     page.locator("#image-status").filter(has_text="Unbekanntes").wait_for()
     assert not page.locator("#image-tools").is_visible()
+    page.click("#studio-mobile")
+    page.click('#studio-nav a[href="#word-coach"]')
+    page.fill("#coach-word", "Scheibe")
+    page.fill("#coach-sentence", "Die Scheibe ist rund.")
+    page.select_option("#coach-language", "de")
+    page.click("#coach-form button[type=submit]")
+    page.locator("#word-coach").get_by_text("Runde ausgefüllte Form", exact=False).first.wait_for()
     assert not errors, errors
 
 
@@ -366,7 +381,7 @@ if __name__ == "__main__":
                                 "--language", "de", "--sentence", "Die Maus frisst Käse.",
                                 "--label", "Tier", "--source", "fixture", "--id", "fixture-a"],
                                check=True, stdout=subprocess.DEVNULL)
-                with Server(0, word_coach_enabled=True, research_review_enabled=True) as server:
+                with Server(0, visual_memory_enabled=True, word_coach_enabled=True, research_review_enabled=True) as server:
                     worker = threading.Thread(target=server.serve_forever, daemon=True)
                     worker.start()
                     try:

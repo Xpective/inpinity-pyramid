@@ -47,7 +47,27 @@
     {word:'Dreieck',mask:grid((x,y)=>2*Math.abs(x-15.5)<=y+0.5)}
   ];
   // Geometry measured on the normalized mask, not real-world dimensions.
-  function geometry(mask){
+  function shapeDetails(mask,bw,bh,openings){
+    const aspect=Math.min(bw,bh)/Math.max(bw,bh);
+    const candidates=[{word:'Raute',mask:grid((x,y)=>Math.abs(x-15.5)+Math.abs(y-15.5)<=16)}];
+    if(openings.length===1&&aspect>=0.9){
+      const radius=Math.sqrt(openings[0]/Math.PI);
+      candidates.push({word:'Ring',mask:grid((x,y)=>{
+        const distance=Math.hypot(x-15.5,y-15.5);
+        return distance<=16&&distance>=radius;
+      })});
+    }else if(!openings.length){
+      candidates.push(...templates);
+      if(aspect<0.90){
+        const limit=16*aspect;
+        candidates.push({word:'Rechteck',mask:grid((x,y)=>Math.abs(y-15.5)<limit)},
+          {word:'Ellipse',mask:grid((x,y)=>((x-15.5)/16)**2+((y-15.5)/limit)**2<=1)});
+      }
+    }
+    return {shape:match(mask,candidates.filter(r=>geometry(r.mask).holes===openings.length)),
+      holes:openings.length,aspect};
+  }
+  function geometry(mask,openings=[]){
     if(!valid(mask))throw Error('Ungültige Kontur');
     let area=0,perimeter=0,sx=0,sy=0,minX=N,minY=N,maxX=0,maxY=0;
     const visited=new Uint8Array(N*N);
@@ -71,7 +91,7 @@
         if(!visited[j]&&mask[j]===value){visited[j]=1;queue.push(j);}
       }
       if(value==='1')components++;
-      else if(!border)holes++;
+      else if(!border){holes++;if(queue.length>=4)openings.push(queue.length);}
     }
     return {area,perimeter,holes,components,centroid:[sx/area,sy/area],
       aspect:(maxX-minX+1)/(maxY-minY+1),
@@ -548,7 +568,7 @@
     if(rim>border[0].length*0.04)return {state:'border'};
     // Four-connected components. Discard isolated specks, reject competing motifs.
     const queue=new Int32Array(total);
-    let biggest=0,bounds,selected;
+    let biggest=0,bounds,selected,components=0;
     for(let i=0;i<field.length;i++){
       if(field[i]!==1)continue;
       let end=0,x0=w,x1=0,y0=h,y1=0;
@@ -562,13 +582,14 @@
         if(y)add(j-w);
         if(y<h-1)add(j+w);
       }
+      if(end>=48)components++;
       if(end>biggest){
         biggest=end;bounds=[x0,y0,x1,y1];selected=queue.slice(0,end);
       }
     }
     const [x0,y0,x1,y1]=bounds,bw=x1-x0+1,bh=y1-y0+1;
     if(biggest<48||Math.min(bw,bh)<8)return {state:'small'};
-    if(biggest<total*0.92)return {state:'multiple'};
+    if(biggest<total*0.92)return {state:'multiple',components};
     if(!x0||!y0||x1===w-1||y1===h-1)return {state:'border'};
     field.fill(0);
     for(const i of selected)field[i]=1;
@@ -579,10 +600,11 @@
       return u>=0&&v>=0&&u<bw&&v<bh&&field[(y0+v)*w+x0+u];
     });
     if(!valid(mask))return {state:'small'};
-    const shape=match(mask,templates);
+    const openings=[],metrics=geometry(mask,openings);
+    const details=shapeDetails(mask,bw,bh,openings);
     const symX=overlap(mask,grid((x,y)=>mask[y*N+N-1-x]==='1'));
     const symY=overlap(mask,grid((x,y)=>mask[(N-1-y)*N+x]==='1'));
-    return {state:'ok',mask,shape,symX,symY,fill:biggest/(bw*bh),bounds,width:w,height:h,geometry:geometry(mask)};
+    return {state:'ok',mask,...details,symX,symY,fill:biggest/(bw*bh),bounds,width:w,height:h,geometry:metrics};
   }
   // Split mixed regions recursively. Each terminal square stores one bit.
   function reconstruct(mask,depth){

@@ -52,7 +52,7 @@
 <section class="panel live-panel" id="ai-image" aria-labelledby="image-title">
 <div class="eyebrow">BILD &amp; ZAHLEN · LOKAL</div>
 <h2 id="image-title">Bildwerkstatt</h2>
-<p class="live-note">PNG, JPEG/JPG, WebP, GIF, BMP, ICO, AVIF und TRP1. HEIC/HEIF, TIFF und JPEG XL, sofern dein Browser sie dekodiert. Bei animierten Bildern oder mehreren Seiten wird ein Einzelbild analysiert. Maximal 12 MiB (TRP1: 56.000.044 Byte), 8 Megapixel und 8192 Pixel pro Seite. Bilder bleiben im Browser. SVG und unbekannte Formate bitte zuerst lokal in ein Raster umwandeln.</p>
+<p class="live-note">PNG, JPEG/JPG, WebP, GIF, BMP, ICO, AVIF und TRP1. HEIC/HEIF, TIFF und JPEG XL, sofern dein Browser sie dekodiert. Bei animierten Bildern oder mehreren Seiten wird ein Einzelbild analysiert. Maximal 12 MiB (TRP1: 56.000.044 Byte), 8 Megapixel und 8192 Pixel pro Seite. Bilddateien bleiben im Browser. Bei aktivem Bildgedächtnis speichert Python beim Öffnen Prüfsumme, Farbfelder und gegebenenfalls Silhouette und Formvorschlag lokal im Klartext. SVG und unbekannte Formate bitte zuerst lokal in ein Raster umwandeln.</p>
 <label class="pick-file" id="image-drop">Bild öffnen oder hierher ziehen <input type="file" id="image-open" accept="image/*,.jpg,.jpeg,.jfif,.png,.apng,.webp,.gif,.bmp,.ico,.avif,.heic,.heif,.tif,.tiff,.jxl,.itri"></label>
 <p id="image-format" class="live-note"></p>
 <p class="live-status" role="status" id="image-status">Noch kein Bild geöffnet.</p>
@@ -67,6 +67,24 @@
 <label>Blau <output id="blue-value">100 %</output><input type="range" min="0" max="200" value="100" id="blue"></label>
 </div>
 <div class="actions"><button id="rotate" class="live-refresh">90° drehen</button><button id="restore" class="live-refresh">Zurücksetzen</button><button id="save-image" class="primary-button">PNG speichern</button><button id="save-data" class="live-refresh">Protokoll speichern</button></div>
+<section id="visual-panel" class="tri-panel" hidden>
+<h3>Was erkenne ich?</h3>
+<p id="visual-stats" class="live-note"></p>
+<p id="visual-answer" role="status"></p>
+<div id="visual-decision" hidden>
+<div class="ai-form"><label class="ai-wide">Deine Beobachtung (optional)<input id="visual-note" maxlength="360" autocomplete="off" dir="auto" placeholder="Woran erkennst du das Motiv?"></label></div>
+<div id="visual-votes"><button type="button" class="live-refresh" data-vote="yes">Stimmt</button>
+<button type="button" class="live-refresh" data-vote="partial">Teilweise</button>
+<button type="button" class="live-refresh" data-vote="no">Stimmt nicht</button></div>
+<div class="ai-form"><label>Eigene Bezeichnung<input id="visual-word" maxlength="64" autocomplete="off" dir="auto"></label>
+<label>Sprache<select id="visual-language"></select></label>
+<button type="button" class="live-refresh" id="visual-save">Zuordnung lernen</button></div>
+<details><summary>Letzte Rückmeldungen zu diesem Bild</summary><ol id="visual-history"></ol>
+<button type="button" id="visual-forget" class="live-refresh">Im Python-Speicher vergessen</button></details>
+</div>
+<button type="button" class="live-refresh" id="visual-read">Aktuelles Bild erneut vergleichen</button>
+<p class="live-note">Nur bestätigte Zuordnungen helfen bei neuen Bildern und im Lerndialog. Teilweise oder falsche Treffer werden für dieses Bild zurückgezogen. Der Browser hat einen separaten Beispielspeicher.</p>
+</section>
 <div id="vision-panel" class="tri-panel">
 <div class="eyebrow">GEOMETRIE · LOKAL</div>
 <h3>Welche Form sehe ich?</h3>

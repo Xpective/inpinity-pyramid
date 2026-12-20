@@ -10,6 +10,9 @@ function draw(kind,cx,cy,r,color=190,rotate=false,opaque=true){
     const inside=kind==='Kreis'?Math.hypot(x,y)<=r:
       kind==='Dreieck'?box&&Math.abs(x)*2<=r+y:kind==='Quadrat'?box:
       kind==='Ring'?Math.hypot(x,y)<=r&&Math.hypot(x,y)>=r/2:
+      kind==='Rechteck'?box&&Math.abs(y)<=r/2:
+      kind==='Ellipse'?Math.hypot(x,2*y)<=r:
+      kind==='Raute'?Math.abs(x)+Math.abs(y)<=r:
       kind==='Paar'?Math.min(Math.hypot(x-28,y),Math.hypot(x+28,y))<r:false;
     d.set(inside?[color,20,45,255]:[250,250,250,opaque?255:0],4*(j*128+i));
   }
@@ -57,7 +60,15 @@ assert.throws(()=>vision.reconstruct(training[0].mask,6));
 assert.equal(unique.size,total);
 const ring=analyze(draw('Ring',64,64,28));
 const ring2=analyze(draw('Ring',41,75,31,100));
-assert.equal(ring.shape.state,'unknown');
+assert.equal(ring.holes,1);
+assert.equal(ring.shape.best.word,'Ring');
+assert.equal(analyze(draw('Paar',64,64,15)).components,2);
+for(const kind of ['Rechteck','Ellipse','Raute','Ring']){
+  for(const rotated of [false,true]){
+    const sample=analyze(draw(kind,50,59,32,220,rotated));
+    assert.equal(sample.shape.best?.word,kind);
+  }
+}
 assert.equal(vision.match(ring2.mask,[{mask:ring.mask,word:'Reifen',language:'de'}]).best.word,'Reifen');
 assert.equal(vision.match(ring2.mask,[{mask:ring.mask,word:'Reifen',language:'de'}]).state,'similar');
 // Exact digital geometry on deliberately simple masks.

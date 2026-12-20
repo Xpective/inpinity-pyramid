@@ -169,6 +169,7 @@ class Handler(BaseHTTPRequestHandler):
             if path.endswith("/studio"):
                 self.reply_json(200, {
                     "coach": self.server.word_coach_enabled,
+                    "visual": self.server.visual_memory_enabled,
                     "research": self.server.research_review_enabled,
                     "inbox": self.server.answer_inbox is not None,
                 })
@@ -236,7 +237,10 @@ class Handler(BaseHTTPRequestHandler):
         except RuntimeError:
             self.reply_json(429, {"error": "AI busy"})
             return
-        except (OSError, ValueError, subprocess.SubprocessError):
+        except (OSError, ValueError, subprocess.SubprocessError) as exc:
+            if operation == "visual-memory" and isinstance(exc, ValueError):
+                self.reply_json(400, {"error": "invalid visual request"})
+                return
             self.reply_json(503, {"error": "local AI unavailable or invalid"})
             return
         self.reply_json(200, result)
@@ -248,7 +252,12 @@ class Handler(BaseHTTPRequestHandler):
         research_route = self.path in ("/api/v1/ai/research-show", "/api/v1/ai/research-review", "/api/v1/ai/research-words", "/api/v1/ai/research-scan", "/api/v1/ai/research-discover", "/api/v1/ai/research-register-status", "/api/v1/ai/research-register-next", "/api/v1/ai/research-register-show", "/api/v1/ai/research-register-catalog", "/api/v1/ai/research-word-network", "/api/v1/ai/research-word-dna", "/api/v1/ai/research-decoder", "/api/v1/ai/research-word-answer-status", "/api/v1/ai/research-word-answer-submit", "/api/v1/ai/research-word-preflight", "/api/v1/ai/research-word-review-status", "/api/v1/ai/research-word-review-decide", "/api/v1/ai/research-word-lesson-preview", "/api/v1/ai/research-word-reward-preview", "/api/v1/ai/research-word-reward-status", "/api/v1/ai/research-control")
         coach_route = self.path in ("/api/v1/ai/coach", "/api/v1/ai/coach-confirm",
                                     "/api/v1/ai/coach-discover")
-        if coach_route:
+        visual_route = self.path == "/api/v1/ai/visual-memory"
+        if visual_route:
+            if not self.server.visual_memory_enabled:
+                self.reject_write()
+                return
+        elif coach_route:
             if not self.server.word_coach_enabled:
                 self.reject_write()
                 return
@@ -279,7 +288,7 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, ValueError):
             self.reply_json(400, {"error": "invalid JSON body"})
             return
-        if research_route or coach_route:
+        if research_route or coach_route or visual_route:
             self.ai_query(self.path.rsplit("/", 1)[-1], data)
             return
         if self.path in ("/api/v1/ai/answer-review", "/api/v1/ai/followup-reply"):
@@ -330,7 +339,8 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False, word_coach_enabled=False):
+    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False, word_coach_enabled=False, visual_memory_enabled=False):
+        self.visual_memory_enabled = visual_memory_enabled is True
         self.word_coach_enabled = word_coach_enabled is True
         self.root = root.resolve()
         self.reader = reader
@@ -347,10 +357,12 @@ def main() -> None:
     parser.add_argument("--enable-research-review", action="store_true", help="allow local archived research reads and explicit review decisions")
     parser.add_argument("--enable-word-coach", action="store_true",
                         help="allow local calculations and explicitly confirmed personal lessons")
+    parser.add_argument("--enable-visual-memory", action="store_true",
+                        help="save local image descriptors and reviewed notes in private SQLite")
     args = parser.parse_args()
     with Server(args.port, inbox=answer_inbox.default() if args.enable_answer_inbox else None,
                 research_review_enabled=args.enable_research_review,
-                word_coach_enabled=args.enable_word_coach) as server:
+                word_coach_enabled=args.enable_word_coach, visual_memory_enabled=args.enable_visual_memory) as server:
         print(f"INPINITY Explorer: http://127.0.0.1:{server.server_port}/explorer/", flush=True)
         try:
             server.serve_forever()

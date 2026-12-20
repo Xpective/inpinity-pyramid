@@ -1169,3 +1169,7 @@ The 36 synthetic shape cases evaluate geometric transfer separately.
 Next evaluate independent photographs, including unknown objects and
 competing labels. Track abstentions and wrong suggestions separately.
 Free-form text-to-image synthesis remains open.
+
+## Lokales Bildgedächtnis und Wortabruf
+
+[Bedienung, Rückmeldungen und Grenzen](AI_VISUAL_MEMORY_V2.md) des optionalen Python-Speichers. Die Bildwerkstatt berücksichtigt bestätigte Beispiele, Formvorlagen und persönliche Korrekturen. Der Lerndialog zeigt zugehörige Notizen als persönliche Beispiele.

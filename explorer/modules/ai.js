@@ -84,10 +84,12 @@
       text('studio-chain',e.message.includes('409')?'Abgleich fehlgeschlagen':'Nicht erreichbar');
     }
   }
+  const studio=request('studio');
+  window.visualService=studio.then(f=>f.visual?body=>request('visual-memory',body):null,()=>null);
   async function flags(){
     try{
-      const f=await request('studio');
-      text('studio-flags',[['Lerndialog',f.coach],['Forschungsprüfung',f.research],['Posteingang',f.inbox]]
+      const f=await studio;
+      text('studio-flags',[['Lerndialog',f.coach],['Bildgedächtnis',f.visual],['Forschungsprüfung',f.research],['Posteingang',f.inbox]]
         .map(([name,on])=>name+(on?' aktiv':' aus')).join('   ·   '));
     }catch{ text('studio-flags','Serveroptionen nicht abrufbar. Prüfe die Explorer-Version.'); }
   }
@@ -179,6 +181,13 @@
         (edge.contested?' (umstritten)':edge.stance==='supports'?' (gestützt)':' (Gegenbeleg)')));
     }
     transfer(card,data,r);
+    window.visualService.then(async api=>{
+      if(!api)return;
+      const result=await api({op:'word',word:r.word,language:r.language});
+      if(!result.examples.length)return;
+      card.append(make('h4','Bestätigte Bildbeispiele · persönliche Zuordnungen'));
+      for(const row of result.examples)card.append(make('p',row.id.slice(0,10)+' · '+(row.note||'Ohne Notiz')));
+    }).catch(()=>card.append(make('p','Bildbeispiele derzeit nicht abrufbar.')));
     results.replaceChildren(card);
     if(r.measurement){
       const fact=r.measurement;

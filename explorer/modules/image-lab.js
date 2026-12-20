@@ -1,4 +1,4 @@
-/* Local only. Neither images nor their metadata are sent to the server. */
+/* Local only. Optional Python memory receives derived features on loopback. */
 (() => {
   'use strict';
   const el=id=>document.getElementById(id);
@@ -144,6 +144,93 @@
   const language=el('shape-language'),labelInput=el('shape-label'),noteInput=el('shape-explanation');
   const languages=()=>[...language.options].map(o=>o.value);
   for(const opt of el('coach-language').options){language.append(opt.cloneNode(true));el('region-language').append(opt.cloneNode(true));el('generate-language').append(opt.cloneNode(true));}
+  // Only the opt-in loopback service receives descriptors. Never send image bytes.
+  const panel=el('visual-panel'), decision=el('visual-decision'), answer=el('visual-answer');
+  const vmNote=el('visual-note'), vmWord=el('visual-word'), vmLang=el('visual-language');
+  for(const opt of language.options)vmLang.append(opt.cloneNode(true));
+  let episode=null, epoch=0;
+  const verdicts={yes:'Stimmt',partial:'Teilweise',no:'Stimmt nicht',correct:'Eigene Zuordnung'};
+  const reasons={template:'Geometrische Vorlage',shape:'Formvergleich',color:'Nur Farbähnlichkeit',
+    recall:'Deine Zuordnung',unknown:'Wie würdest du das Motiv nennen?',
+    partial:'Was fehlt für eine genauere Beschreibung?',no:'Welche Bezeichnung passt besser?',
+    ambiguous:'Mehrere ähnliche Beispiele'};
+  function clearEpisode(){
+    epoch++;
+    el("visual-read").disabled=false;
+    episode=null;
+    decision.hidden=true;
+    vmWord.value=vmNote.value='';
+    el('visual-history').replaceChildren();
+    answer.textContent='Aktuelles Bild zum Vergleich einlesen.';
+  }
+  async function remember(query=null,correction=null){
+    if(!frame||!vector)return;
+    const token=++epoch,current=frame,features=Array.from(vector),study=analysis;
+    decision.hidden=true;
+    el('visual-read').disabled=true;
+    answer.textContent='Vergleiche lokale Beispiele …';
+    try{
+      const api=await window.visualService;
+      if(!api||epoch!==token)return;
+      panel.hidden=false;
+      if(!query){
+        if(!features.some((v,i)=>i%4===3&&v)){
+          answer.textContent='Keine sichtbare Farbe für einen Vergleich.';return;
+        }
+        const id=tri.hex(await tri.root(current));
+        if(epoch!==token)return;
+        query={op:'observe',id,mask:study.mask||null,vector:features,
+          template:study.shape?.state==='similar'?study.shape.best.word:null};
+      }
+      const result=await api(query);
+      if(epoch!==token)return;
+      if(result.error||result.kind!=='visual-memory-v1')throw Error(result.error);
+      const {images,steps,accepted,pending}=result.stats;
+      el('visual-stats').textContent=images+' Bilder · '+accepted+' bestätigt · '+pending+' ungeprüft · '+steps+' Rückmeldungen';
+      if(query.op==='forget'){
+        clearEpisode();
+        answer.textContent='Aus dem Python-Bildgedächtnis entfernt.';
+        return;
+      }
+      episode=result;
+      const s=result.suggestion;
+      answer.textContent=[reasons[s.reason],s.word?s.word+' ('+s.language+')':s.alternatives?.join(' oder '),
+        s.score!==undefined?percent(s.score)+' Ähnlichkeit':''].filter(Boolean).join(' · ');
+      el('visual-votes').hidden=!s.word;
+      vmNote.value=result.history[0]?.note||'';
+      vmWord.value='';
+      vmLang.value=s.language||language.value;
+      el('visual-history').replaceChildren(...result.history.map(h=>{
+        const item=document.createElement('li');
+        item.textContent=verdicts[h.verdict]+' · '+h.word+' ('+h.language+')'+(h.note?' — '+h.note:'');
+        return item;
+      }));
+      decision.hidden=false;
+      if(correction)return review("correct",...correction);
+    }catch(error){
+      if(epoch===token)answer.textContent=error.message==='stale'?
+        'Der Lernstand hat sich geändert. Bitte erneut vergleichen.':'Bildgedächtnis nicht aktualisiert. Bitte Eingabe und lokalen Server prüfen.';
+    }finally{
+      if(epoch===token)el('visual-read').disabled=false;
+    }
+  }
+  function review(verdict,word='',lang=episode?.suggestion.language,note=vmNote.value.trim()){
+    if(!episode||decision.hidden)return;
+    return remember({op:'review',id:episode.id,revision:episode.revision,confirm:true,verdict,word,language:lang,note});
+  }
+  el('visual-read').onclick=()=>remember();
+  for(const b of el('visual-votes').querySelectorAll('button')){
+    b.onclick=()=>review(b.dataset.vote);
+  }
+  el('visual-save').onclick=()=>{
+    if(!vmWord.value.trim()){vmWord.focus();return;}
+    review('correct',vmWord.value.trim(),vmLang.value);
+  };
+  el('visual-forget').onclick=()=>{
+    if(episode&&confirm('Dieses Bild samt Rückmeldungen aus dem Python-Speicher löschen? Browser-Beispiele bleiben erhalten.'))
+      remember({op:'forget',id:episode.id,revision:episode.revision,confirm:true});
+  };
+  window.visualService.then(api=>{panel.hidden=!api;});
   function maskCanvas(canvas,mask,ink){
     const c=canvas.getContext('2d');
     c.fillStyle='#07101e';c.fillRect(0,0,320,320);
@@ -447,7 +534,7 @@
     const {shape,symX,symY,fill}=analysis;
     el('shape-note').textContent=shape.state==='similar'?
       'Die Fläche ähnelt der Vorlage „'+shape.best.word+'“ · '+percent(shape.best.score)+' Überdeckung.':
-      'Ich sehe eine zusammenhängende Fläche. Keine eindeutige Übereinstimmung mit Kreis, Quadrat oder Dreieck.';
+      'Ich sehe eine zusammenhängende Fläche. Keine eindeutige Übereinstimmung mit den Formvorlagen.';
     el('shape-details').textContent='Füllung im Rahmen · '+percent(fill)+'   /   Spiegelsymmetrie links und rechts · '+
       percent(symX)+'   /   oben und unten · '+percent(symY);
     const g=analysis.geometry;
@@ -741,9 +828,13 @@
       const snapshot=localStorage.getItem(key);
       const result=vision.saveExample(examples(),{id,word,language:lang,vector,mask:analysis.mask,note,model:vision.rememberModel(restored,current.w,current.h)},languages());
       if(!result.changed){el('image-question').textContent='Dieses Bild mit derselben Erklärung ist bereits bestätigt. Kein zusätzliches Beispiel.';return;}
-      if(!window.confirm('„'+word+'“ mit deiner Erklärung, Farbraster, verkleinertem Farbmodell und gegebenenfalls Silhouette lokal speichern? Eine frühere Zuordnung für dasselbe Bild wird ersetzt.'))return;
+      if(!window.confirm('„'+word+'“ '+(panel.hidden?'':'(auch im Python-Speicher) ')+'mit deiner Erklärung, Farbraster, verkleinertem Farbmodell und gegebenenfalls Silhouette lokal speichern? Eine frühere Zuordnung für dasselbe Bild wird ersetzt.'))return;
       if(snapshot!==localStorage.getItem(key))throw Error('Beispiele wurden geändert');
       localStorage.setItem(key,JSON.stringify(result.rows));
+      if(!panel.hidden){
+        if(episode?.id===id&&!decision.hidden)review('correct',word,lang,note);
+        else remember(null,[word,lang,note]);
+      }
       association={word,language:lang,digits:association?.word===word&&association.language===lang?association.digits:null};
       confirmedId=id;
       recall();
@@ -806,6 +897,7 @@
       el('ask-confirmed').hidden=true;
     }
     clearRegion();
+    clearEpisode();
     frame=tri.encode(d,edited.width,edited.height);
     restored=tri.decode(frame);
     score=tri.compare(d,restored);
@@ -836,6 +928,7 @@
   async function openImage(file){
     if(!file)return;
     const token=++generation;
+    clearEpisode();
     if(confirmedId)el('unlink').click();
     labelInput.value=association?.word||'';
     noteInput.value='';
@@ -881,6 +974,7 @@
       sourceHash=hash;
       sourceFormat=format.name;
       reset();
+      remember();
       el('image-format').textContent='Quelle: '+format.name+' · '+file.size.toLocaleString('de-DE')+' Byte · '+(format.animation?'dekodiertes Einzelbild · ':'')+'TRP1 aus RGBA-Raster';
       el('image-tools').hidden=false;
       inspectLayers();
