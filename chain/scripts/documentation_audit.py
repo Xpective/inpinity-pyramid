@@ -98,6 +98,21 @@ def coverage(label, actual, expected, problems):
         problems.append({"source": label, "missing": missing, "extra": extra, "duplicate": duplicate})
 
 
+def original_backlog(markdown):
+    """Report evidence recorded in the historical matrix, never deployment status."""
+    labels = {"✓ Teilziel": "milestone", "◐ Teilstand": "partial", "—": "unmarked"}
+    rows = []
+    for line in markdown.splitlines():
+        if not re.match(TABLE, line):
+            continue
+        fields = [part.strip() for part in line.strip().strip("|").split("|")]
+        if len(fields) != 7 or fields[6] not in labels:
+            raise ValueError(f"Unknown matrix format or evidence at idea {fields[0]}")
+        rows.append({"id": int(fields[0]), "idea": fields[1], "scope": fields[2],
+                     "evidence": labels[fields[6]], "path": fields[4], "next": fields[5]})
+    return rows
+
+
 def audit(documents):
     problems = []
     counts = {}
@@ -155,7 +170,9 @@ def audit(documents):
     # Decisions may grow independently; all existing IDs must remain unique and contiguous.
     highest = max((int(d.split("-")[1]) for d in decisions), default=0)
     coverage(DECISIONS, decisions, [f"DEC-{n:03}" for n in range(1, max(31, highest) + 1)], problems)
-    return {"markdown_count": len(documents), "indexed_count": len(set(listed)),
+    rows = original_backlog(documents[MATRIX])
+    evidence = Counter(row["evidence"] for row in rows)
+    return {"original_matrix_evidence": dict(evidence), "markdown_count": len(documents), "indexed_count": len(set(listed)),
             "chain_catalog_counts": counts, "chain_ids": sum(counts.values()),
             "ai_citizen_ids": len(set(citizen)), "ai_master_ids": len(set(ai)),
             "governance_ids": len(set(governance + solidarity)),
@@ -165,10 +182,15 @@ def audit(documents):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--json", action="store_true", help="Include per-document byte hashes and counts")
+    parser.add_argument("--backlog", action="store_true",
+                        help="Include original ideas 1-391 with partial or missing evidence")
     args = parser.parse_args()
     try:
         docs, manifest = read_markdown(ROOT, tracked_markdown(ROOT))
         result = audit(docs)
+        if args.backlog:
+            result["backlog"] = [row for row in original_backlog(docs[MATRIX])
+                                 if row["evidence"] != "milestone"]
         if args.json:
             result["documents"] = manifest
         print(json.dumps(result, indent=2, ensure_ascii=False))

@@ -40,7 +40,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 
 ## Gate 2 — Native Denomination uinpi konsistent konfigurieren
 
-1. 18 Dezimalstellen und die Umrechnung 1 INPI = 10^18 uinpi als verbindliche Einheit festhalten.
+1. Ziel-Denom und Präzision vor Umstellung gemäß DEC-008 entscheiden. 18 Stellen sind ein Kandidat. Die aktuelle Testchain verwendet stake.
 2. SDK-Bond-Denomination auf uinpi umstellen.
 3. CLI-Defaults, Gebührenkonfiguration, Ignite-Profil, Faucet und Dokumentation synchronisieren.
 4. Demo-Denominationen stake und token aus dem INPI-Profil entfernen.
@@ -117,11 +117,13 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 
 ## Gate 7 — Native INPI-Ökonomie
 
-- [~] Emissionssimulation für Halving und 100-Mrd.-Cap: [Offline-Kandidat 399](INPI_ECONOMY_ENGINE_V1.md), Tests und Modellfreigabe offen.
+- [x] 34, 36–53 Offline-Simulation mit Cap-, Halving-, Burn- und Rundungstests geprüft. [Ergebnisse](INPI_ECONOMY_ENGINE_V1.md)
+- [x] 212 Salden und Supply für jede Denomination im SDK-Replay und nach Wiederherstellung geprüft, einschließlich Negativtests.
+- [ ] 35, 171, 212, 368 Live-Lauf über 100 Header mit SDK-Salden und Mint-/Burn-Abgleich bestätigen.
 - [ ] Rundungsrest-Regel und Verteilungsbuchungen festlegen.
 - [~] [Liquidity Bootstrap](INPI_LIQUIDITY_BOOTSTRAP_V1.md): Brutto-Cap ohne Remint und 100 Mio. Reserve bestätigt; 18er-Präzision, LP-Simulation und freiwilliger Burn als Testkandidaten, keine Aktivierung.
 - [ ] Supply-Zähler und Mint-Cap als Konsenszustand implementieren.
-- [ ] Halving-Grenzen, Cap-Erschöpfung, Überlauf und Genesis-Allokation testen.
+- [ ] Halving-Grenzen, Cap-Erschöpfung, Überlauf und Genesis-Allokation nach Einbindung in die App testen.
 - [ ] Treasury-Ausgaben mit Timelock und öffentlichem Audit-Trail definieren.
 
 **Abnahme:** Keine Mint- oder Transfersequenz kann den Supply-Cap verletzen; alle Reward-Anteile buchen exakt.
@@ -135,7 +137,8 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] [422–424](VALIDATOR_WINDOW_V1.md) RPC-Auswertung für Teilnahme und Konzentration sowie Laufzeit-, Delegations- und Reward-Modelle implementiert.
 - [x] 422–424 Lokale Abnahme auf `af9a820` mit zwei Fenstern zu je 100 Commits und Laufzeitmodell.
 - [x] [425–427](VALIDATOR_PROFILE_V1.md) SDK-Abgleich, Budgetprüfung und lokaler Explorer-Import mit Testdaten geprüft.
-- [ ] SDK-Abgleich am Betreiber-Node, visuelle Explorer-Abnahme, unabhängige Validatoren und Betreiberzuordnung prüfen.
+- [x] 425–426 SDK-Abgleich und offene Provision am Betreiber-Node auf Höhe 12.957 bestätigt.
+- [ ] 427 Sichtprüfung im Explorer, unabhängige Validatoren und Betreiberzuordnung prüfen.
 - [ ] Lock-Verwahrung, Denom, Unbonding, Slashing und Reward-Verteilung vor SDK-Integration entscheiden. Idee 148 bleibt Forschung.
 - [~] [Tokenfactory 400](NATIVE_TOKENFACTORY_V1.md): isolierter Go-Policy-Kandidat, keine App-Registrierung; Creator-/Bank-/Fee-Gates offen.
 - [~] [Creator Assurance 401](CREATOR_ASSURANCE_V1.md): isolierte Wartefrist-/Review-Policy, einjähriger Audit und optionaler früher Review; keine Claim- oder Score-Aktivierung.

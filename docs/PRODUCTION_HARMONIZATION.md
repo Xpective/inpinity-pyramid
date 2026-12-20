@@ -72,6 +72,7 @@ Katalogweiterleitung 354–363 ist keine zweite kanonische Quelle.
 ```bash
 python3 -B -m unittest discover -s chain/scripts -p test_documentation_audit.py -v
 python3 -B chain/scripts/documentation_audit.py
+python3 -B chain/scripts/documentation_audit.py --backlog
 python3 -B chain/scripts/documentation_audit.py --json
 ```
 
@@ -82,13 +83,33 @@ Neue Katalogbereiche müssen bewusst in die Prüfspezifikation aufgenommen
 werden. Dieser Stand bestätigt noch keine vollständige semantische
 Durchsicht aller Markdown-Inhalte.
 
-## Arbeitsweise ab Schritt 407–412
+## Arbeitsweise für bestehende Ideen
 
 Pro Entwicklungsschritt zusammengehörige bestehende Aufgaben bündeln.
-Zusätzlich drei eigene, fachlich passende Verbesserungen direkt auf main umsetzen,
+Drei passende Ergänzungen bevorzugt als konkrete Prüfungen oder Integration
+bestehender IDs umsetzen,
 testen und im jeweiligen Markdown-Katalog mit Codepfaden und Prüfweg
 festhalten. Bestehende Ideen unter ihrer bisherigen ID weiterführen.
 Umgesetzte Teile in der Roadmap abhaken. Ausstehende Live-Prüfungen,
 unabhängige Reviews und Protokollentscheidungen getrennt offen halten.
 Vor dem nächsten Schritt den Stand auf main und das Betreiberprotokoll
 vergleichen. Chain-Code bleibt unter `chain/`.
+
+Vor der Vergabe weiterer Nummern die offenen Abnahmekriterien in der
+[Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md) bearbeiten. Bestehende IDs
+behalten, Zeilen samt Prüfpfad aktualisieren und die Abnahmegrenze benennen.
+Die früher vorgeschlagenen Nummern 428–430 bleiben unvergeben. Die Arbeiten
+an Salden, Emission und Abweichungen laufen unter 35, 171, 212 und 368.
+
+`original_matrix_evidence` zählt die Vermerke zu den 391 ursprünglichen
+Matrixzeilen. `milestone` bezeichnet ein belegtes Teilziel, `partial`
+einen Teilstand und `unmarked` eine Zeile ohne Abnahmevermerk.
+`--backlog` zeigt die beiden letzten Gruppen mit Zielpfad und nächstem
+Nachweis. Auch bei einem belegten Teilziel kann die Produktionsfreigabe
+offen sein. Diese Zahlen sind keine Fertigstellungsquote.
+
+Nächste bestehende Abnahmen in Reihenfolge
+
+1. 212 und 35 am lokalen SDK prüfen. Bei Abweichungen zuerst die betroffene Höhe und Einheit klären.
+2. 206–208 mit den bestehenden Versions- und Blocknachweisen abgleichen.
+3. 268 auf Node-Ebene abschließen. Wiederherstellung nur isoliert und ohne parallelen Validator-Signer.

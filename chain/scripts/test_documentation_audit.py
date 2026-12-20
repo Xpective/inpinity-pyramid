@@ -16,7 +16,7 @@ class DocumentationAuditTest(unittest.TestCase):
             else:
                 content = "".join(f"### {n} – idea\n" for n in range(first, last + 1))
             docs[path] = content + (stop + "\n1. later list\n" if stop else "")
-        docs[a.MATRIX] = "".join(f"| {n} | test |\n" for n in range(1, 392))
+        docs[a.MATRIX] = "".join(f"| {n} | test | scope | layer | path | next | — |\n" for n in range(1, 392))
         docs[a.SUPPLEMENT] += "| 392 | one |\n| 393 | two |\n"
         docs["docs/RESTART_EVIDENCE_V1.md"] += "| 394 | restart |\n"
         docs["docs/PYRAMID_PROOF_ENGINE_V1.md"] += "| 395 | draft proof |\n"
@@ -43,6 +43,14 @@ class DocumentationAuditTest(unittest.TestCase):
         docs[a.INDEX] = ""
         docs[a.INDEX] = "".join(f"- [{p}](target)\n" for p in docs)
         return docs
+
+    def test_original_evidence(self):
+        docs = self.fixtures()
+        docs[a.MATRIX] = docs[a.MATRIX].replace("—", "✓ Teilziel", 1).replace("—", "◐ Teilstand", 1)
+        self.assertEqual(a.audit(docs)["original_matrix_evidence"],
+                         {"milestone": 1, "partial": 1, "unmarked": 389})
+        with self.assertRaises(ValueError):
+            a.original_backlog(docs[a.MATRIX].replace("—", "LIVE", 1))
 
     def test_complete(self):
         result = a.audit(self.fixtures())

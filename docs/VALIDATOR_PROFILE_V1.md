@@ -66,6 +66,15 @@ die zugehörigen historischen Zustände noch verfügbar sind.
 
 | ID | Status | Prüfpfad | Grenze |
 |---|---|---|---|
-| 425 | [x] SDK-Abgleich mit Testdaten | chain/scripts/test_validator_profile.py | Live-Abnahme offen |
-| 426 | [x] Restbeträge und Provision geprüft | chain/scripts/validator_budget.py | Live-Bestände offen |
+| 425 | [x] SDK-Abgleich mit Testdaten | chain/scripts/test_validator_profile.py | SDK-Abgleich lokal bestanden |
+| 426 | [x] Restbeträge und Provision geprüft | chain/scripts/validator_budget.py | Live-Bestände lokal gelesen |
 | 427 | [x] Dateiimport im Node.js-Test | chain/explorer/test_validator_profile.js | Sichtprüfung offen |
+
+## Betreiberlauf auf `63652de`
+
+SDK 12.957 und CometBFT 12.959 bestätigten 100.025.914 stake Gesamtmenge,
+100.000.000 gebunden, vollständig als Eigenanteil, und 0 im nicht gebundenen
+Staking-Pool. Die offenen 25.395,720 stake enthalten 2.539,572 Provision.
+Die Differenz von 25.914 zwischen Supply und gebundenem Bestand ist über
+alle übrigen Bankkonten aufzulösen. Rewards sind Ansprüche auf bereits
+gebuchte Mittel. Der Importtest bestand, die Sichtprüfung bleibt offen.

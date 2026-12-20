@@ -99,3 +99,48 @@ Lokale Abnahme bei `c354418`: 12/12 Economy-Tests und 64/64
 Skripttests bestanden, Brutto inklusive 100 Mio. Reserve
 99.892.140.625 INPI im 1000-Jahre-Modell. [Growth Vault](INPI_EXCHANGE_GROWTH_VAULT_V1.md)
 als ergänzender Finanzierungskandidat, keine Geldpolitik-Freigabe.
+
+## Rückprüfung der Originalideen 34–53, 171, 212 und 368
+
+Beim ursprünglichen Ziel 47 ist die Bezugsgröße entscheidend.
+Die folgenden Modellwerte verwenden 5.256.000 Blöcke je Jahr,
+95 Jahre je Epoche, den ursprünglichen Reward-Split und keine
+freiwilligen Burns. Die Reserve ist eine Genesis-Allokation innerhalb
+des Brutto-Caps. Weitere mögliche Genesis-Zuteilungen sind hier null.
+
+| Präzision | Genesis in INPI | Brutto nach 1.000 Jahren | Netto nach Reward-Burn |
+|---|---:|---:|---:|
+| 6 Stellen | 0 | 99.792.140.309,64 | 89.812.926.523,08 |
+| 6 Stellen | 100.000.000 | 99.892.140.309,64 | 89.912.926.523,08 |
+| 18 Stellen | 100.000.000 | 99.892.140.625 | 89.912.926.562,5 |
+
+Die alte Zielangabe von ungefähr 99,7 Milliarden ist keine exakte
+Netto-Prognose. Kein Wert dieser Tabelle beschreibt den lokalen stake-Bestand.
+
+```bash
+python3 -B chain/scripts/supply_check.py --model-only
+python3 -B chain/scripts/supply_check.py --genesis "$HOME/inpinity-genesis-validation-1/config/genesis.json"
+```
+
+Der zweite Befehl liest den vorhandenen lokalen Node. Für ein festes
+historisches Fenster optional `--start 12858` ergänzen. Das Fenster endet
+dann auf SDK-Höhe 12.957. Pruning kann ältere Abfragen verhindern.
+
+Die Endpunkte des Fensters sind Zustände nach Commit. 100 Header ergeben
+99 Intervalle und 99 Zustandsübergänge. Gemessen werden die UTC-Zeitstempel
+der Header und die Abweichung vom Sechs-Sekunden-Ziel. Das Werkzeug summiert
+für den Bond-Denom alle Salden einschließlich der Modulkonten an beiden
+Endpunkten, kontrolliert die Staking-Pools und vergleicht die Änderung
+mit den Bankereignissen coinbase und burn aus Block- und Tx-Ergebnissen.
+Das zusätzliche mint-Modulereignis wird nicht doppelt gezählt.
+Ein fehlender Endpunkt, falsche Höhe, eine unvollständige Abfrage oder ein
+Widerspruch führt zum Abbruch. Die lokale Prüfung unterstützt bis 1.000
+Inhaber pro Momentaufnahme. Die Daten sind unauthentifizierte RPC-Angaben.
+Eine passende Nettodifferenz beweist keine vollständige Einzeltransaktions-
+oder Treasury-Historie. Es gibt keine automatische Sanktion.
+
+Die Go-Prüfung in chain/app/bank_supply_test.go liest alle Denominationen
+direkt aus dem BankKeeper. Sie läuft im bestehenden ABCI-Recovery-Test nach
+jedem Commit und direkt nach dem Restore. Eine Verschiebung zwischen
+Denominationen wird auch bei unveränderter Gesamtsumme erkannt. Die Prüfung
+ist Teil der Tests und erhöht die Kosten des produktiven Blockpfads nicht.
