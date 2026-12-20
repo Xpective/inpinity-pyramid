@@ -123,3 +123,10 @@ Reset. Unveränderlicher Genesis-Root und endliche committed Slots
 bleiben getrennt. Geometrische Fortsetzung ist kein automatischer
 Claim oder Merkle-Nachweis; Erweiterungscommitment separat entscheiden.
 Modell A–D, Startregel und Claim-Semantik bleiben DEC-002 OPEN.
+
+## Entscheidungsvorlage 402 (20.12.2026)
+
+[Transport- und Integrationsgate](PYRAMID_TRANSPORT_INTEGRATION_V1.md)
+beantwortet alle zwölf Pflichtfragen als konkreten A-Entwurf.
+Keine Auswahl oder Implementierungsfreigabe. DEC-002 bleibt OPEN;
+Projektinhaber-Freigabe und unabhängige technische Prüfung erforderlich.

@@ -1,0 +1,96 @@
+# Idee 402 — Live Pyramid Transport & Integration Decision Gate
+
+20.12.2026 · main · Testchain read-only. Keine Claim-/Ownership-
+Implementierung oder neue Konsensregel. Bezug: Gate 6, Ideen
+395–398/400–401 und ADR-0003.
+
+### 402. Genesis Transport Boundary Witness
+
+Ein opt-in Go-Integrationstest verwendet den bereits generierten
+Pyramid-gRPC-Client direkt gegen 127.0.0.1:9090, nicht gegen REST
+oder einen simulierten Keeper. Erwartungswerte stammen aus der
+bereits bestehenden vollständigen Go-Genesis-Validierung der
+Git-Artefakte, einschließlich des gepinnten Draft-Merkle-Roots.
+Keine Abhängigkeit von einem externen Dienst und kein neuer Node.
+
+- Alle sieben GenesisInfo-Felder vor und nach den Abfragen.
+- Pi/Phi: erste Ziffer, 1024er-Präfix, mittlerer Ausschnitt,
+  letzter 1024er-Ausschnitt, letzte tatsächlich gespeicherte Ziffer.
+- Pi/Phi: Limit null/1025, Start außerhalb, Überhang und MaxUint64;
+  zusätzlich ungültiger Sequenzname. Erwartete gRPC-Statuscodes.
+- 30 s gemeinsames Request-Limit, 64 KiB Antwortlimit, Loopback
+  ohne Proxy. Keine Transaktion, kein Schreibpfad, kein Schlüssel.
+
+Es handelt sich um lokale Transport-/Inhaltskonsistenz, nicht um
+einen authentifizierten Light Client, State-Proof oder Beweis eines
+unabhängigen Validators. Chain-ID und Synchronisation separat
+über vorhandenen RPC-Status prüfen; gRPC-Identitätsvergleich allein
+beweist nicht, dass beide Ports demselben Prozess gehören.
+Die Standard-CI kompiliert den Test, führt den Live-Pfad jedoch
+bewusst nicht ohne den lokalen Millionen-Node aus. Abnahme offen.
+
+```bash
+bash chain/scripts/status_testchain.sh
+cd chain
+INPINITY_LIVE_GRPC=1 GOMAXPROCS=2 go test ./app -run '^TestLivePyramidGRPCProduction$' -count=1 -v
+```
+
+## Entscheidungsvorlage DEC-002 — A als reine Referenz
+
+Die folgende Tabelle beantwortet die zwölf ADR-Pflichtfragen als
+konkreten **Vorschlag**, nicht als angenommene Konsensnorm. Bis zur
+ausdrücklichen Auswahl, unabhängigen Prüfung und entsprechenden
+Transition-/Replay-Abnahme bleiben DEC-002 und Claim-Code gesperrt.
+
+| Frage | Vorgeschlagene Regel |
+|---|---|
+| 1 Initialhöhe | H0 = gültige initial_height der kanonischen Genesis; erster tatsächlich committed Block bei H0 |
+| 2 Genesis | Genesis-Daten sind kein committed Block; kein Slot für Block 0; H0 referenziert Index 1 |
+| 3 Leere Blöcke | Gleiche reine Referenz wie jeder andere committed Block; kein Verbrauch oder Cursor |
+| 4 Tx-Ordnung | Blockreferenz unabhängig von Tx; spätere Claims separat in committed Tx-/Msg-Reihenfolge |
+| 5 Fehler | Keine Auswirkung auf Referenz; fehlgeschlagene Claims ohne partiellen Claim-State; SDK-Ante-/Fee-Semantik getrennt testen |
+| 6 Mehrere Msg | Alle teilen Blockreferenz; kein automatischer Slot je Msg; Claim-Konflikt atomar in committed Reihenfolge |
+| 7 Restart | Keine lokale oder persistente Referenzzählung; H und H0 reichen |
+| 8 Proposals | Nur kanonisch committed H referenziert; kein CheckTx/Mempool/Proposal-Claim |
+| 9 Upgrade | Versionierte höhengebundene Regel, alte Historie unverändert interpretieren; keine rückwirkende Neuzuordnung |
+| 10 Grenzen | H>=H0 und H-H0 < 1 Mio.; vor Addition prüfen; danach keine Genesis-Referenz, Chain läuft fort |
+| 11 Genesis | Root, Pi/Phi und Leaf-Encoding unverändert |
+| 12 Replay | Gleiche H/H0/Version ergibt gleiche Referenz; keine Mutation; echte Claim-Replay-Prüfung gesondert im SDK |
+
+Formel innerhalb der Kapazität: s = H - H0 + 1.
+Beispiel H0=1: H=1 -> (1,1); H=4 -> (2,3);
+H=1.000.000 -> (1000,1999); H=1.000.001 -> keine
+Genesis-Referenz. H0=100: H=99 -> keine Referenz, H=100 -> (1,1),
+H=1.000.099 -> (1000,1999), H=1.000.100 -> keine.
+Auch bei H0 nahe uint64-Maximum kein Überlauf und keine neue
+Genesis. Vektoren für A bereits in Idee 397 als Offline-Studie;
+unabhängiger Transition-/Mehrknoten-Nachweis noch offen.
+
+Blockreferenz ist kein Besitz, kein Claim und kein Mint. Jeder
+zulässige freie Genesis-Slot bleibt nach späterem Claim-Vertrag
+unabhängig von Blockhöhe beanspruchbar (Vorschlag); mehrere Slots
+pro Creator, ein aktives/reserviertes Projekt pro Wallet.
+Erweiterungscommitments nach Reihe 1000 separat. Achsen zunächst
+nur Geometrie; konkrete Claim-/Auktionsregel DEC-013 offen.
+
+## Folgender Integrationspfad
+
+1. Projektinhaber bestätigt A mit der hier beschriebenen reinen
+   Referenz und H0; unabhängige technische Review und Vektoren.
+2. Citizen-Lock-Owner, 1000-INPI-/365-Tage-Regel, Denomination,
+   Claim-Fee, Achsen-/NFT-/Vesting-Entscheidungen konkret freigeben.
+3. Isolierter SDK-Vertikalschnitt mit persistenten Claims,
+   atomarem Fee-/Bank-/Registry-State und Reconciliation.
+4. Ein-Projekt-Index und 30-Tage-Frist aus Idee 401 mit
+   Tokenfactory 400 atomar verbinden; kein Guardian-Gate.
+5. Export/Restore, Replay, AppHash, unabhängige Sicherheitsprüfung,
+   erst dann explizite App-/Upgrade-Freigabe.
+
+| ID | Status | Code / Abnahme | Offene Grenze |
+|---|---|---|---|
+| 402 | Live-Transporttest vorbereitet | chain/app/pyramid_live_grpc_test.go; opt-in | lokale gRPC-Abnahme, DEC-002-Auswahl und Review, keine Claim-Aktivierung |
+
+Vorheriger Stand 1e06275 lokal: 77/77 Skripttests, 7/7 Creator-
+und 8/8 Tokenfactory-Go-Tests, gesamte Go-Suite, Vet, Build,
+mod verify bestanden; 237/237 Markdown, 401 Chain-IDs,
+70 GOV-IDs, Node 10558 synchronisiert, Git 0/0.

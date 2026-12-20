@@ -98,3 +98,7 @@ interpretiert dies als zusätzliche 30 Tage nach Claim bzw. Archivierung,
 mit einjährigem LP-Lock-/Projekt-Audit und dynamischem Projektscore.
 Die genaue Zeitsemantik ist Kandidat; DEC-002 und technische Claim-/Fee-/
 Lock-Freigaben bleiben offen. Kein Score erzeugt Validatorrechte.
+
+[Integrationsgate 402](PYRAMID_TRANSPORT_INTEGRATION_V1.md): konkrete
+DEC-002-Entscheidungsvorlage und direkter read-only gRPC-Test.
+Die bestehende Implementierungssperre bleibt bestehen.

@@ -121,3 +121,8 @@ Review-Historie, Fristen, Revisionen, unabhängiger Audit und Replay.
 Vorheriger Stand 92e159c lokal: 77/77 Skripttests, 8/8 Tokenfactory-
 Tests, gesamte Go-Suite, Vet, Build und mod verify bestanden;
 236/236 Markdown, 400 Chain-IDs, 70 GOV-IDs, Node 10445, Git 0/0.
+
+Lokale Abnahme bei `1e06275`: 7/7 Creator- und 8/8 Tokenfactory-Tests,
+77/77 Skripttests, gesamte Go-Suite, Vet, Build und mod verify bestanden.
+Audit 237/237, Node 10558 synchronisiert. Keine tatsächliche Claim-,
+Lock-, Score- oder Bank-Aktivierung.
