@@ -79,7 +79,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Spätere RPC-Statusabfrage zeigte Höhe 30 und `catching_up=false`.
 - [x] Validator-Abfrage zeigte `BOND_STATUS_BONDED`.
 - [x] Produktions-Genesis-Kandidat mit 1.000.000 Slots lokal gestartet; frühe Prüfung: Höhe 61, `catching_up=false`.
-- [ ] Mindestens 100 aufeinanderfolgende Blöcke mit Chain-ID, Genesis-Hash, App-Version und Blockhöhe protokollieren.
+- [ ] Mindestens 100 aufeinanderfolgende Blöcke mit Chain-ID, Genesis-Hash, App-Version und Blockhöhe protokollieren. [Block Evidence V1 / Idee 392](BLOCK_EVIDENCE_V1.md) stellt den Read-only-Prüfer bereit; der lokale Live-Nachweis steht aus.
 - [ ] Kontrollierten Neustart und Restore testen.
 
 **Abnahme:** Lokaler Testchain-Start und erste Blockproduktion nachgewiesen; vollständiges 100-Block-/Produktions-Genesis-/Restore-Gate noch offen.
