@@ -1,8 +1,8 @@
 # Produktions-Genesis — isolierter Import- und Startnachweis
 
-> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain) — Die lokale REST-Stichprobe am Millionenprofil bestand. App-Export und erneuter Import sind getestet. Der eigenständige CLI-Export mit Wiederanlauf in einer isolierten Umgebung bleibt offen.
+> [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain) — Die lokale REST-Stichprobe am Millionenprofil bestand. App-Export und erneuter Import sind getestet. CLI-Export, isolierter Wiederanlauf und zweiter Export bestanden in CI.
 
-- **Status:** Produktions-Genesis wird durch einen automatisierten App-Level-Export-/Import-Round-Trip mit 1.000.000 Slots geprüft (`chain/app/pyramid_production_genesis_test.go`). Noch offen sind der Node-/CLI-Level-Export-/Import-Round-Trip, SDK-State-Sync und unabhängige AppHash-Reproduzierbarkeit. Für 100 Blöcke, Neustart und isolierte Kaltsicherung siehe [Idee 268](APP_RECOVERY_V1.md).
+- **Status:** Produktions-Genesis wird durch einen automatisierten App-Level-Export-/Import-Round-Trip mit 1.000.000 Slots geprüft (`chain/app/pyramid_production_genesis_test.go`). SDK-State-Sync und ein Vergleich unabhängiger Validatoren bleiben offen. Für 100 Blöcke, Neustart und isolierte Kaltsicherung siehe [Idee 268](APP_RECOVERY_V1.md).
 - **Priorität:** V1-KERN, vor Recovery, Tokenomics, Claims oder Creator-Funktionen.
 - **Grundsatz:** PYRAMID-FIRST. Bestehende Test-Homes und Validator-Schlüssel bleiben unangetastet.
 
@@ -128,12 +128,10 @@ Die Ausführung erfolgt in getrennten, einzeln überprüften Schritten:
 
 **Bereits automatisiert auf App-/Modul-Ebene:** `chain/app/pyramid_production_genesis_test.go` lädt die versionierten Produktionsartefakte, initialisiert eine App mit 1.000.000 Slots, exportiert den Pyramid-Modulzustand, importiert ihn in eine zweite frische App und vergleicht Pi-/Phi-Daten, Reihen, Slot-Anzahl und Genesis-Root.
 
-**Noch offen auf Node-/CLI-Ebene:**
-- `chaind export` aus dem gestarteten Produktions-Node erzeugen.
-- Pi-/Phi-Hashes, Längen, Reihen, Slot-Anzahl und Root mit dem App-Level-Test vergleichen.
-- Den exportierten vollständigen App-Genesis-Zustand in einem zweiten, separaten frischen Home erneut initialisieren.
-- Root und AppHash-Reproduzierbarkeit unabhängig vergleichen.
-- Den Node-Level-Round-Trip zusammen mit dem 100-Block-/Neustart-/Restore-Gate protokollieren.
+**Auf Node-/CLI-Ebene**
+- [x] Vollständigen Export des gestoppten temporären Nodes in frischem Profil initialisiert und erneut exportiert (Abschnitt 11).
+- [x] Getrennten lokalen Full Node mit einem Validator verglichen (Ideen 390 und 412).
+- [ ] Unabhängige Validatoren auf getrennten Rechnern vergleichen.
 
 ## 7. Abbruchbedingungen
 
@@ -176,3 +174,42 @@ Dies ist ausschließlich ein lokaler Ein-Validator-Nachweis. Es ist kein öffent
 - [Architektur](ARCHITECTURE.md)
 - [Ideen- und Anforderungskatalog](IDEENKATALOG.md)
 - [Recovery Protocol — Draft](RECOVERY_PROTOCOL.md)
+
+## 11. CLI-Prüfung für 354 und 377
+
+`python3 -B chain/scripts/node_restore.py` führt nach der Kaltsicherung
+einen separaten CLI-Test aus. Er exportiert den gestoppten temporären
+Validator mittels `chaind export --output-document`. Die exportierte
+Anfangshöhe muss über der letzten Signierhöhe liegen. Der Test übernimmt
+den vollständigen Export in ein neu initialisiertes Home mit eigener
+Chain-ID (Suffix `-new`). Er validiert die importierte Genesis und
+verschiebt ausschließlich den temporären Validator-Schlüssel und seinen
+Signierstand gemeinsam. Der erste Prozess ist zu diesem Zeitpunkt beendet.
+Die Blockdatenbank wird beim CLI-Import nicht übernommen.
+
+Nach dem Start müssen eine neue Node-ID, dieselbe Validatoradresse,
+Blockproduktion über zehn Folgehöhen und ein erneuter CLI-Export mit
+fortgeschrittener Höhe nachweisbar sein. Beide Exporte werden mit dem
+ursprünglichen Pyramid-Modul verglichen. Der Keeper komprimiert die
+Ziffern beim Export erneut. Wie in
+[ValidateGenesisState](../chain/x/pyramid/types/genesis_validation.go)
+prüft der Test zuerst für beide Konstanten die vollständige Eingabe
+von 1.000.000 Nachkommastellen, ihre Länge und SHA-256. Der erste Slot
+enthält die Ganzzahlteile. Der Keeper speichert genau die 999.999
+genutzten Nachkommastellen. Beide CLI-Exporte müssen diese Länge,
+ihre eigenen korrekten Prüfsummen und dieselben kanonischen Ziffern
+liefern. Die übrigen Felder einschließlich Reihen, Slots, Ganzzahlteilen,
+Schema und Genesis-Root müssen übereinstimmen.
+Der Ergebniswert pyramid_sha256 bezeichnet die Prüfsumme über diese
+normalisierte Darstellung. Die Genesis-Root ist ein eigener Wert.
+
+Die Prüfung belegt keine allgemeine Gleichheit sämtlicher SDK-Module
+über einen Netzwerkwechsel. Ein anderer Netzname, neue Blöcke und
+neue Zeiten schließen einen einfachen AppHash-Gleichheitstest zwischen
+der Quellchain und der importierten Chain aus.
+
+- [x] [CI-Lauf 091c495](https://github.com/Xpective/inpinity-pyramid/actions/runs/50663640956/job/156331753854)
+  mit Importhöhe 148, zehn geprüften Folgeheadern und Anfangshöhe 161
+  im erneuten Export. Der kanonische Vergleich ergab pyramid_sha256
+  `adc566be45b48a1d703176d1696496e36847e038b6c8484c1b9f8738e9700f8e`.
+- [ ] Lokale Wiederholung auf macOS mit frischen Prüfdaten.

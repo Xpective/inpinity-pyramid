@@ -32,7 +32,7 @@ tatsächlich getesteten Umfang.
 
 | Pfad | Originalquellen / Ideen | Ausführbare nächste Abnahme |
 |---|---|---|
-| Pyramid und Chain-Basis | 1–33, 157–213, 295–302, 351–391; ADR-0001/2/3 | Blocknachweis 392 und Restart 394 lokal bestanden; Node-Restore und Mehrknoten-AppHash offen; Draft-Proofs 395 und Genesis Guard 396 lokal bestanden; Offline-Studie 397, direkter gRPC-Transporttest 402 lokal bestanden, 403 lokal bestanden, 404–405 Go-Abgleich bestanden, 406 am Original-Node bestanden, 407–412 isolierte App- und RPC-Prüfungen, Entscheidungsvorlage DEC-002, Merkle-Review und Proof-Vertrag |
+| Pyramid und Chain-Basis | 1–33, 157–213, 295–302, 351–391; ADR-0001/2/3 | Blocknachweis 392 und Restart 394 lokal bestanden; Kaltsicherung, CLI-Roundtrip und AppHash-Abgleich mit einem Full Node in CI geprüft; Draft-Proofs 395 und Genesis Guard 396 lokal bestanden; Offline-Studie 397, direkter gRPC-Transporttest 402 lokal bestanden, 403 lokal bestanden, 404–405 Go-Abgleich bestanden, 406 am Original-Node bestanden, 407–412 isolierte App- und RPC-Prüfungen, Entscheidungsvorlage DEC-002, Merkle-Review und Proof-Vertrag |
 | Creator, Citizen, Assets | 61–84, 127, 132, 303–318; SLOT_CLAIM_SPEC | Spezifikationskandidat 398 und Lifecycle-/Review-Kandidat 401, isoliertes Registrierungsmodell 413–415, Citizen-Lock und Validator-Studie 416–421; Claim-/Registry-Vertikalschnitt nach DEC-002 und Claim-/Lock-Vertrag; unveränderte Genesis |
 | Economy und Tokenfactory | 34–60, 122, 126, 129–131, 170, 191–193; ECONOMICS_DRAFT | Offline-Emissionsmodell 399 und [Liquiditätskandidat](INPI_LIQUIDITY_BOOTSTRAP_V1.md), [Growth Vault](INPI_EXCHANGE_GROWTH_VAULT_V1.md), Supply-/Fee-Invarianten, vorhandene SDK-Module, isolierter Creator-Denom-Policy-Kandidat 400, danach SDK-Integration und geprüfte DEX-Integration; [Staking / Multi-Asset / AI Treasury](INPI_STAKING_MULTI_ASSET_AI_TREASURY_V1.md) |
 | Recovery und Witness | 85–120, 124, 141–143, 327–334; RECOVERY_PROTOCOL | Unabhängige Checkpoint-/Proof-Nachweise, Restore ohne Änderung finalisierter Historie |
@@ -112,4 +112,4 @@ Nächste bestehende Abnahmen in Reihenfolge
 
 1. [x] 212 und 35 lokal geprüft. Zeitabweichung bei DEC-007 berücksichtigen.
 2. [x] 206–208 auf 13.051–13.150 und 13.136–13.235 lesend geprüft. [Claim-Replay](SLOT_CLAIM_SPEC.md) für 209–211 und 388 isoliert ergänzt.
-3. [x] 268 [Kaltsicherung und Node-Restore](APP_RECOVERY_V1.md) mit einem temporären Validator bestanden. Mac-Wiederholung nach frühem Prozessende auf e2be1ac und Mehrknotenvergleich 390 offen.
+3. [x] 268 [Kaltsicherung und Node-Restore](APP_RECOVERY_V1.md) mit einem temporären Validator bestanden. Mac-Wiederholung auf 94ad084 bei belegtem Port 6060 bestanden. Mehrere Validatoren bleiben offen.

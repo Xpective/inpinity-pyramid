@@ -76,11 +76,11 @@ vergleichen. Fehler liefern einen Exitcode ungleich null.
 | ID | Status | Nachweis | Grenze |
 |---|---|---|---|
 | 407 | [x] App-Abbild wiederhergestellt | chain/app/pyramid_restore_test.go | Node-Snapshot offen |
-| 408 | [x] Zwei ABCI-Instanzen verglichen | TestPyramidRecoveryAndIndependentReplay | Getrennte Nodes offen |
+| 408 | [x] Zwei ABCI-Instanzen verglichen | TestPyramidRecoveryAndIndependentReplay | P2P-Test siehe 412 |
 | 409 | [x] Abweichungsdiagnose getestet | chain/scripts/test_state_compare.py | Keine Signaturprüfung |
 | 410 | [x] Beschädigungen abgefangen | TestPyramidRecoveryImageRejectsDamage | Prüfsumme lokal |
 | 411 | [x] Zehn weitere Commits verglichen | TestPyramidRecoveryAndIndependentReplay | Leere Blöcke |
-| 412 | [x] RPC-Vergleich implementiert und synthetisch geprüft | chain/scripts/state_compare.py | Einzelnode bestanden, Peer offen |
+| 412 | [x] RPC-Vergleich implementiert und synthetisch geprüft | chain/scripts/state_compare.py | Validator und separater Full Node geprüft |
 
 [Go-Tests, Vet und Build auf 2b4df3c](https://github.com/Xpective/inpinity-pyramid/actions/runs/50632021890/job/156232751545)
 bestanden. 92 Python-Skripttests bestanden in der Entwicklungsumgebung.
@@ -145,7 +145,7 @@ bleiben separate Prüfungen.
 Auf macOS bestand mit e2be1ac die synthetische Prüfung. Der erste
 temporäre chaind-Prozess beendete sich vor der Sicherung. Die alte
 Fehlermeldung enthielt keine Ursache. Der Linux-Nachweis bleibt gültig,
-die lokale Wiederholung auf macOS ist offen.
+die Wiederholung auf macOS ist unten dokumentiert.
 
 - [x] Nur im temporären Home setzt der Test `pprof_laddr = ""`.
   [Cosmos SDK v0.55.2](https://github.com/cosmos/cosmos-sdk/blob/v0.55.2/server/util.go)
@@ -157,5 +157,53 @@ die lokale Wiederholung auf macOS ist offen.
   Bei frühem Prozessende meldet der Test Phase, Exitcode und erkannte
   Fehlerkategorien aus den letzten 64 KiB. Unbekannte Ausgaben bleiben privat.
 - [x] Die CI belegt 127.0.0.1:6060 während des gesamten Wiederherstellungstests.
-- [ ] Mac-Wiederholung im Parallelbetrieb. Am laufenden Profil keine Ports
+- [x] Mac-Wiederholung im Parallelbetrieb auf 94ad084. Am laufenden Profil keine Ports
   freigeben, keine Schlüssel kopieren und keinen Prozess beenden.
+
+### Betreiberlauf auf 94ad084 am 20.12.2026
+
+Auf dem Mac belegte der laufende Validator 127.0.0.1:6060. Die getrennte
+Testchain `inpinity-drill-36cd6903d2d3` startete bei abgeschaltetem
+Profiler. Die 100 Datensätze von 2 bis 101 stimmten nach der Kaltsicherung
+überein. Signierhöhe vor dem Stopp 103, Prüfung nach Neustart bis 113.
+Prüfsumme der Historie
+`f792398c198e5624e7d8eaa33c10e738830a1a3c2ef407132e7acb5dc55e19c1`.
+
+Der Betreiber-Node blieb bei gleicher PID synchronisiert und ging während
+des Restore-Tests von Höhe 13.526 auf 13.541 weiter. Der spätere
+Vergleich 13.453–13.552 war eine Wiederholung auf diesem einen Node.
+Er belegt keine Synchronisation zweier Nodes.
+
+### Getrennte Datenbanken für 390 und 412
+
+Der erweiterte Test startet zusätzlich einen temporären Full Node mit
+eigenen Node- und Validator-Schlüsseln und ohne Stimmgewicht. Nur die
+Genesis-Datei wird vom Validator übernommen. Die Blöcke kommen über eine
+lokale P2P-Verbindung. Der Test vergleicht zwei verschiedene Node-IDs,
+die Rollen und die gleichen 100 historischen Headerdatensätze einschließlich
+der AppHashes. Bei einer Abweichung meldet state_compare das erste
+abweichende Feld und die betroffene Höhe.
+
+Zusätzlich liefert abci_info den zuletzt ausgeführten Zustand H des Full
+Nodes. Der Test wartet auf einen historischen Header H+1 beim Validator
+und vergleicht dessen AppHash mit dem lokalen Ergebnis des Full Nodes.
+Die Ausgabe peer_comparison enthält diese einzelne ABCI-Prüfung getrennt
+vom Vergleich der 100 gespeicherten Header. Beide Prozesse verwenden dasselbe
+Binary auf demselben Rechner. Der Test umfasst einen stimmberechtigten
+Validator. Mehrere Validatoren und unabhängige Rechner bleiben offen.
+
+Der anschließende [CLI-Export und Neuimport](GENESIS_PRODUCTION_IMPORT.md)
+arbeitet mit einem weiteren temporären Home. Das Betreiberprofil wird
+in keiner Phase verwendet.
+
+### CI-Nachweis auf 091c495 am 20.12.2026
+
+- [x] [GitHub Actions](https://github.com/Xpective/inpinity-pyramid/actions/runs/50663640956/job/156331753854)
+  verglich Header 3–102 (Zustände 2–101) auf zwei synchronisierten Nodes.
+  Der lokale ABCI-Hash für Höhe 103 stimmte mit Header 104 überein
+  (`bfa17351a6c26d7376b965361c8eda9dc7c443746b15e25c4f3e84f387b4bb63`).
+  Der Restore verglich zusätzlich 2–101 und setzte die Produktion
+  ab Signierstand 135 bis zur geprüften Höhe 145 fort.
+- [ ] Wiederholung des erweiterten Tests auf macOS. Fenster und Höhen
+  können pro Lauf variieren. Das Vergleichsfenster beginnt frühestens
+  bei 2, da der erste Block keinen Vorgängerhash besitzt.
