@@ -73,23 +73,33 @@ func (e Evidence) claims() (map[uint64]Claim, error) {
 	return claims, nil
 }
 
-// OpenFromHistory binds existing projects and all new factory charters to
-// replayed ownership. No registry or charter changes survive a failed batch.
-func OpenFromHistory(e Evidence, s Snapshot, requests []Request) (Snapshot, error) {
+// HistoricalContext reconstructs claims and checks eligibility at each
+// recorded project opening. Call Check or Migrate to verify the registry.
+func HistoricalContext(e Evidence, s Snapshot) (Context, error) {
 	claims, err := e.claims()
 	if err != nil {
-		return s, err
+		return Context{}, err
 	}
 	ctx := Context{Now: e.Now, Claims: claims, LastArchived: e.LastArchived, Unavailable: e.Unavailable}
 	for i, p := range s.Projects {
 		h, err := e.at(p.Charter.Creator, p.OpenedAt)
 		if err != nil {
-			return s, fmt.Errorf("project %d: %w", i, err)
+			return Context{}, fmt.Errorf("project %d: %w", i, err)
 		}
 		b, err := lock.Replay(h, p.OpenedAt)
 		if err != nil || !b.Eligible {
-			return s, fmt.Errorf("project %d: ineligible at opening", i)
+			return Context{}, fmt.Errorf("project %d: ineligible at opening", i)
 		}
+	}
+	return ctx, nil
+}
+
+// OpenFromHistory binds existing projects and all new factory charters to
+// replayed ownership. No registry or charter changes survive a failed batch.
+func OpenFromHistory(e Evidence, s Snapshot, requests []Request) (Snapshot, error) {
+	ctx, err := HistoricalContext(e, s)
+	if err != nil {
+		return s, err
 	}
 	return OpenWithLocks(ctx, s, requests, e.Locks)
 }
