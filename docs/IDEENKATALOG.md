@@ -557,3 +557,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Gefensterte Creator-Abrechnung, Epoch-Budget, finanziertes QF-/Buyback-Burn-Modell, Cross-chain-Deckungsmodell, Genesis-Origin-Descriptor und read-only Economic AI Bridge integriert.
 - [ ] Neue CI/Betreiberabnahme, echte Handels-/Identitätsnachweise, IBC-Eureka/Pool-Execution, NFT-/Reputation-Issuance, Native-Migration und produktive Ökonomie offen.
+
+### Entwicklungsnachtrag 136–143
+
+- [x] Regionale Operator-Konzentration, Governance-/Bounty-Budgetstudie, besicherte Lending-Analyse und Guardian-Citizen-Qualifikationsmodell integriert.
+- [ ] Neue CI/Betreiberabnahme, echte Mitglieder-/Lock-/Slash-Proofs, direkte SDK-Escrow-Ausführung, Subtoken, Oracle, Lending und Guardian-Ernennung offen.

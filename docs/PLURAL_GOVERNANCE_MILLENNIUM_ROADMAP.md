@@ -346,3 +346,18 @@ Stichtag, Modus, Sitzzahl, Obergrenze und Schwellen müssen gleich bleiben.
 Die Simulation prüft die Belegstruktur auf konsistente Digests und setzt
 extern nachgezählte Ergebnisse voraus. Sie authentisiert weder die
 Beteiligten noch den Inhalt der Evidenz. Es gibt keine automatische Ausführung.
+
+## Entwicklungsnachtrag Chain-Ideen 136–143 (kein GOV-Policy-Freeze)
+
+`chain/scripts/governance_study.py`: getrennte synthetische Zonenbudgets,
+fixierter Mitglieder-Snapshot, einmalige Stimme, absolute Mehrheit aller
+Mitglieder, Deadline, atomare Reservierung und Rückgabe. Bounty-Demo:
+Mehrheitsfreigabe, freiwilliges Re-Escrow durch Empfänger, drei Reviewer,
+2-von-3, separater Arbitrator, Meilensteinbelege, Streit/Frist-Rückgabe.
+Die Vorabzahlung/erneute Einzahlung ist lediglich eine Studie, kein
+sicherer On-chain-Bounty-Funding-Pfad; direkte Escrow-Reservierung ist
+vor Aktivierung erforderlich. Kein Subtoken-Mint oder echte Abstimmung.
+`lending_study.py`: ein vollständig finanzierter Kredit, 150% Mindest-
+Deckung und 125% Liquidationsgrenze als vorläufige Annahmen; Schock und
+Liquidationskosten zeigen Fehlbeträge. Reputation ändert Deckung nicht.
+Kein Oracle, tatsächlicher Kredit, Zinsanspruch oder Liquidation.

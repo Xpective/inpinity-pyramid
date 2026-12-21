@@ -735,3 +735,8 @@ mit unabhängigem Neuaufbau und prüft idempotente Wiederholung.
 Append führt derzeit einen vollständigen Audit durch; Skalierung auf
 langjährige Archive benötigt segmentierte Journals/Checkpoints und
 ist nicht nachgewiesen. Keine PostgreSQL-Ausführung behauptet.
+
+136–143: optionale Guardian-Qualifikationsstudie verbindet bestehendes
+Citizen-Replay und optional Creator-Passport mit Registry-Member-Digest.
+Slash-Abdeckung explizit, historische Wahrheit nicht authentifiziert.
+Keine Änderung an 3/4, 2/3, Rotation, Attestierung oder Konsens.

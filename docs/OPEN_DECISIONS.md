@@ -310,3 +310,8 @@ innerhalb bestehender Creator-Emission. QF nur getrennte finanzierte
 Studienreserve; Buyback nur Burn hypothetisch bereits erworbener INPI.
 IBC-Coverage ein Asset/ein Hop je Route; kein Eureka/AMM. Origin-Descriptor
 keine NFT- oder Ownership-Berechtigung. Keine produktive Policy-Änderung.
+
+136–143: Governance-Mehrheit >50% aller Mitglieder, drei Reviewer/2-von-3,
+Arbitrator und feste Deadline nur Studienparameter. Lending 150%/125%
+vorläufig; kein ungedeckter Kredit. Region/Kontrollgruppe und Guardian-
+Qualifikation nicht unabhängig authentifiziert. Keine Konsensrechte.

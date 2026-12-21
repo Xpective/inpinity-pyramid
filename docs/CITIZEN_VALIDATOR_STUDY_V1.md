@@ -180,3 +180,16 @@ in chaind und keine Auszahlung realer Guthaben.
 [CI auf 1dadc08](https://github.com/Xpective/inpinity-pyramid/actions/runs/50693340666/job/156425422726) mit SDK-Claim, Freigabe und erneuter Bindung bestanden. Weitere Negativtests prüfen fremde Schlüssel und eine simulierte Unterdeckung um eine Einheit.
 
 Der erweiterte [SDK-Test](SLOT_CLAIM_SPEC.md) verwendet zwei Konten mit je 5.000 stake und das Produktions-Genesis der Pyramide. Er prüft die Reihenfolge bis Block 22. Ein Claim und eine anschließende Rückzahlung desselben Kontos in derselben Sekunde werden im Test getrennt. Bei Kombination in einer Transaktion verwirft der SDK-Cache beide Änderungen.
+
+## Entwicklungsnachtrag 136–143
+
+OperatorProfile/AnalyzeOperators in chain/x/validator/study/ambassador.go:
+Beobachtete positive Power, Region und deklarierte Kontrollgruppe;
+exakte Brüche, unbekannte Gruppen separat, Warnung ab 1/3. Keine
+geografische Unabhängigkeitsgarantie, keine Zulassung oder Power-Änderung.
+Guardian qualification.go replays Citizen-Lock-Historie, fordert fünf
+Jahre ununterbrochene Bindung und vollständige deklarierte Slash-Abdeckung,
+bindet Member/Key/Netz/Zeiten an Evidence-Digest. Optionaler Creator-
+Passport ist Kontext, keine zusätzliche Guardian-Voraussetzung.
+Kein authentifizierter Slash-/Lock-Proof, keine Ernennung. Vierjährige
+Rotation/Quorum bleiben unverändert. Neue Tests und Abnahme offen.
