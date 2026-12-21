@@ -62,6 +62,10 @@ jobs:
           python -B chain/scripts/interop_review.py
       - name: Integer economy candidate tests
         run: python -B -m unittest discover -s chain/scripts -p test_economy_study.py -v
+      - name: Millennium monetary projections and replay guard
+        run: |
+          python -B -m unittest discover -s chain/scripts -p test_economy_millennium.py -v
+          node --check chain/explorer/tokenomics.js
       - name: Synthetic liquidity candidate tests
         run: python -B -m unittest discover -s chain/scripts -p test_liquidity_study.py -v
       - name: Synthetic liquidity growth budget tests

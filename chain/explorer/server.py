@@ -8,6 +8,7 @@ import http.client
 import json
 import re
 import subprocess
+import sys
 import ai_bridge
 import local_check
 import reward_sim
@@ -22,9 +23,14 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[2]
+# Fixed repository code only, never a request-supplied import path.
+sys.path.insert(0, str(ROOT / "chain/scripts"))
+import economy_millennium
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
+    "/explorer/tokenomics.html": ("chain/explorer/tokenomics.html", "text/html; charset=utf-8"),
+    "/explorer/tokenomics.js": ("chain/explorer/tokenomics.js", "text/javascript; charset=utf-8"),
     "/explorer/rarity.html": ("chain/explorer/rarity.html", "text/html; charset=utf-8"),
     "/explorer/rarity.js": ("chain/explorer/rarity.js", "text/javascript; charset=utf-8"),
     "/explorer/symmetry.html": ("chain/explorer/symmetry.html", "text/html; charset=utf-8"),
@@ -150,6 +156,9 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, EOFError, http.client.HTTPException, ValueError, TypeError,
                     KeyError, AttributeError, IndexError, OverflowError):
                 self.reply_json(503, {"error": "ISBP observation unavailable"})
+            return
+        if path == "/api/v1/tokenomics":
+            self.reply_json(200, economy_millennium.report())
             return
         if path == "/api/v1/reference":
             try:
@@ -289,7 +298,7 @@ class Handler(BaseHTTPRequestHandler):
             if relative == "explorer/index.html":
                 # Only this loopback bridge serves the drill viewer.
                 link = b'<a href="./ai.html">AI Studio</a>'
-                data = data.replace(link, link + b'<a href="./subbatch.html">Sub-batches</a><a href="./symmetry.html">Symmetry</a><a href="./rarity.html">Rarity</a>', 1)
+                data = data.replace(link, link + b'<a href="./subbatch.html">Sub-batches</a><a href="./symmetry.html">Symmetry</a><a href="./rarity.html">Rarity</a><a href="./tokenomics.html">Tokenomics</a>', 1)
             self.respond(200, data, kind)
             return
         self.reply_json(404, {"error": "route not allowed"})

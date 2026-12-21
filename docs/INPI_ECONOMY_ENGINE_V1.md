@@ -180,3 +180,37 @@ auf 100.026.522 stake. Der Distribution-Saldo stieg von 26.324 auf
 rund 5,126 Sekunden. Die Gesamtdauer lag 86,531852 Sekunden unter
 dem Sechs-Sekunden-Ziel. Die beiden Stichproben decken die zwölf
 Übergänge zwischen 13.150 und 13.162 nicht ab.
+
+## Ideen 034–048 — Millennium-Erweiterung (21.12.2026)
+
+Die genehmigte isolierte Erweiterung `chain/scripts/economy_millennium.py`
+nutzt ausschließlich die vorhandene Integer-Engine. 4/20/95/250/1000/10000
+365-Tage-Modelljahre, konstant 4/5,126/6/8 Sekunden, beide bisherigen
+Split-Kandidaten, 6 und 18 Dezimalstellen. 5,126 s ist die gerundete
+zweite historische Stichprobe, keine Vorhersage. Ordinalzahl ist
+floor(years*365*86400*1000/interval_ms); erste Epochendauer als exakter
+Bruch. Binäre Suche ermittelt ersten Brutto-Cap-Ordinal; null falls
+Rundung die Emission vor dem Cap beendet. 100 Mio. Reserve innerhalb
+Cap, keine weitere Genesis-Zuteilung, Reward-Burn berücksichtigt.
+Netto-Supply ist nicht frei handelbare Menge. Freiwilliger Burn kann
+im isolierten Replay-Guard am Ende eines Batches modelliert werden;
+kein Wallet-/Berechtigungsnachweis.
+
+Der immutable Ledger akzeptiert nur lückenlos aufeinanderfolgende
+Ordinalbereiche und exakt berechnete Bucket-Differenzen. Doppelte,
+lückenhafte, manipulierte oder überhöhte Emissionsbatches werden
+abgelehnt. Burn öffnet keine Kapazität. Replay-Hash ist keine Finalität.
+JSON exportiert alle Integer als Dezimalstrings, auch 6 Stellen.
+Explorer `/explorer/tokenomics.html` verwendet lokale reine Simulation
+über `/api/v1/tokenomics`, keine Bank-/Mint-Abfragen; BigInt für Beträge.
+Live-Testchain-Supply bleibt separat im vorhandenen supply_check.py.
+
+```bash
+python3 -B -m unittest discover -s chain/scripts -p test_economy_millennium.py -v
+python3 -B chain/scripts/economy_millennium.py --interval-ms 6000
+```
+
+Neue Tests und UI-Abnahme offen. DEC-007/008/009/010/026 bleiben für
+Produktivaktivierung offen; kein Mint, keine neue Denomination,
+kein SDK-Store, keine Konsens-/Geldpolitikänderung. Originale Split-
+und Rundungsregeln unverändert. Kein Vermögenswert-/Preisversprechen.

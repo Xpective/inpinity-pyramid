@@ -54,6 +54,21 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/api/v1/digits/phi")[0], 200)
         self.assertEqual(self.calls, [(26657, "/status"), (1317, "/inpinity/pyramid/v1/genesis_info"), (1317, "/inpinity/pyramid/v1/digits/pi/0/10"), (1317, "/inpinity/pyramid/v1/digits/phi/0/10")])
 
+    def test_tokenomics_offline_route(self):
+        status, body, _ = self.request("/api/v1/tokenomics")
+        self.assertEqual(status, 200)
+        doc = json.loads(body)
+        self.assertEqual(doc["status"], "DRAFT_OFFLINE_ONLY")
+        self.assertIsNone(doc["live_supply"])
+        self.assertEqual(len(doc["scenarios"]), 16)
+        self.assertEqual(doc["scenarios"][2]["cap_units"], str(10**29))
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.request("/api/v1/tokenomics?mint=1")[0], 400)
+        self.assertEqual(self.request("/api/v1/tokenomics", "POST")[0], 405)
+        self.server.root = Path(__file__).resolve().parents[2]
+        self.assertEqual(self.request("/explorer/tokenomics.html")[0], 200)
+        self.assertEqual(self.request("/explorer/tokenomics.js")[0], 200)
+
     def test_rarity_routes(self):
         self.assertEqual(self.request("/api/v1/rarity/slot/0")[0], 200)
         self.assertEqual(self.request("/api/v1/rarity/search/rare/PI_MIRROR/50/225/0")[0], 200)

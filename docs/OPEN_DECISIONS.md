@@ -78,6 +78,8 @@ Sechs Sekunden sind ein Zielwert, keine garantierte Blockzeit. Zu definieren ist
 
 ## C. Spätere ökonomische Entscheidungen
 
+Ergänzung 034–048: Langzeitmodell und lesende Explorer-Studie freigegeben, nicht die Auswahl eines Emissionskalenders. Konstante Intervall-Szenarien einschließlich 5,126 s sind Sensitivitätsanalysen, keine Konsensparameter.
+
 ### DEC-008 — INPI-Emission
 
 **Status:** TEILWEISE ACCEPTED — Projektinhaber 20.12.2026; Aktivierung OPEN.

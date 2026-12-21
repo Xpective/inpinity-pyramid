@@ -217,3 +217,14 @@ Zusätzlich werden die gemessenen Census-Zahlen und Fingerprints als
 Regression im registrierten App-Router-Test gepinnt. Keine statische
 Antwort in der Node: der Test vergleicht die weiterhin berechneten Werte.
 Browser-Abnahme und Native-REST-Startup bleiben ausdrücklich offen.
+
+## Betreiberabnahme 50828a3
+
+6/6 Lifecycle-Tests, 1000 synthetische Anfragen (900 erfolgreich,
+100 fehlgeschlagen), First Free 0 / Hash Probing 2960 Kollisionen,
+je 900 mutable Records, 30 Achsen und 999100 freie Slots. Neun-Slot-
+Erschöpfung ohne Wiederverwendung; A/B-Referenzgrenzen bestanden.
+Go Tests/Vet/Build/Mod Verify bestanden. Native REST sowohl mit
+expliziter Höhe 15355 als auch latest HTTP 200, identische Genesis-Felder;
+Node-Höhe 15356, Git 0/0. Startup-Zeitfenster noch separat zu prüfen.
+Keine produktive Allocator-Freigabe. Visuelle Explorer-Abnahme offen.

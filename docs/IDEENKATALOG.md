@@ -109,7 +109,8 @@ Diese vier Punkte sind keine einheitliche Blockreferenz-Regel: Idee 26 bleibt ei
 33. Nur tatsächlich aktivierte Slots sollen später Zustand erhalten; die genaue Abgrenzung zwischen Genesis-Identität und mutablem Slot-State muss spezifiziert werden.
 
    - [x] 026–033: isolierte synthetische Vergleichsstudie, sparse Lifecycle-Records, atomare Overlay-Prüfung, Replay-/Kapazitätstests und getrennte Blockreferenzen implementiert.
-   - [ ] CI und lokale Abnahme der Studie; produktive Zuweisung und State-Owner bleiben DEC-002/Claim-Entscheidungen.
+   - [x] Lokale Abnahme 50828a3: sechs Lifecycle-Tests, zwei Allocator-Szenarien, Kapazitätserschöpfung und Blockreferenz-Studie bestanden.
+   - [ ] Produktive Zuweisung und State-Owner bleiben DEC-002/Claim-Entscheidungen.
 
 ## 2. Tokenomics (Ideen 34–60) — SPÄTER
 
@@ -118,6 +119,9 @@ Diese vier Punkte sind keine einheitliche Blockreferenz-Regel: Idee 26 bleibt ei
 36–46. Halving-Epochen von jeweils 95 Jahren, Startreward 100 INPI/Block und anschließende Halbierung.
 47. Zielaussage von ungefähr 99,7 Milliarden INPI nach 1.000 Jahren.
 48. Erster Halving-Trigger: korrigiert auf 499.320.000 Blöcke bei 5.256.000 Blöcken/Jahr und 95 Jahren/Epoche; der ursprüngliche Wert 499.400.000 ist inkonsistent.
+
+   - [x] 034–048: vorhandene Integer-Economy um Langzeitprojektionen, exakte Zeit-/Cap-Grenzen, isolierten Emissions-Replay-Guard und Tokenomics-Explorer ergänzt.
+   - [ ] CI, lokale Modell- und UI-Abnahme; DEC-007/008 und produktive Emission bleiben offen.
 49–53. Vorgeschlagene Blockreward-Aufteilung: 45% Validatoren, 20% Community, 10% Chain-Creator-Pool, 15% Token-Creator-Pool, 10% Burn.
 54–55. Vorgeschlagene Token-Erstellungsgebühr von 1.000 INPI, hälftig Burn und Community.
 56–57. Creator-Vesting für erste 100 Creator; Betrag und Asset bleiben ausdrücklich offen.
