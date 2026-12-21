@@ -215,7 +215,20 @@ def drill(tmp, weighted=False):
             ready(nodes[:1], network, height+2)
             require(base64.b64decode(info["last_block_app_hash"], validate=True).hex() ==
                     block_record(primary, height+1, network=network)["prior_app_hash"], "ABCI mismatch")
-        return dict(network=network, validators=4, weights=weights, concentration=summarize(powers), **evidence,
+        # Authenticate the historical halt anchor and a later resumed commit
+        # using the existing CometBFT signature verifier against supplied sets.
+        # This is not a light-client trust root.
+        from recovery_checkpoint import capture,verify_headers
+        signed_checks=[]
+        for h in (halted,last-1):
+            proof=capture(primary,network,[block_record(primary,h,network=network)])
+            verified=verify_headers(proof)
+            require(verified["height"]==h and verified["total_power"]==sum(weights)
+                    and 3*verified["signed_power"]>2*verified["total_power"],"signature quorum check failed")
+            signed_checks.append({k:verified[k] for k in ("height","block","app_hash_after_h","signed_power","total_power")})
+        require(signed_checks[0]["block"]==anchor,"signed halt anchor differs")
+        print("PASS cryptographic halt/resume commits",json.dumps(signed_checks),flush=True)
+        return dict(network=network, validators=4, weights=weights, concentration=summarize(powers), signed_checks=signed_checks, **evidence,
                     halted_height=halted, halt_hash=anchor,
                     resumed_votes=sorted(counts.values()), compared=checks[0], abci_checks=len(checks))
 

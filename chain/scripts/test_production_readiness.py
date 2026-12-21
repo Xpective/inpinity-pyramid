@@ -1,0 +1,32 @@
+import unittest
+from copy import deepcopy
+import production_readiness as p
+
+def fixture():
+    modules=sorted(p.REQUIRED)
+    return {"scope":"disposable_compiled_app_not_live_state","block_protocol":11,"go":"fixture",
+            "revision":"fixture","modified":"false","dependencies":dict(p.PINS),
+            "profile":{"schema":"inpinity.architecture-profile.v1","registered_modules":modules,
+            "default_genesis_modules":modules,"compiled_versions":dict.fromkeys(modules,1),
+            "verified_store_probes":["acc","bank","staking","mint","distribution","gov","upgrade","pyramid","chain","ibc","transfer"],
+            "configured_module_permissions":{"mint":["minter"],"transfer":["minter","burner"]},
+            "account_prefix":"inpi","coin_type":118,"default_bond_denom":"stake"}}
+
+class ReadinessTest(unittest.TestCase):
+    def test_graph_and_boundaries(self):
+        r=p.build(fixture())
+        seen=set()
+        for level in r["gate_levels"]:
+            for name in level:self.assertLessEqual(set(r["gates"][name]["depends_on"]),seen)
+            seen.update(level)
+        self.assertEqual(seen,set(p.GATES))
+        self.assertFalse(r["upgrade_ready"]);self.assertFalse(r["scaffold_removal_authorized"])
+        self.assertIsNone(r["state_review"])
+    def test_unexpected_wiring(self):
+        for mutation in (lambda d:d["profile"]["registered_modules"].append("creator"),
+                         lambda d:d["profile"]["verified_store_probes"].remove("chain"),
+                         lambda d:d["dependencies"].update({"github.com/cosmos/cosmos-sdk":"v0.53.0"}),
+                         lambda d:d["profile"]["configured_module_permissions"].update({"creator":["minter"]})):
+            d=fixture();mutation(d)
+            with self.assertRaises(ValueError):p.build(d)
+        with self.assertRaises(ValueError):p.build(fixture(),{"app_state":{}})

@@ -351,6 +351,11 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity, checkp
         modules=module_projection(json.loads(raw),factor,18)
         require(not modules["upgrade_ready"], "Module projection must not authorize upgrade")
         print("PASS read-only module projection (not migration)", json.dumps(modules), flush=True)
+    from production_readiness import build as readiness
+    compiled=json.loads(sp.check_output([binary,"architecture-profile"],cwd=tmp,env=env,timeout=60))
+    review=readiness(compiled,json.loads(raw))
+    require(not review["upgrade_ready"] and not review["state_written"],"readiness cannot authorize migration")
+    print("PASS compiled architecture and actual SDK export review",json.dumps(review),flush=True)
     origin = witness.sha(raw)
     archives = [tmp / "archive-a", tmp / "archive-b"]
     trusted = witness.archive(raw, archives[0])

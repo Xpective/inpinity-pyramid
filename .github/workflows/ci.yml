@@ -77,6 +77,7 @@ jobs:
           python -B -m unittest discover -s chain/scripts -p test_economy_advanced.py -v
           python -B -m unittest discover -s chain/scripts -p test_governance_study.py -v
           python -B -m unittest discover -s chain/scripts -p test_chain_evolution.py -v
+          python -B -m unittest discover -s chain/scripts -p test_production_readiness.py -v
           python -B -m unittest discover -s chain/scripts -p 'test_native_migration*.py' -v
       - name: Synthetic liquidity candidate tests
         run: python -B -m unittest discover -s chain/scripts -p test_liquidity_study.py -v

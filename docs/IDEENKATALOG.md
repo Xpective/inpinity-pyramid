@@ -567,3 +567,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Gepinnter Evolution-Bericht, Rarity-Labor, vorhandenes Contribution-Replay, Multi-Chain-Kandidaten, Export-Recovery-Adapter, Langzeitvergleich und lesende KI-Brücke integriert.
 - [ ] Neue CI/Betreiberabnahme, vollständige Fenster, echte Creator-/Pool-State-Proofs, externe Light Clients, dauerhafter Scheduler und Policy-Entscheidungen offen. PoC-Power bleibt gesperrt.
+
+### Entwicklungsnachtrag 157–175
+
+- [x] Kompiliertes Modulprofil, Versions-/Store-/Permission-Probes, Abhängigkeits-Review und native Projektionen integriert; bestehender Vier-Validatoren-Drill um kryptografische Commit-Prüfung ergänzt.
+- [ ] Neue CI/Betreiberabnahme, verbindliche native Unit-Entscheidung, echte Store-Migrationen, produktive Creator/Tokenfactory/INPI-Ausführung, externe IBC-Verbindungen und sichere x/chain-Ablösung offen.

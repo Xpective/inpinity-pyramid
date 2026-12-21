@@ -152,3 +152,21 @@ These results establish success for those recorded runs, not a guarantee about f
 5. Only then prepare a separately reviewed `x/chain` migration proposal.
 
 The small DefaultGenesis REST test does not replace production-genesis validation. This inventory is descriptive, not a consensus or state-layout change.
+
+## Update 157–175: compiled architecture inspection
+
+`chaind architecture-profile` constructs a fresh in-memory app with an
+isolated temporary home. Enumerates actual registered modules, compiled
+version map, default Genesis modules, explicit KV store probes, configured
+module-account permissions and compiled dependency versions. The probes
+are not a complete store enumeration; compiled versions are not the live
+upgrade store. No module registration, keeper or store layout changed.
+IBC v1/v2 transfer, ICA host/controller and Tendermint/SoloMachine light
+client routes are already wired in app/ibc.go. No external connection
+or EVM execution enabled. x/chain remains registered and must not be deleted.
+`production_readiness.py` compares the profile to the reviewed pins, rejects
+unexpected candidate activation and compares a supplied Genesis/export
+module set to the compiled default. It reuses both native projections and
+builds a dependency review graph, never an executable upgrade schedule.
+Disposable cold restore now checks the actual exported SDK state against
+that compiled profile. New CI/local acceptance pending.

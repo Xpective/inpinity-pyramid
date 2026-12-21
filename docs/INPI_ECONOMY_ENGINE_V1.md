@@ -386,3 +386,9 @@ hinweg gegen Replay gesperrt. Der vorhandene Disposable-HTTP-Probe
 verwendet den echten Genesis-Membership-Proof für Origin-Descriptor
 0 und 999999, mit explizitem Drill-Netzwerklabel. Genesis-Proof allein
 authentifiziert dieses Netzwerklabel nicht. Kein NFT/Creator-Claim.
+
+157–175: compiled architecture and actual disposable SDK export are now
+reviewed together by production_readiness.py. Both existing factor
+projections remain read-only; state module set and denom paths reported.
+Native unit choice, historical issuance, F1 claims, voting power and
+coordinated migration remain blocked. No live INPI mint.

@@ -119,3 +119,11 @@ Nächste bestehende Abnahmen in Reihenfolge
 - [x] [ISBP-Studie](SUBBATCH_PERFORMANCE_PLAN_V1.md) mit getrenntem Archiv und reproduzierbarem Index im [Recovery-Test](APP_RECOVERY_V1.md). Die neue Ansicht im [lokalen Explorer](EXPLORER_LIVE_V1.md) zeigt gemeldete Ausführungsfehler separat an.
 - [x] Katalogabgleich für 260, 345, 346, 350 und 386–390. Abnahmen gelten jeweils nur für die in der [Matrix](IDEA_TRACEABILITY_MATRIX.md) benannte Schicht.
 - [ ] Unabhängige Validatoren und Archivbetreiber, verifizierte Header und Ergebnisbeweise bleiben eigene Aufgaben. Die Testchain behält ihren bestehenden Konsens und Genesis-Root.
+
+157–175: production_readiness.py links compiled architecture, native unit
+decision, state migration, economic/citizen/creator/tokenfactory gates,
+external IBC, scaffold retirement and optional EVM. Dependencies are review
+ordering only; no live activation. Four-validator drill now cryptographically
+verifies the halt anchor and later H/H+1 commits against supplied validator
+sets, in addition to prior quorum-loss and replay comparisons. No independent
+light-client trust root; no claim of Byzantine adversarial testing.

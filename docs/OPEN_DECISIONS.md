@@ -320,3 +320,8 @@ Qualifikation nicht unabhängig authentifiziert. Keine Konsensrechte.
 keine kumulative Änderung. 1000er-Report explizit, partiell wenn Lücken;
 kein Scheduler. PoC-Domänen ohne Multiplikator. Vier externe Kandidaten,
 keine echten externen Anchors, keine AppHash-Recovery daraus.
+
+157–175: SDK/Comet/IBC-Pins unverändert; x/chain bleibt erhalten. Review-
+Abhängigkeitsgraph ist keine Upgrade-Freigabe. EVM optional und nicht
+aktiviert; externe IBC-Verbindungen erst nach nativer Migration und
+Gegenstellen-Proofs. Keine Konsensänderung.
