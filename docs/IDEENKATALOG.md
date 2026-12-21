@@ -32,18 +32,18 @@ Der nummerierte Bestand ist auf sechs Dokumente verteilt: 1–294 (dieser Katalo
 
    - [x] Virtuelle Integer-Geometrie, inverse Indexzuordnung, Genesis-Abgrenzung, lesender Node-HTTP-Adapter und Testquellen eingebunden.
    - [x] Lokal auf 507a6fb: 1.535.284 Fuzz-Ausführungen und fokussierte Geometrie-/Merkle-/Keeper-Tests bestanden.
-   - [ ] Neue CI und lokale Live-Abnahme der korrigierten Transport-Integration. Kein State außerhalb der Genesis; keine Konsensänderung. Siehe [Spezifikation](02_SPEC_PYRAMID.md#idee-001--virtuelle-geometrie-und-lesender-node-zugriff).
+   - [x] CI und lokale Live-Abnahme auf 22d53cc der korrigierten Transport-Integration. Kein State außerhalb der Genesis; keine Konsensänderung. Siehe [Spezifikation](02_SPEC_PYRAMID.md#idee-001--virtuelle-geometrie-und-lesender-node-zugriff).
 2. Reihe n enthält 2n−1 Slots.
 3. Reihe 1 enthält genau einen Slot.
 4. Jede Reihe wächst um zwei Slots.
 5. Position p liegt im Bereich 1 bis 2n−1.
 
    - [x] 002–005: vorhandene Geometrie durch gemeinsamen Reihenvertrag, inklusive Indexgrenzen und Origin-Kennzeichnung in der Node-API ergänzt.
-   - [ ] Neue CI und lokale Live-Abnahme; vorhandene Teilzielnachweise bleiben gültig.
+   - [x] CI und lokale Live-Abnahme 22d53cc; vorhandene Teilzielnachweise bleiben gültig.
 6. Mittelachse ist p=n.
 
    - [x] Kanonisches Achsenprädikat, signierter Abstand, Spiegelindex, vertikale Navigation und lesende Node-API implementiert.
-   - [ ] CI und lokale Live-Abnahme der Achsenrelationen. Keine Sonderrechte; Rarity-Draft-Konflikt 24/387 separat klären.
+   - [x] CI und lokale Live-Abnahme 22d53cc der Achsenrelationen. Keine Sonderrechte; Rarity-Konflikt 24/387 in lesender V1 aufgelöst.
 7. Die mathematische Geometrie ist nach unten unbegrenzt.
 8. Das v1.0-Genesis-Commitment umfasst genau 1.000.000 Slots in Reihen 1–1000.
 
@@ -57,7 +57,7 @@ Der nummerierte Bestand ist auf sechs Dokumente verteilt: 1–294 (dieser Katalo
 
    - [x] 007–013: kanonischer Slot-Snapshot, Produktionsroot-Pin, Slot- und Proof-HTTP-Adapter mit begrenztem RAM-Baum und Ablehnung virtueller Ziffern implementiert.
    - [x] Unabhängiger Python-Client-Verifier mit verpflichtendem Root/Count/Index und Mutationstestquellen.
-   - [ ] CI, lokale Live-Abnahme und Ausführung der unabhängigen Proof-Verifikation; kein Encoding-Freeze oder Erweiterungsrecht.
+   - [x] CI, lokale Live-Abnahme und unabhängige Proof-Verifikation auf 22d53cc; kein Encoding-Freeze oder Erweiterungsrecht.
 
 ### 1.3 Spiegelung — V1-KERN als Relation, spätere Nutzung
 
@@ -72,7 +72,8 @@ Der nummerierte Bestand ist auf sechs Dokumente verteilt: 1–294 (dieser Katalo
 19. Reihen-/Beispielbehauptungen müssen aus den kanonischen Zifferndaten berechnet und getestet werden; keine handgepflegten Musterlisten als Konsenswahrheit.
 
    - [x] 014–019: Row- und Census-Analyse, Fingerprints, Node-HTTP, lokaler Explorer und lesender KI-Artefaktvergleich implementiert.
-   - [ ] CI, tatsächliche Produktionszählung und lokale Live-Abnahme; keine Rarity-/Konsensaktivierung.
+   - [x] CI, tatsächliche Produktionszählung und lokale API-/KI-Abnahme auf 22d53cc; keine Konsensaktivierung.
+   - [ ] Visuelle Browser-Abnahme der neuen Symmetrie-Ansicht.
 
 ### 1.5 Raritäts-Score — OFFEN / SPÄTER
 
@@ -84,20 +85,21 @@ Der nummerierte Bestand ist auf sechs Dokumente verteilt: 1–294 (dieser Katalo
 25. Schwellen ultra-rare/rare/notable/normal wie vorgeschlagen.
 
    - [x] 020–025: Rarity v1 mit neutraler Achse, Einzelbeiträgen, Census, begrenzter Suche und lokalem Explorer implementiert. Historischer Draft bleibt unverändert.
-   - [ ] CI, Produktionszählung, lokale Live-Abnahme; kein wirtschaftliches oder Konsensrecht.
+   - [x] CI, Produktionszählung und lokale API-Abnahme auf 22d53cc; kein wirtschaftliches oder Konsensrecht.
+   - [ ] Visuelle Browser-Abnahme der Rarity-Suche.
 
 **Sicherheitsregel:** Gewichtungen, Musterdefinitionen, Scorebreite, Versionswechsel und Überlaufverhalten sind nicht eingefroren. Rarität darf niemals Genesis-Leaf-Preimages oder `genesis_slot_root` verändern. Zuerst als deterministische Off-chain-Referenz implementieren und gegen Testvektoren prüfen; On-chain erst nach eigener ADR.
 
 **Implementierungsabgleich (Draft, nicht Freeze):** Die getrennte Off-chain-Referenz liegt unter `chain/x/pyramid/rarity/`; ihre maßgebliche Arbeitsdefinition ist `docs/rarity/v0.1.md`. Die allgemeine mathematische Analyse bleibt unter `chain/x/pyramid/analysis/`. Die vier Muster `314`, `141`, `618` und `161` sind nur als vollständige Tripletts innerhalb einer einzigen Reihe gültig. Zeilen-Flags und Slot-Scores bleiben getrennt. Diese Umsetzung hebt den offenen Status der Ideen 20–25 nicht auf und ist keine Freigabe für Konsens- oder Wirtschaftsverwendung.
 
-### 1.6 Slot-Zuweisung — OFFEN, nicht implementieren
+### 1.6 Slot-Zuweisung — OFFEN für Produktivstate; isolierte Studie erlaubt
 
 26. Kleinste Reihe mit freiem Slot als Vorschlag.
 27. Hash-basierte Position als Vorschlag.
 28. Linear Probing als Vorschlag.
 29. Achsen-Anker-Wahrscheinlichkeit als Vorschlag.
 
-Diese vier Punkte sind keine einheitliche Blockreferenz-Regel: Idee 26 bleibt eine alternative Claim-/Allocator-Strategie; Hash-Modulo (27), Linear Probing (28) und zufällige Achsen-Anker (29) sind für v1.0 nicht angenommen. Keine davon darf ohne DEC-002 und eine separate Claim-Spezifikation implementiert werden.
+Diese vier Punkte sind keine einheitliche Blockreferenz-Regel: Idee 26 bleibt eine alternative Claim-/Allocator-Strategie; Hash-Modulo (27), Linear Probing (28) und zufällige Achsen-Anker (29) sind für v1.0 nicht angenommen. Keine davon darf ohne DEC-002 und eine separate Claim-Spezifikation produktiv aktiviert werden. Die isolierte Vergleichsstudie ist genehmigt.
 
 ### 1.7 Unendlichkeit und Datenhaltung — V1-KERN / OFFEN
 

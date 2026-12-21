@@ -68,6 +68,18 @@ class SlotLifecycleStudyTest(unittest.TestCase):
         self.assertGreater(a["allocators"][1]["collisions"], 0)
         self.assertEqual(a["reference_only"][-1]["model_a"]["status"], "capacity_exhausted")
 
+    def test_smallest_row_and_axis_neutrality(self):
+        for strategy in ("first_free", "hash_probe"):
+            s = Study(10, strategy)
+            for i in range(25):
+                event = s.apply(i + 1, 0, [("reserve", str(i))])[0]
+                slot = event["slot_id"]
+                # Allocation cannot skip the smallest not-yet-full row.
+                from math import isqrt
+                self.assertEqual(isqrt(slot - 1), isqrt(i))
+            self.assertEqual(s.snapshot()["axis_occupied"], 5)
+            self.assertEqual(s.snapshot()["mutable_slot_records"], 0)
+
     def test_validation(self):
         for rows in (0, 1001, True):
             with self.assertRaises(ValueError):

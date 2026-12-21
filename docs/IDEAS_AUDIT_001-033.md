@@ -212,3 +212,8 @@ Isolierte Python-Studie für alternative Allocator-Strategien, sparse
 Reservation/Activation/Use, Reihenfolge, atomare Overlay-Prüfung,
 Kapazität, Replay und Provenance. Bestehende A/B-Referenz separat.
 Keine SDK-/Claim-/Eigentumsaktivierung. CI/Studienabnahme offen.
+
+Zusätzlich werden die gemessenen Census-Zahlen und Fingerprints als
+Regression im registrierten App-Router-Test gepinnt. Keine statische
+Antwort in der Node: der Test vergleicht die weiterhin berechneten Werte.
+Browser-Abnahme und Native-REST-Startup bleiben ausdrücklich offen.
