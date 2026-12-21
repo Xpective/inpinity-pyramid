@@ -145,6 +145,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] 303, 308, 388 [Signierter Eigentümerbeleg, Blockgrenzen und geordnete SDK-Claims](SLOT_CLAIM_SPEC.md) in der temporären App.
 - [x] 304–306 [Projektnamen, Statuswechsel und Teamrechte](CREATOR_REGISTRY_MODEL_V1.md) im isolierten SDK-Store mit Widerruf und Genesis-Reimport geprüft.
 - [x] 307–309 [Einspruch und Wechsel der Projektverwaltung](CREATOR_REGISTRY_MODEL_V1.md) sowie [rollendes Claim-Limit](SLOT_CLAIM_SPEC.md) im SDK-Test. Schlichtung, Sybil-Schutz und Schlüsselverlust bleiben offen.
+- [x] 311–318 [Signierte Werkrevisionen, Herkunft und externe Medien](CREATOR_REGISTRY_MODEL_V1.md) im SDK-Test und lokalen CLI. Öffentliche Aktivierung und unabhängige Belegprüfung offen.
 - [ ] Verbindliche SDK-Regeln für ein Projekt und Creator-Identität spezifizieren. [Idee 398 / State-Vertrag](CREATOR_REGISTRY_V1.md) als Entwurf, keine Claim-Implementierung.
 - [x] [413–415](CREATOR_REGISTRY_MODEL_V1.md) Isolierte Projektreservierung für 398/400/401 mit Indexprüfung und Modellmigration implementiert.
 - [x] [416–418](CITIZEN_VALIDATOR_STUDY_V1.md) Idee 140 als isolierte Lock-Historie mit getrennter Belegung und Creator-Prüfung umgesetzt.

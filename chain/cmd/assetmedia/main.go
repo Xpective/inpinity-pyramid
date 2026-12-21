@@ -25,6 +25,10 @@ func run(args []string, in io.Reader, out io.Writer) error {
 		if err != nil || len(data) > 4096 || json.Unmarshal(data, &c) != nil {
 			return fmt.Errorf("invalid metadata input")
 		}
+		canonical, err := json.Marshal(c)
+		if err != nil || !bytes.Equal(bytes.TrimSpace(data), canonical) {
+			return fmt.Errorf("expected canonical assetmedia metadata")
+		}
 		return c.Check(args[1])
 	}
 	return fmt.Errorf("usage: assetmedia put DIR MIME < file | assetmedia check DIR < metadata.json")

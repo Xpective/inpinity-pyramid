@@ -40,13 +40,21 @@
 ## 18. Proof-of-Origin & Digital Assets (311–318)
 
 311. **Asset Provenance Graph:** versionierte Herkunftsbeziehungen statt überschreibbarer Metadaten.
+   - [x] [Quellen zwischen Projektwerken](CREATOR_REGISTRY_MODEL_V1.md) als Testteilziel.
 312. **Content Hash Registry:** Hashes mit Algorithmus-ID, Format, Byte-Länge und Version speichern.
+   - [x] [Versionierte Inhaltsreferenz](CREATOR_REGISTRY_MODEL_V1.md) als Testteilziel.
 313. **License Declaration:** Rechte-/Lizenzhinweise als deklarierte Metadaten, nicht als automatische Rechtsentscheidung.
+   - [x] [Lizenzangabe pro Revision](CREATOR_REGISTRY_MODEL_V1.md) als Testteilziel.
 314. **Creator Attestation:** signierte Erklärung, welche Person oder Organisation ein Asset eingereicht hat.
+   - [x] [Signierte Angabe zum Einreicher](CREATOR_REGISTRY_MODEL_V1.md) als Testteilziel.
 315. **AI-Assisted Disclosure:** optionale Offenlegung menschlicher Beiträge und eingesetzter KI-Werkzeuge.
+   - [x] [Freiwillige Offenlegung von KI-Werkzeugen](CREATOR_REGISTRY_MODEL_V1.md) als Testteilziel.
 316. **Asset Revision Chain:** nachvollziehbare Revisionen und Verweise auf Vorgängerversionen.
+   - [x] [Unveränderliche Revisionsfolge](CREATOR_REGISTRY_MODEL_V1.md) als Testteilziel.
 317. **Multi-Evidence Origin:** mehrere unabhängige Belege für Herkunft und Integrität bündeln.
+   - [x] [Mehrere signierte Belege](CREATOR_REGISTRY_MODEL_V1.md) als Testteilziel.
 318. **Off-chain Media Storage:** große Dateien extern speichern; on-chain nur Content-Hashes und verifizierbare Referenzen.
+   - [x] [Externe Dateiablage mit Inhaltsprüfung](CREATOR_REGISTRY_MODEL_V1.md) als Testteilziel.
 
 ## 19. Reputation & Contribution (319–326)
 

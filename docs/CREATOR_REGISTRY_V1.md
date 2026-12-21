@@ -113,3 +113,11 @@ Projekteröffnung am letzten Slot ändern die Commit-Hashes des gesamten
 Teststores. Die kanonischen Ziffern und der Genesis-Root der Pyramide
 bleiben gleich. Die offenen Entscheidungen gelten weiterhin für die
 Aktivierung in der Anwendung.
+
+## Herkunft von Werken im Testmodell
+
+Die [Ideen 311–318](CREATOR_REGISTRY_MODEL_V1.md) verbinden ein aktives
+Projekt mit signierten Dateirevisionen und externen Belegen. Der Test
+verwendet die Slot-ID und die bestehende Projektbindung. Der vollständige
+Herkunftsnachweis aus Idee 398 bleibt offen, insbesondere der unabhängige
+Nachweis des aktuellen Chain-Zustands. Es wird kein NFT erzeugt.

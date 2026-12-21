@@ -329,3 +329,73 @@ SDK-Nachricht, Notfallwiederherstellung bei verlorenem Schlüssel und
 Rotation des Wallet-Schlüssels selbst sind offen. Aus `chain/` prüfen
 `go test ./x/creator/store -run 'TestClaimObjection|TestProjectKeyRotation' -count=1 -v`
 die Übergänge und den Genesis-Reimport.
+
+## Herkunft digitaler Werke im SDK-Test (311–318)
+
+Ein aktives Projekt kann über `Store.Manage` die Aktion `publish`
+einreichen. Der Testaufbau stellt das authentifizierte Konto bereit.
+Zusätzlich prüft der Store die Signatur der aktuellen Projektverwaltung.
+Ein Beispiel aus `TestAssetGraphAndReimport` ist die Veröffentlichung
+einer Skizze, eines davon abgeleiteten Posters und einer zweiten
+Posterrevision mit geändertem Lizenzhinweis. Die alte Erklärung bleibt
+über ihre Revisions-ID abrufbar.
+
+| Idee | Geprüftes Teilziel |
+|---|---|
+| Idee 311 | Bis zu acht sortierte, verschiedene Quellen müssen als frühere Revisionen im selben Projekt existieren. Dadurch kann keine Quelle auf eine spätere Revision zeigen. |
+| Idee 312 | `Content` enthält Version 1, Algorithmus `sha256`, 64 kleine Hexzeichen, deklarierten Medientyp und Länge in Bytes. |
+| Idee 313 | Jede Revision trägt einen Lizenzhinweis von höchstens 256 UTF-8-Bytes. Der Hinweis dokumentiert die Erklärung zum Einreichungszeitpunkt. |
+| Idee 314 | Die Projektverwaltung signiert die Revision einschließlich der Angabe `SubmittedBy` zur einreichenden Person oder Organisation und des vollständigen Belegpakets. |
+| Idee 315 | Optional beschreibt `Assistance` den menschlichen Anteil und bis zu acht Werkzeuge. Ein fehlender Eintrag lässt den KI-Einsatz offen. |
+| Idee 316 | Die erste Revision hat Nummer 1 und keinen Vorgänger. Danach muss jede Nummer um eins steigen und `Previous` auf die aktuelle Revisions-ID zeigen. |
+| Idee 317 | Optional signieren zwei bis acht verschiedene weitere Schlüssel jeweils die Revision und eine eigene Belegreferenz. Doppelte Schlüssel, die Projektverwaltung selbst und doppelte Belegreferenzen werden abgewiesen. |
+| Idee 318 | Das Werkzeug `assetmedia` legt Dateien lokal unter ihrem SHA-256-Wert ab. Der SDK-Store enthält nur Metadaten, Verweise und Signaturen. |
+
+### Dateien lokal prüfen
+
+Aus `chain/` lässt sich mit einem temporären Verzeichnis das Speichern
+und erneute Prüfen einer Datei ausprobieren. Ein erfolgreicher Vergleich
+liefert Exit-Code 0. Das Beispiel lässt die Dateien für die Inspektion stehen.
+
+```bash
+DIR="$(mktemp -d)"
+printf '%s' 'Inpinity Beispiel' > "$DIR/original.txt"
+go run ./cmd/assetmedia put "$DIR" text/plain < "$DIR/original.txt" > "$DIR/content.json"
+cat "$DIR/content.json"
+go run ./cmd/assetmedia check "$DIR" < "$DIR/content.json"
+```
+
+Der Operator kontrolliert das Verzeichnis. Es muss Hardlinks unterstützen.
+Der Prüfbefehl erwartet die unveränderte JSON-Kodierung von `put`.
+Das Werkzeug akzeptiert Dateien von einem Byte bis einschließlich 1 GiB.
+Bei gleichem Inhalt prüft es die vorhandene Datei. Eine beschädigte Kopie
+bleibt erhalten und löst einen Fehler aus. Für eine unabhängige Prüfung
+muss der erwartete Content-Datensatz aus einer vertrauenswürdigen
+signierten Revision stammen. Lokale Verfügbarkeit und die Richtigkeit
+des deklarierten Medientyps werden beim SDK-Replay nicht geprüft.
+
+### Reproduktion und Grenzen
+
+Die Revisions-ID ist SHA-256 über die Domäne
+`inpinity.asset.revision.v1`, ein Nullbyte und das Go-JSON von
+`Revision` in Deklarationsreihenfolge. Die signierten Angaben binden
+Chain-ID, festgelegten Pyramid-Root, Projektname, Denom und Ursprungsslot.
+Die Domänen für Belege und Veröffentlichung sind
+`inpinity.asset.witness.v1` und `inpinity.asset.publish.v1`.
+`Store.Project` rekonstruiert aus dem Aktionsprotokoll den letzten Stand
+je Werk in `Heads` und alle Publikationen in `Revisions`.
+Fehler verwerfen den gesamten Stapel. Das SDK prüft die Chain-ID beim
+Speichern und Laden, auch beim Genesis-Import.
+
+```bash
+go test ./x/creator/store -run '^TestAsset' -count=1 -v
+go test ./cmd/assetmedia -run '^TestExternalMedia$' -count=1 -v
+```
+
+Die Signaturen bestätigen Erklärungen der jeweiligen Schlüssel. Die
+Identität einer Person, die Unabhängigkeit der Organisationen und die
+Rechte am Werk bleiben extern zu prüfen. Keine privaten Informationen
+in die dauerhaft gespeicherten Freitextfelder eintragen. Das Modell
+verändert weder die Tokenmenge noch die Slot-Zuordnung. Vor einer
+öffentlichen Freigabe fehlen unter anderem eine SDK-Nachricht, eine
+Begrenzung der gesamten Replay-Kosten und überprüfte Archivverfügbarkeit.

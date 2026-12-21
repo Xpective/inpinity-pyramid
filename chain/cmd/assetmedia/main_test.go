@@ -23,6 +23,10 @@ func TestExternalMedia(t *testing.T) {
 	require.NoError(t, json.Unmarshal(out.Bytes(), &c))
 	check := func() error { return run([]string{"check", dir}, bytes.NewReader(out.Bytes()), &out) }
 	require.NoError(t, check())
+	for _, prefix := range []string{`{"Version":2,`, `{"extra":true,`} {
+		ambiguous := prefix + out.String()[1:]
+		require.Error(t, run([]string{"check", dir}, strings.NewReader(ambiguous), &bytes.Buffer{}))
+	}
 	require.NoError(t, run(put, strings.NewReader(data), &bytes.Buffer{}))
 	require.Error(t, c.Verify(strings.NewReader(data+"x")))
 	require.Error(t, c.Verify(strings.NewReader(data[1:])))
