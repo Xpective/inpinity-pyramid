@@ -55,6 +55,9 @@ Der nummerierte Bestand ist auf sechs Dokumente verteilt: 1–294 (dieser Katalo
 12. Jeder Slot enthält Pi- und Phi-Ziffer als je ein Byte (Werte 0–9).
 13. Ziffernzuordnung ist deterministisch und durch Genesis-Artefakte/Commitment prüfbar.
 
+   - [x] 007–013: kanonischer Slot-Snapshot, Produktionsroot-Pin, Slot- und Proof-HTTP-Adapter mit begrenztem RAM-Baum und Ablehnung virtueller Ziffern implementiert.
+   - [ ] CI, lokale Live-Abnahme und unabhängige Proof-Verifikation; kein Encoding-Freeze oder Erweiterungsrecht.
+
 ### 1.3 Spiegelung — V1-KERN als Relation, spätere Nutzung
 
 14. Mittelachse dient als visuelle Navigationsreferenz.

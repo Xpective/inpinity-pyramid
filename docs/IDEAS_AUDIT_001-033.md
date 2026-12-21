@@ -150,3 +150,13 @@ Rarity-Score bleibt isoliert; keine neue Bewertung oder Sonderrechte.
 CI und Live-Abnahme offen. Betreiberprotokoll 507a6fb: 19 Restore-Unit-Tests,
 fokussierte Go-Tests und 1.535.284 Fuzz-Ausführungen bestanden; der
 App-Grenztest brach wegen des später korrigierten HTTP-Keeper-Imports ab.
+
+## Nachtrag — Ideen 007–013
+
+Der gemeinsame Entwicklungsblock integriert einen lesenden committed
+Slot-Snapshot, die bestehende Merkle-Proof-Engine, einen Produktionsroot-Pin,
+numerische Pi/Phi-Bytes, DecimalIndex und einen begrenzten HTTP-Transport.
+Keine virtuellen Ziffern und kein Proof für Padding. Die Proof-Engine ist
+nicht als Konsensregel aktiviert. Tests für manipulierte Daten, Descriptor-
+Drift, RAM-Cache, Ursprung, Grenzen und Live-Produktion sind eingebunden;
+CI und Live-Abnahme offen. Historische Teilzielnachweise bleiben bestehen.

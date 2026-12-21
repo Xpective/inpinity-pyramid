@@ -56,3 +56,16 @@ Lokale Abnahme 20.12.2026 bei `1a26f26`: alle sechs neuen Go-Testgruppen,
 27 Skripttests, vollständige Go-Suite, Vet, Build und Mod Verify bestanden.
 Produktionsproof-Test 0,82 s; kein Format-Freeze. Weiterer Cross-Check:
 [Idee 396](GENESIS_GUARD_V1.md).
+
+## Nachtrag 007–013 — lesender HTTP-Transport
+
+Der frühere Offline-Status oben beschreibt den damaligen Stand. Der
+Node registriert nun `/inpinity/pyramid/v1/slot/proof` sowie `/slot`.
+Die Transport-Schicht hält einen flüchtigen, unveränderlichen Baum;
+Keeper und Merkle-Encoding bleiben ohne neue Konsenslogik. Ein committed
+SDK-Snapshot liefert die Daten; Root und Descriptor werden geprüft.
+Maximal eine Anfrage gleichzeitig, maximal eine Million Leaves,
+keine Aktivierung von Padding/virtuellen Slots. Für Produktion ist der
+bisherige Root fest vorgegeben. Neue CI und Live-Abnahme offen;
+Proof- und Encoding-Version bleiben Draft. Der Client muss Root und
+Count unabhängig beziehen; kein Chain-ID-/AppHash-/Ownership-Proof.

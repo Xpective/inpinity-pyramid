@@ -42,3 +42,12 @@ Lokale Abnahme 20.12.2026 bei `6c190ce`: 30/30 Skripttests, sechs
 Python/Go-Slotpfade mit 120 Geschwisterhashes, sieben Live-GenesisInfo-Felder
 bei Höhe 9560, vollständige Go-Suite, Vet, Build und Mod Verify bestanden.
 Cross-Check 0,78 s. Kein Format-Freeze oder unabhängiges Review.
+
+## Nachtrag 007–013
+
+Der lesende Node-Slot-Transport ergänzt den vorhandenen Offline-Guard.
+Er pinnt den bisherigen Produktionsroot, verlangt exakt die kanonischen
+Präfixlängen, berechnet beide SHA-256 und prüft den Baum gegen den Root.
+Bei Descriptor-Drift wird keine weitere Ausgabe freigegeben. Die Hashes
+sind lokal berechnet und keine unabhängigen Trust Anchors; der bestehende
+Artefaktvergleich bleibt maßgeblich. Neue CI/Live-Abnahme offen.

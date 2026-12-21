@@ -265,6 +265,17 @@ func (app *App) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig
 		func(ctx context.Context) (*pyramidtypes.QueryGenesisInfoResponse, error) {
 			return query.GenesisInfo(ctx, &pyramidtypes.QueryGenesisInfoRequest{})
 		}))
+	// Use a single committed SDK query snapshot for the two digit streams and root.
+	// The derived proof tree lives only in the HTTP transport, never in the keeper.
+	slots := pyramidtransport.NewSlotService(func(ctx context.Context) (pyramidtypes.SlotSnapshot, error) {
+		queryCtx, err := app.CreateQueryContext(0, false)
+		if err != nil {
+			return pyramidtypes.SlotSnapshot{}, err
+		}
+		return app.PyramidKeeper.ReadSlotSnapshot(queryCtx.WithContext(ctx))
+	})
+	apiSvr.Router.Handle("/inpinity/pyramid/v1/slot", slots.Handler(false))
+	apiSvr.Router.Handle("/inpinity/pyramid/v1/slot/proof", slots.Handler(true))
 	app.App.RegisterAPIRoutes(apiSvr, apiConfig)
 	// register swagger API in app.go so that other applications can override easily
 	if err := server.RegisterSwaggerAPI(apiSvr.ClientCtx, apiSvr.Router, apiConfig.Swagger); err != nil {

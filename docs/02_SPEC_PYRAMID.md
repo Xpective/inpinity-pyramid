@@ -254,3 +254,24 @@ Rarity-Draft v0.1 behält seine Bewertung bis zur gesonderten Entscheidung
 zu 24/387; nur sein Achsenprädikat wird gemeinsam verwendet. Explorer/KI
 können die API konsumieren; ihre UI-/Lernintegration ist ein separater Schritt.
 Testquellen prüfen alle Genesis-Slots und die Indexgrenze; CI/Live offen.
+
+## Ideen 007–013 — kanonische Slot-Identität und Proof-Transport
+
+`GET /inpinity/pyramid/v1/slot?index=0` liefert die numerischen Bytes
+Pi=3 und Phi=1 sowie `decimal_index: null`. Ab Index 1 gilt der vorhandene
+DecimalIndex; die Werte stammen aus einem gemeinsamen committed SDK-Snapshot.
+Alternativ sind `row` und `position` zulässig. Die API enthält den bestehenden
+Leaf-Hash, Root, beide kanonischen Präfix-SHA-256 und die Genesis-Grenzen.
+`GET /inpinity/pyramid/v1/slot/proof?index=999999` ergänzt Versionen und
+hexadezimale Geschwister von unten nach oben. Virtuelle Koordinaten und
+Padding erhalten HTTP 404; die mathematische Geometry-API bleibt verfügbar.
+Die bestehende Merkle-Engine baut maximal einen flüchtigen Baum mit höchstens
+einer Million Leaves. Die Produktion wird gegen den bisherigen Root gepinnt;
+kleinere SDK-Testprofile bleiben zulässig. Ein abweichender Descriptor nach
+dem ersten Aufbau oder eine fehlerhafte Wurzel führt zu HTTP 503; kein
+Reparaturversuch. Eine gleichzeitige Anfrage wird mit 503 abgewiesen.
+Kein neuer Store, keine Genesis-/Konsensänderung, kein Protobuf-Upgrade.
+Proofs beweisen nur Mitgliedschaft gegen einen unabhängig vertrauten Root
+und Count, nicht Besitz, Chain-ID, AppHash oder Finalität. Encoding bleibt
+DRAFT_NOT_FROZEN. Bei einer künftigen genehmigten Erweiterung ist eine neue
+Profil-/Migrationsentscheidung und ein Neustart erforderlich. CI/Live offen.
