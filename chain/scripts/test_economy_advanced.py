@@ -33,6 +33,7 @@ class AdvancedTest(unittest.TestCase):
         s=s.event("m","match",1,100,two,200,60)
         self.assertEqual(s.balances["matching_reserve"],40)
         with self.assertRaises(ValueError):s.event("again","match",1,40,two,200,60)
+        with self.assertRaises(ValueError):s.event("new-round","match",2,40,two,200,60)
         s=s.event("fund2","fund","synthetic_funding","buyback_inventory",20)
         s=s.event("burn","buyback_burn","receipt",20)
         self.assertEqual(s.burned,20)

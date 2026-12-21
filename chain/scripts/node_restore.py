@@ -123,9 +123,10 @@ def observe(binary, home, env, network, last, first=2, *, study=None, checkpoint
         return identity, rows
 
 
-def probe_pyramid_http(port):
+def probe_pyramid_http(port,network):
     """Actual daemon HTTP checks, with bounded startup retry and independent proof."""
     from verify_slot_proof import verify
+    from pyramid_origin import origin
 
     def get(path):
         deadline = time.monotonic() + 30
@@ -150,7 +151,13 @@ def probe_pyramid_http(port):
     require(geometry["genesis_root"] == ROOT and geometry["within_genesis"] is True,
             "Live geometry identity mismatch")
     for index in (0, 999999):
-        verify(get(f"slot/proof?index={index}"), ROOT, 1000000, index)
+        proof=get(f"slot/proof?index={index}")
+        verify(proof, ROOT, 1000000, index)
+        descriptor=origin(proof,index,network)
+        require(descriptor["slot_id"]==str(index+1) and descriptor["proof_verified"]
+                and not descriptor["ownership_verified"] and not descriptor["nft_minted"],
+                "Origin descriptor mismatch")
+        print("PASS Genesis origin membership",json.dumps(descriptor),flush=True)
     symmetry = get("symmetry?row=2")
     require(symmetry["genesis_root"] == ROOT and symmetry["result"]["pi"] == "141"
             and symmetry["result"]["phi"] == "618", "Live symmetry mismatch")
@@ -218,7 +225,7 @@ def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=Fal
         # The signed-transfer drill must retain its original first-100-block
         # window. Run read-only HTTP checks after that window has been captured.
         if probe_http:
-            probe_pyramid_http(api_port)
+            probe_pyramid_http(api_port,network)
             if native_probe is not None:
                 native_probe(api_port, rpc)
         if proc.poll() is not None:

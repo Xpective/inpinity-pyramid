@@ -445,3 +445,6 @@ Go/Vet/Build/Mod Verify bestanden. RPC 16725–16824 (428 KiB), Checkpoint
 Checkpoint-Journal-Head c33f3ecebc4b761e2542828430290dd9c3e59415b06304277b93c2e3fefbcce8.
 Node 16843, Git 0/0, 248/248 Markdown; Matrix 106/137/148.
 Repository-CI 50888923264 erfolgreich, Go-CI beim Abruf noch aktiv.
+
+Nachtrag: beide CI für e3b8d1c (50888923264/50888923431) erfolgreich,
+einschließlich signed event journal restart/rebuild im Cold-Restore-Drill.

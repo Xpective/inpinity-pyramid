@@ -380,3 +380,9 @@ remote Vouchers, Pending Send/Return, Ack/Timeout. Native Supply zählt
 Escrow einmal; Voucher sind keine neue native Ausgabe. Keine echten
 IBC-Proofs oder Relayer, keine Eureka-Verbindung oder Multichain-AMM.
 Bestehendes IBC v1/v2/ICA-Wiring bleibt unverändert. Neue Tests/CI offen.
+
+Zusatz 121–135: QF-Contribution-IDs werden auch über mehrere Runden
+hinweg gegen Replay gesperrt. Der vorhandene Disposable-HTTP-Probe
+verwendet den echten Genesis-Membership-Proof für Origin-Descriptor
+0 und 999999, mit explizitem Drill-Netzwerklabel. Genesis-Proof allein
+authentifiziert dieses Netzwerklabel nicht. Kein NFT/Creator-Claim.

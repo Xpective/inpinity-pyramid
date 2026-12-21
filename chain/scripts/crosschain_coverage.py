@@ -22,6 +22,8 @@ class Coverage:
     def validate(self):
         check(self.free>=0 and all(n>=0 for n in (*self.escrow.values(),*self.vouchers.values())),"negative coverage")
         check(self.free+sum(self.escrow.values())==self.supply,"native supply mismatch")
+        check(set(self.vouchers)==set(self.escrow) and all(r in self.escrow and k in ("send","return") and q>0
+                for r,k,q in self.pending.values()),"unknown route or pending direction")
         for route,n in self.escrow.items():
             inflight=sum(q for r,k,q in self.pending.values() if r==route)
             check(n==self.vouchers.get(route,0)+inflight,"unbacked or excess voucher inventory")

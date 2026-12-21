@@ -124,6 +124,7 @@ class Study:
     volume_mode: str=""
     creator_window: int=0
     matching_round: int=0
+    matching_events: set=field(default_factory=set)
     buyback_receipts: set=field(default_factory=set)
     vesting: dict=field(default_factory=dict)
     settled_donations: set=field(default_factory=set)
@@ -281,8 +282,10 @@ class Study:
         check(round_id==self.matching_round+1,"matching round gap or replay")
         amount(budget)
         check(budget<=self.balances.get("matching_reserve",0),"unfunded matching budget")
+        check(not any(c.event in self.matching_events for c in contributions),"contribution replay across rounds")
         for project,n in matching(budget,contributions,group_cap,project_cap).items():
             self.move("matching_reserve","wallet:"+project,n)
+        self.matching_events.update(c.event for c in contributions)
         self.matching_round=round_id
 
     def _buyback_burn(self,receipt,n):
