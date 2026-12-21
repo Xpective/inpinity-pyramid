@@ -79,6 +79,21 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/explorer/tokenomics.html")[0], 200)
         self.assertEqual(self.request("/explorer/tokenomics.js")[0], 200)
 
+    def test_creator_security_fixture(self):
+        self.server.root = Path(__file__).resolve().parents[2]
+        status, body, _ = self.request("/api/v1/creator/security/demo")
+        self.assertEqual(status, 200)
+        doc = json.loads(body)
+        self.assertEqual(doc["status"], "SYNTHETIC_OFFLINE_ONLY")
+        self.assertIsNone(doc["passport_score"])
+        self.assertFalse(doc["automatic_sanction"])
+        self.assertTrue(doc["checks"]["creator_over_90pct"])
+        self.assertEqual(self.calls, [])
+        self.assertEqual(self.request("/api/v1/creator/security/demo?project=real")[0], 400)
+        self.assertEqual(self.request("/api/v1/creator/security/demo", "POST")[0], 405)
+        self.assertEqual(self.request("/explorer/creator-security.html")[0], 200)
+        self.assertEqual(self.request("/explorer/creator-security.js")[0], 200)
+
     def test_rarity_routes(self):
         self.assertEqual(self.request("/api/v1/rarity/slot/0")[0], 200)
         self.assertEqual(self.request("/api/v1/rarity/search/rare/PI_MIRROR/50/225/0")[0], 200)

@@ -527,3 +527,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Vorhandene Creator-Rubrik um versionierte Quartalsbelege, Funding-Hinweise, Einspruch und Score-Kandidaten ergänzt.
 - [ ] Neue CI/Betreiberabnahme, authentifizierte Quellen, produktive Rollen und finanzierter Bonus offen.
+
+### Entwicklungsnachtrag 080–084
+
+- [x] Creator Monitor, native/nominale Reservebeobachtung, Supply-/Flow-/Holder-Signale, Passport-Verknüpfung und synthetischer Explorer integriert; Modulprojektion für native Migration vorbereitet.
+- [ ] Neue CI/Betreiberabnahme, Browser, echte Evidenz und SDK-Upgrade offen.

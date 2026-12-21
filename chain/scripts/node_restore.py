@@ -328,6 +328,11 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity, checkp
         projection=conversion_plan(json.loads(raw),factor,18)
         require(not projection["upgrade_ready"], "Projection must not authorize upgrade")
         print("PASS bank conversion projection (not migration)", json.dumps(projection), flush=True)
+    from native_migration_modules import project as module_projection
+    for factor in (1,10**18):
+        modules=module_projection(json.loads(raw),factor,18)
+        require(not modules["upgrade_ready"], "Module projection must not authorize upgrade")
+        print("PASS read-only module projection (not migration)", json.dumps(modules), flush=True)
     origin = witness.sha(raw)
     archives = [tmp / "archive-a", tmp / "archive-b"]
     trusted = witness.archive(raw, archives[0])

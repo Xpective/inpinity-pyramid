@@ -159,3 +159,26 @@ explizit vorqualifizierte historische Restriktionshinweise, keine
 Kontaktschuld, keine automatische Kontosperre. Tx-Hash einmalig.
 Keine echte Attestierer-/Quellen-/Signaturprüfung, kein persistierter
 Passport, kein SDK-Wiring, keine neuen Rechte. Tests noch abzunehmen.
+
+## Betreiberabnahme 00d8693 und Ideen 080–084
+
+12 Creator-Policy-Tests, 4 Migrations-Tests, alle Go-Tests/Vet/Build/Mod
+Verify bestanden; Node 15910, Git 0/0, 248/248 Markdown, Matrix 106/100/185.
+Go-CI 50873480975 und Repository-CI 50873481008 erfolgreich.
+
+`chain/x/creator/policy/monitor.go` verbindet die vorhandene Passport-
+Bewertung mit vorqualifizierten synthetischen Marktbeobachtungen.
+Schwellen aus 80–83 unverändert; ältere Python-Interop-Prüfung bleibt
+als unabhängige Offline-Referenz bestehen. Exakte Integer/uint256,
+fehlende Werte null, bei >3600 s Alter alle wirtschaftlichen Signale
+unbekannt. Stundenvergleich nur gleicher Projekt-/Revision-/Quellen-/
+Präzisionskontext, eindeutige Evidence-Referenzen. Supply-Flows werden
+arithmetisch abgeglichen; kein Beweis tatsächlicher Mint-/Burn-Events.
+Native beobachtete Reserve separat von nominaler Reserve; Teil-LP-Lock
+nur Review-Signal, keine Forderung fremde LP einzufrieren. Keine
+Preis-/Quellen-/Signer-Authentifizierung und keine automatische Sanktion.
+`go run ./cmd/creatorreview` erzeugt synthetische Reportdaten, Go-Test
+vergleicht eingechecktes Explorer-Fixture; GET /api/v1/creator/security/demo
+und /explorer/creator-security.html zeigen ausschließlich dieses Fixture.
+Keine echten Projekte oder personenbezogenen Daten. Browser-Abnahme offen.
+Sicherheitsregeln bleiben in x/creator/policy, kein Guardian-Gatekeeper.

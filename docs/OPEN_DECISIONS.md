@@ -267,3 +267,8 @@ am isolierten Export, kein Upgrade-Handler oder State-Umrechnung.
 Einspruchsverlauf; 5% Bonus nicht finanziert/aktiviert. Native Migration
 Bankprojektion 1:1 und 1:10^18 bei 18 Displaystellen, beide nur Studie;
 Faktor/Präzision, historischer Brutto-Cap und koordinierte Handler offen.
+
+080–084: Creator-Monitor als isolierte Beobachtung mit Passport-Status;
+keine Sanktionen. Native Migration Modulprojektion und Power-Guard:
+10^18-Skalierung bei bestehender Power-Reduction unzulässig für
+100-Mio.-Stake-Fixture; keine Faktorwahl oder Konsensparameteränderung.

@@ -66,6 +66,7 @@ jobs:
         run: |
           python -B -m unittest discover -s chain/scripts -p test_economy_millennium.py -v
           node --check chain/explorer/tokenomics.js
+          node --check chain/explorer/creator-security.js
           python -B -m unittest discover -s chain/scripts -p test_economy_distribution.py -v
           python -B -m unittest discover -s chain/scripts -p 'test_native_migration*.py' -v
       - name: Synthetic liquidity candidate tests

@@ -341,3 +341,20 @@ Supply zurück. Der echte disposable SDK-Export erhält beide
 Kein Upgrade-Handler, keine produktive Wahl von Faktor/Präzision,
 keine Staking-/Distribution-/IBC-Konvertierung. Ein erfolgreicher
 Bankabgleich ist keine vollständige Migration und kein Finalitätsbeleg.
+
+## 080–084: SDK-Modulprojektion und Voting-Power-Guard
+
+`native_migration_modules.py` erweitert den Bankplan um explizite
+Staking-Token, Delegationsanteile (unverändert), Unbondings,
+Distribution-DecCoin-Beträge, historische Reward-Ratios (unverändert
+als Kandidat bei gleicher Skalierung von Token und Rewards),
+Governance-Deposits, Key-Rotation-Fee und Denom-Parameterziele.
+Projizierte Felder gehasht, Pool-Abgleich mit exportierten Modulaccounts
+wenn vorhanden; fehlende Exportdaten als Blocker. SDK v0.55.2
+DefaultPowerReduction=10^6; CometBFT Gesamtpower-Grenze (2^63-1)/8.
+Bei 100 Mio. gebundenen Basiseinheiten ergeben Faktor 1 und 10^18
+hypothetisch Power 100 bzw. 10^20. Letzteres ist mit unveränderter
+Reduktion nicht sicher. Power-Reduktion darf nicht stillschweigend
+umgestellt werden. Projektion am echten isolierten SDK-Export im
+Restore-Drill; keine Konvertierung, F1-/Slashing-Rundungen, Indizes,
+opaque state und koordinierter Upgrade-Handler offen.

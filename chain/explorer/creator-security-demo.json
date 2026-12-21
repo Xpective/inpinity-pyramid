@@ -1,0 +1,22 @@
+{
+  "schema": "inpinity.creator-security.study.v1",
+  "status": "SYNTHETIC_OFFLINE_ONLY",
+  "project": "example-project",
+  "passport_status": "PENDING_EVIDENCE",
+  "passport_score": null,
+  "checks": {
+    "age_under_48h": true,
+    "liquidity_under_100_inpi": true,
+    "creator_over_90pct": true,
+    "supply_change_over_half": true,
+    "supply_flow_mismatch": false,
+    "reserve_shortfall": true,
+    "lp_lock_insufficient": true
+  },
+  "source": "fixture-source",
+  "observed_at": 7201,
+  "stale": false,
+  "review_required": true,
+  "automatic_sanction": false,
+  "authenticated": false
+}
