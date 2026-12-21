@@ -116,14 +116,22 @@
 ## 22. Explorer & Data Intelligence (343–350)
 
 343. **Verifiable Slot URL:** Permalink enthält Chain-ID, Root, Reihe und Position.
+   - [x] [Slot-Link mit gebundener Identität](EXPLORER_LIVE_V1.md) lokal im Explorer.
 344. **Browser-side Proof Verification:** Merkle-Proof lokal im Browser prüfen, ohne Explorer-Backend als Vertrauensanker.
+   - [x] [Lokale Merkle-Prüfung](EXPLORER_LIVE_V1.md) lokal im Explorer.
 345. **Indexer Reconciliation:** Indexer-Bestand regelmäßig gegen RPC, Blockhöhe und AppHash abgleichen.
+   - [x] [Importierter Index gegen Header H+1](EXPLORER_LIVE_V1.md) lokal im Explorer.
 346. **Data Provenance Labels:** On-chain-Fakt, Off-chain-Index, externe Attestation und unbestätigte Analyse sichtbar unterscheiden.
+   - [x] [Quellenkennzeichnung im Dashboard](EXPLORER_LIVE_V1.md) lokal im Explorer.
 347. **Audit Export Bundle:** maschinenlesbares Paket aus Slot-Daten, Proof, Manifest und relevanten Events.
+   - [x] [JSON-Export mit lokalem Prüfereignis](EXPLORER_LIVE_V1.md) lokal im Explorer.
 348. **Network Health Dashboard:** Validator-Teilnahme, Blockzeiten, Peer-Verbindungen und Checkpoint-Status getrennt anzeigen.
+   - [x] [Peers, Blockzeit und Profil](EXPLORER_LIVE_V1.md) lokal im Explorer.
 349. **Query Cost Controls:** Pagination, Antwortgrößenlimits und Rate Limits für große Slot-/Proof-Abfragen.
-   - [x] Einzelabfrage mit fünf Feldern im [Creator-Test](CREATOR_REGISTRY_MODEL_V1.md). Rate Limits offen.
+   - [x] [Paginierte Proofs und Abruflimits](EXPLORER_LIVE_V1.md) lokal im Explorer.
+   - [x] Einzelabfrage mit fünf Feldern im [Creator-Test](CREATOR_REGISTRY_MODEL_V1.md). Creator-Rate-Limits offen.
 350. **Explorer Integrity Monitor:** Alarm bei Root-, Manifest- oder Indexer-Abweichungen.
+   - [x] [Warnungen für Root, Manifest und Index](EXPLORER_LIVE_V1.md) lokal im Explorer.
 
 ## Priorisierung
 

@@ -1,0 +1,48 @@
+"""CI smoke test against the local bridge and real Genesis files, without a node."""
+import json
+import shutil
+import threading
+from playwright.sync_api import sync_playwright, expect
+from server import Server, DRAFT_ROOT
+
+
+def offline(port, path):
+    raise ConnectionRefusedError()
+
+
+def run():
+    with Server(0, reader=offline) as server, sync_playwright() as pw:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        browser = pw.chromium.launch(executable_path=shutil.which("google-chrome"))
+        try:
+            page = browser.new_page(viewport={"width": 390, "height": 800})
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
+            address = f"http://127.0.0.1:{server.server_port}/explorer/"
+            prefix = f"#audit/inpinity-pyramid-1/{DRAFT_ROOT}"
+            page.goto(address + prefix + "/2/3")
+            expect(page.locator("#selected-coordinate")).to_have_text("Row 2 · Position 3")
+            expect(page.locator("#audit-link")).to_have_attribute("href", "/explorer/" + prefix + "/2/3")
+            page.locator("#audit-check").click()
+            expect(page.locator("#audit-export")).to_be_enabled(timeout=25000)
+            with page.expect_download() as info:
+                page.locator("#audit-export").click()
+            data = json.loads(info.value.path().read_text())
+            assert data["root"] == DRAFT_ROOT and data["items"][0]["position"] == 3
+            page.goto(address + prefix + "/1/1")
+            expect(page.locator("#audit-export")).to_be_disabled()
+            page.route("**/audit/proof/1/1", lambda route: route.fulfill(json=data))
+            page.locator("#audit-check").click()
+            expect(page.locator("#audit-state")).to_contain_text("Unverified")
+            expect(page.locator("#audit-export")).to_be_disabled()
+            page.goto(address + "#audit/foreign")
+            expect(page.locator("#audit-link-status")).to_contain_text("Link rejected")
+            assert not errors, errors
+            print("PASS mobile slot link, proof, download, selection reset, wrong proof and foreign link")
+        finally:
+            browser.close()
+            server.shutdown()
+
+
+if __name__ == "__main__":
+    run()

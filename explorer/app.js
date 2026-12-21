@@ -108,8 +108,24 @@
       byId("research-path-panel").hidden=false;
       byId("research-path-summary").textContent=error.message+" · Keine Pfadmarkierung.";
     }
+    function openAudit() {
+      if (!location.hash.startsWith("#audit")) return;
+      try {
+        const point = window.slotAudit.parse(location.hash);
+        if (point.row > availableRows) throw Error("Row unavailable in this archive");
+        Object.assign(state, point, {startRow:point.row});
+        byId("audit-link-status").textContent = "";
+        updatePageControls(availableRows);
+        render();
+        el.pyramid.querySelector(".selected")?.scrollIntoView({block:"center",inline:"center"});
+      } catch (e) {
+        byId("audit-link-status").textContent = "Link rejected · " + e.message;
+      }
+    }
+    window.addEventListener("hashchange", openAudit);
     updatePageControls(availableRows);
     render();
+    openAudit();
     if(requested && Number(requested)===(state.row-1)**2+state.position){
       el.pyramid.querySelector(".selected")?.scrollIntoView({block:"center",inline:"center"});
     }
@@ -326,6 +342,7 @@
 
   function renderInspector() {
     const data = slotData(state.row, state.position);
+    window.slotAudit?.select(data);
     el.coordinate.textContent = "Row " + data.row + " · Position " + data.position;
     el.piDigit.textContent = data.pi;
     el.phiDigit.textContent = data.phi;

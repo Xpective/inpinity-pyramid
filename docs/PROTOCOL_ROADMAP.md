@@ -172,6 +172,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 
 - [x] 327–334 [Lokaler Recovery-Drill](APP_RECOVERY_V1.md) mit Archivwechsel, Checkpoint-Abgleich, neuer Chain-ID und signierter Abschlusschronik. Unabhängige Betreiber und externe Verankerung offen.
 - [x] 335–342 und 83 [Offline-Prüfung der Interoperabilität](INTEROPERABILITY_V1.md) mit Genesis-Belegen, Wiederholungsschutz und Deckungsalarm. Produktive IBC-Verbindungen bleiben offen.
+- [x] 343–350 [Slot-Prüfung und Netzwerkdiagnose](EXPLORER_LIVE_V1.md) im lokalen Explorer. Automatischer Indexer und Chain-Events offen.
 
 - [ ] Merkle-Format, Domain-Separation und Proof-Vektoren veröffentlichen.
 - [ ] Recovery-Verfahren ohne rückwirkende Umschreibung finalisierter Historie testen.

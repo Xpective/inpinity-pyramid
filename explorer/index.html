@@ -6,7 +6,7 @@
   <meta name="description" content="Explore the deterministic geometry and verified Pi/Phi genesis digits of the Inpinity Pyramid.">
   <title>INPinity Pyramid Explorer</title>
   <link rel="icon" type="image/png" href="./assets/logo.png">
-  <link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./live.css"><script src="./modules/research-path.js" defer></script><script src="./app.js" defer></script><script src="./modules/live.js" defer></script>
+  <link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./live.css"><script src="./modules/research-path.js" defer></script><script src="./modules/slot-audit.js" defer></script><script src="./app.js" defer></script><script src="./modules/live.js" defer></script>
 </head>
 <body>
 <header class="topbar"><a class="brand" href="./"><img class="brand-logo" src="./assets/logo.png" alt=""><span>INPINITY <small>PYRAMID EXPLORER</small></span></a><div class="top-meta"><span class="network-dot"></span><span id="data-status" role="status" aria-live="polite">Checking genesis data…</span></div></header>
@@ -41,6 +41,15 @@
     <div class="wide"><dt>Pi stored-prefix SHA-256</dt><dd id="live-pi-hash">—</dd></div>
     <div class="wide"><dt>Phi stored-prefix SHA-256</dt><dd id="live-phi-hash">—</dd></div>
   </dl>
+  <h3>Network health &amp; integrity</h3>
+  <div class="live-grid">
+    <div class="live-metric"><span>Connected peers · RPC</span><strong id="audit-peers">—</strong></div>
+    <div class="live-metric"><span>Mean block interval · local estimate</span><strong id="audit-time">—</strong></div>
+    <div class="live-metric"><span>Genesis · local reference</span><div id="audit-manifest" class="live-status"></div><div id="audit-root" class="live-status" role="status">Root unavailable</div></div>
+    <div class="live-metric"><span>State checkpoint · off-chain index</span><div id="audit-index" class="live-status" role="status">No index imported</div></div>
+  </div>
+  <label class="live-note">Compare index checkpoint (JSON, 4 KiB) <input type="file" id="audit-file" accept=".json"></label>
+  <p class="live-note">RPC reports chain data. Validator participation appears in the imported snapshot below. Local estimates are unconfirmed. External attestations are not checked.</p>
   <p class="live-note">Last browser check: <span id="live-checked">—</span>. Node responses are read-only and may be from different heights. The local archive contains 1,000,000 fractional digits per constant; the full pyramid uses 999,999 plus the integer digit. A reference match is not an independent state proof, a Merkle protocol freeze, or a public network attestation. The geometry below continues to use the local genesis artifacts. AI registry activation is not part of this release.</p>
 </section>
 <section class="panel live-panel" aria-labelledby="profile-title">
@@ -60,6 +69,11 @@
 <aside class="inspector panel" aria-labelledby="inspector-title"><div class="eyebrow">SLOT INSPECTOR</div><h2 id="inspector-title">Selected position</h2><div class="selected-coordinate" id="selected-coordinate">Row 2 · Position 1</div>
 <div class="digit-pair" id="digit-pair"><div class="digit-card pi-card"><span>π</span><strong>1</strong><small>Pi</small></div><div class="digit-card phi-card"><span>φ</span><strong>6</strong><small>Phi</small></div></div>
 <dl class="facts-list"><div><dt>Global slot index (0-based)</dt><dd id="global-index">1</dd></div><div><dt>Decimal index (0-based)</dt><dd id="decimal-index">0</dd></div><div><dt>Mirror position</dt><dd id="mirror-position">3</dd></div><div><dt>Axis position</dt><dd id="axis-position">No</dd></div><div><dt>Pi mirror match</dt><dd id="pi-mirror-match">Yes</dd></div><div><dt>Phi mirror match</dt><dd id="phi-mirror-match">No</dd></div><div><dt>Pi = Phi</dt><dd id="digit-match">No</dd></div></dl>
+<p class="live-status" id="audit-link-status" role="alert"></p>
+<div class="controls"><a class="pi-text" id="audit-link">Slot permalink</a>
+<button id="audit-check" disabled class="live-refresh">Verify proof</button>
+<button id="audit-export" disabled class="live-refresh">Export audit JSON</button></div>
+<p class="live-status" id="audit-state" role="status">Loading archive…</p>
 <div class="inspector-actions"><button id="copy-json" class="primary-button" type="button">Copy slot JSON</button><span id="copy-status" class="copy-status" role="status" aria-live="polite"></span></div><div class="source-note" id="source-note">Genesis source: checking manifest…</div></aside></section>
 <section id="reference-vectors" class="principles"><div class="eyebrow">REFERENCE VECTORS</div><h2>The first two rows are fixed.</h2><div class="reference-grid"><article class="reference-card"><span class="reference-label">ROW 01 · INTEGER DIGITS</span><div class="reference-values"><span class="pi-text">π 3</span><span class="phi-text">φ 1</span></div><p>The genesis slot stores the integer digits: Pi = 3 and Phi = 1.</p></article><article class="reference-card"><span class="reference-label">ROW 02 · DECIMAL DIGITS</span><div class="reference-values"><span class="pi-text">π 1 · 4 · 1</span><span class="phi-text">φ 6 · 1 · 8</span></div><p>Pi is mirror-symmetric in this row. Phi is not. The digit sequence itself is never rearranged.</p></article></div></section>
 <footer class="footer"><span>INPINITY Chain · Explorer V2 local preview</span><span id="chain-status">Chain RPC: not connected · no live chain state claimed</span></footer>

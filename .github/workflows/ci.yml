@@ -23,6 +23,10 @@ jobs:
       - run: node --check explorer/modules/live.js && node --check explorer/modules/ai.js
       - name: Local explorer synthetic tests
         run: python -B -m unittest discover -s chain/explorer -v
+      - name: Mobile Explorer proof and audit download in Chrome
+        run: |
+          python -m pip install playwright==1.51.0
+          python -B chain/explorer/slot_browser_check.py
       - run: python -m pip install -r requirements.txt
       - run: python scripts/test_pyramid_spec.py
       - run: python -m unittest discover -s tests -v

@@ -14,6 +14,7 @@ import answer_inbox
 import answer_review
 import followup_dialogue
 import sqlite3
+import slot_audit
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -22,6 +23,7 @@ ROOT = Path(__file__).resolve().parents[2]
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
+    "/explorer/modules/slot-audit.js": ("explorer/modules/slot-audit.js", "text/javascript; charset=utf-8"),
     "/explorer/modules/inpimage.js": ("explorer/modules/inpimage.js", "text/javascript; charset=utf-8"),
     "/explorer/modules/vision.js": ("explorer/modules/vision.js", "text/javascript; charset=utf-8"),
     "/explorer/modules/tripixel.js": ("explorer/modules/tripixel.js", "text/javascript; charset=utf-8"),
@@ -202,6 +204,16 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.ai_query(path.rsplit("/", 1)[-1])
             return
+        if path.startswith("/api/v1/audit/"):
+            try:
+                status, result = self.server.audit.read(path.removeprefix("/api/v1/audit/"), self.server, DRAFT_ROOT)
+                if len(json.dumps(result)) > 32768:
+                    raise ValueError("audit response too large")
+            except (OSError, EOFError, ValueError, TypeError, KeyError, http.client.HTTPException):
+                self.reply_json(502, {"error": "audit source unavailable or inconsistent"})
+                return
+            self.reply_json(status, result)
+            return
         if path in ROUTES:
             try:
                 data = self.server.reader(*ROUTES[path])
@@ -344,6 +356,7 @@ class Server(ThreadingHTTPServer):
         self.visual_memory_enabled = visual_memory_enabled is True
         self.word_coach_enabled = word_coach_enabled is True
         self.root = root.resolve()
+        self.audit = slot_audit.Audit()
         self.reader = reader
         self.ai_reader = ai_reader
         self.answer_inbox = inbox

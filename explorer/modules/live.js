@@ -15,7 +15,7 @@
   };
   const mark = (id, label, mode) => { put(id, label); el(id).dataset.mode = mode; };
   const clear = (ids) => ids.forEach(id => put(id, "—"));
-  let busy = false;
+  let busy = false, previous = null;
   async function refresh() {
     if (busy) return;
     busy = true;
@@ -32,6 +32,13 @@
         const time = Date.parse(sync.latest_block_time);
         if (!Number.isFinite(time)) throw new Error("Invalid block time");
         chain = node.network;
+        const height = BigInt(sync.latest_block_height);
+        const delta = previous && previous.chain === chain ? Number(height - previous.height) : 0;
+        if (!previous || previous.chain !== chain || delta !== 0) {
+          put("audit-time", delta > 0 && time > previous.time ?
+            ((time - previous.time) / delta / 1000).toFixed(3) + " s" : "Sampling…");
+          previous = {chain, height, time};
+        }
         const age = Date.now() - time;
         const fresh = age >= -10000 && age <= 30000;
         const live = fresh && !sync.catching_up;
@@ -44,6 +51,8 @@
         put("live-voting-power", count(val?.voting_power));
         put("chain-status", `RPC: ${chain} · reported height ${sync.latest_block_height}`);
       } catch (_) {
+        previous = null;
+        put("audit-time","—");
         mark("live-status", "RPC / local bridge unavailable", "warn");
         clear(["live-chain", "live-height", "live-time", "live-block-hash", "live-app-hash", "live-voting-power"]);
         put("chain-status", "Chain RPC unavailable · no live state claimed");

@@ -22,3 +22,43 @@ The API passes through JSON from `/status`, `/validators`, `/inpinity/pyramid/v1
 ## Acceptance
 
 Observe increasing height and both live digit samples; compare REST root, prefix lengths and hashes against local reference; stop only the bridge to observe its offline state; reload after restart; check mobile view and keyboard navigation. Test against the small node separately if useful: production reference mismatch is expected. No AI APIs, wallets, block-to-slot mapping, rarity, claims, or rewards in this release. Local single-validator data does not prove a public testnet or restore/multi-node acceptance.
+
+## Slot-Prüfung und Netzwerkdiagnose · 343–350
+
+Im lokalen Explorer einen Slot auswählen und **Verify proof** anklicken.
+**Slot permalink** öffnet die Koordinate über das Fragment
+`#audit/<chain-id>/<root>/<row>/<position>`. Alte Links bleiben lesbar.
+Beim ersten Abruf baut die lokale Bridge einen Baum mit rund 64 MiB
+Hashdaten im Speicher auf. Nach Archivwechsel den Server neu starten.
+
+Der Browser prüft die exakten Manifestbytes und berechnet aus Position,
+π, φ und 20 Geschwisterknoten den Entwurfs-Root selbst. Die Referenzwerte
+sind in der ausgelieferten JS-Datei festgelegt. Wer dem Servercode nicht
+vertraut, muss diese Datei und die Referenzwerte unabhängig abgleichen.
+Der Beleg gilt für die Genesis-Ziffern. Er sagt nichts über Eigentum oder
+aktuelle Claims aus. **Export audit JSON** enthält Manifesttext, Pfad,
+Koordinaten, Ziffern und ein lokales Prüfereignis. Chain-Events fehlen
+ausdrücklich. Eine neue Auswahl verwirft den bisherigen Export.
+
+Die Bridge beantwortet `/api/v1/audit/proof/<start>/<count>` ab Slot 1
+mit maximal acht Einträgen, Folgeposition oder null und höchstens 32 KiB.
+Pro Server sind 30 Proof-Anfragen in 60 Sekunden und ein gleichzeitiger
+Abruf erlaubt. Bei HTTP 429 später wiederholen. Die Grenzen betreffen
+diesen lokalen Endpunkt. Öffentliche Infrastruktur bleibt außerhalb des Tests.
+
+**Compare index checkpoint** liest eine lokale JSON-Datei bis 4096 Bytes.
+Das Format verlangt `network` gleich `inpinity-pyramid-1`, `height` als
+positive dezimale Zeichenkette und `app_hash` als 64 kleine Hexzeichen.
+Der Browser vergleicht den importierten Zustand H alle 30 Sekunden mit
+dem Header H+1. Fehlende oder beschnittene Historie bleibt unbestätigt.
+Die Datei ist eine Momentaufnahme. Eine automatische Indexer-Anbindung,
+externe Attestierungen und ein unabhängiger Light Client bleiben offen.
+
+Die Peer-Anzeige gibt ausschließlich die Anzahl aus. Die geschätzte
+Blockzeit nutzt Zeit- und Höhendifferenzen zwischen RPC-Abfragen.
+Validator-Teilnahme stammt aus dem separat importierten Profil.
+Manifest und gemeldeter Genesis-Root werden getrennt überwacht.
+Bei Warnungen zuerst Git-Referenz, Netzwerk und Höhe prüfen.
+
+Die CI führt `test_slot_audit.py` mit Node 22 sowie
+`slot_browser_check.py` mit Chrome und Playwright aus.
