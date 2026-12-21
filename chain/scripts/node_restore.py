@@ -4,6 +4,7 @@ import base64
 from contextlib import contextmanager
 import state_compare
 import subbatch_study
+import subbatch_archive
 import recovery_witness as witness
 import hashlib
 import gzip
@@ -102,7 +103,7 @@ def ports():
 
 
 def observe(binary, home, env, network, last, first=2, *, study=None):
-    with running(binary, home, env, network, last) as (rpc, status, _):
+    with running(binary, home, env, network, last) as (rpc, status, _, _):
         identity = (status["node_info"]["id"], status["validator_info"]["address"])
         require(all(identity) and number(status["validator_info"]["voting_power"]) > 0,
                 "Validator unavailable")
@@ -148,7 +149,7 @@ def run_node(binary, home, env, network, last, log, peer=None):
             sync = status["sync_info"]
             if sync["catching_up"] is False and number(sync["latest_block_height"]) > last:
                 break
-        yield rpc, status, p2p
+        yield rpc, status, p2p, port
         if proc.poll() is not None:
             raise startup_error(home, proc.returncode, log, "Unexpected shutdown")
     finally:
@@ -268,6 +269,36 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity):
             "verified_headers": len(rows), "pyramid_sha256": digest(canonical(pyramid, archive=True))}
 
 
+def drill_transfers(binary, home, env, network, rpc, port, log):
+    """Only invoked with the ephemeral drill keyring and isolated RPC port."""
+    def command(*args):
+        return sp.check_output([binary, *args, "--keyring-backend", "test", "--home", home],
+                               cwd=home, env=env, stderr=log, timeout=30, text=True).strip()
+
+    recipient = command("keys", "show", "drill", "-a")
+    ids = []
+    for amount in ("1stake", "100stake"):
+        start = number(rpc("status")["sync_info"]["latest_block_height"])
+        result = json.loads(command("tx", "bank", "send", "sender", recipient, amount,
+                                    "--chain-id", network, "--node", f"tcp://127.0.0.1:{port}",
+                                    "--gas", "250000", "--broadcast-mode", "sync", "--yes", "--output", "json"))
+        require(number(result.get("code", 0)) == 0, "Drill CheckTx rejected")
+        txid = result["txhash"].lower()
+        ids.append(txid)
+        deadline = time.monotonic() + 30
+        height = start + 1
+        while True:
+            require(height <= 101 and time.monotonic() < deadline, "Missing committed drill TX")
+            if number(rpc("status")["sync_info"]["latest_block_height"]) < height:
+                time.sleep(0.1)
+                continue
+            txs = rpc("block", height=height)["block"]["data"]["txs"] or []
+            if any(hashlib.sha256(base64.b64decode(t, validate=True)).hexdigest() == txid for t in txs):
+                break
+            height += 1
+    return ids
+
+
 def drill(tmp):
     binary = tmp / "chaind"
     sp.run(["go", "build", "-mod=readonly", "-o", binary, "./cmd/chaind"],
@@ -285,6 +316,9 @@ def drill(tmp):
         key = ["--keyring-backend", "test"]
         cli("keys", "add", "drill", *key)
         cli("genesis", "add-genesis-account", "drill", "100000000stake", *key)
+        if os.environ.get("INPINITY_RELEASE_CHECK") == "1":
+            cli("keys", "add", "sender", *key)
+            cli("genesis", "add-genesis-account", "sender", "10stake", *key)
         cli("genesis", "gentx", "drill", "100000000stake", "--chain-id", network, *key)
         cli("genesis", "collect-gentxs")
         draft = tmp / "production.json"
@@ -313,16 +347,20 @@ def drill(tmp):
         cli("init", "follower", "--chain-id", network, home=follower)
         configure(follower)
         shutil.copyfile(source / genesis, follower / genesis)
-        with running(binary, source, env, network, 2) as (rpc, status, port):
+        with running(binary, source, env, network, 2) as (rpc, status, port, rpc_port):
             identity = (status["node_info"]["id"], status["validator_info"]["address"])
+            if fingerprint is not None:
+                ids = drill_transfers(binary, source, env, network, rpc, rpc_port, log)
             peer = f"{identity[0]}@127.0.0.1:{port}"
-            with running(binary, follower, env, network, 102, peer) as (other, second, _):
+            with running(binary, follower, env, network, 102, peer) as (other, second, _, _):
                 peers = compare_nodes(rpc, other, network, status, second)
                 before = history(rpc, network, 101)
                 if fingerprint is not None:
                     window = subbatch_study.replay(rpc, network, fingerprint, before)
                     require(subbatch_study.replay(other, network, fingerprint, before) == window,
                             "Follower ISBP window differs")
+                    index = subbatch_archive.exercise(tmp, rpc, network, fingerprint, before, ids, window)
+                    print("PASS indexed drill TX", json.dumps(index), flush=True)
                     study = (fingerprint, window)
                 print("Peer comparison", json.dumps(peers), flush=True)
         signed = number(json.loads((source / "data/priv_validator_state.json").read_bytes())["height"])
@@ -342,6 +380,8 @@ def drill(tmp):
                   "network": network, "matched_blocks": 100, "matched_heights": [2, 101],
                   "history_sha256": digest(before), "signed_before": signed,
                   "verified_through": after[-1]["height"], "pyramid_root": ROOT}
+        if study is not None:
+            report["subbatch"] = index
         report["incident"] = json.loads(log_command(["seal"], timeline(report)))
         verify_report(report, report["incident"]["public"], report["incident"]["head"])
         return report

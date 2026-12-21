@@ -1,0 +1,117 @@
+"""Offline drill archive. The caller must independently retain the archive digest."""
+import base64
+from hashlib import sha256
+import json
+import sqlite3
+
+from block_evidence import digest, hash32, number, require
+from subbatch_study import Context, build, occupancy, verify
+
+
+def sha(raw):
+    return sha256(raw).digest()
+
+
+def data_hash(txs):
+    """CometBFT simple Merkle tree over SHA-256 transaction IDs."""
+    nodes = [sha(b"\x00" + sha(tx)) for tx in txs]
+    while len(nodes) > 1:
+        nodes = [sha(b"\x01" + nodes[i] + nodes[i+1]) if i+1 < len(nodes) else nodes[i]
+                 for i in range(0, len(nodes), 2)]
+    return nodes[0] if nodes else sha(b"")
+
+
+def capture(rpc, network, fingerprint, records):
+    blocks = []
+    for row in records:
+        height = row["height"]
+        response = rpc("block", height=height)
+        block = response["block"]
+        header = block["header"]
+        require(hash32(response["block_id"]["hash"]) == row["block_hash"] and
+                header["chain_id"] == network and number(header["height"]) == height and
+                hash32(header["app_hash"]) == row["prior_app_hash"], "Archive header mismatch")
+        encoded = block["data"]["txs"]
+        if encoded is None:
+            encoded = []
+        require(type(encoded) is list, "Invalid transactions")
+        occupancy(len(encoded), 16)
+        codes = []
+        if encoded:
+            result = rpc("block_results", height=height)
+            require(number(result["height"]) == height and
+                    len(result["txs_results"]) == len(encoded), "Missing execution results")
+            codes = [number(tx.get("code", 0)) for tx in result["txs_results"]]
+        blocks.append(dict(height=height, block=row["block_hash"], prior_app=row["prior_app_hash"],
+                           data_hash=hash32(header["data_hash"]), txs=encoded, codes=codes))
+    return dict(schema="inpinity.isbp.archive.v0", network=network, fingerprint=fingerprint,
+                blocks=blocks)
+
+
+def rebuild(archive, pin, database):
+    """Create a fresh derived index. Never remove an existing index or archive."""
+    raw = archive.read_bytes()
+    require(sha(raw).hex() == pin, "Archive digest mismatch")
+    doc = json.loads(raw)
+    require(doc["schema"] == "inpinity.isbp.archive.v0" and 1 <= len(doc["blocks"]) <= 1000,
+            "Unsupported archive")
+    roots, receipts = [], []
+    with database.open("xb"):
+        pass
+    db = sqlite3.connect(database)
+    try:
+        db.execute("BEGIN")
+        db.execute("CREATE TABLE blocks(height INTEGER PRIMARY KEY, block_id TEXT, prior_app TEXT, root BLOB)")
+        db.execute("CREATE TABLE batches(height INTEGER, idx INTEGER, leaf BLOB, PRIMARY KEY(height,idx))")
+        db.execute("CREATE TABLE tx(height INTEGER, idx INTEGER, txid TEXT, code INTEGER, PRIMARY KEY(height,idx))")
+        for entry in doc["blocks"]:
+            height = entry["height"]
+            require(height == doc["blocks"][0]["height"] + len(roots), "Archive height gap")
+            ctx = Context(doc["network"], doc["fingerprint"], height, entry["block"])
+            occupancy(len(entry["txs"]), ctx.group)
+            txs = [base64.b64decode(v, validate=True) for v in entry["txs"]]
+            require(data_hash(txs).hex() == entry["data_hash"], "CometBFT DataHash mismatch")
+            require(len(entry["codes"]) == len(txs), "Result count mismatch")
+            root, leaves, _ = build(ctx, txs)
+            roots.append(root)
+            db.execute("INSERT INTO blocks VALUES(?,?,?,?)",
+                       (height, ctx.block_id, hash32(entry["prior_app"]), root))
+            db.executemany("INSERT INTO batches VALUES(?,?,?)",
+                           ((height, i, leaf) for i, leaf in enumerate(leaves)))
+            for i, tx in enumerate(txs):
+                code = number(entry["codes"][i])
+                require(code < 2**32, "Invalid result code")
+                txid = sha(tx).hex()
+                db.execute("INSERT INTO tx VALUES(?,?,?,?)", (height, i, txid, code))
+                receipts.append(dict(height=height, index=i, txid=txid, code=code))
+            if txs:
+                # A bounded sample per block avoids quadratic proof generation.
+                for i in sorted({0, len(txs)-1}):
+                    verify(ctx, len(txs), i, txs[i], build(ctx, txs, i)[2], root)
+        db.commit()
+    finally:
+        db.close()
+    with sqlite3.connect(database.as_uri()+"?mode=ro", uri=True) as reader:
+        tables = {name: list(reader.execute("SELECT * FROM "+name+" ORDER BY "+order))
+                  for name, order in (("blocks","height"), ("batches","height,idx"), ("tx","height,idx"))}
+    reader.close()
+    for name in ("blocks","batches"):
+        tables[name] = [[*r[:-1], r[-1].hex()] for r in tables[name]]
+    return dict(index_sha256=digest(tables), roots_sha256=sha(b"".join(roots)).hex(),
+                blocks=len(roots), occupied=len(tables["batches"]), transactions=receipts)
+
+
+def exercise(tmp, rpc, network, fingerprint, records, expected, window):
+    doc = capture(rpc, network, fingerprint, records)
+    archive = tmp/"isbp.json"
+    with archive.open("xb") as f:
+        f.write(json.dumps(doc, sort_keys=True, separators=(",", ":")).encode())
+    pin = sha(archive.read_bytes()).hex()
+    first = rebuild(archive, pin, tmp/"index.sqlite")
+    second = rebuild(archive, pin, tmp/"recovered.sqlite")
+    require(first == second and first["roots_sha256"] == window["roots_sha256"], "Index drift")
+    txs = first["transactions"]
+    require([tx["txid"] for tx in txs] == expected and [tx["code"] for tx in txs] == [0,5],
+            "Expected signed success and insufficient funds in order")
+    return dict(first, archive_sha256=pin, group=16, first=records[0]["height"],
+                network=network, fingerprint=fingerprint, schema="inpinity.isbp.drill.v0")

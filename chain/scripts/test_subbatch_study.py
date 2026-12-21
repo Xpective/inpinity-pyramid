@@ -102,3 +102,42 @@ class StudyTest(unittest.TestCase):
         row["block_hash"] = "33"*32
         with self.assertRaisesRegex(ValueError, "context"):
             s.replay(*args)
+
+    def test_archive_recovery(self):
+        import base64
+        import tempfile
+        import subbatch_archive as a
+        txs = [bytes([i]) for i in range(17)]
+        row = dict(height=42, block_hash=self.ctx.block_id, prior_app_hash="ab"*32)
+        def rpc(method, height):
+            if method == "block_results":
+                return dict(height="42", txs_results=[{}]*16+[dict(code=5)])
+            return dict(block_id=dict(hash=row["block_hash"]), block=dict(
+                header=dict(chain_id="study-1", height=height, app_hash=row["prior_app_hash"],
+                            data_hash=a.data_hash(txs).hex()),
+                data=dict(txs=[base64.b64encode(t).decode() for t in txs])))
+        doc = a.capture(rpc, "study-1", self.ctx.fingerprint, [row])
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            source = root/"a.json"
+            source.write_text(json.dumps(doc))
+            pin = a.sha(source.read_bytes()).hex()
+            first = a.rebuild(source, pin, root/"first")
+            self.assertEqual(first["occupied"], 2)
+            self.assertEqual(first["transactions"][-1]["code"], 5)
+            self.assertEqual(first, a.rebuild(source, pin, root/"second"))
+            with self.assertRaises(FileExistsError):
+                a.rebuild(source, pin, root/"first")
+            doc["blocks"][0]["txs"].reverse()
+            source.write_text(json.dumps(doc))
+            with self.assertRaisesRegex(ValueError, "digest"):
+                a.rebuild(source, pin, root/"third")
+            with self.assertRaisesRegex(ValueError, "DataHash"):
+                a.rebuild(source, a.sha(source.read_bytes()).hex(), root/"third")
+
+    def test_comet_split(self):
+        import subbatch_archive as a
+        txs = [b"a", b"b", b"c"]
+        x, y, z = (a.sha(b"\x00"+a.sha(tx)) for tx in txs)
+        self.assertEqual(a.data_hash(txs), a.sha(b"\x01"+a.sha(b"\x01"+x+y)+z))
+        self.assertEqual(a.data_hash([]), a.sha(b""))
