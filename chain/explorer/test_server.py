@@ -54,6 +54,15 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/api/v1/digits/phi")[0], 200)
         self.assertEqual(self.calls, [(26657, "/status"), (1317, "/inpinity/pyramid/v1/genesis_info"), (1317, "/inpinity/pyramid/v1/digits/pi/0/10"), (1317, "/inpinity/pyramid/v1/digits/phi/0/10")])
 
+    def test_rarity_routes(self):
+        self.assertEqual(self.request("/api/v1/rarity/slot/0")[0], 200)
+        self.assertEqual(self.request("/api/v1/rarity/search/rare/0")[0], 200)
+        self.assertEqual(self.request("/api/v1/rarity/census")[0], 200)
+        self.assertEqual(self.request("/api/v1/rarity/search/rare/0?url=bad")[0], 400)
+        self.assertEqual(self.calls, [(1317, "/inpinity/pyramid/v1/rarity?index=0"),
+                                      (1317, "/inpinity/pyramid/v1/rarity/search?tier=rare&start=0"),
+                                      (1317, "/inpinity/pyramid/v1/rarity/census")])
+
     def test_symmetry_routes(self):
         self.assertEqual(self.request("/api/v1/symmetry/row/2")[0], 200)
         self.assertEqual(self.request("/api/v1/symmetry/census")[0], 200)

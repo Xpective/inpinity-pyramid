@@ -259,16 +259,22 @@ func (app *App) SimulationManager() *module.SimulationManager {
 // RegisterAPIRoutes registers all application module routes with the provided
 // API server.
 func (app *App) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig) {
-	// Read-only geometry uses the existing registered GenesisInfo query.
-	query := pyramidtypes.NewQueryClient(apiSvr.ClientCtx)
+	// Query the committed application directly rather than dial the API server's
+	// client context (which may target a different RPC endpoint).
+	query := pyramidkeeper.NewQueryServerImpl(app.PyramidKeeper)
 	apiSvr.Router.Handle("/inpinity/pyramid/v1/geometry", pyramidtransport.GeometryHTTPHandler(
 		func(ctx context.Context) (*pyramidtypes.QueryGenesisInfoResponse, error) {
-			return query.GenesisInfo(ctx, &pyramidtypes.QueryGenesisInfoRequest{})
+			height := app.LastBlockHeight()
+			queryCtx, err := app.CreateQueryContext(height, false)
+			if err != nil {
+				return nil, err
+			}
+			return query.GenesisInfo(queryCtx.WithContext(ctx), &pyramidtypes.QueryGenesisInfoRequest{})
 		}))
 	// Use a single committed SDK query snapshot for the two digit streams and root.
 	// The derived proof tree lives only in the HTTP transport, never in the keeper.
 	slots := pyramidtransport.NewSlotService(func(ctx context.Context) (pyramidtypes.SlotSnapshot, error) {
-		queryCtx, err := app.CreateQueryContext(0, false)
+		queryCtx, err := app.CreateQueryContext(app.LastBlockHeight(), false)
 		if err != nil {
 			return pyramidtypes.SlotSnapshot{}, err
 		}
@@ -278,6 +284,9 @@ func (app *App) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig
 	apiSvr.Router.Handle("/inpinity/pyramid/v1/slot/proof", slots.Handler(true))
 	apiSvr.Router.Handle("/inpinity/pyramid/v1/symmetry", slots.SymmetryHandler(false))
 	apiSvr.Router.Handle("/inpinity/pyramid/v1/symmetry/census", slots.SymmetryHandler(true))
+	apiSvr.Router.Handle("/inpinity/pyramid/v1/rarity", slots.RarityHandler("slot"))
+	apiSvr.Router.Handle("/inpinity/pyramid/v1/rarity/census", slots.RarityHandler("census"))
+	apiSvr.Router.Handle("/inpinity/pyramid/v1/rarity/search", slots.RarityHandler("search"))
 	app.App.RegisterAPIRoutes(apiSvr, apiConfig)
 	// register swagger API in app.go so that other applications can override easily
 	if err := server.RegisterSwaggerAPI(apiSvr.ClientCtx, apiSvr.Router, apiConfig.Swagger); err != nil {

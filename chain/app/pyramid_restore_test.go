@@ -163,6 +163,7 @@ func TestPyramidRecoveryAndIndependentReplay(t *testing.T) {
 		require.Equal(t, step(first, height), step(second, height), "first divergence at height %d", height)
 	}
 
+	checkCommittedPyramidRoutes(t, first)
 	image := recoveryImage(t, db)
 	pin := sha256.Sum256(image)
 	versions := first.ModuleManager.GetVersionMap()

@@ -83,6 +83,9 @@ Der nummerierte Bestand ist auf sechs Dokumente verteilt: 1–294 (dieser Katalo
 24. AXIS_ANCHOR mit vorgeschlagenen +10.
 25. Schwellen ultra-rare/rare/notable/normal wie vorgeschlagen.
 
+   - [x] 020–025: Rarity v1 mit neutraler Achse, Einzelbeiträgen, Census, begrenzter Suche und lokalem Explorer implementiert. Historischer Draft bleibt unverändert.
+   - [ ] CI, Produktionszählung, lokale Live-Abnahme; kein wirtschaftliches oder Konsensrecht.
+
 **Sicherheitsregel:** Gewichtungen, Musterdefinitionen, Scorebreite, Versionswechsel und Überlaufverhalten sind nicht eingefroren. Rarität darf niemals Genesis-Leaf-Preimages oder `genesis_slot_root` verändern. Zuerst als deterministische Off-chain-Referenz implementieren und gegen Testvektoren prüfen; On-chain erst nach eigener ADR.
 
 **Implementierungsabgleich (Draft, nicht Freeze):** Die getrennte Off-chain-Referenz liegt unter `chain/x/pyramid/rarity/`; ihre maßgebliche Arbeitsdefinition ist `docs/rarity/v0.1.md`. Die allgemeine mathematische Analyse bleibt unter `chain/x/pyramid/analysis/`. Die vier Muster `314`, `141`, `618` und `161` sind nur als vollständige Tripletts innerhalb einer einzigen Reihe gültig. Zeilen-Flags und Slot-Scores bleiben getrennt. Diese Umsetzung hebt den offenen Status der Ideen 20–25 nicht auf und ist keine Freigabe für Konsens- oder Wirtschaftsverwendung.

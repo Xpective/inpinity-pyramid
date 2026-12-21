@@ -25,6 +25,8 @@ ROOT = Path(__file__).resolve().parents[2]
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
+    "/explorer/rarity.html": ("chain/explorer/rarity.html", "text/html; charset=utf-8"),
+    "/explorer/rarity.js": ("chain/explorer/rarity.js", "text/javascript; charset=utf-8"),
     "/explorer/symmetry.html": ("chain/explorer/symmetry.html", "text/html; charset=utf-8"),
     "/explorer/symmetry.js": ("chain/explorer/symmetry.js", "text/javascript; charset=utf-8"),
     "/explorer/symmetry.css": ("chain/explorer/symmetry.css", "text/css; charset=utf-8"),
@@ -230,6 +232,23 @@ class Handler(BaseHTTPRequestHandler):
                 return
             self.reply_json(status, result)
             return
+        slot = re.fullmatch(r"/api/v1/rarity/slot/(0|[1-9][0-9]{0,5})", path)
+        search = re.fullmatch(r"/api/v1/rarity/search/(normal|notable|rare|ultra-rare|all)/(0|[1-9][0-9]{0,5})", path)
+        if path == "/api/v1/rarity/census" or slot or search:
+            target = "/inpinity/pyramid/v1/rarity"
+            if slot:
+                target += "?index=" + slot[1]
+            elif search:
+                target += "/search?tier=" + search[1] + "&start=" + search[2]
+            else:
+                target += "/census"
+            try:
+                data = self.server.reader(1317, target)
+            except (OSError, ValueError, http.client.HTTPException):
+                self.reply_json(502, {"error": "rarity unavailable"})
+                return
+            self.reply_json(200, data)
+            return
         match = re.fullmatch(r"/api/v1/symmetry/row/([1-9][0-9]{0,3})", path)
         if path == "/api/v1/symmetry/census" or match:
             if match and int(match[1]) > 1000:
@@ -266,7 +285,7 @@ class Handler(BaseHTTPRequestHandler):
             if relative == "explorer/index.html":
                 # Only this loopback bridge serves the drill viewer.
                 link = b'<a href="./ai.html">AI Studio</a>'
-                data = data.replace(link, link + b'<a href="./subbatch.html">Sub-batches</a><a href="./symmetry.html">Symmetry</a>', 1)
+                data = data.replace(link, link + b'<a href="./subbatch.html">Sub-batches</a><a href="./symmetry.html">Symmetry</a><a href="./rarity.html">Rarity</a>', 1)
             self.respond(200, data, kind)
             return
         self.reply_json(404, {"error": "route not allowed"})

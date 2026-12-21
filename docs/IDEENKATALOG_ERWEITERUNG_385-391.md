@@ -138,3 +138,7 @@ Vor einer DEC-002-Entscheidung sind mindestens diese Fragen explizit zu beantwor
 - Welche konkrete SDK-Lifecycle-Phase ist erforderlich, und kann sie ohne Hook in `x/pyramid` umgesetzt werden?
 
 **Freigaberegel:** Erst nach Antworten, formalen Transition-Vektoren, SDK-versionierten Integrationstests, Upgrade-Analyse und ausdrücklicher Projektinhaber-Entscheidung darf ADR-0003 auf ACCEPTED gesetzt und Konsenscode begonnen werden.
+
+Nachtrag zu 387 / 024: Genehmigte lesende Rarity-Policy `v1.0-axis-neutral`
+setzt AXIS_ANCHOR auf 0; historische v0.1 bleibt vergleichbar. Keine neue
+Konsens-/Eigentumsregel. Tests und Live-Abnahme der neuen Version offen.

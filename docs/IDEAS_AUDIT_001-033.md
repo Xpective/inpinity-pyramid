@@ -180,3 +180,15 @@ Explorer und KI-Vergleich gegen manifestgeprüfte Ziffernartefakte.
 Keine neue Rarity-Regel, kein Besitz-/Lern-/Reward-State. Testquellen für
 synthetische Million, Spiegel-/Achsen-Grenzen, Fingerprint-Änderung,
 Cache-Sharing, HTTP-Whitelist und AI-Abgleich. Neue CI und Produktion offen.
+
+Betreiberprotokoll 278017c: Binary-Neubau-Regression, Proof-Verifier,
+7 Explorer-Tests, AI-Symmetrie, alle Go-Tests/Vet/Build/Mod Verify bestanden.
+Neues Binary bestätigt durch vcs.revision=278017c, vcs.modified=false.
+Node Höhe 15092, anschließend Geometry HTTP 503; kein Live-Nachweis.
+
+## Nachtrag — Ideen 020–025
+
+Genehmigte V1 entfernt den Achsenbonus und behält alle übrigen historischen
+Slot-Gewichte. DNA, Census, paginierte Filter und Explorer lesend implementiert.
+Testquellen prüfen alle 256 Flag-Kombinationen und tatsächliche registrierte
+App-Routen im Produktions-Replay. CI/Live offen. Kein Konsens-/Ökonomiewechsel.
