@@ -29,7 +29,7 @@ def replay(routes,supply,events):
     keys=[(d["destination"],d["voucher"]) for d in descriptors.values()]
     require(len(keys)==len(set(keys)),"ambiguous destination voucher")
     require(len({(d["source"],d["origin_denom"]) for d in descriptors.values()})==1,"mixed origin assets")
-    c=Coverage.open(supply);head=digest(descriptors)
+    c=Coverage.open(supply);head=digest({"schema":"inpinity.asset-route.study.v1","routes":descriptors,"supply":str(supply)})
     for e in events:
         require(set(e)=={"id","kind","route","sequence","units"} and e["route"] in routes,"unknown route/event")
         seq=e["sequence"]
@@ -38,7 +38,7 @@ def replay(routes,supply,events):
         kind="timeout" if e["kind"]=="error_ack" else e["kind"]
         c=c.apply(e["id"],kind,e["route"],str(seq),e["units"])
         head=digest([head,e])
-    return {"routes":descriptors,"coverage":c.report(),"head":head,
+    return {"schema":"inpinity.asset-route.study.v1","routes":descriptors,"coverage":c.report(),"head":head,
             "proofs_authenticated":False,"packet_sent":False,"eureka_supported":False,
             "scope":"synthetic single-hop path and sequence; no IBC clients"}
 

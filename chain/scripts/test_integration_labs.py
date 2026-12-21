@@ -43,8 +43,25 @@ class IntegrationLabsTest(unittest.TestCase):
         data=b"x"*70000;m=storage.manifest(data);pin=digest(m)
         self.assertTrue(storage.audit(m,pin,data,"challenge")["all_bytes_verified"])
         with self.assertRaises(ValueError):storage.audit(m,pin,data+b"x","challenge")
-        obs=[dict(source=s,asset="asset",unit="quote",at=100,numerator=n,denominator=1,evidence="a"*64)
+        obs=[dict(source=s,asset="asset",unit="quote",at=100,numerator=n,denominator=1,evidence=digest([s,n]))
              for s,n in zip("abc",[1,2,100])]
         self.assertEqual(storage.oracle("asset","quote",100,10,obs,set("abc"))["median"],"2")
         self.assertIsNone(storage.oracle("asset","quote",111,10,obs,set("abc"))["median"])
         with self.assertRaises(ValueError):storage.oracle("asset","quote",100,10,[obs[0]]*3,set("abc"))
+
+    def test_supply_bound_journal_and_evidence_replay(self):
+        a=route.Route("source","target","inpi","channel-0")
+        self.assertNotEqual(route.replay({"a":a},100,[])["head"],route.replay({"a":a},101,[])["head"])
+        obs=[dict(source=s,asset="asset",unit="quote",at=100,numerator=2,denominator=1,evidence="a"*64) for s in "abc"]
+        with self.assertRaises(ValueError):storage.oracle("asset","quote",100,10,obs,set("abc"))
+
+    def test_migration_spec_pin(self):
+        import hashlib
+        with tempfile.TemporaryDirectory() as tmp:
+            p=Path(tmp)/"chaind";p.write_bytes(b"fixture")
+            h,n=upgrade.binary_hash(p);spec=b"candidate only"
+            doc=dict(schema=upgrade.SCHEMA,network="fixture",genesis_root=ROOT,name="v2",height=100,
+                     source_revision="a"*40,target_revision="b"*40,binary_sha256=h,binary_bytes=n,
+                     migration_spec_sha256=hashlib.sha256(spec).hexdigest())
+            self.assertTrue(upgrade.verify(doc,digest(doc),p,"fixture",99,"a"*40,migration_spec=spec)["migration_spec_verified"])
+            with self.assertRaises(ValueError):upgrade.verify(doc,digest(doc),p,"fixture",99,"a"*40,migration_spec=b"changed")

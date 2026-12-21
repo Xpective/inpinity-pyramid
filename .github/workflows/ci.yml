@@ -81,8 +81,9 @@ jobs:
           python -B -m unittest discover -s chain/scripts -p test_chain_evolution.py -v
           python -B -m unittest discover -s chain/scripts -p test_production_readiness.py -v
           python -B -m unittest discover -s chain/scripts -p test_integration_labs.py -v
-          python -B chain/scripts/pyramid_pool_lab.py
-          python -B chain/scripts/asset_route_lab.py
+          DIR="$(mktemp -d)"
+          trap 'rm -rf "$DIR"' EXIT
+          python -B chain/scripts/integration_labs.py --output "$DIR/integration.json"
           python -B -m unittest discover -s chain/scripts -p 'test_native_migration*.py' -v
       - name: Synthetic liquidity candidate tests
         run: python -B -m unittest discover -s chain/scripts -p test_liquidity_study.py -v

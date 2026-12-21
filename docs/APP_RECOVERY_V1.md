@@ -490,3 +490,9 @@ Prüfsumme, liefert nur einen relativen Cosmovisor-Pfadkandidaten. Kein
 Ausführen, keine Governance-Freigabe. storage_oracle_lab.py prüft lokale
 Chunk-/Archivbytes und berechnet einen Median frischer Quellen-Behauptungen
 mit Quorum; keine Remote-Storage-, Oracle-, RWA- oder Identitätsbeweise.
+
+Gemeinsame Integration-Abnahme: integration_labs.py erzeugt einen neuen
+gepinnten JSON-Bericht, prüft den tatsächlichen Genesis-Root und lokale
+Pi-Archivbytes, kombiniert synthetische Pool/Route/Upgrade/Oracle-Modelle.
+Upgrade prüft optional die echten mitgelieferten Spec-Bytes gegen den
+Manifest-Digest, keine semantische Prüfung und keine Ausführung.

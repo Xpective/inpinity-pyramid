@@ -23,13 +23,15 @@ def oracle(asset,unit,now,max_age,observations,allowed):
     require(type(asset) is str and 1<=len(asset)<=128 and type(unit) is str and 1<=len(unit)<=64,"asset/unit")
     require(type(now) is int and now>0 and type(max_age) is int and 1<=max_age<=86400 and 3<=len(allowed)<=32,"policy")
     require(len(observations)<=32,"observations")
-    seen=set();values=[];stale=[]
+    seen=set();evidence=set();values=[];stale=[]
     for o in observations:
         require(set(o)=={"source","asset","unit","at","numerator","denominator","evidence"},"fields")
         s=o["source"];require(s in allowed and s not in seen and o["asset"]==asset and o["unit"]==unit,"source/asset replay")
         seen.add(s)
         require(type(o["at"]) is int and 0<o["at"]<=now,"timestamp")
         require(type(o["evidence"]) is str and len(o["evidence"])==64 and bytes.fromhex(o["evidence"]).hex()==o["evidence"],"evidence digest")
+        require(o["evidence"] not in evidence,"duplicate evidence")
+        evidence.add(o["evidence"])
         for k in ("numerator","denominator"):require(type(o[k]) is int and 0<o[k]<=2**256-1,"rational bound")
         if now-o["at"]>max_age:stale.append(s)
         else:values.append(Fraction(o["numerator"],o["denominator"]))

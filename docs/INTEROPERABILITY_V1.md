@@ -51,3 +51,8 @@ Die Warnungen lösen keine Sanktionen aus.
 kanonische synthetische Single-Hop-Routen, ICS20-artige Denom-Traces,
 Ziel-Voucher-Eindeutigkeit, Paketnummern und Error-Ack-Rückabwicklung.
 Keine echte ICS20-, IBC-v2- oder Eureka-Client-Verifikation; kein Multi-Hop.
+
+Der Route-Journal-Start bindet zusätzlich die ursprüngliche Supply.
+Sequenznummern werden im Modell konservativ für beide Richtungen je Route
+nur einmal vergeben; echte richtungsspezifische IBC-Paketidentität ist
+noch nicht implementiert.
