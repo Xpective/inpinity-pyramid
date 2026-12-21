@@ -82,9 +82,9 @@ Ergänzung 034–048: Langzeitmodell und lesende Explorer-Studie freigegeben, ni
 
 ### DEC-008 — INPI-Emission
 
-**Status:** TEILWEISE ACCEPTED — Projektinhaber 20.12.2026; Aktivierung OPEN.
+**Status:** TEILWEISE ACCEPTED — Projektinhaber 20./22.12.2026; 18 Dezimalstellen bestätigt, Aktivierung OPEN.
 
-Bestätigt: fixer kumulierter Brutto-Cap 100 Mrd. INPI, endgültiger Burn ohne Remint, freiwilliger eigener Burn, 100 Mio. INPI Genesis-Liquiditätsreserve innerhalb des Cap. Gewünscht: gesperrte Gründerliquidität und öffentliche LP-Beteiligung. [Spezifikation](INPI_LIQUIDITY_BOOTSTRAP_V1.md). Noch offen: Reward, Epochendauer, Rundung, Denomination (18 als Kandidat), übrige Genesis-Allokationen, Reward-Aufteilung, Burn-Transaktionspfad, Lock-/Fee-/LP-Vertrag, unbeanspruchte Rewards und SDK-Integration.
+Bestätigt: fixer kumulierter Brutto-Cap 100 Mrd. INPI, endgültiger Burn ohne Remint, freiwilliger eigener Burn, 100 Mio. INPI Genesis-Liquiditätsreserve innerhalb des Cap. Gewünscht: gesperrte Gründerliquidität und öffentliche LP-Beteiligung. [Spezifikation](INPI_LIQUIDITY_BOOTSTRAP_V1.md). Noch offen: Reward, Epochendauer, Rundung, konkreter Base-/Display-Denom und SDK-Integration der bestätigten 18 Dezimalstellen, übrige Genesis-Allokationen, Reward-Aufteilung, Burn-Transaktionspfad, Lock-/Fee-/LP-Vertrag, unbeanspruchte Rewards und SDK-Integration.
 
 ### DEC-009 — Token-Creator-Volumenpool
 
@@ -349,3 +349,8 @@ Legacy-Asset-Beweise, tatsächliche Migration und Providerwahl offen.
 Umstellung. Container-Kandidat und Scheduler ohne Ausführung; State-Sync
 nicht mit SDK-Export-Recovery gleichsetzen. Keine automatischen Rewards,
 keine Datenlöschung oder Änderung von Genesis/Konsens.
+
+
+## Prioritätsentscheidung 22.12.2026 — P0 / RELEASE BLOCKER
+
+[**P0 / RELEASE BLOCKER — Critical Production Masterplan**](CRITICAL_PRODUCTION_MASTERPLAN_V1.md). Projektinhaber bestätigt 18 Dezimalstellen als Produktionsziel (6/9 nur historische Vergleichskandidaten), neue Mainnet-Genesis, fortlaufende globale Reihen/Slots/Ziffern, Epoche 1 nach Genesis und Halving am Reihenabschluss mit Epoche 2 usw.; Rarity V1 unverändert, Score >190 und 2%-Pool über fortlaufende verifizierte Bereiche. Modell A als reine Referenz plus getrennte Creator-Claims und Range-Commitments ist bevorzugte Entwicklungsrichtung. DEC-002/003/007/008/009 bleiben für exakten Zustandsvertrag, Grenzformel (499.320.000 ist kein Quadrat), tatsächlichen Bank-Denom, Power-Reduction, Auszahlung und Aktivierung offen. Frühere Aussagen, wonach 18 nur Kandidat sei, sind insoweit durch diese Entscheidung überholt. Kein produktiver Hook, keine Migration oder Emissionsaktivierung ohne Abnahme. Die übrigen offenen Entscheidungen und historischen Nachweise bleiben bestehen.
