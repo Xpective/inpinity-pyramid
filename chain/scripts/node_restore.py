@@ -207,9 +207,11 @@ def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=Fal
             sync = status["sync_info"]
             if sync["catching_up"] is False and number(sync["latest_block_height"]) > last:
                 break
+        yield rpc, status, p2p, port
+        # The signed-transfer drill must retain its original first-100-block
+        # window. Run read-only HTTP checks after that window has been captured.
         if probe_http:
             probe_pyramid_http(api_port)
-        yield rpc, status, p2p, port
         if proc.poll() is not None:
             raise startup_error(home, proc.returncode, log, "Unexpected shutdown")
     finally:
