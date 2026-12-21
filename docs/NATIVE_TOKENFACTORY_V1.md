@@ -104,3 +104,14 @@ Lokale Abnahme 92e159c: 8/8 Tokenfactory-Go-Tests, gesamte Go-Suite,
 Vet, Build und mod verify bestanden, 77/77 Skripttests, Node 10445.
 [Creator Assurance 401](CREATOR_ASSURANCE_V1.md) ergänzt getrennte
 Lifecycle- und Review-Snapshots; kein SDK-Wiring oder echter Claim.
+
+## 191–193: Lifecycle-Studie
+
+ReplayLifecycle bindet den ursprünglichen Charter, Brutto-Cap und getrennte
+Admin-Rolle an eine deterministische Hash-Historie. Adminwechsel zweistufig
+(Nominierung/Annahme, Storno möglich); Denom, Creator und Cap bleiben fest.
+MintClose bleibt permanent, Burn nur aus geliefertem Eigenbestand.
+Metadatenrevision ist ein Hash, kein authentisierter Inhalt. Jede Aktion
+prüft synthetischen Bank-Supply und eindeutige Event-ID. Head muss extern
+gepinnt werden; keine SDK-Bank-Autorisierung, kein Live-Mint. Admintransfer
+ist neuer Studienkandidat und keine produktive Policy-Freigabe.

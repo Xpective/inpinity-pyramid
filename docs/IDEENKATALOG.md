@@ -577,3 +577,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Compact Multiproof, Genesis-Integritätsbericht und read-only Transaktionsordnungsstudie integriert.
 - [ ] Neue CI/Betreiberabnahme, formale Encoding-Freigabe, unabhängige Archive und zukünftige Proposer-Policy bleiben offen.
+
+### Entwicklungsnachtrag 191–205
+
+- [x] Isolierte Tokenfactory-Lifecycle-, Pool-, Route-, Upgrade- und Storage/Oracle-Studien integriert.
+- [ ] CI/Betreiberabnahme, echte Bank-/IBC-/Governance-Integration und unabhängige Beweise offen.

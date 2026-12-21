@@ -478,3 +478,15 @@ Betreiberabnahme 87b45f7: 23 registrierte Module, 13 Store-Probes,
 Projektionen bleiben blockiert. Node 17390, Git 0/0. Remote Go-CI
 50897116650: beide signierten Validator-Drills PASS, Cold-Restore scheiterte
 an Default-Genesis/Export-Modulliste; Korrektur mit Regressionstest.
+
+Lokale Abnahme 09b7a35: alle Go-/Python-Prüfungen, 6 Leaves/66 Helper im
+Cross-Check, 64 Nachbarslots/21 Helper, historische Proofs, Journalpin,
+Node 17628, Git 0/0. Remote Go-CI 50901165234 und Repository-CI
+50901165233 SUCCESS.
+
+200–205: upgrade_manifest_lab.py prüft gepinnte Manifestbytes in kanonischer
+JSON-Digest-Form, Vorgängerrevision, zukünftige Höhe und lokale Binary-
+Prüfsumme, liefert nur einen relativen Cosmovisor-Pfadkandidaten. Kein
+Ausführen, keine Governance-Freigabe. storage_oracle_lab.py prüft lokale
+Chunk-/Archivbytes und berechnet einen Median frischer Quellen-Behauptungen
+mit Quorum; keine Remote-Storage-, Oracle-, RWA- oder Identitätsbeweise.

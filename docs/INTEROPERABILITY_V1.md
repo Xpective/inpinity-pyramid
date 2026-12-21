@@ -46,3 +46,8 @@ als Fortsetzung verwenden. Erst nach geprüfter Wiederherstellung und erneuter
 Freigabe fortsetzen. Diese Schritte sind Betreiberanweisungen. Der Testcode
 erkennt weder einen Austausch der Datei noch einen manipulierten Zeitgeber.
 Die Warnungen lösen keine Sanktionen aus.
+
+195–199: asset_route_lab.py ergänzt die bestehende Coverage-Engine um
+kanonische synthetische Single-Hop-Routen, ICS20-artige Denom-Traces,
+Ziel-Voucher-Eindeutigkeit, Paketnummern und Error-Ack-Rückabwicklung.
+Keine echte ICS20-, IBC-v2- oder Eureka-Client-Verifikation; kein Multi-Hop.

@@ -330,3 +330,8 @@ Gegenstellen-Proofs. Keine Konsensänderung.
 Transaktionsordnungsstudie verwendet synthetische Hash-Modulo-Referenzen,
 keine DEC-002-Entscheidung und keine Neusortierung im Konsens. Genesis-Root
 und historische Einzelproofs unverändert; formaler Freeze offen.
+
+191–205: Adminwechsel, Pool-Referenzen, Single-Hop-Asset-Routen, Upgrade-
+Manifest und Storage/Oracle sind isolierte Studien. Keine Bank-/DEX-/IBC-
+Aktivierung, keine neue Supply, keine automatische Governance-Ausführung.
+Produktive Namespace-, Fee-, Preis-, Oracle- und DePIN-Policy offen.
