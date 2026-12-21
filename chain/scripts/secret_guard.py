@@ -19,7 +19,7 @@ RULES={
     "aws_access_id":re.compile(rb"\b(?:AKIA|ASIA)[A-Z0-9]{16}\b"),
     "credential_url":re.compile(rb"(?:https?|postgres(?:ql)?|mysql)://[^/\s:@]{1,128}:[^/\s@]{8,256}@"),
 }
-KEY_FILES={b"priv_validator_key.json",b"node_key.json",b"id_rsa",b"id_ed25519",b".env",b".env.local"}
+KEY_FILES={b"priv_validator_key.json",b"priv_validator_state.json",b"node_key.json",b"id_rsa",b"id_ed25519",b".env",b".env.local"}
 
 def git(repo,*args):
     return subprocess.check_output(["git","-C",str(repo),*args],stderr=subprocess.DEVNULL,timeout=60)
@@ -100,7 +100,8 @@ def main():
         if a.fail_new and not a.baseline:raise ValueError("baseline required")
         out=report(baseline=a.baseline,staged=a.staged)
         print(json.dumps(out,indent=2,sort_keys=True))
-        return 1 if a.fail_new and out["new_findings"] else 0
+        # A skipped blob/non-blob is an explicit coverage failure for the gate.
+        return 1 if a.fail_new and (out["new_findings"] or out["skipped"]) else 0
     except (OSError,ValueError,subprocess.SubprocessError):
         print('{"status":"SCAN_FAILED","credentials_printed":false}',file=sys.stderr)
         return 2

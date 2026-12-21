@@ -2,6 +2,7 @@
 """Integer capacity scenarios, not measurements or provider recommendations."""
 import argparse
 import json
+from pathlib import Path
 from block_evidence import require,digest
 YEAR=365*86400
 SCENARIOS={"low":1,"medium":10,"high":100}
@@ -29,4 +30,12 @@ def build():
           "state_size_included":False,"compression_included":False,"consensus_network_overhead_included":False,
           "provider_verified":False,"production_sizing_approved":False}
     return {"body":body,"report_sha256":digest(body)}
-if __name__=="__main__":print(json.dumps(build(),indent=2,sort_keys=True))
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output",type=Path)
+    args=parser.parse_args()
+    report=build()
+    if args.output:
+        with args.output.open("x") as f:json.dump(report,f,indent=2,sort_keys=True)
+    print(json.dumps(report,indent=2,sort_keys=True))
+if __name__=="__main__":main()

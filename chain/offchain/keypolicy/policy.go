@@ -25,7 +25,7 @@ type Epoch struct {
  Keys []Key
 }
 type Intent struct {
- RegistryHead,Network,GenesisRoot,Fingerprint,Asset,Recipient,Purpose string
+ RegistryHead,Network,GenesisRoot,Fingerprint,Asset,Recipient,Purpose,PolicyHash string
  Nonce,Units uint64
  Proposed,NotBefore,Expires int64
 }
@@ -48,6 +48,11 @@ func hash(domain string,v any)[32]byte{
 func digest(domain string,v any)string{h:=hash(domain,v);return hex.EncodeToString(h[:])}
 func EpochHash(e Epoch)string{return digest("epoch",e)}
 func SigningDigest(i Intent)[32]byte{return hash("intent",i)}
+// One synthetic treasury budget per network/fingerprint/asset. Distinct live
+// vaults and accounting periods would need their own authenticated identities.
+func PolicyHash(e Epoch,asset string,budget,limit uint64)string{
+ return digest("budget",struct{Network,Root,Fingerprint,Asset string;Budget,Limit uint64}{e.Network,e.GenesisRoot,e.Fingerprint,asset,budget,limit})
+}
 func public(s string)(*ecdsa.PublicKey,error){
  b,e:=hexBytes(s,33);if e!=nil{return nil,e}
  x,y:=elliptic.UnmarshalCompressed(elliptic.P256(),b)
@@ -92,7 +97,7 @@ func Replay(history []Epoch,pin,asset string,budget,perIntent uint64,entries []E
   var epoch *Epoch
   for j:=range history{h:=&history[j];if e.ObservedAt>=h.From&&e.ObservedAt<h.Until{epoch=h;break}}
   if epoch==nil||i.RegistryHead!=EpochHash(*epoch)||i.Network!=epoch.Network||i.GenesisRoot!=Root||i.Fingerprint!=epoch.Fingerprint||
-   i.Asset!=asset||!idPattern.MatchString(i.Recipient)||i.Purpose!="approved_treasury_review"||
+   i.Asset!=asset||i.PolicyHash!=PolicyHash(*epoch,asset,budget,perIntent)||!idPattern.MatchString(i.Recipient)||i.Purpose!="approved_treasury_review"||
    i.Nonce!=uint64(n+1)||i.Units==0||i.Units>perIntent||i.Units>out.Remaining||
    i.Proposed<epoch.From||i.NotBefore<i.Proposed||i.NotBefore-i.Proposed<Delay||
    i.Expires<=i.NotBefore||i.Expires>epoch.Until||e.ObservedAt<i.NotBefore||e.ObservedAt>=i.Expires||e.ObservedAt<last||

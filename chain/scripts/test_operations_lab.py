@@ -43,3 +43,10 @@ class OperationsTest(unittest.TestCase):
         self.assertEqual(i.project(20,10)["hot_retention_bytes"],r["hot_retention_bytes"])
         self.assertFalse(i.build()["body"]["state_size_included"])
         with self.assertRaises(ValueError):i.project(4,-1)
+
+    def test_gate_rejects_skipped_objects(self):
+        from unittest.mock import patch
+        import contextlib
+        import io
+        with patch.object(s,"report",return_value={"new_findings":0,"skipped":{"oversized_blob":1}}),patch("sys.argv",["secret_guard.py","--baseline","a"*40,"--fail-new"]),contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(s.main(),1)

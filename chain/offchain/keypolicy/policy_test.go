@@ -19,7 +19,7 @@ func fixture(t *testing.T)(Epoch,[]*ecdsa.PrivateKey){
 }
 func signed(t *testing.T,e Epoch,k []*ecdsa.PrivateKey,nonce,units uint64)Entry{
  t.Helper()
- i:=Intent{RegistryHead:EpochHash(e),Network:e.Network,GenesisRoot:Root,Fingerprint:e.Fingerprint,Asset:"TEST_INPI",Recipient:"fixture-recipient",Purpose:"approved_treasury_review",Nonce:nonce,Units:units,Proposed:e.From,NotBefore:e.From+Delay,Expires:e.Until}
+ i:=Intent{RegistryHead:EpochHash(e),Network:e.Network,GenesisRoot:Root,Fingerprint:e.Fingerprint,Asset:"TEST_INPI",Recipient:"fixture-recipient",Purpose:"approved_treasury_review",PolicyHash:PolicyHash(e,"TEST_INPI",100,60),Nonce:nonce,Units:units,Proposed:e.From,NotBefore:e.From+Delay,Expires:e.Until}
  h:=SigningDigest(i);a:=[]Approval{}
  for n:=0;n<2;n++{sig,err:=ecdsa.SignASN1(rand.Reader,k[n],h[:]);if err!=nil{t.Fatal(err)};a=append(a,Approval{e.Keys[n].ID,hex.EncodeToString(sig)})}
  return Entry{i,a,i.NotBefore}
@@ -41,6 +41,8 @@ func TestTreasuryThresholdAndBudget(t *testing.T){
   c:=a;c.Approvals=append([]Approval(nil),a.Approvals...);bad(&c);if _,err=run(c);err==nil{t.Fatal("invalid intent accepted")}
  }
  if _,err=run(a,a);err==nil{t.Fatal("nonce replay")}
+ if _,err=Replay([]Epoch{e},p,"TEST_INPI",101,60,[]Entry{a});err==nil{t.Fatal("signed budget context changed")}
+ if _,err=Replay([]Epoch{e},p,"TEST_INPI",100,61,[]Entry{a});err==nil{t.Fatal("signed limit context changed")}
  if _,err=run(a,signed(t,e,k,2,41));err==nil{t.Fatal("overspend")}
 }
 func TestRotationRejectsOldAndReassignedKeys(t *testing.T){
@@ -48,7 +50,7 @@ func TestRotationRejectsOldAndReassignedKeys(t *testing.T){
  history:=[]Epoch{e,next};pin:=EpochHash(next)
  if err:=Validate(history,pin);err!=nil{t.Fatal(err)}
  a:=signed(t,e,k,1,1);a.ObservedAt=next.From+Delay
- if _,err:=Replay(history,pin,"TEST_INPI",10,10,[]Entry{a});err==nil{t.Fatal("old intent after rotation")}
+ if _,err:=Replay(history,pin,"TEST_INPI",100,60,[]Entry{a});err==nil{t.Fatal("old intent after rotation")}
  third:=e;third.Version=3;third.From=next.Until;third.Until=third.From+1000000;third.Previous=pin
  if err:=Validate(append(history,third),EpochHash(third));err==nil{t.Fatal("retired key reactivated")}
  bad:=next;bad.Keys=append([]Key(nil),next.Keys...);bad.Keys[0].PublicKey=e.Keys[3].PublicKey

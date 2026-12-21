@@ -165,3 +165,10 @@ Infrastructure plan models 1/10/100 TPS, 6s blocks, 365-day years, 4/20/250/1000
 years, three archive copies and 30-day hot retention. Excludes SDK state,
 compression, consensus network traffic and operational overhead. Provider
 names are comparison candidates only, no current verification or purchase.
+
+Follow-up: signed intents additionally bind the precise synthetic budget and
+per-intent limit. A different budget cannot reuse the same approvals.
+The staged/HEAD fail-new gate now also rejects skipped objects (large
+blobs or non-blobs) rather than silently marking incomplete coverage as
+passing; independent full-history and credential audits remain necessary.
+Infrastructure JSON can be archived with --output (exclusive creation).
