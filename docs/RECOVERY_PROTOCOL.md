@@ -649,3 +649,11 @@ Trust-Anker, Kompromittierungszeitpunkt und Widerruf bleiben offen.
 Demo erzeugt ausschließlich flüchtige Testschlüssel, kein privater
 Schlüssel wird ausgegeben. Kein Guardian ist Voraussetzung für Recovery,
 Blockproduktion oder Finalität. CI und Betreiberabnahme noch offen.
+
+Ergänzung: Demo-Registry-Pin wird direkt vom Go-Encoder geliefert,
+nicht durch unabhängige JSON-Rekonstruktion im Python-Adapter. Der
+Adapter testet exakten Target-Abgleich und Pin-Pflicht. Cross-Context-
+Replay, historische Schlüssel-Neuzuordnung und eine kompromittierte
+Einzelgruppe werden separat geprüft. Konfliktvergleich akzeptiert
+verschiedene Blockzeiten innerhalb derselben Registry-Epoche am selben
+Height als Prüfhinweis; keine automatische Revocation oder Chain-Folge.

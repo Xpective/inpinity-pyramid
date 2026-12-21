@@ -44,6 +44,7 @@ jobs:
         run: |
           python -B -m unittest discover -s chain/scripts -p test_block_evidence.py -v
           python -B -m unittest discover -s chain/scripts -p test_recovery_checkpoint.py -v
+          python -B -m unittest discover -s chain/scripts -p test_guardian_attestation.py -v
       - name: Restart continuity evidence tests
         run: python -B -m unittest discover -s chain/scripts -p test_restart_evidence.py -v
       - name: Genesis guard reference tests

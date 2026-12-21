@@ -409,3 +409,6 @@ Tests, alle Go-Tests/Vet/Build/Mod Verify bestanden; Node 16167, Git 0/0.
 Repository-CI 50878193937 grün, vollständige Go-CI zum Abruf noch laufend.
 Guardian-Demo ist optionaler separater CLI-Verbraucher des Checkpoint-
 Archivs, nicht Teil des Restore-Pfads oder der Blockproduktion.
+
+Nachtrag: beide CI-Läufe für f39808d (50878193937/50878194078)
+vollständig erfolgreich, einschließlich signed-TX-Cold-Restore-Drill.

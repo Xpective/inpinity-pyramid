@@ -4,7 +4,6 @@ No production keys, no registry enrollment or consensus actions.
 """
 import argparse
 from datetime import datetime, timezone
-import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -52,12 +51,9 @@ def main():
     target=verified_target(a.directory,a.expect)
     if a.action=="demo":
         require(a.registry_head is None,"demo generates a new synthetic registry")
-        bundle=go(["demo"],target)
-        # Registry field order comes from the fixed Go structure. No map
-        # sorting: the original Go wire order is preserved by JSON decoding.
-        r=bundle["history"][-1]
-        head=hashlib.sha256(b"inpinity.guardian.study.v1.registry\x00"+
-            json.dumps(r,separators=(",",":"),ensure_ascii=True).encode()).hexdigest()
+        fixture=go(["demo"],target)
+        bundle=fixture["bundle"]
+        head=fixture["registry_head"]
         report=verify_attestation(bundle,target,head)
         require(report["attested"],"demo threshold failed")
         empty=dict(bundle,votes=[])

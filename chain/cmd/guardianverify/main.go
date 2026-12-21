@@ -17,7 +17,10 @@ func run(args []string,in io.Reader,out io.Writer)error{
   var t guardian.Target
   if err=json.Unmarshal(raw,&t);err!=nil{return err}
   b,err:=guardian.Demo(t);if err!=nil{return err}
-  return enc.Encode(b)
+  return enc.Encode(struct{
+   Bundle guardian.Bundle `json:"bundle"`
+   RegistryHead string `json:"registry_head"`
+  }{b,guardian.RegistryHash(b.History[len(b.History)-1])})
  }
  if len(args)==3&&args[0]=="verify"{
   var b guardian.Bundle

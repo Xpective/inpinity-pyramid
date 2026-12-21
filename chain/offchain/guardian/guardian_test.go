@@ -73,3 +73,20 @@ func TestConflictsAndTamper(t *testing.T){
  r.Members[1].PublicKey=r.Members[0].PublicKey
  if e=ValidateHistory([]Registry{r},RegistryHash(r));e==nil{t.Fatal("duplicate key")}
 }
+
+func TestContextAndHistoricalKeyReassignment(t *testing.T){
+ r,k:=fixture(1,10*Year,"");q:=target(r);pin:=RegistryHash(r)
+ b:=Bundle{[]Registry{r},q,votes(r,q,k,0,1,2,4,5,6)}
+ for _,change:=range []func(*Target){
+  func(t *Target){t.Height+=1000},func(t *Target){t.BlockTime++},
+  func(t *Target){t.Network="other"},func(t *Target){t.Fingerprint=strings.Repeat("d",64)},
+ }{
+  c:=b;change(&c.Target)
+  if _,e:=Verify(c,pin,q.Checkpoint);e==nil{t.Fatal("context replay")}
+ }
+ r2,_:=fixture(2,r.Until,pin)
+ r2.Members[1].PublicKey=r.Members[0].PublicKey
+ if e:=ValidateHistory([]Registry{r,r2},RegistryHash(r2));e==nil{t.Fatal("historic key reassigned")}
+ c:=b;c.Votes=votes(r,q,k,0,1,2)
+ if got,e:=Verify(c,pin,q.Checkpoint);e!=nil||got.Attested{t.Fatal("one compromised group qualifies")}
+}

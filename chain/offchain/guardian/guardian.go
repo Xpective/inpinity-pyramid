@@ -177,7 +177,7 @@ func Conflicts(a,b Bundle,head string)([]string,error){
  ra,err:=Verify(a,head,a.Target.Checkpoint);if err!=nil{return nil,err}
  rb,err:=Verify(b,head,b.Target.Checkpoint);if err!=nil{return nil,err}
  if a.Target.Network!=b.Target.Network||a.Target.Fingerprint!=b.Target.Fingerprint||
-  a.Target.Height!=b.Target.Height||a.Target.BlockTime!=b.Target.BlockTime||ra.RegistryEpoch!=rb.RegistryEpoch{
+  a.Target.Height!=b.Target.Height||ra.RegistryEpoch!=rb.RegistryEpoch{
   return nil,fmt.Errorf("incomparable targets")
  }
  out:=[]string{}
