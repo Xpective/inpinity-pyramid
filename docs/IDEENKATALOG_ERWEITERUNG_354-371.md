@@ -3,7 +3,7 @@
 > [Stand 20.12.2026 · Ideen](PROJECT_STATUS_2026-12-20.md#ideen)
 
 - **Status:** ASSISTENTENVORSCHLÄGE — neu ergänzt am 17.12.2026
-- **Geltung:** Ergänzt den bestehenden Ideenkatalog. Keine Idee ist damit vom Projektinhaber beschlossen, implementiert oder Teil des v1.0-Konsenses.
+- **Geltung:** Ergänzt den bestehenden Ideenkatalog. Die Aufnahme allein bedeutet keine Konsensfreigabe. Die erreichten Teilziele stehen unten.
 - **Ausgangspunkt:** Die vorhandenen Ideen 295–302 und 351–353 sowie die aktuelle Arbeit am Produktions-Genesis-Import/Export.
 - **Leitplanke:** Jede Umsetzung benötigt eine konkrete Spezifikation, einen Risiko-/Threat-Review, reproduzierbare Tests und die ausdrückliche Freigabe des Projektinhabers. Die Vorschläge ändern keine bestehenden Genesis- oder Konsensregeln.
 
@@ -81,14 +81,19 @@ Diagnose-, Monitoring- und Indexer-Komponenten erhalten eine dokumentierte Grenz
 
 **Grenze:** Jede spätere Ausnahme benötigt eine explizite Protokollspezifikation, verifizierbare Eingaben, Threat Model und Governance-Freigabe.
 
-## Umsetzungsstand auf `main` (17.12.2026)
+## Umsetzungsstand auf `main`
 
-- [x] **354 — App-Test und [CLI-Prüfung](GENESIS_PRODUCTION_IMPORT.md) bestanden.** Historischer Umfang des App-Tests auf 8743df45. Der App-Integrationstest für Produktionsartefakte ist implementiert. Einzeltest und vollständiger Go-Testlauf wurden lokal bestanden; GitHub Actions für den korrigierten `main`-Commit `8743df45` waren erfolgreich. Dies ist kein Nachweis für Node-Level-Export/Import, 100 Blöcke, Neustart/Restore oder unabhängige AppHash-Gleichheit.
-- **355 — TEILWEISE IMPLEMENTIERT:** Die Genesis-Validierung begrenzt komprimierte Eingaben und unkomprimierte Ziffernfolgen und dekomprimiert mit einer erwartungsgebundenen Obergrenze. Zusätzliche Grenzfalltests werden ergänzt; gemessene Betriebsbudgets und vollständige Ressourcenprofilierung bleiben offen.
-- **357 — TEILWEISE ABGEDECKT:** Tests prüfen unter anderem ungültige Eingaben vor Keeper-Initialisierung, beschädigte/abgeschnittene gzip-Daten und partielle gespeicherte Genesis-Zustände. Gezielte Fehler-Injektion in Store-Schreibvorgänge und ein nachgewiesener SDK-Transaktions-/Rollback-Vertrag sind nicht implementiert.
-- **356 — TEILWEISE / TEST UND MATRIX ANGELEGT:** `chain/app/module_genesis_compatibility_test.go` prüft Registrierung, DefaultGenesis-Übereinstimmung, ValidateGenesis und die Übereinstimmung von ConsensusVersion mit der App-Version-Map für `x/chain` und `x/pyramid`. `docs/GENESIS_COMPATIBILITY_MATRIX.md` dokumentiert die aktuell belegten Versionen und ausdrücklich nicht belegte Kompatibilitäten. Betreiber-Binärversionen und echte Upgrade-Migrationspfade bleiben offen.
-- **361 — APP-LIFECYCLE-VERTRAG BESTANDEN:** `chain/app/module_genesis_compatibility_test.go` prüft DefaultGenesis, ValidateGenesis, InitGenesis, ExportGenesis, erneuten Import in eine frische App und stabilen Re-Export für `chain` und `pyramid`. Der fokussierte Test und die vollständige Go-Testsuite wurden vom Projektinhaber lokal am Commit `359cb6c` erfolgreich ausgeführt; `go vet ./...` lief ebenfalls ohne Fehlermeldung. Fehler-Injektion, Snapshot-Restore und Node-Level-Wiederherstellung bleiben offen.
-- **358–360, 362–363 — OFFEN:** Keine Implementierungsfreigabe aus der Aufnahme in diesen Katalog ableiten.
+[Prüfumfang und Grenzen](GENESIS_COMPATIBILITY_MATRIX.md) · [CLI-Roundtrip](GENESIS_PRODUCTION_IMPORT.md)
+
+- [x] **354** Zwei identische JSON-Exporte und jeweils 999.999 gespeicherte Ziffern pro Konstante.
+- [x] **355** Begrenztes Einlesen und Größenprüfung vor Base64-Dekodierung, Spitzenverbrauch offen.
+- [x] **356** Gemeinsame Versionsmatrix im lokalen Preflight, semantische Release-Freigabe offen.
+- [x] **357** Fünf Schreibfehler, leerer Elternzustand, Wiederholung und Exportfehler.
+- [x] **358** AppHashes, Bank-Supply, Root und Ablehnungscodes bis Höhe 110, unabhängige Builds offen.
+- [x] **359** Abbild mit Herkunft und Versionskarte, Re-Export und zehn Folgeblöcken im App-Test.
+- [x] **360** Gemeinsame Go- und Python-Testdaten, unabhängiger Plattformvergleich offen.
+- [x] **361** Pyramid-Modul mit ungültiger Initialisierung, Wiederholung und stabilem Re-Export.
+- [ ] **362–363** Weitere Prüfung von Build-Herkunft und Diagnosegrenzen.
 - **364 — TEILWEISE / FOKUS- UND GESAMTTESTS LOKAL BESTANDEN:** `chain/x/pyramid/keeper/genesis_test.go` prüft alle fünf erforderlichen gespeicherten Genesis-Felder jeweils auf fehlenden Eintrag und nachträgliche Beschädigung. Der Projektinhaber hat alle zehn Fälle, die vollständige Go-Suite und `go vet ./...` lokal erfolgreich ausgeführt. GitHub Actions für Commit `a090574` waren erfolgreich. Ein allgemeiner modulübergreifender Invariant-Harness sowie Runtime-Invarianten nach beliebigen Nachrichten bleiben offen.
 - **367 — TEILWEISE / AUTHORITY-HÄRTUNG LOKAL BESTANDEN:** `Keeper.GetAuthority()` gibt eine defensive Kopie statt des internen Byte-Slices zurück. Die Tests für eine gültige, aber nicht autorisierte Adresse, unveränderten Params-State und Mutation der zurückgegebenen Authority-Bytes bestanden lokal; vollständige Go-Suite und `go vet ./...` ebenfalls. GitHub Actions für `a090574` waren erfolgreich. `x/chain/types.Params` ist derzeit leer; fachliche Parametergrenzen und Governance-Änderungsregeln sind daher weiterhin offen.
 

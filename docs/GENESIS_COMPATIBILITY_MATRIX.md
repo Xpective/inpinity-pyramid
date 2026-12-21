@@ -72,3 +72,66 @@ Vor einem öffentlichen Genesis-Release sollte jedes Release-Artefakt mindestens
 - Ergebnisse der Clean-Build-, Genesis-Lifecycle-, Node-Restore- und Reproduzierbarkeitstests.
 
 Dieser Vorschlag wird erst nach Review und ausdrücklicher Freigabe zum verbindlichen Release-Gate.
+
+## 6. Lokales Testprofil und Fehlergrenzen für 354–361
+
+Die gemeinsame Datei `chain/app/testdata/genesis_contract_v1.json` enthält
+das Produktionsmanifest und drei kleine Draft-Vektoren. Go und Python
+prüfen dieselben Root- und SHA-256-Werte. Bei vier Slots führen drei
+gespeicherte oder vier transportierte Nachkommastellen zum selben Root.
+Neun Slots prüfen zusätzlich eine nicht volle Baumebene.
+
+| Comet-Blockprotokoll | App-Protokoll in der Genesis | Pyramid-Modul | Genesis-Schema |
+|---:|---:|---:|---:|
+| 11 | 0 | 1 | 1 |
+
+Das Offline-Werkzeug `release_check.py` liest die Blockprotokollversion
+aus dem Binary, die Pyramid-Version aus dessen Modulkarte und die
+App-Protokollversion aus der Genesis. Ein fehlender App-Wert entspricht
+dem SDK-Standard 0. Abweichende Kombinationen und widersprüchliche
+Versionsangaben brechen die Prüfung ab. Die semantische Release-Version
+und ein Upgrade benötigen weiterhin eine separate Freigabe.
+
+Der Preflight liest maximal 64 MiB plus ein Kontrollbyte. Vor der
+Base64-Dekodierung prüft er die erwartete Länge für jedes Archiv.
+Die Git-Artefakte haben 470.460 bzw. 470.457 komprimierte Bytes.
+Die zusätzliche Obergrenze von einer Million komprimierten Bytes pro
+Archiv gilt nur für dieses Offline-Profil. Der SDK-Validator behält
+seine bestehenden Grenzen. Eine Messung des Spitzenverbrauchs steht aus.
+
+### Schreibfehler und Wiederholung
+
+`TestGenesisFaultBoundaries` unterbricht jeden der fünf Schreibschritte
+einzeln. Die Modulinitialisierung arbeitet in einem SDK-Cache und
+übernimmt ihn erst nach erfolgreichem Keeper-Aufruf. Bei einem Fehler
+muss der Elternzustand leer bleiben. Danach muss die Initialisierung
+im selben Kontext funktionieren. Der Test prüft auch fehlerhaftes JSON,
+leere Daten, einen Lesefehler beim Export und einen zweiten Init-Versuch.
+Der Schutz gilt für diesen Modulpfad bis zum Übernehmen des Cache.
+Ein Prozessabbruch beim Schreiben in die Datenbank, ein direkter
+Keeper-Aufruf und andere Module liegen außerhalb dieser Aussage.
+
+### Replay und Restore
+
+Zwei Apps verwenden innerhalb eines Testlaufs dieselbe erzeugte Genesis.
+Die feste Folge enthält auf Höhe 3, 99, 101 und 110 jeweils das ungültige
+Transaktionsbyte `ff`. Der Test vergleicht Ablehnungscodes, AppHashes und
+die Pyramid-Root und prüft nach jedem Commit die Bank-Supply.
+Das Protokoll zum Datenbankabbild auf Höhe 100 enthält die Chain-ID,
+Go-Version, Pyramid-Version, den Hash der Genesis-Nutzdaten, den
+Abbildhash und den AppHash. Eine dritte App öffnet das Abbild, prüft die
+Versionskarte, exportiert die Pyramid-Identität und folgt bis Höhe 110.
+Die SDK-Testkonten können zwischen Läufen wechseln. Ein fixer AppHash
+über verschiedene Builds und ein produktiver State-Sync bleiben offen.
+
+Vom Verzeichnis `chain/` aus lassen sich die Nachweise wiederholen.
+
+```bash
+python3 -B -m unittest discover -s scripts -p test_release_check.py -v
+GOMAXPROCS=2 go test ./x/pyramid/module ./app -count=1 -v \
+  -run 'TestGenesisFaultBoundaries|TestGenesisContractCorpus|TestAppProductionGenesisImportExportRoundTrip|TestPyramidRecoveryAndIndependentReplay|TestAppModuleGenesisCompatibilityContract'
+```
+
+Der [Go-CI-Lauf für 23f8c41](https://github.com/Xpective/inpinity-pyramid/actions/runs/50787312381)
+bestand einschließlich Versionsprüfung, Genesis-Tests und vollständigem
+Restore der temporären Testchain.
