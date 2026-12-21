@@ -132,3 +132,26 @@ Ausfallmatrix enumeriert 16 Offline-Teilmengen für je vier gleich bzw.
 ungleich gewichtete Validatoren. Quorum möglich genau bei >2/3 Power,
 keine Liveness-Garantie. Tatsächlicher Drill vergleicht den vorgesehenen
 Einzel-Ausfallfall mit dieser Matrix.
+
+## Update 266–280: Master integration review
+
+The new master_integration.py joins the disposable compiled architecture,
+tracked source/test hashes, full Markdown inventory, supplied Genesis or
+SDK export review, exact canonical Pi/Phi bytes and root, existing rule
+vectors, synthetic economy and escrow conservation. Clean tracked revision
+must match the binary profile. Optional local evidence binds an explicitly
+pinned portable journal and reverified earlier checkpoint to the supplied
+Genesis fingerprint, then observes GenesisInfo on loopback. This is not a
+live module registry or complete cross-module execution test. Actual
+signed-archive restore CI additionally runs it on the disposable SDK export.
+Public SDK testnet, public INPI testnet and mainnet have separate blocked
+review gates. No automatic release, no approved native unit conversion,
+no formal Merkle freeze. Existing test paths are references, not proof
+of execution by this report. All 15 component scopes are explicit.
+
+P0 precedence: [Critical Production Masterplan](CRITICAL_PRODUCTION_MASTERPLAN_V1.md)
+now fixes native precision at 18 decimals and the target of continuous
+Pyramid/Rarity epochs. Exact denomination, row-boundary formula and SDK
+activation remain open. Mainnet is a separately approved Genesis, not
+an automatic migration of test-stake. The master review references the
+new plan and does not mark its P0 acceptance boxes complete.

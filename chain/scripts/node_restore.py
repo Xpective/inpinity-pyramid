@@ -356,6 +356,10 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity, checkp
     review=readiness(compiled,json.loads(raw))
     require(not review["upgrade_ready"] and not review["state_written"],"readiness cannot authorize migration")
     print("PASS compiled architecture and actual SDK export review",json.dumps(review),flush=True)
+    from master_integration import build as master_review,verify as verify_master
+    master=master_review(compiled,json.loads(raw),network)
+    require(verify_master(master,master["report_sha256"])["state_review"]["state_sha256"]==review["state_review"]["state_sha256"],"master review state drift")
+    print("PASS master integration on actual disposable SDK export",master["report_sha256"],flush=True)
     origin = witness.sha(raw)
     archives = [tmp / "archive-a", tmp / "archive-b"]
     trusted = witness.archive(raw, archives[0])

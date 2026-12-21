@@ -354,3 +354,8 @@ keine Datenlöschung oder Änderung von Genesis/Konsens.
 ## Prioritätsentscheidung 22.12.2026 — P0 / RELEASE BLOCKER
 
 [**P0 / RELEASE BLOCKER — Critical Production Masterplan**](CRITICAL_PRODUCTION_MASTERPLAN_V1.md). Projektinhaber bestätigt 18 Dezimalstellen als Produktionsziel (6/9 nur historische Vergleichskandidaten), neue Mainnet-Genesis, fortlaufende globale Reihen/Slots/Ziffern, Epoche 1 nach Genesis und Halving am Reihenabschluss mit Epoche 2 usw.; Rarity V1 unverändert, Score >190 und 2%-Pool über fortlaufende verifizierte Bereiche. Modell A als reine Referenz plus getrennte Creator-Claims und Range-Commitments ist bevorzugte Entwicklungsrichtung. DEC-002/003/007/008/009 bleiben für exakten Zustandsvertrag, Grenzformel (499.320.000 ist kein Quadrat), tatsächlichen Bank-Denom, Power-Reduction, Auszahlung und Aktivierung offen. Frühere Aussagen, wonach 18 nur Kandidat sei, sind insoweit durch diese Entscheidung überholt. Kein produktiver Hook, keine Migration oder Emissionsaktivierung ohne Abnahme. Die übrigen offenen Entscheidungen und historischen Nachweise bleiben bestehen.
+
+266–280: Master-Integrationsbericht ist nur Review. Public SDK Testnet,
+Public INPI Testnet und Mainnet getrennt gesperrt. Keine Freigabe durch
+Report-Hash; kein automatisches Aktivieren von Kandidaten. Bestehende
+Pyramid-first ADRs, CometBFT und Off-chain Guardians bleiben bestehen.

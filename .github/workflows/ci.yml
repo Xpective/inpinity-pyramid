@@ -90,6 +90,7 @@ jobs:
           python -B -m unittest discover -s chain/scripts -p test_governance_study.py -v
           python -B -m unittest discover -s chain/scripts -p test_chain_evolution.py -v
           python -B -m unittest discover -s chain/scripts -p test_production_readiness.py -v
+          python -B -m unittest discover -s chain/scripts -p test_master_integration.py -v
           python -B -m unittest discover -s chain/scripts -p test_integration_labs.py -v
           DIR="$(mktemp -d)"
           trap 'rm -rf "$DIR"' EXIT

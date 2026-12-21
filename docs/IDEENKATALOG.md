@@ -597,3 +597,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Deployment-Profil, portables Event-Journal, PostgreSQL-Fixture, Fragment-Recovery und read-only Recovery-Terminprüfung integriert.
 - [ ] Neue CI/Betreiberabnahme, Container-Build, tatsächlicher State-Sync, externe Archivbetreiber und Witness-/IPFS-Verankerung offen.
+
+### Entwicklungsnachtrag 266–280
+
+- [x] Master-Integrationsprüfung, Modulstatus, kanonische Genesis- und Regelreferenzen sowie getrennte Testnet/Mainnet-Review-Gates integriert.
+- [ ] Neue CI/Betreiberabnahme, unabhängige Betreiber, State-Sync, native INPI-Migration und formale Freigaben offen.

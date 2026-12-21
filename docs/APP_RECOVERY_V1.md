@@ -528,3 +528,13 @@ Node 18091, Git 0/0, Matrix 106/243/42. Event-Journal H16725–17000 unveränder
 249–265: actual disposable SDK export fragment adapter added to cold restore;
 separate fixture tests complement it with mutually incomplete local copies.
 PostgreSQL CI service exercises actual database transaction; new CI pending.
+
+Betreiberabnahme a35fe89: 19 Python-Tests bestanden, PostgreSQL lokal
+absichtlich übersprungen; Remote PostgreSQL-Fixture und beide CI
+50910864975/50910865154 SUCCESS. Go/Vet/Build/Mod Verify bestanden.
+Portable Journal 276 Blöcke H16725–17000, Pin
+b3dfe9ba7eb5b6da055b86d6b56707d5ed12e890ef51063fd0ccd8a3a07650c0.
+Recovery H16000 erneut geprüft, 17 Grenzen fehlen im gelieferten Inventar.
+Node 18289, Git 0/0, Matrix 106/254/31, 248 Markdown ohne Audit-Probleme.
+266–280: Master-Review auf tatsächlichem isoliertem SDK-Export in CI
+ergänzt; aktuelle neue CI ausstehend.
