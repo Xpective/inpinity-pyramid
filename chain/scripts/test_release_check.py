@@ -1,0 +1,74 @@
+import base64
+import copy
+import json
+import unittest
+
+import release_check as r
+import proof_cost as cost
+from interop_review import Origin
+
+
+class ReleaseTest(unittest.TestCase):
+    def setUp(self):
+        def enc(data):
+            return base64.b64encode(data).decode()
+        self.compiled = dict(schema="inpinity.compiled.v1", go="go1.26.11", app_version="fixture",
+                             modules=dict(pyramid=1, bank=1, staking=1, gov=1, mint=1))
+        self.trail = dict(genesis_slot_root=r.ROOT, steps=[])
+        p = dict(schema_version=1, genesis_complete_rows="1000", genesis_slot_count="1000000",
+                 genesis_slot_root=enc(bytes.fromhex(r.ROOT)))
+        for key, integer in (("pi", "3"), ("phi", "1")):
+            packed = key.encode()
+            p[key+"_integer_part"] = integer
+            p[key+"_digits_gzip"] = enc(packed)
+            p[key+"_digits_sha256"] = enc(bytes(32))
+            p[key+"_digits_uncompressed_length"] = "1000000"
+            self.trail["steps"].extend([
+                dict(kind=key+"_compressed_artifact", payload=dict(sha256=r.sha(packed), bytes=len(packed))),
+                dict(kind=key+"_uncompressed_digits", payload=dict(sha256="00"*32, bytes=1000000))])
+        self.doc = dict(chain_id="fixture", app_state=dict(pyramid=p,
+            staking=dict(params=dict(bond_denom="stake")), mint=dict(params=dict(mint_denom="stake")),
+            gov=dict(params=dict(min_deposit=[dict(denom="stake")]))))
+
+    def check(self, doc):
+        r.check_state(doc, "fixture", "stake", r.local_reference(), self.compiled, self.trail)
+
+    def test_profile(self):
+        self.check(self.doc)
+        for version in (True, 2, "1"):
+            self.compiled["modules"]["pyramid"] = version
+            with self.assertRaises(ValueError):
+                self.check(self.doc)
+
+    def test_drift(self):
+        for path, value in [("chain_id","other"), ("app_state.mint.params.mint_denom","other"),
+                            ("app_state.staking.params.bond_denom","other"),
+                            ("app_state.gov.params.min_deposit",[]),
+                            ("app_state.pyramid.pi_digits_gzip","AAAA"),
+                            ("app_state.pyramid.phi_digits_sha256","AAAA"),
+                            ("app_state.pyramid.genesis_slot_root","AAAA"),
+                            ("app_state.pyramid.schema_version",True),
+                            ("app_state.pyramid.genesis_slot_count",999999)]:
+            doc = copy.deepcopy(self.doc)
+            node = doc
+            *keys, field = path.split(".")
+            for key in keys:
+                node = node[key]
+            node[field] = value
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                self.check(doc)
+
+    def test_duplicate(self):
+        with self.assertRaises(ValueError):
+            json.loads('{"a":{"height":1,"height":2}}', object_pairs_hook=r.unique)
+
+    def test_shared_paths(self):
+        origin = Origin("test-1","3b0de0e9d4329457a107a9d7a53dfc6bf4898961604a9fc9a6aaf1e2b46755b1",3)
+        data = cost.reference.GenesisArtifacts({"genesis_slot_count":3}, b"141", b"618")
+        a,b,c = cost.vectors(data, [(1,1),(2,1),(2,2)], origin.root)
+        self.assertEqual(cost.measure(origin,[a,b])["external_hashes"],1)
+        self.assertEqual(cost.measure(origin,[b,c])["external_hashes"],2)
+        self.assertEqual(cost.measure(origin,[a,b,c])["potential_bytes_saved"],160)
+        for batch in ([], [b,a], [a,c], [a,a], [dict(a,pi=7)]):
+            with self.assertRaises(ValueError):
+                cost.measure(origin,batch)

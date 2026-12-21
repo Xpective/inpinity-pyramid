@@ -290,6 +290,13 @@ def drill(tmp):
                 and base64.b64decode(pyramid["genesis_slot_root"], validate=True).hex() == ROOT,
                 "Unexpected Genesis")
         cli("genesis", "validate")
+        if os.environ.get("INPINITY_RELEASE_CHECK") == "1":
+            from release_check import inspect
+            args = (source / genesis, binary, network, "stake")
+            first = inspect(*args)
+            pin = first["fingerprint"]
+            require(inspect(*args, pin)["status"] == "MATCH", "Unstable release fingerprint")
+            print("PASS offline release profile and SDK Genesis validation", pin, flush=True)
         configure(source)
         print("Starting disposable node", network, flush=True)
         follower = tmp / "follower"

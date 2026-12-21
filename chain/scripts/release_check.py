@@ -1,0 +1,129 @@
+"""Offline initial Genesis inspection for a trusted local chaind executable."""
+import argparse
+import base64
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+from block_evidence import ROOT, digest, number, require
+from rule_window import local_reference
+from scripts.build_provenance import build_trail, verify_trail
+from scripts.export_identity import build_identity
+from scripts.preflight import validate_production_profile
+
+REPO = Path(__file__).resolve().parents[2]
+BASE = REPO / "artifacts/genesis"
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def unique(pairs):
+    obj = dict(pairs)
+    require(len(obj) == len(pairs), "Duplicate JSON key")
+    return obj
+
+
+def check_state(doc, network, denom, rules, compiled, trail):
+    require(re.fullmatch(r"[a-zA-Z0-9._-]{1,50}", network) and doc["chain_id"] == network,
+            "Unexpected chain ID")
+    require(re.fullmatch(r"[a-zA-Z][a-zA-Z0-9/:._-]{2,127}", denom), "Invalid denomination")
+    state = doc["app_state"]
+    gov = state["gov"]["params"]
+    coins = gov["min_deposit"]
+    require(isinstance(coins, list) and coins and
+            state["staking"]["params"]["bond_denom"] == state["mint"]["params"]["mint_denom"] == denom
+            and all(c["denom"] == denom for c in coins + gov.get("expedited_min_deposit", [])),
+            "Staking, mint or governance denomination mismatch")
+    modules = compiled["modules"]
+    require(compiled["schema"] == "inpinity.compiled.v1" and compiled["go"] and compiled["app_version"]
+            and all(type(v) is int and v >= 0 for v in modules.values())
+            and modules["pyramid"] == rules["pyramid_module_version"]
+            and {"bank", "staking", "gov", "mint"} <= modules.keys(), "Compiled profile mismatch")
+    p = state["pyramid"]
+    require(number(p["schema_version"]) == 1 and number(p["genesis_complete_rows"]) == 1000 and
+            number(p["genesis_slot_count"]) == 1_000_000 and
+            base64.b64decode(p["genesis_slot_root"], validate=True).hex() == ROOT == trail["genesis_slot_root"],
+            "Genesis geometry or root mismatch")
+    payloads = {s["kind"]: s["payload"] for s in trail["steps"]}
+    for name, integer in (("pi", "3"), ("phi", "1")):
+        packed = base64.b64decode(p[name+"_digits_gzip"], validate=True)
+        plain = payloads[name+"_uncompressed_digits"]
+        require(p[name+"_integer_part"] == integer and
+                number(p[name+"_digits_uncompressed_length"]) == plain["bytes"] == 1_000_000 and
+                base64.b64decode(p[name+"_digits_sha256"], validate=True).hex() == plain["sha256"]
+                and payloads[name+"_compressed_artifact"] == {"sha256": sha(packed), "bytes": len(packed)},
+                "Genesis archive mismatch")
+
+
+def provenance():
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=REPO, text=True, timeout=15).strip()
+    commit = git("rev-parse", "HEAD")
+    files = ["scripts/gen_genesis.py", "scripts/build_production_genesis.py", "chain/go.mod",
+             "chain/go.sum", "chain/app/testdata/rules_v1.json", "scripts/genesis_merkle.py"]
+    files += ["artifacts/genesis/"+name for name in
+              ("manifest.json", "pi_dec.bin.gz", "phi_dec.bin.gz", "pi_int.txt", "phi_int.txt")]
+    hashes = {}
+    for path in files:
+        require(git("hash-object", "--no-filters", path) == git("rev-parse", commit+":"+path),
+                "Release input differs from Git")
+        hashes[path] = sha((REPO/path).read_bytes())
+    return {"checkout": commit, "files_sha256": hashes}
+
+
+def inspect(genesis, binary, network, denom, pin=None):
+    require(genesis.stat().st_size <= 64*1024*1024, "Oversized Genesis")
+    raw = genesis.read_bytes()
+    doc = json.loads(raw, object_pairs_hook=unique)
+    rules = local_reference()
+    source = provenance()
+    trail = build_trail(BASE)
+    require(verify_trail(trail), "Bad provenance trail")
+    identity = build_identity(network, rules["leaf_encoding_version"], BASE)
+    validate_production_profile(identity, BASE)
+    require(identity["genesis_slot_root"] == ROOT, "Wrong identity root")
+    with tempfile.TemporaryDirectory() as folder:
+        home = Path(folder)
+        target = home / "config/genesis.json"
+        target.parent.mkdir()
+        target.write_bytes(raw)
+        exe = binary.resolve(strict=True)
+        with exe.open("rb") as stream:
+            binary_sha = hashlib.file_digest(stream, "sha256").hexdigest()
+        def run(*args):
+            return subprocess.check_output([exe, *args, "--home", home], cwd=home, timeout=60,
+                                           stderr=subprocess.DEVNULL,
+                                           env={"HOME": folder, "TMPDIR": folder, "PATH": os.environ["PATH"]})
+        compiled = json.loads(run("release-profile"), object_pairs_hook=unique)
+        check_state(doc, network, denom, rules, compiled, trail)
+        run("genesis", "validate")
+    body = dict(schema="inpinity.release-check.v1", identity=identity, provenance=trail, source=source,
+                genesis_sha256=sha(raw), binary_sha256=binary_sha, compiled=compiled, denom=denom)
+    fingerprint = digest(body)
+    require(pin is None or pin == fingerprint, "Release fingerprint mismatch")
+    return {"status": "MATCH" if pin else "OBSERVED", "fingerprint": fingerprint, "release": body,
+            "inspection_python": sys.version.split()[0]}
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--genesis", required=True, type=Path)
+    parser.add_argument("--binary", required=True, type=Path, help="Trusted local chaind only")
+    parser.add_argument("--chain-id", required=True)
+    parser.add_argument("--denom", required=True)
+    parser.add_argument("--expect", help="Independently supplied release fingerprint")
+    args = parser.parse_args()
+    try:
+        result = inspect(args.genesis, args.binary, args.chain_id, args.denom, args.expect)
+        print(json.dumps(result, indent=2, sort_keys=True))
+    except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError) as err:
+        reason = str(err) if type(err) is ValueError and len(str(err)) < 100 else type(err).__name__
+        print(json.dumps({"status": "FAIL", "reason": reason}), file=sys.stderr)
+        sys.exit(1)

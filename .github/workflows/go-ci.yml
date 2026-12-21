@@ -52,7 +52,13 @@ jobs:
       - name: Build all Go packages
         run: go build -mod=readonly ./...
 
+      - name: Offline release tests and shared path measurements
+        run: |
+          python -B -m unittest discover -s scripts -p test_release_check.py -v
+          python -B scripts/proof_cost.py
       - name: Isolated cold restore of disposable single-validator chain
+        env:
+          INPINITY_RELEASE_CHECK: "1"
         run: |
           python -B -m unittest discover -s scripts -p test_node_restore.py -v
           python -B -m unittest discover -s scripts -p test_recovery_witness.py -v
