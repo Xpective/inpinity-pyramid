@@ -1,0 +1,168 @@
+"""Four disposable signing nodes on loopback. Never accepts an operator home."""
+import base64
+from contextlib import ExitStack
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import socket
+import subprocess as sp
+import sys
+import tempfile
+import time
+import tomllib
+
+from block_evidence import ROOT, block_record, number, require, rpc_client
+from node_restore import CHAIN, configure, history, startup_error
+from state_compare import compare_records
+from validator_window import address, members, votes
+
+
+def free_ports():
+    with ExitStack() as stack:
+        ports = []
+        for _ in range(8):
+            sock = stack.enter_context(socket.socket())
+            sock.bind(("127.0.0.1", 0))
+            ports.append(sock.getsockname()[1])
+        return ports
+
+
+def stop(proc):
+    if proc.poll() is None:
+        proc.terminate()
+        try:
+            proc.wait(timeout=20)
+        except sp.TimeoutExpired:
+            proc.kill()
+            proc.wait()
+            raise
+
+
+def ready(nodes, network, minimum):
+    deadline = time.monotonic() + 150
+    while time.monotonic() < deadline:
+        statuses = []
+        for home, proc, log, rpc in nodes:
+            if proc.poll() is not None:
+                raise startup_error(home, proc.returncode, log, "Validator stopped")
+            try:
+                status = rpc("status")
+            except OSError:
+                continue
+            require(status["node_info"]["network"] == network, "Wrong network")
+            sync = status["sync_info"]
+            if sync["catching_up"] is False and number(sync["latest_block_height"]) >= minimum:
+                statuses.append(status)
+        if len(statuses) == len(nodes):
+            return statuses
+        time.sleep(0.25)
+    raise ValueError(f"Validator sync timeout at {minimum}")
+
+
+def identities(statuses):
+    powers = {address(s["validator_info"]["address"]): number(s["validator_info"]["voting_power"])
+              for s in statuses}
+    require(len(statuses) == len(powers) == len({s["node_info"]["id"] for s in statuses}) == 4
+            and min(powers.values()) > 0 and len(set(powers.values())) == 1,
+            "Expected four distinct equal-power validators")
+    return powers
+
+
+def participation(rpc, powers, start, end):
+    counts = dict.fromkeys(powers, 0)
+    for height in range(start, end+1):
+        ordered = members(rpc, height)
+        require(ordered == powers, "Validator set changed")
+        record = rpc("commit", height=height)
+        commit = record["signed_header"]["commit"]
+        require(record["canonical"] is True and number(commit["height"]) == height, "Wrong commit")
+        for key, vote in votes(ordered, commit["signatures"]).items():
+            counts[key] += int(vote == "commit")
+    return counts
+
+
+def drill(tmp):
+    binary = tmp/"chaind"
+    sp.run(["go", "build", "-mod=readonly", "-o", binary, "./cmd/chaind"], cwd=CHAIN, check=True)
+    env = dict(PATH=os.environ["PATH"], HOME=str(tmp), TMPDIR=str(tmp), GOMAXPROCS="2")
+    network = "inpinity-four-" + secrets.token_hex(6)
+    ports = free_ports()
+    homes = [tmp/"nodes"/f"validator{i}" for i in range(4)]
+    with ExitStack() as stack:
+        private = stack.enter_context(tempfile.TemporaryFile(dir=tmp))
+        sp.run([binary, "multi-node", "--v", "4", "--chain-id", network, "--output-dir", tmp/"nodes",
+                "--starting-ip-address", "127.0.0.1", "--home", tmp/"bootstrap",
+                "--list-ports", ",".join(map(str, ports[:4]))],
+               env=env, cwd=tmp, stdout=private, stderr=private, check=True, timeout=90)
+        genesis = "config/genesis.json"
+        draft = tmp/"production.json"
+        sp.run([sys.executable, "-B", CHAIN.parent/"scripts/build_production_genesis.py",
+                "--input", homes[0]/genesis, "--output", draft], check=True, stdout=private)
+        raw = draft.read_bytes()
+        doc = json.loads(raw)
+        require(doc["chain_id"] == network and
+                base64.b64decode(doc["app_state"]["pyramid"]["genesis_slot_root"]).hex() == ROOT,
+                "Unexpected Genesis")
+        config = tomllib.loads((homes[0]/"config/config.toml").read_text())
+        ids = [p.split("@")[0] for p in config["p2p"]["persistent_peers"].split(",")]
+        require(len(ids) == len(set(ids)) == 4 and all(re.fullmatch("[0-9a-f]{40}", i) for i in ids),
+                "Missing local peer IDs")
+        for home in homes:
+            (home/genesis).write_bytes(raw)
+            configure(home)
+            path = home/"config/config.toml"
+            text, n = re.subn(r"(?m)^prometheus\s*=.*$", "prometheus = false", path.read_text())
+            require(n == 1 and tomllib.loads(text)["p2p"]["allow_duplicate_ip"], "Unsafe drill config")
+            path.write_text(text)
+
+        def start(i):
+            home = homes[i]
+            log = stack.enter_context(tempfile.TemporaryFile(dir=tmp))
+            peers = ",".join(f"{key}@127.0.0.1:{ports[j+4]}" for j, key in enumerate(ids) if j != i)
+            proc = sp.Popen([binary, "start", "--home", home, "--minimum-gas-prices", "0stake",
+                             "--grpc.enable=false", "--api.enable=false",
+                             "--rpc.laddr", f"tcp://127.0.0.1:{ports[i]}",
+                             "--p2p.laddr", f"tcp://127.0.0.1:{ports[i+4]}",
+                             "--p2p.persistent_peers", peers], env=env, cwd=home, stdout=log, stderr=log)
+            stack.callback(stop, proc)
+            return home, proc, log, rpc_client(ports[i])
+
+        nodes = [start(i) for i in range(4)]
+        statuses = ready(nodes, network, 15)
+        powers = identities(statuses)
+        require([s["node_info"]["id"] for s in statuses] == ids, "Peer identity mismatch")
+        offline = address(statuses[3]["validator_info"]["address"])
+        primary = nodes[0][-1]
+        print("Four signing validators ready", flush=True)
+        stop(nodes[3][1])
+        first = number(primary("status")["sync_info"]["latest_block_height"]) + 2
+        ready(nodes[:3], network, first+5)
+        outage = participation(primary, powers, first, first+4)
+        require(outage[offline] == 0 and sum(outage.values()) == 15, "Expected 3/4 during outage")
+        nodes[3] = start(3)
+        statuses = ready(nodes, network, max(102, first+10))
+        require(identities(statuses) == powers and statuses[3]["node_info"]["id"] == ids[3],
+                "Changed identity after restart")
+        last = max(number(s["sync_info"]["latest_block_height"]) for s in statuses)+15
+        ready(nodes, network, last+1)
+        counts = participation(primary, powers, last-14, last)
+        require(min(counts.values()) > 0, "Not all validators resumed voting")
+        baseline = history(primary, network, last, last-99)
+        checks = []
+        for _, _, _, rpc in nodes:
+            checks.append(compare_records(baseline, history(rpc, network, last, last-99)))
+            info = rpc("abci_info")["response"]
+            height = number(info["last_block_height"])
+            ready(nodes[:1], network, height+2)
+            require(base64.b64decode(info["last_block_app_hash"], validate=True).hex() ==
+                    block_record(primary, height+1, network=network)["prior_app_hash"], "ABCI mismatch")
+        return dict(network=network, validators=4, power_each=min(powers.values()),
+                    outage_heights=[first, first+4], outage_votes=sorted(outage.values()),
+                    resumed_votes=sorted(counts.values()), compared=checks[0], abci_checks=len(checks))
+
+
+if __name__ == "__main__":
+    with tempfile.TemporaryDirectory(prefix="inpinity-four-") as directory:
+        print(json.dumps(drill(Path(directory).resolve()), sort_keys=True))

@@ -57,6 +57,9 @@ jobs:
           python -B -m unittest discover -s scripts -p test_release_check.py -v
           python -B -m unittest discover -s scripts -p test_subbatch_study.py -v
           python -B scripts/proof_cost.py
+      - name: Four equal-power validators, outage and catch-up
+        run: python -B scripts/validator_drill.py
+        timeout-minutes: 8
       - name: Isolated cold restore of disposable single-validator chain
         env:
           INPINITY_RELEASE_CHECK: "1"
