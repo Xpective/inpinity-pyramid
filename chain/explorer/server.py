@@ -15,6 +15,7 @@ import answer_review
 import followup_dialogue
 import sqlite3
 import slot_audit
+import live_batches
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -134,6 +135,13 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Location", "/explorer/")
             self.send_header("Content-Length", "0")
             self.end_headers()
+            return
+        if path == "/api/v1/subbatch":
+            try:
+                self.reply_json(200, self.server.batches.snapshot(self.server.reader))
+            except (OSError, EOFError, http.client.HTTPException, ValueError, TypeError,
+                    KeyError, AttributeError, IndexError, OverflowError):
+                self.reply_json(503, {"error": "ISBP observation unavailable"})
             return
         if path == "/api/v1/reference":
             try:
@@ -363,6 +371,7 @@ class Server(ThreadingHTTPServer):
         self.word_coach_enabled = word_coach_enabled is True
         self.root = root.resolve()
         self.audit = slot_audit.Audit()
+        self.batches = live_batches.Observer()
         self.reader = reader
         self.ai_reader = ai_reader
         self.answer_inbox = inbox

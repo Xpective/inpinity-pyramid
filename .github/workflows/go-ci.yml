@@ -56,6 +56,8 @@ jobs:
         run: |
           python -B -m unittest discover -s scripts -p test_release_check.py -v
           python -B -m unittest discover -s scripts -p test_subbatch_study.py -v
+          python -B -m unittest discover -s scripts -p test_delegation_study.py -v
+          python -B -m unittest discover -s explorer -p test_live_batches.py -v
           python -B scripts/proof_cost.py
       - name: Four equal-power validators, outage and catch-up
         run: python -B scripts/validator_drill.py
@@ -87,6 +89,12 @@ jobs:
                                   "-run", "^TestCometArchiveProofs$", "-v"], check=True,
                                  env=dict(os.environ, INPINITY_DRILL_ARCHIVE=str(study / "isbp.json")))
                   data = json.loads(report.read_bytes())
+                  summary = json.loads(subprocess.check_output([
+                      sys.executable, "-B", "scripts/subbatch_benchmark.py",
+                      "--archive", study/"isbp.json", "--expect", data["subbatch"]["archive_sha256"]]))
+                  if len(summary["synthetic"]) != 20 or summary["drill"]["index_sha256"] != data["subbatch"]["index_sha256"]:
+                      raise ValueError("Unexpected ISBP measurement")
+                  print("ISBP benchmark", json.dumps(summary["drill"]))
                   book = data["incident"]
                   verify = cmd + ["--verify", report, book["public"], book["head"]]
                   subprocess.run(verify, check=True)

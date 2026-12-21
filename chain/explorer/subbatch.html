@@ -12,11 +12,29 @@
 <main class="shell">
   <nav class="explorer-nav"><a href="./">← Pyramid Explorer</a></nav>
   <section class="hero">
-    <div class="eyebrow">ISBP V0 · OFFLINE DRILL</div>
+    <div class="eyebrow">ISBP V0 · READ ONLY</div>
     <h1>Sub-batch <span>navigator</span></h1>
-    <p class="hero-copy">Inspect the committed order and reported execution codes from a recovery drill. Your file stays in this browser.</p>
+    <p class="hero-copy">Follow local block activity or inspect a recovery report. Virtual groups hold up to 16 transactions.</p>
   </section>
   <section class="panel live-panel">
+    <div class="live-header"><h2>Local node</h2>
+      <button class="live-refresh" id="watch" type="button" aria-pressed="false">Start monitoring</button>
+    </div>
+    <p>One block behind the local tip · sampled every six seconds. Pending is a separate mempool count. RPC signatures are not verified.</p>
+    <p id="observation" class="live-status" role="status">Monitoring off.</p>
+    <div class="live-grid">
+      <div class="live-metric"><span>Block</span><strong id="observed-height">—</strong></div>
+      <div class="live-metric"><span>Included TX</span><strong id="included">—</strong></div>
+      <div class="live-metric"><span>Failed TX</span><strong id="failed">—</strong></div>
+      <div class="live-metric"><span>Pending now</span><strong id="pending">—</strong></div>
+    </div>
+    <dl class="live-detail"><div class="wide"><dt>Block ID</dt><dd id="observed-id">—</dd></div></dl>
+    <label for="live-group">Occupied groups</label>
+    <select id="live-group" disabled></select>
+    <p id="group-summary" role="status"></p>
+  </section>
+  <section class="panel live-panel">
+    <h2>Offline drill</h2>
     <label for="report">Recovery JSON · up to 2 MiB</label>
     <input id="report" type="file" accept=".json,application/json">
     <p class="live-status" role="status" id="status">No report loaded.</p>

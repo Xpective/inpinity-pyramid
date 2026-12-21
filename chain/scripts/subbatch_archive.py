@@ -52,12 +52,31 @@ def capture(rpc, network, fingerprint, records):
                 blocks=blocks)
 
 
+def recover(paths, pin, database):
+    """Select the first available pinned replica. Never retry a database failure."""
+    for position, path in enumerate(paths):
+        try:
+            raw = pinned_bytes(path, pin)
+        except (OSError, ValueError):
+            continue
+        return position, publish(raw, database)
+    raise ValueError("No matching archive")
+
+
 def rebuild(archive, pin, database):
+    return publish(pinned_bytes(archive, pin), database)
+
+
+def pinned_bytes(archive, pin):
     """Create a fresh derived index. Never remove an existing index or archive."""
     with archive.open("rb") as source:
         raw = source.read(64 * 1024**2 + 1)
     require(len(raw) <= 64 * 1024**2, "Drill archive too large")
     require(sha(raw).hex() == pin, "Archive digest mismatch")
+    return raw
+
+
+def publish(raw, database):
     doc = json.loads(raw)
     require(doc["schema"] == "inpinity.isbp.archive.v0" and 1 <= len(doc["blocks"]) <= 1000,
             "Unsupported archive")
@@ -120,7 +139,9 @@ def serialize(doc):
 
 def compare_archive(rpc, network, fingerprint, records, pin):
     received = capture(rpc, network, fingerprint, records)
-    require(sha(serialize(received)).hex() == pin, "ISBP block or result mismatch")
+    raw = serialize(received)
+    require(sha(raw).hex() == pin, "ISBP block or result mismatch")
+    return raw
 
 
 def exercise(tmp, rpc, network, fingerprint, records, expected, window):
@@ -144,5 +165,10 @@ if __name__ == "__main__":
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--expect", required=True, help="Trusted archive SHA-256")
     parser.add_argument("--database", required=True, type=Path, help="New SQLite file")
+    parser.add_argument("--fallback", action="append", type=Path, default=[])
     args = parser.parse_args()
+    if args.fallback:
+        selected, index = recover([args.archive, *args.fallback], args.expect, args.database)
+        print(json.dumps(dict(source_index=selected, index=index), sort_keys=True))
+        raise SystemExit(0)
     print(json.dumps(rebuild(args.archive, args.expect, args.database), sort_keys=True))

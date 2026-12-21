@@ -362,7 +362,17 @@ def drill(tmp, study_dir=None):
                             "Follower ISBP window differs")
                     index = subbatch_archive.exercise(study_dir or tmp, rpc, network, fingerprint, before, ids, window)
                     print("PASS indexed drill TX", json.dumps(index), flush=True)
-                    subbatch_archive.compare_archive(other, network, fingerprint, before, index["archive_sha256"])
+                    replica = (study_dir or tmp) / "follower-archive"
+                    replica.mkdir(mode=0o700)
+                    pin = index["archive_sha256"]
+                    raw = subbatch_archive.compare_archive(other, network, fingerprint, before, pin)
+                    with (replica/"isbp.json").open("xb") as output:
+                        output.write(raw)
+                    selected, rebuilt = subbatch_archive.recover(
+                        [replica/"unavailable", replica/"isbp.json"], pin, replica/"index.sqlite")
+                    require(selected == 1 and rebuilt["index_sha256"] == index["index_sha256"]
+                            and rebuilt["roots_sha256"] == index["roots_sha256"], "Follower restore failed")
+                    print("PASS follower archive fallback", rebuilt["index_sha256"], flush=True)
                     study = (fingerprint, window, index["archive_sha256"])
                 print("Peer comparison", json.dumps(peers), flush=True)
         signed = number(json.loads((source / "data/priv_validator_state.json").read_bytes())["height"])

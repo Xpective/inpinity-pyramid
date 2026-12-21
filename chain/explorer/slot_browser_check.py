@@ -38,6 +38,21 @@ def run():
             page.goto(address + "#audit/foreign")
             expect(page.locator("#audit-link-status")).to_contain_text("Link rejected")
             page.get_by_role("link", name="Sub-batches").click()
+            sample = dict(network="inpinity-pyramid-1", group=16, transactions=17, failures=[0, 1],
+                          height="13200", pending="8", block="a"*64, timestamp="2026-12-21T12:00:00Z")
+            page.route("**/api/v1/subbatch", lambda route: route.fulfill(json=sample))
+            page.locator("#watch").click()
+            expect(page.locator("#included")).to_have_text("17")
+            expect(page.locator("#pending")).to_have_text("8")
+            page.locator("#live-group").select_option("1")
+            expect(page.locator("#group-summary")).to_contain_text("1 failed")
+            page.locator("#watch").click()
+            expect(page.locator("#observed-id")).to_have_text("—")
+            page.unroute("**/api/v1/subbatch")
+            page.locator("#watch").click()
+            expect(page.locator("#observation")).to_contain_text("unavailable")
+            page.locator("#watch").click()
+            print("PASS local ISBP filter, separate pending count and disconnect")
             network = "inpinity-drill-123456abcdef"
             txs = [dict(height=3, index=i, code=5 if i == 16 else 0, txid=f"{i:064x}") for i in range(17)]
             report = dict(network=network, matched_blocks=100, matched_heights=[2, 101],

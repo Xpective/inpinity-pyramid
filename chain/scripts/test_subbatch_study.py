@@ -103,6 +103,14 @@ class StudyTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "context"):
             s.replay(*args)
 
+    def test_benchmark(self):
+        from subbatch_benchmark import sample
+        self.assertIsNone(sample(0, 4, 1)["verify_ns"])
+        row = sample(10, 4, 1)
+        self.assertEqual((row["occupied"], row["raw_bytes"], row["sibling_bytes"]), (3, 3000, 480))
+        with self.assertRaises(ValueError):
+            sample(10, 4, 0)
+
     def test_archive_recovery(self):
         import base64
         import tempfile
@@ -128,6 +136,17 @@ class StudyTest(unittest.TestCase):
             source.write_text(json.dumps(doc))
             pin = a.sha(source.read_bytes()).hex()
             first = a.rebuild(source, pin, root/"first")
+            from subbatch_benchmark import measure
+            self.assertEqual(measure(source, pin, 2)["index_sha256"], first["index_sha256"])
+            bad = root/"bad"
+            bad.write_bytes(b"damaged")
+            paths = [root/"missing", bad, source]
+            self.assertEqual(a.recover(paths, pin, root/"fallback"), (2, first))
+            with self.assertRaises(FileExistsError):
+                a.recover(paths, pin, root/"fallback")
+            with self.assertRaisesRegex(ValueError, "No matching"):
+                a.recover(paths[:2], pin, root/"never")
+            self.assertFalse((root/"never").exists())
             self.assertEqual(first["occupied"], 2)
             self.assertEqual(first["transactions"][-1]["code"], 5)
             self.assertEqual(first, a.rebuild(source, pin, root/"second"))

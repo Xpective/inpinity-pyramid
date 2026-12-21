@@ -88,3 +88,70 @@ function navigatorView() {
 }
 
 navigatorView();
+
+function monitorBatches() {
+  const el = id => document.getElementById(id);
+  const control = el("watch"), groups = el("live-group");
+  let active = false, token = 0, timer, request;
+  function clear(message) {
+    for (const id of ["observed-height","included","failed","pending","observed-id"]) el(id).textContent = "—";
+    groups.replaceChildren();
+    groups.disabled = true;
+    groups.onchange = null;
+    el("group-summary").textContent = "";
+    el("observation").textContent = message;
+  }
+  async function poll(turn) {
+    const controller = new AbortController();
+    request = controller;
+    const timeout = setTimeout(() => controller.abort(), 12000);
+    try {
+      const response = await fetch("/api/v1/subbatch", {signal:request.signal, cache:"no-store"});
+      if (!response.ok) throw Error();
+      const d = await response.json();
+      if (turn !== token) return;
+      const n = d.transactions, stamp = Date.parse(d.timestamp);
+      if (d.network !== "inpinity-pyramid-1" || d.group !== 16 || !Number.isFinite(stamp) ||
+          !/^\d+$/.test(d.height) || !/^\d+$/.test(d.pending) || !/^[0-9a-f]{64}$/.test(d.block) ||
+          !Number.isInteger(n) || n < 0 || n > 131072 || !Array.isArray(d.failures) ||
+          d.failures.length !== Math.ceil(n/16) ||
+          d.failures.some((v,i) => !Number.isInteger(v) || v < 0 || v > Math.min(16,n-i*16))) throw Error();
+      const selected = groups.value;
+      const age = Date.now()-stamp;
+      clear((age > 60000 || age < -10000 ? "Stale block or clock mismatch · " : "RPC sample · ") + d.timestamp);
+      el("observed-height").textContent = d.height;
+      el("observed-id").textContent = d.block;
+      el("pending").textContent = d.pending;
+      el("included").textContent = n;
+      el("failed").textContent = d.failures.reduce((a,b) => a+b, 0);
+      if (n) {
+        groups.disabled = false;
+        d.failures.forEach((v,i) => groups.add(new Option("Group " + i, String(i))));
+        if (selected && Number(selected) < groups.length) groups.value = selected;
+        groups.onchange = () => {
+          const i = Number(groups.value);
+          el("group-summary").textContent = "TX indices " + i*16 + "–" + Math.min(n-1,i*16+15) +
+            " · " + d.failures[i] + " failed";
+        };
+        groups.onchange();
+      } else el("group-summary").textContent = "Empty block · 0 occupied groups";
+    } catch {
+      if (turn === token) clear("Observation unavailable. Retrying…");
+    } finally {
+      clearTimeout(timeout);
+      if (active && turn === token) timer = setTimeout(() => poll(turn), 6000);
+    }
+  }
+  control.onclick = () => {
+    active = !active;
+    token++;
+    clearTimeout(timer);
+    request?.abort();
+    control.setAttribute("aria-pressed", String(active));
+    control.textContent = active ? "Stop monitoring" : "Start monitoring";
+    clear(active ? "Reading local node…" : "Monitoring off.");
+    if (active) poll(token);
+  };
+}
+
+monitorBatches();
