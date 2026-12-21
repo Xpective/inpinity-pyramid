@@ -28,3 +28,10 @@ getrennt markiert. Unveränderliche Report-Datei, optional gepinnter
 Vorgänger, exakt nächstes Fenster und gleiches Profil. AI-Befehl
 `chain-evolution --report ... --report-sha256 ...` liefert Prüfaufträge,
 kein selbständiges Lernen, Reward oder Konsenszugriff. Kein Scheduler.
+
+Folgecommit: Report-Vorgänger muss zusätzlich auf dem exakten historischen
+Journal-Head im selben vollständig auditierten DB-Snapshot liegen.
+SQLite-Test mit 101/1000 und anschließend vollständigem 1000/1000-Fenster;
+abweichender Parent-Head abgelehnt. Disposable-Daemon-HTTP-Probe prüft
+Rarity-Lab am realen Census, Basis >190 exakt 378, Summe 1 Mio., keine
+Aktivierung. KI-Pin- und Klassifikationstest ergänzt. CI noch offen.

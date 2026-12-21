@@ -170,6 +170,12 @@ def probe_pyramid_http(port,network):
     require(census["genesis_root"] == ROOT and result["slots"] == 1000000
             and result["changed_scores"] == 1000 and sum(result["tiers"].values()) == 1000000,
             "Live rarity census mismatch")
+    from rarity_lab import compare, BASE
+    candidate=list(BASE);candidate[3]=10500
+    lab=compare(census,candidate)
+    require(lab["baseline_above_190"]==378 and not lab["policy_activated"]
+            and sum(lab["candidate_tiers"].values())==1000000,"Rarity candidate census mismatch")
+    print("PASS daemon Rarity laboratory",json.dumps(lab),flush=True)
     print("PASS daemon Geometry, Slot Proofs, Symmetry and Rarity HTTP", json.dumps(result["tiers"]), flush=True)
 
 

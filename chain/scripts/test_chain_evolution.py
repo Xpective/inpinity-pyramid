@@ -54,3 +54,43 @@ class EvolutionTest(unittest.TestCase):
         out=m.compare(target,[obs])
         self.assertTrue(out["divergence_detected"]);self.assertEqual(out["authenticated_external_anchors"],0)
         with self.assertRaises(ValueError):m.compare(target,[obs,obs])
+
+    def test_real_sqlite_windows(self):
+        import event_index as idx
+        import subbatch_archive as archive
+        def row(h):
+            entry={"height":h,"block":f"{h:064x}","prior_app":f"{10000+h:064x}",
+                   "data_hash":archive.data_hash([]).hex(),"txs":[],"codes":[]}
+            return idx.row(entry,f"{h-1:064x}",f"{10001+h:064x}",
+                           {"height":h,"txs_results":[],"finalize_block_events":[{"type":"mint","attributes":[]}]})
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)/"events.sqlite"
+            profile=idx.profile(e.b.NETWORK,"a"*64,"rpc-observation")
+            a=idx.append(path,profile,[row(h) for h in range(900,1001)])
+            first=e.window(path,1000,a["head"])
+            self.assertEqual(first["observed_blocks"],101)
+            self.assertEqual(first["missing_blocks"],899)
+            self.assertEqual(first["event_types"]["mint"],101)
+            b=idx.append(path,profile,[row(h) for h in range(1001,2001)])
+            second=e.window(path,2000,b["head"],first)
+            self.assertTrue(second["complete"])
+            self.assertEqual(second["event_types"]["mint"],1000)
+            with self.assertRaises(ValueError):e.window(path,2000,b["head"],dict(first,window_end_head="0"*64))
+            with self.assertRaises(ValueError):e.window(path,2000,a["head"])
+    def test_export_reconstruction(self):
+        import base64
+        import recovery_witness as w
+        raw=w.encode({"chain_id":"old","initial_height":"105","app_state":{"pyramid":{
+            "genesis_slot_root":base64.b64encode(bytes.fromhex(w.ROOT)).decode(),
+            "genesis_slot_count":"1000000"}}})
+        with TemporaryDirectory() as tmp:
+            a,b=Path(tmp)/"a",Path(tmp)/"b"
+            pin=w.archive(raw,a)
+            self.assertEqual(w.archive(raw,b),pin)
+            (a/"0000.part").unlink()
+            out=m.recover_exports([a,b],pin)
+            self.assertEqual(out["available_copies"],[False,True])
+            self.assertTrue(out["export_bytes_reconstructed"])
+            self.assertFalse(out["state_recovered"])
+            (b/"0000.part").unlink()
+            with self.assertRaises(ValueError):m.recover_exports([a,b],pin)

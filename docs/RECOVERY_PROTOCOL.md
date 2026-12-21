@@ -750,3 +750,8 @@ kein Broadcast. `exports` verwendet vorhandene Fragment-Recovery und
 externen Manifest-Pin für mehrere Kopien; rekonstruiert Exportbytes,
 kein Nachweis eines wiederhergestellten AppHash und keine Chain-Mutation.
 Ein Hash allein enthält keine Zustandsdaten.
+
+Export-Recovery-Adapter-Test verwendet zwei getrennte lokale
+Fixture-Archive: bei einer beschädigten Kopie rekonstruierbar, bei
+beiden beschädigten Kopien Fehler. Keine unabhängige externe
+Verankerung oder wiederhergestellte Chain behauptet.

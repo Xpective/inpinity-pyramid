@@ -23,7 +23,7 @@ def load(path,limit=8_000_000):
     b.require(len(raw)<=limit,"input too large")
     return json.loads(raw,object_pairs_hook=unique)
 
-def window(path,height,expected):
+def window(path,height,expected,parent_window=None):
     b.require(type(height) is int and INTERVAL<=height<2**63 and height%INTERVAL==0,"not a report boundary")
     b.require(b.hash32(expected)==expected,"journal pin required")
     db=index.open_read(path)
@@ -32,6 +32,10 @@ def window(path,height,expected):
         p,first,last,count,head=index.audit_db(db,expected)
         b.require(p["network"]==b.NETWORK and last is not None and last["height"]>=height,"boundary not yet indexed")
         start=height-INTERVAL+1
+        if parent_window is not None:
+            b.require(parent_window["end"]==height-INTERVAL and parent_window["profile"]==p,"parent window mismatch")
+            prior=db.execute("SELECT head FROM journal WHERE height=?",(height-INTERVAL,)).fetchone()
+            b.require(prior is not None and prior[0]==parent_window["window_end_head"],"parent journal history differs")
         rows=db.execute("SELECT height,body,head FROM journal WHERE height>=? AND height<=? ORDER BY height",(start,height))
         txs=failed=event_blocks=0;types=Counter();observed=0;first_seen=None;last_head=None
         for h,body,stored in rows:
@@ -70,15 +74,17 @@ def verify(doc,expected):
     return body
 
 def build(path,height,head,census,contribution,weights,previous=None,previous_pin=None):
-    observed=window(path,height,head)
-    lab=rarity.compare(census,weights)
-    poc=contribution_report(contribution)
-    prior=None
+    prior=None;parent_window=None
     if previous is not None:
         p=verify(previous,previous_pin)
-        b.require(p["height"]+INTERVAL==height and p["window"]["profile"]==observed["profile"],"report lineage mismatch")
-        prior=previous_pin
+        b.require(p["height"]+INTERVAL==height,"report lineage mismatch")
+        parent_window=p["window"];prior=previous_pin
     else:b.require(previous_pin is None,"missing parent report")
+    observed=window(path,height,head,parent_window)
+    if parent_window is not None:
+        b.require(parent_window["profile"]==observed["profile"],"report profile mismatch")
+    lab=rarity.compare(census,weights)
+    poc=contribution_report(contribution)
     fixture=economy.demo()
     body={"schema":SCHEMA,"height":height,"genesis_root":b.ROOT,"previous_report":prior,
           "window":observed,"rarity_lab":lab,"rarity_census_sha256":b.digest(census),
