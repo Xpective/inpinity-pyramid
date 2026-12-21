@@ -317,6 +317,12 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity, checkp
     print("Exporting stopped restored node", flush=True)
     raw, signed, attempts = successor_export(
         tmp, binary, env, network, stopped, cli, pyramid, identity, checkpoint)
+    from native_migration_inventory import inspect
+    inventory = inspect(json.loads(raw))
+    require(inventory["bond_denom"] == inventory["mint_denom"] == "stake",
+            "Unexpected legacy denomination in disposable export")
+    require(inventory["existing_inpi_units"] == "0", "Existing INPI collision")
+    print("PASS read-only native migration inventory on SDK export", json.dumps(inventory), flush=True)
     origin = witness.sha(raw)
     archives = [tmp / "archive-a", tmp / "archive-b"]
     trusted = witness.archive(raw, archives[0])

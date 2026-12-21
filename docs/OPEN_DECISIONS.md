@@ -257,3 +257,8 @@ regel und authentifizierte Settlement-ID noch offen. Historische V1-
 Beispiele oben sind superseded, nicht parallel aktiv. Bei 100 INPI
 Reward und voller Verwendung des 10-INPI-Humanity-Budgets: 9 Hilfe,
 1 zusätzlicher Burn, 10 regulärer Burn, 89 Nettozuwachs. Keine Preisgarantie.
+
+Rarity-Fund: vollständiges geprüftes Genesis-Profil und hypothetische
+A-Referenz in Discovery-Studie; produktive Zuordnung, verifizierte
+Teilnehmer und Anti-MEV/Replay weiterhin offen. Native Denom-Inventur
+am isolierten Export, kein Upgrade-Handler oder State-Umrechnung.

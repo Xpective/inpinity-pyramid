@@ -304,3 +304,22 @@ Betreiberabnahme e117b09: 22 Economy-/9 Explorer-Tests, Go/Vet/Build/Mod
 Verify bestanden; INPI-Drill Höhe 9, Supply 100000018 Basiseinheiten,
 Stake-Supply 0, unveränderte Root/Census; laufende stake-Node 15674,
 Git 0/0. Beide CI-Läufe 50869534155/50869533953 erfolgreich.
+
+## 061–070: Rarity-Evidenz und native Migration
+
+Discovery-Profil prüft alle 999999 Nachkommastellen je Konstante gegen
+festgeschriebene Root und berechnet die 378 qualifizierenden Slots erneut.
+Ein einzelner Slot-Proof reicht für Nachbarschaft/Spiegel-Score nicht.
+Hypothetisches Modell A (Height -> Slot) wird ausdrücklich nicht aktiviert.
+Geordnete Tx-Fixtures, eindeutige Hashes, erfolgreiche gebührenzahlende
+Gruppen und leere/erschöpfte Blöcke geprüft. Keine echte Signer-, Commit-,
+Result- oder Sybil-Verifikation durch diese Studie. Keine Payouts.
+Die bestehende Sub-Batch-Beweiskette muss vor Aktivierung mit der
+Teilnehmerauthentifizierung und einem persistierten Replay-Index verbunden
+werden. MEV-/Bot-Risiko bleibt offen.
+Native Migration: read-only `chain/scripts/native_migration_inventory.py`
+für Genesis/SDK-Export, Salden-/Supply-Reconciliation, Denom-Pfade und
+1:1 bzw. 10^18 Basiseinheiten-Kandidaten. Kein automatischer Konverter.
+Der bestehende disposable Restore-Drill führt die Inventur am echten
+SDK-Stake-Export aus. Kein koordinierter State-Upgrade implementiert;
+Umrechnungsfaktor, opaque state, Indizes und Module müssen geprüft werden.

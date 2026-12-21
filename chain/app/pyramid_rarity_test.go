@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/analysis"
 	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/rarity"
+	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/discovery"
 )
 
 // Exercise actual registered routes on the committed production-profile
@@ -54,5 +55,29 @@ func checkCommittedPyramidRoutes(t *testing.T, app *App) {
 			t.Logf("Production rarity: %v; legacy=%v; changed tiers=%d",doc.Result.Tiers,doc.Result.LegacyTiers,doc.Result.ChangedTiers)
 		}
 	}
+	ctx,err:=app.CreateQueryContext(0,false)
+	require.NoError(t,err)
+	snapshot,err:=app.PyramidKeeper.ReadSlotSnapshot(ctx)
+	require.NoError(t,err)
+	profile,err:=discovery.NewProfile(snapshot.Pi,snapshot.Phi,snapshot.Root)
+	require.NoError(t,err)
+	require.Equal(t,378,profile.Count())
+	var height uint64
+	for h:=uint64(1);h<=1000000;h++ {
+		if profile.Score(h)>190 {height=h;break}
+	}
+	require.Positive(t,height)
+	// Synthetic upstream-verified result fixtures, not a signature verifier.
+	var block,tx1,tx2,tx3 [32]byte
+	block[0]=1;tx1[0]=2;tx2[0]=3;tx3[0]=4
+	r,err:=profile.Observe(discovery.Block{Height:height,Hash:block,Txs:[]discovery.Tx{
+		{Index:0,Hash:tx1,Group:"alice",Success:true,FeePaid:true},
+		{Index:1,Hash:tx2,Group:"alice",Success:true,FeePaid:true},
+		{Index:2,Hash:tx3,Group:"bob",Success:false,FeePaid:true},
+	}},1)
+	require.NoError(t,err)
+	require.True(t,r.Qualifies)
+	require.Equal(t,[]string{"alice"},r.Groups)
+	require.Equal(t,height,r.SlotID)
 	require.Equal(t,before,app.LastCommitID().Hash)
 }

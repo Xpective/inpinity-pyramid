@@ -520,5 +520,5 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 ### Entwicklungsnachtrag 061–070
 
-- [x] Vorhandenes Creator-Registry-Modell 061–063 weiterverwendet; isolierte Risikobeobachtung 064–070, Rarity-Evidenz-Studie und Denom-Inventur ergänzt.
+- [x] Vorhandenes Creator-Registry-Modell 061–063 weiterverwendet; isolierte Risikobeobachtung 064–070, Rarity-Evidenz-Studie und Denom-Inventur ergänzt; Root-Neuberechnung und echter isolierter SDK-Export als Test vorgesehen.
 - [ ] Produktionsfreigabe, vollständige SDK-State-Migration und authentifizierte Datenquellen; neue CI offen.
