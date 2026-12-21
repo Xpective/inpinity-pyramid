@@ -228,3 +228,13 @@ Jede geschlossene Entscheidung erhält:
 - Migrations-/Upgrade-Regel, falls bereits veröffentlichte Konsensregeln betroffen sind.
 
 Keine Entscheidung gilt allein deshalb als angenommen, weil eine Empfehlung in einem Dokument steht.
+
+### Ergänzung zu DEC-002/008/009/010/026 (21.12.2026)
+
+Projektinhaber bestätigt 2 Prozentpunkte Rarity-Pool aus Token-Creator,
+Score >190, Transaktionsteilnehmer im Fundblock, Humanity-Burn bei
+Abwicklung und Ziel-Denom inpi statt stake. Studienparameter und
+synthetische Tests freigegeben. Produktive Slot-Block-Zuordnung,
+authentifizierte Teilnehmer, Sybil-/MEV-Schutz, Pool-Rest, Burn-Reserve,
+Creator-Gebühr/Vesting/Volumen, Denom-Migration und Präzision nicht
+abschließend entschieden. Kein ungeprüfter Live-Upgrade.

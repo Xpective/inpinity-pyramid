@@ -325,3 +325,14 @@ Lokale Abnahme der synthetischen GOV-069/070-Simulation bei `8cc5389`:
 7/7 neue Tests, 46/46 insgesamt, fiktive Verteilung 4909/5091 INPI.
 Keine echte Zahlung oder Stimmrechtsaktivierung. [Ökonomiemodell 399](INPI_ECONOMY_ENGINE_V1.md)
 vergleicht separat die vorgeschlagene 10-%-Reward-Tranche.
+
+## Nachtrag 21.12.2026 — Humanity Settlement Burn
+
+Projektinhaber wünscht Burn in Höhe abgewickelter Humanity-Spenden.
+Studienregel: endgültige genehmigte Auszahlung X aus Humanity-Fonds
+und Burn X aus separat vorfinanzierter Burn-Reserve atomar, sonst
+Ablehnung. Direkte freiwillige Burn-Spende bleibt ein eigener Vorgang
+und ist keine Auszahlung an Bedürftige. Keine Doppelbuchung, kein
+Remint, keine Garantie von Kaufkraft oder Inflationsausgleich.
+Finanzierungsquelle der Burn-Reserve und reale Settlement-Belege offen.
+Token-Creator-Anteil im neuen Kandidaten 13%, Rarity 2%, Humanity 10%.

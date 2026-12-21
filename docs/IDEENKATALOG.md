@@ -512,3 +512,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 ## Separater AI-Erweiterungskatalog (18.12.2026)
 
 [AIC-001–072](AI_CITIZEN_IDEAS_001-072.md) enthält Bürger-, Evolution-, Föderations- und Souveränitätsideen. Die ursprünglichen 391 IDs bleiben bestehen; keine Vermischung oder Aussage einer Fertigstellungsquote. [AI Citizen Masterplan](AI_CITIZEN_MASTERPLAN.md) und [Roadmap](AI_CITIZEN_PRODUCTION_ROADMAP.md).
+
+### Entwicklungsnachtrag 049–060 (21.12.2026)
+
+- [x] Isolierte Distribution, Fee/Burn, erste 100 vorfinanzierte Vesting-Grants, Volumenfilter und Treasury-Ledger; neuer Rarity-Pool 2% aus Token-Creator (13%), Score >190; Humanity-Settlement-Burn aus gesonderter Reserve.
+- [ ] Neue CI, lokale Abnahme, authentifizierte Evidenz und produktive Geldpolitik-/Denom-Migration. Historische ID-Zählung unverändert.

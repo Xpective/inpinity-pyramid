@@ -224,3 +224,35 @@ Reserve ergibt das höchstens 99.964.000.000 INPI Brutto. Mindestens
 Der Cap wird bei diesen Annahmen nie erreicht. Ein separater, ausdrücklich
 hypothetischer Test mit 200 Mio. Genesis-Allokation prüft den Cap-Teilreward.
 Diese Testallokation ist keine Änderung des bestätigten Reservebetrags.
+
+## Betreiberabnahme 9d87f46 und neue Vorgabe 049–060
+
+CI 50866727308/50866727356 und lokale 17 Economy-Tests, 9 Explorer-Tests,
+Tokenomics-API (16 Szenarien) bestanden. 15355–15454: stake 100030710 ->
+100030908; 198 Mint, 0 Burn, Mittel 5,108988575 s, Node 15455, Git 0/0.
+
+Projektinhaber 21.12.2026: 2 Prozentpunkte aus Token-Creator (15 -> 13)
+für Transaktionsteilnehmer beim Rarity-Fund >190. 378 Genesis-Slots
+(376 mit 195, je einer mit 200/220; 190 ausgeschlossen). Neue Verteilung
+45/10/10/13/2/10/10 (Validatoren/Community/Chain Creator/Token Creator/
+Rarity/Burn/Humanity). Historische Modelle bleiben reproduzierbar.
+`chain/scripts/economy_distribution.py` ist isolierter Kandidat auf Basis
+der vorhandenen Epoch-/Cap-Berechnung. Studienannahmen: 2% akkumulieren,
+einmaliger verifizierter Fund, keine Zahlung bei leerem Block, begrenzte
+Ausschüttung, gleich pro vorqualifizierter erfolgreicher fee-zahlender
+Gruppe; Rest bleibt reserviert. Score/Slot-Block-Zuordnung, Gruppen,
+Signer, Beweis und Anti-MEV-Schutz sind nicht authentifiziert; kein
+Produktiv-Claim oder Reward. Fund kann vorhersehbar sein. Keine Garantie
+gegen Sybil, Proposer-Manipulation oder Wash-Trading. Volumenstudie
+filtert Selbst-/Rundhandel innerhalb eines Fensters und beschränkt
+Rewards auf nachgewiesene Gebühren im synthetischen Modell.
+
+1.000-INPI-Gebühr 500 Community/500 Burn als atomare Studie;
+Vesting erste 100, vorfinanziert, kein Betrag oder Zeitplan aktiviert,
+Zeit oder Höhe über explizite monotone Koordinaten modelliert.
+Humanity: Auszahlung an Hilfsprojekt und gleich hoher Burn erfordern
+zwei getrennte gedeckte Quellen. Burn-Reserve muss separat finanziert
+sein; direkte freiwillige Burn-Spende ist keine Hilfszahlung. Keine
+Doppelzählung; keine Remint-Kapazität. Keine automatische Preisstabilität.
+Alle Buchungen nur RAM, synthetisch, kein SDK-Mint-/Bank-Wiring.
+Neue Tests offen. `python3 -B chain/scripts/economy_distribution.py`.

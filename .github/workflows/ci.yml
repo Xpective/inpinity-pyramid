@@ -66,6 +66,7 @@ jobs:
         run: |
           python -B -m unittest discover -s chain/scripts -p test_economy_millennium.py -v
           node --check chain/explorer/tokenomics.js
+          python -B -m unittest discover -s chain/scripts -p test_economy_distribution.py -v
       - name: Synthetic liquidity candidate tests
         run: python -B -m unittest discover -s chain/scripts -p test_liquidity_study.py -v
       - name: Synthetic liquidity growth budget tests

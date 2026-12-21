@@ -164,3 +164,13 @@ Brutto-Cap 100 Mrd. inklusive aller Burns; freiwilliger eigener Burn;
 zusätzliches Minting. 18 Dezimalstellen als zu prüfender Kandidat.
 Reward-Split, Fee, Genesis-Restallokation, LP-Lock-Vertrag und tatsächliche
 Aktivierung weiterhin offen. Kein automatischer Verkauf der Reserve.
+
+## Neue Projektinhaber-Vorgabe 21.12.2026
+
+Token Creator 13%, Rarity-Fund 2% bei Score strikt >190, aus bestehender
+15%-Tranche. Humanity 10%, Community 10%, übrige Anteile unverändert.
+Neue Studienpolicy 45/10/10/13/2/10/10 siehe Economy Engine 049–060.
+Humanity-Abwicklung soll gleich hohen endgültigen Burn auslösen; dafür
+separat finanzierte Burn-Reserve nötig, keine Doppelverwendung derselben
+Coins. Quelle und Auszahlungsfreigabe offen. Ziel-Denom INPI statt stake;
+Migration und Präzision müssen geprüft werden. Keine Live-Aktivierung.
