@@ -7,6 +7,7 @@ import subbatch_study
 import subbatch_archive
 import recovery_witness as witness
 import hashlib
+import http.client
 import gzip
 import io
 import json
@@ -117,20 +118,76 @@ def observe(binary, home, env, network, last, first=2, *, study=None):
         return identity, rows
 
 
+def probe_pyramid_http(port):
+    """Actual daemon HTTP checks, with bounded startup retry and independent proof."""
+    from verify_slot_proof import verify
+
+    def get(path):
+        deadline = time.monotonic() + 30
+        while True:
+            conn = http.client.HTTPConnection("127.0.0.1", port, timeout=20)
+            try:
+                conn.request("GET", "/inpinity/pyramid/v1/" + path)
+                response = conn.getresponse()
+                raw = response.read(512 * 1024 + 1)
+                require(len(raw) <= 512 * 1024, "HTTP response exceeds bound")
+                if response.status == 200:
+                    return json.loads(raw)
+                require(response.status == 503 and time.monotonic() < deadline,
+                        f"HTTP {response.status} for {path}: {raw[:200]!r}")
+            except OSError:
+                require(time.monotonic() < deadline, f"HTTP endpoint unavailable: {path}")
+            finally:
+                conn.close()
+            time.sleep(.25)
+
+    geometry = get("geometry?index=999999")
+    require(geometry["genesis_root"] == ROOT and geometry["within_genesis"] is True,
+            "Live geometry identity mismatch")
+    for index in (0, 999999):
+        verify(get(f"slot/proof?index={index}"), ROOT, 1000000, index)
+    symmetry = get("symmetry?row=2")
+    require(symmetry["genesis_root"] == ROOT and symmetry["result"]["pi"] == "141"
+            and symmetry["result"]["phi"] == "618", "Live symmetry mismatch")
+    rarity = get("rarity?index=0")
+    require(rarity["genesis_root"] == ROOT and rarity["policy"] == "v1.0-axis-neutral"
+            and rarity["result"]["score"] == 0 and rarity["result"]["legacy_score"] == 10,
+            "Live rarity policy mismatch")
+    census = get("rarity/census")
+    result = census["result"]
+    require(census["genesis_root"] == ROOT and result["slots"] == 1000000
+            and result["changed_scores"] == 1000 and sum(result["tiers"].values()) == 1000000,
+            "Live rarity census mismatch")
+    print("PASS daemon Geometry, Slot Proofs, Symmetry and Rarity HTTP", json.dumps(result["tiers"]), flush=True)
+
+
 @contextmanager
-def running(binary, home, env, network, last, peer=None):
+def running(binary, home, env, network, last, peer=None, *, probe_http=False):
     with tempfile.TemporaryFile(dir=home.parent) as log:
-        with run_node(binary, home, env, network, last, log, peer) as ready:
+        with run_node(binary, home, env, network, last, log, peer, probe_http=probe_http) as ready:
             yield ready
 
 
 @contextmanager
-def run_node(binary, home, env, network, last, log, peer=None):
-    port, p2p = ports()
+def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=False):
+    if probe_http:
+        # Distinct ephemeral listeners; never use the operator's fixed local ports.
+        from contextlib import ExitStack
+        with ExitStack() as stack:
+            sockets = [stack.enter_context(socket.socket()) for _ in range(4)]
+            for sock in sockets:
+                sock.bind(("127.0.0.1", 0))
+            port, p2p, api_port, grpc_port = [sock.getsockname()[1] for sock in sockets]
+    else:
+        port, p2p = ports()
     rpc = rpc_client(port)
     args = [binary, "start", "--home", home, "--rpc.laddr", f"tcp://127.0.0.1:{port}",
-            "--p2p.laddr", f"tcp://127.0.0.1:{p2p}", "--grpc.enable=false", "--api.enable=false",
-            "--minimum-gas-prices", "0stake"]
+            "--p2p.laddr", f"tcp://127.0.0.1:{p2p}", "--minimum-gas-prices", "0stake"]
+    if probe_http:
+        args += ["--grpc.enable=true", "--grpc.address", f"127.0.0.1:{grpc_port}",
+                 "--api.enable=true", "--api.address", f"tcp://127.0.0.1:{api_port}"]
+    else:
+        args += ["--grpc.enable=false", "--api.enable=false"]
     if peer:
         args += ["--p2p.persistent_peers", peer]
     proc = sp.Popen(args, env=env, cwd=home, stdout=log, stderr=log)
@@ -150,6 +207,8 @@ def run_node(binary, home, env, network, last, log, peer=None):
             sync = status["sync_info"]
             if sync["catching_up"] is False and number(sync["latest_block_height"]) > last:
                 break
+        if probe_http:
+            probe_pyramid_http(api_port)
         yield rpc, status, p2p, port
         if proc.poll() is not None:
             raise startup_error(home, proc.returncode, log, "Unexpected shutdown")
@@ -370,7 +429,8 @@ def drill(tmp, study_dir=None):
         cli("init", "follower", "--chain-id", network, home=follower)
         configure(follower)
         shutil.copyfile(source / genesis, follower / genesis)
-        with running(binary, source, env, network, 2) as (rpc, status, port, rpc_port):
+        with running(binary, source, env, network, 2,
+                     probe_http=os.environ.get("INPINITY_RELEASE_CHECK") == "1") as (rpc, status, port, rpc_port):
             identity = (status["node_info"]["id"], status["validator_info"]["address"])
             if fingerprint is not None:
                 ids = drill_transfers(binary, source, env, network, rpc, rpc_port, log)

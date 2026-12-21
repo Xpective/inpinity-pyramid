@@ -104,7 +104,7 @@ jobs:
                   if bad.returncode == 0 or b"Incident evidence mismatch" not in bad.stderr:
                       raise SystemExit("Changed recovery evidence not diagnosed")
           PY
-        timeout-minutes: 8
+        timeout-minutes: 10
 
   isolated-protocol-checks:
     name: Isolated AI candidate and Pyramid protobuf checks

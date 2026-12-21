@@ -342,3 +342,10 @@ API-Client-Kontexts; Slot-Service nutzt ebenfalls expliziten Height.
 Registrierte App-Routen werden im Produktions-Replay-Test geprüft.
 Die tatsächliche Ursache des gemeldeten 503 ist ohne Response-Body/Log
 nicht abschließend bewiesen; neue Live-Abnahme offen.
+
+Zusätzlich wird im isolierten Release-/Restore-Drill eine echte disposable
+Node mit vier temporären Loopback-Ports gestartet. Der HTTP-Smoke-Test
+prüft Geometry, unabhängige Proofs (Ursprung/letzter Slot), Symmetry,
+Rarity V1 und Census. Begrenztes Retry nur bei Startup-503/Verbindungsfehler;
+andere Statuscodes und fehlerhafte Proofs brechen den Drill ab. Keine
+Änderung an der lokalen Benutzer-Node. CI-Ausführung noch offen.

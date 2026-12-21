@@ -192,3 +192,7 @@ Genehmigte V1 entfernt den Achsenbonus und behält alle übrigen historischen
 Slot-Gewichte. DNA, Census, paginierte Filter und Explorer lesend implementiert.
 Testquellen prüfen alle 256 Flag-Kombinationen und tatsächliche registrierte
 App-Routen im Produktions-Replay. CI/Live offen. Kein Konsens-/Ökonomiewechsel.
+
+Zusätzlicher CI-Gate: echte Node-HTTP-Abnahme im isolierten Release-Drill
+mit temporären Ports; unabhängiger Client-Proof und Rarity-Census.
+Kein Live-PASS behauptet, bevor der Lauf erfolgreich abgeschlossen ist.
