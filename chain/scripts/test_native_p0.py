@@ -57,3 +57,18 @@ class NativeP0Test(unittest.TestCase):
         self.assertEqual(before,z.balances["rarity"]);self.assertFalse(z.reservations)
         self.assertEqual(z.gross,n.project(z.ordinal,z.genesis)["gross"])
         self.assertFalse(s.demo()["body"]["live_execution"])
+
+    def test_pinned_cursor_append_and_genesis(self):
+        ranges,pin=s.fixture();manifest,pi,phi=ranges[0]
+        cursor=r.initial_cursor();first=r.advance(cursor,n.digest(cursor),manifest,pi,phi,pin)
+        self.assertEqual(first["last"],1002001)
+        second_pi=second_phi=b"2"*2003
+        second=r.make(1002002,1004004,second_pi,second_phi,pin,n.digest("synthetic second segment"))
+        head=n.digest(second)
+        next_cursor=r.advance(first,n.digest(first),second,second_pi,second_phi,head)
+        self.assertEqual(next_cursor["last"],1004004)
+        self.assertEqual(next_cursor["segments"],2)
+        with self.assertRaises(ValueError):r.advance(first,"0"*64,second,second_pi,second_phi,head)
+        with self.assertRaises(ValueError):r.advance(cursor,n.digest(cursor),second,second_pi,second_phi,head)
+        with self.assertRaises(ValueError):r.advance(first,n.digest(first),manifest,pi,phi,pin)
+        self.assertEqual(r.genesis_score(1)["score"],0)

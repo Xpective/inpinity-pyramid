@@ -42,8 +42,12 @@ class Shadow(d.Study):
         return s
     def _reserve(self,slot,ranges,pin,participants,max_payout,expiry):
         require(slot==self.ordinal and slot not in self.fund_slots,"linear fund ordinal or replay")
-        require(not self.range_pin or pin==self.range_pin,"single pinned extension inventory per study")
-        scored=r.score(slot,ranges,pin)
+        if slot<=1000000:
+            require(ranges==[] and pin==ROOT,"Genesis evidence scope")
+            scored=r.genesis_score(slot)
+        else:
+            require(not self.range_pin or pin==self.range_pin,"single pinned extension inventory per study")
+            scored=r.score(slot,ranges,pin)
         require(scored["score"] is not None and scored["score"]>190,"unverified or nonqualifying slot")
         d.amount(max_payout,1);e.integer(expiry,self.ordinal+1,min(n.MAX,self.ordinal+10000),"expiry")
         require(type(participants) is list and 1<=len(participants)<=1000,"participants")
@@ -57,7 +61,8 @@ class Shadow(d.Study):
         fund=digest({"network":NETWORK,"genesis_root":ROOT,"policy":r.POLICY,"epoch":n.epoch(slot),"slot":slot,"fund_ordinal":self.ordinal})
         claims={k:v for k,v in d.allocate(budget,{g:1 for g in eligible}).items() if v}
         self.reservations[fund]={"slot":slot,"epoch":n.epoch(slot),"expiry":expiry,"claims":claims}
-        self.fund_slots.add(slot);self.range_pin=pin
+        self.fund_slots.add(slot)
+        if slot>1000000:self.range_pin=pin
     def _rarity_claim(self,fund,group):
         d.ident(group)
         require(fund in self.reservations,"unknown fund")

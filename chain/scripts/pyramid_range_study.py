@@ -85,3 +85,34 @@ def cross_vectors():
         rows.append({"row":row,"pi":pi.decode(),"phi":phi.decode(),"root":merkle.merkle_root(leaves,expected_leaf_count=width).hex(),
                      "scores":[{"position":p,"score":row_score(row,p,pi,phi)} for p in samples],"synthetic":row>1000})
     return rows
+
+CURSOR_SCHEMA="inpinity.range-cursor.study.v1"
+def initial_cursor():
+    return {"schema":CURSOR_SCHEMA,"genesis_root":ROOT,"last":1000000,"head":ROOT,"segments":0}
+
+def advance(cursor,expected_cursor_pin,manifest,pi,phi,expected_manifest_pin):
+    """Bounded append relative to an independently pinned prior cursor.
+    The prior cursor must come from verified history, not an unknown peer.
+    This is not a trusted on-chain registry or independent digit-source proof.
+    """
+    require(set(cursor)=={"schema","genesis_root","last","head","segments"} and cursor["schema"]==CURSOR_SCHEMA
+            and cursor["genesis_root"]==ROOT and digest(cursor)==hexhash(expected_cursor_pin),"cursor pin")
+    last=cursor["last"];c=coordinate(last);hexhash(cursor["head"])
+    require(last>=1000000 and c["position"]==c["width"] and type(cursor["segments"]) is int
+            and 0<=cursor["segments"]<MAX and (cursor["segments"]!=0 or cursor==initial_cursor()),"cursor bounds")
+    require(last<MAX and manifest["first"]==last+1 and manifest["previous"]==cursor["head"],"range gap or fork")
+    require(digest(manifest)==hexhash(expected_manifest_pin),"new manifest pin")
+    require(make(manifest["first"],manifest["last"],pi,phi,cursor["head"],manifest["source_sha256"])==manifest,"range bytes mismatch")
+    return {"schema":CURSOR_SCHEMA,"genesis_root":ROOT,"last":manifest["last"],"head":expected_manifest_pin,"segments":cursor["segments"]+1}
+
+def genesis_score(slot):
+    require(type(slot) is int and 1<=slot<=1000000,"Genesis slot")
+    artifacts=merkle.load_genesis_artifacts(merkle.DEFAULT_GENESIS_DIR)
+    require(merkle.compute_genesis_root(artifacts).hex()==ROOT,"canonical Genesis root")
+    c=coordinate(slot);row=c["row"];width=c["width"]
+    if row==1:pi,phi=b"3",b"1"
+    else:
+        offset=(row-1)**2-1
+        pi=artifacts.pi_digits[offset:offset+width];phi=artifacts.phi_digits[offset:offset+width]
+    return {"slot":slot,"score":row_score(row,c["position"],pi,phi),"range_pin":ROOT,
+            "source_authenticated":False,"status":"GENESIS_BYTES_ROOT_VERIFIED"}

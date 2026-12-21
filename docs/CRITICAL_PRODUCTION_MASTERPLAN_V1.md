@@ -247,3 +247,13 @@ artificial prefix used for same-row Go access is not a canonical sequence.
 Missing extension inventory yields UNVERIFIED, and shadow constructor
 rejects non-18 precision. A 195-point synthetic interior find is used,
 not a claim about actual Pi/Phi beyond Genesis. CI and operator tests open.
+
+Additional bounded cursor study: independently pinned prior cursor plus
+new manifest pin permits contiguous segment-by-segment extension without
+replaying all prior bytes, but does not authenticate the prior cursor or
+supply a persistent consensus registry. Genesis scoring recomputes the
+original root using canonical artifacts; extension reservations still use
+one pinned bounded inventory per Shadow instance. SDK Coin JSON/wide-int
+roundtrip tests cover 0, 1, unit, reward and cap, not actual staking/F1
+configuration. Existing Python CI 50916877663 passed before this follow-up;
+new CI and local acceptance still required. No P0 checklist closure.

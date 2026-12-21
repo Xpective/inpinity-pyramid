@@ -402,3 +402,7 @@ P0 candidate native_row_economy.py introduces 18-decimal row-aligned epoch
 arithmetic separately from historical 95-year models. Reuses distribution
 split and cap; Go offchain/monetary checks independent vectors. No SDK mint
 changes. Hypothetical 100M Genesis allocation used only for scenario reports.
+
+Native SDK wide-integer fixture uses denom fixture and tests Coin JSON
+strings at 18-decimal scale, plus candidate power quotient. This does not
+select the final bank denom or change the actual SDK power reduction.
