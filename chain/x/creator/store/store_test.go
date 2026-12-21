@@ -124,7 +124,10 @@ func TestCreatorMigrationAndIndexAudit(t *testing.T) {
 	g.Registry.ByOwner, g.Registry.ByDenom = nil, nil
 	var hash []byte
 	for _, input := range [][]byte{raw, encode(t, g)} {
-		fresh, target, cms := mount(t, dbm.NewMemDB())
+		dir := t.TempDir()
+		db, err := dbm.NewGoLevelDB("migration", dir, nil)
+		require.NoError(t, err)
+		fresh, target, cms := mount(t, db)
 		require.NoError(t, fresh.InitGenesis(target, input))
 		got, err := fresh.ExportGenesis(target)
 		require.NoError(t, err)
@@ -135,6 +138,17 @@ func TestCreatorMigrationAndIndexAudit(t *testing.T) {
 			require.Equal(t, hash, id.Hash)
 		}
 		hash = id.Hash
+		require.NoError(t, db.Close())
+
+		reopened, err := dbm.NewGoLevelDB("migration", dir, nil)
+		require.NoError(t, err)
+		fresh, target, cms = mount(t, reopened)
+		require.Equal(t, id, cms.LastCommitID())
+		require.Error(t, fresh.InitGenesis(target, input))
+		got, err = fresh.ExportGenesis(target)
+		require.NoError(t, err)
+		require.Equal(t, raw, got)
+		require.NoError(t, reopened.Close())
 	}
 	g.Registry.Version = 99
 	other, target, _ := mount(t, dbm.NewMemDB())

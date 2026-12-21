@@ -54,6 +54,36 @@ def decode_archive(value, size):
     return raw
 
 
+def bank_summary(bank, denom):
+    """Check all initial SDK balances before gentx execution."""
+    def amounts(coins):
+        require(type(coins) is list, "Invalid coin list")
+        values = {}
+        for coin in coins:
+            name, amount = coin["denom"], coin["amount"]
+            require(type(name) is str and re.fullmatch(r"[a-zA-Z][a-zA-Z0-9/:._-]{2,127}", name)
+                    and name not in values, "Invalid or duplicate coin")
+            require(type(amount) is str and re.fullmatch("[1-9][0-9]{0,77}", amount)
+                    and int(amount).bit_length() <= 256, "Invalid coin amount")
+            values[name] = int(amount)
+        return values
+
+    owners, totals = set(), {}
+    require(type(bank["balances"]) is list, "Invalid bank balances")
+    for record in bank["balances"]:
+        address = record["address"]
+        require(type(address) is str and address and address not in owners, "Invalid or duplicate owner")
+        owners.add(address)
+        for name, amount in amounts(record["coins"]).items():
+            totals[name] = totals.get(name, 0) + amount
+            require(totals[name].bit_length() <= 256, "Supply overflow")
+    require(denom in totals, "Missing native balance")
+    declared = amounts(bank.get("supply", []))
+    require(not declared or declared == totals, "Declared supply differs from balances")
+    return dict(owners=len(owners), declared=bool(declared),
+                supply={name: str(value) for name, value in sorted(totals.items())})
+
+
 def check_state(doc, network, denom, rules, compiled, trail):
     require(re.fullmatch(r"[a-zA-Z0-9._-]{1,50}", network) and doc["chain_id"] == network,
             "Unexpected chain ID")
@@ -95,12 +125,13 @@ def provenance():
              "chain/go.sum", "chain/app/testdata/rules_v1.json", "chain/app/testdata/genesis_contract_v1.json", "scripts/genesis_merkle.py"]
     files += ["artifacts/genesis/"+name for name in
               ("manifest.json", "pi_dec.bin.gz", "phi_dec.bin.gz", "pi_int.txt", "phi_int.txt")]
-    hashes = {}
+    hashes, sizes = {}, {}
     for path in files:
         require(git("hash-object", "--no-filters", path) == git("rev-parse", commit+":"+path),
                 "Release input differs from Git")
-        hashes[path] = sha((REPO/path).read_bytes())
-    return {"checkout": commit, "files_sha256": hashes}
+        data = (REPO/path).read_bytes()
+        hashes[path], sizes[path] = sha(data), len(data)
+    return {"checkout": commit, "files_sha256": hashes, "files_bytes": sizes}
 
 
 def inspect(genesis, binary, network, denom, pin=None):
@@ -122,6 +153,7 @@ def inspect(genesis, binary, network, denom, pin=None):
         target.write_bytes(raw)
         exe = binary.resolve(strict=True)
         with exe.open("rb") as stream:
+            binary_size = os.fstat(stream.fileno()).st_size
             binary_sha = hashlib.file_digest(stream, "sha256").hexdigest()
         def run(*args):
             return subprocess.check_output([exe, *args, "--home", home], cwd=home, timeout=60,
@@ -129,8 +161,10 @@ def inspect(genesis, binary, network, denom, pin=None):
                                            env={"HOME": folder, "TMPDIR": folder, "PATH": os.environ["PATH"]})
         compiled = json.loads(run("release-profile"), object_pairs_hook=unique)
         check_state(doc, network, denom, rules, compiled, trail)
+        bank = bank_summary(doc["app_state"]["bank"], denom)
         run("genesis", "validate")
     body = dict(schema="inpinity.release-check.v1", identity=identity, provenance=trail, source=source,
+                bank=bank, genesis_bytes=len(raw), binary_bytes=binary_size,
                 genesis_sha256=sha(raw), binary_sha256=binary_sha, compiled=compiled, denom=denom)
     return report(body, pin)
 

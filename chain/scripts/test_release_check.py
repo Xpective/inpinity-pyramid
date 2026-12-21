@@ -114,3 +114,39 @@ class ReleaseTest(unittest.TestCase):
         for batch in ([], [b,a], [a,c], [a,a], [dict(a,pi=7)]):
             with self.assertRaises(ValueError):
                 cost.measure(origin,batch)
+
+    def test_supply_summary(self):
+        coins = [dict(denom="stake", amount=str(2**100)), dict(denom="other", amount="3")]
+        balances = [dict(address=k, coins=coins) for k in ("a", "b")]
+        supply = [dict(denom="other", amount="6"), dict(denom="stake", amount=str(2**101))]
+        bank = dict(balances=balances, supply=supply)
+        expected = dict(owners=2, declared=True, supply=dict(stake=str(2**101), other="6"))
+        self.assertEqual(r.bank_summary(bank, "stake"), expected)
+        self.assertEqual(r.bank_summary(dict(balances=balances), "stake"), dict(expected, declared=False))
+        for bad in [dict(bank, supply=supply[:1]), dict(bank, supply=coins),
+                    dict(bank, balances=balances*2), dict(bank, supply=supply*2)]:
+            with self.assertRaises(ValueError):
+                r.bank_summary(bad, "stake")
+        with self.assertRaises(ValueError):
+            r.bank_summary(bank, "missing")
+
+    def test_supply_bounds(self):
+        for amount in (True, 1, "0", "01", "-1", "1.1", str(2**256), str(2**255)):
+            balances = [dict(address=k, coins=[dict(denom="stake", amount=amount)]) for k in ("a", "b")]
+            with self.subTest(amount=amount), self.assertRaises(ValueError):
+                r.bank_summary(dict(balances=balances), "stake")
+
+    def test_bound_proof_response(self):
+        from slot_response import verify_response
+        origin = Origin("test-1","3b0de0e9d4329457a107a9d7a53dfc6bf4898961604a9fc9a6aaf1e2b46755b1",3)
+        data = cost.reference.GenesisArtifacts({"genesis_slot_count":3}, b"141", b"618")
+        for path in cost.vectors(data, [(1,1),(2,1),(2,2)], origin.root):
+            reply = dict(path, schema="inpinity.slot-proof.draft.v1", network=origin.network,
+                         root=origin.root, slots=3, version=1, height=101)
+            args = (origin, 101, path["row"], path["position"])
+            self.assertEqual(verify_response(*args, reply).pi, path["pi"])
+            for field, value in dict(schema="info", network="foreign", height=100, root="0"*64,
+                                     slots=4, version=2, row=True, position=5, pi=(path["pi"]+1)%10,
+                                     siblings=["0"*64]*2, extra=True).items():
+                with self.subTest(field=field), self.assertRaises(ValueError):
+                    verify_response(*args, {**reply, field:value})

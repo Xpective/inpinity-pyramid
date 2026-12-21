@@ -72,3 +72,23 @@ func TestModelAMillion(t *testing.T) {
 		t.Fatalf("model A digest mismatch: %s", got)
 	}
 }
+
+// Re-evaluate the offline proposal in reverse row order after a shifted start.
+func TestModelAShiftedRowEdges(t *testing.T) {
+	initial := ^uint64(0) - Capacity
+	for row := uint64(1000); row > 0; row-- {
+		for _, index := range []uint64{(row-1)*(row-1) + 1, row * row} {
+			want, status, err := ModelA(index, 1)
+			if err != nil || status != Reference || want.Row != row {
+				t.Fatalf("unexpected baseline for slot %d", index)
+			}
+			got, status, err := ModelA(initial+(index-1), initial)
+			if err != nil || status != Reference || got != want {
+				t.Fatalf("shifted slot %d: %+v %s %v", index, got, status, err)
+			}
+		}
+	}
+	if slot, status, err := ModelA(^uint64(0), initial); err != nil || status != Exhausted || slot != (Slot{}) {
+		t.Fatalf("expected exhaustion at maximum height, got %+v %s %v", slot, status, err)
+	}
+}

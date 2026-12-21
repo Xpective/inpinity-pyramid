@@ -93,7 +93,16 @@ Diagnose-, Monitoring- und Indexer-Komponenten erhalten eine dokumentierte Grenz
 - [x] **359** Abbild mit Herkunft und Versionskarte, Re-Export und zehn Folgeblöcken im App-Test.
 - [x] **360** Gemeinsame Go- und Python-Testdaten, unabhängiger Plattformvergleich offen.
 - [x] **361** Pyramid-Modul mit ungültiger Initialisierung, Wiederholung und stabilem Re-Export.
-- [ ] **362–363** Weitere Prüfung von Build-Herkunft und Diagnosegrenzen.
+- [x] **362** Commit, Größen und SHA-256 der geprüften Dateien sowie Binary- und Genesis-Größe. Historische Generatorumgebung offen.
+- [x] **363** TestKeeperDiagnosticsBoundary prüft direkte Imports in drei Keeper-Paketen. Indirekte Datenflüsse bleiben offen.
+- [x] **364** Params nach Nachricht und Re-Import sowie fünf Pyramid-Felder. Gemeinsame Registry offen.
+- [x] **365** TestModelAShiftedRowEdges prüft Modell A isoliert. ADR-0003 bleibt offen.
+- [x] **366** Go/Python-Vektoren und Ablehnung von Versions- und Pfadfehlern. Kein Freeze.
+- [x] **367** TestAuthorityLifecycle prüft fehlenden Schlüssel nach Ablehnung und Schreiben durch konfigurierte Authority. Fachliche Params offen.
+- [x] **368** Bank-Summen pro Denom vor gentx und separater Laufzeitabgleich. INPI-Präzision und Emission offen.
+- [x] **369** Creator V1 und V2 nach LevelDB-Neustart mit Commit-ID und Export geprüft. Weitere Module offen.
+- [x] **370** test_bound_proof_response bindet den Pfad an die erwartete Anfrage. Keine authentisierte Blockhöhe.
+- [x] **371** Fingerprint umfasst Bank-Summen, Größen und kompilierte Versionen. Freigabeliste offen.
 - **364 — TEILWEISE / FOKUS- UND GESAMTTESTS LOKAL BESTANDEN:** `chain/x/pyramid/keeper/genesis_test.go` prüft alle fünf erforderlichen gespeicherten Genesis-Felder jeweils auf fehlenden Eintrag und nachträgliche Beschädigung. Der Projektinhaber hat alle zehn Fälle, die vollständige Go-Suite und `go vet ./...` lokal erfolgreich ausgeführt. GitHub Actions für Commit `a090574` waren erfolgreich. Ein allgemeiner modulübergreifender Invariant-Harness sowie Runtime-Invarianten nach beliebigen Nachrichten bleiben offen.
 - **367 — TEILWEISE / AUTHORITY-HÄRTUNG LOKAL BESTANDEN:** `Keeper.GetAuthority()` gibt eine defensive Kopie statt des internen Byte-Slices zurück. Die Tests für eine gültige, aber nicht autorisierte Adresse, unveränderten Params-State und Mutation der zurückgegebenen Authority-Bytes bestanden lokal; vollständige Go-Suite und `go vet ./...` ebenfalls. GitHub Actions für `a090574` waren erfolgreich. `x/chain/types.Params` ist derzeit leer; fachliche Parametergrenzen und Governance-Änderungsregeln sind daher weiterhin offen.
 
@@ -178,7 +187,22 @@ Ein Offline-Preflight prüft vor Node-Start die Chain-ID, App-Binärversion, Mod
 
 
 - **365 — DRAFT ERSTELLT:** `docs/ADR-0003-BLOCK-TO-SLOT.md` dokumentiert die vier zu prüfenden Modelle und die Pflichtfragen zu Initialhöhe, leeren Blöcken, Transaktionsfehlern, Restart, Forks, Upgrade und Überlauf. Keine Zuordnung ist beschlossen; keine Transition wurde implementiert.
-- **366 — DRAFT-AUDIT ERSTELLT:** `docs/MERKLE_ENCODING_AUDIT.md` dokumentiert die aktuellen 34-/19-/84-Byte-Preimages, Domain-Versionierung, Root-Descriptor-Lücke und Freeze-Gates. Gemeinsame Go-/Python-Testvektoren für Padding, Internal-Node-Reihenfolge und Genesis-Leaf/Root wurden ergänzt; Ausführung der neuen Tests steht aus. Das bestehende Encoding und der Root bleiben unverändert und NOT FROZEN.
+- **366 — DRAFT-AUDIT ERSTELLT:** `docs/MERKLE_ENCODING_AUDIT.md` dokumentiert die aktuellen 34-/19-/84-Byte-Preimages, Domain-Versionierung, Root-Descriptor-Lücke und Freeze-Gates. Gemeinsame Go-/Python-Testvektoren für Padding, Internal-Node-Reihenfolge und Genesis-Leaf/Root wurden ergänzt; Der Go-Workflow vergleicht die Proof-Vektoren mit Python. Das bestehende Encoding und der Root bleiben unverändert und NOT FROZEN.
+
+## Prüfgrenzen für 362–371
+
+Die Haken gelten für die genannten Tests. Für 365 bleiben Modellwahl und Aktivierung offen. Der Offline-Test verschiebt beide Ränder aller 1.000 Reihen bis direkt vor die maximale uint64-Höhe.
+
+| Pfad | Regel | Offene Grenze |
+|---|---|---|
+| Keeper von chain, pyramid und ai | Der Go-Test liest die direkten Imports aller Go-Quelldateien außer Tests und sperrt net, os, Zufall, Prometheus, OpenTelemetry und die externe AI-Engine. | Wrapper und indirekte Imports brauchen Review. Monitoring, Preise und Indexer bleiben außerhalb der Zustandsentscheidung. |
+| x/chain | Die konfigurierte Authority darf Params im Nachrichtenkontext unmittelbar setzen. Im Test ist das das Governance-Modulkonto. Der Handler emittiert kein eigenes Änderungsereignis. | Params hat noch keine fachlichen Felder. Signatur und Governance-Verfahren liegen außerhalb dieses Keeper-Tests. |
+| Creator | Nach dem Import von V1 oder V2 und dem Schließen der Datenbank muss der Export bytegleich bleiben. Ein zweiter Import muss scheitern. | Isolierter SDK-Store. |
+| Bank | Vor den Genesis-Transaktionen zählt der Preflight positive ganzzahlige Beträge pro Denom bis 256 Bit. Er verwirft doppelte Adressen und doppelte Denoms pro Liste. | Bei fehlender oder leerer Supply kennzeichnet `bank.declared=false` die abgeleiteten Summen. Keine neue INPI-Regel. |
+
+Der Release-Bericht ergänzt `source.files_bytes`, `binary_bytes`, `genesis_bytes` und `bank`. Diese Felder ändern den Fingerprint. Betreiber müssen den neuen Referenzwert unabhängig prüfen. Python bezeichnet die Inspektion, Go das kompilierte Binary. Die historische Umgebung des Generators bleibt unbekannt.
+
+`chain/scripts/slot_response.py` prüft mit `verify_response(origin, height, row, position, reply)` den Entwurf `inpinity.slot-proof.draft.v1`. Der Client gibt Netzwerk, Root, Slotzahl, Höhe und Koordinaten vor. Die Antwort enthält genau `schema, network, height, root, slots, version, row, position, pi, phi, siblings`. Version 1 verwendet die bestehenden Leaf- und Knotenregeln aus [dem Encoding-Audit](MERKLE_ENCODING_AUDIT.md). Geschwister stehen als kleine Hexzeichen vom Blatt zur Wurzel. Die Links-Rechts-Reihenfolge folgt dem nullbasierten Index. Informationsantworten ohne Pfad werden abgelehnt. Der statische Root belegt die Ziffern am Slot. Eine umetikettierte Höhe kann er nicht erkennen. Ein authentisierter Header und ein Zustandsbeweis bleiben offen.
 
 ## Priorisierung der neuen Vorschläge
 
