@@ -139,3 +139,14 @@ prüft die vollständige Million Koordinaten, Reihenwachstum, Ursprung und
 ungültige Positionen. Der HTTP-Adapter wurde nach dem CI-Fehler in
 `x/pyramid/transport` verschoben; der Keeper-Grenztest bleibt unverändert.
 Neue CI/Live-Nachweise sind offen; historische Teilzielnachweise bleiben erhalten.
+
+## Nachtrag — Idee 006
+
+Alle fünf genehmigten Achsen-Erweiterungen sind im Geometrie-Code und
+im bestehenden lesenden Node-Endpunkt implementiert. Die Testquellen
+verlangen exakt 1.000 Achsen, 499.500 linke und 499.500 rechte Slots,
+Spiegel-Involution und Navigation an beiden Indexgrenzen. Der historische
+Rarity-Score bleibt isoliert; keine neue Bewertung oder Sonderrechte.
+CI und Live-Abnahme offen. Betreiberprotokoll 507a6fb: 19 Restore-Unit-Tests,
+fokussierte Go-Tests und 1.535.284 Fuzz-Ausführungen bestanden; der
+App-Grenztest brach wegen des später korrigierten HTTP-Keeper-Imports ab.

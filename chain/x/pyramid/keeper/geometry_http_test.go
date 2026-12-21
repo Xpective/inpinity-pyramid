@@ -43,6 +43,22 @@ func TestGeometryHTTPAgainstGenesisQuery(t *testing.T) {
 		require.Equal(t, tc.position, result.Position)
 		require.Equal(t, tc.index, result.Index)
 		require.Equal(t, tc.within, result.WithinGenesis)
+		require.Equal(t, int64(tc.position)-int64(tc.row), result.Distance)
+		require.Equal(t, tc.row*(tc.row-1), result.AxisIndex)
+		require.Equal(t, result.FirstIndex+result.Mirror-1, result.MirrorIndex)
+		require.Equal(t, tc.row == tc.position, result.Axis)
+		if tc.row == 1 {
+			require.Nil(t, result.PreviousAxisIndex)
+		} else {
+			require.NotNil(t, result.PreviousAxisIndex)
+			require.Equal(t, (tc.row-1)*(tc.row-2), *result.PreviousAxisIndex)
+		}
+		if tc.row == 1<<32 {
+			require.Nil(t, result.NextAxisIndex)
+		} else {
+			require.NotNil(t, result.NextAxisIndex)
+			require.Equal(t, tc.row*(tc.row+1), *result.NextAxisIndex)
+		}
 		require.Equal(t, tc.index == 0, result.Origin)
 		require.Equal(t, tc.row+(tc.row-1), result.Width)
 		require.Equal(t, (tc.row-1)*(tc.row-1), result.FirstIndex)

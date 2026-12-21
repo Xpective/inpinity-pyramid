@@ -236,3 +236,21 @@ außerhalb der Keeper-Diagnostikgrenze; der Keeper bleibt ohne Netzwerkimporte.
 Die Testquellen prüfen alle 1.000 Reihen und 1.000.000 Positionen sowie die
 Grenzen am tatsächlichen Node-Endpunkt. Keine Konsens-/Genesis-Änderung.
 Neue CI und lokale Live-Abnahme stehen aus.
+
+## Idee 006 — Kanonische Achsenrelationen
+
+`geometry.IsAxis` und `geometry.DescribeAxis` verwenden dieselbe Geometrie
+wie die Node-API. Für gültige indexierbare Koordinaten ist der signierte
+Abstand p−n; links negativ, rechts positiv, Achse null. Der Achsenindex
+ist n(n−1), der Spiegelindex gehört zu (n,2n−p). Vorherige/nächste
+Achsenindizes sind mathematische Navigation; am Ursprung bzw. am letzten
+indexierbaren Row ist das jeweilige Ziel null (JSON null). Ein Ziel muss
+separat gegen Genesis geprüft werden, bevor es als Genesis-Koordinate gilt.
+Die bestehende HTTP-Antwort ergänzt `axis_distance`, `side`, `axis_index`,
+`mirror_index`, `previous_axis_index`, `next_axis_index`. Zahlen sind Strings,
+fehlende Ziele null. Die API ist lesend; keine zusätzlichen Rechte,
+Rarity-Boni, State-Einträge oder Blockreferenzen. Der historische isolierte
+Rarity-Draft v0.1 behält seine Bewertung bis zur gesonderten Entscheidung
+zu 24/387; nur sein Achsenprädikat wird gemeinsam verwendet. Explorer/KI
+können die API konsumieren; ihre UI-/Lernintegration ist ein separater Schritt.
+Testquellen prüfen alle Genesis-Slots und die Indexgrenze; CI/Live offen.

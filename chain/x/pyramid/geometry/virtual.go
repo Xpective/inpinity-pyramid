@@ -38,7 +38,7 @@ func Describe(row, position uint64) (Coordinate, error) {
 	width, _ := PositionCount(row)
 	mirror, _ := MirrorPosition(row, position)
 	return Coordinate{Row: row, Position: position, Index: index, Width: width,
-		Mirror: mirror, Axis: row == position}, nil
+		Mirror: mirror, Axis: IsAxis(row, position)}, nil
 }
 
 // WithinGenesis reports coordinate range membership, not cryptographic proof,

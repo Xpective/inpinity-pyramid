@@ -31,7 +31,8 @@ Der nummerierte Bestand ist auf sechs Dokumente verteilt: 1–294 (dieser Katalo
 1. Mathematisch unendliche Pyramide als abstrakter Zustandsraum.
 
    - [x] Virtuelle Integer-Geometrie, inverse Indexzuordnung, Genesis-Abgrenzung, lesender Node-HTTP-Adapter und Testquellen eingebunden.
-   - [ ] CI, Fuzz-Ausführung und lokale Live-Abnahme der neuen Integration. Kein State außerhalb der Genesis; keine Konsensänderung. Siehe [Spezifikation](02_SPEC_PYRAMID.md#idee-001--virtuelle-geometrie-und-lesender-node-zugriff).
+   - [x] Lokal auf 507a6fb: 1.535.284 Fuzz-Ausführungen und fokussierte Geometrie-/Merkle-/Keeper-Tests bestanden.
+   - [ ] Neue CI und lokale Live-Abnahme der korrigierten Transport-Integration. Kein State außerhalb der Genesis; keine Konsensänderung. Siehe [Spezifikation](02_SPEC_PYRAMID.md#idee-001--virtuelle-geometrie-und-lesender-node-zugriff).
 2. Reihe n enthält 2n−1 Slots.
 3. Reihe 1 enthält genau einen Slot.
 4. Jede Reihe wächst um zwei Slots.
@@ -40,6 +41,9 @@ Der nummerierte Bestand ist auf sechs Dokumente verteilt: 1–294 (dieser Katalo
    - [x] 002–005: vorhandene Geometrie durch gemeinsamen Reihenvertrag, inklusive Indexgrenzen und Origin-Kennzeichnung in der Node-API ergänzt.
    - [ ] Neue CI und lokale Live-Abnahme; vorhandene Teilzielnachweise bleiben gültig.
 6. Mittelachse ist p=n.
+
+   - [x] Kanonisches Achsenprädikat, signierter Abstand, Spiegelindex, vertikale Navigation und lesende Node-API implementiert.
+   - [ ] CI und lokale Live-Abnahme der Achsenrelationen. Keine Sonderrechte; Rarity-Draft-Konflikt 24/387 separat klären.
 7. Die mathematische Geometrie ist nach unten unbegrenzt.
 8. Das v1.0-Genesis-Commitment umfasst genau 1.000.000 Slots in Reihen 1–1000.
 

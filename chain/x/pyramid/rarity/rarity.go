@@ -138,7 +138,7 @@ func AnalyzeSlot(row, position uint64, piDigits, phiDigits []byte) (SlotAnalysis
 	}
 
 	features := SlotFeatures{
-		AxisAnchor: position == row,
+		AxisAnchor: geometry.IsAxis(row, position),
 		EdgeSlot:   row > 1 && (position == 1 || position == count),
 		PiPhiMatch: neighbors.CenterPi == neighbors.CenterPhi,
 	}

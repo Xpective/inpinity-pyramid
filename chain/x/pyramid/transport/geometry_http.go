@@ -19,6 +19,7 @@ import (
 // Genesis commitment. All integer fields use strings for lossless JSON.
 type GeometryResponse struct {
 	geometry.Coordinate
+	geometry.AxisRelations
 	Schema        string `json:"schema"`
 	GenesisRows   uint64 `json:"genesis_rows,string"`
 	GenesisSlots  uint64 `json:"genesis_slots,string"`
@@ -93,6 +94,11 @@ func GeometryHTTPHandler(load func(context.Context) (*types.QueryGenesisInfoResp
 			http.Error(w, "invalid row bounds", http.StatusBadRequest)
 			return
 		}
+		axis, err := geometry.DescribeAxis(c.Row, c.Position)
+		if err != nil {
+			http.Error(w, "invalid axis relations", http.StatusBadRequest)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		defer cancel()
 		info, err := load(ctx)
@@ -111,7 +117,7 @@ func GeometryHTTPHandler(load func(context.Context) (*types.QueryGenesisInfoResp
 		}
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(GeometryResponse{
-			Coordinate: c, Schema: "inpinity.pyramid.geometry.v1",
+			Coordinate: c, AxisRelations: axis, Schema: "inpinity.pyramid.geometry.v1",
 			GenesisRows: info.CompleteRows, GenesisSlots: info.SlotCount,
 			GenesisRoot: hex.EncodeToString(info.GenesisSlotRoot), WithinGenesis: within, Scope: scope,
 			FirstIndex: bounds.FirstIndex, LastIndex: bounds.LastIndex, Origin: c.Index == 0,

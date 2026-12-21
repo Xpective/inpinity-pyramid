@@ -26,6 +26,8 @@ func TestLivePyramidGeometryProduction(t *testing.T) {
 		within bool
 	}{
 		{"row=1&position=1", 0, true},
+		{"row=1000&position=1", 998001, true},
+		{"row=1000&position=1000", 999000, true},
 		{"row=1000&position=1999", 999999, true},
 		{"index=1000000", 1000000, false},
 		{"index=18446744073709551615", ^uint64(0), false},
@@ -39,6 +41,16 @@ func TestLivePyramidGeometryProduction(t *testing.T) {
 		require.NoError(t, err)
 		require.Equal(t, tc.index, data.Index)
 		require.Equal(t, tc.within, data.WithinGenesis)
+		require.Equal(t, int64(data.Position)-int64(data.Row), data.Distance)
+		require.Equal(t, data.Row*(data.Row-1), data.AxisIndex)
+		require.Equal(t, data.FirstIndex+data.Mirror-1, data.MirrorIndex)
+		require.Equal(t, data.Position == data.Row, data.Axis)
+		if data.Row < 1<<32 {
+			require.NotNil(t, data.NextAxisIndex)
+			require.Equal(t, data.Row*(data.Row+1), *data.NextAxisIndex)
+		} else {
+			require.Nil(t, data.NextAxisIndex)
+		}
 		require.Equal(t, tc.index == 0, data.Origin)
 		require.Equal(t, 2*data.Row-1, data.Width)
 		require.Equal(t, (data.Row-1)*(data.Row-1), data.FirstIndex)
