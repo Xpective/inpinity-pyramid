@@ -30,3 +30,15 @@ class ReadinessTest(unittest.TestCase):
             d=fixture();mutation(d)
             with self.assertRaises(ValueError):p.build(d)
         with self.assertRaises(ValueError):p.build(fixture(),{"app_state":{}})
+
+    def test_quorum_matrix(self):
+        for weights in ([100]*4,[80,80,80,120]):
+            r=p.outage_matrix(weights)
+            self.assertEqual(len(r["scenarios"]),16)
+            for s in r["scenarios"]:
+                self.assertEqual(s["quorum_possible"],3*s["active_power"]>2*sum(weights))
+        r=p.outage_matrix([80,80,80,120])
+        self.assertEqual(r["required_power"],241)
+        self.assertFalse(next(x for x in r["scenarios"] if x["offline"]==[3])["quorum_possible"])
+        self.assertTrue(next(x for x in r["scenarios"] if x["offline"]==[0])["quorum_possible"])
+        with self.assertRaises(ValueError):p.outage_matrix([0,1])

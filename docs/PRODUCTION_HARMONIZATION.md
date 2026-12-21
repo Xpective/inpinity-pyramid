@@ -127,3 +127,8 @@ ordering only; no live activation. Four-validator drill now cryptographically
 verifies the halt anchor and later H/H+1 commits against supplied validator
 sets, in addition to prior quorum-loss and replay comparisons. No independent
 light-client trust root; no claim of Byzantine adversarial testing.
+
+Ausfallmatrix enumeriert 16 Offline-Teilmengen für je vier gleich bzw.
+ungleich gewichtete Validatoren. Quorum möglich genau bei >2/3 Power,
+keine Liveness-Garantie. Tatsächlicher Drill vergleicht den vorgesehenen
+Einzel-Ausfallfall mit dieser Matrix.

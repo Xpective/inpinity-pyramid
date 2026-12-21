@@ -170,3 +170,9 @@ module set to the compiled default. It reuses both native projections and
 builds a dependency review graph, never an executable upgrade schedule.
 Disposable cold restore now checks the actual exported SDK state against
 that compiled profile. New CI/local acceptance pending.
+
+Zusatz: optionaler `--source-inventory` erfasst getrackte Go-/Proto-Dateien
+in app, x, proto und chaind, gruppiert Pakete/Tests, bindet Dateihashes
+und listet textuelle x/chain-Referenzkandidaten. Kompilierter VCS-Stand
+wird getrennt gegen den sauberen Checkout geprüft. Kein vollständiger
+semantischer Referenznachweis und keine Löschfreigabe.

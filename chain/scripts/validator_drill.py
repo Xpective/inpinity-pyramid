@@ -220,6 +220,10 @@ def drill(tmp, weighted=False):
         # This is not a light-client trust root.
         from recovery_checkpoint import capture,verify_headers
         signed_checks=[]
+        from production_readiness import outage_matrix
+        matrix=outage_matrix(weights)
+        single_offline=next(x for x in matrix["scenarios"] if x["offline"]==[3])
+        require(single_offline["quorum_possible"]== (not weighted),"outage study differs from configured drill")
         for h in (halted,last-1):
             proof=capture(primary,network,[block_record(primary,h,network=network)])
             verified=verify_headers(proof)

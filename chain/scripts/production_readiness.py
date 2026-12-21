@@ -3,6 +3,10 @@
 import argparse
 from pathlib import Path
 import json
+import hashlib
+import subprocess
+from collections import defaultdict
+from itertools import combinations
 from block_evidence import ROOT,number,require,digest
 from native_migration_inventory import unique,inspect
 from native_migration_modules import project
@@ -67,6 +71,46 @@ def state_review(doc,profile):
             "stake_units":inventory["stake_units"],"existing_inpi_units":inventory["existing_inpi_units"],
             "literal_denom_paths":inventory["literal_denom_paths"],"projections":projections}
 
+def outage_matrix(weights):
+    # Enumerate small sets of unavailable signers, not Byzantine attacks.
+    require(type(weights) in (tuple,list) and 1<=len(weights)<=12
+            and all(type(w) is int and w>0 for w in weights),"invalid outage weights")
+    total=sum(weights);quorum=2*total//3+1
+    rows=[]
+    for n in range(len(weights)+1):
+        for offline in combinations(range(len(weights)),n):
+            active=total-sum(weights[i] for i in offline)
+            rows.append({"offline":list(offline),"active_power":active,"quorum_possible":active>=quorum})
+    return {"weights":list(weights),"total_power":total,"required_power":quorum,
+            "scenarios":rows,"liveness_guaranteed":False,"consensus_changed":False}
+
+def source_inventory(doc):
+    root=Path(__file__).resolve().parents[2]
+    def git(*args):
+        return subprocess.check_output(["git",*args],cwd=root,timeout=30)
+    revision=git("rev-parse","HEAD").decode().strip()
+    clean=not git("status","--porcelain","--untracked-files=no").strip()
+    files=git("ls-files","-z","chain/app","chain/x","chain/proto","chain/cmd/chaind").decode().split("\\0")
+    groups=defaultdict(list);references=[];hashes={}
+    for rel in sorted(filter(None,files)):
+        path=root/rel
+        require(path.is_file() and not path.is_symlink(),"missing or linked tracked source")
+        if path.suffix not in (".go",".proto"):continue
+        raw=path.read_bytes()
+        require(len(raw)<=32*1024*1024,"oversized source")
+        hashes[rel]=hashlib.sha256(raw).hexdigest()
+        parts=Path(rel).parts
+        group=parts[2] if parts[1]=="x" else parts[1]
+        groups[group].append(rel)
+        if b"/chain/x/chain/" in raw or b"inpinity.chain.v1" in raw or b"ChainKeeper" in raw or b"chainmoduletypes" in raw:
+            references.append(rel)
+    return {"checkout":revision,"tracked_checkout_clean":clean,
+            "compiled_revision_matches_clean_checkout":clean and doc["revision"]==revision and doc["modified"]=="false",
+            "tracked_source_count":len(hashes),"source_digest":digest(hashes),
+            "groups":{k:{"files":len(v),"tests":sum(p.endswith("_test.go") for p in v)} for k,v in sorted(groups.items())},
+            "scaffold_reference_candidates":references,
+            "scope":"tracked Go/proto text candidates; not a complete semantic dependency analysis"}
+
 def build(doc,state=None):
     p=compiled(doc)
     return {"schema":SCHEMA,"status":"REVIEW_REQUIRED_NOT_UPGRADE_AUTHORIZATION",
@@ -77,6 +121,7 @@ def build(doc,state=None):
             "candidate_modules_not_registered":sorted(CANDIDATES),
             "state_review":None if state is None else state_review(state,p),
             "gate_levels":schedule(),"gates":{k:{"depends_on":v[0],"required_evidence":v[1],"status":"NOT_AUTHORIZED"} for k,v in GATES.items()},
+            "outage_examples":[outage_matrix([100]*4),outage_matrix([80,80,80,120])],
             "block_interval_target_seconds":6,"calendar_year_days":365,"blocks_per_model_year":5256000,
             "genesis_root_reference":ROOT,"compiled_profile_is_live":False,"upgrade_ready":False,
             "state_written":False,"consensus_changed":False,"scaffold_removal_authorized":False}
@@ -89,7 +134,11 @@ def load(path):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--compiled",type=Path,required=True);p.add_argument("--state",type=Path)
+    p.add_argument("--source-inventory",action="store_true")
     a=p.parse_args()
-    print(json.dumps(build(load(a.compiled),load(a.state) if a.state else None),indent=2,sort_keys=True))
+    doc=load(a.compiled)
+    out=build(doc,load(a.state) if a.state else None)
+    if a.source_inventory:out["source_inventory"]=source_inventory(doc)
+    print(json.dumps(out,indent=2,sort_keys=True))
 
 if __name__=="__main__":main()
