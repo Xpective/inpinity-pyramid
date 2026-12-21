@@ -288,3 +288,14 @@ Das Python-Werkzeug implementiert die Draft-Hashdomänen unabhängig von Go
 und akzeptiert maximal 16 KiB JSON. Es prüft die angeforderte Koordinate,
 Ziffern, Leaf, Tiefe, Versionen und den Pfad; die Präfix-SHA-256 können nicht
 mit einem einzelnen Slot-Proof authentifiziert werden. Keine Chain-Finalität.
+
+### Lokaler API-Start — Fehler 501
+
+Die Betreiberprotokolle auf 09dad4f und 4041cd7 zeigen vollständige
+Go-Tests/Vet/Build, aber HTTP 501 am Geometry-/Slot-Endpunkt. Der lokale
+Starthelfer hatte bei vorhandenem ausführbarem Binary jeden Neubau
+übersprungen. `go build ./...` installiert dieses Binary nicht. Der
+Starthelfer baut jetzt bei jedem Start einer gestoppten Node atomar aus
+aktuellem Quellcode; Go nutzt seinen eigenen Build-Cache. Laufende Nodes
+werden nicht automatisch ersetzt, und fehlerhafte Builds erhalten das
+vorherige Binary. Erneute Live-Abnahme steht aus. Kein Reset.

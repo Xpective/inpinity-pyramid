@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 import local_services as svc
 
@@ -41,7 +42,8 @@ class LocalServicesTest(unittest.TestCase):
         # wrappers and their fixed ports remain unchanged.
         harness = (
             "import json,sys; import local_services as svc; "
-            "svc.PORTS=json.loads(sys.argv.pop(1)); svc.main()"
+            "svc.PORTS=json.loads(sys.argv.pop(1)); "
+            "svc.build=lambda: None; svc.main()"
         )
         result = subprocess.run([sys.executable, "-B", "-c", harness,
                                  json.dumps(self.ports), action],
@@ -90,6 +92,31 @@ except KeyboardInterrupt:
     pass
 """)
         fake.chmod(0o700)
+
+    def test_build_replaces_existing_binary_only_on_success(self):
+        target = self.run_dir / "bin/chaind"
+        target.parent.mkdir()
+        target.write_bytes(b"old")
+        target.chmod(0o700)
+
+        def compile_new(args, **kwargs):
+            self.assertEqual(args[:3], ["go", "build", "-mod=readonly"])
+            self.assertTrue(kwargs["check"])
+            path = Path(args[args.index("-o") + 1])
+            path.write_bytes(b"new")
+            path.chmod(0o700)
+
+        with patch.object(svc, "BINARY", target):
+            with patch.object(svc.subprocess, "run", side_effect=compile_new) as run:
+                svc.build()
+                self.assertEqual(run.call_count, 1)
+            self.assertEqual(target.read_bytes(), b"new")
+            with patch.object(svc.subprocess, "run",
+                              side_effect=subprocess.CalledProcessError(1, ["go"])):
+                with self.assertRaises(subprocess.CalledProcessError):
+                    svc.build()
+            self.assertEqual(target.read_bytes(), b"new")
+            self.assertEqual(list(target.parent.iterdir()), [target])
 
     def test_missing_and_wrong_home(self):
         self.assertIn("Fehlt", self.invoke("start_testchain", False))

@@ -58,11 +58,11 @@ def validate_home():
 
 
 def build():
-    if BINARY.is_file() and os.access(BINARY, os.X_OK):
-        return
+    # Always compile the current source on a stopped-node start. Go's build
+    # cache already avoids redundant compilation. Never replace a live binary.
     BINARY.parent.mkdir(exist_ok=True)
     temp = BINARY.with_name(f"chaind.build-{os.getpid()}")
-    print("Einmaliger lokaler Build mit Go …", flush=True)
+    print("Aktueller lokaler Build mit Go …", flush=True)
     try:
         subprocess.run(["go", "build", "-mod=readonly", "-o", str(temp), "./cmd/chaind"],
                        cwd=CHAIN, check=True)

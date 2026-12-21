@@ -165,3 +165,9 @@ Unabhängiger Python-Verifier ergänzt; Testausführung für den neuen Block
 offen. CI für 09dad4f (50857826702 und 50857826447) vollständig erfolgreich,
 einschließlich Go-Build/Tests/Vet und isoliertem Restore-Drill. Dies ist ein
 Nachweis für die Vorgängerversion 001–006, nicht für den neuen Slot-Transport.
+
+Betreiberprotokoll 09dad4f und 4041cd7: vollständige lokale Go-Suite,
+Vet, Build und Mod Verify bestanden; auf 4041cd7 auch die zwei
+Python-Proof-Tests. Live-HTTP 501 auf beiden Versionen. Ursache im
+Starthelfer: vorhandenes Binary wurde ohne Neubau weiterverwendet.
+Neubau-Korrektur implementiert, erneuter Live-Nachweis offen.
