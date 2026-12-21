@@ -315,3 +315,8 @@ keine NFT- oder Ownership-Berechtigung. Keine produktive Policy-Änderung.
 Arbitrator und feste Deadline nur Studienparameter. Lending 150%/125%
 vorläufig; kein ungedeckter Kredit. Region/Kontrollgruppe und Guardian-
 Qualifikation nicht unabhängig authentifiziert. Keine Konsensrechte.
+
+144–156: ±5% relativ zur V1-Basis, Hundertstelpunkte, Achse neutral,
+keine kumulative Änderung. 1000er-Report explizit, partiell wenn Lücken;
+kein Scheduler. PoC-Domänen ohne Multiplikator. Vier externe Kandidaten,
+keine echten externen Anchors, keine AppHash-Recovery daraus.

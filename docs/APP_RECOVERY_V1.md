@@ -455,3 +455,10 @@ einschließlich signed event journal restart/rebuild im Cold-Restore-Drill.
 CI 50890491799/50890491629 bestanden. Origin-Proofs 0/999999 geprüft;
 Rarity >190: 376 bei 195, je einer bei 200 und 220. Journal-Head gepinnt,
 Node 16964, Git 0/0, Matrix 106/151/134, 248/248 Markdown.
+
+### Betreiberabnahme 3d1c6e4
+
+3 Governance-, 27 Economy-, 13 Explorer-Tests, Validator/Citizen/Guardian/
+Creator-Tests sowie Go/Vet/Build/Mod Verify bestanden. Bounty 100/200,
+Lending-Stress 15 Fehlbetrag, Node 17102, Git 0/0, Matrix 106/157/128.
+Beide CI 50892569245/50892569374 erfolgreich. 248/248 Markdown.

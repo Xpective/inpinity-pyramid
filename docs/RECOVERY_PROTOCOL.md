@@ -740,3 +740,13 @@ ist nicht nachgewiesen. Keine PostgreSQL-Ausführung behauptet.
 Citizen-Replay und optional Creator-Passport mit Registry-Member-Digest.
 Slash-Abdeckung explizit, historische Wahrheit nicht authentifiziert.
 Keine Änderung an 3/4, 2/3, Rotation, Attestierung oder Konsens.
+
+144–156: `multichain_witness.py checkpoint` verifiziert das bestehende
+Checkpoint-Archiv und bereitet vier getrennte Kandidatenprofile vor:
+Bitcoin, Ethereum, Osmosis, Injective. Externe IDs zunächst unkonfiguriert;
+angegebene Receipt-Referenzen bleiben Behauptungen, auch bei Übereinstimmung.
+Divergenzvergleich, keine Light-Client-/ICS23-/Beacon-Authentifizierung,
+kein Broadcast. `exports` verwendet vorhandene Fragment-Recovery und
+externen Manifest-Pin für mehrere Kopien; rekonstruiert Exportbytes,
+kein Nachweis eines wiederhergestellten AppHash und keine Chain-Mutation.
+Ein Hash allein enthält keine Zustandsdaten.

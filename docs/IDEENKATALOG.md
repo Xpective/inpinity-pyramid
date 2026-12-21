@@ -562,3 +562,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Regionale Operator-Konzentration, Governance-/Bounty-Budgetstudie, besicherte Lending-Analyse und Guardian-Citizen-Qualifikationsmodell integriert.
 - [ ] Neue CI/Betreiberabnahme, echte Mitglieder-/Lock-/Slash-Proofs, direkte SDK-Escrow-Ausführung (direkter Reservierungsübergang im Offline-Modell vorhanden), Subtoken, Oracle, Lending und Guardian-Ernennung offen.
+
+### Entwicklungsnachtrag 144–156
+
+- [x] Gepinnter Evolution-Bericht, Rarity-Labor, vorhandenes Contribution-Replay, Multi-Chain-Kandidaten, Export-Recovery-Adapter, Langzeitvergleich und lesende KI-Brücke integriert.
+- [ ] Neue CI/Betreiberabnahme, vollständige Fenster, echte Creator-/Pool-State-Proofs, externe Light Clients, dauerhafter Scheduler und Policy-Entscheidungen offen. PoC-Power bleibt gesperrt.

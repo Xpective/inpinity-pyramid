@@ -11,3 +11,20 @@ Run from chain/ai-engine:
     python -u evolution_engine.py --db "$HOME/.inpinity-ai/dictionaries.sqlite" --models "$HOME/.inpinity-ai/models" --output "$HOME/.inpinity-ai/evolution" --order 3
 
 Baseline files are verified by report commitment and reconstructed training artifact. Candidate uses identical words and deterministic split; longest observed context with add-one smoothing. Comparison is a benchmark, not independent final validation; repeated selection can overfit it. No automatic promotion, no semantic learning, no chain activation. Review helper has no persistence or scheduler. Tests pending local execution.
+
+## Chain-Ideen 144–156: getrennte Blockchain-Evolution
+
+`chain/scripts/chain_evolution.py` ist kein Ersatz des bestehenden
+Sprachmodell-Evolution-Controllers. Expliziter Bericht an 1000er-Höhe,
+vollständig auditierter SQLite-Snapshot mit separat gepinntem Head,
+fehlende Blockabdeckung sichtbar. Rarity-Census wird als RPC-Beobachtung
+auf Konsistenz geprüft. Kandidatengewichte in Hundertstelpunkten, relativ
+zur unveränderten V1-Basis höchstens ±5%, Achse null, Spiegelgewichte
+identisch. Keine kumulative Gewichtserhöhung, kein Policy-Freeze.
+Contribution-Replay mit Domänenzählern, kein PoC-Multiplikator.
+Creator-Zahl und Live-Pool-Wachstum bleiben null ohne autoritative
+State-Daten. Economy-Fixture und 4/20/250/1000-Jahre-Witness-Simulation
+getrennt markiert. Unveränderliche Report-Datei, optional gepinnter
+Vorgänger, exakt nächstes Fenster und gleiches Profil. AI-Befehl
+`chain-evolution --report ... --report-sha256 ...` liefert Prüfaufträge,
+kein selbständiges Lernen, Reward oder Konsenszugriff. Kein Scheduler.

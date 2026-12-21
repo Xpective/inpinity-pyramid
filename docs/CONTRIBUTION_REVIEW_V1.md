@@ -83,3 +83,9 @@ extern gesicherten Vergleichswert nicht erkennen. Vor Veröffentlichung des
 Berichts müssen Betreiber alle Angaben prüfen und personenbezogene Daten
 entfernen. Es gibt keine automatische Veröffentlichung, kein Escrow und keine
 Anbindung an Validatorenauswahl, Governance oder Bank.
+
+144–156: Chain-Evolution-Bericht verwendet das vorhandene Replay mit
+separaten Domänenwerten und simulierten Bounty-Beträgen. Kein Gesamt-
+PoC-Score, kein Stake-Multiplikator. GitHub-/Relayer-/Reviewer-Nachweise
+sind nicht extern authentifiziert; Governance-Bounty-Ledger nicht als
+zweite Quelle derselben Leistung doppelt gezählt. Echte Bindung offen.

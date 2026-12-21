@@ -343,6 +343,11 @@ def run(args):
         if args.expected is not None:
             raise ValueError("pyramid-controls is read-only research")
         return pyramid_controls.run(args.trials)
+    if args.command == "chain-evolution":
+        from knowledge import chain_evolution
+        if args.expected is not None:
+            raise ValueError("chain-evolution is read-only research")
+        return chain_evolution.run(args.report, args.report_sha256)
     if args.command == "economic-observation":
         from knowledge import economic_observation
         if args.expected is not None:
@@ -516,6 +521,9 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("visual-memory", help="local visual episode as JSON on stdin")
     commands.add_parser("visual-status")
+    evolution = commands.add_parser("chain-evolution")
+    evolution.add_argument("--report", type=Path, required=True)
+    evolution.add_argument("--report-sha256", required=True)
     econ = commands.add_parser("economic-observation")
     econ.add_argument("--port", type=int, default=8001)
     events = commands.add_parser("chain-events")
