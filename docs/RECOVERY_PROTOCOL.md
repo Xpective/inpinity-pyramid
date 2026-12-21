@@ -689,3 +689,12 @@ Simulator 4/20/250/1000 Jahre, 365 Tage, fixe Gebühr-Annahmen in Sats/Wei,
 Vergleich direkter Anchor mit 144 Checkpoints je hypothetischer Gruppe;
 Rest nicht verankert. Gruppierung keine aktive Policy, Merkle-Batch-
 Format separat zu entscheiden. Keine Änderungen an Chain-Historie.
+
+Zusatz 109–116: `witness_batch.py` implementiert einen separat
+versionierten, hypothetischen Merkle-Batch-Kandidaten für fortlaufende
+1000er-Höhen. Domain-getrennte SHA256-Leaf/Node/Root, Profil und Fenster
+im Root gebunden, Mitgliedschaftsprüfung, Padding und Manipulationstests.
+Keine veröffentlichte Batch-Root; keine Änderung des direkten
+OP_RETURN-Formats. Demo liefert synthetisches Journal samt Head und
+Batch-Proof. `journal-verify` erlaubt extern gepinnten Replay aus Datei;
+kein persistenter Transaktionssender, keine echten Netzwerkbeobachtungen.

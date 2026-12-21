@@ -81,3 +81,17 @@ class SchedulerTest(unittest.TestCase):
         self.assertEqual(r["rows"][2]["checkpoints"],1314000)
         self.assertEqual(r["batch_interval_seconds"],864000)
         self.assertFalse(r["batch_policy_active"])
+
+class BatchTest(unittest.TestCase):
+    def test_batch_membership(self):
+        import witness_batch as batch
+        pins=[f"{i:064x}" for i in range(1,146)]
+        root,_=batch.tree("test","a"*64,1000,pins)
+        for i in (0,1,143,144):
+            p=batch.prove("test","a"*64,1000,pins,i)
+            args=dict(network="test",fingerprint="a"*64,height=(i+1)*1000,pin=pins[i])
+            self.assertTrue(batch.verify(p,root,**args))
+            with self.assertRaises(ValueError):batch.verify(p,root,**dict(args,height=200000))
+            bad=deepcopy(p);bad["siblings"][0]="0"*64
+            with self.assertRaises(ValueError):batch.verify(bad,root,**args)
+        with self.assertRaises(ValueError):batch.tree("test","a"*64,1000,[PIN,PIN])

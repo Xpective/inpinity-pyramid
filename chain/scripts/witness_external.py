@@ -3,16 +3,15 @@
 import argparse
 from copy import deepcopy
 from dataclasses import dataclass, field
-import hashlib
 import json
 from pathlib import Path
-import tempfile
 
 import recovery_checkpoint as checkpoint
 from block_evidence import require
 from native_migration_inventory import unique
 import witness_bitcoin as btc
 import witness_ethereum as eth
+import witness_batch as batch_study
 
 SCHEMA="inpinity.external-witness.study.v1"
 RETRY=21600
@@ -104,7 +103,7 @@ class Journal:
             elif now>=self.created+RETRY:status="delayed"
             else:status="pending"
             statuses[n]=status
-            next_attempt[n]=None if lane.success or lane.attempts==MAX_ATTEMPTS else max(due,self.now)
+            next_attempt[n]=None if lane.success or lane.attempts==MAX_ATTEMPTS else max(due,now)
         return {"schema":SCHEMA,"mode":"SYNTHETIC_SCHEDULER_ONLY","checkpoint_sha256":self.checkpoint_pin,
                 "statuses":statuses,"overall":combined(statuses["bitcoin"],statuses["ethereum"]),
                 "attempts":{n:l.attempts for n,l in self.lanes.items()},"next_attempt_not_before":next_attempt,
@@ -124,7 +123,11 @@ def demo(pin):
         j=j.apply({"id":f"{i:064x}","at":at,"network":n,"kind":k,"tx":"a"*64 if n=="bitcoin" else "b"*64})
     before=j.report(300)
     j=j.apply({"id":f"{5:064x}","at":400,"network":"bitcoin","kind":"reorg_fixture","tx":"a"*64})
-    return {"before":before,"after_reorg":j.report(400)}
+    events=[json.loads(raw) for raw in j.events.values()]
+    restored=replay(pin,100,events,j.head)
+    require(restored.report(400)==j.report(400),"journal replay mismatch")
+    return {"before":before,"after_reorg":j.report(400),"batch_example":batch_study.demo(pin),"journal":{"checkpoint_sha256":pin,"created":100,
+            "events":events,"head":j.head},"replay_verified":True}
 
 def simulation(interval=6,batch=144,btc_sats=2000,eth_wei=1000000000000000):
     require(type(interval) is int and 1<=interval<=60 and type(batch) is int and 1<=batch<=10000,"invalid simulation")
@@ -159,6 +162,7 @@ def main():
     e.add_argument("--proof",type=Path,required=True);e.add_argument("--expect",required=True)
     e.add_argument("--chain-id",type=int,required=True);e.add_argument("--contract",required=True);e.add_argument("--beacon-trust-root",required=True)
     d=sub.add_parser("demo");d.add_argument("--expect",required=True)
+    j=sub.add_parser("journal-verify");j.add_argument("--journal",type=Path,required=True);j.add_argument("--expect-head",required=True);j.add_argument("--now",type=int,required=True)
     s=sub.add_parser("simulate");s.add_argument("--interval",type=int,default=6);s.add_argument("--batch",type=int,default=144)
     s.add_argument("--btc-sats",type=int,default=2000);s.add_argument("--eth-wei",type=int,default=10**15)
     a=p.parse_args()
@@ -166,6 +170,10 @@ def main():
     elif a.action=="bitcoin-proof":r=btc.verify(load(a.proof),a.expect,trusted_tip=a.trusted_tip,network=a.network)
     elif a.action=="ethereum-proof":r=eth.inspect(load(a.proof),a.expect,chain_id=a.chain_id,contract=a.contract,beacon_trust_root=a.beacon_trust_root)
     elif a.action=="demo":r=demo(a.expect)
+    elif a.action=="journal-verify":
+        d=load(a.journal)
+        require(d["head"]==a.expect_head,"journal head differs from pin")
+        r=replay(d["checkpoint_sha256"],d["created"],d["events"],a.expect_head).report(a.now)
     else:r=simulation(a.interval,a.batch,a.btc_sats,a.eth_wei)
     print(json.dumps(r,indent=2,sort_keys=True))
 if __name__=="__main__":main()

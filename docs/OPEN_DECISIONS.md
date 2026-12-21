@@ -295,3 +295,7 @@ fail-closed bis vollständigem Beacon-/Execution-/Receipt-Proof.
 Fünf Gesamtversuche, 6h Abstand als Studienparameter; nur synthetische
 Status-/Reorg-Ereignisse. Bündelung 144 nur Vergleich, keine Änderung der
 1000-Block-Regel. Keine Gebühren, kein Broadcast und kein Konsenszugriff.
+
+Batch-Merkle-Kandidat ergänzt, nur Vergleich/Proof-Studie; kein
+Produktivformat oder Freigabe zur Bündelung. Journal-Replay-Datei
+verifizierbar, kein aktiver Retry-Dienst.
