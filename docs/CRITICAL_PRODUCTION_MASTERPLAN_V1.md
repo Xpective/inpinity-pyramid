@@ -239,3 +239,11 @@ One pinned range inventory per study, bounded synthetic inputs; no signer,
 real funds, eligibility proof, SDK wiring, state sync, activation or final
 policy approval. All P0 acceptance boxes remain open pending independent
 cross-checks, actual SDK integration and operator review.
+
+Additional cross-check: Python exports actual Genesis rows 1, 2, 1000 and
+synthetic complete extension rows 1001, 1002, with row roots and sampled
+scores. Go uses existing Merkle and rarity functions to compare; the
+artificial prefix used for same-row Go access is not a canonical sequence.
+Missing extension inventory yields UNVERIFIED, and shadow constructor
+rejects non-18 precision. A 195-point synthetic interior find is used,
+not a claim about actual Pi/Phi beyond Genesis. CI and operator tests open.

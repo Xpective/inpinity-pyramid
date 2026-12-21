@@ -76,12 +76,14 @@ def project(blocks,genesis):
             "buckets":buckets,"reward_bearing_blocks":issued_blocks,"unissued":CAP-gross}
 
 def vectors():
+    from pyramid_range_study import cross_vectors
     ordinals=[1,1000000,1000001,499299025,499320000,boundary(1),boundary(1)+1,boundary(2),boundary(2)+1,MAX]
     return e.string_integers({"schema":SCHEMA,"genesis_root":ROOT,"unit":UNIT,"cap":CAP,
            "points":[{"slot":s,"coordinate":coordinate(s),"epoch":epoch(s),"reward":reward(s)} for s in ordinals],
            "boundaries":[{"k":k,"end":boundary(k)} for k in (0,1,2,3,10,67,MAX//L+1)],
            "projections":[project(n,g) for n,g in [(0,0),(1,0),(2,CAP-INITIAL-1),(MAX,CAP-1),(MAX,100000000*UNIT)]+[(y*e.BLOCKS_PER_YEAR,100000000*UNIT) for y in (4,20,250,1000)]],
-           "amounts":[{"display":display(n),"units":n} for n in (0,1,UNIT-1,UNIT,INITIAL,CAP)]})
+           "amounts":[{"display":display(n),"units":n} for n in (0,1,UNIT-1,UNIT,INITIAL,CAP)],
+           "rarity_rows":cross_vectors()})
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--output",type=Path)

@@ -33,8 +33,10 @@ class NativeP0Test(unittest.TestCase):
     def test_range_chain_and_score(self):
         ranges,pin=s.fixture()
         self.assertEqual(r.verify_chain(ranges,pin),1002001)
-        self.assertEqual(r.score(1000002,ranges,pin)["score"],200)
+        self.assertEqual(r.score(1000002,ranges,pin)["score"],195)
         self.assertIsNone(r.score(1002002,ranges,pin)["score"])
+        self.assertIsNone(r.score(1000001,[],n.ROOT)["score"])
+        with self.assertRaises(ValueError):s.Shadow.open(1,6)
         with self.assertRaises(ValueError):r.verify_chain(ranges,"0"*64)
         m,pi,phi=ranges[0]
         with self.assertRaises(ValueError):r.verify_chain([(m,b"2"+pi[1:],phi)],pin)

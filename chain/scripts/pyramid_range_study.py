@@ -54,11 +54,34 @@ def row_score(row,position,pi,phi):
     return sum(w//100 for f,w in zip(features,BASE) if f)
 
 def score(slot,ranges,pin):
+    c=coordinate(slot)
+    if not ranges:
+        require(type(ranges) is list and pin==ROOT,"empty range inventory pin")
+        return {"slot":slot,"score":None,"status":"UNVERIFIED","source_authenticated":False}
     verify_chain(ranges,pin)
-    c=coordinate(slot);start=(c["row"]-1)**2+1;end=c["row"]**2
+    start=(c["row"]-1)**2+1;end=c["row"]**2
     for m,pi,phi in ranges:
         if m["first"]<=start<=end<=m["last"]:
             i=start-m["first"];j=end-m["first"]+1
             return {"slot":slot,"score":row_score(c["row"],c["position"],pi[i:j],phi[i:j]),
                     "range_pin":pin,"source_authenticated":False,"status":"PIN_VERIFIED_SUPPLIED_DIGITS"}
     return {"slot":slot,"score":None,"status":"UNVERIFIED","source_authenticated":False}
+
+def cross_vectors():
+    """Actual Genesis rows plus explicitly artificial extension rows."""
+    artifacts=merkle.load_genesis_artifacts(merkle.DEFAULT_GENESIS_DIR)
+    rows=[]
+    for row in (1,2,1000,1001,1002):
+        width=2*row-1
+        if row==1:pi,phi=b"3",b"1"
+        elif row<=1000:
+            offset=(row-1)**2-1
+            pi=artifacts.pi_digits[offset:offset+width];phi=artifacts.phi_digits[offset:offset+width]
+        elif row==1001:pi=phi=b"1"*width
+        else:
+            pi=(b"314159265358979"*width)[:width];phi=(b"161803398874989"*width)[:width]
+        samples=sorted({1,min(2,width),row,max(1,width-1),width})
+        leaves=(merkle.slot_leaf_hash(row,i+1,p-48,q-48) for i,(p,q) in enumerate(zip(pi,phi)))
+        rows.append({"row":row,"pi":pi.decode(),"phi":phi.decode(),"root":merkle.merkle_root(leaves,expected_leaf_count=width).hex(),
+                     "scores":[{"position":p,"score":row_score(row,p,pi,phi)} for p in samples],"synthetic":row>1000})
+    return rows

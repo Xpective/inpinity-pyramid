@@ -13,6 +13,10 @@ class Shadow(d.Study):
     reservations:dict=field(default_factory=dict)
     fund_slots:set=field(default_factory=set)
     range_pin:str=""
+    @classmethod
+    def open(cls,genesis,decimals=18,*,synthetic_funding=0):
+        require(decimals==18,"native precision")
+        return super().open(genesis,decimals,synthetic_funding=synthetic_funding)
     def _emit(self,first,last):
         e.integer(first,1,n.MAX,"first");e.integer(last,first,n.MAX,"last")
         require(first==self.ordinal+1,"emission gap or replay")
