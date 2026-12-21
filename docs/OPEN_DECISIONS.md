@@ -42,9 +42,11 @@ Der Projektinhaber hat die Leitlinien 385–391 in [IDEENKATALOG_ERWEITERUNG_385
 
 **Implementierungssperre:** Keine Block-zu-Slot-Transition, kein Cursor, kein EndBlock-Hook und kein Claim-/Ownership-Code, bis ADR-0003 diese Punkte normativ beantwortet, Testvektoren vorliegen und der Projektinhaber das konkrete Modell ausdrücklich freigibt. Hash-Modulo, Linear Probing und zufällige Achsen-Zuweisung sind für v1.0 nicht angenommen.
 
+Ergänzung 026–033: Die isolierte synthetische Allocator-/Lifecycle-Studie ist genehmigt; keine Auswahl eines Blockreferenz- oder produktiven Claim-Modells. Die Implementierungssperre gilt unverändert für SDK-/Produktivstate.
+
 ### DEC-003 — Raritätsalgorithmus
 
-**Status:** OPEN — nicht v1.0-Blocker für die Chain
+**Status:** OPEN für Konsens-/Wirtschaftsaktivierung — lesende V1 freigegeben und lokal abgenommen (22d53cc); nicht v1.0-Blocker.
 
 Die vorgeschlagenen Gewichte und Schwellen benötigen eine versionierte, integer-exakte Referenz. Rarität ist Metadaten-/Analysefunktion und darf Genesis-Leaf oder Root nicht verändern.
 

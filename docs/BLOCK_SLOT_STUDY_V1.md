@@ -63,3 +63,11 @@ DEC-002 bleibt OPEN. Weitere Empfehlung und Langzeitpfade:
 - [x] Der Go-Test `TestModelAAxesAndExhaustion` prüft alle 1.000 Mittelpunkte bei drei Starthöhen. Nach der Millionengrenze liefern auch spätere Höhen keine neue Slot-ID.
 - [x] `test_position` prüft unabhängig davon, dass virtuelle ISBP-Positionen über die Millionengrenze hinaus adressierbar bleiben. Ein uint64-Überlauf wird abgelehnt.
 - [ ] Die Entscheidung über ein verbindliches Block-Slot-Modell bleibt in ADR-0003 offen. Beide Berechnungen laufen außerhalb der Konsenslogik.
+
+### 026–033: zusätzliche isolierte Lifecycle-Studie
+
+`python3 -B chain/scripts/slot_lifecycle_study.py --rows 1000 --requests 1000`
+vergleicht hypothetische first_free- und hash_probe-Allocatoren mit
+synthetischen Tickets; A/B bleiben reine Höhenreferenzen. Die Studie
+simuliert keine authentifizierten Claims und ist nicht Teil der Node.
+Keine Auswahl von ADR-0003 A–D; keine Konsenswirkung. CI offen.

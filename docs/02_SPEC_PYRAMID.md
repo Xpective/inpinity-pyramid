@@ -349,3 +349,41 @@ prüft Geometry, unabhängige Proofs (Ursprung/letzter Slot), Symmetry,
 Rarity V1 und Census. Begrenztes Retry nur bei Startup-503/Verbindungsfehler;
 andere Statuscodes und fehlerhafte Proofs brechen den Drill ab. Keine
 Änderung an der lokalen Benutzer-Node. CI-Ausführung noch offen.
+
+## Abnahme 001–025 — Betreiberprotokoll 22d53cc, 21.12.2026
+
+Go-CI 50862750354 und Repository-CI 50862750537 erfolgreich. Lokale
+Tests/Vet/Build/Mod Verify und Live Geometry (inkl. uint64-Max), gRPC
+(7 Genesis-Felder, 10 gültige/11 abgelehnte Digit-Requests), Slot-Proofs
+(5 Positionen, je 20 Geschwister), unabhängiger Python-Proof am letzten
+Slot sowie KI-Artefaktvergleich bestanden. Höhe 15247, Git 0/0.
+Native REST GenesisInfo lieferte unmittelbar nach Neustart HTTP 500,
+SDK invalid height (15244); spätere gRPC-Abfragen bestanden. Eine
+explizite Höhenabfrage und Startup-Bereitschaft bleiben zu prüfen.
+Census auf derselben Root: Pi-Spiegel 49885, Phi-Spiegel 49924 von
+499500 Paaren; Pi/Phi 99850 von 1000000; Palindrome 1/0.
+Fingerprint 9a4341625b7793fc27ce22bf017e587dcef31faa9047bc4aef44486bb9ae6fcb.
+Rarity V1 normal 652398, notable 181826, rare 65876, ultra-rare 99900;
+legacy 651984/182236/65880/99900; 1000 Score- und 418 Tier-Änderungen.
+Ein Slot hat 220 Punkte (höchster beobachteter Score). Keine Rechte.
+
+## Ideen 026–033 — isolierte Allocator-/Lifecycle-Studie
+
+`chain/scripts/slot_lifecycle_study.py` vergleicht first_free und
+hash_probe in der kleinsten freien Reihe, ohne produktive Claim-Regel.
+Reservierungen sind separate sparse Simulationsdaten; erst Aktivierung
+legt einen mutable Slot-Datensatz an, Nutzung markiert ihn used und
+verbraucht die Identität nicht erneut. Alle Zustände nur im RAM.
+Geordnete synthetische Transaktionen (height, tx, message); Overlay
+wird erst nach kompletter Prüfung veröffentlicht. Fehlgeschlagene
+Fixtures verändern nur Audit-Reihenfolge/Head, nicht Slot-Zustand.
+Keine Freigabe/Wiederverwendung, keine Achsen-Lotterie, keine Transfers,
+keine Gebühren, keine Ownership. Hash-Probing ist grindbar, keine
+Fairness-Garantie. Ein zyklisches Suchen innerhalb derselben Reihe
+ist nicht das verbotene Wiederverwenden erschöpfter Genesis-Slots.
+1-basierte Slot-ID = 0-basierter API-Index + 1. Kapazität rows², maximal
+1000000; Erschöpfung stoppt nur das Studienmodell. Bestehende reine
+Blockreferenz-Modelle A/B werden separat ausgegeben; DEC-002 bleibt OPEN.
+Genesis-Kompression/Hashes unverändert gemäß DEC-001; keine neue
+SDK-Registrierung, kein Store, kein Konsens-Hook. Testquellen und CI-Gate
+vorhanden; Abnahme der neuen Studie offen.

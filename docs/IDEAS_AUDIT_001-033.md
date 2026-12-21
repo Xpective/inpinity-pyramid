@@ -196,3 +196,19 @@ App-Routen im Produktions-Replay. CI/Live offen. Kein Konsens-/Ökonomiewechsel.
 Zusätzlicher CI-Gate: echte Node-HTTP-Abnahme im isolierten Release-Drill
 mit temporären Ports; unabhängiger Client-Proof und Rarity-Census.
 Kein Live-PASS behauptet, bevor der Lauf erfolgreich abgeschlossen ist.
+
+## Betreiberabnahme 22d53cc (001–025)
+
+Vollständige Go-/Repository-CI erfolgreich (50862750354/50862750537),
+lokale Tests/Vet/Build/Mod Verify, 8 Explorer- und 19 Restore-Tests.
+Live Geometry, gRPC, Slot-Proofs, Python Proof, Symmetry/Rarity Census
+und KI-Artefaktvergleich bestanden. Ergebnisse siehe 02_SPEC_PYRAMID.
+Native REST Startup-500 bleibt als Befund offen; keine State-Korruption
+nachgewiesen. Browser-Interaktion separat prüfen. Rarity bleibt Analyse.
+
+## Nachtrag 026–033
+
+Isolierte Python-Studie für alternative Allocator-Strategien, sparse
+Reservation/Activation/Use, Reihenfolge, atomare Overlay-Prüfung,
+Kapazität, Replay und Provenance. Bestehende A/B-Referenz separat.
+Keine SDK-/Claim-/Eigentumsaktivierung. CI/Studienabnahme offen.

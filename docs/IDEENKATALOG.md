@@ -106,6 +106,9 @@ Diese vier Punkte sind keine einheitliche Blockreferenz-Regel: Idee 26 bleibt ei
 32. Keine On-Demand-Aktivierung jenseits N=1.000.000 in v1.0.
 33. Nur tatsächlich aktivierte Slots sollen später Zustand erhalten; die genaue Abgrenzung zwischen Genesis-Identität und mutablem Slot-State muss spezifiziert werden.
 
+   - [x] 026–033: isolierte synthetische Vergleichsstudie, sparse Lifecycle-Records, atomare Overlay-Prüfung, Replay-/Kapazitätstests und getrennte Blockreferenzen implementiert.
+   - [ ] CI und lokale Abnahme der Studie; produktive Zuweisung und State-Owner bleiben DEC-002/Claim-Entscheidungen.
+
 ## 2. Tokenomics (Ideen 34–60) — SPÄTER
 
 34. INPI-Cap 100.000.000.000 als vorgeschlagene harte Obergrenze.

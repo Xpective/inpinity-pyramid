@@ -434,3 +434,13 @@ Aus `chain/` mit `go test ./x/creator/store -run 'TestRollingClaimWindow|TestCla
 
 - [x] `TestAxisHasNoClaimPrivilege` vergleicht Mitte und beide Nachbarn in Reihe 2, 500 und 1.000. Die isolierte Claim-Wiederholung prüft Wartezeit, Reservierung, Besitzerkonflikt und erfolgreiche Zuordnung identisch.
 - [ ] Keine Freigabe für eine Achsenauktion, wirtschaftliche Sonderrechte oder einen produktiven Claim-Pfad. ISBP-Positionen sind keine Slot-IDs.
+
+## Nachtrag 026–033 — isoliertes Lifecycle-Modell (keine Freigabe)
+
+Die separate Studie `chain/scripts/slot_lifecycle_study.py` modelliert
+sparse Reservierungen und aktivierte/benutzte Records, geordnete
+synthetische Transaktionen und atomare Overlays. Sie enthält weder
+Citizen-Berechtigung noch Signer, Gebühren, Claim- oder NFT-State.
+Monotone Zustände und keine Wiederverwendung sind Studienannahmen;
+Freigabe/Expiry/Transfer/Ownership und produktiver State-Owner sind
+weiter zu entscheiden. Der Audit-Hash ist keine Chain-Finalität.

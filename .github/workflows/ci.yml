@@ -48,6 +48,10 @@ jobs:
         run: python -B -m unittest discover -s chain/scripts -p test_genesis_guard.py -v
       - name: Offline block-slot scenario tests
         run: python -B -m unittest discover -s chain/scripts -p test_block_slot_study.py -v
+      - name: Offline sparse slot lifecycle and allocator comparison
+        run: |
+          python -B -m unittest discover -s chain/scripts -p test_slot_lifecycle_study.py -v
+          python -B chain/scripts/slot_lifecycle_study.py --rows 1000 --requests 1000
       - name: Synthetic solidarity policy tests
         run: python -B -m unittest discover -s chain/scripts -p test_solidarity_study.py -v
       - name: Offline contribution review and consensus separation
