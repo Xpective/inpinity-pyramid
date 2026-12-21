@@ -37,6 +37,33 @@ def run():
             expect(page.locator("#audit-export")).to_be_disabled()
             page.goto(address + "#audit/foreign")
             expect(page.locator("#audit-link-status")).to_contain_text("Link rejected")
+            page.get_by_role("link", name="Sub-batches").click()
+            network = "inpinity-drill-123456abcdef"
+            txs = [dict(height=3, index=i, code=5 if i == 16 else 0, txid=f"{i:064x}") for i in range(17)]
+            report = dict(network=network, matched_blocks=100, matched_heights=[2, 101],
+                          subbatch=dict(schema="inpinity.isbp.drill.v0", network=network, first=2,
+                                        blocks=100, group=16, occupied=2, transactions=txs,
+                                        archive_sha256="a"*64, index_sha256="b"*64,
+                                        fingerprint="c"*64, roots_sha256="d"*64))
+
+            def upload():
+                page.locator("#report").set_input_files(dict(name="report.json", mimeType="application/json",
+                                                             buffer=json.dumps(report).encode()))
+
+            upload()
+            expect(page.locator("#items dt")).to_have_count(16)
+            page.locator("#batch").fill("1")
+            expect(page.locator("#items")).to_contain_text("Failed · code 5")
+            page.locator("#batch").fill("8191")
+            expect(page.locator("#offset")).to_contain_text("Empty position")
+            page.locator("#height").select_option("2")
+            expect(page.locator("#items dt")).to_have_count(0)
+            txs[-1]["index"] = 0
+            upload()
+            expect(page.locator("#status")).to_contain_text("rejected")
+            expect(page.locator("#view")).to_be_hidden()
+            expect(page.locator("#digest")).to_be_empty()
+            print("PASS sub-batch navigation, execution status and stale report removal")
             assert not errors, errors
             print("PASS mobile slot link, proof, download, selection reset, wrong proof and foreign link")
         finally:

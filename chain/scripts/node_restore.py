@@ -299,7 +299,7 @@ def drill_transfers(binary, home, env, network, rpc, port, log):
     return ids
 
 
-def drill(tmp):
+def drill(tmp, study_dir=None):
     binary = tmp / "chaind"
     sp.run(["go", "build", "-mod=readonly", "-o", binary, "./cmd/chaind"],
            cwd=CHAIN, check=True, env=dict(os.environ, GOMAXPROCS="2"))
@@ -359,7 +359,7 @@ def drill(tmp):
                     window = subbatch_study.replay(rpc, network, fingerprint, before)
                     require(subbatch_study.replay(other, network, fingerprint, before) == window,
                             "Follower ISBP window differs")
-                    index = subbatch_archive.exercise(tmp, rpc, network, fingerprint, before, ids, window)
+                    index = subbatch_archive.exercise(study_dir or tmp, rpc, network, fingerprint, before, ids, window)
                     print("PASS indexed drill TX", json.dumps(index), flush=True)
                     study = (fingerprint, window)
                 print("Peer comparison", json.dumps(peers), flush=True)
@@ -410,14 +410,20 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--report", type=Path, help="Create a new JSON file with public drill evidence")
     mode.add_argument("--verify", nargs=3, metavar=("REPORT", "PUBLIC", "HEAD"))
+    parser.add_argument("--study-dir", type=Path, help="New directory for the disposable ISBP archive and indexes")
     args = parser.parse_args()
+    if args.study_dir:
+        if args.verify or os.environ.get("INPINITY_RELEASE_CHECK") != "1":
+            parser.error("--study-dir requires a new drill with INPINITY_RELEASE_CHECK=1")
+        args.study_dir = args.study_dir.resolve()
+        args.study_dir.mkdir(mode=0o700)
     if args.verify:
         path, public, head = args.verify
         verify_report(json.loads(Path(path).read_bytes()), public, head)
         print("Verified drill transcript")
     else:
         with tempfile.TemporaryDirectory(prefix="inpinity-drill-") as directory:
-            result = json.dumps(drill(Path(directory).resolve()), indent=2)
+            result = json.dumps(drill(Path(directory).resolve(), args.study_dir), indent=2)
             if args.report:
                 with args.report.open("x", encoding="utf-8") as output:
                     print(result, file=output)

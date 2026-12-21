@@ -65,6 +65,7 @@ jobs:
           python -B -m unittest discover -s scripts -p test_recovery_witness.py -v
           python -B - <<'PY'
           import json
+          import os
           from pathlib import Path
           import tempfile
           import socket
@@ -77,7 +78,11 @@ jobs:
               with tempfile.TemporaryDirectory() as tmp:
                   report = Path(tmp) / "report.json"
                   cmd = [sys.executable, "-B", "scripts/node_restore.py"]
-                  subprocess.run(cmd + ["--report", report], check=True)
+                  study = Path(tmp) / "study"
+                  subprocess.run(cmd + ["--report", report, "--study-dir", study], check=True)
+                  subprocess.run(["go", "test", "-mod=readonly", "./x/subbatch/merkle", "-count=1",
+                                  "-run", "^TestCometArchiveProofs$", "-v"], check=True,
+                                 env=dict(os.environ, INPINITY_DRILL_ARCHIVE=str(study / "isbp.json")))
                   data = json.loads(report.read_bytes())
                   book = data["incident"]
                   verify = cmd + ["--verify", report, book["public"], book["head"]]

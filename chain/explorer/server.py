@@ -23,6 +23,8 @@ ROOT = Path(__file__).resolve().parents[2]
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
+    "/explorer/subbatch.html": ("chain/explorer/subbatch.html", "text/html; charset=utf-8"),
+    "/explorer/subbatch.js": ("chain/explorer/subbatch.js", "text/javascript; charset=utf-8"),
     "/explorer/modules/slot-audit.js": ("explorer/modules/slot-audit.js", "text/javascript; charset=utf-8"),
     "/explorer/modules/inpimage.js": ("explorer/modules/inpimage.js", "text/javascript; charset=utf-8"),
     "/explorer/modules/vision.js": ("explorer/modules/vision.js", "text/javascript; charset=utf-8"),
@@ -233,6 +235,10 @@ class Handler(BaseHTTPRequestHandler):
             except OSError:
                 self.reply_json(404, {"error": "static file unavailable"})
                 return
+            if relative == "explorer/index.html":
+                # Only this loopback bridge serves the drill viewer.
+                link = b'<a href="./ai.html">AI Studio</a>'
+                data = data.replace(link, link + b'<a href="./subbatch.html">Sub-batches</a>', 1)
             self.respond(200, data, kind)
             return
         self.reply_json(404, {"error": "route not allowed"})

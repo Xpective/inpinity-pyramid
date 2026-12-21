@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sub-batches · INPINITY Explorer</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="stylesheet" href="./live.css">
+  <script defer src="./subbatch.js"></script>
+</head>
+<body>
+<main class="shell">
+  <nav class="explorer-nav"><a href="./">← Pyramid Explorer</a></nav>
+  <section class="hero">
+    <div class="eyebrow">ISBP V0 · OFFLINE DRILL</div>
+    <h1>Sub-batch <span>navigator</span></h1>
+    <p class="hero-copy">Inspect the committed order and reported execution codes from a recovery drill. Your file stays in this browser.</p>
+  </section>
+  <section class="panel live-panel">
+    <label for="report">Recovery JSON · up to 2 MiB</label>
+    <input id="report" type="file" accept=".json,application/json">
+    <p class="live-status" role="status" id="status">No report loaded.</p>
+    <div id="view" hidden>
+      <p>Unverified off-chain index · no pending transactions. Results come from RPC. This view does not authenticate headers or signatures.</p>
+      <dl class="live-detail">
+        <div><dt>Drill network</dt><dd id="network"></dd></div>
+        <div><dt>Block range</dt><dd id="range"></dd></div>
+        <div class="wide"><dt>Index SHA-256</dt><dd id="digest"></dd></div>
+      </dl>
+      <label for="height">Block</label>
+      <select id="height"></select>
+      <label for="batch">Virtual position (0–8191)</label>
+      <input id="batch" type="number" min="0" max="8191" value="0">
+      <p id="offset" class="live-status" aria-live="polite"></p>
+      <dl id="items" class="live-detail"></dl>
+    </div>
+  </section>
+</main>
+</body>
+</html>
