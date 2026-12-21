@@ -133,3 +133,9 @@ CI deployment and external anchor roles remain separate. Verify new keys
 and backup offline before any rotation; avoid running two validators with
 one consensus key, preserve signing state, rehearse on disposable nodes.
 No production rotation, revocation or transfer is performed by this code.
+
+Security-Report bindet das Journal zusätzlich an denselben Genesis-
+Fingerprint und verlangt den externen Journal-Pin. Optional wird ein
+älterer Recovery-Checkpoint vollständig mit dem bestehenden Verifier
+nachgeprüft und auf dieselbe Identität geprüft. Keine lückenlose
+historische Verbindung zwischen diesen separaten Fenstern behauptet.

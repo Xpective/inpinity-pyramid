@@ -507,3 +507,7 @@ SUCCESS. 248/248 Markdown ohne Audit-Probleme.
 Genesis-Artefaktprüfung, historischem Regel-/Supply-Abgleich, signierten
 Headern und gepinntem Event-Journal. Claim-Prüfung bleibt isolierter SDK-Test;
 Report behauptet keine Live-Claim-Aktivierung oder vollständige Sicherheit.
+
+206–225 Folgecommit: optional re-verifizierter Checkpoint, identischer
+Genesis-Fingerprint über Journal und neues Blockfenster; externe Pins
+obligatorisch. Keine durchgehende AppHash-Replay-Kette behauptet.

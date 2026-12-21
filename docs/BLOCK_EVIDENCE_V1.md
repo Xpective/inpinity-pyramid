@@ -136,3 +136,8 @@ are directly committed by ConsensusParams.Hash; full parameters and bank
 snapshots are still RPC observations, not independent state proofs. Binary
 provenance at historical heights remains unverified. Report digest is an
 integrity pin, not a consensus or production-authorization proof.
+
+Die Header-Versionsfelder werden im Folgecommit direkt mit dem vom
+Go-Verifier geprüften Header verglichen, nicht nur mit dem RPC-Record.
+Journal und optionaler früherer Checkpoint müssen exakt denselben
+Genesis-Fingerprint tragen. Keine lückenlose Historie zwischen Fenstern.

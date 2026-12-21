@@ -51,6 +51,8 @@ class SecurityTest(unittest.TestCase):
         with self.assertRaises(ValueError):a.bind_history(bundle,rr,bad,evidence,verified)
         bad=deepcopy(evidence);bad["headers"][0]["consensus_hash"]="0"*64
         with self.assertRaises(ValueError):a.bind_history(bundle,rr,bb,bad,verified)
+        bad=deepcopy(evidence);bad["headers"][0]["version"]["app"]="99"
+        with self.assertRaises(ValueError):a.bind_history(bundle,rr,bb,bad,verified)
         bad=deepcopy(verified);bad["signed_power"]=2
         with self.assertRaises(ValueError):a.bind_history(bundle,rr,bb,evidence,bad)
 
@@ -62,3 +64,12 @@ class SecurityTest(unittest.TestCase):
         body["production_authorized"]=True
         doc=a.seal(body)
         with self.assertRaises(ValueError):a.verify(doc,doc["report_sha256"])
+
+    def test_identity_separation(self):
+        observed={"fingerprint":"a"*64,"first":17000}
+        journal={"profile":{"network":a.b.NETWORK,"genesis_root":a.b.ROOT,"fingerprint":"a"*64},"external_pin_checked":True}
+        target={"network":a.b.NETWORK,"genesis_root":a.b.ROOT,"fingerprint":"a"*64,"height":16000}
+        a.bind_identity(observed,journal,target)
+        with self.assertRaises(ValueError):a.bind_identity(observed,journal,dict(target,fingerprint="b"*64))
+        with self.assertRaises(ValueError):a.bind_identity(observed,journal,dict(target,height=17000))
+        with self.assertRaises(ValueError):a.bind_identity(observed,dict(journal,external_pin_checked=False),target)
