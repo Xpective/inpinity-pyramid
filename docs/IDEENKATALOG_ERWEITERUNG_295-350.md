@@ -97,13 +97,21 @@
 ## 21. Interoperability (335–342)
 
 335. **Cross-chain Slot Reference:** Referenz bindet Ursprungs-Chain-ID, Genesis-Root, Koordinaten und Proof-Version.
+   - [x] [Slot-Beleg und Herkunft](INTEROPERABILITY_V1.md) im Offline-Test.
 336. **Asset Mapping Registry:** dokumentiert Ursprung, lokale Repräsentation, Dezimalpräzision und Mint-/Burn-Verantwortung.
+   - [x] [Eindeutige Asset-Zuordnung](INTEROPERABILITY_V1.md) im Offline-Test.
 337. **Relayer Health Monitor:** misst Verzögerung, Fehlerrate und Erreichbarkeit ohne daraus ungeprüfte Finalität abzuleiten.
+   - [x] [Relayer-Messwerte](INTEROPERABILITY_V1.md) im Offline-Test.
 338. **Replay Protection:** jede Cross-chain-Aktion erhält eindeutige Packet-/Proof-Referenz und Replay-Schutz.
+   - [x] [Doppelte Zustellung nach Neustart](INTEROPERABILITY_V1.md) im Offline-Test.
 339. **Light Client Upgrade Tests:** Upgrade- und Expiry-Verhalten vor jeder produktiven Verbindung simulieren.
+   - [x] [Revisionswechsel und Fristgrenze](INTEROPERABILITY_V1.md) im Offline-Test.
 340. **Bridge Threat Model:** jede Verbindung dokumentiert Vertrauensannahmen, Schlüsselrisiken, Pausenmechanismen und Wiederherstellung.
+   - [x] [Pausenregel im Risikomodell](INTEROPERABILITY_V1.md) im Offline-Test.
 341. **Cross-chain Proof Cache:** Off-chain Cache für bereits geprüfte Proofs, niemals Autorität über den aktuellen Konsenszustand.
+   - [x] [Begrenzter Proof-Cache](INTEROPERABILITY_V1.md) im Offline-Test.
 342. **Asset Supply Reconciliation:** periodischer Abgleich von Ursprungs- und Repräsentations-Supply mit Alarm bei Abweichung.
+   - [x] [Exakte Deckungsprüfung](INTEROPERABILITY_V1.md) im Offline-Test.
 
 ## 22. Explorer & Data Intelligence (343–350)
 

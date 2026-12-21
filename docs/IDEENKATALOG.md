@@ -127,6 +127,7 @@ Alle Werte sind ein ökonomischer Entwurf, keine implementierte oder freigegeben
 81. Liquidität unter 100 INPI als Flag-Vorschlag.
 82. Mehr als 90% Halterkonzentration beim Creator als Flag-Vorschlag.
 83. Supply-Änderung über 50% in einer Stunde als Flag-Vorschlag.
+   - [x] [Stündliche Supply-Warnung](INTEROPERABILITY_V1.md) im Offline-Test.
 84. Zuständigkeit für Creator- und Scam-Regeln in x/creator; nicht in einem Guardian-Gatekeeper.
 
 **Voraussetzungen:** belastbare Oracle-Quellen, manipulationsresistente Preis-/Liquiditätsdaten, Berufungsprozess, False-Positive-Behandlung und klare Unterscheidung zwischen Warnung, Schutzmaßnahme und Sanktion. Keine automatische dauerhafte Sperre nur auf Basis eines einzelnen externen Signals.
