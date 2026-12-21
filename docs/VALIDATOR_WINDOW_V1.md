@@ -85,3 +85,15 @@ Validator mit Power 100. Die acht Höhen dazwischen wurden hier nicht
 ausgewertet. Auch die Laufzeittests, 100 Python-Tests und Go-Prüfungen
 bestanden. Die letzte gemeldete Höhe war 12.857. Die Höhe der gebundenen
 Token prüft das [SDK-Profil](VALIDATOR_PROFILE_V1.md) separat.
+
+## Lokaler Quorumtest
+
+`python3 -B chain/scripts/validator_drill.py` startet vier gleich gewichtete
+Validatoren in temporären Verzeichnissen. Nach fünf Höhen mit drei Stimmen
+stoppt ein zweiter Prozess. Nach zwei Sekunden Wartezeit müssen beide
+verbleibenden RPCs über 13 Stichproben im Abstand von mindestens 500 ms
+dieselbe Höhe und denselben Blockhash melden. Nach Rückkehr des dritten
+Validators müssen vier weitere Höhen jeweils drei Stimmen aufweisen.
+Alle vier Knoten müssen anschließend den Haltblock und 100 historische
+Blöcke bestätigen. Dieses Zeitfenster belegt nur das beobachtete Verhalten
+im lokalen Test. Unabhängige Betreiber und Netzpartitionen bleiben offen.

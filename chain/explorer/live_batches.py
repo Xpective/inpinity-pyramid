@@ -59,5 +59,5 @@ class Observer:
             failures[i//16] += int(code != 0)
         pending = number(rpc("num_unconfirmed_txs")["n_txs"])
         return dict(network=NETWORK, height=str(height), block=row["block_hash"],
-                    timestamp=block["header"]["time"], transactions=count,
+                    previous=row["previous_block_hash"], timestamp=block["header"]["time"], transactions=count,
                     pending=str(pending), failures=failures, group=16)

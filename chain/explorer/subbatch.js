@@ -92,7 +92,7 @@ navigatorView();
 function monitorBatches() {
   const el = id => document.getElementById(id);
   const control = el("watch"), groups = el("live-group");
-  let active = false, token = 0, timer, request;
+  let active = false, token = 0, timer, request, last;
   function clear(message) {
     for (const id of ["observed-height","included","failed","pending","observed-id"]) el(id).textContent = "—";
     groups.replaceChildren();
@@ -116,9 +116,21 @@ function monitorBatches() {
           !Number.isInteger(n) || n < 0 || n > 131072 || !Array.isArray(d.failures) ||
           d.failures.length !== Math.ceil(n/16) ||
           d.failures.some((v,i) => !Number.isInteger(v) || v < 0 || v > Math.min(16,n-i*16))) throw Error();
+      if (typeof d.height !== "string" || !/^[1-9]\d{0,18}$/.test(d.height) ||
+          !/^[0-9a-f]{64}$/.test(d.previous)) throw Error();
+      const height = BigInt(d.height);
+      const delta = last ? height - last.height : null;
+      if (delta !== null && (delta < 0n || (delta === 0n && d.block !== last.block) ||
+          (delta === 1n && d.previous !== last.block))) {
+        token++;
+        clear("Conflicting block history. Stop and restart monitoring to reset.");
+        return;
+      }
+      const gap = delta !== null && delta > 1n ? (delta - 1n) + " blocks not sampled · " : "";
+      last = {height, block:d.block};
       const selected = groups.value;
       const age = Date.now()-stamp;
-      clear((age > 60000 || age < -10000 ? "Stale block or clock mismatch · " : "RPC sample · ") + d.timestamp);
+      clear(gap + (age > 60000 || age < -10000 ? "Stale block or clock mismatch · " : "RPC sample · ") + d.timestamp);
       el("observed-height").textContent = d.height;
       el("observed-id").textContent = d.block;
       el("pending").textContent = d.pending;
@@ -143,6 +155,7 @@ function monitorBatches() {
     }
   }
   control.onclick = () => {
+    last = null;
     active = !active;
     token++;
     clearTimeout(timer);

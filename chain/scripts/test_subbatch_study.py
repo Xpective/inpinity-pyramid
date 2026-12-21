@@ -137,7 +137,12 @@ class StudyTest(unittest.TestCase):
             pin = a.sha(source.read_bytes()).hex()
             first = a.rebuild(source, pin, root/"first")
             from subbatch_benchmark import measure
-            self.assertEqual(measure(source, pin, 2)["index_sha256"], first["index_sha256"])
+            report = measure(source, pin, 2)
+            self.assertEqual(report["index_sha256"], first["index_sha256"])
+            self.assertGreater(report["fallback_ns"], 0)
+            self.assertEqual(report["archive_plus_index_bytes"],
+                             source.stat().st_size + (root/"first").stat().st_size)
+            self.assertEqual(report["rebuild_blocks_per_second"], 10**9 // report["rebuild_ns"])
             bad = root/"bad"
             bad.write_bytes(b"damaged")
             paths = [root/"missing", bad, source]

@@ -29,3 +29,24 @@ class DelegationTest(unittest.TestCase):
                 self.tally(events, [])
         with self.assertRaises(ValueError):
             self.tally([], [("a","yes"),("a","no")])
+
+    def test_receipt_direct_quorum(self):
+        from delegation_study import receipt
+        from block_evidence import digest
+        events = [Event(1,"a","b",20), Event(1,"c","b",20)]
+        def run(votes, quorum=5000, approval=10000):
+            return receipt(["a","b","c"], events, votes, 10, mode="delegated",
+                           cap=3, proposal="ab"*32, quorum_bps=quorum, approval_bps=approval)
+        self.assertFalse(run([("b","yes")])["body"]["quorum_met"])
+        votes = [("b","yes"), ("a","abstain")]
+        report = run(votes)
+        self.assertTrue(report["body"]["passed"])
+        self.assertEqual(report, run(votes[::-1]))
+        self.assertEqual(report["sha256"], digest(report["body"]))
+        self.assertFalse(run([("a","abstain"),("b","abstain")])["body"]["passed"])
+        split = [("b","yes"), ("a","no")]
+        self.assertTrue(run(split, approval=6666)["body"]["passed"])
+        self.assertFalse(run(split, approval=6667)["body"]["passed"])
+        for bad in (0, True, 10001):
+            with self.assertRaises(ValueError):
+                run(votes, bad)

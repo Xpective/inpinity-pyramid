@@ -65,3 +65,20 @@ def snapshot(voters, events, ballots, cutoff, *, mode, cap):
         totals[direct.get(voter, "missing")] += weight
     require(sum(totals.values()) == len(voters), "Double count")
     return dict(height=cutoff, mode=mode, totals=totals, peak=max(power.values()))
+
+
+def receipt(voters, events, ballots, cutoff, *, mode, cap, proposal, quorum_bps, approval_bps):
+    """GOV-056 aggregate simulation. Require direct participation separately from delegation."""
+    from block_evidence import digest, hash32
+    proposal = hash32(proposal)
+    require(all(type(b) is int and 1 <= b <= 10000 for b in (quorum_bps, approval_bps)),
+            "Invalid thresholds")
+    result = snapshot(voters, events, ballots, cutoff, mode=mode, cap=cap)
+    totals = result["totals"]
+    decisive = totals["yes"] + totals["no"]
+    quorum = len(ballots)*10000 >= quorum_bps*len(voters)
+    approved = decisive > 0 and totals["yes"]*10000 >= approval_bps*decisive
+    body = dict(schema="inpinity.gov.study.v1", proposal=proposal, snapshot=result,
+                seats=len(voters), direct=len(ballots), cap=cap, quorum_bps=quorum_bps,
+                approval_bps=approval_bps, quorum_met=quorum, passed=quorum and approved)
+    return dict(body=body, sha256=digest(body))

@@ -324,3 +324,15 @@ positive, begrenzte Anerkennung, gleichwertiger nichtfinanzieller Weg,
 keine allgemeine soziale Rangordnung. Maximaler Bonus nur in separat
 budgetiertem freiwilligem Hilfsanteil; reguläre Stimmen gleichgewichtet.
 Vorschlag zur Entscheidung, keine neuen aktiven Rechte.
+
+### GOV-056 · Erster Offline-Beleg
+
+`receipt` in `chain/scripts/delegation_study.py` bindet den Vorschlagsdigest,
+Stichtag, Modus, Obergrenze, aggregierte Stimmen und Schwellen an einen
+versionierten JSON-Beleg. Im Testmodell zählt jede direkt abgegebene
+Stimme einschließlich Enthaltung einmal zum Teilnahmequorum. Delegierte
+Sitze erhöhen nur das Gewicht im Ergebnis. Die Zustimmung bezieht sich
+auf Ja und Nein und erfordert mindestens eine entscheidende Stimme.
+Beide Schwellen sind inklusive und werden in Basispunkten übergeben.
+Der Digest erlaubt einen Vergleich mit einem separat bekannten Wert.
+Identitätsprüfung, Signaturen, Einspruch und Ausführung bleiben offen.

@@ -13,7 +13,7 @@ import tempfile
 import time
 import tomllib
 
-from block_evidence import ROOT, block_record, number, require, rpc_client
+from block_evidence import ROOT, block_record, hash32, number, require, rpc_client
 from node_restore import CHAIN, configure, history, startup_error
 from state_compare import compare_records
 from validator_window import address, members, votes
@@ -83,6 +83,25 @@ def participation(rpc, powers, start, end):
     return counts
 
 
+def observe_halt(pair, network):
+    """Allow in-flight commits to settle, then sample both live RPCs for six seconds."""
+    require(len(pair) == 2, "Expected two survivors")
+
+    def tip(node):
+        status = node[-1]("status")
+        require(status["node_info"]["network"] == network, "Wrong network")
+        sync = status["sync_info"]
+        return number(sync["latest_block_height"]), hash32(sync["latest_block_hash"])
+
+    time.sleep(2)
+    anchor = tip(pair[0])
+    for sample in range(13):
+        if sample:
+            time.sleep(0.5)
+        require([tip(node) for node in pair] == [anchor, anchor], "Unstable halt")
+    return anchor
+
+
 def drill(tmp):
     binary = tmp/"chaind"
     sp.run(["go", "build", "-mod=readonly", "-o", binary, "./cmd/chaind"], cwd=CHAIN, check=True)
@@ -141,8 +160,16 @@ def drill(tmp):
         ready(nodes[:3], network, first+5)
         outage = participation(primary, powers, first, first+4)
         require(outage[offline] == 0 and sum(outage.values()) == 15, "Expected 3/4 during outage")
+        stop(nodes[2][1])
+        halted, anchor = observe_halt(nodes[:2], network)
+        require(halted >= first+5, "Height regression")
+        nodes[2] = start(2)
+        ready(nodes[:3], network, halted+6)
+        resumed = participation(primary, powers, halted+2, halted+5)
+        require(resumed[offline] == 0 and sum(resumed.values()) == 12,
+                "Expected three signers after quorum restoration")
         nodes[3] = start(3)
-        statuses = ready(nodes, network, max(102, first+10))
+        statuses = ready(nodes, network, max(102, halted+10))
         require(identities(statuses) == powers and statuses[3]["node_info"]["id"] == ids[3],
                 "Changed identity after restart")
         last = max(number(s["sync_info"]["latest_block_height"]) for s in statuses)+15
@@ -152,6 +179,8 @@ def drill(tmp):
         baseline = history(primary, network, last, last-99)
         checks = []
         for _, _, _, rpc in nodes:
+            require(block_record(rpc, halted, network=network)["block_hash"] == anchor,
+                    "Halt block changed after recovery")
             checks.append(compare_records(baseline, history(rpc, network, last, last-99)))
             info = rpc("abci_info")["response"]
             height = number(info["last_block_height"])
@@ -159,6 +188,7 @@ def drill(tmp):
             require(base64.b64decode(info["last_block_app_hash"], validate=True).hex() ==
                     block_record(primary, height+1, network=network)["prior_app_hash"], "ABCI mismatch")
         return dict(network=network, validators=4, power_each=min(powers.values()),
+                    halted_height=halted, halt_hash=anchor, restored_votes=sorted(resumed.values()),
                     outage_heights=[first, first+4], outage_votes=sorted(outage.values()),
                     resumed_votes=sorted(counts.values()), compared=checks[0], abci_checks=len(checks))
 

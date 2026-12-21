@@ -9,7 +9,7 @@ import tempfile
 from time import perf_counter_ns
 
 from block_evidence import require
-from subbatch_archive import rebuild, pinned_bytes
+from subbatch_archive import rebuild, pinned_bytes, recover
 from subbatch_study import Context, GROUPS, build, verify
 
 
@@ -46,8 +46,27 @@ def measure(archive, pin, rounds):
         index, elapsed = timing(run, rounds)
         raw = pinned_bytes(archive, pin)
         source = json.loads(raw)
+        # Exercise failover without touching the supplied archive or production paths.
+        mirror = Path(folder)/"mirror"
+        mirror.mkdir()
+        replica = mirror/"isbp.json"
+        replica.write_bytes(raw)
+        damaged = Path(folder)/"damaged.json"
+        damaged.write_bytes(raw[:-1])
+
+        def failover():
+            paths.append(Path(folder)/f"fallback-{len(paths)}.sqlite")
+            selected, restored = recover([damaged, replica], pin, paths[-1])
+            require(selected == 1 and restored == index, "Fallback index drift")
+            return restored
+
+        direct_size = paths[-1].stat().st_size
+        _, fallback_ns = timing(failover, rounds)
         return dict(network=source["network"], archive_sha256=pin, archive_bytes=len(raw),
-                    sqlite_bytes=paths[-1].stat().st_size, index_sha256=index["index_sha256"],
+                    sqlite_bytes=direct_size, fallback_ns=fallback_ns,
+                    archive_plus_index_bytes=len(raw)+direct_size,
+                    rebuild_blocks_per_second=index["blocks"]*10**9//max(elapsed, 1),
+                    index_sha256=index["index_sha256"],
                     blocks=index["blocks"], occupied=index["occupied"], rebuild_ns=elapsed,
                     tx_bytes=sum(len(base64.b64decode(t, validate=True)) for b in source["blocks"] for t in b["txs"]),
                     transactions=len(index["transactions"]),

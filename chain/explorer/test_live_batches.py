@@ -29,6 +29,7 @@ class ObserverTest(unittest.TestCase):
         out = obs.snapshot(self.read)
         self.assertEqual((out["height"], out["pending"], out["transactions"]), ("9", "23", 17))
         self.assertEqual(out["failures"], [0,1])
+        self.assertEqual(out["previous"], "aa"*32)
         self.assertNotIn("txs", out)
         with self.assertRaisesRegex(ValueError, "rate"):
             obs.snapshot(self.read)

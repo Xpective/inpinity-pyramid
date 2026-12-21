@@ -222,6 +222,18 @@ Git main, Implementierung ausschließlich unter chain/, Spezifikationen unter do
 - [x] P0.4 – [DataHash und Standardbeweise](BLOCK_EVIDENCE_V1.md) für beide Transaktionen geprüft. Die Go-Probe verwirft veränderte Bytes.
 - [ ] P0.4 – Unabhängige Header-Verifikation, authentisierte Ergebniscodes und externes Archiv.
 - [x] P0.5 – [Explorer-Navigator](EXPLORER_LIVE_V1.md) für lokale Berichte einschließlich leerer Positionen und fehlgeschlagener Ausführung. Mobiltest mit Gruppenwechsel.
-- [ ] P0.5 – Live-Status und Trennung von Pending und Commit bei einem späteren Stream.
+- [x] P0.5 – Lokale RPC-Stichproben trennen Pending, enthaltene TX und fehlgeschlagene Ausführung. Lücken werden ausgewiesen. Bei widersprüchlichen Folgeblöcken pausiert die Anzeige bis zum manuellen Neustart.
+- [ ] P0.5 – Lückenloser Stream mit Nachladen übersprungener Höhen.
 
 Aus dem Repository-Stamm führt `python3 -B chain/scripts/subbatch_study.py` die Speicherrechnung in ganzen Bytes aus. Der Test `test_storage` vergleicht die Archivgrößen der Profile 1 und 16 für alle neun Szenarien. Die Zahlen beschreiben den optionalen Modellindex. Der vorhandene CometBFT-Block wird dadurch nicht kleiner.
+
+## Messung und Wiederanlauf
+
+`python3 -B chain/scripts/subbatch_benchmark.py --rounds 5` misst 20 synthetische
+Kombinationen. Mit `--archive DATEI --expect SHA256` misst das Werkzeug zusätzlich
+den Median des direkten Wiederaufbaus und den Wechsel von einer gekürzten
+Kopie zu einer vollständigen Kopie in einem getrennten lokalen Ordner.
+`fallback_ns` enthält beide Leseversuche, Neuaufbau und Ergebnisvergleich.
+`archive_plus_index_bytes` summiert die logischen Dateigrößen einer Kopie
+und eines Index. `rebuild_blocks_per_second` beschreibt den lokalen
+SQLite-Wiederaufbau. Konsensdurchsatz und entfernte Speicher sind ungemessen.
