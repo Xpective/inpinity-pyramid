@@ -1,6 +1,7 @@
 package app
 
 import (
+	"crypto/sha256"
 	"encoding/json"
 	"strings"
 	"testing"
@@ -63,6 +64,15 @@ func TestCreatorPyramidIsolation(t *testing.T) {
 	third := ms.Commit()
 	require.NotEqual(t, first.Hash, second.Hash)
 	require.NotEqual(t, second.Hash, third.Hash)
+	// Compare with the validated Git inputs, independently of the store export.
+	audit, err := pyramid.AuditGenesis(ctx)
+	require.NoError(t, err)
+	require.Equal(t, sha256.Sum256(expected.PiDigits), audit.PiDigitsSHA256)
+	require.Equal(t, sha256.Sum256(expected.PhiDigits), audit.PhiDigitsSHA256)
+	require.Equal(t, expected.GenesisSlotRoot[:], audit.GenesisSlotRoot[:])
+	require.Equal(t, expected.SlotCount, audit.SlotCount)
+	require.Equal(t, expected.CompleteRows, audit.CompleteRows)
+	require.Equal(t, third, ms.LastCommitID())
 	exported, err := pyramid.ExportGenesis(ctx)
 	require.NoError(t, err)
 	assertProductionGenesisEquivalent(t, expected, exported)

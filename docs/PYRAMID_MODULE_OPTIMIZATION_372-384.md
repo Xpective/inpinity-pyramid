@@ -61,6 +61,9 @@ Requirements:
 
 ### 374 – Independent Genesis integrity audit
 
+- [x] `TestCreatorPyramidIsolation` compares the keeper audit after three commits with the validated Git Genesis inputs. It checks hashes of the 999,999 canonical decimal digits per constant, geometry, root and unchanged commit ID. Separate persisted reference hashes remain outside the keeper.
+- [x] The isolated [ISBP replay](SUBBATCH_ARCHITECTURE_V1.md) uses the existing Pyramid identity fingerprint (373, 382) from the offline preflight (378, 381). It binds the block context without consuming Pyramid slots. The public proof service (376) and store migration (380) remain blocked.
+
 A read-only audit re-reads canonical keeper state through the existing export/validation path and reports exact stored lengths, SHA-256 digests derived from the canonical bytes, geometry metadata, and the recomputed Genesis root.
 
 The audit must not repair or rewrite state. Errors identify the failed validation without exposing stored digit contents. Root recomputation must report that the current algorithm remains draft.

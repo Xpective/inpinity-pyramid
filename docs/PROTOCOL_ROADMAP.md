@@ -61,6 +61,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 
 ## Gate 4 — Validator-Konfiguration und lokale Genesis-Validierung implementieren
 
+- [x] 374 – Keeper-Audit gegen die kanonischen Git-Ziffern nach Creator-Commits. [ISBP-Studie](SUBBATCH_PERFORMANCE_PLAN_V1.md) mit PIC, neun Vektoren und Restore-Vergleich. Kein neuer Konsenspfad.
 - [x] 362–371 [Teilprüfungen](IDEENKATALOG_ERWEITERUNG_354-371.md) für Release, Bank, Keeper, Migration und Slot-Proofs. DEC-002, Merkle-Freeze und INPI-Regeln bleiben offen.
 - [x] 354–361 [Genesis-Tests und Wiederherstellung](GENESIS_COMPATIBILITY_MATRIX.md) mit Schreibfehlern, Versionsmatrix und AppHash-Replay. Plattformvergleich und Spitzenspeicher offen.
 - [x] 351, 353, 371, 378 und 381 [Offline-Abgleich der ursprünglichen Genesis](IDEENKATALOG_ERWEITERUNG_351-353.md) mit dem kompilierten Modulprofil. Freigabe durch unabhängige Betreiber offen.

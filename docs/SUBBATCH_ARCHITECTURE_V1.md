@@ -123,3 +123,23 @@ Blockarchiv enthält Original-TX, Header, Commit, Validator-Set- und Versions-/U
 Keine INPI für MicroBatches. [Economy Engine](INPI_ECONOMY_ENGINE_V1.md) bleibt maßgeblicher Entwurf; 100 INPI je Reward-MacroBlock am Anfang, Halving und Cap nicht durch ISBP geändert. Gebühren sind Transfers, kein zusätzlicher Mint. Mehr TPS ist keine Nachfragegarantie. [AI Economic Observatory](AI_ECONOMIC_OBSERVATORY_V1.md) mit Performance Observatory verknüpfen: empirische Daten, getrennte synthetische Szenarien, Quellenbindung, Counter-Mind, Holdout, Memory Pyramid, menschliche Freigabe. Kein AI-Signer oder automatischer Konsens-/Budgetwechsel. [Human Sovereignty](HUMAN_SOVEREIGNTY_63_37.md) gilt unverändert.
 
 Nächster Schritt: [Performance- und Langzeitplan](SUBBATCH_PERFORMANCE_PLAN_V1.md). Off-chain P0 nach Bestandsabgleich; keine Live-Aktivierung.
+
+## 9. Offline-Testformat ISBP V0
+
+Der Test verwendet SHA-256 über die Verkettung von ASCII `ISBP`, einem Versionsbyte 0, einem Tag-Byte und den Feldern der folgenden Tabelle. Alle Integer sind vorzeichenlos und Big Endian. Hashes belegen 32 Rohbytes. Das Format gilt ausschließlich für die Studie.
+
+| Tag | Felder in Reihenfolge |
+|---|---|
+| 0 | TX-Index im Block (u32), SHA-256 der rohen TX |
+| 1 | Linker und rechter innerer Hash |
+| 2 | Keine Felder, inneres Padding bis zur Gruppengröße |
+| 3 | Äußerer Index (u16), tatsächliche TX-Anzahl (u8), innerer Root |
+| 4 | Keine Felder, unbesetzte äußere Position |
+| 5 | Linker und rechter äußerer Hash |
+| 6 | Länge der ASCII-Chain-ID (u16), Chain-ID, PIC-Fingerprint, Höhe (u64), Block-ID-Hash, Gruppengröße (u8), TX-Gesamtzahl (u32), äußerer Root |
+
+Gruppen beginnen bei Index 0. Die letzte Gruppe wird rechts aufgefüllt. Unbelegte Gruppen erhalten Tag 4. Python berechnet nur den belegten Präfix und einen Leerwert je Ebene, Go bildet im Test alle 8192 Positionen. Der Pfad enthält zuerst die inneren und dann 13 äußere Geschwister, jeweils vom Blatt nach oben. Der Prüfer erhält den erwarteten Root separat. Bei 16 TX je Gruppe sind es 544 Hash-Bytes. Der leere Block hat keine Inklusionspfade.
+
+Die neun gemeinsamen Vektoren in `chain/x/subbatch/merkle/vectors.json` verwenden `study-1`, Höhe 42, 32-mal Byte 0x11 als Test-Fingerprint und 32-mal Byte 0x22 als Block-ID. Jede Test-TX besteht aus ihrem u32-Index. Die tatsächliche Restore-Probe verwendet den Fingerprint des Pyramid-Identitätszertifikats aus dem Preflight und die Block-ID des jeweiligen Headers. Sie vergleicht SHA-256 über die 100 aufeinanderfolgenden Roots. Leere Blöcke bleiben im Vergleich.
+
+Die Probe vergleicht RPC-Daten auf Konsistenz. Ein gemeinsamer falscher Datenlieferant lässt sich damit nicht ausschließen. Der Abgleich mit dem authentisierten CometBFT-DataHash, Ausführungsergebnisse und unabhängige Archivierung bleiben offen. Die Studie enthält keine Beobachtung des Mempools und belegt keine Ankunftszeit.

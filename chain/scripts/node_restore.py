@@ -3,6 +3,7 @@ import argparse
 import base64
 from contextlib import contextmanager
 import state_compare
+import subbatch_study
 import recovery_witness as witness
 import hashlib
 import gzip
@@ -100,12 +101,18 @@ def ports():
         return a.getsockname()[1], b.getsockname()[1]
 
 
-def observe(binary, home, env, network, last, first=2):
+def observe(binary, home, env, network, last, first=2, *, study=None):
     with running(binary, home, env, network, last) as (rpc, status, _):
         identity = (status["node_info"]["id"], status["validator_info"]["address"])
         require(all(identity) and number(status["validator_info"]["voting_power"]) > 0,
                 "Validator unavailable")
-        return identity, history(rpc, network, last, first)
+        rows = history(rpc, network, last, first)
+        if study is not None:
+            fingerprint, expected = study
+            require(subbatch_study.replay(rpc, network, fingerprint, rows[:100]) == expected,
+                    "Restored ISBP window differs")
+            print("PASS ISBP validator, follower and cold restore", json.dumps(expected), flush=True)
+        return identity, rows
 
 
 @contextmanager
@@ -290,11 +297,14 @@ def drill(tmp):
                 and base64.b64decode(pyramid["genesis_slot_root"], validate=True).hex() == ROOT,
                 "Unexpected Genesis")
         cli("genesis", "validate")
+        study = None
+        fingerprint = None
         if os.environ.get("INPINITY_RELEASE_CHECK") == "1":
             from release_check import inspect
             args = (source / genesis, binary, network, "stake")
             first = inspect(*args)
             pin = first["fingerprint"]
+            fingerprint = first["release"]["identity"]["fingerprint"]
             require(inspect(*args, pin)["status"] == "MATCH", "Unstable release fingerprint")
             print("PASS offline release profile and SDK Genesis validation", pin, flush=True)
         configure(source)
@@ -309,6 +319,11 @@ def drill(tmp):
             with running(binary, follower, env, network, 102, peer) as (other, second, _):
                 peers = compare_nodes(rpc, other, network, status, second)
                 before = history(rpc, network, 101)
+                if fingerprint is not None:
+                    window = subbatch_study.replay(rpc, network, fingerprint, before)
+                    require(subbatch_study.replay(other, network, fingerprint, before) == window,
+                            "Follower ISBP window differs")
+                    study = (fingerprint, window)
                 print("Peer comparison", json.dumps(peers), flush=True)
         signed = number(json.loads((source / "data/priv_validator_state.json").read_bytes())["height"])
         require(signed >= 102, "Signing state behind observed tip")
@@ -319,7 +334,7 @@ def drill(tmp):
         restore(image, target, expected)
         shutil.rmtree(image)
         print("Cold image verified, restarting at signing height", signed, flush=True)
-        restored, after = observe(binary, target, env, network, signed + 10)
+        restored, after = observe(binary, target, env, network, signed + 10, study=study)
         require(restored == identity, "Node or validator changed")
         compare(before, after)
         imported = roundtrip(tmp, binary, env, network, target, cli, pyramid, identity)

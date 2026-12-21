@@ -104,7 +104,7 @@ xychart-beta
     title "Super-Profil: Nachweisindex nach 250 Jahren"
     x-axis ["1","4","8","16","32","Root"]
     y-axis "TB" 0 --> 350
-    bar [344.499264,91.539456,45.790752,22.91616,11.479104,0.042048]
+    bar [344.499264,91.538496,45.790272,22.91616,11.479104,0.042048]
 ```
 
 Bei 16 TX/Batch spart das Super-Profil ca. 93,35% des vollen Leaf-Index, nicht des gesamten Archivs. Gesamtarchiv ca. 3253,55 TB statt 3575,13 TB, rund 9% kleiner. Root-only spart rund 99,9878% des Leaf-Index, setzt aber Verfügbarkeit der ursprünglichen Blockdaten voraus. Kein Verlust belegter TX durch Weglassen leerer Leaves. Proof-Pfade: 416 B äußere Hashes, bei 16 TX/Batch plus 128 B innere Hashes. Kein Proof von nicht dokumentierten Empfangsvorgängen.
@@ -195,7 +195,7 @@ flowchart TD
 
 Benchmark-Matrix: leere Blöcke, 10/500/8192 TX als angebotene Last, 1/4/8/16/32 Gruppengrößen, echte Bytes/Gas, Bank-Send/DEX-artige Konflikte/Mehrfachnachrichten/Fehler, 1 lokaler Node dann mindestens vier unabhängige gleichgewichtete Validatoren, Netzwerklatenz/Jitter und Ausfall, Restart, Snapshot/Restore, unabhängige AppHash-Gleichheit. Vergleich Baseline ohne ISBP / off-chain Index / Receipt / späterer Keeper. Metriken: p50/p95/p99 und Max-Latenz je Stufe, erfolgreiche TPS und offered TPS getrennt, Mempool-Rückstau, CPU/RAM, IO/Netzwerk, DB-Wachstum, Proof-Größe und Prüfzeit, Recovery-Zeit, Gebühren je Denom, Kosten. Keine aktive Last gegen Betreiber-Node. SLOs erst nach Messung festlegen; kein 1-ms-Marketingversprechen.
 
-Geplante Dateien nach Bestandsprüfung: chain/scripts/subbatch_study.py, test_subbatch_study.py, subbatch_benchmark.py; später Go Proof-Kandidat unter chain/x/subbatch/merkle/ ohne App-Wiring; chain/ai-engine/knowledge/performance_observatory.py; vorhandener chain/explorer/ ergänzen. Keeper/Proto/EndBlock erst nach Freigabe. Keine leeren Scaffolds oder doppelten State-Owner.
+Ursprünglicher Dateiplan: chain/scripts/subbatch_study.py, test_subbatch_study.py, subbatch_benchmark.py; später Go Proof-Kandidat unter chain/x/subbatch/merkle/ ohne App-Wiring; chain/ai-engine/knowledge/performance_observatory.py; vorhandener chain/explorer/ ergänzen. Keeper/Proto/EndBlock erst nach Freigabe. Keine leeren Scaffolds oder doppelten State-Owner.
 
 ## 7. Verbindliche Arbeitsgrenzen
 
@@ -209,3 +209,15 @@ Geplante Dateien nach Bestandsprüfung: chain/scripts/subbatch_study.py, test_su
 - [ ] Keine automatischen produktiven Deployments oder AI-Rechteausweitung.
 
 Git main, Implementierung ausschließlich unter chain/, Spezifikationen unter docs/. Vor jedem Paket Git fetch, clean tree, ff-only pull, Katalog/Bestandsabgleich. Keine Secrets in Git. Aktuelle Testchain nicht stoppen, resetten oder neu initialisieren. Vorliegende Tabellen sind nachgerechnete Modellreferenzen, keine Ausführungstests. Erster Schritt P0.1 als isoliertes Studienpaket, parallel zur bestehenden Roadmap, ohne Konsensänderung.
+
+
+## 8. Umsetzungsstand der Offline-Studie
+
+- [x] P0.1 – [Testformat](SUBBATCH_ARCHITECTURE_V1.md), leere und belegte Gruppen, 45 Modellvarianten aus drei Lasten, drei Zeiträumen und fünf Gruppengrößen.
+- [x] P0.2 – Neun gemeinsame Go-/Python-Vektoren für dichten und sparsamen Baum. Tests prüfen manipulierte Geschwister, Reihenfolge, Wiederholungen und Profilüberlauf.
+- [ ] P0.2 – Persistenter Index und Wiederaufbau aus unabhängigen Archiven bei reiner Root-Speicherung.
+- [x] P0.3 – Globale Nummer, verschobene Starthöhe, virtuelle Nanosekunden und digitale Wurzel mit uint64-Grenztests.
+- [x] P0.4 – RPC-Vergleich für Höhe 2 bis 101 auf temporärem Validator, Follower und nach Kaltstart mit `INPINITY_RELEASE_CHECK=1`. Der Test erzeugt keine Last. Ein Fenster mit null TX prüft nur leere Blöcke und deren Kontext.
+- [ ] P0.4 – Authentisierter DataHash-Vergleich, unabhängiges Archiv und echte Fehler-TX mit Ergebnisnachweis.
+
+Aus dem Repository-Stamm führt `python3 -B chain/scripts/subbatch_study.py` die Speicherrechnung in ganzen Bytes aus. Der Test `test_storage` vergleicht die Archivgrößen der Profile 1 und 16 für alle neun Szenarien. Die Zahlen beschreiben den optionalen Modellindex. Der vorhandene CometBFT-Block wird dadurch nicht kleiner.

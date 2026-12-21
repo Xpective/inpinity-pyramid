@@ -1,0 +1,47 @@
+[
+  {
+    "count": 0,
+    "group": 16,
+    "root": "f3ba9f649c237d094f14bc242b30d39f714c749550e35ece1cf776b743afe641"
+  },
+  {
+    "count": 1,
+    "group": 16,
+    "root": "44c3ccb245140f0b55caa0f866c20972bec49289410c78f9fadb2d478c8553ab"
+  },
+  {
+    "count": 17,
+    "group": 16,
+    "root": "d8fb40141cd08509d66adc3711b45d8206da79511e1ad6a19717513e979d95b4"
+  },
+  {
+    "count": 8191,
+    "group": 1,
+    "root": "3cc06a3f3437036017099c5e9a0f5a30dd40feadf1a70366aa12d287ae1d8035"
+  },
+  {
+    "count": 8192,
+    "group": 1,
+    "root": "dc94cf2b944410f5bf38791b76a532a4484200fb425970bf3201825ba0808619"
+  },
+  {
+    "count": 8192,
+    "group": 16,
+    "root": "a31870f8f5569248ce2794813ee7ae8f9de83213b49e2e5637a541a5a93f2b77"
+  },
+  {
+    "count": 33,
+    "group": 32,
+    "root": "06562aff44b857440abf1a8faca7f51e53abb70e447147903015dffc2579bf2a"
+  },
+  {
+    "count": 5,
+    "group": 4,
+    "root": "b26f05bdcd0e7efd1f3b51c1da3e701c7ea992158b5572638c6ec1e182d65324"
+  },
+  {
+    "count": 9,
+    "group": 8,
+    "root": "2b712d877b46abdd2b9486fe9441332fb2fa4fff68ac9858ac91f1db128450bf"
+  }
+]
