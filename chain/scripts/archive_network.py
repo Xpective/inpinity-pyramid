@@ -1,11 +1,18 @@
 """Reconstruct a pinned export across partial local replicas, never modify sources."""
 import json
+import base64
 from pathlib import Path
 import tempfile
 import re
 from block_evidence import require,digest
 import recovery_witness as w
 from native_migration_inventory import unique
+
+def raw_cid(sha):
+    require(type(sha) is str and re.fullmatch("[a-f0-9]{64}",sha),"raw SHA256")
+    # CIDv1 (version 1, raw codec 0x55, sha2-256 0x12, length 0x20),
+    # canonical lowercase base32 multibase. Not a UnixFS CID.
+    return "b"+base64.b32encode(bytes((1,0x55,0x12,0x20))+bytes.fromhex(sha)).decode("ascii").lower().rstrip("=")
 
 def reconstruct(paths,expected):
     require(type(paths) is list and 2<=len(paths)<=8 and len({p.resolve() for p in paths})==len(paths),"replica paths")
@@ -43,13 +50,22 @@ def reconstruct(paths,expected):
     return export,{"schema":"inpinity.archive-network.study.v1","manifest_sha256":expected,"chunks":len(parts),
                    "valid_chunks_per_replica":counts,"selected_replica_indices":selected,
                    "export_sha256":w.sha(export),"pyramid_identity":w.identity(export),
+                   "manifest_raw_cid_candidate":raw_cid(expected),
+                   "fragment_raw_cid_candidates":[raw_cid(spec["sha256"]) for spec in parts],
+                   "ipfs_pinned":False,
                    "bytes_reconstructed":True,"independent_providers_authenticated":False,
                    "state_sync_verified":False,"app_hash_recovered":False,"reward_authorized":False}
 
-def review_bounties(report,budget,per_chunk):
+def review_bounties(report,expected,budget,per_chunk):
     require(type(budget) is int and 0<=budget<2**256 and type(per_chunk) is int and 0<=per_chunk<2**256,"budget")
     # Unique selected fragments only; not a storage-duration or provider proof.
-    require(report["schema"]=="inpinity.archive-network.study.v1" and report["bytes_reconstructed"] is True,"report")
+    require(digest(report)==expected and report["schema"]=="inpinity.archive-network.study.v1" and report["bytes_reconstructed"] is True,"report pin")
+    n=report["chunks"];selected=report["selected_replica_indices"];counts=report["valid_chunks_per_replica"]
+    require(type(n) is int and 1<=n<=w.LIMIT//w.CHUNK+1 and type(selected) is list and len(selected)==n
+            and type(counts) is list and 2<=len(counts)<=8
+            and all(type(c) is int and 0<=c<=n for c in counts)
+            and all(type(idx) is int and 0<=idx<len(counts) for idx in selected)
+            and all(selected.count(i)<=c for i,c in enumerate(counts)),"fragment accounting")
     awards=[];remaining=budget
     for idx in report["selected_replica_indices"]:
         amount=min(remaining,per_chunk);remaining-=amount

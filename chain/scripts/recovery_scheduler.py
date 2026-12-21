@@ -17,12 +17,34 @@ def missing(tip,interval,verified):
     return {"interval":interval,"latest_eligible":end*interval,"missing_count":sum(r["count"] for r in ranges),
             "missing_ranges":ranges,"next_boundary":(end+1)*interval}
 
-def report(tip,checkpoints,restores):
+def verify_targets(entries,network,fingerprint):
+    from pathlib import Path
+    from guardian_attestation import verified_target
+    from block_evidence import ROOT,hash32
+    require(len(entries)<=64 and type(network) is str and bool(network)
+            and hash32(fingerprint)==fingerprint,"expected identity")
+    targets=[]
+    for directory,pin in entries:
+        target=verified_target(Path(directory),pin)
+        require(target["network"]==network and target["fingerprint"]==fingerprint and target["genesis_root"]==ROOT,"checkpoint identity mismatch")
+        targets.append(target)
+    return targets
+
+def report(tip,checkpoints,restores,targets=()):
     body={"schema":"inpinity.recovery-scheduler.study.v1","observed_tip":tip,
-          "checkpoints":missing(tip,1000,checkpoints),"restore_drills":missing(tip,10000,restores),
+          "checkpoints":missing(tip,1000,checkpoints+[t["height"] for t in targets]),
+          "restore_drills":missing(tip,10000,restores),
+          "supplied_checkpoint_heights":checkpoints,"supplied_restore_heights":restores,
+          "reverified_relative_checkpoints":list(targets),
+          "scope":"missing from supplied inventory, not proof of global absence",
           "evidence_authenticated":False,"automatic_execution":False,"data_deleted":False}
     return {"body":body,"report_sha256":digest(body)}
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--tip",type=int,required=True)
     p.add_argument("--checkpoint",type=int,action="append",default=[]);p.add_argument("--restore",type=int,action="append",default=[])
-    a=p.parse_args();print(json.dumps(report(a.tip,a.checkpoint,a.restore),indent=2))
+    p.add_argument("--verified-checkpoint",nargs=2,action="append",default=[],metavar=("DIRECTORY","PIN"))
+    p.add_argument("--expect-network");p.add_argument("--expect-fingerprint")
+    a=p.parse_args()
+    require(bool(a.verified_checkpoint)==bool(a.expect_network)==bool(a.expect_fingerprint),"checkpoint and identity must be paired")
+    targets=verify_targets(a.verified_checkpoint,a.expect_network,a.expect_fingerprint) if a.verified_checkpoint else []
+    print(json.dumps(report(a.tip,a.checkpoint,a.restore,targets),indent=2))

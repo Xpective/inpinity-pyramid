@@ -251,7 +251,11 @@ def exercise(bundle,evidence,raw):
         require(final["head"]==rebuilt["head"],"journal rebuild drift")
         require(audit(first,final["head"])==audit(second,final["head"]),"journal audit drift")
         require(summary(first)==summary(second),"journal summary drift")
-        return {"blocks":len(rows),"transactions":len(tx),"failed":sum(t["code"]!=0 for t in tx),
+        from event_portable import export_sqlite,validate
+        portable=export_sqlite(first,final["head"])
+        require(portable==export_sqlite(second,final["head"]),"portable signed journal drift")
+        require(validate(portable,final["head"])["blocks"]==len(rows),"portable verification drift")
+        return {"portable_sha256":blocks.digest(portable),"portable_verified":True,"blocks":len(rows),"transactions":len(tx),"failed":sum(t["code"]!=0 for t in tx),
                 "head":final["head"],"rebuild_verified":True,"event_attributes_authenticated":False}
 
 def main():

@@ -180,3 +180,7 @@ homes outside build context; runtime uses UID 10001. No exposed ports,
 no automatic init or start. Validator/RPC/archive roles from deployment
 profile remain review-only. Actual build compatibility, image provenance,
 state-sync, networking and production hardening require separate checks.
+
+Container candidate downloads pinned Go module dependencies before
+verification and build. Base-image digest references require independent
+review; no build or runtime compatibility asserted yet.

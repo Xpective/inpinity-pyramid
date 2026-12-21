@@ -774,3 +774,13 @@ Read-only scheduler reports missing 1000/10000 boundaries as ranges,
 requires historical successor, accepts supplied heights only, no deletion
 or autonomous execution. Docker candidate requires explicit base images;
 no image build, state-sync network or deployment yet demonstrated.
+
+Follow-up 249–265: actual signed-TX event journal drill now compares
+portable bytes/digest from continued and rebuilt SQLite instances.
+PostgreSQL fixture injects readback failure after inserts to verify atomic
+schema rollback; live PostgreSQL operation remains disabled. Archive
+fragments and manifest expose CIDv1 raw/sha2-256 candidates (not UnixFS or
+published IPFS pins). Bounty candidate requires an external report pin
+and bounded fragment accounting. Scheduler can fully reverify supplied
+checkpoint directories against expected network/fingerprint; the missing
+ranges mean missing from supplied inventory only, not global absence.

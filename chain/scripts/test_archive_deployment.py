@@ -34,7 +34,13 @@ class ArchiveDeploymentTest(unittest.TestCase):
         self.assertEqual(restored,raw);self.assertEqual(report["selected_replica_indices"][:2],[1,0])
         self.assertFalse(report["app_hash_recovered"])
         self.assertFalse((f.a/"0000.part").exists());self.assertFalse((f.b/"0001.part").exists())
-        self.assertFalse(a.review_bounties(report,3,2)["payment_authorized"])
+        from block_evidence import digest
+        rewards=a.review_bounties(report,digest(report),3,2)
+        self.assertFalse(rewards["payment_authorized"])
+        self.assertEqual(sum(int(v["candidate_units"]) for v in rewards["awards"])+int(rewards["remaining"]),3)
+        with self.assertRaises(ValueError):a.review_bounties(report,"0"*64,3,2)
+        self.assertEqual(report["manifest_raw_cid_candidate"],a.raw_cid(pin))
+        self.assertFalse(report["ipfs_pinned"])
         (f.a/"0001.part").unlink()
         with self.assertRaises(ValueError):a.reconstruct([f.a,f.b],pin)
 
@@ -61,9 +67,23 @@ class ArchiveDeploymentTest(unittest.TestCase):
         f=test_event_index.IndexTest();f.setUp();self.addCleanup(f.doCleanups)
         pin=e.append(f.path,f.p,[f.fixture(2),f.fixture(3)])["head"]
         doc=p.export_sqlite(f.path,pin)
+        from unittest.mock import patch
         with psycopg.connect(autocommit=True) as conn:
+            # Inject a readback failure after rows were inserted: schema creation
+            # and all data must roll back, then a fresh import must succeed.
+            with patch.object(p,"read_postgres",side_effect=ValueError("fixture failure")):
+                with self.assertRaises(ValueError):p.import_postgres(conn,doc,pin)
             self.assertEqual(p.import_postgres(conn,doc,pin)["head"],pin)
             with self.assertRaises(psycopg.errors.DuplicateSchema):p.import_postgres(conn,doc,pin)
             with conn.cursor() as cur:
                 self.assertEqual(p.read_postgres(cur,pin),doc)
                 with self.assertRaises(ValueError):p.read_postgres(cur,"0"*64)
+
+    def test_checkpoint_inventory_identity(self):
+        from unittest.mock import patch
+        from block_evidence import ROOT
+        fixture={"network":"test","fingerprint":"a"*64,"genesis_root":ROOT,"height":16000}
+        with patch("guardian_attestation.verified_target",return_value=fixture):
+            targets=s.verify_targets([("unused","b"*64)],"test","a"*64)
+            self.assertEqual(s.report(18091,[],[],targets)["body"]["checkpoints"]["missing_count"],17)
+            with self.assertRaises(ValueError):s.verify_targets([("unused","b"*64)],"other","a"*64)
