@@ -218,11 +218,12 @@ Git main, Implementierung ausschließlich unter chain/, Spezifikationen unter do
 - [x] P0.2 – SQLite-Index mit belegten Gruppen, Wiederaufbau in einer zweiten Datenbank und Schutz vorhandener Dateien.
 - [ ] P0.2 – Wiederaufbau bei reiner Root-Speicherung aus Archiven unabhängiger Betreiber.
 - [x] P0.3 – Globale Nummer, verschobene Starthöhe, virtuelle Nanosekunden und digitale Wurzel mit uint64-Grenztests.
-- [x] P0.4 – RPC-Vergleich für Höhe 2 bis 101 auf temporärem Validator, Follower und nach Kaltstart mit `INPINITY_RELEASE_CHECK=1`. Die Probe verwendet nur temporäre Testschlüssel. Zwei signierte Bank-TX erzeugen die Codes 0 und 5.
-- [x] P0.4 – [DataHash und Standardbeweise](BLOCK_EVIDENCE_V1.md) für beide Transaktionen geprüft. Die Go-Probe verwirft veränderte Bytes.
+- [x] P0.4 – RPC-Vergleich für Höhe 2 bis 101 auf temporärem Validator, Follower und nach Kaltstart mit `INPINITY_RELEASE_CHECK=1`. Die Probe verwendet nur temporäre Testschlüssel. Der erweiterte Test erwartet 20 nacheinander signierte Bank-TX mit abwechselnden Codes 0 und 5.
+- [x] P0.4 – [DataHash und Standardbeweise](BLOCK_EVIDENCE_V1.md) für die archivierten Transaktionen geprüft. Die Go-Probe verwirft veränderte Bytes.
 - [ ] P0.4 – Unabhängige Header-Verifikation, authentisierte Ergebniscodes und externes Archiv.
 - [x] P0.5 – [Explorer-Navigator](EXPLORER_LIVE_V1.md) für lokale Berichte einschließlich leerer Positionen und fehlgeschlagener Ausführung. Mobiltest mit Gruppenwechsel.
 - [x] P0.5 – Lokale RPC-Stichproben trennen Pending, enthaltene TX und fehlgeschlagene Ausführung. Lücken werden ausgewiesen. Bei widersprüchlichen Folgeblöcken pausiert die Anzeige bis zum manuellen Neustart.
+- [x] P0.5 – Bis zu acht Zwischenhöhen pro Abruf nachladen, Verknüpfungen prüfen und nachgeladene TX und Fehler separat zählen.
 - [ ] P0.5 – Lückenloser Stream mit Nachladen übersprungener Höhen.
 
 Aus dem Repository-Stamm führt `python3 -B chain/scripts/subbatch_study.py` die Speicherrechnung in ganzen Bytes aus. Der Test `test_storage` vergleicht die Archivgrößen der Profile 1 und 16 für alle neun Szenarien. Die Zahlen beschreiben den optionalen Modellindex. Der vorhandene CometBFT-Block wird dadurch nicht kleiner.
@@ -237,3 +238,12 @@ Kopie zu einer vollständigen Kopie in einem getrennten lokalen Ordner.
 `archive_plus_index_bytes` summiert die logischen Dateigrößen einer Kopie
 und eines Index. `rebuild_blocks_per_second` beschreibt den lokalen
 SQLite-Wiederaufbau. Konsensdurchsatz und entfernte Speicher sind ungemessen.
+
+Der signierte Lauf wartet nach jeder Überweisung auf die Aufnahme in einen
+Block. Er prüft Reihenfolge und Ergebnis, liefert keine Messung der maximalen
+Last. Bei getrennten Dateisystemen kopiert der Test das öffentliche
+Follower-Archiv zusätzlich in ein temporäres Verzeichnis unter `/dev/shm`.
+Nach einer gekürzten Testkopie muss die zweite Quelle denselben Index
+ergeben. Fehlt das zweite Dateisystem, protokolliert der Lauf SKIP.
+Das RAM-Dateisystem simuliert weder dauerhafte Sicherung noch einen
+unabhängigen Betreiber.

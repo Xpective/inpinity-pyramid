@@ -278,7 +278,7 @@ def drill_transfers(binary, home, env, network, rpc, port, log):
 
     recipient = command("keys", "show", "drill", "-a")
     ids = []
-    for amount in ("1stake", "100stake"):
+    for amount in ("1stake", "100stake") * 10:
         start = number(rpc("status")["sync_info"]["latest_block_height"])
         result = json.loads(command("tx", "bank", "send", "sender", recipient, amount,
                                     "--chain-id", network, "--node", f"tcp://127.0.0.1:{port}",
@@ -373,6 +373,21 @@ def drill(tmp, study_dir=None):
                     require(selected == 1 and rebuilt["index_sha256"] == index["index_sha256"]
                             and rebuilt["roots_sha256"] == index["roots_sha256"], "Follower restore failed")
                     print("PASS follower archive fallback", rebuilt["index_sha256"], flush=True)
+                    # A second filesystem on Linux CI, never copy a node home or keys.
+                    mount = Path("/dev/shm")
+                    if (mount.is_dir() and os.access(mount, os.W_OK) and
+                            mount.stat().st_dev != replica.stat().st_dev):
+                        with tempfile.TemporaryDirectory(dir=mount) as folder:
+                            mirror = Path(folder)/"archive.json"
+                            mirror.write_bytes(raw)
+                            broken = replica/"truncated.json"
+                            broken.write_bytes(raw[:-1])
+                            selected, restored = subbatch_archive.recover(
+                                [broken, mirror], pin, replica/"cross-device.sqlite")
+                            require(selected == 1 and restored == rebuilt, "Cross-device drift")
+                            print("PASS cross-device ISBP recovery", flush=True)
+                    else:
+                        print("SKIP second filesystem unavailable", flush=True)
                     study = (fingerprint, window, index["archive_sha256"])
                 print("Peer comparison", json.dumps(peers), flush=True)
         signed = number(json.loads((source / "data/priv_validator_state.json").read_bytes())["height"])

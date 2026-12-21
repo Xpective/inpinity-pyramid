@@ -50,3 +50,22 @@ class DelegationTest(unittest.TestCase):
         for bad in (0, True, 10001):
             with self.assertRaises(ValueError):
                 run(votes, bad)
+
+    def test_appeal(self):
+        from delegation_study import receipt, review
+        def count(choice, cutoff=3):
+            return receipt(["a"], [], [("a", choice)], cutoff, mode="direct", cap=1,
+                           proposal="ab"*32, quorum_bps=5000, approval_bps=5100)
+        first, second = count("no"), count("yes")
+        evidence = "cd"*32
+        opened = review(first, evidence)
+        result = review(first, evidence, corrected=second)["body"]
+        self.assertEqual(result["state"], "corrected")
+        self.assertEqual(result["appeal"], opened["sha256"])
+        self.assertEqual(review(first, evidence, corrected=first)["body"]["state"], "confirmed")
+        self.assertFalse(first["body"]["passed"])
+        with self.assertRaisesRegex(ValueError, "Snapshot drift"):
+            review(first, evidence, corrected=count("yes", 4))
+        second["body"]["passed"] = False
+        with self.assertRaisesRegex(ValueError, "Receipt drift"):
+            review(first, evidence, corrected=second)

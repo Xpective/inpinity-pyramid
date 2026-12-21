@@ -335,4 +335,14 @@ Sitze erhöhen nur das Gewicht im Ergebnis. Die Zustimmung bezieht sich
 auf Ja und Nein und erfordert mindestens eine entscheidende Stimme.
 Beide Schwellen sind inklusive und werden in Basispunkten übergeben.
 Der Digest erlaubt einen Vergleich mit einem separat bekannten Wert.
-Identitätsprüfung, Signaturen, Einspruch und Ausführung bleiben offen.
+Identitätsprüfung, Signaturen, verbindliche Einspruchsentscheidung und Ausführung bleiben offen.
+
+### GOV-056 · Einspruch und Nachzählung
+
+Die Offline-Funktion `review` verknüpft den ursprünglichen Beleg mit einem
+Evidenzdigest und einem offenen Einspruch. Die Nachzählung referenziert
+diesen Einspruch und den bestätigten oder korrigierten Beleg. Vorschlag,
+Stichtag, Modus, Sitzzahl, Obergrenze und Schwellen müssen gleich bleiben.
+Die Simulation prüft die Belegstruktur auf konsistente Digests und setzt
+extern nachgezählte Ergebnisse voraus. Sie authentisiert weder die
+Beteiligten noch den Inhalt der Evidenz. Es gibt keine automatische Ausführung.

@@ -97,3 +97,11 @@ Validators müssen vier weitere Höhen jeweils drei Stimmen aufweisen.
 Alle vier Knoten müssen anschließend den Haltblock und 100 historische
 Blöcke bestätigen. Dieses Zeitfenster belegt nur das beobachtete Verhalten
 im lokalen Test. Unabhängige Betreiber und Netzpartitionen bleiben offen.
+
+### Gewichteter Grenzfall für Idee 390
+
+Der zweite Lauf verwendet 80, 80, 80 und 120 Stimmen. Alle vier Gewichte
+werden per RPC mit der vorgesehenen Reihenfolge abgeglichen. Der Ausfall
+des letzten Knotens lässt drei laufende Prozesse mit exakt 240 von 360
+Stimmen zurück. Erwartet wird Stillstand im Messfenster, anschließend
+Wiederanlauf mit unverändertem Haltblock und Vergleich über 100 Höhen.

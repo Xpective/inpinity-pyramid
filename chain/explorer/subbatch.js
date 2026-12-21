@@ -126,7 +126,31 @@ function monitorBatches() {
         clear("Conflicting block history. Stop and restart monitoring to reset.");
         return;
       }
-      const gap = delta !== null && delta > 1n ? (delta - 1n) + " blocks not sampled · " : "";
+      const history = d.backfill ?? [];
+      if (!Array.isArray(history) || history.length > 8) throw Error();
+      let cursor = d, recovered = 0, included = 0, failed = 0;
+      for (const row of history.slice().reverse()) {
+        if (!last || BigInt(cursor.height) <= last.height + 1n) break;
+        if (row.network !== d.network || row.block !== cursor.previous ||
+            BigInt(row.height) + 1n !== BigInt(cursor.height) ||
+            !/^[0-9a-f]{64}$/.test(row.previous) ||
+            !Number.isSafeInteger(row.transactions) || row.transactions < 0 ||
+            !Array.isArray(row.failures) || row.failures.length !== Math.ceil(row.transactions/16) ||
+            row.failures.some((v,i) => !Number.isInteger(v) || v < 0 ||
+                v > Math.min(16,row.transactions-i*16))) throw Error();
+        recovered++;
+        included += row.transactions;
+        failed += row.failures.reduce((a,b) => a+b, 0);
+        cursor = row;
+      }
+      if (last && BigInt(cursor.height) === last.height + 1n && cursor.previous !== last.block) {
+        token++;
+        clear("Conflicting backfill. Stop and restart monitoring to reset.");
+        return;
+      }
+      const missing = (delta ?? 0n) - 1n - BigInt(recovered);
+      const gap = (missing > 0n ? missing + (missing === 1n ? " block" : " blocks") + " not sampled · " : "") +
+        (recovered ? recovered + " recovered · " + included + " TX · " + failed + " failed · " : "");
       last = {height, block:d.block};
       const selected = groups.value;
       const age = Date.now()-stamp;

@@ -15,12 +15,19 @@ class Observer:
     def __init__(self):
         self.lock = threading.Lock()
         self.next_read = 0
+        self.last = None
 
     def snapshot(self, reader):
-        with self.lock:
-            now = time.monotonic()
-            require(now >= self.next_read, "Observation rate exceeded")
-            self.next_read = now + 2
+        require(self.lock.acquire(blocking=False), "Observation in progress")
+        try:
+            return self._sample(reader)
+        finally:
+            self.lock.release()
+
+    def _sample(self, reader):
+        now = time.monotonic()
+        require(now >= self.next_read, "Observation rate exceeded")
+        self.next_read = now + 2
         cache = {}
 
         def rpc(method, **params):
@@ -35,6 +42,21 @@ class Observer:
 
         height = status_height(rpc) - 1
         require(2 <= height < 2**63, "No historical commit")
+        # Serve recent summaries to all tabs. Only a bounded suffix is fetched.
+        start = height if self.last is None else min(height, max(height-8, self.last+1))
+        trail = []
+        for h in range(start, height+1):
+            item = self._block(rpc, h)
+            if trail:
+                require(item["previous"] == trail[-1]["block"], "Broken backfill link")
+            trail.append(item)
+            cache.clear()
+        pending = number(rpc("num_unconfirmed_txs")["n_txs"])
+        self.last = height
+        return dict(trail[-1], pending=str(pending), backfill=trail[:-1])
+
+    @staticmethod
+    def _block(rpc, height):
         row = block_record(rpc, height)
         block = rpc("block", height=height)["block"]
         encoded = block["data"]["txs"]
@@ -57,7 +79,6 @@ class Observer:
             code = number(result.get("code", 0))
             require(code < 2**32, "Invalid execution code")
             failures[i//16] += int(code != 0)
-        pending = number(rpc("num_unconfirmed_txs")["n_txs"])
         return dict(network=NETWORK, height=str(height), block=row["block_hash"],
                     previous=row["previous_block_hash"], timestamp=block["header"]["time"], transactions=count,
-                    pending=str(pending), failures=failures, group=16)
+                    failures=failures, group=16)

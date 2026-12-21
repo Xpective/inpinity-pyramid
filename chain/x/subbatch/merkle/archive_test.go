@@ -57,7 +57,7 @@ func TestCometArchiveProofs(t *testing.T) {
 			}
 		}
 	}
-	if len(archive.Blocks) != 100 || success != 1 || failed != 1 {
+	if len(archive.Blocks) != 100 || success != 10 || failed != 10 {
 		t.Fatalf("unexpected drill coverage: %d blocks, %d successes, %d failures", len(archive.Blocks), success, failed)
 	}
 }

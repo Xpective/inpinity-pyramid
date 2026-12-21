@@ -82,3 +82,27 @@ def receipt(voters, events, ballots, cutoff, *, mode, cap, proposal, quorum_bps,
                 seats=len(voters), direct=len(ballots), cap=cap, quorum_bps=quorum_bps,
                 approval_bps=approval_bps, quorum_met=quorum, passed=quorum and approved)
     return dict(body=body, sha256=digest(body))
+
+
+def review(original, evidence, *, corrected=None):
+    """Model an appeal and optional recount against an independently retained receipt."""
+    from block_evidence import digest, hash32
+
+    def checked(report):
+        body = report["body"]
+        require(body["schema"] == "inpinity.gov.study.v1" and digest(body) == report["sha256"],
+                "Receipt drift")
+        return body
+
+    before = checked(original)
+    body = dict(schema="inpinity.gov.appeal.v1", previous=original["sha256"],
+                evidence=hash32(evidence), state="open")
+    if corrected is not None:
+        after = checked(corrected)
+        for key in ("proposal", "cap", "seats", "quorum_bps", "approval_bps"):
+            require(before[key] == after[key], "Policy drift")
+        for key in ("height", "mode"):
+            require(before["snapshot"][key] == after["snapshot"][key], "Snapshot drift")
+        body.update(state="confirmed" if before == after else "corrected",
+                    appeal=review(original, evidence)["sha256"], result=corrected["sha256"])
+    return dict(body=body, sha256=digest(body))

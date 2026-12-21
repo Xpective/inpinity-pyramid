@@ -154,7 +154,8 @@ def exercise(tmp, rpc, network, fingerprint, records, expected, window):
     second = rebuild(archive, pin, tmp/"recovered.sqlite")
     require(first == second and first["roots_sha256"] == window["roots_sha256"], "Index drift")
     txs = first["transactions"]
-    require([tx["txid"] for tx in txs] == expected and [tx["code"] for tx in txs] == [0,5],
+    require(len(set(expected)) == 20 and [tx["txid"] for tx in txs] == expected
+            and [tx["code"] for tx in txs] == [0, 5] * 10,
             "Expected signed success and insufficient funds in order")
     return dict(first, archive_sha256=pin, group=16, first=records[0]["height"],
                 network=network, fingerprint=fingerprint, schema="inpinity.isbp.drill.v0")

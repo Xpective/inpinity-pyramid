@@ -61,12 +61,12 @@ def ready(nodes, network, minimum):
     raise ValueError(f"Validator sync timeout at {minimum}")
 
 
-def identities(statuses):
+def identities(statuses, weights):
     powers = {address(s["validator_info"]["address"]): number(s["validator_info"]["voting_power"])
               for s in statuses}
     require(len(statuses) == len(powers) == len({s["node_info"]["id"] for s in statuses}) == 4
-            and min(powers.values()) > 0 and len(set(powers.values())) == 1,
-            "Expected four distinct equal-power validators")
+            and list(powers.values()) == list(weights),
+            "Expected four distinct validators with configured power")
     return powers
 
 
@@ -84,8 +84,8 @@ def participation(rpc, powers, start, end):
 
 
 def observe_halt(pair, network):
-    """Allow in-flight commits to settle, then sample both live RPCs for six seconds."""
-    require(len(pair) == 2, "Expected two survivors")
+    """Allow in-flight commits to settle, then sample all surviving RPCs for six seconds."""
+    require(len(pair) in (2, 3), "Expected two or three survivors")
 
     def tip(node):
         status = node[-1]("status")
@@ -98,11 +98,12 @@ def observe_halt(pair, network):
     for sample in range(13):
         if sample:
             time.sleep(0.5)
-        require([tip(node) for node in pair] == [anchor, anchor], "Unstable halt")
+        require([tip(node) for node in pair] == [anchor] * len(pair), "Unstable halt")
     return anchor
 
 
-def drill(tmp):
+def drill(tmp, weighted=False):
+    weights = (80, 80, 80, 120) if weighted else (100,)*4
     binary = tmp/"chaind"
     sp.run(["go", "build", "-mod=readonly", "-o", binary, "./cmd/chaind"], cwd=CHAIN, check=True)
     env = dict(PATH=os.environ["PATH"], HOME=str(tmp), TMPDIR=str(tmp), GOMAXPROCS="2")
@@ -112,6 +113,7 @@ def drill(tmp):
     with ExitStack() as stack:
         private = stack.enter_context(tempfile.TemporaryFile(dir=tmp))
         sp.run([binary, "multi-node", "--v", "4", "--chain-id", network, "--output-dir", tmp/"nodes",
+                "--validators-stake-amount", ",".join(str(w*10**6) for w in weights),
                 "--starting-ip-address", "127.0.0.1", "--home", tmp/"bootstrap",
                 "--list-ports", ",".join(map(str, ports[:4]))],
                env=env, cwd=tmp, stdout=private, stderr=private, check=True, timeout=90)
@@ -150,27 +152,35 @@ def drill(tmp):
 
         nodes = [start(i) for i in range(4)]
         statuses = ready(nodes, network, 15)
-        powers = identities(statuses)
+        powers = identities(statuses, weights)
         require([s["node_info"]["id"] for s in statuses] == ids, "Peer identity mismatch")
         offline = address(statuses[3]["validator_info"]["address"])
         primary = nodes[0][-1]
         print("Four signing validators ready", flush=True)
         stop(nodes[3][1])
         first = number(primary("status")["sync_info"]["latest_block_height"]) + 2
-        ready(nodes[:3], network, first+5)
-        outage = participation(primary, powers, first, first+4)
-        require(outage[offline] == 0 and sum(outage.values()) == 15, "Expected 3/4 during outage")
-        stop(nodes[2][1])
-        halted, anchor = observe_halt(nodes[:2], network)
-        require(halted >= first+5, "Height regression")
-        nodes[2] = start(2)
-        ready(nodes[:3], network, halted+6)
-        resumed = participation(primary, powers, halted+2, halted+5)
-        require(resumed[offline] == 0 and sum(resumed.values()) == 12,
-                "Expected three signers after quorum restoration")
+        if weighted:
+            require(3 * (sum(weights)-powers[offline]) == 2 * sum(weights), "Expected exactly 2/3")
+            halted, anchor = observe_halt(nodes[:3], network)
+            require(halted >= first-2, "Height regression")
+            evidence = dict(surviving_power=sum(weights[:3]), total_power=sum(weights))
+        else:
+            ready(nodes[:3], network, first+5)
+            outage = participation(primary, powers, first, first+4)
+            require(outage[offline] == 0 and sum(outage.values()) == 15, "Expected 3/4 during outage")
+            stop(nodes[2][1])
+            halted, anchor = observe_halt(nodes[:2], network)
+            require(halted >= first+5, "Height regression")
+            nodes[2] = start(2)
+            ready(nodes[:3], network, halted+6)
+            resumed = participation(primary, powers, halted+2, halted+5)
+            require(resumed[offline] == 0 and sum(resumed.values()) == 12,
+                    "Expected three signers after quorum restoration")
+            evidence = dict(outage_heights=[first, first+4], outage_votes=sorted(outage.values()),
+                            restored_votes=sorted(resumed.values()))
         nodes[3] = start(3)
         statuses = ready(nodes, network, max(102, halted+10))
-        require(identities(statuses) == powers and statuses[3]["node_info"]["id"] == ids[3],
+        require(identities(statuses, weights) == powers and statuses[3]["node_info"]["id"] == ids[3],
                 "Changed identity after restart")
         last = max(number(s["sync_info"]["latest_block_height"]) for s in statuses)+15
         ready(nodes, network, last+1)
@@ -187,12 +197,12 @@ def drill(tmp):
             ready(nodes[:1], network, height+2)
             require(base64.b64decode(info["last_block_app_hash"], validate=True).hex() ==
                     block_record(primary, height+1, network=network)["prior_app_hash"], "ABCI mismatch")
-        return dict(network=network, validators=4, power_each=min(powers.values()),
-                    halted_height=halted, halt_hash=anchor, restored_votes=sorted(resumed.values()),
-                    outage_heights=[first, first+4], outage_votes=sorted(outage.values()),
+        return dict(network=network, validators=4, weights=weights, **evidence,
+                    halted_height=halted, halt_hash=anchor,
                     resumed_votes=sorted(counts.values()), compared=checks[0], abci_checks=len(checks))
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory(prefix="inpinity-four-") as directory:
-        print(json.dumps(drill(Path(directory).resolve()), sort_keys=True))
+    for weighted in (False, True):
+        with tempfile.TemporaryDirectory(prefix="inpinity-four-") as directory:
+            print(json.dumps(drill(Path(directory).resolve(), weighted), sort_keys=True), flush=True)

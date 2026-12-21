@@ -54,3 +54,30 @@ class ObserverTest(unittest.TestCase):
         self.results["/block?height=9"]["block"]["data"]["txs"].reverse()
         with self.assertRaisesRegex(ValueError, "DataHash"):
             Observer().snapshot(self.read)
+
+    def test_bounded_backfill(self):
+        import copy
+        obs = Observer()
+        self.assertEqual(obs.snapshot(self.read)["backfill"], [])
+        for h in range(10, 21):
+            for method in ("block", "commit", "block_results"):
+                path = f"/{method}?height="
+                self.results[path+str(h)] = copy.deepcopy(self.results[path+"9"])
+            entry = self.results[f"/block?height={h}"]
+            entry["block_id"]["hash"] = f"{h:064x}"
+            header = entry["block"]["header"]
+            header.update(height=str(h), last_block_id=dict(hash=f"{h-1:064x}"))
+            signed = self.results[f"/commit?height={h}"]["signed_header"]
+            signed.update(header=header, commit=dict(height=str(h), block_id=entry["block_id"]))
+            self.results[f"/block_results?height={h}"]["height"] = str(h)
+        self.results["/status"]["sync_info"]["latest_block_height"] = "21"
+        obs.next_read = 0
+        header["last_block_id"]["hash"] = "ff"*32
+        with self.assertRaisesRegex(ValueError, "Broken backfill"):
+            obs.snapshot(self.read)
+        self.assertEqual(obs.last, 9)
+        header["last_block_id"]["hash"] = f"{19:064x}"
+        obs.next_read = 0
+        rows = obs.snapshot(self.read)["backfill"]
+        self.assertEqual([int(r["height"]) for r in rows], list(range(12,20)))
+        self.assertTrue(all("pending" not in r and "txs" not in r for r in rows))
