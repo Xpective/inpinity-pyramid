@@ -6,7 +6,6 @@ import re
 from copy import deepcopy
 
 import economy_study as e
-import economy_millennium as m
 
 VERSION = "inpinity.distribution-study.v1"
 DENOM = "inpi"
@@ -120,6 +119,7 @@ class Study:
     balances: dict=field(default_factory=dict)
     seen: set=field(default_factory=set)
     finds: set=field(default_factory=set)
+    volume_events: set=field(default_factory=set)
     vesting: dict=field(default_factory=dict)
 
     @classmethod
@@ -232,8 +232,11 @@ class Study:
     def _volume(self,budget,trades,group_cap):
         amount(budget)
         check(budget<=self.balances.get("token_creator",0),"unfunded volume budget")
-        for creator,n in volume_awards(budget,trades,group_cap).items():
+        check(not any(t.event in self.volume_events for t in trades),"trade replay across windows")
+        awards=volume_awards(budget,trades,group_cap)
+        for creator,n in awards.items():
             self.move("token_creator","wallet:"+creator,n)
+        self.volume_events.update(t.event for t in trades)
 
 
 def demo():

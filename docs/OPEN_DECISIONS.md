@@ -238,3 +238,8 @@ synthetische Tests freigegeben. Produktive Slot-Block-Zuordnung,
 authentifizierte Teilnehmer, Sybil-/MEV-Schutz, Pool-Rest, Burn-Reserve,
 Creator-Gebühr/Vesting/Volumen, Denom-Migration und Präzision nicht
 abschließend entschieden. Kein ungeprüfter Live-Upgrade.
+
+Denom-Vorbereitung: frische disposable INPI-SDK-Node über
+`chain/scripts/inpi_denom_drill.py`, CI-Gate. Bestehende stake-Chain
+bleibt erhalten. Eine echte denom-Änderung ist ein koordinierter
+SDK-State-Upgrade, nicht die frische Genesis; keine ungeprüfte Migration.

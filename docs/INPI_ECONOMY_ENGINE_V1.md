@@ -256,3 +256,23 @@ sein; direkte freiwillige Burn-Spende ist keine Hilfszahlung. Keine
 Doppelzählung; keine Remint-Kapazität. Keine automatische Preisstabilität.
 Alle Buchungen nur RAM, synthetisch, kein SDK-Mint-/Bank-Wiring.
 Neue Tests offen. `python3 -B chain/scripts/economy_distribution.py`.
+
+### INPI-Denom-Rehearsal
+
+`python3 -B chain/scripts/inpi_denom_drill.py` erstellt eine neue,
+private, temporäre Node mit eindeutiger Chain-ID und frischen
+Testschlüsseln. SDK init --default-denom inpi, Staking/Mint/Gov,
+100000000 inpi Basiseinheiten als synthetisches Validator-Fixture,
+identische Pyramid-Root. CI prüft die tatsächliche Node-Produktion,
+Pyramid-HTTP, gepinnte native REST-Supply, Salden, Staking-Pools,
+Mint-Denom und stake-Supply=0. Kein Eingriff in Benutzer-Home,
+keine Migration, keine Tokenomics-Aktivierung. 100000000 Basiseinheiten
+sind keine Aussage zur bestätigten 100-Mio.-INPI-Liquiditätsreserve.
+SDK DefaultBondDenom bleibt stake für alte Profile. Ziel-Denom inpi
+für neue Testprofile; die Displaypräzision und der Umrechnungsfaktor
+müssen bei der echten Migration festgelegt werden. Vor Live-Upgrade:
+Bank-Supply/Salden, gebundene/ungebundene Delegationen, Staking,
+Distribution (auch Dezimal-Coins), Governance-Deposits, Mint,
+Fee-Collector, IBC, Vesting, Metadata, Genesis/Export und Upgrade-Replay
+prüfen. Kein globaler String-Ersatz, Reset oder zweiter Mint-Pfad.
+CI und Live-Migrationsprobe bleiben offen.

@@ -59,6 +59,9 @@ jobs:
           python -B -m unittest discover -s scripts -p test_delegation_study.py -v
           python -B -m unittest discover -s explorer -p test_live_batches.py -v
           python -B scripts/proof_cost.py
+      - name: Fresh disposable INPI denomination rehearsal
+        run: python -B scripts/inpi_denom_drill.py
+        timeout-minutes: 8
       - name: Four equal-power validators, outage and catch-up
         run: python -B scripts/validator_drill.py
         timeout-minutes: 8

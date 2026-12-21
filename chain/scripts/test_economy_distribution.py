@@ -69,6 +69,8 @@ class DistributionTest(unittest.TestCase):
             d.volume_awards(100,trades+trades,100)
         s=s.event("volume","volume",100,trades,100)
         self.assertEqual(s.balances["wallet:c"],10)
+        with self.assertRaises(ValueError):
+            s.event("new-window","volume",100,trades,100)
 
     def test_no_remint_after_burn(self):
         cap=100000000000*self.u

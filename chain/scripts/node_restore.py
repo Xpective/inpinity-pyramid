@@ -169,7 +169,9 @@ def running(binary, home, env, network, last, peer=None, *, probe_http=False):
 
 
 @contextmanager
-def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=False):
+def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=False, denom="stake", native_probe=None):
+    require(denom in ("stake", "inpi"), "Unsupported disposable native denomination")
+    require(native_probe is None or probe_http, "Native probe requires API listeners")
     if probe_http:
         # Distinct ephemeral listeners; never use the operator's fixed local ports.
         from contextlib import ExitStack
@@ -182,7 +184,7 @@ def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=Fal
         port, p2p = ports()
     rpc = rpc_client(port)
     args = [binary, "start", "--home", home, "--rpc.laddr", f"tcp://127.0.0.1:{port}",
-            "--p2p.laddr", f"tcp://127.0.0.1:{p2p}", "--minimum-gas-prices", "0stake"]
+            "--p2p.laddr", f"tcp://127.0.0.1:{p2p}", "--minimum-gas-prices", "0"+denom]
     if probe_http:
         args += ["--grpc.enable=true", "--grpc.address", f"127.0.0.1:{grpc_port}",
                  "--api.enable=true", "--api.address", f"tcp://127.0.0.1:{api_port}"]
@@ -212,6 +214,8 @@ def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=Fal
         # window. Run read-only HTTP checks after that window has been captured.
         if probe_http:
             probe_pyramid_http(api_port)
+            if native_probe is not None:
+                native_probe(api_port, rpc)
         if proc.poll() is not None:
             raise startup_error(home, proc.returncode, log, "Unexpected shutdown")
     finally:
