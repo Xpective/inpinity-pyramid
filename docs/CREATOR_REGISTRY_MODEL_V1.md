@@ -409,3 +409,7 @@ liefert Warn-/Review-Kandidaten. 90%-Preisverlust nur bei vergleichbarer
 vorqualifizierter Evidenz; drei eindeutige Flags lösen Review aus, keine
 Sperre. Gruppenauflösung, Preis-Orakel und unabhängiger Einspruch bleiben
 offen. Keine Rechteänderung, kein Store-Upgrade.
+
+071–079: bestehendes Assess und Registry-Projektgrenzen werden durch
+isolierte Passport-Evidenz, Einspruch und Funding-Beobachtung ergänzt;
+kein zweiter Registry-Store, keine produktiven Score-/Bonusrechte.

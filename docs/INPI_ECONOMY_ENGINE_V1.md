@@ -323,3 +323,21 @@ für Genesis/SDK-Export, Salden-/Supply-Reconciliation, Denom-Pfade und
 Der bestehende disposable Restore-Drill führt die Inventur am echten
 SDK-Stake-Export aus. Kein koordinierter State-Upgrade implementiert;
 Umrechnungsfaktor, opaque state, Indizes und Module müssen geprüft werden.
+
+## Betreiberabnahme 5bd62a3 / 071–079
+
+23 Economy-, 2 Inventur-, Creator-Risk-/Discovery- und alle Go-Tests,
+Vet/Build/Mod Verify, 9 Explorer-Tests bestanden. Humanity V2 API
+100 -> 90 Hilfe / 10 Burn. Genesis-Inventur: 100000000 stake, kein
+inpi, 23 Module, acht literale Denom-Pfade; Node 15787, Git 0/0.
+Genesis ist nicht aktueller Kontostand. Repository-CI 50871833064 grün.
+
+`native_migration_plan.py` ergänzt bankseitige Pro-Konto-Projektion
+mit explizitem Faktor 1 oder 10^18 und Anzeigepräzision 6/18, Kollision,
+Cap- und Supply-Prüfung, Hash über Quelle und projizierte Salden.
+Andere Bankdenoms unverändert; Test weist eine Umverteilung bei gleicher
+Supply zurück. Der echte disposable SDK-Export erhält beide
+18-stelligen Projektionsvarianten; kein Schreibzugriff auf State.
+Kein Upgrade-Handler, keine produktive Wahl von Faktor/Präzision,
+keine Staking-/Distribution-/IBC-Konvertierung. Ein erfolgreicher
+Bankabgleich ist keine vollständige Migration und kein Finalitätsbeleg.

@@ -323,6 +323,11 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity, checkp
             "Unexpected legacy denomination in disposable export")
     require(inventory["existing_inpi_units"] == "0", "Existing INPI collision")
     print("PASS read-only native migration inventory on SDK export", json.dumps(inventory), flush=True)
+    from native_migration_plan import plan as conversion_plan
+    for factor in (1,10**18):
+        projection=conversion_plan(json.loads(raw),factor,18)
+        require(not projection["upgrade_ready"], "Projection must not authorize upgrade")
+        print("PASS bank conversion projection (not migration)", json.dumps(projection), flush=True)
     origin = witness.sha(raw)
     archives = [tmp / "archive-a", tmp / "archive-b"]
     trusted = witness.archive(raw, archives[0])

@@ -262,3 +262,8 @@ Rarity-Fund: vollständiges geprüftes Genesis-Profil und hypothetische
 A-Referenz in Discovery-Studie; produktive Zuordnung, verifizierte
 Teilnehmer und Anti-MEV/Replay weiterhin offen. Native Denom-Inventur
 am isolierten Export, kein Upgrade-Handler oder State-Umrechnung.
+
+071–079: Creator-Passport-Kandidaten mit bestehender Rubrik und
+Einspruchsverlauf; 5% Bonus nicht finanziert/aktiviert. Native Migration
+Bankprojektion 1:1 und 1:10^18 bei 18 Displaystellen, beide nur Studie;
+Faktor/Präzision, historischer Brutto-Cap und koordinierte Handler offen.

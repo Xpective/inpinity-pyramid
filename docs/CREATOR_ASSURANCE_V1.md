@@ -140,3 +140,22 @@ Idee 83 bleibt im stündlichen Vergleich `reconcile` getrennt.
 Die Quelle ist eine Eingabe. Liquidität, Eigentümerzuordnung, Aktualität
 und Vollständigkeit sind extern zu belegen. Die Beobachtungen lösen keine
 automatischen Sperren, Score-Änderungen oder Auszahlungen aus.
+
+## Ideen 071–079 — versionierter Creator Passport (21.12.2026)
+
+Vorhandene Assess-Rubrik und 365-Tage-Lock unverändert, keine zweite
+Reputation. `policy/passport.go` bindet Quartalsnachweise an exakte
+90/180/270/365-Tage-Grenzen, Revisionen, Zeit und eindeutige Beleg-Hashes.
+Jeder Review, Einspruch und unabhängige Entscheid geht in geordneten
+Hash-Verlauf ein. Fixe synthetische Prüferliste, Owner darf nicht selbst
+bewerten, ursprünglicher Prüfer darf Einspruch nicht entscheiden.
+Materiale Revision/abgelaufener Lock veraltet Score. Offener Einspruch
+unterdrückt aktuellen Score und alle Kandidaten; Withdraw erlaubt neue
+Review-Historie. Fehlende Evidenz bleibt unbekannt. Score <30 ist nur
+Prüfhinweis für ein späteres Projekt; ab70 nur 5%-Bonus-Kandidat aus
+finanziertem Budget, keine Zahlung; frühe externe Reviews keine Vorteile.
+Funding-Beobachtung ab nachgewiesenem Transfer maximal 30 Tage, nur
+explizit vorqualifizierte historische Restriktionshinweise, keine
+Kontaktschuld, keine automatische Kontosperre. Tx-Hash einmalig.
+Keine echte Attestierer-/Quellen-/Signaturprüfung, kein persistierter
+Passport, kein SDK-Wiring, keine neuen Rechte. Tests noch abzunehmen.
