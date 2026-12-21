@@ -538,3 +538,10 @@ Recovery H16000 erneut geprüft, 17 Grenzen fehlen im gelieferten Inventar.
 Node 18289, Git 0/0, Matrix 106/254/31, 248 Markdown ohne Audit-Probleme.
 266–280: Master-Review auf tatsächlichem isoliertem SDK-Export in CI
 ergänzt; aktuelle neue CI ausstehend.
+
+Local 290006d: 37 Python tests and staging scan passed; master capture
+failed because it omitted rpc_genesis_sha256 from the journal fingerprint.
+Both CI workflows passed but did not exercise local binding. Fixed by
+re-observing loopback RPC Genesis, matching local identity and reproducing
+existing fingerprint; regression tests include wrong checkpoint. No journal
+or Genesis rewrite. Local full acceptance remains pending.

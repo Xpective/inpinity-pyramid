@@ -8,7 +8,7 @@ import io
 import json
 from pathlib import Path
 
-from block_evidence import ROOT, NETWORK, require, digest, number, genesis_identity
+from block_evidence import ROOT, NETWORK, require, digest, number, genesis_identity, rpc_client, status_height
 import production_readiness as readiness
 import documentation_audit as docs
 import genesis_guard as guard
@@ -101,8 +101,16 @@ def verify_coverage(r):
         require(int(escrow)==int(r["vouchers"].get(route,"0"))+pending,"voucher coverage")
     return {"scope":"synthetic candidate","report_sha256":digest(r),"native_supply":r["native_supply"]}
 
+def local_fingerprint(state,rpc):
+    local=genesis_identity(state)
+    status_height(rpc)
+    remote=rpc("genesis")["genesis"]
+    require(genesis_identity(remote)==local,"local/RPC Genesis identity mismatch")
+    # Same canonical fingerprint as event_index.live_window; preserve old pins.
+    return digest({**local,"rpc_genesis_sha256":digest(remote)})
+
 def bind_local(state,identity,db,head,directory,pin):
-    expected=digest(genesis_identity(state))
+    expected=local_fingerprint(state,rpc_client(26657))
     j=event_portable.validate(event_portable.export_sqlite(db,head),head)
     target=verified_target(directory,pin)
     require(j["profile"]["network"]==target["network"]==NETWORK

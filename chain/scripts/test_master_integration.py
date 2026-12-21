@@ -50,3 +50,23 @@ class MasterTest(unittest.TestCase):
         with self.assertRaises(ValueError):m.verify(r,"0"*64)
         b["release_gates"]["mainnet"]["status"]="READY";r["report_sha256"]=m.digest(b)
         with self.assertRaises(ValueError):m.verify(r,r["report_sha256"])
+
+    def test_local_fingerprint_matches_journal(self):
+        state={"chain_id":m.NETWORK,"initial_height":"1","app_state":{"pyramid":{
+            "genesis_complete_rows":"1000","genesis_slot_count":"1000000",
+            "genesis_slot_root":base64.b64encode(bytes.fromhex(m.ROOT)).decode()}}}
+        remote=dict(state,genesis_time="2026-12-17T00:00:00Z")
+        def rpc(method):
+            if method=="status":return {"node_info":{"network":m.NETWORK},"sync_info":{"catching_up":False,"latest_block_height":"18000"}}
+            return {"genesis":remote}
+        pin=m.digest({**m.genesis_identity(state),"rpc_genesis_sha256":m.digest(remote)})
+        self.assertEqual(m.local_fingerprint(state,rpc),pin)
+        self.assertNotEqual(pin,m.digest(m.genesis_identity(state)))
+        j={"profile":{"network":m.NETWORK,"genesis_root":m.ROOT,"fingerprint":pin}}
+        target={"network":m.NETWORK,"genesis_root":m.ROOT,"fingerprint":pin}
+        with patch.object(m,"rpc_client",return_value=rpc),patch.object(m.event_portable,"export_sqlite"),patch.object(m.event_portable,"validate",return_value=j),patch.object(m,"verified_target",return_value=target),patch.object(m.guard,"live_check",return_value=18000):
+            self.assertEqual(m.bind_local(state,{},None,None,None,None)["journal"],j)
+            target["fingerprint"]="0"*64
+            with self.assertRaises(ValueError):m.bind_local(state,{},None,None,None,None)
+        remote["app_state"]={}
+        with self.assertRaises((ValueError,KeyError)):m.local_fingerprint(state,rpc)
