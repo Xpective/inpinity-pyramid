@@ -68,4 +68,29 @@ Die CI führt `test_slot_audit.py` mit Node 22 sowie
 - [x] The local bridge links to `/explorer/subbatch.html`. Open **Sub-batches** and select the JSON report from the [isolated recovery drill](APP_RECOVERY_V1.md). No upload, signing or RPC write occurs.
 - [x] The viewer checks the network, height window, ordered transaction indices and occupied group count. It separates inclusion from reported execution status. Choose block 2–101 and a virtual position from 0 to 8191. Groups contain at most 16 transactions. The offset is a model value.
 - [x] A rejected import clears the previous view. The mobile browser test checks the group boundary with 17 synthetic transactions, an execution error, an empty position and an invalid replacement.
-- [ ] The viewer labels the report as unverified. It does not authenticate the recovery signature, validate the consensus header or monitor pending traffic. Verify the incident separately with independently retained public key and head.
+- [ ] The viewer labels the report as unverified. It does not authenticate the recovery signature, validate the consensus header or associate pending traffic with specific transactions. Verify the incident separately with independently retained public key and head.
+
+## Live-Beobachtung · 259, 345, 348 und 349
+
+Die lokale Ansicht startet bei der letzten historischen Commit-Höhe.
+Weitere Abrufe verwenden `/api/v1/subbatch/after/H`. Jede Seite umfasst
+bis zu neun aufeinanderfolgende Höhen. Das letzte Element ist die
+angezeigte Höhe. Acht weitere Zusammenfassungen sind maximal enthalten.
+Die Ansicht prüft die Blockverknüpfungen und zeigt den verbleibenden
+Abstand an. Solange der Abstand positiv ist, folgt die nächste Seite
+nach 2,3 Sekunden. Ein Abruf ohne Rückstand wartet sechs Sekunden.
+Bei gelöschter RPC-Historie kann das Nachladen scheitern. Ein Neustart
+der Beobachtung setzt den lokalen Bezugspunkt zurück.
+
+Die Stimmenanzeige zählt gemeldete Commit-Einträge mit Flag 2 und
+zeigt die Anzahl aller Einträge als Nenner. Sie ist weder gewichtet
+noch eine Signaturprüfung. Der Folgeknoten der Blockhistorie H+1 muss
+H als Vorgänger nennen. Aus seinem Header stammen AppHash und die
+zweite Zeitmarke für das Blockintervall. Peer- und Mempool-Zahlen sind
+aktuelle RPC-Werte, auch beim Nachladen historischer Höhen.
+
+Die letzte erreichte 10.000er-Grenze ist eine Erinnerung. Die Funktion
+`restore_schedule(tip, last_verified)` ermittelt aus der zuletzt extern
+bestätigten Testhöhe, wie viele Termine offen sind. Sie ändert keine
+Knotendaten. Eine automatische Ausführung mit unabhängiger Bestätigung
+steht noch aus.

@@ -6,6 +6,7 @@ import gzip
 import hashlib
 import http.client
 import json
+import re
 import subprocess
 import ai_bridge
 import local_check
@@ -136,9 +137,11 @@ class Handler(BaseHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
-        if path == "/api/v1/subbatch":
+        page = re.fullmatch(r"/api/v1/subbatch/after/([1-9][0-9]{0,18})", path)
+        if path == "/api/v1/subbatch" or page:
             try:
-                self.reply_json(200, self.server.batches.snapshot(self.server.reader))
+                self.reply_json(200, self.server.batches.snapshot(
+                    self.server.reader, after=int(page[1]) if page else None))
             except (OSError, EOFError, http.client.HTTPException, ValueError, TypeError,
                     KeyError, AttributeError, IndexError, OverflowError):
                 self.reply_json(503, {"error": "ISBP observation unavailable"})

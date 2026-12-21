@@ -224,7 +224,7 @@ Git main, Implementierung ausschließlich unter chain/, Spezifikationen unter do
 - [x] P0.5 – [Explorer-Navigator](EXPLORER_LIVE_V1.md) für lokale Berichte einschließlich leerer Positionen und fehlgeschlagener Ausführung. Mobiltest mit Gruppenwechsel.
 - [x] P0.5 – Lokale RPC-Stichproben trennen Pending, enthaltene TX und fehlgeschlagene Ausführung. Lücken werden ausgewiesen. Bei widersprüchlichen Folgeblöcken pausiert die Anzeige bis zum manuellen Neustart.
 - [x] P0.5 – Bis zu acht Zwischenhöhen pro Abruf nachladen, Verknüpfungen prüfen und nachgeladene TX und Fehler separat zählen.
-- [ ] P0.5 – Lückenloser Stream mit Nachladen übersprungener Höhen.
+- [ ] P0.5 – Dauerhafte Fortsetzung nach einem Browser-Neustart und Ersatzquelle für gelöschte RPC-Historie.
 
 Aus dem Repository-Stamm führt `python3 -B chain/scripts/subbatch_study.py` die Speicherrechnung in ganzen Bytes aus. Der Test `test_storage` vergleicht die Archivgrößen der Profile 1 und 16 für alle neun Szenarien. Die Zahlen beschreiben den optionalen Modellindex. Der vorhandene CometBFT-Block wird dadurch nicht kleiner.
 
@@ -247,3 +247,30 @@ Nach einer gekürzten Testkopie muss die zweite Quelle denselben Index
 ergeben. Fehlt das zweite Dateisystem, protokolliert der Lauf SKIP.
 Das RAM-Dateisystem simuliert weder dauerhafte Sicherung noch einen
 unabhängigen Betreiber.
+
+## Mehrkonten-Test und Archivpfade
+
+- [x] Der [gewichtete Test](VALIDATOR_WINDOW_V1.md) prüft 40 einzelne
+  Sendekonten mit vier parallelen CLI-Aufrufen sowie alle TX-Beweise
+  der belegten Gruppen. Die Messung schließt den Quorumverlust ein.
+- [x] Die [Explorer-Seiten](EXPLORER_LIVE_V1.md) erlauben das Nachladen
+  über mehrere Abrufe. Historische Daten müssen am RPC vorhanden sein.
+- [x] Für Idee 331 prüft `subbatch_archive.py --audit-replicas` mit
+  `--archive DATEI --fallback ZWEITE_DATEI --expect SHA256` bis zu 16
+  Pfade einschließlich der ersten Datei. Die Prüfsumme muss unabhängig
+  vorliegen. Für jede passende eigenständige Datei entsteht ein temporärer
+  Index. Derselbe Inode auf demselben Gerät zählt einmal. Exitcode 0
+  verlangt mindestens zwei Dateisysteme mit übereinstimmenden Indizes.
+- [ ] Unabhängige Organisationen, dauerhafte externe Speicherung und
+  Dauerlast bei normaler Blockproduktion prüfen.
+
+### Messpunkt vom 21.12.2026
+
+[GitHub Actions für 7b01f0b](https://github.com/Xpective/inpinity-pyramid/actions/runs/50849725348/job/156943237855)
+beobachtete 40 wartende TX bei Höhe 15. Nach dem Wiederanlauf lagen alle
+40 in einem Block mit drei abgeleiteten Gruppen (16, 16, 8). Alle 40
+ISBP-Pfade wurden geprüft. 20 Überweisungen gelangen, 20 scheiterten
+erwartungsgemäß. Gesamtgas 2.148.600. Der Median bis zur CheckTx-Antwort
+betrug einschließlich CLI 174,69 ms, p95 197,44 ms. Vom Prozessstart bis
+zur Beobachtung aller 40 TX vergingen 1,670 Sekunden. Das ist eine einzelne
+Messung mit vorgefülltem Mempool auf einem Runner.

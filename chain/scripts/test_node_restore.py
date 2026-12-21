@@ -215,3 +215,25 @@ class BurstTest(unittest.TestCase):
             return dict(block=dict(data=dict(txs=["YQ==", "YQ=="])))
         with self.assertRaisesRegex(ValueError, "duplicate"):
             burst.observe(rpc, 5, {hashlib.sha256(b"a").hexdigest(): None}, burst.monotonic_ns())
+
+    def test_four_indices_and_gas_drift(self):
+        import burst_drill as burst
+        txs = [bytes([i]) for i in range(40)]
+        sent = {hashlib.sha256(t).hexdigest(): (5 if i%2 else 0, 0, 1)
+                for i, t in enumerate(txs)}
+        block = dict(header=dict(height="2", chain_id="test", app_hash="ab"*32,
+                                 data_hash=burst.archive.data_hash(txs).hex()),
+                     data=dict(txs=[base64.b64encode(t).decode() for t in txs]))
+        rows = [dict(height=2, block_hash="cc"*32, prior_app_hash="ab"*32)]
+        def rpc(method, height, gas=3):
+            if method == "block":
+                return dict(block_id=dict(hash="cc"*32), block=block)
+            return dict(height=height, txs_results=[dict(code=v[0], gas_used=gas) for v in sent.values()])
+
+        def run(last):
+            with tempfile.TemporaryDirectory() as tmp:
+                return burst.verify_window(Path(tmp), [[rpc]]*3+[[last]], "test", "aa"*32, rows, sent)
+        result = run(rpc)
+        self.assertEqual((result["occupied"], result["gas_total"], result["failed"]), (3, 120, 20))
+        with self.assertRaisesRegex(ValueError, "disagreement"):
+            run(lambda method, height: rpc(method, height, gas=4))

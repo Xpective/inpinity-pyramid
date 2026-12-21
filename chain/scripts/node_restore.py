@@ -385,7 +385,12 @@ def drill(tmp, study_dir=None):
                             selected, restored = subbatch_archive.recover(
                                 [broken, mirror], pin, replica/"cross-device.sqlite")
                             require(selected == 1 and restored == rebuilt, "Cross-device drift")
-                            print("PASS cross-device ISBP recovery", flush=True)
+                            audit = subbatch_archive.audit_replicas(
+                                [broken, replica/"isbp.json", mirror], pin)
+                            require(audit["filesystems"] == 2 and
+                                    audit["index_sha256"] == rebuilt["index_sha256"],
+                                    "Replica audit failed")
+                            print("PASS cross-device ISBP recovery", json.dumps(audit), flush=True)
                     else:
                         print("SKIP second filesystem unavailable", flush=True)
                     study = (fingerprint, window, index["archive_sha256"])

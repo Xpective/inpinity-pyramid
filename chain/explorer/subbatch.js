@@ -94,7 +94,7 @@ function monitorBatches() {
   const control = el("watch"), groups = el("live-group");
   let active = false, token = 0, timer, request, last;
   function clear(message) {
-    for (const id of ["observed-height","included","failed","pending","observed-id"]) el(id).textContent = "—";
+    for (const id of ["observed-height","included","failed","pending","observed-id","remaining","peer-count","votes","interval","checkpoint","boundary"]) el(id).textContent = "—";
     groups.replaceChildren();
     groups.disabled = true;
     groups.onchange = null;
@@ -102,11 +102,13 @@ function monitorBatches() {
     el("observation").textContent = message;
   }
   async function poll(turn) {
+    let delay = 6000;
     const controller = new AbortController();
     request = controller;
     const timeout = setTimeout(() => controller.abort(), 12000);
     try {
-      const response = await fetch("/api/v1/subbatch", {signal:request.signal, cache:"no-store"});
+      const endpoint = last ? "/api/v1/subbatch/after/" + last.height : "/api/v1/subbatch";
+      const response = await fetch(endpoint, {signal:request.signal, cache:"no-store"});
       if (!response.ok) throw Error();
       const d = await response.json();
       if (turn !== token) return;
@@ -151,6 +153,13 @@ function monitorBatches() {
       const missing = (delta ?? 0n) - 1n - BigInt(recovered);
       const gap = (missing > 0n ? missing + (missing === 1n ? " block" : " blocks") + " not sampled · " : "") +
         (recovered ? recovered + " recovered · " + included + " TX · " + failed + " failed · " : "");
+      const health = d.health;
+      const interval = Date.parse(health.next_time) - stamp;
+      if (!/^\d+$/.test(d.remaining) || !/^\d+$/.test(health.peers) ||
+          !/^\d+$/.test(health.boundary) || !/^[0-9a-f]{64}$/.test(health.app_hash) ||
+          !Number.isInteger(health.signed) || !Number.isInteger(health.total) ||
+          health.signed < 0 || health.total < health.signed || !Number.isFinite(interval)) throw Error();
+      if (BigInt(d.remaining) > 0n) delay = 2300;
       last = {height, block:d.block};
       const selected = groups.value;
       const age = Date.now()-stamp;
@@ -158,6 +167,12 @@ function monitorBatches() {
       el("observed-height").textContent = d.height;
       el("observed-id").textContent = d.block;
       el("pending").textContent = d.pending;
+      el("remaining").textContent = d.remaining;
+      el("peer-count").textContent = health.peers;
+      el("votes").textContent = health.total ? health.signed + " / " + health.total : "—";
+      el("interval").textContent = interval >= 0 ? interval + " ms" : "Clock mismatch";
+      el("checkpoint").textContent = health.app_hash;
+      el("boundary").textContent = health.boundary === "0" ? "None reached" : health.boundary;
       el("included").textContent = n;
       el("failed").textContent = d.failures.reduce((a,b) => a+b, 0);
       if (n) {
@@ -175,7 +190,7 @@ function monitorBatches() {
       if (turn === token) clear("Observation unavailable. Retrying…");
     } finally {
       clearTimeout(timeout);
-      if (active && turn === token) timer = setTimeout(() => poll(turn), 6000);
+      if (active && turn === token) timer = setTimeout(() => poll(turn), delay);
     }
   }
   control.onclick = () => {

@@ -177,3 +177,13 @@ def successor(raw, old, new, trusted):
     doc = json.loads(raw)
     doc["chain_id"] = new
     return doc, {"parent": origin, "successor": new, "genesis_sha256": digest(doc)}
+
+
+def restore_schedule(tip, last_verified=0):
+    """Report missed 10k boundaries without triggering any operation on a node."""
+    tip, last_verified = number(tip), number(last_verified)
+    require(last_verified <= tip < 2**63, "Invalid restore heights")
+    interval = 10000
+    due_count = tip // interval - last_verified // interval
+    return dict(due_count=due_count, next_height=str((last_verified // interval + 1)*interval),
+                latest_boundary=str(tip // interval * interval))

@@ -146,6 +146,18 @@ class StudyTest(unittest.TestCase):
             bad = root/"bad"
             bad.write_bytes(b"damaged")
             paths = [root/"missing", bad, source]
+            alias = root/"alias"
+            alias.hardlink_to(source)
+            copy = root/"copy"
+            copy.write_bytes(source.read_bytes())
+            audit = a.audit_replicas([*paths, alias, copy], pin)
+            self.assertEqual(audit["index_sha256"], first["index_sha256"])
+            self.assertEqual((audit["unique_files"], audit["filesystems"]), (2, 1))
+            self.assertEqual([r["status"] for r in audit["sources"]],
+                             ["unavailable", "mismatch", "rebuilt", "alias", "rebuilt"])
+            self.assertIsNone(a.audit_replicas(paths[:2], pin)["index_sha256"])
+            with self.assertRaises(ValueError):
+                a.audit_replicas([source]*17, pin)
             self.assertEqual(a.recover(paths, pin, root/"fallback"), (2, first))
             with self.assertRaises(FileExistsError):
                 a.recover(paths, pin, root/"fallback")

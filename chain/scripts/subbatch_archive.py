@@ -7,6 +7,7 @@ import tempfile
 from hashlib import sha256
 import json
 import sqlite3
+import stat
 
 from block_evidence import digest, hash32, number, require
 from subbatch_study import Context, build, occupancy, verify
@@ -50,6 +51,43 @@ def capture(rpc, network, fingerprint, records):
                            data_hash=hash32(header["data_hash"]), txs=encoded, codes=codes))
     return dict(schema="inpinity.isbp.archive.v0", network=network, fingerprint=fingerprint,
                 blocks=blocks)
+
+
+def audit_replicas(paths, pin):
+    """Check all supplied local replicas and rebuild unique files in scratch space."""
+    require(1 <= len(paths) <= 16 and hash32(pin) == pin, "Invalid replica audit")
+    files, devices, rows = set(), set(), []
+    baseline = None
+    with tempfile.TemporaryDirectory() as folder:
+        for i, path in enumerate(paths):
+            row = dict(source=i, status="unavailable")
+            rows.append(row)
+            try:
+                if not path.is_file():
+                    continue
+                with path.open("rb") as stream:
+                    info = os.fstat(stream.fileno())
+                    if not stat.S_ISREG(info.st_mode):
+                        continue
+                    identity = (info.st_dev, info.st_ino)
+                    if identity in files:
+                        row["status"] = "alias"
+                        continue
+                    raw = stream.read(64 * 1024**2 + 1)
+            except OSError:
+                continue
+            if len(raw) > 64 * 1024**2 or sha(raw).hex() != pin:
+                row["status"] = "mismatch"
+                continue
+            index = publish(raw, Path(folder)/f"{i}.sqlite")
+            if baseline is None:
+                baseline = index
+            require(index == baseline, "Replica index mismatch")
+            files.add(identity)
+            devices.add(info.st_dev)
+            row["status"] = "rebuilt"
+    return dict(sources=rows, unique_files=len(files), filesystems=len(devices),
+                index_sha256=baseline["index_sha256"] if baseline else None)
 
 
 def recover(paths, pin, database):
@@ -165,9 +203,16 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", required=True, type=Path)
     parser.add_argument("--expect", required=True, help="Trusted archive SHA-256")
-    parser.add_argument("--database", required=True, type=Path, help="New SQLite file")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--database", type=Path, help="New SQLite file")
+    mode.add_argument("--audit-replicas", action="store_true",
+                      help="Rebuild all replicas in scratch space. Require two filesystems.")
     parser.add_argument("--fallback", action="append", type=Path, default=[])
     args = parser.parse_args()
+    if args.audit_replicas:
+        audit = audit_replicas([args.archive, *args.fallback], args.expect)
+        print(json.dumps(audit, sort_keys=True))
+        raise SystemExit(0 if audit["filesystems"] >= 2 else 1)
     if args.fallback:
         selected, index = recover([args.archive, *args.fallback], args.expect, args.database)
         print(json.dumps(dict(source_index=selected, index=index), sort_keys=True))

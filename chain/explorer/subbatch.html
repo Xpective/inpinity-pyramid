@@ -20,7 +20,7 @@
     <div class="live-header"><h2>Local node</h2>
       <button class="live-refresh" id="watch" type="button" aria-pressed="false">Start monitoring</button>
     </div>
-    <p>One block behind the local tip · sampled every six seconds. Pending is a separate mempool count. RPC signatures are not verified.</p>
+    <p>Target: one block behind the local tip. Catch-up reads up to nine heights per page. Pending is a separate mempool count. RPC signatures are not verified.</p>
     <p id="observation" class="live-status" role="status">Monitoring off.</p>
     <div class="live-grid">
       <div class="live-metric"><span>Block</span><strong id="observed-height">—</strong></div>
@@ -29,6 +29,16 @@
       <div class="live-metric"><span>Pending now</span><strong id="pending">—</strong></div>
     </div>
     <dl class="live-detail"><div class="wide"><dt>Block ID</dt><dd id="observed-id">—</dd></div></dl>
+    <div class="live-grid">
+      <div class="live-metric"><span>Heights to catch up</span><strong id="remaining">—</strong></div>
+      <div class="live-metric"><span>RPC peers now</span><strong id="peer-count">—</strong></div>
+      <div class="live-metric"><span>Commit votes / entries</span><strong id="votes">—</strong></div>
+      <div class="live-metric"><span>Next block interval</span><strong id="interval">—</strong></div>
+    </div>
+    <dl class="live-detail">
+      <div class="wide"><dt>Linked H+1 AppHash · local RPC</dt><dd id="checkpoint">—</dd></div>
+      <div class="wide"><dt>Latest 10,000-block boundary · restore unverified</dt><dd id="boundary">—</dd></div>
+    </dl>
     <label for="live-group">Occupied groups</label>
     <select id="live-group" disabled></select>
     <p id="group-summary" role="status"></p>

@@ -39,13 +39,18 @@ def run():
             expect(page.locator("#audit-link-status")).to_contain_text("Link rejected")
             page.get_by_role("link", name="Sub-batches").click()
             sample = dict(network="inpinity-pyramid-1", group=16, transactions=17, failures=[0, 1],
+                          remaining="0", health=dict(peers="3", signed=3, total=4,
+                              next_time="2026-12-21T12:00:06Z", app_hash="ff"*32, boundary="10000"),
                           height="13200", previous="b"*64, pending="8", block="a"*64, timestamp="2026-12-21T12:00:00Z")
-            page.route("**/api/v1/subbatch", lambda route: route.fulfill(json=sample))
+            page.route("**/api/v1/subbatch**", lambda route: route.fulfill(json=sample))
             page.locator("#watch").click()
             expect(page.locator("#included")).to_have_text("17")
             expect(page.locator("#pending")).to_have_text("8")
             page.locator("#live-group").select_option("1")
             expect(page.locator("#group-summary")).to_contain_text("1 failed")
+            expect(page.locator("#votes")).to_have_text("3 / 4")
+            expect(page.locator("#boundary")).to_have_text("10000")
+            expect(page.locator("#interval")).to_have_text("6000 ms")
             previous = dict(sample, height="13202", block="b"*64, previous="f"*64)
             sample.update(height="13203", block="c"*64, backfill=[previous])
             expect(page.locator("#observation")).to_contain_text("1 block not sampled · 1 recovered · 17 TX · 1 failed", timeout=12000)
@@ -54,7 +59,7 @@ def run():
             expect(page.locator("#pending")).to_have_text("—")
             page.locator("#watch").click()
             expect(page.locator("#observed-id")).to_have_text("—")
-            page.unroute("**/api/v1/subbatch")
+            page.unroute("**/api/v1/subbatch**")
             page.locator("#watch").click()
             expect(page.locator("#observation")).to_contain_text("unavailable")
             page.locator("#watch").click()

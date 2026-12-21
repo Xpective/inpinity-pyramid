@@ -107,3 +107,13 @@ class RecoveryTest(unittest.TestCase):
                      ("unknown", False), ("bitcoin", True, True)]:
             with self.assertRaises(ValueError):
                 w.label(*args)
+
+    def test_restore_schedule(self):
+        self.assertEqual(w.restore_schedule(9999)["due_count"], 0)
+        self.assertEqual(w.restore_schedule(10000)["due_count"], 1)
+        self.assertEqual(w.restore_schedule(40001, 10007),
+                         dict(due_count=3, next_height="20000", latest_boundary="40000"))
+        self.assertEqual(w.restore_schedule(40001, 40000)["due_count"], 0)
+        for heights in ((20, 21), (True, 0), (2**63, 0)):
+            with self.assertRaises(ValueError):
+                w.restore_schedule(*heights)
