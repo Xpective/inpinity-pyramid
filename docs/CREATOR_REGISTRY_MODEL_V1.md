@@ -283,3 +283,49 @@ Streitsperre, Rollback und widersprüchliche Daten. Die Grenzwerte gelten
 für den Versuch. Vor Aktivierung fehlen ein signierter Nachrichtenpfad,
 eine Entscheidung über Streitfälle, Schlüsselwechsel sowie ein begrenzter
 Aufwand für lange Historien.
+
+## Einsprüche und Wechsel der Projektverwaltung (307, 309)
+
+Im isolierten SDK-Store bleibt der ursprüngliche Creator Inhaber des
+Slot-Claims. Für die Verwaltung eines gebundenen Projekts bezeichnet
+„Inhaber“ in der Tabelle zu 304–306 das aktuelle Verwaltungskonto
+(`Controller`). Bei der Bindung übernimmt der Creator diese Aufgabe.
+
+### 307 · Einspruch zum Ursprungsslot
+
+- [x] Ein außenstehendes Konto kann mit `object` für ein aktives oder
+  pausiertes Projekt einen Einspruch hinterlegen. Der Store liest die
+  Slot-ID aus dem Projekt und protokolliert Konto, Zeitpunkt und einen
+  Belegverweis aus 64 kleinen Hexzeichen. Er prüft nur das Format.
+- [x] Einreicher können ihren offenen Fall mit `withdraw` zurückziehen.
+  Eine andere Person mit Prüfrolle kann ihn über `escalate` in den
+  Streitstatus überführen. Das sperrt den Statuswechsel und verwirft
+  eine ausstehende Nominierung. Der bisherige direkte Weg über `dispute`
+  bleibt bestehen. Ein Einspruch allein sperrt das Projekt nicht.
+- [x] `Store.Project` rekonstruiert die Fälle aus dem Aktionsprotokoll
+  auch nach Genesis-Reimport. Archivierung kennzeichnet noch offene
+  Fälle als archiviert. Sie entscheidet den Anspruch nicht.
+
+Das Modell erlaubt einen Fall pro Konto und höchstens 64 pro Projekt
+einschließlich zurückgezogener Fälle. Viele Konten könnten diese Plätze
+belegen. Offene Aufgaben sind die unabhängige Schlichtung, der Schutz vor
+Mehrfachidentitäten und Einsprüche zu Slots ohne gebundenes Projekt.
+Ein abgewiesener Claim erzeugt wegen des Rollbacks keinen Eintrag.
+Der Einspruch ist eine eigene Aktion.
+
+### 309 · Wechsel des Verwaltungskontos
+
+- [x] Das aktuelle Konto benennt mit `nominate` ein anderes Konto ohne
+  Teamrolle oder offenen Einspruch. Es kann mit `cancel` zurückziehen.
+  Nur das benannte Konto darf mit `accept` ab 24 Stunden und vor Ablauf
+  von sieben Tagen übernehmen. Nach Ablauf ist vor einer neuen Nominierung
+  ein Abbruch erforderlich. Die Fristen sind Testwerte in SDK-Blockzeit.
+- [x] Die Annahme entfernt die bisherigen Teamrollen. Die neue Verwaltung
+  kann das Projekt pausieren und archivieren. Der ursprüngliche Creator
+  behält Claim, Lock, Vertragsidentität und die Wartefrist nach Archivierung.
+
+Der Testaufbau liefert die Kontoidentität. Eine öffentliche signierte
+SDK-Nachricht, Notfallwiederherstellung bei verlorenem Schlüssel und
+Rotation des Wallet-Schlüssels selbst sind offen. Aus `chain/` prüfen
+`go test ./x/creator/store -run 'TestClaimObjection|TestProjectKeyRotation' -count=1 -v`
+die Übergänge und den Genesis-Reimport.

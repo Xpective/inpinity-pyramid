@@ -28,9 +28,12 @@
 306. **Team Roles:** delegierbare Rollen mit minimalen Berechtigungen und Widerruf.
    - [x] [Pausen- und Prüfrolle samt Widerruf im SDK-Test umgesetzt](CREATOR_REGISTRY_MODEL_V1.md).
 307. **Claim Conflict Registry:** nachvollziehbare Behandlung konkurrierender Ansprüche und Einsprüche.
+   - [x] [Einsprüche zu gebundenen Slots](CREATOR_REGISTRY_MODEL_V1.md) im isolierten SDK-Test.
 308. **Claim Rate Limits:** Schutz gegen automatisierte Claim-Fluten und Sybil-Angriffe.
+   - [x] [Drei Claims pro Konto in zehn Höhen](SLOT_CLAIM_SPEC.md) im isolierten SDK-Test.
    - [x] [Testgrenzen pro Konto, Stapel und SDK-Block](SLOT_CLAIM_SPEC.md) geprüft. Sybil-Schutz offen.
 309. **Creator Key Rotation:** Wechsel von Signaturschlüsseln mit nachvollziehbarer Historie und Recovery-Regeln.
+   - [x] [Wechsel des Verwaltungskontos mit Wartefrist](CREATOR_REGISTRY_MODEL_V1.md) im isolierten SDK-Test.
 310. **Slot/Project Separation:** mehrere Slots pro Creator zulassen, aber Slot-Zahl und aktive Projektzahl getrennt regeln.
    - [x] [Projekt am Ursprungsslot](CREATOR_REGISTRY_MODEL_V1.md) über isoliertes gRPC geprüft.
 

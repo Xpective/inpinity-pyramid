@@ -406,3 +406,26 @@ go test ./app -run '^TestCitizenBankClaim$' -count=1 -v
 ```
 
 [CI auf 5a862ce](https://github.com/Xpective/inpinity-pyramid/actions/runs/50694192718/job/156428156867) mit Go-Gesamttests, Vet, Build und separater Node-Wiederherstellung bestanden.
+
+## Rollendes Claim-Limit und Einsprüche (307–308)
+
+- [x] Im isolierten Test zählen `ClaimBlock` und `ClaimFromSDK` die
+  erfolgreichen Claims eines Kontos aus der gespeicherten Historie.
+  Für Höhe H umfassen die zehn Höhen H−9 bis H einschließlich des
+  Antrags höchstens drei Claims. Ein Claim je Konto und höchstens
+  16 Claims insgesamt pro Block gelten weiterhin. Fehlgeschlagene
+  Transaktionen verbrauchen keine Plätze.
+- [x] `TestRollingClaimWindow` signiert Claims bei 10, 11 und 12,
+  importiert die Genesis erneut und prüft die Ablehnung bei 19 mit
+  unverändertem Export. Bei 20 fällt Höhe 10 aus dem Fenster.
+- [x] [Einsprüche](CREATOR_REGISTRY_MODEL_V1.md) halten eine gesonderte
+  Erklärung zum Ursprungsslot fest. Sie übertragen kein Eigentum.
+
+Die Grenzen sind Versuchsparameter für die beiden Eingangswege.
+Der synthetische Import und `Store.Apply` bleiben für historische
+Testdaten verfügbar. Das Fenster erkennt keine gemeinsam kontrollierten
+Konten. Die öffentliche Chain erhält keine neue Regel.
+
+Aus `chain/` mit `go test ./x/creator/store -run 'TestRollingClaimWindow|TestClaimBlockCapacity' -count=1 -v` prüfen.
+
+[CI auf f8fadbf](https://github.com/Xpective/inpinity-pyramid/actions/runs/50737254318/job/156564180838) hat Go-Tests, Vet, Build und die isolierte Wiederherstellung bestanden.
