@@ -6,7 +6,10 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 
 ## Aktueller Abgleich
 
-248 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
+> [!IMPORTANT]
+> [**P0 / RELEASE BLOCKER — Critical Production Masterplan**](CRITICAL_PRODUCTION_MASTERPLAN_V1.md) — vor jedem Entwicklungsbatch zuerst prüfen.
+
+249 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
 
 ## Testchain · 26
 
@@ -238,7 +241,7 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 - [docs/REPOSITORY_AUDIT.md](REPOSITORY_AUDIT.md)
 - [docs/SECURITY_AND_OPERATIONS.md](SECURITY_AND_OPERATIONS.md)
 
-## Nachträge · 33
+## Nachträge · 34
 
 - [docs/AI_INPIMAGE_READING.md](AI_INPIMAGE_READING.md)
 - [docs/AI_VISUAL_MEMORY_V2.md](AI_VISUAL_MEMORY_V2.md)
@@ -273,5 +276,6 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 - [docs/INTEROPERABILITY_V1.md](INTEROPERABILITY_V1.md)
 - [docs/SUBBATCH_ARCHITECTURE_V1.md](SUBBATCH_ARCHITECTURE_V1.md)
 - [docs/SUBBATCH_PERFORMANCE_PLAN_V1.md](SUBBATCH_PERFORMANCE_PLAN_V1.md)
+- [docs/CRITICAL_PRODUCTION_MASTERPLAN_V1.md](CRITICAL_PRODUCTION_MASTERPLAN_V1.md)
 
 Der automatische [Coverage-Check](PRODUCTION_HARMONIZATION.md) prüft den aktuellen vollständigen Index; historische Zählungen der Lesepfade bleiben unverändert.
