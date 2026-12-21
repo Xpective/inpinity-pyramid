@@ -20,6 +20,7 @@ var (
 type ProjectAction struct {
 	Kind, Project, Creator, Member, Role string
 	Evidence string `json:",omitempty"`
+	Publication *Publication `json:",omitempty"`
 }
 
 // ProjectEvent records the original pending charter once, at binding.
@@ -39,6 +40,8 @@ type ProjectView struct {
 	Nominee    string
 	ProposedAt int64
 	Objections map[string]Objection
+	Heads map[string]string
+	Revisions map[string]Publication
 }
 
 type directory struct {
@@ -50,7 +53,7 @@ type directory struct {
 
 func (d directory) apply(e ProjectEvent) error {
 	a := e.Action
-	if (a.Kind != "object" && a.Evidence != "") || !account.MatchString(e.Actor) || !handle.MatchString(a.Project) || e.At <= 0 ||
+	if (a.Kind != "publish" && a.Publication != nil) || (a.Kind != "object" && a.Evidence != "") || !account.MatchString(e.Actor) || !handle.MatchString(a.Project) || e.At <= 0 ||
 		(a.Kind != "grant" && a.Role != "") || (a.Kind != "grant" && a.Kind != "revoke" && a.Kind != "nominate" && a.Kind != "escalate" && a.Member != "") {
 		return fmt.Errorf("invalid project action")
 	}
@@ -75,6 +78,8 @@ func (d directory) apply(e ProjectEvent) error {
 	p := &v.Project
 	own := e.Actor == v.Controller
 	switch a.Kind {
+	case "publish":
+		return v.publish(e)
 	case "nominate", "cancel", "accept":
 		return v.rotate(e)
 	case "object", "withdraw", "escalate":

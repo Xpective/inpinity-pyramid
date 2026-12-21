@@ -70,7 +70,19 @@ type projectData struct {
 	Actions []ProjectEvent `json:",omitempty"`
 }
 
+func (g Genesis) checkNetwork(ctx sdk.Context) error {
+	for _, event := range g.Actions {
+		if p := event.Action.Publication; p != nil && p.Revision.ChainID != ctx.ChainID() {
+			return fmt.Errorf("publication belongs to another chain")
+		}
+	}
+	return nil
+}
+
 func (s Store) save(ctx sdk.Context, g Genesis) error {
+	if err := g.checkNetwork(ctx); err != nil {
+		return err
+	}
 	claims, err := g.validate()
 	if err != nil {
 		return err
@@ -103,6 +115,9 @@ func (s Store) load(ctx sdk.Context) (Genesis, error) {
 		}
 	}
 	g.Registry, g.Actions = projects.Snapshot, projects.Actions
+	if err := g.checkNetwork(ctx); err != nil {
+		return Genesis{}, err
+	}
 	claims, err := g.validate()
 	if err != nil {
 		return Genesis{}, err
