@@ -94,6 +94,16 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/explorer/creator-security.html")[0], 200)
         self.assertEqual(self.request("/explorer/creator-security.js")[0], 200)
 
+    def test_governance_demo(self):
+        status,raw,_=self.request("/api/v1/governance/demo")
+        self.assertEqual(status,200)
+        doc=json.loads(raw)
+        self.assertFalse(doc["governance"]["execution_enabled"])
+        self.assertFalse(doc["lending"]["oracle_authenticated"])
+        self.assertEqual(doc["governance"]["paid"]["worker"],"100")
+        self.assertEqual(self.calls,[])
+        self.assertEqual(self.request("/api/v1/governance/demo","POST")[0],405)
+
     def test_advanced_economy(self):
         status,raw,_=self.request("/api/v1/tokenomics/advanced")
         self.assertEqual(status,200)

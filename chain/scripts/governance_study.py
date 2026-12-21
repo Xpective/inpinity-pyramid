@@ -18,6 +18,7 @@ class Proposal:
     members:tuple
     votes:dict=field(default_factory=dict)
     state:str="open"
+    bounty_terms:tuple=()
 
 @dataclass
 class Bounty:
@@ -67,7 +68,7 @@ class Study:
         ident(event);ident(actor)
         check(event not in self.seen and len(self.seen)<MAX_ENTRIES,"replay or limit")
         check(type(at) is int and self.now<=at<2**63 and at>0,"invalid time")
-        check(action in ("propose","vote","close","bounty","submit","review","dispute","resolve","expire"),"unknown action")
+        check(action in ("propose","vote","close","propose_bounty","submit","review","dispute","resolve","expire"),"unknown action")
         s=deepcopy(self);s.now=at
         getattr(s,"_"+action)(actor,*args)
         s.seen.add(event);s.validate()
@@ -98,27 +99,30 @@ class Study:
         check(p.state=="open" and self.now>=p.closes,"not closable")
         # Fixed snapshot; > half of all eligible members must approve.
         if 2*sum(p.votes.values())>len(p.members):
-            p.state="paid";self._pay(p.recipient,p.budget)
+            if p.bounty_terms:
+                reviewers,arbitrator,milestones,deadline=p.bounty_terms
+                if self.now>=deadline:
+                    p.state="expired";self.budgets[p.zone]+=p.budget
+                else:
+                    p.state="escrowed"
+                    self.bounties[pid]=Bounty(p.zone,p.recipient,reviewers,arbitrator,milestones,deadline)
+            else:
+                p.state="paid";self._pay(p.recipient,p.budget)
         else:
             p.state="rejected";self.budgets[p.zone]+=p.budget
 
-    def _bounty(self,actor,pid,bid,worker,reviewers,arbitrator,milestones,deadline):
-        # A separate majority-approved proposal authorizes this exact reserved
-        # budget, worker, and sponsor via recipient=worker. Move from the paid
-        # fixture account into escrow only as part of this synthetic operation.
-        # No arbitrary debit: the recipient must itself initiate the escrow.
-        ident(bid);ident(worker);ident(arbitrator)
-        p=self.proposals[pid]
-        check(p.state=="paid" and p.recipient==worker==actor and bid not in self.bounties,"unapproved bounty")
+    def _propose_bounty(self,actor,zone,pid,worker,reviewers,arbitrator,milestones,closes,deadline):
+        ident(worker);ident(arbitrator)
+        members=self.members.get(zone,())
         check(type(reviewers) in (list,tuple) and len(reviewers)==3 and len(set(reviewers))==3,"three reviewers required")
         for r in reviewers:ident(r)
-        check(all(r in p.members and r not in (worker,p.sponsor,arbitrator) for r in reviewers)
-              and arbitrator in p.members and arbitrator not in (worker,p.sponsor),"review conflict")
+        check(all(r in members and r not in (worker,actor,arbitrator) for r in reviewers)
+              and arbitrator in members and arbitrator not in (worker,actor),"review conflict")
         check(type(milestones) in (list,tuple) and 1<=len(milestones)<=20,"invalid milestones")
         for n in milestones:amount(n,1)
-        check(sum(milestones)==p.budget and self.paid.get(worker,0)>=p.budget and type(deadline) is int and self.now<deadline<2**63,"invalid escrow funding")
-        self.paid[worker]-=p.budget;p.state="escrowed"
-        self.bounties[bid]=Bounty(p.zone,worker,tuple(sorted(reviewers)),arbitrator,tuple(milestones),deadline)
+        check(type(closes) is int and type(deadline) is int and self.now<closes<deadline<2**63,"invalid deadline")
+        self._propose(actor,zone,pid,worker,sum(milestones),closes)
+        self.proposals[pid].bounty_terms=(tuple(sorted(reviewers)),arbitrator,tuple(milestones),deadline)
 
     def _submit(self,actor,bid,evidence):
         b=self.bounties[bid]
@@ -158,9 +162,9 @@ class Study:
 
 def demo():
     s=Study.open({"north":1000,"south":500},{"north":("sponsor","worker","r1","r2","r3","arb"),"south":("other",)})
-    s=s.apply("p",1,"sponsor","propose","north","p1","worker",300,10)
-    for i,who in enumerate(("sponsor","r1","r2","arb")):s=s.apply("v"+str(i),2,who,"vote","p1",True)
-    s=s.apply("c",10,"r1","close","p1").apply("b",11,"worker","bounty","p1","b1","worker",("r1","r2","r3"),"arb",(100,200),100)
+    s=s.apply("p",1,"sponsor","propose_bounty","north","b1","worker",("r1","r2","r3"),"arb",(100,200),10,100)
+    for i,who in enumerate(("sponsor","r1","r2","arb")):s=s.apply("v"+str(i),2,who,"vote","b1",True)
+    s=s.apply("c",10,"r1","close","b1")
     s=s.apply("s",12,"worker","submit","b1","a"*64).apply("r1",13,"r1","review","b1",True).apply("r2",14,"r2","review","b1",True)
     s=s.apply("s2",15,"worker","submit","b1","b"*64).apply("d",16,"worker","dispute","b1").apply("a",17,"arb","resolve","b1",False)
     return {"schema":SCHEMA,"status":"SYNTHETIC_OFFLINE_ONLY","total_units":str(s.total),"zone_budgets":{k:str(v) for k,v in s.budgets.items()},

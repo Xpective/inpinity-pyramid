@@ -361,3 +361,11 @@ vor Aktivierung erforderlich. Kein Subtoken-Mint oder echte Abstimmung.
 Deckung und 125% Liquidationsgrenze als vorläufige Annahmen; Schock und
 Liquidationskosten zeigen Fehlbeträge. Reputation ändert Deckung nicht.
 Kein Oracle, tatsächlicher Kredit, Zinsanspruch oder Liquidation.
+
+Korrektur im Folgecommit: `propose_bounty` bindet Worker, Reviewer,
+Arbitrator, Beträge und Deadline bereits im Abstimmungsobjekt. Die
+Reservierung wechselt bei Mehrheit direkt von Proposal zu Bounty-Escrow;
+keine Vorabzahlung/erneute Einzahlung. Bei verspätetem Close wird das
+Budget zurückgegeben. Tests prüfen Interessenkonflikt, Doppelreview,
+Meilensteinauszahlung und Frist-Rückgabe. GET /api/v1/governance/demo
+liefert ausschließlich synthetische Governance- und Lending-Berichte.

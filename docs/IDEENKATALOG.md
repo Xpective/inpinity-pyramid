@@ -561,4 +561,4 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 ### Entwicklungsnachtrag 136–143
 
 - [x] Regionale Operator-Konzentration, Governance-/Bounty-Budgetstudie, besicherte Lending-Analyse und Guardian-Citizen-Qualifikationsmodell integriert.
-- [ ] Neue CI/Betreiberabnahme, echte Mitglieder-/Lock-/Slash-Proofs, direkte SDK-Escrow-Ausführung, Subtoken, Oracle, Lending und Guardian-Ernennung offen.
+- [ ] Neue CI/Betreiberabnahme, echte Mitglieder-/Lock-/Slash-Proofs, direkte SDK-Escrow-Ausführung (direkter Reservierungsübergang im Offline-Modell vorhanden), Subtoken, Oracle, Lending und Guardian-Ernennung offen.
