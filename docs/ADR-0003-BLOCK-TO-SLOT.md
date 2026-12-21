@@ -2,7 +2,7 @@
 
 > [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
 
-- **Status:** DRAFT — ENTSCHEIDUNG OFFEN
+- **Status:** DRAFT — Entwicklungsrichtung bestätigt (22.12.2026), normativer Vertrag und Aktivierung offen
 - **Datum:** 2026-12-17
 - **Geltungsbereich:** Konsenssemantik von `x/pyramid`
 - **Bezug:** ADR-0001, ADR-0002, DEC-002, Ideen 26–33, 85–99, 122–133, 157–178, 179–190, 206–213, 281–294, 303–318, 351–391
@@ -130,3 +130,8 @@ Modell A–D, Startregel und Claim-Semantik bleiben DEC-002 OPEN.
 beantwortet alle zwölf Pflichtfragen als konkreten A-Entwurf.
 Keine Auswahl oder Implementierungsfreigabe. DEC-002 bleibt OPEN;
 Projektinhaber-Freigabe und unabhängige technische Prüfung erforderlich.
+
+
+## 9. Bestätigte Entwicklungsrichtung 22.12.2026
+
+[**P0 / RELEASE BLOCKER — Critical Production Masterplan**](CRITICAL_PRODUCTION_MASTERPLAN_V1.md). Reine fortlaufende Blockreferenz (Modell A als bevorzugte Richtung), separate Creator-Claims, globale Reihen-/Slot-/Ziffernfortsetzung ohne Reset, geprüfte Erweiterungscommitments, unveränderte Genesis und Rarity V1. Epoche 1 nach Genesis, folgende Halvings am Reihenabschluss. Der konkrete Startblock, Leerblock-/Reward-Ordinal-Vertrag, Reihen-/Halving-Grenzformel und alle Pflichtfragen müssen noch normativ beantwortet und unabhängig getestet werden. Die früheren Aussagen über eine völlig ungewählte Entwicklungsrichtung sind insoweit historisch; die Implementierungssperre bis zur konkreten ADR-Abnahme bleibt unverändert.
