@@ -536,4 +536,4 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 ### Entwicklungsnachtrag 085–099
 
 - [x] Off-chain-Recovery-Checkpoint H/H+1, CometBFT-Verifier, ISBP-Archivbindung und Erweiterung des bestehenden Restore-Drills integriert.
-- [ ] Neue CI/Betreiberabnahme, unabhängige Trust-Anker, Result-Authentifizierung, Wire-Freeze, On-chain-Anchor/Checkpoint und SDK-Upgrade-Replay offen.
+- [ ] Neue CI/Betreiberabnahme, unabhängige Trust-Anker, Abnahme der deterministischen Result-Authentifizierung, Wire-Freeze, On-chain-Anchor/Checkpoint und SDK-Upgrade-Replay offen.

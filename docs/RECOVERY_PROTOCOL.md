@@ -606,3 +606,18 @@ H+1 muss historisch sein. Disposable Drill H=101 ausdrücklich keine
 reguläre Grenze. Header H+1 beobachtet, NICHT stored_at_height behauptet.
 On-chain Anchor-Event und State-Checkpoint bleiben nicht aktiviert.
 CLI schreibt nur neue Evidenzdateien; kein Reset/Export/Keyzugriff.
+
+### Ergänzung: deterministische Ausführungsergebnisse
+
+Der Kandidat wird vor erster Abnahme um CometBFT types.NewResults(...).Hash
+für jeden Block des Archivfensters erweitert. Der Hash muss dem
+LastResultsHash im jeweiligen Folgeheader entsprechen, nicht nur H+1.
+RPC-Result-Codes werden exakt mit den ISBP-Archiveinträgen verglichen;
+leere Blöcke benötigen einen passenden leeren Result-Commitment.
+Dies ersetzt die oben genannte offene Result-Code-Authentifizierung
+für den Kandidaten relativ zur geprüften Header-Kette. Nichtdeterministische
+Events, Logtexte und andere vom CometBFT-Hash ausgeschlossene Felder
+werden dadurch nicht authentifiziert. Kein eigener State-Replay, keine
+Light-Client-Vertrauensverankerung. Der Restore-Drill prüft veränderte
+Signatur- und Ergebnisbytes und verifiziert den gleichen Checkpoint
+nach Cold Restore erneut. Neue CI offen.

@@ -150,3 +150,9 @@ und vergleicht jeden Archiveintrag mit den hashverketteten Headern;
 DataHash authentifiziert die Tx-Bytes relativ zu diesen Headern, nicht
 die RPC-Result-Codes. Extern gepinnter Checkpoint erforderlich. Keine
 Änderung an Konsens, Slot-Verbrauch oder Reward-Logik.
+
+Nachtrag: Result-Codes werden im Checkpoint-Kandidaten relativ zu den
+hashverketteten Headern durch CometBFT NewResults/LastResultsHash
+geprüft; vorheriger Abschnitt beschreibt den ersten Zwischencommit.
+Das Archivformat bleibt V0. Events/Logs außerhalb des deterministischen
+Commitments und unabhängige Chain-Trust-Verankerung bleiben offen.

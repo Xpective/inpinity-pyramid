@@ -393,3 +393,8 @@ CometBFT-Signaturen und repliziertem ISBP-Archiv. Prüft auch eine
 absichtlich beschädigte echte Signatur; Bericht wird durch vorhandenen
 Recoverylog-Transcript gebunden. CI-Abnahme noch offen. Kein SDK-
 Upgrade-Handler oder echtes Upgrade-Replay behauptet.
+
+Nachtrag: der neue Checkpoint prüft auch deterministische
+Execution-Result-Commitments aller Archivblöcke; eine manipulierte
+Ergebnis-Code-Fixture muss scheitern. Checkpoint-Pin und neu erfasste
+Evidenz werden nach Cold Restore erneut verglichen. Kein Upgrade-Handler.

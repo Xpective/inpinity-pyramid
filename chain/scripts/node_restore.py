@@ -103,7 +103,7 @@ def ports():
         return a.getsockname()[1], b.getsockname()[1]
 
 
-def observe(binary, home, env, network, last, first=2, *, study=None):
+def observe(binary, home, env, network, last, first=2, *, study=None, checkpoint=None):
     with running(binary, home, env, network, last) as (rpc, status, _, _):
         identity = (status["node_info"]["id"], status["validator_info"]["address"])
         require(all(identity) and number(status["validator_info"]["voting_power"]) > 0,
@@ -111,10 +111,15 @@ def observe(binary, home, env, network, last, first=2, *, study=None):
         rows = history(rpc, network, last, first)
         if study is not None:
             fingerprint, expected, pin = study
-            subbatch_archive.compare_archive(rpc, network, fingerprint, rows[:100], pin)
+            raw=subbatch_archive.compare_archive(rpc, network, fingerprint, rows[:100], pin)
             require(subbatch_study.replay(rpc, network, fingerprint, rows[:100]) == expected,
                     "Restored ISBP window differs")
             print("PASS ISBP validator, follower and cold restore", json.dumps(expected), flush=True)
+            if checkpoint is not None:
+                from recovery_checkpoint import capture as capture_checkpoint, verify as verify_checkpoint
+                evidence=capture_checkpoint(rpc,network,rows[:100])
+                verify_checkpoint(checkpoint,evidence,raw,checkpoint["checkpoint_sha256"])
+                print("PASS checkpoint reverified after cold restore", checkpoint["checkpoint_sha256"], flush=True)
         return identity, rows
 
 
@@ -436,6 +441,7 @@ def drill(tmp, study_dir=None):
                 "Unexpected Genesis")
         cli("genesis", "validate")
         study = None
+        checkpoint_bundle = None
         fingerprint = None
         if os.environ.get("INPINITY_RELEASE_CHECK") == "1":
             from release_check import inspect
@@ -510,7 +516,7 @@ def drill(tmp, study_dir=None):
         restore(image, target, expected)
         shutil.rmtree(image)
         print("Cold image verified, restarting at signing height", signed, flush=True)
-        restored, after = observe(binary, target, env, network, signed + 10, study=study)
+        restored, after = observe(binary, target, env, network, signed + 10, study=study, checkpoint=checkpoint_bundle)
         require(restored == identity, "Node or validator changed")
         compare(before, after)
         imported = roundtrip(tmp, binary, env, network, target, cli, pyramid, identity, after[-1])

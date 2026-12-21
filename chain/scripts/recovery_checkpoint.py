@@ -52,11 +52,17 @@ def capture(rpc,network,records):
     h=number(records[-1]["height"])
     require(number(rpc("status")["sync_info"]["latest_block_height"])>h+1,"H+1 not historical")
     headers=[]
+    results=[]
     for r in records:
         res=rpc("block",height=r["height"])
         require(hash32(res["block_id"]["hash"])==r["block_hash"],"header changed")
         headers.append(res["block"]["header"])
-    return {"network":network,"headers":headers,"commit":rpc("commit",height=h),
+        if res["block"]["data"]["txs"]:
+            result=rpc("block_results",height=r["height"])
+            results.append({"height":result["height"],"txs_results":result["txs_results"]})
+        else:
+            results.append({"height":str(r["height"]),"txs_results":[]})
+    return {"network":network,"headers":headers,"results":results,"commit":rpc("commit",height=h),
             "following_commit":rpc("commit",height=h+1),"validators":validators(rpc,h),
             "following_validators":validators(rpc,h+1)}
 
@@ -67,10 +73,10 @@ def verify_headers(evidence):
         cwd=CHAIN,input=raw,stdout=subprocess.PIPE,check=True,timeout=120)
     return json.loads(result.stdout,object_pairs_hook=unique)
 
-def bind(evidence,raw,fingerprint,*,scheduled,verified=None):
+def bind(evidence,raw,fingerprint,*,scheduled):
     """Reuse the existing independent SQLite/index reconstruction, never mutate an archive."""
     require(type(scheduled) is bool and hash32(fingerprint)==fingerprint,"invalid checkpoint profile")
-    v=verify_headers(evidence) if verified is None else verified
+    v=verify_headers(evidence)
     require(v["network"]==evidence["network"] and v["following_height"]==v["height"]+1,"invalid verified link")
     require(not scheduled or v["height"]%INTERVAL==0,"not a checkpoint boundary")
     require(len(raw)<=64*1024**2,"archive too large")
@@ -81,6 +87,7 @@ def bind(evidence,raw,fingerprint,*,scheduled,verified=None):
     require(len(doc["blocks"])==len(rows)>0 and rows[-1]["height"]==v["height"],"archive window mismatch")
     for a,b in zip(doc["blocks"],rows):
         require(all(a[k]==b[k] for k in ("height","block","prior_app","data_hash")),"archive header mismatch")
+        require(a["codes"]==b["codes"] and len(a["txs"])==len(b["codes"]),"archive execution code mismatch")
     with tempfile.TemporaryDirectory() as folder:
         index=archive.publish(raw,Path(folder)/"index.sqlite")
     base=witness.checkpoint(v["network"],{"height":v["height"],"block_hash":v["block"]},
@@ -98,7 +105,7 @@ def bind(evidence,raw,fingerprint,*,scheduled,verified=None):
             "roots_sha256":index["roots_sha256"],"first_height":rows[0]["height"],"last_height":v["height"],
             "blocks":index["blocks"],"occupied":index["occupied"],"transactions":len(index["transactions"])},
         "trust":"commit signatures verified against supplied sets; independent canonical chain trust still required",
-        "execution_results_authenticated":False,"state_replay_verified_by_checkpoint":False}
+        "execution_results_authenticated_relative_to_headers":True,"state_replay_verified_by_checkpoint":False}
     return {"body":body,"checkpoint_sha256":pin(body)}
 
 def verify(bundle,evidence,raw,expect):
@@ -132,7 +139,17 @@ def exercise(rpc,other,network,fingerprint,records,raw):
     try:verify_headers(corrupted)
     except subprocess.CalledProcessError:pass
     else:raise ValueError("invalid signature accepted")
-    print("PASS signed checkpoint H/H+1, independent peer and corrupted signature rejected",json.dumps(bundle),flush=True)
+    corrupted=deepcopy(a)
+    for result in corrupted["results"]:
+        if result["txs_results"]:
+            tx=result["txs_results"][0]
+            tx["code"]=(number(tx.get("code",0))+1)%(2**32)
+            break
+    else:raise ValueError("no execution result fixture")
+    try:verify_headers(corrupted)
+    except subprocess.CalledProcessError:pass
+    else:raise ValueError("invalid execution result accepted")
+    print("PASS signed checkpoint H/H+1, peer, corrupted signature and execution result rejected",json.dumps(bundle),flush=True)
     return bundle
 
 def main():

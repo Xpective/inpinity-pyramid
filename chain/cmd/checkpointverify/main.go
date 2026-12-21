@@ -11,6 +11,7 @@ import (
  "os"
  "time"
 
+ abci "github.com/cometbft/cometbft/abci/types"
  cmtjson "github.com/cometbft/cometbft/libs/json"
  "github.com/cometbft/cometbft/types"
 )
@@ -20,6 +21,7 @@ const limit = 32 * 1024 * 1024
 type evidence struct {
  Network string `json:"network"`
  Headers []json.RawMessage `json:"headers"`
+ Results []json.RawMessage `json:"results"`
  Commit json.RawMessage `json:"commit"`
  FollowingCommit json.RawMessage `json:"following_commit"`
  Validators []json.RawMessage `json:"validators"`
@@ -36,6 +38,7 @@ type row struct {
  Block string `json:"block"`
  PriorApp string `json:"prior_app"`
  DataHash string `json:"data_hash"`
+ Codes []uint32 `json:"codes"`
 }
 
 type result struct {
@@ -97,10 +100,27 @@ func verifySigned(network string, raw json.RawMessage, validators []json.RawMess
  return sh,power,total,nil
 }
 
+// Result commitment uses the exact CometBFT deterministic projection.
+func resultCodes(raw json.RawMessage,height int64,expected []byte)([]uint32,error){
+ var r struct{
+  Height int64 `json:"height"`
+  TxsResults []*abci.ExecTxResult `json:"txs_results"`
+ }
+ if err:=cmtjson.Unmarshal(raw,&r);err!=nil{return nil,err}
+ if r.Height!=height||len(r.TxsResults)>8192*16{return nil,fmt.Errorf("invalid results height/count")}
+ codes:=make([]uint32,0,len(r.TxsResults))
+ for _,tx:=range r.TxsResults{
+  if tx==nil{return nil,fmt.Errorf("missing execution result")}
+  codes=append(codes,tx.Code)
+ }
+ if !bytes.Equal(types.NewResults(r.TxsResults).Hash(),expected){return nil,fmt.Errorf("LastResultsHash mismatch at %d",height)}
+ return codes,nil
+}
+
 func verify(e evidence)(result,error){
  var out result
  fail:=func(msg string)(result,error){return result{},fmt.Errorf("%s",msg)}
- if e.Network==""||len(e.Headers)<1||len(e.Headers)>1000{return fail("invalid header window")}
+ if e.Network==""||len(e.Headers)<1||len(e.Headers)>1000||len(e.Results)!=len(e.Headers){return fail("invalid header window")}
  h,power,total,err:=verifySigned(e.Network,e.Commit,e.Validators)
  if err!=nil{return fail(err.Error())}
  next,_,_,err:=verifySigned(e.Network,e.FollowingCommit,e.FollowingValidators)
@@ -115,6 +135,7 @@ func verify(e evidence)(result,error){
  FollowingValidatorHash:hx(next.ValidatorsHash),CommitHash:hx(h.Commit.Hash()),FollowingCommitHash:hx(next.Commit.Hash()),
  Round:h.Commit.Round,SignedPower:power,TotalPower:total,Rows:make([]row,0,len(e.Headers))}
  var previous types.Header
+ historical:=make([]types.Header,0,len(e.Headers))
  for i,raw:=range e.Headers{
   var header types.Header
   if err:=cmtjson.Unmarshal(raw,&header);err!=nil{return fail(err.Error())}
@@ -123,10 +144,18 @@ func verify(e evidence)(result,error){
   len(header.AppHash)!=32||len(header.DataHash)!=32||len(header.Hash())!=32{return fail("invalid historical header")}
   if i>0&&(!bytes.Equal(header.LastBlockID.Hash,previous.Hash())||
   !bytes.Equal(previous.NextValidatorsHash,header.ValidatorsHash)||!header.Time.After(previous.Time)){return fail("broken header history")}
-  out.Rows=append(out.Rows,row{header.Height,hx(header.Hash()),hx(header.AppHash),hx(header.DataHash)})
+  out.Rows=append(out.Rows,row{Height:header.Height,Block:hx(header.Hash()),PriorApp:hx(header.AppHash),DataHash:hx(header.DataHash)})
+  historical=append(historical,header)
   previous=header
  }
  if !bytes.Equal(previous.Hash(),h.Hash()){return fail("history not anchored at H")}
+ for i,header:=range historical{
+  expected:=next.LastResultsHash
+  if i+1<len(historical){expected=historical[i+1].LastResultsHash}
+  codes,err:=resultCodes(e.Results[i],header.Height,expected)
+  if err!=nil{return fail(err.Error())}
+  out.Rows[i].Codes=codes
+ }
  return out,nil
 }
 

@@ -278,3 +278,7 @@ Prüfung relativ zu mitgelieferten Sets und bestehendem ISBP-Index.
 Unabhängige Chain-Trust-Verankerung, Freeze, On-chain-Hook, authentifizierte
 Result-Codes und echtes SDK-Upgrade-Replay noch offen. Keine Guardians
 im Konsens, keine Änderung der laufenden Chain.
+
+Nachtrag 085–099: deterministische Result-Commitments und archivierte
+Codes relativ zu Folgeheadern geprüft; neue CI offen. Events/Logs,
+Trust-Anker, Wire-Freeze, On-chain-Hook und Upgrade-Replay bleiben offen.

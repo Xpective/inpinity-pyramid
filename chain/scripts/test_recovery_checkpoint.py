@@ -16,7 +16,7 @@ class CheckpointTest(unittest.TestCase):
                following_block="e"*64,block_time="2026-01-01T00:00:00Z",block_version=11,app_version=0,
                validator_set_hash=h,following_validator_set_hash=h,commit_signatures_hash=h,
                following_commit_signatures_hash=h,commit_round=0,signed_power=100,total_power=100,last_results_hash=h,
-               rows=[row])
+               rows=[dict(row,codes=[])])
         return proof,raw,fingerprint,v
     def test_binding_and_tamper(self):
         e,raw,f,v=self.fixture()
@@ -24,6 +24,9 @@ class CheckpointTest(unittest.TestCase):
             bundle=c.bind(e,raw,f,scheduled=True)
             self.assertEqual(bundle["body"]["checkpoint"]["app_hash"],"d"*64)
             self.assertFalse(bundle["body"]["stored_on_chain"])
+            self.assertTrue(bundle["body"]["execution_results_authenticated_relative_to_headers"])
+            bad=json.loads(raw);bad["blocks"][0]["codes"]=[5]
+            with self.assertRaises(ValueError):c.verify(bundle,e,a.serialize(bad),bundle["checkpoint_sha256"])
             self.assertEqual(c.verify(bundle,e,raw,bundle["checkpoint_sha256"]),bundle)
             bad=json.loads(raw);bad["blocks"][0]["prior_app"]="f"*64
             with self.assertRaises(ValueError):c.verify(bundle,e,a.serialize(bad),bundle["checkpoint_sha256"])
