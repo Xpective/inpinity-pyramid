@@ -2,6 +2,9 @@ package merkle
 
 import (
  "reflect"
+ "encoding/json"
+ "encoding/hex"
+ "os"
  "testing"
  "path/filepath"
 )
@@ -44,4 +47,38 @@ func TestCompactProofProduction(t *testing.T){
   if len(p.Nodes)>20*len(coords){t.Fatal("excess helpers")}
   t.Logf("%d slots: %d independent hashes vs %d compact hashes (hash bytes only: %d vs %d)",len(coords),20*len(coords),len(p.Nodes),640*len(coords),32*len(p.Nodes))
  }
+}
+
+func TestCompactProofPythonCrossCheck(t *testing.T){
+ path:=os.Getenv("INPINITY_COMPACT_VECTORS");if path==""{t.Skip("set INPINITY_COMPACT_VECTORS")}
+ raw,err:=os.ReadFile(path);if err!=nil{t.Fatal(err)}
+ var fixture struct{
+  Schema string `json:"schema"`
+  Compact struct{
+   Version uint32 `json:"version"`
+   Encoding uint32 `json:"encoding_version"`
+   Count uint64 `json:"count"`
+   Root string `json:"root"`
+   Leaves []struct{Row,Position uint64;Pi,Phi byte} `json:"leaves"`
+   Nodes []struct{Index uint64;Hash string} `json:"nodes"`
+  } `json:"compact"`
+ }
+ if err=json.Unmarshal(raw,&fixture);err!=nil{t.Fatal(err)}
+ f:=fixture.Compact
+ const rootHex="ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
+ if fixture.Schema!="inpinity.genesis-integrity.study.v1"||f.Root!=rootHex||f.Count!=MaxProofSlots{t.Fatal("unexpected fixture")}
+ coords:=[]Coordinate{{1,1},{2,1},{2,2},{500,500},{1000,1000},{1000,1999}}
+ root:=mustHash(t,rootHex)
+ dir:=filepath.Join("..","..","..","..","artifacts","genesis")
+ tree,err:=BuildGenesisProofTree(readGzipDigits(t,filepath.Join(dir,"pi_dec.bin.gz")),readGzipDigits(t,filepath.Join(dir,"phi_dec.bin.gz")),f.Count,root)
+ if err!=nil{t.Fatal(err)}
+ p,err:=tree.Compact(coords);if err!=nil{t.Fatal(err)}
+ if p.Version!=f.Version||p.EncodingVersion!=f.Encoding||len(p.Nodes)!=len(f.Nodes)||len(p.Leaves)!=len(f.Leaves){t.Fatal("proof shape mismatch")}
+ for i,v:=range f.Leaves{if p.Leaves[i]!=(CompactLeaf{Coordinate{v.Row,v.Position},v.Pi,v.Phi}){t.Fatal("leaf mismatch")}}
+ for i,n:=range f.Nodes{
+  if p.Nodes[i].Index!=n.Index||hex.EncodeToString(p.Nodes[i].Hash[:])!=n.Hash{t.Fatal("helper mismatch")}
+  p.Nodes[i].Hash=mustHash(t,n.Hash)
+ }
+ if err=VerifyCompact(p,root,f.Count,coords);err!=nil{t.Fatal(err)}
+ t.Logf("PASS Python/Go compact proof, %d leaves and %d helpers",len(p.Leaves),len(p.Nodes))
 }

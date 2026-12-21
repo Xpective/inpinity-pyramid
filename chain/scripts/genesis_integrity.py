@@ -8,6 +8,8 @@ import shutil
 import tempfile
 from pathlib import Path
 import genesis_guard as g
+import witness_batch
+import recovery_checkpoint
 from block_evidence import ROOT,require,digest
 from native_migration_inventory import unique
 
@@ -95,6 +97,8 @@ def recover(directory,expected,root):
 
 def audit(directory,live=False):
     a=g.reference.load_genesis_artifacts(directory)
+    contract=json.loads((g.REPO/"chain/app/testdata/genesis_contract_v1.json").read_bytes(),object_pairs_hook=unique)
+    require(a.manifest==contract["production"],"production manifest differs from pinned contract")
     identity=g.expected_identity(a,ROOT)
     require(identity["slot_count"]==1000000 and identity["complete_rows"]==1000,"production geometry")
     vectors=g.vectors(a,g.COORDS,ROOT)
@@ -103,8 +107,12 @@ def audit(directory,live=False):
     archive=recover(directory,hashes,ROOT)
     domains=["inpinity.slot.v1","inpinity.padding.v1","inpinity.internal.v1",
              "inpinity.recovery-checkpoint.study.v1"+chr(0),
-             "inpinity.witness-batch.study.v1.leaf"+chr(0),
-             "inpinity.witness-batch.study.v1.internal"+chr(0)]
+             *[witness_batch.SCHEMA+"."+part+chr(0) for part in ("leaf","node","root")]]
+    # These are known format domains, not an exhaustive audit of every hash in the repository.
+    sample={"fixture":1}
+    require(recovery_checkpoint.pin(sample)==hashlib.sha256(domains[3].encode()+recovery_checkpoint.canonical(sample)).hexdigest(),"checkpoint domain mismatch")
+    for part,label in zip(("leaf","node","root"),domains[4:]):
+        require(witness_batch.h(part,b"sample")==hashlib.sha256(label.encode()+b"sample").digest(),"witness domain mismatch")
     require(all(not b.startswith(a) for a in domains for b in domains if a!=b),"domain prefix collision")
     return {"schema":SCHEMA,"identity":identity,"artifact_sha256":hashes,"artifact_set_sha256":digest(hashes),
             "capacity":1048576,"padding_leaves":48576,"depth":20,"compact":proof,

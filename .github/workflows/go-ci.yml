@@ -45,7 +45,197 @@ jobs:
           DIR="$(mktemp -d)"
           trap 'rm -rf "$DIR"' EXIT
           python -B scripts/genesis_guard.py --output "$DIR/vectors.json"
-          INPINITY_PROOF_VECTORS="$DIR/vectors.json" go test -mod=readonly ./x/pyramid/merkle -run '^TestDraftProofPythonCrossCheck$' -count=1 -v
+          INPINITY_PROOF_VECTORS="$DIR/vectors.json" go test -mod=readonly ./x/pyramid/merkle -run '^TestDraftProofPythonCrossCheck
+      - name: Run go vet
+        run: go vet -mod=readonly ./...
+
+      - name: Build all Go packages
+        run: go build -mod=readonly ./...
+
+      - name: Offline release tests and shared path measurements
+        run: |
+          python -B -m unittest discover -s scripts -p test_release_check.py -v
+          python -B -m unittest discover -s scripts -p test_subbatch_study.py -v
+          python -B -m unittest discover -s scripts -p test_delegation_study.py -v
+          python -B -m unittest discover -s explorer -p test_live_batches.py -v
+          python -B scripts/proof_cost.py
+      - name: Fresh disposable INPI denomination rehearsal
+        run: python -B scripts/inpi_denom_drill.py
+        timeout-minutes: 8
+      - name: Four equal-power validators, outage and catch-up
+        run: python -B scripts/validator_drill.py
+        timeout-minutes: 8
+      - name: Isolated cold restore of disposable single-validator chain
+        env:
+          INPINITY_RELEASE_CHECK: "1"
+        run: |
+          python -B -m unittest discover -s scripts -p test_node_restore.py -v
+          python -B -m unittest discover -s scripts -p test_recovery_witness.py -v
+          python -B - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import tempfile
+          import socket
+          import subprocess
+          import sys
+          with socket.socket() as busy:
+              busy.bind(("127.0.0.1", 6060))
+              busy.listen()
+              print("Testing full restore with 127.0.0.1:6060 occupied", flush=True)
+              with tempfile.TemporaryDirectory() as tmp:
+                  report = Path(tmp) / "report.json"
+                  cmd = [sys.executable, "-B", "scripts/node_restore.py"]
+                  study = Path(tmp) / "study"
+                  subprocess.run(cmd + ["--report", report, "--study-dir", study], check=True)
+                  subprocess.run(["go", "test", "-mod=readonly", "./x/subbatch/merkle", "-count=1",
+                                  "-run", "^TestCometArchiveProofs$", "-v"], check=True,
+                                 env=dict(os.environ, INPINITY_DRILL_ARCHIVE=str(study / "isbp.json")))
+                  data = json.loads(report.read_bytes())
+                  summary = json.loads(subprocess.check_output([
+                      sys.executable, "-B", "scripts/subbatch_benchmark.py",
+                      "--archive", study/"isbp.json", "--expect", data["subbatch"]["archive_sha256"]]))
+                  if len(summary["synthetic"]) != 20 or summary["drill"]["index_sha256"] != data["subbatch"]["index_sha256"]:
+                      raise ValueError("Unexpected ISBP measurement")
+                  print("ISBP benchmark", json.dumps(summary["drill"]))
+                  book = data["incident"]
+                  verify = cmd + ["--verify", report, book["public"], book["head"]]
+                  subprocess.run(verify, check=True)
+                  data["verified_through"] += 1
+                  report.write_text(json.dumps(data))
+                  bad = subprocess.run(verify, capture_output=True)
+                  if bad.returncode == 0 or b"Incident evidence mismatch" not in bad.stderr:
+                      raise SystemExit("Changed recovery evidence not diagnosed")
+          PY
+        timeout-minutes: 10
+
+  isolated-protocol-checks:
+    name: Isolated AI candidate and Pyramid protobuf checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GOMAXPROCS: "2"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Go from chain/go.mod
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: chain/go.mod
+          cache: true
+          cache-dependency-path: chain/go.sum
+      - name: Set up Python for temporary overlay
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compare staged Pyramid query bindings
+        id: pyramid_proto
+        run: bash scripts/proto_gen.sh --check
+      - name: Isolated tagged AI keeper and app tests (not production wiring)
+        if: ${{ !cancelled() && (steps.pyramid_proto.outcome == 'success' || steps.pyramid_proto.outcome == 'failure') }}
+        run: bash scripts/test_ai_knowledge_tx.sh --app
+      - name: Verify checkout unchanged
+        if: always()
+        run: |
+          git status --short --branch
+          test -z "$(git status --porcelain)"
+ -count=1 -v
+          python -B scripts/genesis_integrity.py --output "$DIR/compact.json"
+          INPINITY_COMPACT_VECTORS="$DIR/compact.json" go test -mod=readonly ./x/pyramid/merkle -run '^TestCompactProofPythonCrossCheck
+      - name: Run go vet
+        run: go vet -mod=readonly ./...
+
+      - name: Build all Go packages
+        run: go build -mod=readonly ./...
+
+      - name: Offline release tests and shared path measurements
+        run: |
+          python -B -m unittest discover -s scripts -p test_release_check.py -v
+          python -B -m unittest discover -s scripts -p test_subbatch_study.py -v
+          python -B -m unittest discover -s scripts -p test_delegation_study.py -v
+          python -B -m unittest discover -s explorer -p test_live_batches.py -v
+          python -B scripts/proof_cost.py
+      - name: Fresh disposable INPI denomination rehearsal
+        run: python -B scripts/inpi_denom_drill.py
+        timeout-minutes: 8
+      - name: Four equal-power validators, outage and catch-up
+        run: python -B scripts/validator_drill.py
+        timeout-minutes: 8
+      - name: Isolated cold restore of disposable single-validator chain
+        env:
+          INPINITY_RELEASE_CHECK: "1"
+        run: |
+          python -B -m unittest discover -s scripts -p test_node_restore.py -v
+          python -B -m unittest discover -s scripts -p test_recovery_witness.py -v
+          python -B - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import tempfile
+          import socket
+          import subprocess
+          import sys
+          with socket.socket() as busy:
+              busy.bind(("127.0.0.1", 6060))
+              busy.listen()
+              print("Testing full restore with 127.0.0.1:6060 occupied", flush=True)
+              with tempfile.TemporaryDirectory() as tmp:
+                  report = Path(tmp) / "report.json"
+                  cmd = [sys.executable, "-B", "scripts/node_restore.py"]
+                  study = Path(tmp) / "study"
+                  subprocess.run(cmd + ["--report", report, "--study-dir", study], check=True)
+                  subprocess.run(["go", "test", "-mod=readonly", "./x/subbatch/merkle", "-count=1",
+                                  "-run", "^TestCometArchiveProofs$", "-v"], check=True,
+                                 env=dict(os.environ, INPINITY_DRILL_ARCHIVE=str(study / "isbp.json")))
+                  data = json.loads(report.read_bytes())
+                  summary = json.loads(subprocess.check_output([
+                      sys.executable, "-B", "scripts/subbatch_benchmark.py",
+                      "--archive", study/"isbp.json", "--expect", data["subbatch"]["archive_sha256"]]))
+                  if len(summary["synthetic"]) != 20 or summary["drill"]["index_sha256"] != data["subbatch"]["index_sha256"]:
+                      raise ValueError("Unexpected ISBP measurement")
+                  print("ISBP benchmark", json.dumps(summary["drill"]))
+                  book = data["incident"]
+                  verify = cmd + ["--verify", report, book["public"], book["head"]]
+                  subprocess.run(verify, check=True)
+                  data["verified_through"] += 1
+                  report.write_text(json.dumps(data))
+                  bad = subprocess.run(verify, capture_output=True)
+                  if bad.returncode == 0 or b"Incident evidence mismatch" not in bad.stderr:
+                      raise SystemExit("Changed recovery evidence not diagnosed")
+          PY
+        timeout-minutes: 10
+
+  isolated-protocol-checks:
+    name: Isolated AI candidate and Pyramid protobuf checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GOMAXPROCS: "2"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Go from chain/go.mod
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: chain/go.mod
+          cache: true
+          cache-dependency-path: chain/go.sum
+      - name: Set up Python for temporary overlay
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Compare staged Pyramid query bindings
+        id: pyramid_proto
+        run: bash scripts/proto_gen.sh --check
+      - name: Isolated tagged AI keeper and app tests (not production wiring)
+        if: ${{ !cancelled() && (steps.pyramid_proto.outcome == 'success' || steps.pyramid_proto.outcome == 'failure') }}
+        run: bash scripts/test_ai_knowledge_tx.sh --app
+      - name: Verify checkout unchanged
+        if: always()
+        run: |
+          git status --short --branch
+          test -z "$(git status --porcelain)"
+ -count=1 -v
       - name: Run go vet
         run: go vet -mod=readonly ./...
 

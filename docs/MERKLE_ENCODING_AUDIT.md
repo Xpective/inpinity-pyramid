@@ -95,3 +95,10 @@ abgelehnt. Go- und Python-Kandidaten, keine neue RPC-/Konsensregel.
 Genesis-Audit verwendet bestehende Referenz, Artefakthashes und temporäre
 Rekonstruktion; Domain-Labels überprüft, kein formaler kryptografischer
 Freeze. Byte-Messung nur 32-Byte-Hashes, ohne Indizes/Metadaten.
+
+Folgecommit: Go-CI erzeugt Python-Compact-Vektoren aus den echten Genesis-
+Artefakten, vergleicht jeden Leaf/Helper bytegenau mit Go und verifiziert
+gegen den festen Root. Manifest gegen vorhandenes genesis_contract_v1.json
+geprüft, Witness-Domains leaf/node/root und Checkpoint-Prefix mit realen
+Hashfunktionen verglichen. Kein vollständiger Domain-Audit sämtlicher
+Module. Neue CI steht aus.

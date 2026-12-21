@@ -7,9 +7,9 @@ from subbatch_archive import data_hash
 
 class IntegrityTest(unittest.TestCase):
     def test_compact_from_legacy(self):
-        a=g.reference.slot_leaf_hash(1,1,3,1)
-        b=g.reference.slot_leaf_hash(2,1,1,6)
-        root=g.reference.internal_hash(a,b).hex()
+        a=g.g.reference.slot_leaf_hash(1,1,3,1)
+        b=g.g.reference.slot_leaf_hash(2,1,1,6)
+        root=g.g.reference.internal_hash(a,b).hex()
         v=[{"row":1,"position":1,"pi":3,"phi":1,"siblings":[b.hex()]},
            {"row":2,"position":1,"pi":1,"phi":6,"siblings":[a.hex()]}]
         p=g.compact(v,2,root)
@@ -30,3 +30,13 @@ class IntegrityTest(unittest.TestCase):
         self.assertEqual(sorted(r["rows"][0]["candidate_original_indices"]),[0,1,2])
         row["txs"].reverse()
         with self.assertRaises(ValueError):order.compare(a)
+
+    def test_artifact_recovery_rejects_changed_pin(self):
+        from pathlib import Path
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            d=Path(tmp)
+            for name in g.FILES:(d/name).write_bytes(b"fixture")
+            hashes=g.artifact_hashes(d)
+            (d/"phi_int.txt").write_bytes(b"changed")
+            with self.assertRaises(ValueError):g.recover(d,hashes,"0"*64)
