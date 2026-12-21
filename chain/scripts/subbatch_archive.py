@@ -1,5 +1,9 @@
 """Offline drill archive. The caller must independently retain the archive digest."""
+import argparse
 import base64
+import os
+from pathlib import Path
+import tempfile
 from hashlib import sha256
 import json
 import sqlite3
@@ -50,14 +54,23 @@ def capture(rpc, network, fingerprint, records):
 
 def rebuild(archive, pin, database):
     """Create a fresh derived index. Never remove an existing index or archive."""
-    raw = archive.read_bytes()
+    with archive.open("rb") as source:
+        raw = source.read(64 * 1024**2 + 1)
+    require(len(raw) <= 64 * 1024**2, "Drill archive too large")
     require(sha(raw).hex() == pin, "Archive digest mismatch")
     doc = json.loads(raw)
     require(doc["schema"] == "inpinity.isbp.archive.v0" and 1 <= len(doc["blocks"]) <= 1000,
             "Unsupported archive")
+    with tempfile.TemporaryDirectory(dir=database.parent) as tmp:
+        staged = Path(tmp).resolve()/"index.sqlite"
+        result = write_index(doc, staged)
+        # Publish only a complete index and refuse existing destinations.
+        os.link(staged, database)
+        return result
+
+
+def write_index(doc, database):
     roots, receipts = [], []
-    with database.open("xb"):
-        pass
     db = sqlite3.connect(database)
     try:
         db.execute("BEGIN")
@@ -101,11 +114,20 @@ def rebuild(archive, pin, database):
                 blocks=len(roots), occupied=len(tables["batches"]), transactions=receipts)
 
 
+def serialize(doc):
+    return json.dumps(doc, sort_keys=True, separators=(",", ":")).encode()
+
+
+def compare_archive(rpc, network, fingerprint, records, pin):
+    received = capture(rpc, network, fingerprint, records)
+    require(sha(serialize(received)).hex() == pin, "ISBP block or result mismatch")
+
+
 def exercise(tmp, rpc, network, fingerprint, records, expected, window):
     doc = capture(rpc, network, fingerprint, records)
     archive = tmp/"isbp.json"
     with archive.open("xb") as f:
-        f.write(json.dumps(doc, sort_keys=True, separators=(",", ":")).encode())
+        f.write(serialize(doc))
     pin = sha(archive.read_bytes()).hex()
     first = rebuild(archive, pin, tmp/"index.sqlite")
     second = rebuild(archive, pin, tmp/"recovered.sqlite")
@@ -115,3 +137,12 @@ def exercise(tmp, rpc, network, fingerprint, records, expected, window):
             "Expected signed success and insufficient funds in order")
     return dict(first, archive_sha256=pin, group=16, first=records[0]["height"],
                 network=network, fingerprint=fingerprint, schema="inpinity.isbp.drill.v0")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--archive", required=True, type=Path)
+    parser.add_argument("--expect", required=True, help="Trusted archive SHA-256")
+    parser.add_argument("--database", required=True, type=Path, help="New SQLite file")
+    args = parser.parse_args()
+    print(json.dumps(rebuild(args.archive, args.expect, args.database), sort_keys=True))

@@ -429,3 +429,8 @@ Konten. Die öffentliche Chain erhält keine neue Regel.
 Aus `chain/` mit `go test ./x/creator/store -run 'TestRollingClaimWindow|TestClaimBlockCapacity' -count=1 -v` prüfen.
 
 [CI auf f8fadbf](https://github.com/Xpective/inpinity-pyramid/actions/runs/50737254318/job/156564180838) hat Go-Tests, Vet, Build und die isolierte Wiederherstellung bestanden.
+
+## Idee 387 · Gleichbehandlung der Achse
+
+- [x] `TestAxisHasNoClaimPrivilege` vergleicht Mitte und beide Nachbarn in Reihe 2, 500 und 1.000. Die isolierte Claim-Wiederholung prüft Wartezeit, Reservierung, Besitzerkonflikt und erfolgreiche Zuordnung identisch.
+- [ ] Keine Freigabe für eine Achsenauktion, wirtschaftliche Sonderrechte oder einen produktiven Claim-Pfad. ISBP-Positionen sind keine Slot-IDs.

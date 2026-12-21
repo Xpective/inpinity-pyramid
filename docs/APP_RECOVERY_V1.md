@@ -338,3 +338,32 @@ python3 -B chain/scripts/node_restore.py --verify "$REPORT_DIR/report.json" "$PU
 Wer Schlüssel und Abschlusswert erst aus einer fremden Datei liest,
 kann einen vollständig ersetzten Bericht nicht erkennen. Die Prüfung
 bestätigt die Integrität des Testprotokolls und keine Betreiberidentität.
+
+## ISBP mit zwei signierten Testtransaktionen · 260, 345 und 390
+
+- [x] Eine temporäre Testchain erstellt einen separaten Sender mit 10 stake. Er sendet 1 stake und versucht danach 100 stake zu senden. Beide Nachrichten müssen CheckTx passieren und in dieser Reihenfolge in den Blöcken 2–101 erscheinen. Die Ausführung muss die Codes 0 und 5 liefern.
+- [x] Der Lauf auf [bce366d](https://github.com/Xpective/inpinity-pyramid/actions/runs/50792783740) erfasste die Transaktionen bei Höhe 5 und 6. Validator, Follower und wiederhergestellte Node lieferten dieselbe Folge von 100 ISBP-Roots. Höhen und Hashes hängen vom Lauf ab.
+- [x] Der Index enthält alle Blockkontexte, die belegten Gruppen sowie TX-IDs und Codes. Zwei getrennte SQLite-Datenbanken müssen in sortierter Reihenfolge dieselben Inhalte liefern. Der Hash gilt den logischen Tabelleninhalten.
+- [ ] Unabhängig betriebene Archive, mehrere stimmberechtigte Validatoren und State Sync bleiben offen.
+
+### Reproduzierbarer lokaler Test
+
+Im Repository-Stamm mit Git, Python 3.11+ und passender Go-Toolchain ausführen. Die folgenden Befehle verwenden ausschließlich die temporäre Testchain. Die Option `--study-dir` hält Archiv und beide abgeleiteten Datenbanken außerhalb des temporären Node-Verzeichnisses vor. Der Zielordner muss neu sein.
+
+```bash
+set -e
+out="$(mktemp -d)"
+INPINITY_RELEASE_CHECK=1 python3 -B chain/scripts/node_restore.py \
+  --report "$out/report.json" --study-dir "$out/study"
+printf '%s\n' "$out"
+```
+
+Der [Explorer](EXPLORER_LIVE_V1.md) liest nur den Bericht. Für einen späteren Wiederaufbau den bei der Erfassung separat gesicherten Wert aus `subbatch.archive_sha256` als `ARCHIVE_SHA256` verwenden. Der Hash aus einem gemeinsam mit dem Archiv ausgetauschten Bericht allein bietet keinen Herkunftsnachweis.
+
+```bash
+python3 -B chain/scripts/subbatch_archive.py --archive "$out/study/isbp.json" \
+  --expect "${ARCHIVE_SHA256:?independently retained SHA-256 required}" \
+  --database "$out/rebuilt.sqlite"
+```
+
+Nur das verfügbare Archiv enthält die Transaktionsbytes. Der Bericht allein reicht zum Wiederaufbau nicht aus. Das Werkzeug akzeptiert bis zu 64 MiB und 1.000 Blöcke. Es veröffentlicht eine vollständig geschriebene Datenbank per Hardlink im selben Dateisystem und überschreibt keine vorhandene Datei. Ohne Hardlink-Unterstützung schlägt die Veröffentlichung fehl. Der Testordner enthält keine Node-Schlüssel. Das Archiv enthält öffentliche Testtransaktionen.

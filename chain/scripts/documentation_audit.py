@@ -113,6 +113,25 @@ def original_backlog(markdown):
     return rows
 
 
+def checklist(documents):
+    """Inventory Markdown task lines, including historical lists, outside fenced examples."""
+    states = {"x": "checked", " ": "open", "~": "partial"}
+    for path in sorted(documents):
+        fence = None
+        for line, text in enumerate(documents[path].splitlines(), 1):
+            if fence:
+                if re.fullmatch(r" {0,3}" + re.escape(fence[0]) + "{" + str(len(fence)) + r",}\s*", text):
+                    fence = None
+                continue
+            start = re.match(r" {0,3}(`{3,}|~{3,})", text)
+            if start:
+                fence = start[1]
+                continue
+            task = re.match(r"^\s*(?:[-*+]|\d+[.)])\s+\[([ xX~])\]\s+(.+)$", text)
+            if task:
+                yield dict(path=path, line=line, status=states[task[1].lower()], text=task[2])
+
+
 def audit(documents):
     problems = []
     counts = {}
@@ -184,10 +203,15 @@ def main():
     parser.add_argument("--json", action="store_true", help="Include per-document byte hashes and counts")
     parser.add_argument("--backlog", action="store_true",
                         help="Include original ideas 1-391 with partial or missing evidence")
+    parser.add_argument("--tasks", action="store_true", help="List Markdown task lines with paths and line numbers")
     args = parser.parse_args()
     try:
         docs, manifest = read_markdown(ROOT, tracked_markdown(ROOT))
         result = audit(docs)
+        tasks = list(checklist(docs))
+        result["markdown_task_markers"] = dict(Counter(item["status"] for item in tasks))
+        if args.tasks:
+            result["tasks"] = tasks
         if args.backlog:
             result["backlog"] = [row for row in original_backlog(docs[MATRIX])
                                  if row["evidence"] != "milestone"]

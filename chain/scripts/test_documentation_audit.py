@@ -44,6 +44,22 @@ class DocumentationAuditTest(unittest.TestCase):
         docs[a.INDEX] = "".join(f"- [{p}](target)\n" for p in docs)
         return docs
 
+    def test_task_markers(self):
+        docs = {"b.md": "- [~] partial", "a.md": """- [x] complete
+````sh
+- [ ] example
+```
+- [ ] still example
+````
+  * [ ] open
+1. [X] done
+~~~
+- [ ] example
+~~~"""}
+        self.assertEqual([(t["path"], t["line"], t["status"]) for t in a.checklist(docs)],
+                         [("a.md", 1, "checked"), ("a.md", 7, "open"),
+                          ("a.md", 8, "checked"), ("b.md", 1, "partial")])
+
     def test_original_evidence(self):
         docs = self.fixtures()
         docs[a.MATRIX] = docs[a.MATRIX].replace("—", "✓ Teilziel", 1).replace("—", "◐ Teilstand", 1)

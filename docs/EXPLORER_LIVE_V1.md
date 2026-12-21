@@ -62,3 +62,10 @@ Bei Warnungen zuerst Git-Referenz, Netzwerk und Höhe prüfen.
 
 Die CI führt `test_slot_audit.py` mit Node 22 sowie
 `slot_browser_check.py` mit Chrome und Playwright aus.
+
+## Sub-batch navigator · 345, 346 and 350
+
+- [x] The local bridge links to `/explorer/subbatch.html`. Open **Sub-batches** and select the JSON report from the [isolated recovery drill](APP_RECOVERY_V1.md). No upload, signing or RPC write occurs.
+- [x] The viewer checks the network, height window, ordered transaction indices and occupied group count. It separates inclusion from reported execution status. Choose block 2–101 and a virtual position from 0 to 8191. Groups contain at most 16 transactions. The offset is a model value.
+- [x] A rejected import clears the previous view. The mobile browser test checks the group boundary with 17 synthetic transactions, an execution error, an empty position and an invalid replacement.
+- [ ] The viewer labels the report as unverified. It does not authenticate the recovery signature, validate the consensus header or monitor pending traffic. Verify the incident separately with independently retained public key and head.

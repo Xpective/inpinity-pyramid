@@ -1,8 +1,12 @@
-# Dokumentationsverzeichnis · 20.12.2026
+# Dokumentationsverzeichnis · 21.12.2026
 
 [Projektbericht](PROJECT_STATUS_2026-12-20.md) · [Katalogstatus](PROJECT_STATUS_2026-12-20.md#ideen)
 
 Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach Lesepfad geordnet. Hinzu kommen dieses Verzeichnis, der Projektbericht und der Entwurf zu den Lernepochen. Die mit „Prüfreferenz“ markierten Texte bleiben bytegleich, weil der Watchdog ihre Prüfsummen erfasst. Datierte Nachweise gelten für ihren jeweiligen Commit.
+
+## Aktueller Abgleich
+
+248 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
 
 ## Testchain · 26
 

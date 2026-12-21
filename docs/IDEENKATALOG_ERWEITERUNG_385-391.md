@@ -33,6 +33,8 @@ Ein Block-zu-Slot-Verweis ist deshalb nicht gleichbedeutend mit Slot-Aktivierung
 
 ### 386. Deterministische Block-Slot-Referenz als getrennte Funktion
 
+- [x] [Modell A](BLOCK_SLOT_STUDY_V1.md) als isolierte Referenz mit variabler Anfangshöhe. DEC-002 bleibt offen.
+
 - Eine Block-Slot-Referenz darf nur von eindeutig definierten committed Konsensdaten abhängen.
 - Lokale Uhrzeit, Zufall, Mempool, Proposer-Policy, RPC, externe Dienste und Indexer dürfen keine Eingaben sein.
 - Eine mögliche blockhöhenbasierte Referenz ist nur ein zu prüfendes Modell, keine angenommene Regel.
@@ -44,6 +46,8 @@ Ein Block-zu-Slot-Verweis ist deshalb nicht gleichbedeutend mit Slot-Aktivierung
 - **Abnahme später:** reine, nebenwirkungsfreie Funktion mit ganzzahliger Arithmetik; Testvektoren für Reihenanfänge, Reihenenden, Achsenpositionen und Kapazitätsgrenzen.
 
 ### 387. Achsen-Slots bleiben zunächst reine Geometrie
+
+- [x] [Claim-Vergleich](SLOT_CLAIM_SPEC.md) mit angrenzenden Positionen und allen 1.000 geometrischen Mittelpunkten im separaten Modelltest.
 
 - Ein Achsen-Slot ist ausschließlich durch `position == row` definiert.
 - Diese Eigenschaft erzeugt in v1.0 weder bevorzugte Zuweisung noch Eigentum, Claim-Recht, Auktion, Bonus, Rarität oder zusätzliche Konsensrechte.
@@ -62,6 +66,8 @@ Ein Block-zu-Slot-Verweis ist deshalb nicht gleichbedeutend mit Slot-Aktivierung
 
 ### 389. Endliche Genesis-Kapazität ohne Wrap-around
 
+- [x] [Modell A](BLOCK_SLOT_STUDY_V1.md) liefert jenseits der Kapazität keine Slot-ID. Virtuelle Sub-Batches verbrauchen keine Slots.
+
 - v1.0 enthält exakt 1.000.000 Genesis-Slots in 1.000 Reihen.
 - Keine Zuordnung darf nach Slot 1.000.000 auf Slot 1 zurückspringen oder eine bestehende Identität wiederverwenden.
 - Das Ende des Genesis-Slot-Raums beendet nicht die Blockproduktion der Chain. Es bedeutet nur, dass die definierte Genesis-Slot-Referenz keine weiteren Genesis-Slots liefern kann.
@@ -69,6 +75,8 @@ Ein Block-zu-Slot-Verweis ist deshalb nicht gleichbedeutend mit Slot-Aktivierung
 - **Abnahme später:** Grenztests für Slot 1.000.000, den ersten Index außerhalb des Raums und uint64-Überläufe; Chain-Fortsetzung ohne Slot-Wiederverwendung.
 
 ### 390. Restart-, Replay- und Multi-Validator-Reproduzierbarkeit
+
+- [x] [Validator, Follower und Cold Restore](APP_RECOVERY_V1.md) mit zwei signierten Testtransaktionen. Mehrere stimmberechtigte Validatoren bleiben offen.
 
 - Jeder für Konsens relevante Cursor oder Zustand muss aus committed Chain-State rekonstruierbar sein; kein lokaler Zähler, Dateistand oder Prozessspeicher darf maßgeblich sein.
 - Nicht committed Proposals/Forks verbrauchen keine Slots.

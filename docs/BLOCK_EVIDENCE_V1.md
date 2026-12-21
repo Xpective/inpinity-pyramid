@@ -121,3 +121,9 @@ Die erste Blockprüfsumme entsprach dem obigen Supply-Lauf.
 Für das zweite Fenster gilt `de1510f9e9c8a5b730cd3df6ceb83d6f70acd9c0d6eeca3a31b93b319245ec28`.
 Beide Segmente liefern rules_sha256
 `0ae6893c04e6384e68746e3faee2ce917c1815206246cdd98a272ed219dcc5a2`.
+
+## Abgleich von Blockdaten und ISBP-Index
+
+Der [Restore-Test](APP_RECOVERY_V1.md) verwendet für jede Höhe die Block-ID und den AppHash des Vorzustands aus dem geprüften Headerfenster. `subbatch_archive.py` berechnet den CometBFT-DataHash über die geordnete Liste der TX-Hashes. Bei leeren Blöcken gilt SHA-256 der leeren Bytefolge. Die erste Ebene verwendet 0x00 vor der TX-ID, innere Knoten 0x01 vor beiden Kindern. Ein einzelner rechter Rest steigt unverändert auf.
+
+Die Go-Gegenprobe in `chain/x/subbatch/merkle/archive_test.go` verwendet die im Projekt gebundene CometBFT-Bibliothek. Beide TXs haben Inklusionsbeweise, auch die gescheiterte Überweisung. Der Ausführungscode stammt separat aus `block_results`. Die Wiederholung prüft Konsistenz zwischen den Prozessen. Ein vertrauenswürdig verifizierter Konsensheader und ein authentisierter Ergebnisbeweis bleiben offen.

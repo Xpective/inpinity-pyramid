@@ -97,3 +97,22 @@ func TestCitizenBoundary(t *testing.T) {
 		lock.Event{At: tx.Time, Purpose: lock.Citizen, Amount: 1})
 	reject(t, ErrCitizen, nil, tx)
 }
+
+func TestAxisHasNoClaimPrivilege(t *testing.T) {
+	for _, row := range []uint64{2, 500, 1000} {
+		for _, pos := range []uint64{row - 1, row, row + 1} {
+			slot := Slot{row, pos}
+			tx := fixture("a", 0, slot)
+			early := tx
+			early.Time--
+			reject(t, ErrCitizen, nil, early)
+			reject(t, ErrReserved, []Slot{slot}, tx)
+			reject(t, ErrOwner, nil, tx, fixture("b", 1, slot))
+			records, err := Replay(nil, []Transaction{tx})
+			require.NoError(t, err)
+			require.Len(t, records, 1)
+			id := (row-1)*(row-1) + pos
+			require.Equal(t, Record{slot, tx.Signer.Owner, 10, 0, 0}, records[id])
+		}
+	}
+}

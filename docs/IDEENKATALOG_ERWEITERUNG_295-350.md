@@ -119,6 +119,8 @@
    - [x] [Slot-Link mit gebundener Identität](EXPLORER_LIVE_V1.md) lokal im Explorer.
 344. **Browser-side Proof Verification:** Merkle-Proof lokal im Browser prüfen, ohne Explorer-Backend als Vertrauensanker.
    - [x] [Lokale Merkle-Prüfung](EXPLORER_LIVE_V1.md) lokal im Explorer.
+- [x] [345, 346 und 350 im lokalen Explorer](EXPLORER_LIVE_V1.md) – Index aus der Restore-Probe abgeglichen, Quelle gekennzeichnet und fehlerhafte Reihenfolge mit Rücksetzen der Anzeige geprüft. Dauerüberwachung und externe Vertrauensanker bleiben offen.
+
 345. **Indexer Reconciliation:** Indexer-Bestand regelmäßig gegen RPC, Blockhöhe und AppHash abgleichen.
    - [x] [Importierter Index gegen Header H+1](EXPLORER_LIVE_V1.md) lokal im Explorer.
 346. **Data Provenance Labels:** On-chain-Fakt, Off-chain-Index, externe Attestation und unbestätigte Analyse sichtbar unterscheiden.

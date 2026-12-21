@@ -199,14 +199,14 @@ Ursprünglicher Dateiplan: chain/scripts/subbatch_study.py, test_subbatch_study.
 
 ## 7. Verbindliche Arbeitsgrenzen
 
-- [ ] Genesis-Root und bisherige Block-/AppHash-Belege unverändert; keine DEC-002-Vorentscheidung.
-- [ ] Keine neue INPI-Emission, keine zusätzlichen Konsensrunden.
+- [x] Genesis-Root und bisherige Block-/AppHash-Belege unverändert; keine DEC-002-Vorentscheidung.
+- [x] Keine neue INPI-Emission, keine zusätzlichen Konsensrunden.
 - [ ] Go/Python-Replay und Proof-Manipulations-/Empty-/Overflow-/Failure-Tests.
-- [ ] Keine lokale Uhrzeit im verbindlichen State, keine TX-Abschneidung.
+- [x] Keine lokale Uhrzeit im verbindlichen State, keine TX-Abschneidung.
 - [ ] Receipt != Commit; kein Double-Spend durch Pending-Anzeige.
 - [ ] Unabhängige Validatoren, Recovery, Benchmarks und Sicherheitsprüfung vor On-chain-Upgrade.
 - [ ] CI, Dokumentationsindex und lokaler 0/0 Git-Abgleich protokolliert.
-- [ ] Keine automatischen produktiven Deployments oder AI-Rechteausweitung.
+- [x] Keine automatischen produktiven Deployments oder AI-Rechteausweitung.
 
 Git main, Implementierung ausschließlich unter chain/, Spezifikationen unter docs/. Vor jedem Paket Git fetch, clean tree, ff-only pull, Katalog/Bestandsabgleich. Keine Secrets in Git. Aktuelle Testchain nicht stoppen, resetten oder neu initialisieren. Vorliegende Tabellen sind nachgerechnete Modellreferenzen, keine Ausführungstests. Erster Schritt P0.1 als isoliertes Studienpaket, parallel zur bestehenden Roadmap, ohne Konsensänderung.
 
@@ -215,9 +215,13 @@ Git main, Implementierung ausschließlich unter chain/, Spezifikationen unter do
 
 - [x] P0.1 – [Testformat](SUBBATCH_ARCHITECTURE_V1.md), leere und belegte Gruppen, 45 Modellvarianten aus drei Lasten, drei Zeiträumen und fünf Gruppengrößen.
 - [x] P0.2 – Neun gemeinsame Go-/Python-Vektoren für dichten und sparsamen Baum. Tests prüfen manipulierte Geschwister, Reihenfolge, Wiederholungen und Profilüberlauf.
-- [ ] P0.2 – Persistenter Index und Wiederaufbau aus unabhängigen Archiven bei reiner Root-Speicherung.
+- [x] P0.2 – SQLite-Index mit belegten Gruppen, Wiederaufbau in einer zweiten Datenbank und Schutz vorhandener Dateien.
+- [ ] P0.2 – Wiederaufbau bei reiner Root-Speicherung aus Archiven unabhängiger Betreiber.
 - [x] P0.3 – Globale Nummer, verschobene Starthöhe, virtuelle Nanosekunden und digitale Wurzel mit uint64-Grenztests.
-- [x] P0.4 – RPC-Vergleich für Höhe 2 bis 101 auf temporärem Validator, Follower und nach Kaltstart mit `INPINITY_RELEASE_CHECK=1`. Der Test erzeugt keine Last. Ein Fenster mit null TX prüft nur leere Blöcke und deren Kontext.
-- [ ] P0.4 – Authentisierter DataHash-Vergleich, unabhängiges Archiv und echte Fehler-TX mit Ergebnisnachweis.
+- [x] P0.4 – RPC-Vergleich für Höhe 2 bis 101 auf temporärem Validator, Follower und nach Kaltstart mit `INPINITY_RELEASE_CHECK=1`. Die Probe verwendet nur temporäre Testschlüssel. Zwei signierte Bank-TX erzeugen die Codes 0 und 5.
+- [x] P0.4 – [DataHash und Standardbeweise](BLOCK_EVIDENCE_V1.md) für beide Transaktionen geprüft. Die Go-Probe verwirft veränderte Bytes.
+- [ ] P0.4 – Unabhängige Header-Verifikation, authentisierte Ergebniscodes und externes Archiv.
+- [x] P0.5 – [Explorer-Navigator](EXPLORER_LIVE_V1.md) für lokale Berichte einschließlich leerer Positionen und fehlgeschlagener Ausführung. Mobiltest mit Gruppenwechsel.
+- [ ] P0.5 – Live-Status und Trennung von Pending und Commit bei einem späteren Stream.
 
 Aus dem Repository-Stamm führt `python3 -B chain/scripts/subbatch_study.py` die Speicherrechnung in ganzen Bytes aus. Der Test `test_storage` vergleicht die Archivgrößen der Profile 1 und 16 für alle neun Szenarien. Die Zahlen beschreiben den optionalen Modellindex. Der vorhandene CometBFT-Block wird dadurch nicht kleiner.

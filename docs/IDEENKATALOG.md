@@ -328,6 +328,7 @@ Die exakten Preimages und Byte-Längen bleiben bis zu unabhängigen Cross-Tests 
    - [x] [Archiv- und Manifesthash außerhalb der Chain](APP_RECOVERY_V1.md) als isoliertes Testteilziel.
 259. Restore-Tests alle 10.000 Blöcke als Betriebsziel.
 260. Kein automatisches Löschen bei Recovery-Bedarf.
+   - [x] [ISBP-Wiederaufbau](APP_RECOVERY_V1.md) erstellt eine neue Datenbank und erhält bestehende Dateien. Die Abnahme gilt für das Offline-Werkzeug.
 261–265. Freiwillige Archivbetreiber, getrennte Storage-Provider, IPFS-Pinner, Aufbewahrung, Reputation und Bounty; kein on-chain Slashing in v1.0.
 
 ## 12. Roadmap (266–276)

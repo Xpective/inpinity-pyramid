@@ -117,6 +117,11 @@ class StudyTest(unittest.TestCase):
                             data_hash=a.data_hash(txs).hex()),
                 data=dict(txs=[base64.b64encode(t).decode() for t in txs])))
         doc = a.capture(rpc, "study-1", self.ctx.fingerprint, [row])
+        a.compare_archive(rpc, "study-1", self.ctx.fingerprint, [row], a.sha(a.serialize(doc)).hex())
+        doc["blocks"][0]["codes"][-1] = 0
+        with self.assertRaisesRegex(ValueError, "result mismatch"):
+            a.compare_archive(rpc, "study-1", self.ctx.fingerprint, [row], a.sha(a.serialize(doc)).hex())
+        doc["blocks"][0]["codes"][-1] = 5
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder).resolve()
             source = root/"a.json"
@@ -134,6 +139,8 @@ class StudyTest(unittest.TestCase):
                 a.rebuild(source, pin, root/"third")
             with self.assertRaisesRegex(ValueError, "DataHash"):
                 a.rebuild(source, a.sha(source.read_bytes()).hex(), root/"third")
+
+            self.assertFalse((root/"third").exists())
 
     def test_comet_split(self):
         import subbatch_archive as a

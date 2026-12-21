@@ -92,3 +92,21 @@ func TestModelAShiftedRowEdges(t *testing.T) {
 		t.Fatalf("expected exhaustion at maximum height, got %+v %s %v", slot, status, err)
 	}
 }
+
+func TestModelAAxesAndExhaustion(t *testing.T) {
+	for _, initial := range []uint64{1, 136, ^uint64(0) - 2*Capacity} {
+		for row := uint64(1); row <= 1000; row++ {
+			center := initial + (row-1)*row
+			s, status, err := ModelA(center, initial)
+			if err != nil || status != Reference || s.Row != row || s.Position != row || !s.Axis {
+				t.Fatalf("axis at %d: %+v %s %v", center, s, status, err)
+			}
+		}
+		for _, offset := range []uint64{Capacity, Capacity + 1, 2 * Capacity} {
+			s, status, err := ModelA(initial+offset, initial)
+			if err != nil || status != Exhausted || s != (Slot{}) {
+				t.Fatalf("unexpected reuse at %d: %+v %s %v", initial+offset, s, status, err)
+			}
+		}
+	}
+}

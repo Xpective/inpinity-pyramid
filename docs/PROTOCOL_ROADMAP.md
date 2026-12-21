@@ -72,10 +72,10 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] Pyramid-State aus der kleinen DefaultGenesis exportiert und Ziffern, Hashes und Root erneut geprüft.
 - [x] Separates Node-Home `$HOME/inpinity-genesis-validation-1` mit Chain-ID `inpinity-pyramid-1` und vollständigen 1.000.000 Produktionsslots initialisiert und gestartet (lokaler Ein-Validator-Nachweis).
 - [x] Produktions-Genesis validiert; Gentx erzeugt und gesammelt; CometBFT-Blockproduktion dokumentiert.
-- [ ] Export-/Import-Round-Trip der vollständigen Produktions-Genesis prüfen.
+- [x] [CLI-Export, Neuimport und Re-Export](GENESIS_PRODUCTION_IMPORT.md) der Produktionsartefakte in einer temporären Chain geprüft.
 - [x] App-Integrationstest für Produktions-Genesis ergänzt und lokal bestanden (Artefaktprüfung, Import, Export, erneuter Import in frische App-Instanz und Root-/Ziffernvergleich); vollständiger Go-Testlauf bestanden und GitHub Actions für `main` erfolgreich. Der [CLI-Export/Import](GENESIS_PRODUCTION_IMPORT.md) bestand in CI und auf macOS (47de6f5). Kaltsicherung siehe Idee 268.
 
-**Abnahme:** Produktions-Genesis lokal gestartet; vollständige Import-/Export- und Restore-Abnahme bleibt offen.
+**Abnahme:** Produktions-Genesis lokal gestartet; isolierter CLI-Roundtrip und Cold Restore geprüft. State Sync und unabhängige Betreiber bleiben offen.
 
 ## Gate 5 — Lokalen Node starten und Blockproduktion nachweisen
 
@@ -122,7 +122,8 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] 352 [Kosten gemeinsamer Zweige](IDEENKATALOG_ERWEITERUNG_351-353.md) an bestehenden Einzelpfaden messen. Multiproof-Format offen.
 - [ ] Proof-Services separat spezifizieren und implementieren. [Offline-Draft-Proof-Engine / Idee 395](PYRAMID_PROOF_ENGINE_V1.md) lokal als Draft abgenommen; [Genesis Guard / Idee 396](GENESIS_GUARD_V1.md) lokal abgenommen; kein Proof-RPC und kein Freeze.
 - [ ] DEC-002: konkretes Block-/Slot-Modell, Startblock, Referenz-vs.-Verbrauch, leere Blöcke, Fehler-/Replay-Semantik und Kapazitätsende entscheiden und deterministisch testen. [Offline-Studie 397](BLOCK_SLOT_STUDY_V1.md) vergleicht A/B ohne Transition; DEC-002 bleibt offen; fortlaufende Blockhöhen nach 1 Mio. bestätigt.
-- [ ] Slot-Identität, Blockreferenz und mutable Slot-State strikt getrennt halten; kein EndBlock-Hook in x/pyramid ohne Lifecycle-Vertrag.
+- [x] 385–389 – Trennung im isolierten Creator-Speicher, Achsenvergleich und Kapazitätsgrenze in Modell A getestet.
+- [ ] Trennung bei jeder späteren App-Integration erneut prüfen. Kein EndBlock-Hook ohne Lifecycle-Vertrag.
 - [x] 390 Getrennte Datenbanken von Validator und Full Node über [P2P-Test](APP_RECOVERY_V1.md) verglichen.
 - [ ] AppHash mit mehreren stimmberechtigten Validatoren auf unabhängigen Rechnern vergleichen.
 
@@ -181,7 +182,9 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] 343–350 [Slot-Prüfung und Netzwerkdiagnose](EXPLORER_LIVE_V1.md) im lokalen Explorer. Automatischer Indexer und Chain-Events offen.
 
 - [ ] Merkle-Format, Domain-Separation und Proof-Vektoren veröffentlichen.
-- [ ] Recovery-Verfahren ohne rückwirkende Umschreibung finalisierter Historie testen.
+- [x] Lokalen Cold Restore mit 100 identischen historischen Headern, zwei signierten Testtransaktionen und [Wiederaufbau des ISBP-Index](APP_RECOVERY_V1.md) geprüft.
+- [x] [Explorer-Navigation](EXPLORER_LIVE_V1.md) von Position 0 bis 8191 mit separatem Ausführungscode und Herkunftshinweis.
+- [ ] Wiederherstellung aus unabhängigen Archiven und Authentisierung der Ergebniscodes prüfen.
 - [ ] IBC-Light-Client- und Upgrade-Risiken prüfen.
 - [ ] Externe Witnesses unabhängig verifizieren.
 

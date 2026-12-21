@@ -109,7 +109,8 @@ def observe(binary, home, env, network, last, first=2, *, study=None):
                 "Validator unavailable")
         rows = history(rpc, network, last, first)
         if study is not None:
-            fingerprint, expected = study
+            fingerprint, expected, pin = study
+            subbatch_archive.compare_archive(rpc, network, fingerprint, rows[:100], pin)
             require(subbatch_study.replay(rpc, network, fingerprint, rows[:100]) == expected,
                     "Restored ISBP window differs")
             print("PASS ISBP validator, follower and cold restore", json.dumps(expected), flush=True)
@@ -361,7 +362,8 @@ def drill(tmp, study_dir=None):
                             "Follower ISBP window differs")
                     index = subbatch_archive.exercise(study_dir or tmp, rpc, network, fingerprint, before, ids, window)
                     print("PASS indexed drill TX", json.dumps(index), flush=True)
-                    study = (fingerprint, window)
+                    subbatch_archive.compare_archive(other, network, fingerprint, before, index["archive_sha256"])
+                    study = (fingerprint, window, index["archive_sha256"])
                 print("Peer comparison", json.dumps(peers), flush=True)
         signed = number(json.loads((source / "data/priv_validator_state.json").read_bytes())["height"])
         require(signed >= 102, "Signing state behind observed tip")

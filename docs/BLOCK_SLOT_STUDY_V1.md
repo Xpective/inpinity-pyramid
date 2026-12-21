@@ -57,3 +57,9 @@ Lokale Abnahme 20.12.2026 bei `19cb8cb`: 37/37 Skripttests, A/B-
 Grenzfälle, Audit 228/228 und RPC-Blocknachweis 9537–9636 bestanden.
 DEC-002 bleibt OPEN. Weitere Empfehlung und Langzeitpfade:
 [Governance-Roadmap](PLURAL_GOVERNANCE_MILLENNIUM_ROADMAP.md).
+
+## Ideen 386, 387 und 389 · Abgrenzung zum Sub-Batch-Index
+
+- [x] Der Go-Test `TestModelAAxesAndExhaustion` prüft alle 1.000 Mittelpunkte bei drei Starthöhen. Nach der Millionengrenze liefern auch spätere Höhen keine neue Slot-ID.
+- [x] `test_position` prüft unabhängig davon, dass virtuelle ISBP-Positionen über die Millionengrenze hinaus adressierbar bleiben. Ein uint64-Überlauf wird abgelehnt.
+- [ ] Die Entscheidung über ein verbindliches Block-Slot-Modell bleibt in ADR-0003 offen. Beide Berechnungen laufen außerhalb der Konsenslogik.

@@ -113,3 +113,9 @@ Nächste bestehende Abnahmen in Reihenfolge
 1. [x] 212 und 35 lokal geprüft. Zeitabweichung bei DEC-007 berücksichtigen.
 2. [x] 206–208 auf 13.051–13.150 und 13.136–13.235 lesend geprüft. [Claim-Replay](SLOT_CLAIM_SPEC.md) für 209–211 und 388 isoliert ergänzt.
 3. [x] 268 [Kaltsicherung und Node-Restore](APP_RECOVERY_V1.md) mit einem temporären Validator bestanden. Mac-Wiederholung auf 94ad084 bei belegtem Port 6060 bestanden. Mehrere Validatoren bleiben offen.
+
+## Fortschritt am 21.12.2026
+
+- [x] [ISBP-Studie](SUBBATCH_PERFORMANCE_PLAN_V1.md) mit getrenntem Archiv und reproduzierbarem Index im [Recovery-Test](APP_RECOVERY_V1.md). Die neue Ansicht im [lokalen Explorer](EXPLORER_LIVE_V1.md) zeigt gemeldete Ausführungsfehler separat an.
+- [x] Katalogabgleich für 260, 345, 346, 350 und 386–390. Abnahmen gelten jeweils nur für die in der [Matrix](IDEA_TRACEABILITY_MATRIX.md) benannte Schicht.
+- [ ] Unabhängige Validatoren und Archivbetreiber, verifizierte Header und Ergebnisbeweise bleiben eigene Aufgaben. Die Testchain behält ihren bestehenden Konsens und Genesis-Root.
