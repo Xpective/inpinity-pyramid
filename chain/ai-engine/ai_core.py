@@ -343,6 +343,11 @@ def run(args):
         if args.expected is not None:
             raise ValueError("pyramid-controls is read-only research")
         return pyramid_controls.run(args.trials)
+    if args.command == "pyramid-symmetry":
+        from knowledge import pyramid_symmetry
+        if args.expected is not None:
+            raise ValueError("pyramid-symmetry is read-only research")
+        return pyramid_symmetry.run(args.row)
     if args.command == "pyramid-patterns":
         from knowledge import pyramid_patterns
         if args.expected is not None:
@@ -524,7 +529,7 @@ def main():
     answer = coach.add_mutually_exclusive_group()
     answer.add_argument("--choice")
     answer.add_argument("--experience")
-    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "contextual-questions", "pyramid-lab", "dictionary-reverse", "numeric-index", "indexed-pyramid", "pyramid-arithmetic", "pyramid-patterns", "pyramid-controls", "pyramid-review", "pyramid-archive", "pyramid-word-context", "pyramid-scan", "pyramid-discovery", "pyramid-register", "pyramid-word-network", "pyramid-word-dna", "pyramid-word-senses", "pyramid-sense-catalog", "pyramid-sense-contrast", "pyramid-sense-context-audit", "pyramid-sense-lesson", "pyramid-word-answers", "pyramid-word-preflight", "pyramid-word-review", "pyramid-word-lesson", "pyramid-word-reward", "research-control", "pyramid-decoder", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "project-review", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
+    for name in ("demo", "memory", "immune", "counter", "syntax-review", "role-review", "role-compare", "role-holdout", "role-exam", "curiosity", "contextual-questions", "pyramid-lab", "dictionary-reverse", "numeric-index", "indexed-pyramid", "pyramid-arithmetic", "pyramid-patterns", "pyramid-symmetry", "pyramid-controls", "pyramid-review", "pyramid-archive", "pyramid-word-context", "pyramid-scan", "pyramid-discovery", "pyramid-register", "pyramid-word-network", "pyramid-word-dna", "pyramid-word-senses", "pyramid-sense-catalog", "pyramid-sense-contrast", "pyramid-sense-context-audit", "pyramid-sense-lesson", "pyramid-word-answers", "pyramid-word-preflight", "pyramid-word-review", "pyramid-word-lesson", "pyramid-word-reward", "research-control", "pyramid-decoder", "dream", "evolution", "watchdog", "integrate", "truth", "holdout", "examiner", "skills", "project-review", "specialize", "contrast", "practice", "improve", "reason", "research", "plan", "study", "number", "links", "link", "dialog", "audit", "review", "learn", "ask", "next", "proof", "history", "train", "exam"):
         p = commands.add_parser(name)
         if name in ("learn", "ask", "next"):
             p.add_argument("--language", default="de")
@@ -543,6 +548,8 @@ def main():
             p.add_argument("--confirm", action="store_true")
         if name in ("pyramid-controls", "pyramid-review"):
             p.add_argument("--trials", type=int, choices=(99,999,9999), default=9999)
+        if name == "pyramid-symmetry":
+            p.add_argument("--row", type=int, required=True)
         if name == "pyramid-patterns":
             p.add_argument("--language", required=True, choices=("de","en","la","he","el","grc","ru"))
             p.add_argument("--digits", required=True)

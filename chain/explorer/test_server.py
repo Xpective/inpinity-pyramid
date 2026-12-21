@@ -54,6 +54,14 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/api/v1/digits/phi")[0], 200)
         self.assertEqual(self.calls, [(26657, "/status"), (1317, "/inpinity/pyramid/v1/genesis_info"), (1317, "/inpinity/pyramid/v1/digits/pi/0/10"), (1317, "/inpinity/pyramid/v1/digits/phi/0/10")])
 
+    def test_symmetry_routes(self):
+        self.assertEqual(self.request("/api/v1/symmetry/row/2")[0], 200)
+        self.assertEqual(self.request("/api/v1/symmetry/census")[0], 200)
+        self.assertEqual(self.request("/api/v1/symmetry/row/1001")[0], 400)
+        self.assertEqual(self.request("/api/v1/symmetry/row/2?extra=1")[0], 400)
+        self.assertEqual(self.calls, [(1317, "/inpinity/pyramid/v1/symmetry?row=2"),
+                                      (1317, "/inpinity/pyramid/v1/symmetry/census")])
+
     def test_offline_is_not_success(self):
         self.assertEqual(self.request("/api/v1/validators")[0], 502)
 

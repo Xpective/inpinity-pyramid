@@ -276,6 +276,8 @@ func (app *App) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig
 	})
 	apiSvr.Router.Handle("/inpinity/pyramid/v1/slot", slots.Handler(false))
 	apiSvr.Router.Handle("/inpinity/pyramid/v1/slot/proof", slots.Handler(true))
+	apiSvr.Router.Handle("/inpinity/pyramid/v1/symmetry", slots.SymmetryHandler(false))
+	apiSvr.Router.Handle("/inpinity/pyramid/v1/symmetry/census", slots.SymmetryHandler(true))
 	app.App.RegisterAPIRoutes(apiSvr, apiConfig)
 	// register swagger API in app.go so that other applications can override easily
 	if err := server.RegisterSwaggerAPI(apiSvr.ClientCtx, apiSvr.Router, apiConfig.Swagger); err != nil {

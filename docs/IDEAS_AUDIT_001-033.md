@@ -171,3 +171,12 @@ Vet, Build und Mod Verify bestanden; auf 4041cd7 auch die zwei
 Python-Proof-Tests. Live-HTTP 501 auf beiden Versionen. Ursache im
 Starthelfer: vorhandenes Binary wurde ohne Neubau weiterverwendet.
 Neubau-Korrektur implementiert, erneuter Live-Nachweis offen.
+
+## Nachtrag — Ideen 014–019
+
+Fünf genehmigte Verbesserungen implementiert: kanonische Row-Analyse,
+SHA-256-Fingerprints, Census aller realen Slots, interaktiver lokaler
+Explorer und KI-Vergleich gegen manifestgeprüfte Ziffernartefakte.
+Keine neue Rarity-Regel, kein Besitz-/Lern-/Reward-State. Testquellen für
+synthetische Million, Spiegel-/Achsen-Grenzen, Fingerprint-Änderung,
+Cache-Sharing, HTTP-Whitelist und AI-Abgleich. Neue CI und Produktion offen.

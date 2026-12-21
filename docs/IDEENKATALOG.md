@@ -71,6 +71,9 @@ Der nummerierte Bestand ist auf sechs Dokumente verteilt: 1–294 (dieser Katalo
 18. Pi-/Phi-Gleichheit am selben Slot als eigener Vergleich.
 19. Reihen-/Beispielbehauptungen müssen aus den kanonischen Zifferndaten berechnet und getestet werden; keine handgepflegten Musterlisten als Konsenswahrheit.
 
+   - [x] 014–019: Row- und Census-Analyse, Fingerprints, Node-HTTP, lokaler Explorer und lesender KI-Artefaktvergleich implementiert.
+   - [ ] CI, tatsächliche Produktionszählung und lokale Live-Abnahme; keine Rarity-/Konsensaktivierung.
+
 ### 1.5 Raritäts-Score — OFFEN / SPÄTER
 
 20. PI_MIRROR mit vorgeschlagenen +30.

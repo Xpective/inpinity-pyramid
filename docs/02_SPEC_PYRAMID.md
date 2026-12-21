@@ -299,3 +299,23 @@ Starthelfer baut jetzt bei jedem Start einer gestoppten Node atomar aus
 aktuellem Quellcode; Go nutzt seinen eigenen Build-Cache. Laufende Nodes
 werden nicht automatisch ersetzt, und fehlerhafte Builds erhalten das
 vorherige Binary. Erneute Live-Abnahme steht aus. Kein Reset.
+
+## Ideen 014–019 — Symmetrie und Musterbeobachtung
+
+`/inpinity/pyramid/v1/symmetry?row=2` liefert die kanonischen ASCII-Ziffern,
+linke Positionen gleicher Pi- bzw. Phi-Spiegelpaare, Pi/Phi-Gleichheiten
+und einen versionierten SHA-256-Fingerabdruck (UTF-8/ASCII: Domain
+`inpinity.symmetry.row.v1`, LF, dezimale Reihe, LF, Pi, LF, Phi).
+`/symmetry/census` zählt alle realen Reihen, Spiegelpaare einmal, Achsen
+nie als Spiegelpaar und Singleton nicht als Palindrom. Census-Fingerprint:
+Domain `inpinity.symmetry.census.v1` plus LF, dann die hexadezimalen
+Row-Fingerprints aufsteigend, jeweils mit LF. Der Adapter nutzt denselben
+verifizierten flüchtigen Proof-Baum und Request-Gate wie die Slot-API.
+Keine zweite Merkle-Struktur, keine Konsensänderung, kein Rarity-Score.
+Der lokale Explorer zeigt die Achse, beide Ziffernfolgen und Match-Flags
+unter `/explorer/symmetry.html`. Die KI liest über
+`python3 -B chain/ai-engine/ai_core.py pyramid-symmetry --row 2` und
+vergleicht das Node-Ergebnis unabhängig mit lokalem manifestgeprüftem
+Artefakt; dies ist keine unabhängige Row-Merkle-Proof-Verifikation.
+Hypothesen bleiben unbewertet, keine Lern-/Reward-Mutation. Neue Tests und
+Live-Abnahme stehen aus. Die historische Rarity-Policy bleibt unverändert.
