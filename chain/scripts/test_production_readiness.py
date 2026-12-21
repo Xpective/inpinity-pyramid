@@ -42,3 +42,10 @@ class ReadinessTest(unittest.TestCase):
         self.assertFalse(next(x for x in r["scenarios"] if x["offline"]==[3])["quorum_possible"])
         self.assertTrue(next(x for x in r["scenarios"] if x["offline"]==[0])["quorum_possible"])
         with self.assertRaises(ValueError):p.outage_matrix([0,1])
+
+    def test_tracked_source_inventory(self):
+        r=p.source_inventory(fixture())
+        self.assertGreater(r["tracked_source_count"],0)
+        self.assertIn("pyramid",r["groups"])
+        self.assertIn("chain/app/app.go",r["scaffold_reference_candidates"])
+        self.assertFalse(r["compiled_revision_matches_clean_checkout"])

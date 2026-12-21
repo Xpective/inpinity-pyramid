@@ -90,7 +90,7 @@ def source_inventory(doc):
         return subprocess.check_output(["git",*args],cwd=root,timeout=30)
     revision=git("rev-parse","HEAD").decode().strip()
     clean=not git("status","--porcelain","--untracked-files=no").strip()
-    files=git("ls-files","-z","chain/app","chain/x","chain/proto","chain/cmd/chaind").decode().split("\\0")
+    files=git("ls-files","-z","chain/app","chain/x","chain/proto","chain/cmd/chaind").decode().split(chr(0))
     groups=defaultdict(list);references=[];hashes={}
     for rel in sorted(filter(None,files)):
         path=root/rel
