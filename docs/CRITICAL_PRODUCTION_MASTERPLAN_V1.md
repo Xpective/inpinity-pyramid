@@ -286,3 +286,11 @@ master and compiled profile (current reviewed build, not historical binary).
 Optional independently retained validator-set pin is compared, but no
 trusted light-client transition, independent trust or release authorized.
 New CI/local tests pending. No new idea IDs or checklist closures.
+
+Additional SDK fixture cases: partial 101-unit final issuance, actual bank
+burn and Humanity burn after cap, zero remint, persistent pending synthetic
+fund at first row boundary, DB restart, 50-INPI next ordinal and one-time
+claim. Boundary eligibility is synthetic; Genesis claims use existing
+canonical V1 score. Intermediate ff76aff Go test/Vet/Build and repository
+CI passed before newer commits cancelled its remaining integration steps.
+Latest full CI still required; no production activation.

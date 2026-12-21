@@ -412,3 +412,7 @@ and cached state, fixture-only denomination and existing module permissions
 in a disposable app. Separate gross and burned counters, late failure,
 Rarity fund state and Humanity settlement are exercised; not a new live
 module or native denomination selection.
+
+SDK laboratory also tests partial final issuance of 101 base units at the
+cap and no remint after burn. Open synthetic Rarity fund survives a
+candidate halving and isolated DB restart. No live height/ordinal rule.

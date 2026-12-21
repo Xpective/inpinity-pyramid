@@ -265,16 +265,83 @@ func TestNativeSDKMonetaryFixture(t *testing.T){
  got,err:=rk.state(view(restored));require.NoError(t,err);require.Equal(t,saved,got)
  require.Error(t,rk.settle(view(restored),first,beneficiary,false))
  require.Error(t,rk.settle(view(restored),second,beneficiary,true))
- // Advance the candidate reward ordinal across the first halving in both
- // disposable copies. This is not a block-height=ordinal activation test.
- end:=monetary.Boundary(1).Uint64()+1
+ // A synthetic score at the distant row boundary is an explicitly
+ // artificial eligibility fixture, not an actual future Pi/Phi observation.
+ // Keep a funded reservation alive over halving and another restart.
+ boundary:=monetary.Boundary(1).Uint64()
  for _,pair:=range []struct{a *App;k nativeFixtureLedger}{{a,k},{restored,rk}}{
-  require.NoError(t,pair.k.emit(view(pair.a),saved.Ordinal+1,end))
+  c:=view(pair.a)
+  require.NoError(t,pair.k.emit(c,saved.Ordinal+1,boundary))
+  require.NoError(t,pair.k.reserve(c,boundary,boundary+4,beneficiary,nativeFixtureAmount(ten),195))
   step(pair.a,3)
-  s,err:=pair.k.state(view(pair.a));require.NoError(t,err)
-  require.Equal(t,end,s.Ordinal)
-  require.NoError(t,pair.k.invariant(view(pair.a),s))
+  st,err:=pair.k.state(view(pair.a));require.NoError(t,err)
+  require.Equal(t,nativeFixtureAmount(ten),st.Held)
  }
  require.Equal(t,a.LastCommitID().Hash,restored.LastCommitID().Hash)
- t.Log("PASS isolated SDK native fixture mint/burn, late-failure rollback, Genesis rarity claims/expiry, Humanity and replay across candidate halving")
+ boundaryImage:=recoveryImage(t,fresh)
+ nextDB,err:=restoreImage(boundaryImage,sha256.Sum256(boundaryImage));require.NoError(t,err)
+ restarted,nk:=open(nextDB)
+ require.Equal(t,a.LastCommitID().Hash,restarted.LastCommitID().Hash)
+ for _,pair:=range []struct{a *App;k nativeFixtureLedger}{{a,k},{restarted,nk}}{
+  c:=view(pair.a)
+  before,err:=pair.k.state(c);require.NoError(t,err)
+  require.NoError(t,pair.k.emit(c,boundary+1,boundary+1))
+  after,err:=pair.k.state(c);require.NoError(t,err)
+  fifty,_:=monetary.Parse("50")
+  require.Equal(t,nativeFixtureAmount(fifty),after.Gross.Sub(before.Gross))
+  require.Equal(t,before.Held,after.Held)
+  require.NoError(t,pair.k.settle(c,boundary,beneficiary,false))
+  require.Error(t,pair.k.settle(c,boundary,beneficiary,false))
+  step(pair.a,4)
+  st,err:=pair.k.state(view(pair.a));require.NoError(t,err)
+  require.Equal(t,boundary+1,st.Ordinal)
+  require.True(t,st.Held.IsZero())
+  require.NoError(t,pair.k.invariant(view(pair.a),st))
+ }
+ require.Equal(t,a.LastCommitID().Hash,restarted.LastCommitID().Hash)
+ t.Log("PASS isolated SDK native fixture mint/burn, late-failure rollback, Genesis rarity claims/expiry, Humanity and persistent reservation across candidate halving")
+}
+
+// A separate cap-near Genesis uses an additional fixture denomination. It
+// does not modify native stake, staking parameters or mainnet allocation.
+func TestNativeSDKCapNoRemintFixture(t *testing.T){
+ db:=dbm.NewMemDB();t.Cleanup(func(){require.NoError(t,db.Close())})
+ key:=storetypes.NewKVStoreKey("native_cap_fixture")
+ a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key)})
+ k:=nativeFixtureLedger{key,a.BankKeeper}
+ config:=simtestutil.DefaultStartUpConfig();defer config.DB.Close()
+ validators,err:=config.ValidatorSet();require.NoError(t,err)
+ owner:=config.GenesisAccounts[0]
+ capValue,_:=monetary.Parse("100000000000")
+ capAmount:=nativeFixtureAmount(capValue)
+ allocation:=capAmount.SubRaw(101)
+ state,err:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),validators,
+ []authtypes.GenesisAccount{owner.GenesisAccount},
+ banktypes.Balance{Address:owner.GetAddress().String(),Coins:owner.Coins.Add(sdk.NewCoin(nativeFixtureDenom,allocation))})
+ require.NoError(t,err)
+ genesis,_:=loadProductionGenesis(t)
+ state["pyramid"]=a.AppCodec().MustMarshalJSON(genesis)
+ raw,err:=json.Marshal(state);require.NoError(t,err)
+ start:=time.Unix(1700000000,0).UTC()
+ params:=*simtestutil.DefaultConsensusParams
+ _,err=a.InitChain(&abci.RequestInitChain{ChainId:restoreChain,InitialHeight:1,Time:start,AppStateBytes:raw,ConsensusParams:&params});require.NoError(t,err)
+ _,err=a.FinalizeBlock(&abci.RequestFinalizeBlock{Height:1,Time:start.Add(time.Second),NextValidatorsHash:validators.Hash()});require.NoError(t,err)
+ _,err=a.Commit();require.NoError(t,err)
+ ctx:=a.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:1})
+ require.NoError(t,k.init(ctx,allocation))
+ require.NoError(t,k.emit(ctx,1,1))
+ s,err:=k.state(ctx);require.NoError(t,err)
+ require.Equal(t,capAmount,s.Gross)
+ require.True(t,s.Burned.IsPositive())
+ require.NoError(t,k.help(ctx,"cap-help",nativeFixtureAddress("cap-recipient"),sdkmath.NewInt(10)))
+ after,err:=k.state(ctx);require.NoError(t,err)
+ require.Equal(t,s.Burned.AddRaw(1),after.Burned)
+ require.NoError(t,k.emit(ctx,2,monetary.Boundary(2).Uint64()+1))
+ done,err:=k.state(ctx);require.NoError(t,err)
+ require.Equal(t,capAmount,done.Gross)
+ require.Equal(t,after.Burned,done.Burned)
+ require.NoError(t,k.invariant(ctx,done))
+ require.Equal(t,capAmount.Sub(done.Burned),k.Bank.GetSupply(ctx,nativeFixtureDenom).Amount)
+ assertBankSupply(t,a)
+ t.Log("PASS SDK fixture partial cap mint, burn and subsequent zero emission")
 }
