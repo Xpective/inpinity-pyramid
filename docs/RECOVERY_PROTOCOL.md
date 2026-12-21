@@ -621,3 +621,31 @@ werden dadurch nicht authentifiziert. Kein eigener State-Replay, keine
 Light-Client-Vertrauensverankerung. Der Restore-Drill prüft veränderte
 Signatur- und Ergebnisbytes und verifiziert den gleichen Checkpoint
 nach Cold Restore erneut. Neue CI offen.
+
+## Entwicklungsnachtrag 100–108 — Guardian-Studie
+
+Standalone `chain/offchain/guardian` und `cmd/guardianverify`: 12 eindeutige
+Identitäten und Ed25519-Schlüssel, genau vier pro Gruppe, mindestens drei
+Signaturen in mindestens zwei Gruppen. Alle 4096 Signermengen werden
+getestet. Null Stimmen ergeben NO_QUORUM, keinen Konsensfehler. Keine
+SDK-Abhängigkeit, kein Msg, kein Keeper, kein Reward, kein Chain-State.
+Versionierte Registry-Historie mit extern gepinntem Head, aufsteigenden
+Epochs und Hash-Verkettung. Studienzeit: 365-Tage-Jahre, vier Jahre pro
+Epoch, fünf Jahre Bürgerstatus und No-Slashing als **nicht authentifizierte**
+Qualifikationsassertionen. Historische Registry nach Blockzeit, exklusive
+Obergrenze; keine Aussage zum tatsächlichen Signaturzeitpunkt. Rotation
+und alte Schlüssel im Replay geprüft. Emergency-Replacement und Widerruf
+bleiben offene Governance-/Trust-Regeln; keine automatische Sanktion.
+Signatur-Domain bindet Registry-Hash, Netzwerk, Genesis-Root, Fingerprint,
+Höhe, Blockzeit (Unix-Sekunden) und vollständigen Checkpoint-Pin sowie ID.
+Der Python-Adapter re-verifiziert das vorhandene Archiv und vergleicht
+alle Target-Felder. Go verwendet feste Struct-JSON-Reihenfolge plus
+Domain/NUL, noch kein gefrorenes Wire-Format. Doppelte Schlüssel, Stimmen,
+falscher Pin, Cross-Checkpoint- und Epoch-Replay werden abgelehnt.
+Konfliktfunktion liefert überlappende Signer bei abweichenden Pins am
+selben Ziel, nur Review-Signal (auch unterschiedliche Archivfenster
+können Pins ändern). Schlüssel-Enrollment, echte Bürger-/Slashing-Proofs,
+Trust-Anker, Kompromittierungszeitpunkt und Widerruf bleiben offen.
+Demo erzeugt ausschließlich flüchtige Testschlüssel, kein privater
+Schlüssel wird ausgegeben. Kein Guardian ist Voraussetzung für Recovery,
+Blockproduktion oder Finalität. CI und Betreiberabnahme noch offen.

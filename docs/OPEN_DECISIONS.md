@@ -282,3 +282,9 @@ im Konsens, keine Änderung der laufenden Chain.
 Nachtrag 085–099: deterministische Result-Commitments und archivierte
 Codes relativ zu Folgeheadern geprüft; neue CI offen. Events/Logs,
 Trust-Anker, Wire-Freeze, On-chain-Hook und Upgrade-Replay bleiben offen.
+
+100–108: Ed25519-Guardian-Studie ausschließlich off-chain; 365-Tage-
+Jahre, Registry-Pin und versionierte Checkpoint-Signatur als Kandidat.
+Qualifikationsassertionen nicht verifiziert, echte Schlüsselregistrierung,
+Notfallrotation/Widerruf und unabhängige Trust-Anker offen. Keine
+Konsens-/State-Rechte und kein automatischer Eingriff bei Quorum-Ausfall.

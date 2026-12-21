@@ -398,3 +398,14 @@ Nachtrag: der neue Checkpoint prüft auch deterministische
 Execution-Result-Commitments aller Archivblöcke; eine manipulierte
 Ergebnis-Code-Fixture muss scheitern. Checkpoint-Pin und neu erfasste
 Evidenz werden nach Cold Restore erneut verglichen. Kein Upgrade-Handler.
+
+### Betreiberabnahme f39808d / Guardian-Anbindung
+
+Lokaler Checkpoint H=16000, Header 16001, Fenster 15901–16000,
+100 leere Blöcke, Power 100/100, Pin
+0ebdc204a02dece672b52b0415b571364d4a014af887b025cdecc534cabc0523,
+Offline-Verifikation identisch. 10 Recovery-, 10 Sub-Batch-, 2 Go-Checkpoint-
+Tests, alle Go-Tests/Vet/Build/Mod Verify bestanden; Node 16167, Git 0/0.
+Repository-CI 50878193937 grün, vollständige Go-CI zum Abruf noch laufend.
+Guardian-Demo ist optionaler separater CLI-Verbraucher des Checkpoint-
+Archivs, nicht Teil des Restore-Pfads oder der Blockproduktion.
