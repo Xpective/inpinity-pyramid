@@ -1,5 +1,6 @@
 """CI smoke test against the local bridge and real Genesis files, without a node."""
 import json
+import re
 import shutil
 import threading
 from playwright.sync_api import sync_playwright, expect
@@ -42,7 +43,8 @@ def run():
                           remaining="0", health=dict(peers="3", signed=3, total=4,
                               next_time="2026-12-21T12:00:06Z", app_hash="ff"*32, boundary="10000"),
                           height="13200", previous="b"*64, pending="8", block="a"*64, timestamp="2026-12-21T12:00:00Z")
-            page.route("**/api/v1/subbatch**", lambda route: route.fulfill(json=sample))
+            api = re.compile(r"/api/v1/subbatch(?:/after/[0-9]+)?$")
+            page.route(api, lambda route: route.fulfill(json=sample))
             page.locator("#watch").click()
             expect(page.locator("#included")).to_have_text("17")
             expect(page.locator("#pending")).to_have_text("8")
@@ -59,7 +61,7 @@ def run():
             expect(page.locator("#pending")).to_have_text("—")
             page.locator("#watch").click()
             expect(page.locator("#observed-id")).to_have_text("—")
-            page.unroute("**/api/v1/subbatch**")
+            page.unroute(api)
             page.locator("#watch").click()
             expect(page.locator("#observation")).to_contain_text("unavailable")
             page.locator("#watch").click()
