@@ -1,0 +1,169 @@
+{
+  "policy": {
+    "version": "inpinity.contributions.v1",
+    "reviewers": [
+      "anna",
+      "ben"
+    ],
+    "approvers": [
+      "cora"
+    ],
+    "budget": 100,
+    "bounties": {
+      "release": [
+        {
+          "domain": "code",
+          "deliverable": "feature",
+          "units": 30
+        },
+        {
+          "domain": "documentation",
+          "deliverable": "guide",
+          "units": 50
+        }
+      ]
+    }
+  },
+  "as_of": 100,
+  "events": [
+    {
+      "kind": "submit",
+      "actor": "dev",
+      "id": "feature",
+      "day": 1,
+      "domain": "code",
+      "source": "github:example/demo@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "deliverable": "feature",
+      "evidence": "2ad562319767157087dda0dec6391f4479f8a04869ab0cc8d3a9c3637dae73b5"
+    },
+    {
+      "kind": "review",
+      "actor": "anna",
+      "id": "feature",
+      "day": 2,
+      "reason": "checked",
+      "decision": "accept"
+    },
+    {
+      "kind": "approve",
+      "actor": "cora",
+      "id": "feature",
+      "day": 5,
+      "bounty": "release",
+      "stage": 1
+    },
+    {
+      "kind": "submit",
+      "actor": "dev",
+      "id": "guide",
+      "day": 55,
+      "domain": "documentation",
+      "source": "manual",
+      "deliverable": "guide",
+      "evidence": "83ca68be6227af2feb15f227485ed18aff8ecae99416a4bd6df3be1b5e8059b4"
+    },
+    {
+      "kind": "review",
+      "actor": "anna",
+      "id": "guide",
+      "day": 56,
+      "reason": "missing_link",
+      "decision": "reject"
+    },
+    {
+      "kind": "appeal",
+      "actor": "dev",
+      "id": "guide",
+      "day": 57,
+      "reason": "link_found"
+    },
+    {
+      "kind": "resolve",
+      "actor": "ben",
+      "id": "guide",
+      "day": 58,
+      "decision": "accept",
+      "reason": "verified_link"
+    },
+    {
+      "kind": "approve",
+      "actor": "cora",
+      "id": "guide",
+      "day": 59,
+      "bounty": "release",
+      "stage": 2
+    },
+    {
+      "kind": "submit",
+      "actor": "ops",
+      "id": "restore",
+      "day": 60,
+      "domain": "infrastructure",
+      "source": "node",
+      "deliverable": "restore",
+      "evidence": "f329e3a317eee6a8a1a7357f69bc0488e0fad238ad58b30fc99139445f51e6ab"
+    },
+    {
+      "kind": "review",
+      "actor": "anna",
+      "id": "restore",
+      "day": 61,
+      "reason": "checked",
+      "decision": "accept"
+    },
+    {
+      "kind": "submit",
+      "actor": "mod",
+      "id": "triage",
+      "day": 65,
+      "domain": "moderation",
+      "source": "forum",
+      "deliverable": "triage",
+      "evidence": "0f916789d300a986c41cdb23c248926aaec1f73a9bbae0a7efae074f16480baf"
+    },
+    {
+      "kind": "review",
+      "actor": "anna",
+      "id": "triage",
+      "day": 66,
+      "reason": "checked",
+      "decision": "accept"
+    },
+    {
+      "kind": "submit",
+      "actor": "ops",
+      "id": "relay",
+      "day": 70,
+      "domain": "relayer",
+      "source": "channel",
+      "deliverable": "relay",
+      "evidence": "682fbae20f3428bcec4c117c57bea18d438c4758d972909b41dbe22884e0d6b8"
+    },
+    {
+      "kind": "review",
+      "actor": "anna",
+      "id": "relay",
+      "day": 71,
+      "reason": "checked",
+      "decision": "accept"
+    },
+    {
+      "kind": "submit",
+      "actor": "guest",
+      "id": "translation",
+      "day": 75,
+      "domain": "moderation",
+      "source": "forum",
+      "deliverable": "translation",
+      "evidence": "839cd11692e82b35399802778a0d4b08fb21690eb757a7d9e5030d9a2bcc2b97"
+    },
+    {
+      "kind": "review",
+      "actor": "anna",
+      "id": "translation",
+      "day": 76,
+      "reason": "checked",
+      "decision": "accept"
+    }
+  ]
+}

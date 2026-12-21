@@ -59,13 +59,21 @@
 ## 19. Reputation & Contribution (319–326)
 
 319. **Contribution Receipt:** standardisierter Beleg für Code-, Dokumentations-, Infrastruktur-, Moderations- oder Relayer-Beiträge.
+   - [x] [Versionierte Beitragsbelege für fünf Bereiche](CONTRIBUTION_REVIEW_V1.md) im Offline-Modell.
 320. **Domain-Specific Reputation:** getrennte Reputationsdimensionen statt eines undurchsichtigen Gesamtscores.
+   - [x] [Separate Zähler je Bereich](CONTRIBUTION_REVIEW_V1.md) im Offline-Modell.
 321. **Evidence Review Workflow:** Einreichung, Review, Einspruch und Korrektur mit nachvollziehbarer Historie.
+   - [x] [Einspruch und unabhängige Korrektur](CONTRIBUTION_REVIEW_V1.md) im Offline-Modell.
 322. **Sybil Risk Signals:** Risikoindikatoren aus mehreren Quellen; keine einzelne Kennzahl entscheidet automatisch über Sanktionen.
+   - [x] [Drei unverbindliche Prüfhinweise](CONTRIBUTION_REVIEW_V1.md) im Offline-Modell.
 323. **Reputation Freshness:** Aktualitätsfenster für zeitabhängige Beiträge, ohne historische Leistungen zu löschen.
+   - [x] [90-Tage-Fenster mit erhaltener Historie](CONTRIBUTION_REVIEW_V1.md) im Offline-Modell.
 324. **Bounty Milestones:** gestufte Bounty-Freigabe nach prüfbaren Ergebnissen und unabhängiger Abnahme.
+   - [x] [Gestufte Abnahme mit Testbudget](CONTRIBUTION_REVIEW_V1.md) im Offline-Modell.
 325. **Contribution Transparency:** öffentlich sichtbare Bewertungsgrundlagen und Versionen der Bewertungsregeln.
+   - [x] [Teilbarer HTML- und JSON-Bericht mit Regelversion](CONTRIBUTION_REVIEW_V1.md) im Offline-Modell.
 326. **Consensus Separation:** Reputation und PoC dürfen Voting Power oder Validator-Auswahl nicht ohne eigenständige Sicherheits-ADR beeinflussen.
+   - [x] [Getrennte Auswertung ohne Einfluss auf Konsens](CONTRIBUTION_REVIEW_V1.md) im Offline-Modell.
 
 ## 20. Recovery & Witness Network (327–334)
 

@@ -207,10 +207,15 @@ Die Off-chain-Rolle ist mit der bestätigten Architektur vereinbar; konkrete Sch
 147. Genesis-Slot-Daten bleiben unveränderlich.
 148. Validator-Power = Stake × (1 + PoC-Score) als Forschungsidee, nicht als freigegebene Konsensregel.
 149. GitHub-Commits als möglicher PoC-Datenpunkt.
+   - [x] [Commit-Referenzen mit Einmalzählung über Forks](CONTRIBUTION_REVIEW_V1.md) im Offline-Modell.
 150. Moderation/Reputation als möglicher PoC-Datenpunkt.
+   - [x] [Moderationsbeiträge mit getrenntem Zähler](CONTRIBUTION_REVIEW_V1.md) im Offline-Modell.
 151. Bounty-Erfüllung als möglicher PoC-Datenpunkt.
+   - [x] [Abgenommene Etappen als Beitragsnachweis](CONTRIBUTION_REVIEW_V1.md) im Offline-Modell.
 152. Relayer-Aktivität als möglicher PoC-Datenpunkt.
+   - [x] [Relayer-Belege mit eigenem Bereich](CONTRIBUTION_REVIEW_V1.md) im Offline-Modell.
 153. Ziel: Beiträge jenseits Kapital messbar machen.
+   - [x] [Beiträge ohne Kapitaleinsatz auswerten](CONTRIBUTION_REVIEW_V1.md) im Offline-Modell.
 154. Externe Verankerung bei Osmosis, Injective und Ethereum.
 155. Rekonstruktion aus externen Ankern als Recovery-Forschungsziel.
 156. Multi-Chain-Witness-Recovery als langfristige Forschungsrichtung.
