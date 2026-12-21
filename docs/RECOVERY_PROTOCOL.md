@@ -784,3 +784,10 @@ published IPFS pins). Bounty candidate requires an external report pin
 and bounded fragment accounting. Scheduler can fully reverify supplied
 checkpoint directories against expected network/fingerprint; the missing
 ranges mean missing from supplied inventory only, not global absence.
+
+P0 trust candidate: genesis_trust.py combines reverified H/H+1 checkpoint
+and archive with a pinned master and compiled profile. Optional explicit
+validator hash pin, no inferred trusted source. The build describes the
+reviewed binary, not a historically authenticated block executable. No
+state sync or release is authorized. Persistent range registry SQLite is
+separate from existing event journals and node homes.

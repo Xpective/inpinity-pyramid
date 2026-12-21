@@ -370,3 +370,8 @@ P0 SDK fixture uses nativefixture as test-only additional denomination;
 no native base denom, staking power reduction or authority activation
 decided. Existing SDK mint/gov module permissions reused only in tests.
 Rarity score/owner eligibility asserted by fixture; no real claims.
+
+P0 range/trust: local append-only SQLite with externally pinned cursor;
+dual-source assertions do not prove source independence. Persistent SDK
+range keeper, authenticated future digits and light-client trust remain
+open. Certificate is an integrity artifact, not release authority.

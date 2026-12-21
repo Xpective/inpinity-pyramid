@@ -272,3 +272,17 @@ late burn failure and application DB restore/replay are covered by the
 fixture. No production mint authority, no signer/participant authentication,
 no EndBlock wiring or actual native staking/F1 conversion. New test results
 pending; P0 boxes remain open.
+
+Persistent local registry candidate range_registry.py: append-only SQLite
+complete-row manifests, source assertion records, exact digit bytes, fixed
+width global slot keys, transactional re-read, external cursor pins, full
+bounded replay, historic score lookup and missing-range fail-closed result.
+Two source labels must agree on bytes and use distinct evidence hashes;
+this is not independently authenticated source ownership or actual new
+Pi/Phi generation. Bounded 1000 segments/32 MiB logical replay; no SDK
+Range Keeper yet. genesis_trust.py re-verifies existing checkpoint bytes
+and binds signed header, successor AppHash, validator-set hashes, pinned
+master and compiled profile (current reviewed build, not historical binary).
+Optional independently retained validator-set pin is compared, but no
+trusted light-client transition, independent trust or release authorized.
+New CI/local tests pending. No new idea IDs or checklist closures.
