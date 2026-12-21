@@ -55,7 +55,11 @@ jobs:
       - name: Isolated cold restore of disposable single-validator chain
         run: |
           python -B -m unittest discover -s scripts -p test_node_restore.py -v
+          python -B -m unittest discover -s scripts -p test_recovery_witness.py -v
           python -B - <<'PY'
+          import json
+          from pathlib import Path
+          import tempfile
           import socket
           import subprocess
           import sys
@@ -63,7 +67,19 @@ jobs:
               busy.bind(("127.0.0.1", 6060))
               busy.listen()
               print("Testing full restore with 127.0.0.1:6060 occupied", flush=True)
-              subprocess.run([sys.executable, "-B", "scripts/node_restore.py"], check=True)
+              with tempfile.TemporaryDirectory() as tmp:
+                  report = Path(tmp) / "report.json"
+                  cmd = [sys.executable, "-B", "scripts/node_restore.py"]
+                  subprocess.run(cmd + ["--report", report], check=True)
+                  data = json.loads(report.read_bytes())
+                  book = data["incident"]
+                  verify = cmd + ["--verify", report, book["public"], book["head"]]
+                  subprocess.run(verify, check=True)
+                  data["verified_through"] += 1
+                  report.write_text(json.dumps(data))
+                  bad = subprocess.run(verify, capture_output=True)
+                  if bad.returncode == 0 or b"Incident evidence mismatch" not in bad.stderr:
+                      raise SystemExit("Changed recovery evidence not diagnosed")
           PY
         timeout-minutes: 8
 

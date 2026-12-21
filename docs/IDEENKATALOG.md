@@ -317,10 +317,14 @@ Die exakten Preimages und Byte-Längen bleiben bis zu unabhängigen Cross-Tests 
 252. EVM-kompatible Chain als alternative Architektur, nicht parallel zum schlanken v1.0-Kern.
 253. State-Sync-Snapshots.
 254. Pyramidenzustand in jedem gültigen Snapshot erhalten.
+   - [x] [Pyramid-Daten im CLI-Export erhalten](APP_RECOVERY_V1.md) als isoliertes Testteilziel.
 255. PostgreSQL-Event-Store off-chain.
 256. Multi-Chain-Witnesses off-chain.
+   - [x] [Getrennte Bitcoin- und Ethereum-Teststatus](APP_RECOVERY_V1.md) als isoliertes Testteilziel.
 257. tar.gz-Snapshot mit manifest.json als Formatvorschlag.
+   - [x] [tar.gz mit internem Manifest](APP_RECOVERY_V1.md) als isoliertes Testteilziel.
 258. Snapshot-Hash und on-chain Commitment als spätere Funktion.
+   - [x] [Archiv- und Manifesthash außerhalb der Chain](APP_RECOVERY_V1.md) als isoliertes Testteilziel.
 259. Restore-Tests alle 10.000 Blöcke als Betriebsziel.
 260. Kein automatisches Löschen bei Recovery-Bedarf.
 261–265. Freiwillige Archivbetreiber, getrennte Storage-Provider, IPFS-Pinner, Aufbewahrung, Reputation und Bounty; kein on-chain Slashing in v1.0.
@@ -332,6 +336,7 @@ Die exakten Preimages und Byte-Längen bleiben bis zu unabhängigen Cross-Tests 
 268. Phase 2 — lokale Testchain: Ein-Validator-Chain gestartet; Block 1 und 2 committed, spätere Statusabfrage zeigte Höhe 30; 100 Blöcke, Neustart und [isolierter Node-Restore](APP_RECOVERY_V1.md) belegt.
 269. Phase 3 — x/pyramid: SDK-Modul integriert; Genesis-Validierung, Keeper und Export/Import vorhanden; Produktions-Genesis und Proof-Queries offen.
 270. Phase 4 — Recovery-Anchor/Checkpoint.
+   - [x] [Checkpoint zwischen Validator und Follower vergleichen](APP_RECOVERY_V1.md) als isoliertes Testteilziel.
 271. Phase 5 — Tokenomics und Emission.
 272. Phase 6 — Tokenfactory und Creator.
 273. Phase 7 — IBC.

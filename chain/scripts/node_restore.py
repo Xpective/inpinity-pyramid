@@ -1,7 +1,9 @@
 """Disposable single-validator cold restore. Never takes a home or key argument."""
+import argparse
 import base64
 from contextlib import contextmanager
 import state_compare
+import recovery_witness as witness
 import hashlib
 import gzip
 import io
@@ -180,7 +182,10 @@ def compare_nodes(primary, follower, network, first, second):
                 status["sync_info"]["catching_up"] is False and
                 number(status["sync_info"]["latest_block_height"]) >= height,
                 "Unstable peer")
+    checkpoints = witness.agreement([(name, witness.checkpoint(network, window[-2], window[-1]))
+                                     for name, window in zip(ids, rows)])
     return dict(state_compare.compare_records(*rows), mode="validator_and_follower",
+                witnesses=checkpoints,
                 follower_app_height=height, follower_app_hash=local)
 
 
@@ -217,7 +222,18 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity):
     print("Exporting stopped restored node", flush=True)
     path = tmp / "export.json"
     cli("export", "--output-document", path, home=stopped)
-    doc = json.loads(path.read_bytes())
+    raw = path.read_bytes()
+    origin = witness.sha(raw)
+    archives = [tmp / "archive-a", tmp / "archive-b"]
+    trusted = witness.archive(raw, archives[0])
+    shutil.copytree(*archives)
+    _, healthy = witness.availability(archives, trusted)
+    require(all(healthy), "Missing initial archive")
+    # Simulate a lost chunk in a disposable copy. Rebuild only from the other archive.
+    (archives[0] / "0000.part").unlink()
+    recovered, flags = witness.availability(archives, trusted)
+    require(flags == [False, True] and recovered == raw, "Archive recovery failed")
+    doc = json.loads(recovered)
     signed = number(json.loads((stopped / "data/priv_validator_state.json").read_bytes())["height"])
     initial = check_export(doc, network, pyramid, signed)
     # A new isolated chain uses the full exported state, no previous block DB.
@@ -225,8 +241,11 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity):
     fresh = tmp / "imported"
     cli("init", "imported", "--chain-id", new_id, home=fresh)
     configure(fresh)
-    doc["chain_id"] = new_id
+    doc, lineage = witness.successor(recovered, network, new_id, origin)
+    (tmp / "lineage.json").write_text(json.dumps(lineage))
     (fresh / "config/genesis.json").write_text(json.dumps(doc))
+    require(digest(json.loads((fresh / "config/genesis.json").read_bytes())) == lineage["genesis_sha256"],
+            "Imported Genesis differs")
     cli("genesis", "validate", home=fresh)
     # Move only the disposable validator identity and its matching signing state.
     for name in ("config/priv_validator_key.json", "data/priv_validator_state.json"):
@@ -238,6 +257,7 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity):
     cli("export", "--output-document", second, home=fresh)
     next_height = check_export(json.loads(second.read_bytes()), new_id, pyramid, rows[-1]["height"])
     return {"network": new_id, "initial_height": initial, "reexport_height": next_height,
+            "lineage": lineage, "manifest_sha256": trusted, "availability": [healthy, flags],
             "verified_headers": len(rows), "pyramid_sha256": digest(canonical(pyramid, archive=True))}
 
 
@@ -296,12 +316,47 @@ def drill(tmp):
         require(restored == identity, "Node or validator changed")
         compare(before, after)
         imported = roundtrip(tmp, binary, env, network, target, cli, pyramid, identity)
-        return {"peer_comparison": peers, "cli_roundtrip": imported,
-                "network": network, "matched_blocks": 100, "matched_heights": [2, 101],
-                "history_sha256": digest(before), "signed_before": signed,
-                "verified_through": after[-1]["height"], "pyramid_root": ROOT}
+        report = {"peer_comparison": peers, "cli_roundtrip": imported,
+                  "network": network, "matched_blocks": 100, "matched_heights": [2, 101],
+                  "history_sha256": digest(before), "signed_before": signed,
+                  "verified_through": after[-1]["height"], "pyramid_root": ROOT}
+        report["incident"] = json.loads(log_command(["seal"], timeline(report)))
+        verify_report(report, report["incident"]["public"], report["incident"]["head"])
+        return report
+
+
+def timeline(report):
+    imported = report["cli_roundtrip"]
+    return [digest(report["peer_comparison"]), report["history_sha256"], imported["manifest_sha256"],
+            digest(imported["lineage"]), digest({k: v for k, v in report.items() if k != "incident"})]
+
+
+def log_command(args, payload):
+    return sp.run(["go", "run", "-mod=readonly", "./cmd/recoverylog", *args],
+                  input=json.dumps(payload, separators=(",", ":")), text=True, stdout=sp.PIPE,
+                  check=True, cwd=CHAIN).stdout
+
+
+def verify_report(report, public, head):
+    book = report["incident"]
+    require([e["Evidence"] for e in book["entries"]] == timeline(report), "Incident evidence mismatch")
+    log_command(["verify", public, head], book)
 
 
 if __name__ == "__main__":
-    with tempfile.TemporaryDirectory(prefix="inpinity-drill-") as directory:
-        print(json.dumps(drill(Path(directory).resolve()), indent=2))
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--report", type=Path, help="Create a new JSON file with public drill evidence")
+    mode.add_argument("--verify", nargs=3, metavar=("REPORT", "PUBLIC", "HEAD"))
+    args = parser.parse_args()
+    if args.verify:
+        path, public, head = args.verify
+        verify_report(json.loads(Path(path).read_bytes()), public, head)
+        print("Verified drill transcript")
+    else:
+        with tempfile.TemporaryDirectory(prefix="inpinity-drill-") as directory:
+            result = json.dumps(drill(Path(directory).resolve()), indent=2)
+            if args.report:
+                with args.report.open("x", encoding="utf-8") as output:
+                    print(result, file=output)
+            print(result)

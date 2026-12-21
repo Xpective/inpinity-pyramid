@@ -170,6 +170,8 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 
 ## Gate 9 — Recovery und Interoperabilität
 
+- [x] 327–334 [Lokaler Recovery-Drill](APP_RECOVERY_V1.md) mit Archivwechsel, Checkpoint-Abgleich, neuer Chain-ID und signierter Abschlusschronik. Unabhängige Betreiber und externe Verankerung offen.
+
 - [ ] Merkle-Format, Domain-Separation und Proof-Vektoren veröffentlichen.
 - [ ] Recovery-Verfahren ohne rückwirkende Umschreibung finalisierter Historie testen.
 - [ ] IBC-Light-Client- und Upgrade-Risiken prüfen.

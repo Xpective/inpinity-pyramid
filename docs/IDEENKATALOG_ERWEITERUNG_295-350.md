@@ -78,13 +78,21 @@
 ## 20. Recovery & Witness Network (327–334)
 
 327. **Chunked Snapshot Manifest:** Snapshot in Chunks mit Länge, Hash und Gesamt-Commitment.
+   - [x] [Geordnete Archivteile mit Länge und Hash](APP_RECOVERY_V1.md) als isoliertes Testteilziel.
 328. **Independent Restore Drill:** regelmäßiger Test, dass ein unabhängiger Betreiber aus Snapshot und Genesis-Artefakten einen identischen Zustand wiederherstellt.
+   - [x] [CLI-Import aus geprüfter Ersatzkopie](APP_RECOVERY_V1.md) als isoliertes Testteilziel.
 329. **Checkpoint Divergence Alarm:** Vergleich mehrerer Witnesses und Alarmierung bei widersprüchlichen Checkpoints.
+   - [x] [Abweichende Checkpoints mit Quelle und Höhe melden](APP_RECOVERY_V1.md) als isoliertes Testteilziel.
 330. **Witness Finality Labels:** getrennte Statusangaben für submitted, included, confirmed und finalized, netzwerkspezifisch definiert.
+   - [x] [Netzwerkspezifische Statusregeln im Modell](APP_RECOVERY_V1.md) als isoliertes Testteilziel.
 331. **Archive Redundancy:** mehrere organisatorisch unabhängige Archivpfade mit dokumentierter Verfügbarkeit.
+   - [x] [Ausfall einer lokalen Archivkopie simulieren](APP_RECOVERY_V1.md) als isoliertes Testteilziel.
 332. **Recovery Incident Timeline:** signierte, append-only Dokumentation eines Recovery-Ereignisses.
+   - [x] [Signierte Abschlusschronik mit verknüpften Einträgen](APP_RECOVERY_V1.md) als isoliertes Testteilziel.
 333. **Chain-ID Continuity Guard:** neue Chain nach Katastrophe muss neue Chain-ID und explizite Herkunftsreferenz erhalten.
+   - [x] [Neue Chain-ID mit Herkunftsreferenz](APP_RECOVERY_V1.md) als isoliertes Testteilziel.
 334. **Genesis Root Preservation Test:** Recovery-/Restore-Tests beweisen, dass die ursprüngliche Genesis-Identität unverändert bleibt.
+   - [x] [Ursprünglichen Genesis-Root prüfen](APP_RECOVERY_V1.md) als isoliertes Testteilziel.
 
 ## 21. Interoperability (335–342)
 

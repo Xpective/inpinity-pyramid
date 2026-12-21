@@ -255,3 +255,86 @@ GOMAXPROCS=2 go test ./app -run '^TestPyramidRecoveryAndIndependentReplay$' -cou
 ```
 
 - [x] [GitHub-CI auf 93974e7](https://github.com/Xpective/inpinity-pyramid/actions/runs/50667566881/job/156344041468) mit App-Test, Vet, Build und separater Node-Wiederherstellung bestanden.
+
+## Archivwechsel und signierter Wiederherstellungsbericht (327–334)
+
+Der Drill erweitert den Validator/Follower-Test um eine zweite
+Wiederherstellungsstrecke. Die Kaltsicherung der gestoppten Testnode
+bleibt privat im temporären Verzeichnis. Das zusätzliche Archiv enthält
+ausschließlich den CLI-Export der Testchain und dessen Manifest. Es
+enthält weder das Node-Home noch Dateien aus dem Schlüsselverzeichnis.
+Der Drill veröffentlicht keine Daten und akzeptiert kein produktives Home.
+
+### Ablauf und Prüfgrenzen
+
+- [x] **329, 270** Validator und Follower liefern für denselben Punkt
+  Blockhash H und AppHash aus dem Folgeheader H+1. Der Vergleich prüft
+  auch Netzwerk, Höhe, Root und unterschiedliche Node-IDs. Bei Widerspruch
+  stoppt er mit Höhe, Quelle und abweichenden Feldern. Die bestehenden
+  100 Header und der separate ABCI-Abgleich bleiben erhalten. Dies ist
+  ein lokaler Beobachtungsvergleich gemäß dem [Recovery-Entwurf](RECOVERY_PROTOCOL.md).
+  Er ersetzt weder die Commit-Prüfung eines Light Clients noch einen
+  extern verankerten Checkpoint.
+- [x] **327, 257, 258** Das Testformat `inpinity.recovery.v1` verpackt
+  `manifest.json` und `export.json` in ein tar.gz mit festen Dateinamen,
+  Modus und Zeitwerten. Das äußere Manifest bindet die geordnete Liste
+  der Teile von höchstens 256 KiB mit Länge und SHA-256, das komprimierte
+  Archiv und die Herkunft des Exports. Der erwartete Manifestwert stammt
+  aus der Erstellung und wird getrennt von den Kopien übergeben.
+  Als Vergleich über Kompressionsversionen hinweg dient der SHA-256-Wert
+  der unveränderten Exportbytes. Grenze im Test sind 32 MiB Exportdaten.
+- [x] **328, 331** Beide lokalen Verzeichnisse werden vollständig gelesen.
+  Im ersten wird testweise ein Teil entfernt. Die Prüfung erwartet
+  `[[true,true],[false,true]]` und einen bytegleichen Export aus der
+  zweiten Kopie. Nur diese Daten werden in die neue Chain übernommen.
+  Fehlen beide Kopien, schlägt der Test fehl. Die Prüfung läuft in
+  der GitHub-CI. Zwei unabhängige Betreiber und getrennte Ausfallbereiche
+  bleiben offen. Es handelt sich um einen CLI-Export, kein State-Sync-Abbild.
+- [x] **333, 334, 254, 213** Beim Neustart aus der Kaltsicherung bleibt
+  die ursprüngliche Chain-ID bestehen. Der gesonderte Import verlangt
+  eine andere ID. Der Bericht hält die ursprüngliche ID, Exporthöhe,
+  Exporthash, Root, Ziel-ID und den Hash der neuen Genesis unter
+  `cli_roundtrip.lineage` fest. Die Prüfung vergleicht den Root mit der
+  bekannten Pyramid-Identität und die kanonischen Pyramid-Daten vor
+  und nach dem Import. Ein gleicher Gesamt-AppHash zwischen verschiedenen
+  Netzwerken ist keine Voraussetzung. Die Herkunftsreferenz liegt im
+  Bericht außerhalb des Genesis-Schemas.
+- [x] **330, 256** Die separate Funktion `recovery_witness.label`
+  klassifiziert vorgegebene Testbeobachtungen pro Netzwerk. Vor Aufnahme
+  gilt `submitted`, nach Aufnahme `included`. Bitcoin erreicht mit sechs
+  Bestätigungen `confirmed`. Ethereum erreicht `finalized` nur mit einem
+  vorgegebenen positiven Beacon-Prüfergebnis. Die Funktion lehnt eine
+  Bestätigungszahl als Ethereum-Nachweis ab. Sie führt keine Beacon-Prüfung
+  durch und sendet nichts an externe Netzwerke.
+- [x] **332** Nach erfolgreichem Drill signiert `chain/cmd/recoverylog`
+  fünf geordnete Einträge mit einem temporären Ed25519-Schlüssel. Die
+  Einträge binden Peer-Vergleich, Historie, Archivmanifest, Herkunft und
+  den gesamten Abschlussbericht ohne Signaturteil. Jeder Eintrag enthält
+  den vorherigen Hash. Die Domäne lautet `inpinity.recoverylog.v1`.
+  Der private Schlüssel verlässt den Signaturprozess nicht. Die CI prüft
+  die gespeicherte Datei erneut und erwartet bei einer veränderten Endhöhe
+  einen Fehler. Die Signaturen entstehen nach dem Lauf. Ein laufendes
+  externes Journal für abgebrochene Versuche und eine dauerhafte
+  Betreiberidentität fehlen noch.
+
+### Reproduktion aus dem Repository-Stamm
+
+```bash
+python3 -B -m unittest discover -s chain/scripts -p 'test_recovery_witness.py' -v
+(cd chain && go test -count=1 ./cmd/recoverylog)
+REPORT_DIR="$(mktemp -d)"
+python3 -B chain/scripts/node_restore.py --report "$REPORT_DIR/report.json"
+```
+
+Der Berichtspfad muss neu sein. Bei der Erstellung die Werte
+`incident.public` und `incident.head` über einen vertrauenswürdigen
+separaten Weg sichern. Für die spätere Prüfung mit diesen Werten als
+Umgebungsvariablen genügt der folgende Befehl. Er startet keine Node.
+
+```bash
+python3 -B chain/scripts/node_restore.py --verify "$REPORT_DIR/report.json" "$PUBLIC" "$HEAD_HASH"
+```
+
+Wer Schlüssel und Abschlusswert erst aus einer fremden Datei liest,
+kann einen vollständig ersetzten Bericht nicht erkennen. Die Prüfung
+bestätigt die Integrität des Testprotokolls und keine Betreiberidentität.
