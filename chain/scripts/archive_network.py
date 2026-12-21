@@ -1,0 +1,58 @@
+"""Reconstruct a pinned export across partial local replicas, never modify sources."""
+import json
+from pathlib import Path
+import tempfile
+import re
+from block_evidence import require,digest
+import recovery_witness as w
+from native_migration_inventory import unique
+
+def reconstruct(paths,expected):
+    require(type(paths) is list and 2<=len(paths)<=8 and len({p.resolve() for p in paths})==len(paths),"replica paths")
+    require(type(expected) is str and re.fullmatch("[a-f0-9]{64}",expected),"manifest pin")
+    manifests=[]
+    for p in paths:
+        try:
+            require(p.is_dir() and not p.is_symlink(),"replica directory")
+            raw=w.read(p/"manifest.json",65536)
+            require(w.sha(raw)==expected,"manifest pin")
+            manifests.append((p,raw))
+        except (ValueError,OSError):continue
+    require(manifests,"no pinned manifest")
+    raw=manifests[0][1]
+    require(all(v==raw for _,v in manifests),"manifest divergence")
+    m=json.loads(raw,object_pairs_hook=unique)
+    parts=m["chunks"]
+    require(m["schema"]=="inpinity.recovery.v1" and 1<=len(parts)<=w.LIMIT//w.CHUNK+1,"manifest format")
+    counts=[0]*len(paths);selected=[]
+    with tempfile.TemporaryDirectory() as tmp:
+        target=Path(tmp);(target/"manifest.json").write_bytes(raw)
+        for i,spec in enumerate(parts):
+            name=f"{i:04d}.part";piece=None
+            require(type(spec["bytes"]) is int and 0<spec["bytes"]<=w.CHUNK,"fragment size")
+            for p,_ in manifests:
+                try:
+                    candidate=w.read(p/name,w.CHUNK)
+                    require(len(candidate)==spec["bytes"] and w.sha(candidate)==spec["sha256"],"bad fragment")
+                except (ValueError,OSError):continue
+                idx=paths.index(p);counts[idx]+=1
+                if piece is None:piece=candidate;selected.append(idx)
+            require(piece is not None,"fragment unavailable")
+            (target/name).write_bytes(piece)
+        export=w.recover(target,expected)
+    return export,{"schema":"inpinity.archive-network.study.v1","manifest_sha256":expected,"chunks":len(parts),
+                   "valid_chunks_per_replica":counts,"selected_replica_indices":selected,
+                   "export_sha256":w.sha(export),"pyramid_identity":w.identity(export),
+                   "bytes_reconstructed":True,"independent_providers_authenticated":False,
+                   "state_sync_verified":False,"app_hash_recovered":False,"reward_authorized":False}
+
+def review_bounties(report,budget,per_chunk):
+    require(type(budget) is int and 0<=budget<2**256 and type(per_chunk) is int and 0<=per_chunk<2**256,"budget")
+    # Unique selected fragments only; not a storage-duration or provider proof.
+    require(report["schema"]=="inpinity.archive-network.study.v1" and report["bytes_reconstructed"] is True,"report")
+    awards=[];remaining=budget
+    for idx in report["selected_replica_indices"]:
+        amount=min(remaining,per_chunk);remaining-=amount
+        awards.append({"replica_index":idx,"candidate_units":str(amount)})
+    return {"awards":awards,"remaining":str(remaining),"report_sha256":digest(report),
+            "synthetic_only":True,"payment_authorized":False}

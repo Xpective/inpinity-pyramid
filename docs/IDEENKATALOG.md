@@ -592,3 +592,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Öffentliche Key-Lifecycle- und Multisig-Studie, Staging-Scan, Legacy-Migrationsmodell und Kapazitätsplanung integriert.
 - [ ] Neue CI/Betreiberabnahme, echte Hardware-Multisig, Schlüsselrotation, Asset-Migration und gemessene Infrastrukturkapazität offen.
+
+### Entwicklungsnachtrag 249–265
+
+- [x] Deployment-Profil, portables Event-Journal, PostgreSQL-Fixture, Fragment-Recovery und read-only Recovery-Terminprüfung integriert.
+- [ ] Neue CI/Betreiberabnahme, Container-Build, tatsächlicher State-Sync, externe Archivbetreiber und Witness-/IPFS-Verankerung offen.

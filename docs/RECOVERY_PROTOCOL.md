@@ -755,3 +755,22 @@ Export-Recovery-Adapter-Test verwendet zwei getrennte lokale
 Fixture-Archive: bei einer beschädigten Kopie rekonstruierbar, bei
 beiden beschädigten Kopien Fehler. Keine unabhängige externe
 Verankerung oder wiederhergestellte Chain behauptet.
+
+## Update 249–265: deployment and portable recovery
+
+Event portable v1 reads a single SQLite snapshot against an external head,
+checks every row and link, and imports into a new PostgreSQL schema in a
+single transaction; re-import into an existing schema is rejected. CI
+adds a disposable PostgreSQL 16 service and synthetic event roundtrip.
+No automatic backend switch, production connection or database deletion.
+Window bounded to 10000 rows/64 MiB of canonical row bodies. State sync
+remains distinct from exported state and cold restore. Archive network
+reconstructs pinned fragment bytes from several local copies, verifies
+full export with existing recovery_witness, and tests missing fragments.
+Actual disposable SDK export drill also uses this adapter. No independent
+providers, remote storage proof, IPFS pin or original AppHash restore
+claimed. Bounty allocation is synthetic, capped, not payment.
+Read-only scheduler reports missing 1000/10000 boundaries as ranges,
+requires historical successor, accepts supplied heights only, no deletion
+or autonomous execution. Docker candidate requires explicit base images;
+no image build, state-sync network or deployment yet demonstrated.

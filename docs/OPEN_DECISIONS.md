@@ -344,3 +344,8 @@ State-Proof und Binary-Attestation. Keine Konsensänderung.
 226–248: P-256/48h-Timelock nur Studienmodell, keine produktive Multisig-
 Entscheidung. Staging-Guard optional, keine automatische Hook-Installation.
 Legacy-Asset-Beweise, tatsächliche Migration und Providerwahl offen.
+
+249–265: PostgreSQL-Migration nur in explizit neuem Schema; keine produktive
+Umstellung. Container-Kandidat und Scheduler ohne Ausführung; State-Sync
+nicht mit SDK-Export-Recovery gleichsetzen. Keine automatischen Rewards,
+keine Datenlöschung oder Änderung von Genesis/Konsens.

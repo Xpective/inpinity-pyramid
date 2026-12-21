@@ -172,3 +172,11 @@ The staged/HEAD fail-new gate now also rejects skipped objects (large
 blobs or non-blobs) rather than silently marking incomplete coverage as
 passing; independent full-history and credential audits remain necessary.
 Infrastructure JSON can be archived with --output (exclusive creation).
+
+249–265: chain/ops/Dockerfile is a candidate, not an installed service.
+Build from a tracked Git archive only, supply independently reviewed
+GO_BUILD_IMAGE and RUNTIME_IMAGE digest references. Keep private node
+homes outside build context; runtime uses UID 10001. No exposed ports,
+no automatic init or start. Validator/RPC/archive roles from deployment
+profile remain review-only. Actual build compatibility, image provenance,
+state-sync, networking and production hardening require separate checks.

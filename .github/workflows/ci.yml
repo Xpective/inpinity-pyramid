@@ -124,3 +124,34 @@ jobs:
       - name: Synthetic AI engine tests
         working-directory: chain/ai-engine
         run: python -B -m unittest -v
+
+  postgres-event-fixture:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: fixture
+          POSTGRES_PASSWORD: fixture-only
+          POSTGRES_DB: inpinity_fixture
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U fixture -d inpinity_fixture"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: "5432"
+      PGUSER: fixture
+      PGPASSWORD: fixture-only
+      PGDATABASE: inpinity_fixture
+      INPINITY_POSTGRES_FIXTURE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install "psycopg[binary]==3.2.9"
+      - run: python -B -m unittest discover -s chain/scripts -p test_archive_deployment.py -v

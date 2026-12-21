@@ -366,7 +366,11 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity, checkp
     (archives[0] / "0000.part").unlink()
     recovered, flags = witness.availability(archives, trusted)
     require(flags == [False, True] and recovered == raw, "Archive recovery failed")
-    doc = json.loads(recovered)
+    from archive_network import reconstruct
+    combined, fragment_report = reconstruct(archives, trusted)
+    require(combined == recovered == raw, "Fragment reconstruction drift")
+    print("PASS actual SDK export fragment reconstruction",json.dumps(fragment_report),flush=True)
+    doc = json.loads(combined)
     require(number(json.loads((stopped / "data/priv_validator_state.json").read_bytes())["height"]) == signed,
             "Stopped signing state changed during archival")
     initial = check_export(doc, network, pyramid, signed)

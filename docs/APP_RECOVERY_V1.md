@@ -519,3 +519,12 @@ Fenster 17600–17699: 100035200 + 198 - 0 = 100035398 stake, Signaturpower
 100/100, früherer Checkpoint H16000 erneut geprüft. Security-Pin
 496d899662ab1d019208813ecef3605f435b0e5e9f921544ff226e896a893b18.
 Node 17888, Git 0/0, Matrix 106/220/65. Kein unabhängiger Bank-State-Proof.
+
+Betreiberabnahme 97b66d2: Operations 4, Security 4, Treasury 8, Keypolicy 2,
+Go/Vet/Build/Mod Verify bestanden; beide CI 50907484193/50907484449 SUCCESS.
+HEAD und Staging 1082 Blobs, keine Treffer/Skips. Infrastructure-Pin
+afe7c2f3a6849eee0f03442a7420a078496ab37d25c3e69d55b6e2c62f539170.
+Node 18091, Git 0/0, Matrix 106/243/42. Event-Journal H16725–17000 unverändert.
+249–265: actual disposable SDK export fragment adapter added to cold restore;
+separate fixture tests complement it with mutually incomplete local copies.
+PostgreSQL CI service exercises actual database transaction; new CI pending.
