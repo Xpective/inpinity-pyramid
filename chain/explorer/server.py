@@ -233,13 +233,17 @@ class Handler(BaseHTTPRequestHandler):
             self.reply_json(status, result)
             return
         slot = re.fullmatch(r"/api/v1/rarity/slot/(0|[1-9][0-9]{0,5})", path)
-        search = re.fullmatch(r"/api/v1/rarity/search/(normal|notable|rare|ultra-rare|all)/(0|[1-9][0-9]{0,5})", path)
+        search = re.fullmatch(r"/api/v1/rarity/search/(normal|notable|rare|ultra-rare|all)/(all|AXIS_ANCHOR|PI_MIRROR|PHI_MIRROR|PI_PHI_MATCH|KNOWN_PATTERN|EDGE_SLOT|CONSECUTIVE_MATCH|CROSS_CONSTANT_RUN)/(0|[1-9][0-9]{0,2})/(0|[1-9][0-9]{0,2})/(0|[1-9][0-9]{0,5})", path)
         if path == "/api/v1/rarity/census" or slot or search:
             target = "/inpinity/pyramid/v1/rarity"
             if slot:
                 target += "?index=" + slot[1]
             elif search:
-                target += "/search?tier=" + search[1] + "&start=" + search[2]
+                if not 0 <= int(search[3]) <= int(search[4]) <= 225:
+                    self.reply_json(400, {"error": "invalid score range"})
+                    return
+                target += ("/search?tier=" + search[1] + "&feature=" + search[2]
+                           + "&min=" + search[3] + "&max=" + search[4] + "&start=" + search[5])
             else:
                 target += "/census"
             try:

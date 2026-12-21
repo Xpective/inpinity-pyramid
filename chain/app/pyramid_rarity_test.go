@@ -17,7 +17,7 @@ import (
 // application used by the independent replay. No separate daemon or signer.
 func checkCommittedPyramidRoutes(t *testing.T, app *App) {
 	t.Helper()
-	srv:=api.New(client.Context{},log.NewNopLogger(),nil)
+	srv:=api.New(client.Context{}.WithCodec(app.AppCodec()),log.NewNopLogger(),nil)
 	app.RegisterAPIRoutes(srv,config.APIConfig{})
 	before:=append([]byte(nil),app.LastCommitID().Hash...)
 	for _,path:=range []string{"geometry?index=0","slot/proof?index=999999","symmetry?row=2","rarity?index=0","rarity/census"} {

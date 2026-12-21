@@ -1,6 +1,6 @@
 "use strict";
 const el=id=>document.getElementById(id);
-let cursor=null,tier="all",busy=false;
+let cursor=null,filter="all/all/0/225",busy=false;
 async function read(path,target,format){
  if(busy)return;busy=true;target.textContent="Reading…";
  try{
@@ -16,11 +16,11 @@ el("inspect").addEventListener("submit",e=>{e.preventDefault();const n=Number(el
 function page(start){
  if(busy)return;
  el("next").disabled=true;
- read("search/"+tier+"/"+start,el("results"),r=>{
+ read("search/"+filter+"/"+start,el("results"),r=>{
   cursor=r.next;el("next").disabled=cursor===null;
   return r.items.map(x=>x.index+" ("+x.row+","+x.position+") · "+x.score+" · "+x.tier+" · old "+x.legacy_score).join("\n")+"\nScanned: "+r.scanned;
  });
 }
-el("search").addEventListener("submit",e=>{e.preventDefault();if(!busy){tier=el("tier").value;page(0);}});
+el("search").addEventListener("submit",e=>{e.preventDefault();if(!busy){const min=Number(el("min").value),max=Number(el("max").value);if(min>max){el("results").textContent="Minimum exceeds maximum";return;}filter=[el("tier").value,el("feature").value,min,max].join("/");page(0);}});
 el("next").addEventListener("click",()=>{if(cursor!==null)page(cursor);});
 el("census").addEventListener("click",()=>read("census",el("total"),r=>JSON.stringify(r,null,2)));

@@ -20,7 +20,7 @@ func (s *SlotService) RarityHandler(mode string) http.Handler {
 		if len(r.URL.RawQuery)>180 {http.Error(w,"invalid query",400);return}
 		var index uint64
 		tier,feature:="all","all"
-		var min,max uint64=0,220
+		var min,max uint64=0,uint64(rarity.MaxScoreV1)
 		switch mode {
 		case "slot":
 			c,err:=geometryRequest(r.URL.RawQuery)
@@ -43,7 +43,7 @@ func (s *SlotService) RarityHandler(mode string) http.Handler {
 				}
 				if err!=nil {http.Error(w,"invalid query",400);return}
 			}
-			if min>max||max>220 {http.Error(w,"invalid score range",400);return}
+			if min>max||max>uint64(rarity.MaxScoreV1) {http.Error(w,"invalid score range",400);return}
 		default: http.Error(w,"unknown mode",404);return
 		}
 		select {

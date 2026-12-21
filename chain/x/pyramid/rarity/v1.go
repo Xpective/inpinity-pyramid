@@ -6,6 +6,8 @@ import (
 )
 
 const PolicyV1 = "v1.0-axis-neutral"
+const MaxScoreV1 = PiMirrorWeight + PhiMirrorWeight + PiPhiMatchWeight + KnownPatternWeight +
+	EdgeSlotWeight + ConsecutiveMatchWeight + CrossConstantRunWeight
 
 type Contribution struct {
 	Feature string `json:"feature"`
@@ -77,6 +79,8 @@ func CountV1(rows uint64,pi,phi []byte) (CensusV1,error) {
 	c:=CensusV1{Slots:rows*rows,Tiers:map[Tier]uint64{},LegacyTiers:map[Tier]uint64{},
 		FeatureCounts:map[string]uint64{},ScoreCounts:map[uint32]uint64{},CombinationCounts:map[uint8]uint64{}}
 	for _,t:=range []Tier{TierNormal,TierNotable,TierRare,TierUltraRare} {c.Tiers[t]=0;c.LegacyTiers[t]=0}
+	_, features := ScoreV1(SlotFeatures{})
+	for _, f := range features { c.FeatureCounts[f.Feature] = 0 }
 	for index:=uint64(0);index<c.Slots;index++ {
 		d,err:=AnalyzeV1(index,pi,phi)
 		if err!=nil {return CensusV1{},err}
@@ -103,7 +107,7 @@ type SearchPage struct {
 // SearchV1 scans at most 10,000 candidates and returns at most 100 results.
 // A non-null cursor means more candidates remain, even for an empty page.
 func SearchV1(start uint64,tier,feature string,min,max uint32,pi,phi []byte) (SearchPage,error) {
-	if len(pi)!=len(phi)||len(pi)>999999||start>uint64(len(pi))||min>max||max>220 {
+	if len(pi)!=len(phi)||len(pi)>999999||start>uint64(len(pi))||min>max||max>MaxScoreV1 {
 		return SearchPage{},fmt.Errorf("invalid search bounds")
 	}
 	if tier!="all" && tier!=string(TierNormal)&&tier!=string(TierNotable)&&tier!=string(TierRare)&&tier!=string(TierUltraRare) {

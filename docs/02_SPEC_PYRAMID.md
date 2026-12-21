@@ -327,15 +327,14 @@ Slot-Features, Schwellen und Nicht-Achsen-Gewichte wie der historische Draft
 v0.1, aber AXIS_ANCHOR liefert 0 statt 10. Das Flag bleibt rein geometrisch.
 Zusätzliche historische Gewichte bleiben EDGE_SLOT=5, CONSECUTIVE_MATCH=15,
 CROSS_CONSTANT_RUN=20; Reihenboni bleiben strikt separat. Jeder Beitrag
-wird einmal gezählt, maximal 220 Punkte (ob alle Flags zugleich realisierbar
+wird einmal gezählt, maximal 225 Punkte (ob alle Flags zugleich realisierbar
 sind, ist damit nicht behauptet). Slot-DNA enthält Einzelbeiträge, aktuelle
 und historische Scores/Tiers. Census zählt alle realen Slots; Kombinations-
 Masken verwenden die Feature-Reihenfolge AXIS, PI_MIRROR, PHI_MIRROR,
 PI_PHI_MATCH, KNOWN_PATTERN, EDGE, CONSECUTIVE, CROSS_CONSTANT_RUN.
-HTTP: /rarity?index=0, /rarity/census, /rarity/search?start=0&tier=rare&feature=all&min=0&max=220.
+HTTP: /rarity?index=0, /rarity/census, /rarity/search?start=0&tier=rare&feature=all&min=0&max=225.
 Search maximal 10.000 Kandidaten und 100 Ergebnisse pro Seite, Cursor null
-am Ende. Lokaler Explorer /explorer/rarity.html bietet Tier-/Slot-Suche und
-Census; die API bietet zusätzlich Feature- und Score-Filter. Kein neuer
+am Ende. Lokaler Explorer /explorer/rarity.html bietet Tier-/Slot-/Feature-/Score-Suche und Census. Kein neuer
 State, keine Rewards, keine Änderung an Block-/Slot-Zuweisung.
 HTTP-503-Nachtrag: Geometry benutzt nun den lokalen Keeper-Queryserver
 mit explizitem committed Height statt des beim Registrieren kopierten

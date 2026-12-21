@@ -39,7 +39,7 @@ jobs:
         run: |
           python -B -m unittest discover -s chain/scripts -p test_verify_slot_proof.py -v
           python -B -m unittest discover -s chain/scripts -p test_local_services.py -k test_build_replaces_existing_binary_only_on_success -v
-          node --check chain/explorer/symmetry.js
+          node --check chain/explorer/symmetry.js && node --check chain/explorer/rarity.js
       - name: Local block evidence tests
         run: python -B -m unittest discover -s chain/scripts -p test_block_evidence.py -v
       - name: Restart continuity evidence tests
