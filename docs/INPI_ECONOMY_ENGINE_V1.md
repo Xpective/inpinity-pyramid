@@ -214,3 +214,13 @@ Neue Tests und UI-Abnahme offen. DEC-007/008/009/010/026 bleiben für
 Produktivaktivierung offen; kein Mint, keine neue Denomination,
 kein SDK-Store, keine Konsens-/Geldpolitikänderung. Originale Split-
 und Rundungsregeln unverändert. Kein Vermögenswert-/Preisversprechen.
+
+### Cap ist eine Obergrenze, kein Emissionsziel
+
+Die ungerundete geometrische Reihe liefert höchstens
+2 * 499.320.000 * 100 = 99.864.000.000 INPI Reward. Mit 100 Mio.
+Reserve ergibt das höchstens 99.964.000.000 INPI Brutto. Mindestens
+36 Mio. INPI bleiben unissued; Ganzzahlrundung erhöht diese Differenz.
+Der Cap wird bei diesen Annahmen nie erreicht. Ein separater, ausdrücklich
+hypothetischer Test mit 200 Mio. Genesis-Allokation prüft den Cap-Teilreward.
+Diese Testallokation ist keine Änderung des bestätigten Reservebetrags.

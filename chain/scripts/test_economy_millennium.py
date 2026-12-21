@@ -11,7 +11,11 @@ class MillenniumTest(unittest.TestCase):
         self.assertEqual(s["points"][2]["reward_ordinals"], e.EPOCH_BLOCKS)
         self.assertEqual(s["points"][2]["next_scheduled_reward_units"], 50 * 10**18)
         self.assertEqual(s["points"][4]["gross_units"], 99_892_140_625 * 10**18)
-        self.assertEqual(s["points"][-1]["gross_units"], s["cap_units"])
+        # Infinite unrounded schedule: 99.864B rewards + 0.1B reserve.
+        # Integer rounding can only lower this, so cap is not reached.
+        self.assertIsNone(s["first_cap_ordinal"])
+        self.assertLess(s["points"][-1]["gross_units"], s["cap_units"])
+        self.assertGreaterEqual(s["points"][-1]["remaining_cap_units"], 36_000_000 * 10**18)
         self.assertEqual(s["points"][-1]["next_effective_reward_units"], 0)
         self.assertLess(m.scenario(4000, 18, "original")["points"][2]["remaining_cap_units"],
                         s["points"][2]["remaining_cap_units"])
@@ -22,8 +26,11 @@ class MillenniumTest(unittest.TestCase):
     def test_exact_cap_ordinal(self):
         for d in (6, 18):
             for policy in e.SHARES:
-                g = e.GENESIS_LIQUIDITY_RESERVE_INPI * 10**d
+                self.assertIsNone(m.first_cap_ordinal(e.GENESIS_LIQUIDITY_RESERVE_INPI * 10**d, policy, d))
+                # Counterfactual larger Genesis allocation exercises cap clipping.
+                g = 200_000_000 * 10**d
                 n = m.first_cap_ordinal(g, policy, d)
+                self.assertIsNotNone(n)
                 cap = 100_000_000_000 * 10**d
                 self.assertEqual(e.simulate(n, g, policy, d)["gross_issued_units"], cap)
                 self.assertLess(e.simulate(n-1, g, policy, d)["gross_issued_units"], cap)
