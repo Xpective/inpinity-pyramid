@@ -4,6 +4,9 @@
 
 Diese Roadmap ist eine technische Reihenfolge, keine Zusage eines Veröffentlichungsdatums. Ein Schritt gilt erst als abgeschlossen, wenn die genannten Nachweise vorliegen.
 
+> [!IMPORTANT]
+> [**P0 / RELEASE BLOCKER — Critical Production Masterplan**](CRITICAL_PRODUCTION_MASTERPLAN_V1.md) (22.12.2026): Vor jedem Entwicklungsbatch prüfen. Native 18er-Einheiten, Reihen-/Halving-/Rarity-Kontinuität, atomare Emission und Sicherheitsgates zuerst. Keine ungeprüfte Aktivierung.
+
 ## Arbeitsstand — 17.12.2026
 
 - Der vollständige Cosmos-SDK-Quellbaum unter `chain/` ist im Branch `main` versioniert.
@@ -40,7 +43,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 
 ## Gate 2 — Native Denomination uinpi konsistent konfigurieren
 
-1. Ziel-Denom und Präzision vor Umstellung gemäß DEC-008 entscheiden. 18 Stellen sind ein Kandidat. Die aktuelle Testchain verwendet stake.
+1. 18 Dezimalstellen sind seit 22.12.2026 bestätigt. Exakten Base-/Display-Denom (inpi/uinpi), sichere Power-Reduction und SDK-Kompatibilität gemäß DEC-008 und Critical Production Masterplan vor Umstellung abnehmen. Die aktuelle Testchain verwendet stake.
 2. SDK-Bond-Denomination auf uinpi umstellen.
 3. CLI-Defaults, Gebührenkonfiguration, Ignite-Profil, Faucet und Dokumentation synchronisieren.
 4. Demo-Denominationen stake und token aus dem INPI-Profil entfernen.
@@ -136,7 +139,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] 35, 171, 212, 368 [SDK-Lauf](INPI_ECONOMY_ENGINE_V1.md) auf e70ffa3 bestanden. 198 stake netto in 99 Übergängen. Das 6-s-Ziel wurde im Fenster unterschritten.
 - [ ] DEC-007 Kalender oder Blockhöhe festlegen. Die Messung allein ändert den Zeitplan nicht.
 - [ ] Rundungsrest-Regel und Verteilungsbuchungen festlegen.
-- [~] [Liquidity Bootstrap](INPI_LIQUIDITY_BOOTSTRAP_V1.md): Brutto-Cap ohne Remint und 100 Mio. Reserve bestätigt; 18er-Präzision, LP-Simulation und freiwilliger Burn als Testkandidaten, keine Aktivierung.
+- [~] [Liquidity Bootstrap](INPI_LIQUIDITY_BOOTSTRAP_V1.md): Brutto-Cap ohne Remint und 100 Mio. Reserve bestätigt; 18er-Präzision seit 22.12.2026 bestätigt; LP-Simulation und Burn-Integration noch abnehmen, keine Aktivierung.
 - [ ] Supply-Zähler und Mint-Cap als Konsenszustand implementieren.
 - [ ] Halving-Grenzen, Cap-Erschöpfung, Überlauf und Genesis-Allokation nach Einbindung in die App testen.
 - [ ] Treasury-Ausgaben mit Timelock und öffentlichem Audit-Trail definieren.
