@@ -583,3 +583,26 @@ For `row=1, position=1`, the digits are Pi 3 and Phi 1, with both coordinates en
 ---
 
 End of INPINITY RECOVERY PROTOCOL v1.0.0-draft3
+
+## Entwicklungsnachtrag 085–099 (21.12.2026)
+
+`chain/cmd/checkpointverify` verwendet die gepinnten CometBFT-Typen
+Header.Hash, SignedHeader.ValidateBasic, ValidatorSet.Hash, VerifyCommit
+und Commit.Hash für H und H+1. Prüft echte Signaturen relativ zu den
+mitgelieferten Validator-Sets, >2/3 Power, LastBlockID, LastCommitHash,
+NextValidatorsHash und die Hash-Kette der historischen Header. Kein
+Light Client oder unabhängig verankertes Validator-Set; die Genesis-
+Root ist eine separat geprüfte Profilidentität, kein State-Proof.
+`chain/scripts/recovery_checkpoint.py` verwendet bestehende Witness-
+Checkpoint- und ISBP-Rebuild-Funktionen. Bindet geordnete Tx-Bytes an
+DataHash der Header, den SQLite-Index, Roots und Archiv-SHA256. Result-
+Codes bleiben archivierte RPC-Beobachtungen, nicht gegen LastResultsHash
+verifiziert; kein AppState-Replay durch den Checkpoint selbst.
+Hash-Kandidat: SHA256(ASCII(inpinity.recovery-checkpoint.study.v1) ||
+0x00 || sortiertes kompaktes ASCII-JSON des body). Externer Pin nötig;
+kein eingefrorenes Wire-Format, keine selbstbeglaubigte Finalität.
+Live-Capture nur historische 1000er-Grenzen, maximal 1000 Header,
+H+1 muss historisch sein. Disposable Drill H=101 ausdrücklich keine
+reguläre Grenze. Header H+1 beobachtet, NICHT stored_at_height behauptet.
+On-chain Anchor-Event und State-Checkpoint bleiben nicht aktiviert.
+CLI schreibt nur neue Evidenzdateien; kein Reset/Export/Keyzugriff.

@@ -272,3 +272,9 @@ Faktor/Präzision, historischer Brutto-Cap und koordinierte Handler offen.
 keine Sanktionen. Native Migration Modulprojektion und Power-Guard:
 10^18-Skalierung bei bestehender Power-Reduction unzulässig für
 100-Mio.-Stake-Fixture; keine Faktorwahl oder Konsensparameteränderung.
+
+085–099: off-chain Recovery-Checkpoint-Kandidat mit H/H+1-Signatur-
+Prüfung relativ zu mitgelieferten Sets und bestehendem ISBP-Index.
+Unabhängige Chain-Trust-Verankerung, Freeze, On-chain-Hook, authentifizierte
+Result-Codes und echtes SDK-Upgrade-Replay noch offen. Keine Guardians
+im Konsens, keine Änderung der laufenden Chain.

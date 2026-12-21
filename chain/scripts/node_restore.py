@@ -497,6 +497,8 @@ def drill(tmp, study_dir=None):
                             print("PASS cross-device ISBP recovery", json.dumps(audit), flush=True)
                     else:
                         print("SKIP second filesystem unavailable", flush=True)
+                    from recovery_checkpoint import exercise as checkpoint_exercise
+                    checkpoint_bundle=checkpoint_exercise(rpc,other,network,fingerprint,before,raw)
                     study = (fingerprint, window, index["archive_sha256"])
                 print("Peer comparison", json.dumps(peers), flush=True)
         signed = number(json.loads((source / "data/priv_validator_state.json").read_bytes())["height"])
@@ -518,6 +520,7 @@ def drill(tmp, study_dir=None):
                   "verified_through": after[-1]["height"], "pyramid_root": ROOT}
         if study is not None:
             report["subbatch"] = index
+            report["checkpoint"] = checkpoint_bundle
         report["incident"] = json.loads(log_command(["seal"], timeline(report)))
         verify_report(report, report["incident"]["public"], report["incident"]["head"])
         return report

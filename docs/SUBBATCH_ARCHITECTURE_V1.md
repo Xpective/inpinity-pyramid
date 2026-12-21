@@ -143,3 +143,10 @@ Gruppen beginnen bei Index 0. Die letzte Gruppe wird rechts aufgefüllt. Unbeleg
 Die neun gemeinsamen Vektoren in `chain/x/subbatch/merkle/vectors.json` verwenden `study-1`, Höhe 42, 32-mal Byte 0x11 als Test-Fingerprint und 32-mal Byte 0x22 als Block-ID. Jede Test-TX besteht aus ihrem u32-Index. Die tatsächliche Restore-Probe verwendet den Fingerprint des Pyramid-Identitätszertifikats aus dem Preflight und die Block-ID des jeweiligen Headers. Sie vergleicht SHA-256 über die 100 aufeinanderfolgenden Roots. Leere Blöcke bleiben im Vergleich.
 
 Die Probe vergleicht RPC-Daten auf Konsistenz. Ein gemeinsamer falscher Datenlieferant lässt sich damit nicht ausschließen. [Archiv und Wiederaufbau](APP_RECOVERY_V1.md) vergleichen den DataHash mit RPC-Headern und prüfen die Standardbeweise mit CometBFT. Ausführungscodes werden separat abgeglichen. Der ISBP-Root enthält keine Ausführungscodes. Ein unabhängig authentisierter Header, Ergebnisbeweise und getrennte Archivbetreiber bleiben offen. Die Studie enthält keine Beobachtung des Mempools und belegt keine Ankunftszeit.
+
+085–099: bestehende ISBP-Archive werden ohne Änderung des V0-Formats
+an Off-chain-Checkpoints gebunden. Der Verifier rekonstruiert den Index
+und vergleicht jeden Archiveintrag mit den hashverketteten Headern;
+DataHash authentifiziert die Tx-Bytes relativ zu diesen Headern, nicht
+die RPC-Result-Codes. Extern gepinnter Checkpoint erforderlich. Keine
+Änderung an Konsens, Slot-Verbrauch oder Reward-Logik.

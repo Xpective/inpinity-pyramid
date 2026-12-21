@@ -380,3 +380,16 @@ die bisherige Historie geprüft und der Export erneut versucht (maximal vier
 Versuche). Eine rückständige Exporthöhe oder geänderte Identität/Historie führt
 weiterhin zum Abbruch. Der Bericht hält die Signierhöhe und Versuchszahl fest.
 Regressionstest: `test_successor_export_signing_boundary`. Live-CI-Abnahme offen.
+
+### 085–099: signierter Checkpoint im bestehenden Restore-Drill
+
+Betreiberabnahme 476be4f: 14 Creator-Policy-, 6 Migrations-, 10 Explorer-
+Tests, Go/Vet/Build/Mod Verify und beide CI bestanden. Node 16044,
+Git 0/0; SDK 16023: 100032046 stake Supply, 100000000 bonded, Power 100,
+100/100 Commit-Beteiligung, ein Validator. Genesis-Projektion ist kein
+Live-State. Native INPI-Migration bleibt separat gesperrt.
+Der bestehende signed-TX-Drill bindet nun H=101/H+1 mit verifizierten
+CometBFT-Signaturen und repliziertem ISBP-Archiv. Prüft auch eine
+absichtlich beschädigte echte Signatur; Bericht wird durch vorhandenen
+Recoverylog-Transcript gebunden. CI-Abnahme noch offen. Kein SDK-
+Upgrade-Handler oder echtes Upgrade-Replay behauptet.

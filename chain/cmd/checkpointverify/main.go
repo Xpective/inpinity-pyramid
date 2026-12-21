@@ -1,0 +1,145 @@
+// Verify linked CometBFT headers and commits with the pinned SDK dependency.
+// A supplied validator set is not a trusted light-client root.
+package main
+
+import (
+ "bytes"
+ "encoding/hex"
+ "encoding/json"
+ "fmt"
+ "io"
+ "os"
+ "time"
+
+ cmtjson "github.com/cometbft/cometbft/libs/json"
+ "github.com/cometbft/cometbft/types"
+)
+
+const limit = 32 * 1024 * 1024
+
+type evidence struct {
+ Network string `json:"network"`
+ Headers []json.RawMessage `json:"headers"`
+ Commit json.RawMessage `json:"commit"`
+ FollowingCommit json.RawMessage `json:"following_commit"`
+ Validators []json.RawMessage `json:"validators"`
+ FollowingValidators []json.RawMessage `json:"following_validators"`
+}
+
+type signed struct {
+ Header types.SignedHeader `json:"signed_header"`
+ Canonical bool `json:"canonical"`
+}
+
+type row struct {
+ Height int64 `json:"height"`
+ Block string `json:"block"`
+ PriorApp string `json:"prior_app"`
+ DataHash string `json:"data_hash"`
+}
+
+type result struct {
+ Network string `json:"network"`
+ Height int64 `json:"height"`
+ FollowingHeight int64 `json:"following_height"`
+ Time string `json:"block_time"`
+ BlockVersion uint64 `json:"block_version"`
+ AppVersion uint64 `json:"app_version"`
+ Block string `json:"block"`
+ FollowingBlock string `json:"following_block"`
+ AppHash string `json:"app_hash_after_h"`
+ LastResultsHash string `json:"last_results_hash"`
+ ValidatorHash string `json:"validator_set_hash"`
+ FollowingValidatorHash string `json:"following_validator_set_hash"`
+ CommitHash string `json:"commit_signatures_hash"`
+ FollowingCommitHash string `json:"following_commit_signatures_hash"`
+ Round int32 `json:"commit_round"`
+ SignedPower int64 `json:"signed_power"`
+ TotalPower int64 `json:"total_power"`
+ Rows []row `json:"rows"`
+}
+
+func hx(b []byte) string { return hex.EncodeToString(b) }
+
+func verifySigned(network string, raw json.RawMessage, validators []json.RawMessage)(types.SignedHeader,int64,int64,error){
+ var s signed
+ fail:=func(msg string)(types.SignedHeader,int64,int64,error){return types.SignedHeader{},0,0,fmt.Errorf("%s",msg)}
+ if err:=cmtjson.Unmarshal(raw,&s);err!=nil{return fail(err.Error())}
+ if !s.Canonical{return fail("noncanonical commit observation")}
+ sh:=s.Header
+ if err:=sh.ValidateBasic(network);err!=nil{return fail(err.Error())}
+ if len(validators)<1||len(validators)>1000{return fail("invalid validator count")}
+ vals:=make([]*types.Validator,0,len(validators))
+ seen:=map[string]bool{}
+ var total int64
+ for _,raw:=range validators{
+  var v types.Validator
+  if err:=cmtjson.Unmarshal(raw,&v);err!=nil{return fail(err.Error())}
+  if err:=v.ValidateBasic();err!=nil{return fail(err.Error())}
+  key:=hx(v.Address)
+  if seen[key]||v.VotingPower<=0||v.VotingPower>types.MaxTotalVotingPower-total{return fail("duplicate or invalid voting power")}
+  seen[key]=true
+  total+=v.VotingPower
+  vals=append(vals,&v)
+ }
+ set:=types.NewValidatorSet(vals)
+ if !bytes.Equal(set.Hash(),sh.ValidatorsHash){return fail("validator set hash mismatch")}
+ if err:=set.VerifyCommit(network,sh.Commit.BlockID,sh.Height,sh.Commit);err!=nil{return fail(err.Error())}
+ var power int64
+ for i,sig:=range sh.Commit.Signatures{
+  if sig.BlockIDFlag==types.BlockIDFlagCommit{
+   _,v:=set.GetByIndex(int32(i))
+   if v==nil||!bytes.Equal(sig.ValidatorAddress,v.Address){return fail("commit address mismatch")}
+   power+=v.VotingPower
+  }
+ }
+ if power<=total*2/3{return fail("insufficient signed power")}
+ return sh,power,total,nil
+}
+
+func verify(e evidence)(result,error){
+ var out result
+ fail:=func(msg string)(result,error){return result{},fmt.Errorf("%s",msg)}
+ if e.Network==""||len(e.Headers)<1||len(e.Headers)>1000{return fail("invalid header window")}
+ h,power,total,err:=verifySigned(e.Network,e.Commit,e.Validators)
+ if err!=nil{return fail(err.Error())}
+ next,_,_,err:=verifySigned(e.Network,e.FollowingCommit,e.FollowingValidators)
+ if err!=nil{return fail(err.Error())}
+ if h.Height<=1||h.Height==int64(1<<63-1)||next.Height!=h.Height+1||
+ !next.LastBlockID.Equals(h.Commit.BlockID)||!bytes.Equal(next.LastCommitHash,h.Commit.Hash())||
+ !bytes.Equal(h.NextValidatorsHash,next.ValidatorsHash)||!next.Time.After(h.Time)||
+ len(next.AppHash)!=32||len(next.LastResultsHash)!=32{return fail("H/H+1 linkage mismatch")}
+ out=result{Network:e.Network,Height:h.Height,FollowingHeight:next.Height,Time:h.Time.UTC().Format(time.RFC3339Nano),
+ BlockVersion:h.Version.Block,AppVersion:h.Version.App,Block:hx(h.Hash()),FollowingBlock:hx(next.Hash()),
+ AppHash:hx(next.AppHash),LastResultsHash:hx(next.LastResultsHash),ValidatorHash:hx(h.ValidatorsHash),
+ FollowingValidatorHash:hx(next.ValidatorsHash),CommitHash:hx(h.Commit.Hash()),FollowingCommitHash:hx(next.Commit.Hash()),
+ Round:h.Commit.Round,SignedPower:power,TotalPower:total,Rows:make([]row,0,len(e.Headers))}
+ var previous types.Header
+ for i,raw:=range e.Headers{
+  var header types.Header
+  if err:=cmtjson.Unmarshal(raw,&header);err!=nil{return fail(err.Error())}
+  if err:=header.ValidateBasic();err!=nil{return fail(err.Error())}
+  if header.ChainID!=e.Network||header.Height!=h.Height-int64(len(e.Headers)-1-i)||header.Height<=1||
+  len(header.AppHash)!=32||len(header.DataHash)!=32||len(header.Hash())!=32{return fail("invalid historical header")}
+  if i>0&&(!bytes.Equal(header.LastBlockID.Hash,previous.Hash())||
+  !bytes.Equal(previous.NextValidatorsHash,header.ValidatorsHash)||!header.Time.After(previous.Time)){return fail("broken header history")}
+  out.Rows=append(out.Rows,row{header.Height,hx(header.Hash()),hx(header.AppHash),hx(header.DataHash)})
+  previous=header
+ }
+ if !bytes.Equal(previous.Hash(),h.Hash()){return fail("history not anchored at H")}
+ return out,nil
+}
+
+func run(in io.Reader,out io.Writer)error{
+ raw,err:=io.ReadAll(io.LimitReader(in,limit+1))
+ if err!=nil||len(raw)>limit{return fmt.Errorf("evidence too large")}
+ var e evidence
+ if err=json.Unmarshal(raw,&e);err!=nil{return err}
+ r,err:=verify(e)
+ if err!=nil{return err}
+ return json.NewEncoder(out).Encode(r)
+}
+
+func main(){
+ if err:=run(os.Stdin,os.Stdout);err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
+}

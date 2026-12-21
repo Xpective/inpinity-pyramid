@@ -532,3 +532,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Creator Monitor, native/nominale Reservebeobachtung, Supply-/Flow-/Holder-Signale, Passport-Verknüpfung und synthetischer Explorer integriert; Modulprojektion für native Migration vorbereitet.
 - [ ] Neue CI/Betreiberabnahme, Browser, echte Evidenz und SDK-Upgrade offen.
+
+### Entwicklungsnachtrag 085–099
+
+- [x] Off-chain-Recovery-Checkpoint H/H+1, CometBFT-Verifier, ISBP-Archivbindung und Erweiterung des bestehenden Restore-Drills integriert.
+- [ ] Neue CI/Betreiberabnahme, unabhängige Trust-Anker, Result-Authentifizierung, Wire-Freeze, On-chain-Anchor/Checkpoint und SDK-Upgrade-Replay offen.
