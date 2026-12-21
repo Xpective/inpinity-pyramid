@@ -13,6 +13,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -40,6 +42,10 @@ jobs:
           python -B -m unittest discover -s chain/scripts -p test_verify_slot_proof.py -v
           python -B -m unittest discover -s chain/scripts -p test_local_services.py -k test_build_replaces_existing_binary_only_on_success -v
           node --check chain/explorer/symmetry.js && node --check chain/explorer/rarity.js
+      - name: Redacted secret scan and invariant binding
+        run: |
+          python -B -m unittest discover -s chain/scripts -p test_security_audit.py -v
+          python -B chain/scripts/secret_guard.py --baseline 12dcd8350e5a7b25ddcc02f60fb6151ad5ce6d05 --fail-new
       - name: Local block evidence tests
         run: |
           python -B -m unittest discover -s chain/scripts -p test_block_evidence.py -v

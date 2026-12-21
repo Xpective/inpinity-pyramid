@@ -113,3 +113,23 @@ Kein Mainnet vor:
 - dokumentiertem Incident- und Key-Rotation-Verfahren;
 - Governance- und Upgrade-Prozess;
 - ausdrücklicher Freigabe.
+
+## Update 206–225: redacted Git snapshot and invariant review
+
+`chain/scripts/secret_guard.py` examines committed blobs (HEAD and pinned
+baseline 12dcd8350e5a7b25ddcc02f60fb6151ad5ce6d05), narrow credential formats and sensitive filenames.
+CI rejects new matches relative to that baseline. Only aggregate counts,
+revision and skip counts are emitted: no matched text, credential digests,
+paths, working-tree files, env variables, or private node homes. Oversized
+blobs and non-blobs are counted as skipped. This is supplementary detection,
+not a complete history scan, entropy scanner, mnemonic detector or proof
+of safe keys. Baseline matches are not approved or automatically removed.
+If findings occur, review locally with a trusted redacting scanner; revoke
+or rotate exposed credentials through their original provider. Do not
+paste secrets into tickets/chat or rewrite shared history automatically.
+Production key inventory must contain public identifiers and role only.
+Validator consensus signing, node P2P identity, operator wallet, treasury,
+CI deployment and external anchor roles remain separate. Verify new keys
+and backup offline before any rotation; avoid running two validators with
+one consensus key, preserve signing state, rehearse on disposable nodes.
+No production rotation, revocation or transfer is performed by this code.

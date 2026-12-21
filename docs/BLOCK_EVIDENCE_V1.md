@@ -127,3 +127,12 @@ Beide Segmente liefern rules_sha256
 Der [Restore-Test](APP_RECOVERY_V1.md) verwendet für jede Höhe die Block-ID und den AppHash des Vorzustands aus dem geprüften Headerfenster. `subbatch_archive.py` berechnet den CometBFT-DataHash über die geordnete Liste der TX-Hashes. Bei leeren Blöcken gilt SHA-256 der leeren Bytefolge. Die erste Ebene verwendet 0x00 vor der TX-ID, innere Knoten 0x01 vor beiden Kindern. Ein einzelner rechter Rest steigt unverändert auf.
 
 Die Go-Gegenprobe in `chain/x/subbatch/merkle/archive_test.go` verwendet die im Projekt gebundene CometBFT-Bibliothek. Beide TXs haben Inklusionsbeweise, auch die gescheiterte Überweisung. Der Ausführungscode stammt separat aus `block_results`. Die Wiederholung prüft Konsistenz zwischen den Prozessen. Ein vertrauenswürdig verifizierter Konsensheader und ein authentisierter Ergebnisbeweis bleiben offen.
+
+206–213: security_audit.py binds the existing rule-window and bank audit to
+an identical historical block-evidence digest and the existing signed
+header verification against supplied validator sets. Segment/timeline
+hashes, header version and consensus_hash are compared. Only block limits
+are directly committed by ConsensusParams.Hash; full parameters and bank
+snapshots are still RPC observations, not independent state proofs. Binary
+provenance at historical heights remains unverified. Report digest is an
+integrity pin, not a consensus or production-authorization proof.

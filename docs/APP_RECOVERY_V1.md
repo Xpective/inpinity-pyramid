@@ -496,3 +496,14 @@ gepinnten JSON-Bericht, prüft den tatsächlichen Genesis-Root und lokale
 Pi-Archivbytes, kombiniert synthetische Pool/Route/Upgrade/Oracle-Modelle.
 Upgrade prüft optional die echten mitgelieferten Spec-Bytes gegen den
 Manifest-Digest, keine semantische Prüfung und keine Ausführung.
+
+Betreiberabnahme 12dcd83: 32 Python- und 10 Tokenfactory-Tests, Go/Vet/Build/
+Mod Verify bestanden; Integration-Pin
+80e6ec80a7aed5e7b5ada690f541963e1af9d200ce78f5af5df9ec5edefaba5f,
+Node 17734, Git 0/0, Matrix 106/208/77. Beide CI 50902991739/50902991853
+SUCCESS. 248/248 Markdown ohne Audit-Probleme.
+
+206–225: kombinierter read-only Sicherheitsbericht mit separatem Pin,
+Genesis-Artefaktprüfung, historischem Regel-/Supply-Abgleich, signierten
+Headern und gepinntem Event-Journal. Claim-Prüfung bleibt isolierter SDK-Test;
+Report behauptet keine Live-Claim-Aktivierung oder vollständige Sicherheit.

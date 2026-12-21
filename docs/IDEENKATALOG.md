@@ -582,3 +582,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Isolierte Tokenfactory-Lifecycle-, Pool-, Route-, Upgrade- und Storage/Oracle-Studien integriert.
 - [ ] CI/Betreiberabnahme, echte Bank-/IBC-/Governance-Integration und unabhängige Beweise offen.
+
+### Entwicklungsnachtrag 206–225
+
+- [x] Kombinierter Sicherheitsbericht, historische Regelbindung, zusätzliche Claim-Receipt-Negativtests und redigierter Git-Snapshot-Scan integriert.
+- [ ] Neue CI/Betreiberabnahme, autoritative State-Proofs, historischer Binary-Nachweis, vollständiger Secret-/Key-Audit und tatsächliche Schlüsselrotation offen.

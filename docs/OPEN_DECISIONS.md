@@ -335,3 +335,8 @@ und historische Einzelproofs unverändert; formaler Freeze offen.
 Manifest und Storage/Oracle sind isolierte Studien. Keine Bank-/DEX-/IBC-
 Aktivierung, keine neue Supply, keine automatische Governance-Ausführung.
 Produktive Namespace-, Fee-, Preis-, Oracle- und DePIN-Policy offen.
+
+206–225: Secret-Scan vergleicht neue Treffer mit gepinntem Bestand, ist
+keine Freigabe historischer Treffer. Keine produktiven Schlüsseländerungen.
+Historische Regel-/Supply-Beobachtung bleibt getrennt von unabhängigem
+State-Proof und Binary-Attestation. Keine Konsensänderung.

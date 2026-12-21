@@ -255,6 +255,21 @@ func TestCitizenBankClaim(t *testing.T) {
 	restored, err := claims.ReceiptFor(view(), expected.GenesisSlotRoot[:], 5)
 	require.NoError(t, err)
 	require.True(t, receipt.Verify(restored, priv.PubKey().Bytes(), proof))
+	// A receipt is only valid for the exact expected chain, root, owner and position.
+	require.False(t, receipt.Verify(restored, peerKey.PubKey().Bytes(), proof))
+	badSig := append([]byte(nil), proof...)
+	badSig[0] ^= 1
+	require.False(t, receipt.Verify(restored, priv.PubKey().Bytes(), badSig))
+	for _, changed := range []creator.Receipt{
+		func() creator.Receipt { r := restored; r.ChainID += "-other"; return r }(),
+		func() creator.Receipt { r := restored; r.TxIndex++; return r }(),
+		func() creator.Receipt { r := restored; r.MsgIndex++; return r }(),
+		func() creator.Receipt { r := restored; r.Height++; return r }(),
+		func() creator.Receipt { r := restored; r.Root = hex.EncodeToString(make([]byte, 32)); return r }(),
+	} {
+		require.False(t, receipt.Verify(changed, priv.PubKey().Bytes(), proof))
+		require.False(t, changed.Verify(changed, priv.PubKey().Bytes(), proof))
+	}
 	pyramid, _ := exportPyramidGenesis(t, a)
 	assertProductionGenesisEquivalent(t, expected, pyramid)
 	t.Log("PASS two signers, rollback, competing claims and restored receipt at 22/0/1")
