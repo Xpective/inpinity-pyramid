@@ -139,3 +139,29 @@ Fingerprint und verlangt den externen Journal-Pin. Optional wird ein
 älterer Recovery-Checkpoint vollständig mit dem bestehenden Verifier
 nachgeprüft und auf dieselbe Identität geprüft. Keine lückenlose
 historische Verbindung zwischen diesen separaten Fenstern behauptet.
+
+## Update 226–248: key lifecycle, multisig and staging guard
+
+Public-only P-256 registry study in chain/offchain/keypolicy: pinned epoch
+history, separated roles, immutable key identity/role, retired keys cannot
+return, exact 2-of-3 treasury review signatures, 48h proposed-time delay,
+expiry and ordered synthetic budget/nonces. P-256 is a laboratory choice,
+not the Cosmos SDK transaction format or hardware-wallet compatibility.
+Supplied observation time, registry identity and funding are assertions;
+no proof that approvals existed before the delay, no signing/broadcast or
+live treasury authority. Registry rotation invalidates pending intents.
+
+Secret Guard --staged scans Git index objects only and rejects unmerged or
+changed indexes; optional pre_commit_security.sh is not installed automatically.
+Use an existing pre-commit hook integration rather than overwrite it.
+Existing .env.example remains the reference, use placeholders only; keep
+BIP-39 passphrases separate from seed backups, verify recovery offline,
+use hardware signing and account 2FA where supported. No real key changes.
+
+Legacy assets: registry study binds source asset, transaction/index and
+funded allocation; no proof of ownership/finality or asset transfer.
+contracts-legacy remains reference only; UUPS not a Cosmos SDK migration.
+Infrastructure plan models 1/10/100 TPS, 6s blocks, 365-day years, 4/20/250/1000
+years, three archive copies and 30-day hot retention. Excludes SDK state,
+compression, consensus network traffic and operational overhead. Provider
+names are comparison candidates only, no current verification or purchase.

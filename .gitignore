@@ -51,3 +51,10 @@ chain/*.db-*
 
 # Temporary protobuf generation checks
 chain/.proto-gen-check/
+
+# Node identity/signing material (never track real keys)
+priv_validator_key.json
+priv_validator_state.json
+node_key.json
+id_ed25519
+id_rsa

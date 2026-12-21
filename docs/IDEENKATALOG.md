@@ -587,3 +587,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Kombinierter Sicherheitsbericht, historische Regelbindung, zusätzliche Claim-Receipt-Negativtests und redigierter Git-Snapshot-Scan integriert.
 - [ ] Neue CI/Betreiberabnahme, autoritative State-Proofs, historischer Binary-Nachweis, vollständiger Secret-/Key-Audit und tatsächliche Schlüsselrotation offen.
+
+### Entwicklungsnachtrag 226–248
+
+- [x] Öffentliche Key-Lifecycle- und Multisig-Studie, Staging-Scan, Legacy-Migrationsmodell und Kapazitätsplanung integriert.
+- [ ] Neue CI/Betreiberabnahme, echte Hardware-Multisig, Schlüsselrotation, Asset-Migration und gemessene Infrastrukturkapazität offen.

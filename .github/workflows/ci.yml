@@ -46,6 +46,10 @@ jobs:
         run: |
           python -B -m unittest discover -s chain/scripts -p test_security_audit.py -v
           python -B chain/scripts/secret_guard.py --baseline 12dcd8350e5a7b25ddcc02f60fb6151ad5ce6d05 --fail-new
+          python -B -m unittest discover -s chain/scripts -p test_operations_lab.py -v
+          python -B chain/scripts/secret_guard.py --staged --baseline 12dcd8350e5a7b25ddcc02f60fb6151ad5ce6d05 --fail-new
+          python -B chain/scripts/infrastructure_plan.py
+          bash -n chain/scripts/pre_commit_security.sh
       - name: Local block evidence tests
         run: |
           python -B -m unittest discover -s chain/scripts -p test_block_evidence.py -v

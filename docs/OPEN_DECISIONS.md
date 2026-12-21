@@ -340,3 +340,7 @@ Produktive Namespace-, Fee-, Preis-, Oracle- und DePIN-Policy offen.
 keine Freigabe historischer Treffer. Keine produktiven Schlüsseländerungen.
 Historische Regel-/Supply-Beobachtung bleibt getrennt von unabhängigem
 State-Proof und Binary-Attestation. Keine Konsensänderung.
+
+226–248: P-256/48h-Timelock nur Studienmodell, keine produktive Multisig-
+Entscheidung. Staging-Guard optional, keine automatische Hook-Installation.
+Legacy-Asset-Beweise, tatsächliche Migration und Providerwahl offen.

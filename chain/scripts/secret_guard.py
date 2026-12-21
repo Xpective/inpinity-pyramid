@@ -31,10 +31,17 @@ def revision(repo,ref):
 def scan(repo,ref):
     commit=revision(repo,ref)
     rows=git(repo,"ls-tree","-r","-l","-z",commit).split(b"\0")
-    hits=set();skips=Counter();scanned=0;total=0
+    entries=[]
     for row in filter(None,rows):
         meta,path=row.split(b"\t",1)
         mode,kind,oid,size=meta.split()
+        entries.append((path,kind,oid,size))
+    hits,stats=scan_entries(repo,entries)
+    return commit,hits,stats
+
+def scan_entries(repo,entries):
+    hits=set();skips=Counter();scanned=0;total=0
+    for path,kind,oid,size in entries:
         if path.rsplit(b"/",1)[-1] in KEY_FILES:
             hits.add((path,"sensitive_filename",oid))
         if kind!=b"blob":
@@ -52,10 +59,29 @@ def scan(repo,ref):
                 # Internal comparison only; never export credential hashes or paths.
                 value=raw if name=="private_key_pem" else match.group()
                 hits.add((path,name,hashlib.sha256(value).digest()))
-    return commit,hits,{"scanned_blobs":scanned,"scanned_bytes":total,"skipped":dict(skips)}
+    return hits,{"scanned_blobs":scanned,"scanned_bytes":total,"skipped":dict(skips)}
 
-def report(repo=REPO,ref="HEAD",baseline=None):
-    commit,hits,stats=scan(repo,ref)
+def scan_index(repo):
+    raw=git(repo,"ls-files","--stage","-z")
+    entries=[]
+    for row in filter(None,raw.split(b"\0")):
+        meta,path=row.split(b"\t",1)
+        mode,oid,stage=meta.split()
+        if stage!=b"0":raise ValueError("unmerged index")
+        kind=b"commit" if mode==b"160000" else b"blob"
+        size=git(repo,"cat-file","-s",oid.decode()).strip() if kind==b"blob" else b"-"
+        entries.append((path,kind,oid,size))
+    hits,stats=scan_entries(repo,entries)
+    if git(repo,"ls-files","--stage","-z")!=raw:raise ValueError("index changed during scan")
+    return hits,stats
+
+def report(repo=REPO,ref="HEAD",baseline=None,*,staged=False):
+    if staged:
+        commit=revision(repo,"HEAD")
+        hits,stats=scan_index(repo)
+        if revision(repo,"HEAD")!=commit:raise ValueError("HEAD changed")
+    else:
+        commit,hits,stats=scan(repo,ref)
     old=set();old_commit=None
     if baseline:old_commit,old,_=scan(repo,baseline)
     new=hits-old
@@ -63,15 +89,16 @@ def report(repo=REPO,ref="HEAD",baseline=None):
             "finding_counts":dict(Counter(h[1] for h in hits)),
             "new_finding_counts":dict(Counter(h[1] for h in new)) if baseline else None,
             "new_findings":len(new) if baseline else None,"history_scanned":False,
-            "worktree_scanned":False,"credentials_printed":False,"comprehensive":False}
+            "worktree_scanned":False,"staged_index_scanned":staged,"credentials_printed":False,"comprehensive":False}
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--baseline");p.add_argument("--fail-new",action="store_true")
+    p.add_argument("--staged",action="store_true")
     a=p.parse_args()
     try:
         if a.fail_new and not a.baseline:raise ValueError("baseline required")
-        out=report(baseline=a.baseline)
+        out=report(baseline=a.baseline,staged=a.staged)
         print(json.dumps(out,indent=2,sort_keys=True))
         return 1 if a.fail_new and out["new_findings"] else 0
     except (OSError,ValueError,subprocess.SubprocessError):
