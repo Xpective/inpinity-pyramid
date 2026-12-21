@@ -103,14 +103,29 @@ func (k Keeper) ClaimFromSDK(ctx sdk.Context, deposits escrow.Keeper, owner sdk.
 
 // Only successful claims consume capacity. SDK rollback discards staged entries.
 func checkBlock(history []registry.ClaimTx, next registry.ClaimTx) error {
-	count := 0
-	for i := len(history)-1; i >= 0 && history[i].Height == next.Height; i-- {
+	count, recent := 0, 0
+	for i := len(history) - 1; i >= 0; i-- {
 		tx := history[i]
+		if tx.Height > next.Height {
+			return fmt.Errorf("retroactive block")
+		}
+		if next.Height-tx.Height >= ClaimWindow {
+			break
+		}
 		if tx.Failed || len(tx.Messages) == 0 {
 			continue
 		}
 		if tx.Owner == next.Owner {
-			return fmt.Errorf("one claim per account per block")
+			if tx.Height == next.Height {
+				return fmt.Errorf("one claim per account per block")
+			}
+			recent += len(tx.Messages)
+			if recent >= MaxClaimsPerWindow {
+				return fmt.Errorf("account claim window limit")
+			}
+		}
+		if tx.Height != next.Height {
+			continue
 		}
 		count += len(tx.Messages)
 		if count >= MaxClaimsPerBlock {

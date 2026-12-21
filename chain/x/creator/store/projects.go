@@ -19,6 +19,7 @@ var (
 // ProjectAction uses separate namespaces. Only bind takes a creator name.
 type ProjectAction struct {
 	Kind, Project, Creator, Member, Role string
+	Evidence string `json:",omitempty"`
 }
 
 // ProjectEvent records the original pending charter once, at binding.
@@ -34,6 +35,10 @@ type ProjectView struct {
 	Project    registry.Project
 	Roles      map[string]string
 	ArchivedAt int64
+	Controller string
+	Nominee    string
+	ProposedAt int64
+	Objections map[string]Objection
 }
 
 type directory struct {
@@ -45,8 +50,8 @@ type directory struct {
 
 func (d directory) apply(e ProjectEvent) error {
 	a := e.Action
-	if !account.MatchString(e.Actor) || !handle.MatchString(a.Project) || e.At <= 0 ||
-		(a.Kind != "grant" && a.Role != "") || (a.Kind != "grant" && a.Kind != "revoke" && a.Member != "") {
+	if (a.Kind != "object" && a.Evidence != "") || !account.MatchString(e.Actor) || !handle.MatchString(a.Project) || e.At <= 0 ||
+		(a.Kind != "grant" && a.Role != "") || (a.Kind != "grant" && a.Kind != "revoke" && a.Kind != "nominate" && a.Kind != "escalate" && a.Member != "") {
 		return fmt.Errorf("invalid project action")
 	}
 	v := d.projects[a.Project]
@@ -60,14 +65,21 @@ func (d directory) apply(e ProjectEvent) error {
 		}
 		d.names[a.Creator], d.owners[e.Actor], d.denoms[p.Charter.Denom] = e.Actor, a.Creator, a.Project
 		d.current[e.Actor] = a.Project
-		d.projects[a.Project] = &ProjectView{Creator: a.Creator, Project: *p, Roles: make(map[string]string)}
+		d.projects[a.Project] = &ProjectView{Creator: a.Creator, Project: *p, Controller: e.Actor,
+			Objections: make(map[string]Objection), Roles: make(map[string]string)}
 		return nil
 	}
 	if v == nil || e.Bound != nil || a.Creator != "" || v.ArchivedAt != 0 {
 		return fmt.Errorf("invalid project reference")
 	}
 	p := &v.Project
-	own := e.Actor == p.Charter.Creator
+	own := e.Actor == v.Controller
+	switch a.Kind {
+	case "nominate", "cancel", "accept":
+		return v.rotate(e)
+	case "object", "withdraw", "escalate":
+		return v.challenge(e)
+	}
 	switch {
 	case a.Kind == "activate" && own && p.Status == "pending":
 		p.Status = "active"
@@ -76,14 +88,21 @@ func (d directory) apply(e ProjectEvent) error {
 	case a.Kind == "resume" && own && p.Status == "paused":
 		p.Status = "active"
 	case a.Kind == "dispute" && v.Roles[e.Actor] == "reviewer" && (p.Status == "active" || p.Status == "paused"):
-		p.Status = "disputed"
+		v.freeze()
 	case a.Kind == "archive" && own && p.Status == "paused":
 		p.Status, v.ArchivedAt = "archived", e.At
 		clear(v.Roles)
-		delete(d.current, e.Actor)
-		d.last[e.Actor] = e.At
+		for who, o := range v.Objections {
+			if o.Status == "open" {
+				o.Status, o.UpdatedAt = "archived", e.At
+				v.Objections[who] = o
+			}
+		}
+		v.Nominee, v.ProposedAt = "", 0
+		delete(d.current, p.Charter.Creator)
+		d.last[p.Charter.Creator] = e.At
 	case a.Kind == "grant" && own && p.Status != "disputed" && account.MatchString(a.Member) &&
-		a.Member != e.Actor && v.Roles[a.Member] == "" && len(v.Roles) < 16 &&
+		a.Member != e.Actor && a.Member != v.Nominee && v.Objections[a.Member].Status != "open" && v.Roles[a.Member] == "" && len(v.Roles) < 16 &&
 		(a.Role == "pauser" || a.Role == "reviewer"):
 		v.Roles[a.Member] = a.Role
 	case a.Kind == "revoke" && own && v.Roles[a.Member] != "":
@@ -185,9 +204,9 @@ func (s Store) Manage(ctx sdk.Context, actor sdk.AccAddress, actions ...ProjectA
 		}
 		if p.Status == "archived" {
 			g.Registry.Projects = slices.Delete(g.Registry.Projects, i, i+1)
-			delete(g.Registry.ByOwner, id)
+			delete(g.Registry.ByOwner, c.Creator)
 			delete(g.Registry.ByDenom, c.Denom)
-			g.Evidence.LastArchived[id], g.Evidence.Unavailable[c.Denom] = at, true
+			g.Evidence.LastArchived[c.Creator], g.Evidence.Unavailable[c.Denom] = at, true
 		} else {
 			g.Registry.Projects[i] = p
 		}

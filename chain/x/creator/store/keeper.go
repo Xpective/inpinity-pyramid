@@ -18,7 +18,11 @@ type Keeper struct {
 	Store Store
 }
 
-const MaxClaimsPerBlock = 16
+const (
+	MaxClaimsPerBlock  = 16
+	ClaimWindow        = 10
+	MaxClaimsPerWindow = 3
+)
 
 type SignedClaim struct {
 	Slot      claim.Slot
@@ -48,6 +52,10 @@ func (k Keeper) ClaimBlock(ctx sdk.Context, batch []SignedClaim) error {
 		return fmt.Errorf("invalid claim count")
 	}
 	height, now := ctx.BlockHeight(), ctx.BlockTime().Unix()
+	g, err := k.Store.load(ctx)
+	if err != nil {
+		return err
+	}
 	seen := make(map[string]bool)
 	txs := make([]registry.ClaimTx, len(batch))
 	for i, item := range batch {
@@ -70,6 +78,9 @@ func (k Keeper) ClaimBlock(ctx sdk.Context, batch []SignedClaim) error {
 		txs[i] = registry.ClaimTx{
 			Owner: owner, Height: uint64(height), Time: now, Index: uint64(i),
 			Messages: []claim.Message{{Slot: item.Slot}},
+		}
+		if err := checkBlock(g.Evidence.Transactions, txs[i]); err != nil {
+			return err
 		}
 	}
 	return k.Store.Apply(ctx, now, txs, nil)
