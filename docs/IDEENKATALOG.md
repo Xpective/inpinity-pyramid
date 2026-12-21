@@ -56,7 +56,8 @@ Der nummerierte Bestand ist auf sechs Dokumente verteilt: 1–294 (dieser Katalo
 13. Ziffernzuordnung ist deterministisch und durch Genesis-Artefakte/Commitment prüfbar.
 
    - [x] 007–013: kanonischer Slot-Snapshot, Produktionsroot-Pin, Slot- und Proof-HTTP-Adapter mit begrenztem RAM-Baum und Ablehnung virtueller Ziffern implementiert.
-   - [ ] CI, lokale Live-Abnahme und unabhängige Proof-Verifikation; kein Encoding-Freeze oder Erweiterungsrecht.
+   - [x] Unabhängiger Python-Client-Verifier mit verpflichtendem Root/Count/Index und Mutationstestquellen.
+   - [ ] CI, lokale Live-Abnahme und Ausführung der unabhängigen Proof-Verifikation; kein Encoding-Freeze oder Erweiterungsrecht.
 
 ### 1.3 Spiegelung — V1-KERN als Relation, spätere Nutzung
 

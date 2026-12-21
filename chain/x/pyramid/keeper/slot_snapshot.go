@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/merkle"
 	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
 )
 
@@ -26,7 +27,7 @@ func (k Keeper) ReadSlotSnapshot(ctx context.Context) (types.SlotSnapshot, error
 	if err != nil {
 		return out, err
 	}
-	if out.Count == 0 || out.Count > 1000000 {
+	if out.Count == 0 || out.Count > merkle.MaxProofSlots {
 		return out, fmt.Errorf("unsupported proof profile")
 	}
 	root, err := k.GenesisSlotRoot.Get(ctx)

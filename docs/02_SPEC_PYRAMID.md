@@ -275,3 +275,16 @@ Proofs beweisen nur Mitgliedschaft gegen einen unabhängig vertrauten Root
 und Count, nicht Besitz, Chain-ID, AppHash oder Finalität. Encoding bleibt
 DRAFT_NOT_FROZEN. Bei einer künftigen genehmigten Erweiterung ist eine neue
 Profil-/Migrationsentscheidung und ein Neustart erforderlich. CI/Live offen.
+
+Unabhängige Client-Verifikation (Root, Count und gewünschter Index müssen
+vorher vertrauenswürdig bekannt sein):
+
+```bash
+curl -fsS 'http://127.0.0.1:1317/inpinity/pyramid/v1/slot/proof?index=999999' | \
+  python3 -B chain/scripts/verify_slot_proof.py --root ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356 --count 1000000 --index 999999
+```
+
+Das Python-Werkzeug implementiert die Draft-Hashdomänen unabhängig von Go
+und akzeptiert maximal 16 KiB JSON. Es prüft die angeforderte Koordinate,
+Ziffern, Leaf, Tiefe, Versionen und den Pfad; die Präfix-SHA-256 können nicht
+mit einem einzelnen Slot-Proof authentifiziert werden. Keine Chain-Finalität.

@@ -69,3 +69,8 @@ keine Aktivierung von Padding/virtuellen Slots. Für Produktion ist der
 bisherige Root fest vorgegeben. Neue CI und Live-Abnahme offen;
 Proof- und Encoding-Version bleiben Draft. Der Client muss Root und
 Count unabhängig beziehen; kein Chain-ID-/AppHash-/Ownership-Proof.
+
+Unabhängiger Client: `chain/scripts/verify_slot_proof.py`; verpflichtend
+`--root`, `--count`, `--index`. JSON von stdin, maximal 16 KiB; keine
+Netzwerkzugriffe. Mutationstests: `test_verify_slot_proof.py`. Live-Go-Test:
+`INPINITY_LIVE_SLOT=1 go test ./app -run TestLivePyramidSlotProduction -v`.

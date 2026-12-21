@@ -160,3 +160,8 @@ Keine virtuellen Ziffern und kein Proof für Padding. Die Proof-Engine ist
 nicht als Konsensregel aktiviert. Tests für manipulierte Daten, Descriptor-
 Drift, RAM-Cache, Ursprung, Grenzen und Live-Produktion sind eingebunden;
 CI und Live-Abnahme offen. Historische Teilzielnachweise bleiben bestehen.
+
+Unabhängiger Python-Verifier ergänzt; Testausführung für den neuen Block
+offen. CI für 09dad4f (50857826702 und 50857826447) vollständig erfolgreich,
+einschließlich Go-Build/Tests/Vet und isoliertem Restore-Drill. Dies ist ein
+Nachweis für die Vorgängerversion 001–006, nicht für den neuen Slot-Transport.
