@@ -367,3 +367,16 @@ python3 -B chain/scripts/subbatch_archive.py --archive "$out/study/isbp.json" \
 ```
 
 Nur das verfügbare Archiv enthält die Transaktionsbytes. Der Bericht allein reicht zum Wiederaufbau nicht aus. Das Werkzeug akzeptiert bis zu 64 MiB und 1.000 Blöcke. Es veröffentlicht eine vollständig geschriebene Datenbank per Hardlink im selben Dateisystem und überschreibt keine vorhandene Datei. Ohne Hardlink-Unterstützung schlägt die Veröffentlichung fehl. Der Testordner enthält keine Node-Schlüssel. Das Archiv enthält öffentliche Testtransaktionen.
+
+## Schutz der Exportgrenze nach einem Restore
+
+Der CI-Lauf 50853074449 meldete trotz erfolgreicher Historien- und ISBP-Prüfung
+`Export height did not advance`. Die zuletzt signierte Höhe kann beim Stoppen
+bereits dem nächsten, noch nicht committed Block entsprechen. Der Test darf
+keine Schlüsselzustände zurücksetzen oder dieselbe Höhe im Nachfolgenetz
+wiederverwenden. Bei gleicher Export- und Signierhöhe wird deshalb ausschließlich
+die temporäre Quellchain mit unverändertem Schlüsselzustand erneut gestartet,
+die bisherige Historie geprüft und der Export erneut versucht (maximal vier
+Versuche). Eine rückständige Exporthöhe oder geänderte Identität/Historie führt
+weiterhin zum Abbruch. Der Bericht hält die Signierhöhe und Versuchszahl fest.
+Regressionstest: `test_successor_export_signing_boundary`. Live-CI-Abnahme offen.

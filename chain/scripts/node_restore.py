@@ -227,11 +227,31 @@ def check_export(doc, network, pyramid, previous):
     return initial
 
 
-def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity):
+def successor_export(tmp, binary, env, network, stopped, cli, pyramid, identity, checkpoint):
+    """Retry only the disposable source chain if its signing state leads its commit."""
+    for attempt in range(1, 5):
+        path = tmp / f"export-{attempt}.json"
+        cli("export", "--output-document", path, home=stopped)
+        raw = path.read_bytes()
+        signed = number(json.loads((stopped / "data/priv_validator_state.json").read_bytes())["height"])
+        initial = check_export(json.loads(raw), network, pyramid, checkpoint["height"])
+        if initial > signed:
+            return raw, signed, attempt
+        # The validator may have signed the next proposal/vote before shutdown.
+        # Never reset the signing state or reuse its height on the successor.
+        require(initial == signed, "Export is behind validator signing state")
+        require(attempt < 4, "No safe successor export boundary after four attempts")
+        print(f"Retrying disposable source: export={initial}, signed={signed}", flush=True)
+        current, rows = observe(binary, stopped, env, network, signed + 2, checkpoint["height"])
+        require(current == identity and rows[0] == checkpoint, "Retry changed source identity/history")
+        checkpoint = rows[-1]
+    raise AssertionError("unreachable successor export retry")
+
+
+def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity, checkpoint):
     print("Exporting stopped restored node", flush=True)
-    path = tmp / "export.json"
-    cli("export", "--output-document", path, home=stopped)
-    raw = path.read_bytes()
+    raw, signed, attempts = successor_export(
+        tmp, binary, env, network, stopped, cli, pyramid, identity, checkpoint)
     origin = witness.sha(raw)
     archives = [tmp / "archive-a", tmp / "archive-b"]
     trusted = witness.archive(raw, archives[0])
@@ -243,7 +263,8 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity):
     recovered, flags = witness.availability(archives, trusted)
     require(flags == [False, True] and recovered == raw, "Archive recovery failed")
     doc = json.loads(recovered)
-    signed = number(json.loads((stopped / "data/priv_validator_state.json").read_bytes())["height"])
+    require(number(json.loads((stopped / "data/priv_validator_state.json").read_bytes())["height"]) == signed,
+            "Stopped signing state changed during archival")
     initial = check_export(doc, network, pyramid, signed)
     # A new isolated chain uses the full exported state, no previous block DB.
     new_id = network + "-new"
@@ -266,6 +287,7 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity):
     cli("export", "--output-document", second, home=fresh)
     next_height = check_export(json.loads(second.read_bytes()), new_id, pyramid, rows[-1]["height"])
     return {"network": new_id, "initial_height": initial, "reexport_height": next_height,
+            "source_signed_height": signed, "source_export_attempts": attempts,
             "lineage": lineage, "manifest_sha256": trusted, "availability": [healthy, flags],
             "verified_headers": len(rows), "pyramid_sha256": digest(canonical(pyramid, archive=True))}
 
@@ -407,7 +429,7 @@ def drill(tmp, study_dir=None):
         restored, after = observe(binary, target, env, network, signed + 10, study=study)
         require(restored == identity, "Node or validator changed")
         compare(before, after)
-        imported = roundtrip(tmp, binary, env, network, target, cli, pyramid, identity)
+        imported = roundtrip(tmp, binary, env, network, target, cli, pyramid, identity, after[-1])
         report = {"peer_comparison": peers, "cli_roundtrip": imported,
                   "network": network, "matched_blocks": 100, "matched_heights": [2, 101],
                   "history_sha256": digest(before), "signed_before": signed,

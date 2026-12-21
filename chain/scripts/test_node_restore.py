@@ -5,6 +5,8 @@ import hashlib
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
+import json
 
 import node_restore as drill
 import test_block_evidence as fixtures
@@ -123,6 +125,33 @@ class RestoreTest(unittest.TestCase):
                                        ("test", dict(pyramid, genesis_slot_root="other"), 110)):
             with self.assertRaises(ValueError):
                 drill.check_export(doc, network, state, height)
+
+    def test_successor_export_signing_boundary(self):
+        pyramid = self.pyramid(1)
+        checkpoint = {"height": 110, "block_hash": "first"}
+        later = {"height": 114, "block_hash": "later"}
+        identity = ("node", "validator")
+        key_state = self.image / "data/priv_validator_state.json"
+        def run(heights, rows=None):
+            heights = iter(heights)
+            def cli(*args, home):
+                self.assertEqual(home, self.image)
+                initial, signed = next(heights)
+                key_state.write_text(json.dumps({"height": str(signed)}))
+                args[-1].write_text(json.dumps({"chain_id": "test", "initial_height": str(initial),
+                    "app_state": {"pyramid": self.pyramid(2, size=999999)}}))
+            with patch.object(drill, "observe", return_value=(identity, rows or [checkpoint, later])) as observe:
+                result = drill.successor_export(self.image, None, {}, "test", self.image, cli,
+                                                pyramid, identity, checkpoint)
+                return result, observe.call_count
+        result, calls = run([(111, 110)])
+        self.assertEqual((result[1:], calls), ((110, 1), 0))
+        result, calls = run([(111, 111), (115, 114)])
+        self.assertEqual((result[1:], calls), ((114, 2), 1))
+        with self.assertRaisesRegex(ValueError, "behind validator"):
+            run([(111, 112)])
+        with self.assertRaisesRegex(ValueError, "changed source"):
+            run([(111, 111)], [{"height": 110, "block_hash": "changed"}, later])
 
     def test_archive_and_export_have_distinct_lengths(self):
         full = self.pyramid(1)
