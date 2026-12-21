@@ -698,3 +698,29 @@ Keine veröffentlichte Batch-Root; keine Änderung des direkten
 OP_RETURN-Formats. Demo liefert synthetisches Journal samt Head und
 Batch-Proof. `journal-verify` erlaubt extern gepinnten Replay aus Datei;
 kein persistenter Transaktionssender, keine echten Netzwerkbeobachtungen.
+
+## Entwicklungsnachtrag 117–120 — persistenter Event-Index
+
+`chain/scripts/event_index.py` verwendet vorhandene Block-Evidence und
+ISBP-Transaktionshashes. Geordnete lokale RPC-Erfassung in Fenstern von
+100–1000 historischen Blöcken, atomare SQLite-Append-Transaktion,
+block-/AppHash-Verkettung, Tx-ID/Code/Position und geordnete Eventtypen
+mit Hash der Attribute (keine Attributwerte gespeichert). Fehlende
+Checkpoint-Eventdaten bleiben null. RPC-Beobachtung ist nicht unabhängig
+authentifiziert, Events sind nicht Teil des deterministischen Result-Hashes.
+Separater Checkpoint-Import re-verifiziert das vollständige Archiv und
+externen Pin; keine Mischung beider Quellen in einer Datenbank. Keine
+automatische Lückenüberbrückung. Wiederholung identischer Zeilen ist
+idempotent, abweichende Wiederholung und Lücken werden abgelehnt.
+Vollständiger Journal-Hash-Audit mit optional externem Head; API prüft
+nur die letzten 20 Zeilen, kein unabhängiger Trust-/Finalitätsbeweis.
+SQLite-Datei außerhalb des Repos, CLI explizit, kein Hintergrunddienst.
+Portable logische SQL-Tabellen als PostgreSQL-Vorbereitung; kein
+PostgreSQL-Treiber oder produktiver Backend-Wechsel implementiert.
+GET /api/v1/events und Explorer events.html sind lesend; bestehende
+Rarity/Creator/Subbatch-API bleibt erhalten und wird verlinkt, keine
+künstliche Slot-Zuweisung. Guardian/Witness/Checkpoint-Evidenz bleibt
+separate CLI-Prüfung; keine vereinheitlichte echte Attestierungs-Datenbank.
+AI `ai_core.py chain-events` liest begrenzten Bericht vom lokalen
+Explorer und liefert Beobachtungen, keine Lernmutation oder Rewards.
+Neue Tests/Browserabnahme offen. Keine Genesis-/Konsensänderung.

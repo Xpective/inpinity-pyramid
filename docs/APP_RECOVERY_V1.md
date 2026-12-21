@@ -422,3 +422,12 @@ NO_QUORUM bei 0/0/0; keine Konsensautorität, keine echte Qualifikation.
 Node 16628 synchronisiert, Git 0/0, 248/248 Markdown, Matrix 106/125/160.
 Externe Witness-Studie 109–116 nutzt denselben Checkpoint, kein Zugriff
 auf Node-State oder Wallet, kein Mainnet-Anker.
+
+### Betreiberabnahme 1e228f6 / 117–120
+
+6 Witness-, 10 Recovery-Tests und alle Go/Vet/Build/Mod Verify bestanden.
+Checkpoint H16000 als OP_RETURN-Payload vorbereitet, kein Broadcast;
+synthetisches Retry-/Reorg-/Batch-Replay bestanden. 248/248 Markdown,
+Matrix 106/133/152; Node 16736, Git 0/0. Repository-CI 50887085476 grün,
+Go-CI beim Abruf noch laufend. Event-Index importiert das bestehende
+geprüfte Checkpoint-Archiv separat von lokalen RPC-Beobachtungen.

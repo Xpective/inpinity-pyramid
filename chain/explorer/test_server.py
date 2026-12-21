@@ -94,6 +94,28 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/explorer/creator-security.html")[0], 200)
         self.assertEqual(self.request("/explorer/creator-security.js")[0], 200)
 
+    def test_event_index_route(self):
+        import event_index as e
+        import subbatch_archive as a
+        path=self.root/"events.sqlite"
+        self.server.event_database=path
+        self.assertEqual(self.request("/api/v1/events")[0],503)
+        self.assertFalse(path.exists())
+        p=e.profile("test","a"*64,"rpc-observation")
+        entry={"height":2,"block":"b"*64,"prior_app":"c"*64,"data_hash":a.data_hash([]).hex(),"txs":[],"codes":[]}
+        e.append(path,p,[e.row(entry,"a"*64,"d"*64,{"height":2,"txs_results":[]})])
+        status,body,_=self.request("/api/v1/events")
+        self.assertEqual(status,200)
+        doc=json.loads(body)
+        self.assertEqual(doc["last_height"],"2")
+        self.assertFalse(doc["reward_reserved"])
+        self.assertEqual(self.calls,[])
+        self.assertEqual(self.request("/api/v1/events?file=other")[0],400)
+        self.assertEqual(self.request("/api/v1/events","POST")[0],405)
+        self.server.root=Path(__file__).resolve().parents[2]
+        self.assertEqual(self.request("/explorer/events.html")[0],200)
+        self.assertEqual(self.request("/explorer/events.js")[0],200)
+
     def test_rarity_routes(self):
         self.assertEqual(self.request("/api/v1/rarity/slot/0")[0], 200)
         self.assertEqual(self.request("/api/v1/rarity/search/rare/PI_MIRROR/50/225/0")[0], 200)

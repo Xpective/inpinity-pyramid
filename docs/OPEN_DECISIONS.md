@@ -299,3 +299,8 @@ Status-/Reorg-Ereignisse. Bündelung 144 nur Vergleich, keine Änderung der
 Batch-Merkle-Kandidat ergänzt, nur Vergleich/Proof-Studie; kein
 Produktivformat oder Freigabe zur Bündelung. Journal-Replay-Datei
 verifizierbar, kein aktiver Retry-Dienst.
+
+117–120: SQLite-Event-Journal mit separaten RPC-/Checkpoint-Profilen,
+begrenzter REST-/AI-Beobachtung und portabler logischer SQL-Struktur.
+Kein produktiver PostgreSQL-Adapter, kein Event-Attribut-Proof, keine
+Konsens-/Reward-/Lernrechte und keine automatische Slot-Referenz.

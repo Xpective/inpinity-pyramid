@@ -547,3 +547,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Off-chain Anchor-Payload, Bitcoin-Inclusion-Kandidat relativ zu gepinntem Tip, fail-closed Ethereum-Adapter, Retry-/Reorg-Studie und Langzeitsimulation integriert.
 - [ ] Neue CI/Betreiberabnahme, unabhängige Bitcoin-Header-/Fork-Choice-Prüfung, echte Beacon-/Receipt-Finalität, persistenter Operator-Scheduler, Batch-Wire-Freeze, Wallet-/Fee-Freigabe und reale Anchors offen.
+
+### Entwicklungsnachtrag 117–120
+
+- [x] Persistenter SQLite-Event-Index, RPC-Fenster, Checkpoint-Import, Replay-Guard, read-only Explorer-/AI-Anbindung integriert.
+- [ ] Neue CI/Betreiberabnahme, PostgreSQL-Ausführungsadapter, dauerhafter Scheduler, authentifizierte Eventattribute, gemeinsame Guardian/Witness-Provenienz-Datenbank offen.

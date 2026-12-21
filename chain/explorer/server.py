@@ -27,9 +27,12 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "chain/scripts"))
 import economy_millennium
 import economy_distribution
+import event_index
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
+    "/explorer/events.html": ("chain/explorer/events.html", "text/html; charset=utf-8"),
+    "/explorer/events.js": ("chain/explorer/events.js", "text/javascript; charset=utf-8"),
     "/explorer/creator-security.html": ("chain/explorer/creator-security.html", "text/html; charset=utf-8"),
     "/explorer/creator-security.js": ("chain/explorer/creator-security.js", "text/javascript; charset=utf-8"),
     "/api/v1/creator/security/demo": ("chain/explorer/creator-security-demo.json", "application/json; charset=utf-8"),
@@ -160,6 +163,14 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, EOFError, http.client.HTTPException, ValueError, TypeError,
                     KeyError, AttributeError, IndexError, OverflowError):
                 self.reply_json(503, {"error": "ISBP observation unavailable"})
+            return
+        if path == "/api/v1/events":
+            try:
+                if self.server.event_database is None:
+                    raise ValueError("event index disabled")
+                self.reply_json(200, event_index.summary(self.server.event_database))
+            except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
+                self.reply_json(503, {"error": "event index unavailable"})
             return
         if path == "/api/v1/tokenomics/distribution":
             self.reply_json(200, economy_distribution.demo())
@@ -305,7 +316,7 @@ class Handler(BaseHTTPRequestHandler):
             if relative == "explorer/index.html":
                 # Only this loopback bridge serves the drill viewer.
                 link = b'<a href="./ai.html">AI Studio</a>'
-                data = data.replace(link, link + b'<a href="./subbatch.html">Sub-batches</a><a href="./symmetry.html">Symmetry</a><a href="./rarity.html">Rarity</a><a href="./tokenomics.html">Tokenomics</a><a href="./creator-security.html">Creator Security</a>', 1)
+                data = data.replace(link, link + b'<a href="./subbatch.html">Sub-batches</a><a href="./symmetry.html">Symmetry</a><a href="./rarity.html">Rarity</a><a href="./tokenomics.html">Tokenomics</a><a href="./creator-security.html">Creator Security</a><a href="./events.html">Events</a>', 1)
             self.respond(200, data, kind)
             return
         self.reply_json(404, {"error": "route not allowed"})
@@ -425,12 +436,13 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False, word_coach_enabled=False, visual_memory_enabled=False):
+    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False, word_coach_enabled=False, visual_memory_enabled=False, event_database=None):
         self.visual_memory_enabled = visual_memory_enabled is True
         self.word_coach_enabled = word_coach_enabled is True
         self.root = root.resolve()
         self.audit = slot_audit.Audit()
         self.batches = live_batches.Observer()
+        self.event_database = event_database
         self.reader = reader
         self.ai_reader = ai_reader
         self.answer_inbox = inbox
@@ -447,8 +459,9 @@ def main() -> None:
                         help="allow local calculations and explicitly confirmed personal lessons")
     parser.add_argument("--enable-visual-memory", action="store_true",
                         help="save local image descriptors and reviewed notes in private SQLite")
+    parser.add_argument("--event-database", type=Path, default=event_index.DEFAULT_DB)
     args = parser.parse_args()
-    with Server(args.port, inbox=answer_inbox.default() if args.enable_answer_inbox else None,
+    with Server(args.port, event_database=args.event_database, inbox=answer_inbox.default() if args.enable_answer_inbox else None,
                 research_review_enabled=args.enable_research_review,
                 word_coach_enabled=args.enable_word_coach, visual_memory_enabled=args.enable_visual_memory) as server:
         print(f"INPINITY Explorer: http://127.0.0.1:{server.server_port}/explorer/", flush=True)

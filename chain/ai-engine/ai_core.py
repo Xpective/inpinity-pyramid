@@ -343,6 +343,11 @@ def run(args):
         if args.expected is not None:
             raise ValueError("pyramid-controls is read-only research")
         return pyramid_controls.run(args.trials)
+    if args.command == "chain-events":
+        from knowledge import chain_events
+        if args.expected is not None:
+            raise ValueError("chain-events is read-only research")
+        return chain_events.run(args.port)
     if args.command == "pyramid-symmetry":
         from knowledge import pyramid_symmetry
         if args.expected is not None:
@@ -506,6 +511,8 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("visual-memory", help="local visual episode as JSON on stdin")
     commands.add_parser("visual-status")
+    events = commands.add_parser("chain-events")
+    events.add_argument("--port", type=int, default=8001)
     visual = commands.add_parser("visual-word")
     visual.add_argument("--word", required=True)
     visual.add_argument("--language", default="de")
