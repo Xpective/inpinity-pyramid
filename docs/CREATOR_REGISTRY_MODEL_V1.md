@@ -399,3 +399,13 @@ in die dauerhaft gespeicherten Freitextfelder eintragen. Das Modell
 verändert weder die Tokenmenge noch die Slot-Zuordnung. Vor einer
 öffentlichen Freigabe fehlen unter anderem eine SDK-Nachricht, eine
 Begrenzung der gesamten Replay-Kosten und überprüfte Archivverfügbarkeit.
+
+## 061–070: Risikobeobachtung
+
+Die bestehende Registry bleibt alleinige Modellquelle für Projektreservierungen.
+`policy/risk.go` verarbeitet vorqualifizierte synthetische Gruppen- und
+Marktdaten, zählt eindeutige historische Projekte im 24h-Fenster und
+liefert Warn-/Review-Kandidaten. 90%-Preisverlust nur bei vergleichbarer
+vorqualifizierter Evidenz; drei eindeutige Flags lösen Review aus, keine
+Sperre. Gruppenauflösung, Preis-Orakel und unabhängiger Einspruch bleiben
+offen. Keine Rechteänderung, kein Store-Upgrade.

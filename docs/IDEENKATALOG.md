@@ -517,3 +517,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Isolierte Distribution, Fee/Burn, erste 100 vorfinanzierte Vesting-Grants, Volumenfilter und Treasury-Ledger; neuer Rarity-Pool 2% aus Token-Creator (13%), Score >190; Humanity-Settlement-Burn aus gesonderter Reserve.
 - [ ] Neue CI, lokale Abnahme, authentifizierte Evidenz und produktive Geldpolitik-/Denom-Migration. Historische ID-Zählung unverändert.
+
+### Entwicklungsnachtrag 061–070
+
+- [x] Vorhandenes Creator-Registry-Modell 061–063 weiterverwendet; isolierte Risikobeobachtung 064–070, Rarity-Evidenz-Studie und Denom-Inventur ergänzt.
+- [ ] Produktionsfreigabe, vollständige SDK-State-Migration und authentifizierte Datenquellen; neue CI offen.

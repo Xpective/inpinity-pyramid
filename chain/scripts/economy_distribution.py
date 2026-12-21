@@ -7,7 +7,8 @@ from copy import deepcopy
 
 import economy_study as e
 
-VERSION = "inpinity.distribution-study.v1"
+VERSION = "inpinity.distribution-study.v2"
+HUMANITY_BURN_PERCENT = 10
 DENOM = "inpi"
 SHARES = {"validators":45, "community":10, "chain_creator":10,
           "token_creator":13, "rarity":2, "burn":10, "humanity":10}
@@ -121,6 +122,7 @@ class Study:
     finds: set=field(default_factory=set)
     volume_events: set=field(default_factory=set)
     vesting: dict=field(default_factory=dict)
+    settled_donations: set=field(default_factory=set)
     audit: list=field(default_factory=list)
 
     @classmethod
@@ -151,7 +153,7 @@ class Study:
         """Copy-on-write transaction fixture; duplicate event rejected."""
         ident(event)
         check(event not in self.seen,"event replay")
-        check(action in ("emit","fee","fund","find","help","donate_burn","vest","claim","volume"),"unknown action")
+        check(action in ("emit","fee","fund","find","help","donate","donate_burn","vest","claim","volume"),"unknown action")
         s=deepcopy(self)
         getattr(s,"_"+action)(*args)
         s.seen.add(event)
@@ -178,7 +180,7 @@ class Study:
     def _fund(self,wallet,pool,n):
         # The locked Genesis-liquidity fixture is never a spendable source.
         check(wallet=="synthetic_funding","unsupported funding source")
-        check(pool in ("humanity_burn_reserve","vesting_reserve") or pool.startswith("wallet:"),"unknown funding destination")
+        check(pool in ("vesting_reserve",) or pool.startswith("wallet:"),"unknown funding destination")
         if pool.startswith("wallet:"):ident(pool[7:])
         self.move(wallet,pool,amount(n,1))
 
@@ -209,12 +211,25 @@ class Study:
         for k,n in allocate(budget,{g:1 for g in eligible}).items():
             self.move("rarity","wallet:"+k,n)
 
-    def _help(self,recipient,n):
-        """Approved synthetic payout + equal burn, funded by SEPARATE reserve."""
+    def _donate(self,wallet,n):
+        """Explicit voluntary funding, no burn until settlement."""
+        ident(wallet)
+        self.move("wallet:"+wallet,"humanity",amount(n,1))
+
+    def _help(self,settlement,recipient,n):
+        """Final approved synthetic settlement: 90% help, 10% burn.
+        Settlement ID is distinct from the ledger event ID.
+        Floor burn in base units, remainder benefits the project.
+        """
+        ident(settlement)
         ident(recipient)
         amount(n,1)
-        self.move("humanity","wallet:"+recipient,n)
-        self.burn("humanity_burn_reserve",n)
+        check(settlement not in self.settled_donations,"settlement replay")
+        check(self.balances.get("humanity",0)>=n,"unfunded settlement")
+        burn=n*HUMANITY_BURN_PERCENT//100
+        self.move("humanity","wallet:"+recipient,n-burn)
+        self.burn("humanity",burn)
+        self.settled_donations.add(settlement)
 
     def _donate_burn(self,wallet,n):
         ident(wallet)
@@ -251,13 +266,14 @@ class Study:
 def demo():
     u=e.model_unit(18)
     s=Study.open(100001100*u,synthetic_funding=1100*u).event("emission","emit",1,100)
-    s=s.event("reserve","fund","synthetic_funding","humanity_burn_reserve",100*u)
     s=s.event("fund-alice","fund","synthetic_funding","wallet:alice",1000*u)
     s=s.event("fee","fee","alice")
     s=s.event("rare","find",1,195,[("alice",True,1),("alice",True,1),("bob",True,1),("failed",False,1)],10*u)
-    s=s.event("help","help","project",100*u)
+    s=s.event("voluntary","fund","synthetic_funding","wallet:donor",100*u)
+    s=s.event("donation","donate","donor",100*u)
+    s=s.event("help","help","settlement-1","project",100*u)
     return e.string_integers({"schema":VERSION,"status":"SYNTHETIC_OFFLINE_ONLY","denom":DENOM,
-        "shares":SHARES,"gross_units":s.gross,"burned_units":s.burned,"net_units":sum(s.balances.values()),
+        "shares":SHARES,"humanity_settlement_burn_percent":HUMANITY_BURN_PERCENT,"gross_units":s.gross,"burned_units":s.burned,"net_units":sum(s.balances.values()),
         "balances":s.balances,"audit":s.audit,"rarity_threshold_exclusive":190,"verified_genesis_score_counts_reference": {"195":376,"200":1,"220":1},
         "note":"Not live rewards, no authorization, authenticated evidence or economic activation"})
 

@@ -69,6 +69,8 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(policy["status"], "SYNTHETIC_OFFLINE_ONLY")
         self.assertEqual(policy["shares"]["token_creator"], "13")
         self.assertEqual(policy["shares"]["rarity"], "2")
+        self.assertEqual(policy["schema"], "inpinity.distribution-study.v2")
+        self.assertEqual(policy["humanity_settlement_burn_percent"], "10")
         self.assertEqual(policy["balances"]["genesis_locked"], str(100000000*10**18))
         self.assertEqual(self.calls, [])
         self.assertEqual(self.request("/api/v1/tokenomics?mint=1")[0], 400)

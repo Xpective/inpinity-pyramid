@@ -40,21 +40,36 @@ class DistributionTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.s.event("locked","fund","genesis_locked","wallet:a",1)
         with self.assertRaises(ValueError):
-            self.s.event("help","help","project",1)
-        s=self.s.event("f","fund","synthetic_funding","humanity_burn_reserve",50)
-        s=s.event("h","help","project",50)
-        self.assertEqual(s.balances["wallet:project"],50)
-        self.assertEqual(s.burned-self.s.burned,50)
+            self.s.event("help","help","p1","project",1001*self.u)
+        s=self.s.event("h","help","p1","project",50)
+        self.assertEqual(s.balances["wallet:project"],45)
+        self.assertEqual(s.burned-self.s.burned,5)
+        with self.assertRaises(ValueError):
+            s.event("h2","help","p1","project",50)
         s=s.event("f2","fund","synthetic_funding","wallet:a",1000*self.u)
         s=s.event("fee","fee","a")
         self.assertEqual(s.balances["wallet:a"],0)
-        self.assertEqual(s.burned-self.s.burned,50+500*self.u)
+        self.assertEqual(s.burned-self.s.burned,5+500*self.u)
         with self.assertRaises(ValueError):
             s.event("fee2","fee","a")
         self.assertEqual(self.s.balances.get("wallet:project"),None)
         self.assertEqual(s.balances["genesis_locked"],100000000*self.u)
         for event in s.audit:
             self.assertEqual(sum(event["balance_deltas"].values())+event["burn_delta"],event["gross_delta"])
+
+    def test_donation_rounding_and_replay(self):
+        s=self.s.event("fund","fund","synthetic_funding","wallet:donor",101)
+        before=s.burned
+        s=s.event("d","donate","donor",101)
+        self.assertEqual(s.burned,before)
+        s=s.event("h","help","invoice","project",101)
+        self.assertEqual(s.balances["wallet:project"],91)
+        self.assertEqual(s.burned-before,10)
+        with self.assertRaises(ValueError):
+            s.event("other","help","invoice","project",101)
+        s=s.event("tiny","help","tiny-id","project",1)
+        self.assertEqual(s.burned-before,10)
+        self.assertEqual(s.balances["wallet:project"],92)
 
     def test_vesting_and_volume(self):
         s=self.s.event("f","fund","synthetic_funding","vesting_reserve",100)

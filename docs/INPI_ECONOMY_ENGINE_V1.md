@@ -285,3 +285,22 @@ reserve für Humanity/Vesting/Gebühren. Jede Eventbuchung legt Brutto-,
 Burn- und Saldo-Deltas offen; Volumenereignisse sind über Fenster hinweg
 einmalig, feste synthetische Ereignisreihenfolge. Offline-Explorer-JSON:
 GET /api/v1/tokenomics/distribution, kein Mint-/Payout-Endpunkt.
+
+## Verbindliche Änderung des Studienmodells — 21.12.2026
+
+Projektinhaber ersetzt die bisherige 1:1-Burn-Reserve durch 90/10:
+Bei endgültiger genehmigter Humanity-Abwicklung X wird floor(X/10)
+in kleinsten Einheiten verbrannt, der Rest dem Hilfsprojekt ausgezahlt.
+Keine zusätzliche Reserve, kein Burn bei Einzahlung, kein zweiter Burn
+bei Weiterleitung. Freiwillige Einzahlungen in Humanity möglich; klare
+Vorab-Offenlegung. Ledger- und Settlement-ID separat gegen Replay.
+Rundungsrest zugunsten Hilfe; produktive Teilzahlungs-/Fragmentierungs-
+regel und authentifizierte Settlement-ID noch offen. Historische V1-
+Beispiele oben sind superseded, nicht parallel aktiv. Bei 100 INPI
+Reward und voller Verwendung des 10-INPI-Humanity-Budgets: 9 Hilfe,
+1 zusätzlicher Burn, 10 regulärer Burn, 89 Nettozuwachs. Keine Preisgarantie.
+
+Betreiberabnahme e117b09: 22 Economy-/9 Explorer-Tests, Go/Vet/Build/Mod
+Verify bestanden; INPI-Drill Höhe 9, Supply 100000018 Basiseinheiten,
+Stake-Supply 0, unveränderte Root/Census; laufende stake-Node 15674,
+Git 0/0. Beide CI-Läufe 50869534155/50869533953 erfolgreich.
