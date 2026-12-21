@@ -118,3 +118,15 @@ Die Produktionsartefakte in `artifacts/genesis/manifest.json` deklarieren:
 5. Danach Ideen 1–33 gegen die Originalanforderungen und die ergänzten Tests erneut abnehmen.
 
 **Audit-Status:** Dokumente und Quellcode für Ideen 1–33 geprüft; die oben genannten Gates sind noch offen. Keine vollständige technische Freigabe erteilt.
+
+## Nachtrag — Idee 001
+
+Die fünf zur Umsetzung angenommenen Verbesserungen sind als Code und
+Testquellen eingebunden: virtuelle Geometrie, inverse Indexabbildung,
+Genesis-Bereichsprüfung, lesender Node-HTTP-Adapter und Grenzwert-/Fuzz-/
+Cross-Package-Tests. Der Adapter nutzt GenesisInfo statt eines zusätzlichen
+Protobuf-Vertrags. Die Testquellen vergleichen die vollständige Million
+Leaf-Koordinaten mit der unabhängigen Merkle-Indexberechnung. Keine
+Änderung an Leaf-Encoding, Genesis-Artefakten, State oder Blockregeln.
+CI und die opt-in Live-Abnahme stehen noch aus; die Einzelmatrix behält
+bis zur Abnahme den Teilstand.

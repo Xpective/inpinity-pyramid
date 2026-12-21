@@ -196,3 +196,27 @@ Vor einer Freigabe müssen automatisierte Tests mindestens Folgendes prüfen:
 Diese Spezifikation aktiviert keine Tokenökonomie, Claims, Vesting, Achsenauktionen, Creator-Rechte, NFTs, Guardians, Recovery-Autorisierung, Proof-of-Contribution, Evolution, DEX oder EVM. Diese Funktionen benötigen eigene Spezifikationen, Sicherheitsprüfungen und Freigaben.
 
 Die vier offenen Entscheidungen zu Vesting und Achsenrechten bleiben OPEN und berühren die Genesis-Pyramide nicht.
+
+## Idee 001 — Virtuelle Geometrie und lesender Node-Zugriff
+
+Die virtuelle Geometrie berechnet Koordinaten ohne neue State-Einträge.
+`geometry.FromGlobalIndex` invertiert den nullbasierten Index durch begrenzte
+Integer-Binärsuche. Die uint64-Indexgrenze ist 2^64−1 (Reihe 2^32,
+Position 2^33−1). Mathematische Unendlichkeit bedeutet keinen unendlichen
+Runtime-State. `WithinGenesis` trennt den mathematischen Bereich vom
+endlichen Commitment; es erteilt keine Claim-, Block- oder Mint-Rechte.
+
+Die Node registriert einen lesenden HTTP-Adapter unter
+`/inpinity/pyramid/v1/geometry?index=1000000` oder alternativ
+`?row=1001&position=1`. Er verwendet die native GenesisInfo-Abfrage,
+validiert die zurückgegebenen Genesis-Grenzen und liefert die Geometrie
+inklusive Spiegelposition, Achse, Root und Bereich. Alle uint64-Felder
+sind JSON-Strings. `virtual_coordinate` hat keine bestätigte Genesis-Ziffer,
+`genesis_coordinate` bezeichnet nur Bereichsmitgliedschaft, keinen Merkle-Beweis.
+Der Adapter ist kein neuer Protobuf-RPC und verwendet keine neuen Stores.
+
+Abnahme: `go test ./x/pyramid/geometry ./x/pyramid/merkle ./x/pyramid/keeper`;
+Fuzz-Test `FuzzVirtualGeometry`; opt-in am aktuellen lokalen Node:
+`INPINITY_LIVE_GEOMETRY=1 go test ./app -run TestLivePyramidGeometryProduction -v`.
+CI und Live-Abnahme für diese Integration sind noch offen. Der bestehende
+Genesis-Root und das Merkle-Encoding werden nicht geändert.

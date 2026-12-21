@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+
 	clienthelpers "cosmossdk.io/client/v2/helpers"
 	"cosmossdk.io/core/appmodule"
 	"cosmossdk.io/depinject"
@@ -43,6 +45,7 @@ import (
 	"github.com/xpective/inpinity-pyramid/chain/docs"
 	chainmodulekeeper "github.com/xpective/inpinity-pyramid/chain/x/chain/keeper"
 	pyramidkeeper "github.com/xpective/inpinity-pyramid/chain/x/pyramid/keeper"
+	pyramidtypes "github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
 )
 
 const (
@@ -255,6 +258,12 @@ func (app *App) SimulationManager() *module.SimulationManager {
 // RegisterAPIRoutes registers all application module routes with the provided
 // API server.
 func (app *App) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig) {
+	// Read-only geometry uses the existing registered GenesisInfo query.
+	query := pyramidtypes.NewQueryClient(apiSvr.ClientCtx)
+	apiSvr.Router.Handle("/inpinity/pyramid/v1/geometry", pyramidkeeper.GeometryHTTPHandler(
+		func(ctx context.Context) (*pyramidtypes.QueryGenesisInfoResponse, error) {
+			return query.GenesisInfo(ctx, &pyramidtypes.QueryGenesisInfoRequest{})
+		}))
 	app.App.RegisterAPIRoutes(apiSvr, apiConfig)
 	// register swagger API in app.go so that other applications can override easily
 	if err := server.RegisterSwaggerAPI(apiSvr.ClientCtx, apiSvr.Router, apiConfig.Swagger); err != nil {

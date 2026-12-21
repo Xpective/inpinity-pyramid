@@ -29,6 +29,9 @@ Der nummerierte Bestand ist auf sechs Dokumente verteilt: 1–294 (dieser Katalo
 ### 1.1 Geometrie — V1-KERN
 
 1. Mathematisch unendliche Pyramide als abstrakter Zustandsraum.
+
+   - [x] Virtuelle Integer-Geometrie, inverse Indexzuordnung, Genesis-Abgrenzung, lesender Node-HTTP-Adapter und Testquellen eingebunden.
+   - [ ] CI, Fuzz-Ausführung und lokale Live-Abnahme der neuen Integration. Kein State außerhalb der Genesis; keine Konsensänderung. Siehe [Spezifikation](02_SPEC_PYRAMID.md#idee-001--virtuelle-geometrie-und-lesender-node-zugriff).
 2. Reihe n enthält 2n−1 Slots.
 3. Reihe 1 enthält genau einen Slot.
 4. Jede Reihe wächst um zwei Slots.
