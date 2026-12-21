@@ -431,3 +431,7 @@ synthetisches Retry-/Reorg-/Batch-Replay bestanden. 248/248 Markdown,
 Matrix 106/133/152; Node 16736, Git 0/0. Repository-CI 50887085476 grün,
 Go-CI beim Abruf noch laufend. Event-Index importiert das bestehende
 geprüfte Checkpoint-Archiv separat von lokalen RPC-Beobachtungen.
+
+Nachtrag: beide CI für 1e228f6 (50887085476/50887085751) erfolgreich.
+117–120 erweitert den signed-TX-Checkpoint-Drill um persistenten
+Event-Index-Replay mit unabhängigem SQLite-Neuaufbau; neue CI offen.

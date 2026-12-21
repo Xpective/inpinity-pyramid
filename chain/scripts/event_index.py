@@ -5,8 +5,10 @@ import base64
 from collections import Counter
 import hashlib
 import json
+import os
 from pathlib import Path
 import sqlite3
+import tempfile
 
 import block_evidence as blocks
 from block_evidence import ROOT, NETWORK, require, number, hash32
@@ -65,6 +67,10 @@ def row(entry,previous,after,result=None,*,source_pin=None):
     require(len(codes)==len(txs),"result count mismatch")
     h=number(entry["height"])
     require(1<h<2**63,"invalid block height")
+    if result is not None:
+        require(number(result["height"])==h and type(result["txs_results"]) is list
+                and [number(t.get("code",0)) for t in result["txs_results"]]==codes,
+                "execution result mismatch")
     tx=[]
     for i,(raw,code) in enumerate(zip(txs,codes)):
         code=number(code)
@@ -127,10 +133,18 @@ def append(path,p,rows):
     require(p==profile(p["network"],p["fingerprint"],p["source"]),"invalid profile")
     require(type(rows) is list and 1<=len(rows)<=1000 and sum(len(canon(r)) for r in rows)<=LIMIT,"invalid window")
     require(not path.is_symlink(),"symlink index rejected")
-    new=not path.exists()
-    if new:
-        # Exclusive file creation; another writer cannot silently replace it.
-        with path.open("xb"):pass
+    for prev,r in zip(rows,rows[1:]):linked(prev,r)
+    if path.exists():
+        return _append(path,p,rows,new=False)
+    # First publication is atomic and never replaces an existing index.
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        staged=Path(tmp)/"journal.sqlite"
+        result=_append(staged,p,rows,new=True)
+        os.chmod(staged,0o600)
+        os.link(staged,path)
+        return result
+
+def _append(path,p,rows,*,new):
     db=sqlite3.connect(path,timeout=5)
     try:
         db.execute("BEGIN IMMEDIATE")
@@ -218,6 +232,27 @@ def summary(path):
                 "event_attributes_authenticated":False,"independent_chain_trust":False,
                 "consensus_mutated":False,"reward_reserved":False,"full_audit_performed":False}
     finally:db.close()
+
+def exercise(bundle,evidence,raw):
+    """Reuse the actual signed success/failure window from the restore drill."""
+    expected=bundle["checkpoint_sha256"]
+    p,rows=verified_window(bundle,evidence,raw,expected)
+    tx=[t for r in rows for t in r["transactions"]]
+    require(len(tx)==20 and [t["code"] for t in tx]==[0,5]*10,"signed event journal result drift")
+    with tempfile.TemporaryDirectory() as tmp:
+        first=Path(tmp)/"first.sqlite"
+        second=Path(tmp)/"rebuilt.sqlite"
+        # Split window to verify re-opening and continuation.
+        split=len(rows)//2
+        append(first,p,rows[:split])
+        final=append(first,p,rows[split:])
+        require(append(first,p,rows)["inserted"]==0,"journal duplicate")
+        rebuilt=append(second,p,rows)
+        require(final["head"]==rebuilt["head"],"journal rebuild drift")
+        require(audit(first,final["head"])==audit(second,final["head"]),"journal audit drift")
+        require(summary(first)==summary(second),"journal summary drift")
+        return {"blocks":len(rows),"transactions":len(tx),"failed":sum(t["code"]!=0 for t in tx),
+                "head":final["head"],"rebuild_verified":True,"event_attributes_authenticated":False}
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

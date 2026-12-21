@@ -57,3 +57,12 @@ class IndexTest(unittest.TestCase):
         with self.assertRaises(ValueError):e.summary(self.path)
         self.assertFalse(self.path.exists())
         with self.assertRaises(ValueError):e.row({"txs":[],"codes":[],"data_hash":"0"*64},"a"*64,"b"*64)
+
+    def test_atomic_initial_publish_and_order(self):
+        with self.assertRaises(ValueError):e.append(self.path,self.p,[self.fixture(2),self.fixture(4)])
+        self.assertFalse(self.path.exists())
+        bad=self.fixture();bad["checkpoint_pin"]="a"*64
+        with self.assertRaises(ValueError):e.append(self.path,self.p,[bad])
+        self.assertFalse(self.path.exists())
+        e.append(self.path,self.p,[self.fixture(2),self.fixture(3)])
+        with self.assertRaises(ValueError):e.append(self.path,self.p,[self.fixture(3),self.fixture(2)])

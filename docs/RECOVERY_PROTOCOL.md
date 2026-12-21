@@ -724,3 +724,14 @@ separate CLI-Prüfung; keine vereinheitlichte echte Attestierungs-Datenbank.
 AI `ai_core.py chain-events` liest begrenzten Bericht vom lokalen
 Explorer und liefert Beobachtungen, keine Lernmutation oder Rewards.
 Neue Tests/Browserabnahme offen. Keine Genesis-/Konsensänderung.
+
+Zusatz 117–120: neue SQLite-Datei wird vollständig in temporärem
+Verzeichnis gebaut und exklusiv veröffentlicht; fehlgeschlagene
+Erstaufnahme hinterlässt keine leere Datenbank. Fenster-Reihenfolge
+wird auch beim Replay geprüft. Der vorhandene signed-TX-Restore-Drill
+importiert das kryptografisch nachgeprüfte Archiv, erwartet exakt
+20 Transaktionen (10 Erfolg/10 Code 5), vergleicht fortgesetzten Index
+mit unabhängigem Neuaufbau und prüft idempotente Wiederholung.
+Append führt derzeit einen vollständigen Audit durch; Skalierung auf
+langjährige Archive benötigt segmentierte Journals/Checkpoints und
+ist nicht nachgewiesen. Keine PostgreSQL-Ausführung behauptet.
