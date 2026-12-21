@@ -1,5 +1,7 @@
 """Four disposable signing nodes on loopback. Never accepts an operator home."""
 import base64
+import burst_drill
+from hashlib import sha256
 from contextlib import ExitStack
 import json
 import os
@@ -117,6 +119,8 @@ def drill(tmp, weighted=False):
                 "--starting-ip-address", "127.0.0.1", "--home", tmp/"bootstrap",
                 "--list-ports", ",".join(map(str, ports[:4]))],
                env=env, cwd=tmp, stdout=private, stderr=private, check=True, timeout=90)
+        if weighted:
+            wallet = burst_drill.prepare(binary, homes[0], env, private)
         genesis = "config/genesis.json"
         draft = tmp/"production.json"
         sp.run([sys.executable, "-B", CHAIN.parent/"scripts/build_production_genesis.py",
@@ -163,6 +167,9 @@ def drill(tmp, weighted=False):
             require(3 * (sum(weights)-powers[offline]) == 2 * sum(weights), "Expected exactly 2/3")
             halted, anchor = observe_halt(nodes[:3], network)
             require(halted >= first-2, "Height regression")
+            sent = burst_drill.submit(wallet, network, ports[0], primary)
+            require(number(primary("status")["sync_info"]["latest_block_height"]) == halted,
+                    "Unexpected progress without quorum")
             evidence = dict(surviving_power=sum(weights[:3]), total_power=sum(weights))
         else:
             ready(nodes[:3], network, first+5)
@@ -178,7 +185,14 @@ def drill(tmp, weighted=False):
                     "Expected three signers after quorum restoration")
             evidence = dict(outage_heights=[first, first+4], outage_votes=sorted(outage.values()),
                             restored_votes=sorted(resumed.values()))
+        restart = time.monotonic_ns()
         nodes[3] = start(3)
+        if weighted:
+            drained, timing = burst_drill.observe(primary, halted, sent, restart)
+            ready(nodes, network, drained+1)
+            rows = history(primary, network, drained, halted+1)
+            evidence["burst"] = dict(timing, **burst_drill.verify_window(
+                tmp, nodes, network, sha256(raw).hexdigest(), rows, sent))
         statuses = ready(nodes, network, max(102, halted+10))
         require(identities(statuses, weights) == powers and statuses[3]["node_info"]["id"] == ids[3],
                 "Changed identity after restart")

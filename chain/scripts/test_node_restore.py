@@ -197,3 +197,21 @@ class RestoreTest(unittest.TestCase):
             self.statuses[1][field][key] = value
             with self.assertRaises(ValueError):
                 drill.compare_nodes(*pair, *self.statuses)
+
+class BurstTest(unittest.TestCase):
+    def test_nearest_rank(self):
+        import burst_drill as burst
+        self.assertEqual(burst.percentiles(list(range(40, 0, -1))),
+                         dict(p50=20, p95=38, p99=40, p100=40))
+        for bad in ([], [True], [-1]):
+            with self.assertRaises(ValueError):
+                burst.percentiles(bad)
+
+    def test_duplicate_inclusion(self):
+        import burst_drill as burst
+        def rpc(method, **params):
+            if method == "status":
+                return dict(sync_info=dict(latest_block_height=6))
+            return dict(block=dict(data=dict(txs=["YQ==", "YQ=="])))
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            burst.observe(rpc, 5, {hashlib.sha256(b"a").hexdigest(): None}, burst.monotonic_ns())

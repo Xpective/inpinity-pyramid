@@ -105,3 +105,21 @@ werden per RPC mit der vorgesehenen Reihenfolge abgeglichen. Der Ausfall
 des letzten Knotens lässt drei laufende Prozesse mit exakt 240 von 360
 Stimmen zurück. Erwartet wird Stillstand im Messfenster, anschließend
 Wiederanlauf mit unverändertem Haltblock und Vergleich über 100 Höhen.
+
+### Transaktionen während des gewichteten Stillstands
+
+Im isolierten zweiten Netz verfügen 40 zusätzliche Testkonten über je
+10 stake. Vier parallele CLI-Aufrufe senden aus der Warteschlange jeweils
+1 oder 100 stake an den ersten Validator. Alle 40 müssen vor dem Neustart
+im lokalen Mempool erscheinen. Nach dem Neustart prüft der Test jede
+TX-ID und den erwarteten Code unabhängig von der Reihenfolge der Einreichung.
+Mindestens ein Block muss mehr als 16 Transaktionen enthalten. Alle vier
+Knoten liefern ihre eigenen Blockdaten, Gaswerte und Ausführungsergebnisse
+für getrennte SQLite-Indizes. Die Studie verwendet den SHA-256-Digest
+der temporären Genesis-Datei als Kontext für die ISBP-Beweise.
+
+Die Zeit bis zur Beobachtung umfasst CLI-Start, Signatur, Warteschlange,
+Konsensstillstand und RPC-Abfrage. Die Ausgabe trennt CheckTx-Latenzen
+und die Zeit vom Start des vierten Prozesses bis zur letzten beobachteten
+Aufnahme. Die Perzentile verwenden den nächsthöheren Rang. Aus diesem
+Wiederanlauf lässt sich keine maximale Transaktionsrate ableiten.
