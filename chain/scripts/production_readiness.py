@@ -55,21 +55,29 @@ def compiled(doc):
     require("minter" in permissions["mint"] and set(permissions["transfer"])=={"minter","burner"} and not set(permissions)&CANDIDATES,"unexpected module permissions")
     return p
 
-def state_module_coverage(state,profile):
+def state_module_coverage(state,profile,consensus=None):
     expected=set(profile["default_genesis_modules"])
     actual=set(state)
     # SDK ExportGenesis omits registered stateless modules with version zero.
-    # Only the three observed names are allowed; never ignore arbitrary missing state.
+    # Only known stateless names are allowed; consensus is separately exported.
     optional={k for k in ("runtime","06-solomachine","07-tendermint")
               if profile["compiled_versions"].get(k)==0}
     missing=expected-actual
+    if "consensus" in missing:
+        require(profile["compiled_versions"].get("consensus")==1 and isinstance(consensus,dict)
+                and isinstance(consensus.get("block"),dict) and bool(consensus["block"]),
+                "missing separately exported consensus parameters")
+        optional.add("consensus")
     require(not actual-expected and missing<=optional,
             "state module coverage mismatch: missing="+str(sorted(missing))+" extra="+str(sorted(actual-expected)))
     return sorted(missing)
 
 def state_review(doc,profile):
     state=doc["app_state"]
-    omitted=state_module_coverage(state,profile)
+    modern=doc.get("consensus",{}).get("params")
+    legacy=doc.get("consensus_params")
+    require(not modern or not legacy or modern==legacy,"conflicting consensus parameters")
+    omitted=state_module_coverage(state,profile,modern or legacy)
     inventory=inspect(doc)
     projections=[]
     # These are the existing projection functions, not a new conversion.
@@ -78,7 +86,8 @@ def state_review(doc,profile):
         require(result["upgrade_ready"] is False and result["state_written"] is False,"unsafe projection")
         projections.append({k:result[k] for k in ("source_voting_power","candidate_voting_power","power_safe_at_unchanged_reduction","staking_pools","blockers")}|{"factor":str(factor)})
     return {"scope":"supplied_genesis_or_export_not_live_state","state_sha256":digest(doc),
-            "chain_id":inventory["chain_id"],"modules":inventory["modules"],"omitted_stateless_default_modules":omitted,
+            "chain_id":inventory["chain_id"],"modules":inventory["modules"],"omitted_stateless_default_modules":[k for k in omitted if k!="consensus"],
+            "consensus_parameters_external_to_app_state":"consensus" in omitted,
             "bond_denom":inventory["bond_denom"],"mint_denom":inventory["mint_denom"],
             "stake_units":inventory["stake_units"],"existing_inpi_units":inventory["existing_inpi_units"],
             "literal_denom_paths":inventory["literal_denom_paths"],"projections":projections}

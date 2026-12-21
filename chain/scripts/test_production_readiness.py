@@ -61,3 +61,12 @@ class ReadinessTest(unittest.TestCase):
         with self.assertRaises(ValueError):p.state_module_coverage({k:v for k,v in state.items() if k!="bank"},profile)
         profile["compiled_versions"]["runtime"]=1
         with self.assertRaises(ValueError):p.state_module_coverage(state,profile)
+
+    def test_consensus_export_is_separate(self):
+        profile=fixture()["profile"]
+        profile["default_genesis_modules"].append("consensus")
+        profile["compiled_versions"]["consensus"]=1
+        state=dict.fromkeys(p.REQUIRED,{})
+        with self.assertRaises(ValueError):p.state_module_coverage(state,profile)
+        self.assertEqual(p.state_module_coverage(state,profile,{"block":{"max_bytes":"22020096"}}),["consensus"])
+        with self.assertRaises(ValueError):p.state_module_coverage(state,profile,{"block":{}})

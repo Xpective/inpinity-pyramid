@@ -178,8 +178,11 @@ wird getrennt gegen den sauberen Checkout geprüft. Kein vollständiger
 semantischer Referenznachweis und keine Löschfreigabe.
 
 Korrektur nach Go-CI 50897116650: tatsächlicher SDK-Export enthält 19
-Module, Default-Genesis 22; ausschließlich runtime, 06-solomachine und
-07-tendermint (je Version 0) fehlen. Diese bekannten Auslassungen werden
-explizit berichtet, fehlende zustandsführende oder zusätzliche Module
+Module, Default-Genesis 23; runtime, 06-solomachine und 07-tendermint
+(je Version 0) sowie consensus (Version 1) fehlen. Letzteres wird laut
+app/export.go separat als ConsensusParams exportiert. Bei fehlendem
+consensus in app_state verlangt der Review top-level Blockparameter;
+das ist keine vollständige semantische Prüfung der Parameter. Diese
+bekannten Auslassungen werden explizit berichtet, andere fehlende oder zusätzliche Module
 weiter abgelehnt. Beide signierten Quorum-Drills bestanden; Cold-Restore
 brach zuvor an der zu strengen Modulgleichheit ab. Neue CI ausstehend.
