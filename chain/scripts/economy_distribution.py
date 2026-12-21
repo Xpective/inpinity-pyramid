@@ -96,7 +96,7 @@ def volume_awards(budget,trades,group_cap):
         seen.add(t.event)
         if t.verified:pairs.add((t.buyer_group,t.seller_group))
     weights,fees,groups={},{},{}
-    for t in trades:
+    for t in sorted(trades,key=lambda item:item.event):
         if not t.verified or t.buyer_group==t.seller_group or (t.seller_group,t.buyer_group) in pairs:
             continue
         key=(t.creator,t.buyer_group)
@@ -121,11 +121,15 @@ class Study:
     finds: set=field(default_factory=set)
     volume_events: set=field(default_factory=set)
     vesting: dict=field(default_factory=dict)
+    audit: list=field(default_factory=list)
 
     @classmethod
-    def open(cls, genesis, decimals=18):
+    def open(cls, genesis, decimals=18, *, synthetic_funding=0):
         e.simulate(0,genesis,"humanity",decimals)
-        return cls(genesis,decimals,gross=genesis,balances={"genesis_reserve":genesis})
+        e.integer(synthetic_funding,0,genesis,"separate fixture funding")
+        return cls(genesis,decimals,gross=genesis,
+                   balances={"genesis_locked":genesis-synthetic_funding,
+                             "synthetic_funding":synthetic_funding})
 
     def assert_conservation(self):
         check(all(type(v) is int and v>=0 for v in self.balances.values()),"negative balance")
@@ -152,6 +156,11 @@ class Study:
         getattr(s,"_"+action)(*args)
         s.seen.add(event)
         s.assert_conservation()
+        changes={k:s.balances.get(k,0)-self.balances.get(k,0)
+                 for k in sorted(set(s.balances)|set(self.balances))
+                 if s.balances.get(k,0)!=self.balances.get(k,0)}
+        s.audit.append({"event":event,"action":action,"gross_delta":s.gross-self.gross,
+                        "burn_delta":s.burned-self.burned,"balance_deltas":changes})
         return s
 
     def _emit(self,first,last):
@@ -167,8 +176,8 @@ class Study:
         self.gross,self.ordinal=gross,last
 
     def _fund(self,wallet,pool,n):
-        # Genesis reserve movement models an explicitly funded synthetic budget.
-        check(wallet=="genesis_reserve","unsupported funding source")
+        # The locked Genesis-liquidity fixture is never a spendable source.
+        check(wallet=="synthetic_funding","unsupported funding source")
         check(pool in ("humanity_burn_reserve","vesting_reserve") or pool.startswith("wallet:"),"unknown funding destination")
         if pool.startswith("wallet:"):ident(pool[7:])
         self.move(wallet,pool,amount(n,1))
@@ -241,15 +250,15 @@ class Study:
 
 def demo():
     u=e.model_unit(18)
-    s=Study.open(100000000*u).event("emission","emit",1,100)
-    s=s.event("reserve","fund","genesis_reserve","humanity_burn_reserve",100*u)
-    s=s.event("fund-alice","fund","genesis_reserve","wallet:alice",1000*u)
+    s=Study.open(100001100*u,synthetic_funding=1100*u).event("emission","emit",1,100)
+    s=s.event("reserve","fund","synthetic_funding","humanity_burn_reserve",100*u)
+    s=s.event("fund-alice","fund","synthetic_funding","wallet:alice",1000*u)
     s=s.event("fee","fee","alice")
     s=s.event("rare","find",1,195,[("alice",True,1),("alice",True,1),("bob",True,1),("failed",False,1)],10*u)
     s=s.event("help","help","project",100*u)
     return e.string_integers({"schema":VERSION,"status":"SYNTHETIC_OFFLINE_ONLY","denom":DENOM,
         "shares":SHARES,"gross_units":s.gross,"burned_units":s.burned,"net_units":sum(s.balances.values()),
-        "balances":s.balances,"rarity_threshold_exclusive":190,"verified_genesis_score_counts_reference": {"195":376,"200":1,"220":1},
+        "balances":s.balances,"audit":s.audit,"rarity_threshold_exclusive":190,"verified_genesis_score_counts_reference": {"195":376,"200":1,"220":1},
         "note":"Not live rewards, no authorization, authenticated evidence or economic activation"})
 
 

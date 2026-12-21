@@ -26,6 +26,7 @@ ROOT = Path(__file__).resolve().parents[2]
 # Fixed repository code only, never a request-supplied import path.
 sys.path.insert(0, str(ROOT / "chain/scripts"))
 import economy_millennium
+import economy_distribution
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
@@ -156,6 +157,9 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, EOFError, http.client.HTTPException, ValueError, TypeError,
                     KeyError, AttributeError, IndexError, OverflowError):
                 self.reply_json(503, {"error": "ISBP observation unavailable"})
+            return
+        if path == "/api/v1/tokenomics/distribution":
+            self.reply_json(200, economy_distribution.demo())
             return
         if path == "/api/v1/tokenomics":
             self.reply_json(200, economy_millennium.report())

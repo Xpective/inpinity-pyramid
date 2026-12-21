@@ -336,3 +336,7 @@ und ist keine Auszahlung an Bedürftige. Keine Doppelbuchung, kein
 Remint, keine Garantie von Kaufkraft oder Inflationsausgleich.
 Finanzierungsquelle der Burn-Reserve und reale Settlement-Belege offen.
 Token-Creator-Anteil im neuen Kandidaten 13%, Rarity 2%, Humanity 10%.
+
+Die bestätigte 100-Mio.-Genesis-Liquiditätsreserve ist ausdrücklich
+keine Finanzierungsquelle des Burn-Matching. Das Demo benutzt zusätzliche
+rein synthetische Testmittel; reale Burn-Finanzierung bleibt offen.

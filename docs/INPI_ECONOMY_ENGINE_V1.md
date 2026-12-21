@@ -276,3 +276,12 @@ Distribution (auch Dezimal-Coins), Governance-Deposits, Mint,
 Fee-Collector, IBC, Vesting, Metadata, Genesis/Export und Upgrade-Replay
 prüfen. Kein globaler String-Ersatz, Reset oder zweiter Mint-Pfad.
 CI und Live-Migrationsprobe bleiben offen.
+
+Zusätzliche Absicherung: 100 Mio. Genesis-Liquiditätsreserve sind im
+Demo-Ledger gesperrt. Die 1100 INPI separat vorfinanzierte Beispielmittel
+sind eine zusätzliche rein synthetische Genesis-Allokation innerhalb
+Cap, keine neue produktive Allokation. Kein Zugriff auf die Liquiditäts-
+reserve für Humanity/Vesting/Gebühren. Jede Eventbuchung legt Brutto-,
+Burn- und Saldo-Deltas offen; Volumenereignisse sind über Fenster hinweg
+einmalig, feste synthetische Ereignisreihenfolge. Offline-Explorer-JSON:
+GET /api/v1/tokenomics/distribution, kein Mint-/Payout-Endpunkt.

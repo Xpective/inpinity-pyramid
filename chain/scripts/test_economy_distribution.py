@@ -7,7 +7,7 @@ import economy_study as e
 class DistributionTest(unittest.TestCase):
     def setUp(self):
         self.u=10**18
-        self.s=d.Study.open(100000000*self.u).event("e","emit",1,100)
+        self.s=d.Study.open(100001100*self.u,synthetic_funding=1100*self.u).event("e","emit",1,100)
 
     def test_split_and_replay(self):
         self.assertEqual(sum(d.SHARES.values()),100)
@@ -38,21 +38,26 @@ class DistributionTest(unittest.TestCase):
 
     def test_fee_and_help_atomic(self):
         with self.assertRaises(ValueError):
+            self.s.event("locked","fund","genesis_locked","wallet:a",1)
+        with self.assertRaises(ValueError):
             self.s.event("help","help","project",1)
-        s=self.s.event("f","fund","genesis_reserve","humanity_burn_reserve",50)
+        s=self.s.event("f","fund","synthetic_funding","humanity_burn_reserve",50)
         s=s.event("h","help","project",50)
         self.assertEqual(s.balances["wallet:project"],50)
         self.assertEqual(s.burned-self.s.burned,50)
-        s=s.event("f2","fund","genesis_reserve","wallet:a",1000*self.u)
+        s=s.event("f2","fund","synthetic_funding","wallet:a",1000*self.u)
         s=s.event("fee","fee","a")
         self.assertEqual(s.balances["wallet:a"],0)
         self.assertEqual(s.burned-self.s.burned,50+500*self.u)
         with self.assertRaises(ValueError):
             s.event("fee2","fee","a")
         self.assertEqual(self.s.balances.get("wallet:project"),None)
+        self.assertEqual(s.balances["genesis_locked"],100000000*self.u)
+        for event in s.audit:
+            self.assertEqual(sum(event["balance_deltas"].values())+event["burn_delta"],event["gross_delta"])
 
     def test_vesting_and_volume(self):
-        s=self.s.event("f","fund","genesis_reserve","vesting_reserve",100)
+        s=self.s.event("f","fund","synthetic_funding","vesting_reserve",100)
         s=s.event("v","vest","creator","inpi",100,0,10,20)
         with self.assertRaises(ValueError):
             s.event("c0","claim","creator",9)
@@ -74,8 +79,8 @@ class DistributionTest(unittest.TestCase):
 
     def test_no_remint_after_burn(self):
         cap=100000000000*self.u
-        s=d.Study.open(cap-3).event("e","emit",1,1)
-        s=s.event("f","fund","genesis_reserve","wallet:a",10)
+        s=d.Study.open(cap-3,synthetic_funding=10).event("e","emit",1,1)
+        s=s.event("f","fund","synthetic_funding","wallet:a",10)
         s=s.event("d","donate_burn","a",10)
         after=s.event("next","emit",2,100)
         self.assertEqual(after.gross,cap)
