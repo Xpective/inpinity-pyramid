@@ -84,3 +84,14 @@ Ob diese Felder später als eigener kanonischer Descriptor gehasht werden sollen
 ## 7. Status
 
 **Idee 366: TEILWEISE — Draft-Encoding inventarisiert und offene Versionierungs-/Proof-Grenzen dokumentiert. NOT FROZEN.** Keine Änderung an bestehenden Domain-Strings, Leaf-Preimages, Padding-Regeln oder dem Produktions-Root ist durch diesen Audit freigegeben.
+
+## 8. Compact Multiproof und Integrity Study (176–190)
+
+Neue getrennte Proof-Version 1, unveränderte Leaf-Encoding-Version 1.
+Bis 64 reale Koordinaten; kanonische row-major Leaves und aufsteigend
+sortierte binäre Heap-Helper-Indizes (Root 1). Gemeinsame Teilpfade werden
+rekonstruiert, überzählige/fehlende Helper und falsche externe Anfrage
+abgelehnt. Go- und Python-Kandidaten, keine neue RPC-/Konsensregel.
+Genesis-Audit verwendet bestehende Referenz, Artefakthashes und temporäre
+Rekonstruktion; Domain-Labels überprüft, kein formaler kryptografischer
+Freeze. Byte-Messung nur 32-Byte-Hashes, ohne Indizes/Metadaten.

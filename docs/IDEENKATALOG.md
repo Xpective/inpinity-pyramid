@@ -572,3 +572,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Kompiliertes Modulprofil, Versions-/Store-/Permission-Probes, Abhängigkeits-Review und native Projektionen integriert; bestehender Vier-Validatoren-Drill um kryptografische Commit-Prüfung ergänzt.
 - [ ] Neue CI/Betreiberabnahme, verbindliche native Unit-Entscheidung, echte Store-Migrationen, produktive Creator/Tokenfactory/INPI-Ausführung, externe IBC-Verbindungen und sichere x/chain-Ablösung offen.
+
+### Entwicklungsnachtrag 176–190
+
+- [x] Compact Multiproof, Genesis-Integritätsbericht und read-only Transaktionsordnungsstudie integriert.
+- [ ] Neue CI/Betreiberabnahme, formale Encoding-Freigabe, unabhängige Archive und zukünftige Proposer-Policy bleiben offen.

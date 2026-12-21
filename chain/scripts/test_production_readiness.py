@@ -49,3 +49,15 @@ class ReadinessTest(unittest.TestCase):
         self.assertIn("pyramid",r["groups"])
         self.assertIn("chain/app/app.go",r["scaffold_reference_candidates"])
         self.assertFalse(r["compiled_revision_matches_clean_checkout"])
+
+    def test_sdk_export_omits_only_known_stateless_modules(self):
+        profile=fixture()["profile"]
+        for k in ("runtime","06-solomachine","07-tendermint"):
+            profile["default_genesis_modules"].append(k)
+            profile["compiled_versions"][k]=0
+        state=dict.fromkeys(p.REQUIRED,{})
+        self.assertEqual(p.state_module_coverage(state,profile),["06-solomachine","07-tendermint","runtime"])
+        with self.assertRaises(ValueError):p.state_module_coverage(dict(state,unknown={}),profile)
+        with self.assertRaises(ValueError):p.state_module_coverage({k:v for k,v in state.items() if k!="bank"},profile)
+        profile["compiled_versions"]["runtime"]=1
+        with self.assertRaises(ValueError):p.state_module_coverage(state,profile)

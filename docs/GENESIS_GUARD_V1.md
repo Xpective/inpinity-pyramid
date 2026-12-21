@@ -51,3 +51,9 @@ Präfixlängen, berechnet beide SHA-256 und prüft den Baum gegen den Root.
 Bei Descriptor-Drift wird keine weitere Ausgabe freigegeben. Die Hashes
 sind lokal berechnet und keine unabhängigen Trust Anchors; der bestehende
 Artefaktvergleich bleibt maßgeblich. Neue CI/Live-Abnahme offen.
+
+176–190: genesis_integrity.py erzeugt kompakten Proof aus vorhandenen
+unabhängigen Python-Pfaden, bindet fünf Artefaktdateien, rekonstruiert eine
+lokale Kopie und vergleicht optional Live GenesisInfo. Der bestehende
+Produktionsroot bleibt unverändert. Lokale Kopie belegt keine unabhängige
+Storage-Verfügbarkeit oder AppHash-Recovery.

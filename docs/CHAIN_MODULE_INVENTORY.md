@@ -176,3 +176,10 @@ in app, x, proto und chaind, gruppiert Pakete/Tests, bindet Dateihashes
 und listet textuelle x/chain-Referenzkandidaten. Kompilierter VCS-Stand
 wird getrennt gegen den sauberen Checkout geprüft. Kein vollständiger
 semantischer Referenznachweis und keine Löschfreigabe.
+
+Korrektur nach Go-CI 50897116650: tatsächlicher SDK-Export enthält 19
+Module, Default-Genesis 22; ausschließlich runtime, 06-solomachine und
+07-tendermint (je Version 0) fehlen. Diese bekannten Auslassungen werden
+explizit berichtet, fehlende zustandsführende oder zusätzliche Module
+weiter abgelehnt. Beide signierten Quorum-Drills bestanden; Cold-Restore
+brach zuvor an der zu strengen Modulgleichheit ab. Neue CI ausstehend.

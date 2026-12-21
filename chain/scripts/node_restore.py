@@ -523,6 +523,11 @@ def drill(tmp, study_dir=None):
                         print("SKIP second filesystem unavailable", flush=True)
                     from recovery_checkpoint import exercise as checkpoint_exercise
                     checkpoint_bundle=checkpoint_exercise(rpc,other,network,fingerprint,before,raw)
+                    from transaction_order_lab import compare as compare_order
+                    order_report=compare_order(json.loads(raw))
+                    require(not order_report["consensus_changed"] and not order_report["execution_replayed"]
+                            and sum(r["transactions"] for r in order_report["rows"])==len(ids),"order observation mismatch")
+                    print("PASS signed archive order study",order_report["report_sha256"],flush=True)
                     study = (fingerprint, window, index["archive_sha256"])
                 print("Peer comparison", json.dumps(peers), flush=True)
         signed = number(json.loads((source / "data/priv_validator_state.json").read_bytes())["height"])

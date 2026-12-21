@@ -325,3 +325,8 @@ keine echten externen Anchors, keine AppHash-Recovery daraus.
 Abhängigkeitsgraph ist keine Upgrade-Freigabe. EVM optional und nicht
 aktiviert; externe IBC-Verbindungen erst nach nativer Migration und
 Gegenstellen-Proofs. Keine Konsensänderung.
+
+176–190: Compact Proof ist ein off-chain Kandidat mit eigener Formatversion.
+Transaktionsordnungsstudie verwendet synthetische Hash-Modulo-Referenzen,
+keine DEC-002-Entscheidung und keine Neusortierung im Konsens. Genesis-Root
+und historische Einzelproofs unverändert; formaler Freeze offen.

@@ -50,7 +50,9 @@ jobs:
       - name: Restart continuity evidence tests
         run: python -B -m unittest discover -s chain/scripts -p test_restart_evidence.py -v
       - name: Genesis guard reference tests
-        run: python -B -m unittest discover -s chain/scripts -p test_genesis_guard.py -v
+        run: |
+          python -B -m unittest discover -s chain/scripts -p test_genesis_guard.py -v
+          python -B -m unittest discover -s chain/scripts -p test_genesis_integrity.py -v
       - name: Offline block-slot scenario tests
         run: python -B -m unittest discover -s chain/scripts -p test_block_slot_study.py -v
       - name: Offline sparse slot lifecycle and allocator comparison
