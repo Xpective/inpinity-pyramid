@@ -3,15 +3,19 @@ package app
 import (
 	"bytes"
 	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
+	"slices"
 	"testing"
 	"time"
 
 	"cosmossdk.io/log/v2"
 	abci "github.com/cometbft/cometbft/abci/types"
+	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	dbm "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/baseapp"
 	"github.com/cosmos/cosmos-sdk/client/flags"
@@ -104,7 +108,13 @@ func TestPyramidRecoveryAndIndependentReplay(t *testing.T) {
 	state[pyramidtypes.ModuleName] = first.AppCodec().MustMarshalJSON(genesis)
 	payload, err := json.Marshal(state)
 	require.NoError(t, err)
-	start := time.Unix(1700000000, 0).UTC()
+	fixture := readContract(t).Replay
+	require.Equal(t, []int64{3, 99, 101, 110}, fixture.Heights)
+	invalid, err := hex.DecodeString(fixture.InvalidTx)
+	require.NoError(t, err)
+	require.NotEmpty(t, invalid)
+	codes := make(map[int64]uint32)
+	start := time.Unix(fixture.Start, 0).UTC()
 	for _, instance := range []*App{first, second} {
 		params := *simtestutil.DefaultConsensusParams
 		_, err := instance.InitChain(&abci.RequestInitChain{
@@ -116,17 +126,35 @@ func TestPyramidRecoveryAndIndependentReplay(t *testing.T) {
 
 	step := func(instance *App, height int64) []byte {
 		t.Helper()
+		var txs [][]byte
+		if slices.Contains(fixture.Heights, height) {
+			txs = [][]byte{bytes.Clone(invalid)}
+		}
 		response, err := instance.FinalizeBlock(&abci.RequestFinalizeBlock{
 			Height: height, Time: start.Add(time.Duration(height) * time.Second),
 			NextValidatorsHash: validators.Hash(),
+			Txs:                txs,
 		})
 		require.NoError(t, err, "finalize height %d", height)
+		require.Len(t, response.TxResults, len(txs))
+		if len(txs) > 0 {
+			code := response.TxResults[0].Code
+			require.NotZero(t, code)
+			if want, ok := codes[height]; ok {
+				require.Equal(t, want, code, "rejection at %d", height)
+			}
+			codes[height] = code
+		}
 		hash := bytes.Clone(response.AppHash)
 		require.Len(t, hash, sha256.Size)
 		_, err = instance.Commit()
 		require.NoError(t, err)
 		require.Equal(t, height, instance.LastBlockHeight())
 		require.Equal(t, hash, instance.LastCommitID().Hash, "commit height %d", height)
+		ctx := instance.NewUncachedContext(true, cmtproto.Header{Height: height})
+		root, err := instance.PyramidKeeper.GenesisSlotRoot.Get(ctx)
+		require.NoError(t, err)
+		require.Equal(t, expected.GenesisSlotRoot[:], root)
 		assertBankSupply(t, instance)
 		return hash
 	}
@@ -137,6 +165,10 @@ func TestPyramidRecoveryAndIndependentReplay(t *testing.T) {
 
 	image := recoveryImage(t, db)
 	pin := sha256.Sum256(image)
+	versions := first.ModuleManager.GetVersionMap()
+	t.Logf("checkpoint source=%s height=%d go=%s pyramid=%d genesis=%x image=%x app=%x",
+		restoreChain, checkpoint, runtime.Version(), versions[pyramidtypes.ModuleName],
+		sha256.Sum256(payload), pin, first.LastCommitID().Hash)
 	rehearseCreatorUpgrade(t, image, pin, expected, step)
 	path := filepath.Join(t.TempDir(), "application.json")
 	require.NoError(t, os.WriteFile(path, image, 0o600))
@@ -150,6 +182,7 @@ func TestPyramidRecoveryAndIndependentReplay(t *testing.T) {
 		simtestutil.AppOptionsMap{flags.FlagHome: t.TempDir()}, baseapp.SetChainID(restoreChain))
 	require.Equal(t, checkpoint, restored.LastBlockHeight())
 	require.Equal(t, first.LastCommitID(), restored.LastCommitID())
+	require.Equal(t, versions, restored.ModuleManager.GetVersionMap())
 	assertBankSupply(t, restored)
 	exported, _ := exportPyramidGenesis(t, restored)
 	assertProductionGenesisEquivalent(t, expected, exported)

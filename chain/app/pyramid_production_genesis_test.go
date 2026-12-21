@@ -219,9 +219,14 @@ func TestAppProductionGenesisImportExportRoundTrip(t *testing.T) {
 	secondState[pyramidtypes.ModuleName] = firstExportJSON
 
 	initGenesisAllowEmptyValidatorSet(t, secondApp, secondState)
-	secondExport, _ := exportPyramidGenesis(t, secondApp)
+	secondExport, secondJSON := exportPyramidGenesis(t, secondApp)
 	assertProductionGenesisEquivalent(t, expected, secondExport)
 	assertProductionGenesisEquivalent(t, expected, firstExport)
 
 	require.Equal(t, firstExport.GenesisSlotRoot, secondExport.GenesisSlotRoot)
+	require.JSONEq(t, string(firstExportJSON), string(secondJSON))
+	for _, exported := range []*pyramidtypes.GenesisState{firstExport, secondExport} {
+		require.Equal(t, uint64(999999), exported.PiDigitsUncompressedLength)
+		require.Equal(t, uint64(999999), exported.PhiDigitsUncompressedLength)
+	}
 }

@@ -12,7 +12,7 @@ class ReleaseTest(unittest.TestCase):
     def setUp(self):
         def enc(data):
             return base64.b64encode(data).decode()
-        self.compiled = dict(schema="inpinity.compiled.v1", go="go1.26.11", app_version="fixture",
+        self.compiled = dict(schema="inpinity.compiled.v1", go="go1.26.11", block=11, app_version="fixture",
                              modules=dict(pyramid=1, bank=1, staking=1, gov=1, mint=1))
         self.trail = dict(genesis_slot_root=r.ROOT, steps=[])
         p = dict(schema_version=1, genesis_complete_rows="1000", genesis_slot_count="1000000",
@@ -32,6 +32,35 @@ class ReleaseTest(unittest.TestCase):
 
     def check(self, doc):
         r.check_state(doc, "fixture", "stake", r.local_reference(), self.compiled, self.trail)
+
+    def test_matrix(self):
+        for params in ("consensus_params", "consensus"):
+            doc = copy.deepcopy(self.doc)
+            version = {"version": {"app": "1"}}
+            doc[params] = version if params == "consensus_params" else {"params": version}
+            with self.assertRaises(ValueError):
+                self.check(doc)
+        for block in (True, 10, 12):
+            with self.assertRaises(ValueError):
+                r.check_versions(self.doc, dict(self.compiled, block=block))
+
+    def test_archive_budget(self):
+        self.assertEqual(r.decode_archive("YWJj", 3), b"abc")
+        for value, size in (("YWJj", 2), ("YWJj", 4), ("A"*1000000, 3), ("!!!!", 3)):
+            with self.assertRaises(ValueError):
+                r.decode_archive(value, size)
+
+    def test_contract_corpus(self):
+        ref = cost.reference
+        contract = json.loads(r.CONTRACT.read_bytes())
+        self.assertEqual(contract["production"], json.loads((r.BASE/"manifest.json").read_bytes()))
+        self.assertEqual(len(contract["cases"]), 3)
+        for case in contract["cases"]:
+            count = case["slots"]
+            data = ref.GenesisArtifacts({"genesis_slot_count": count}, case["pi"].encode(), case["phi"].encode())
+            self.assertEqual(ref.compute_genesis_root(data).hex(), case["root"])
+            for name in ("pi", "phi"):
+                self.assertEqual(r.sha(case[name][:count-1].encode()), case[name+"Hash"])
 
     def test_profile(self):
         self.check(self.doc)

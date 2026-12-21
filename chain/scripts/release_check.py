@@ -30,10 +30,35 @@ def unique(pairs):
     return obj
 
 
+CONTRACT = REPO / "chain/app/testdata/genesis_contract_v1.json"
+
+
+def check_versions(doc, compiled):
+    contract = json.loads(CONTRACT.read_bytes(), object_pairs_hook=unique)
+    require(contract["schema"] == "inpinity.genesis-contract.v1", "Unknown contract")
+    state = doc["app_state"]["pyramid"]
+    params = doc.get("consensus", {}).get("params", {})
+    legacy = doc.get("consensus_params", {})
+    versions = [number(p.get("version", {}).get("app", 0)) for p in (params, legacy) if p]
+    require(len(set(versions)) <= 1, "Conflicting consensus versions")
+    actual = dict(block=number(compiled["block"]), app=versions[0] if versions else 0,
+                  pyramid=number(compiled["modules"]["pyramid"]), genesis=number(state["schema_version"]))
+    require(actual == contract["versions"], "Unsupported Genesis and protocol combination")
+
+
+def decode_archive(value, size):
+    require(type(size) is int and 0 < size <= 1_000_000 and type(value) is str
+            and len(value) == 4*((size+2)//3), "Unexpected compressed archive length")
+    raw = base64.b64decode(value, validate=True)
+    require(len(raw) == size, "Compressed size mismatch")
+    return raw
+
+
 def check_state(doc, network, denom, rules, compiled, trail):
     require(re.fullmatch(r"[a-zA-Z0-9._-]{1,50}", network) and doc["chain_id"] == network,
             "Unexpected chain ID")
     require(re.fullmatch(r"[a-zA-Z][a-zA-Z0-9/:._-]{2,127}", denom), "Invalid denomination")
+    check_versions(doc, compiled)
     state = doc["app_state"]
     gov = state["gov"]["params"]
     coins = gov["min_deposit"]
@@ -53,7 +78,7 @@ def check_state(doc, network, denom, rules, compiled, trail):
             "Genesis geometry or root mismatch")
     payloads = {s["kind"]: s["payload"] for s in trail["steps"]}
     for name, integer in (("pi", "3"), ("phi", "1")):
-        packed = base64.b64decode(p[name+"_digits_gzip"], validate=True)
+        packed = decode_archive(p[name+"_digits_gzip"], payloads[name+"_compressed_artifact"]["bytes"])
         plain = payloads[name+"_uncompressed_digits"]
         require(p[name+"_integer_part"] == integer and
                 number(p[name+"_digits_uncompressed_length"]) == plain["bytes"] == 1_000_000 and
@@ -67,7 +92,7 @@ def provenance():
         return subprocess.check_output(["git", *args], cwd=REPO, text=True, timeout=15).strip()
     commit = git("rev-parse", "HEAD")
     files = ["scripts/gen_genesis.py", "scripts/build_production_genesis.py", "chain/go.mod",
-             "chain/go.sum", "chain/app/testdata/rules_v1.json", "scripts/genesis_merkle.py"]
+             "chain/go.sum", "chain/app/testdata/rules_v1.json", "chain/app/testdata/genesis_contract_v1.json", "scripts/genesis_merkle.py"]
     files += ["artifacts/genesis/"+name for name in
               ("manifest.json", "pi_dec.bin.gz", "phi_dec.bin.gz", "pi_int.txt", "phi_int.txt")]
     hashes = {}
@@ -79,8 +104,9 @@ def provenance():
 
 
 def inspect(genesis, binary, network, denom, pin=None):
-    require(genesis.stat().st_size <= 64*1024*1024, "Oversized Genesis")
-    raw = genesis.read_bytes()
+    with genesis.open("rb") as stream:
+        raw = stream.read(64*1024*1024+1)
+    require(len(raw) <= 64*1024*1024, "Oversized Genesis")
     doc = json.loads(raw, object_pairs_hook=unique)
     rules = local_reference()
     source = provenance()

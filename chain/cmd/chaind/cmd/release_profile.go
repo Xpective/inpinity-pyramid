@@ -7,6 +7,7 @@ import (
 	"runtime/debug"
 
 	"cosmossdk.io/log/v2"
+	cmtversion "github.com/cometbft/cometbft/version"
 	dbm "github.com/cosmos/cosmos-db"
 	"github.com/cosmos/cosmos-sdk/client/flags"
 	"github.com/spf13/cobra"
@@ -43,6 +44,7 @@ func releaseProfileCmd() *cobra.Command {
 			instance := app.New(log.NewNopLogger(), db, true, profileHome(dir))
 			result := map[string]any{
 				"schema":  "inpinity.compiled.v1",
+			"block":   cmtversion.BlockProtocol,
 				"go":      runtime.Version(),
 				"modules": instance.ModuleManager.GetVersionMap(),
 			}

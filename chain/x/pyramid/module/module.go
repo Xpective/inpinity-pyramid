@@ -95,9 +95,12 @@ func (am AppModule) InitGenesis(
 		panic(fmt.Errorf("unmarshal %s genesis state: %w", pyramidtypes.ModuleName, err))
 	}
 
-	if err := am.keeper.InitGenesis(ctx, &genState); err != nil {
+	// Publish all five fields together only after the keeper succeeds.
+	staged, publish := ctx.CacheContext()
+	if err := am.keeper.InitGenesis(staged, &genState); err != nil {
 		panic(fmt.Errorf("initialize %s genesis state: %w", pyramidtypes.ModuleName, err))
 	}
+	publish()
 }
 
 func (am AppModule) ExportGenesis(
