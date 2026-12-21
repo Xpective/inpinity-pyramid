@@ -109,7 +109,7 @@ Wiederanlauf mit unverändertem Haltblock und Vergleich über 100 Höhen.
 ### Transaktionen während des gewichteten Stillstands
 
 Im isolierten zweiten Netz verfügen 40 zusätzliche Testkonten über je
-10 stake. Vier parallele CLI-Aufrufe senden aus der Warteschlange jeweils
+50 stake. Vier parallele CLI-Aufrufe senden aus der Warteschlange jeweils
 1 oder 100 stake an den ersten Validator. Alle 40 müssen vor dem Neustart
 im lokalen Mempool erscheinen. Nach dem Neustart prüft der Test jede
 TX-ID und den erwarteten Code unabhängig von der Reihenfolge der Einreichung.
@@ -123,3 +123,21 @@ Konsensstillstand und RPC-Abfrage. Die Ausgabe trennt CheckTx-Latenzen
 und die Zeit vom Start des vierten Prozesses bis zur letzten beobachteten
 Aufnahme. Die Perzentile verwenden den nächsthöheren Rang. Aus diesem
 Wiederanlauf lässt sich keine maximale Transaktionsrate ableiten.
+
+### Laufende Blockproduktion und Konzentration
+
+Nach dem Wiederanlauf folgen 100 und 250 signierte Überweisungen bei vier
+aktiven Validatoren. Je Welle werden bis zu 40 Konten mit vier parallelen
+CLI-Aufrufen genutzt. Jede Welle wartet auf die Aufnahme aller TX, bevor
+ein Konto wiederverwendet wird. Die Hälfte der Aufträge überschreitet
+absichtlich das Testguthaben. Die gemessene Rate umfasst CLI und Wartezeit.
+Die Felder mit Suffix `per_second_milli` sind Tausendstel TX pro Sekunde.
+Die Beobachtung beginnt nach dem Versenden einer Welle, daher ist die
+gemessene Zeit bis zur Beobachtung eine obere Schranke für die Aufnahme.
+Jeder Lauf prüft die Belege und gleicht vier Indexkopien ab.
+
+Die Konzentrationsanalyse gibt die kleinste Zahl der stärksten Validatoren
+mit mehr als zwei Dritteln der Stimmen und die tolerierbare ausgefallene
+Stimmkraft aus. Die effektive Anzahl ist das Quadrat der gesamten Stimmkraft
+geteilt durch die Summe der quadrierten Einzelgewichte. Mehrere Schlüssel
+können demselben Betreiber gehören.

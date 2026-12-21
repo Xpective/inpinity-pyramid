@@ -18,7 +18,7 @@ import tomllib
 from block_evidence import ROOT, block_record, hash32, number, require, rpc_client
 from node_restore import CHAIN, configure, history, startup_error
 from state_compare import compare_records
-from validator_window import address, members, votes
+from validator_window import address, members, votes, summarize
 
 
 def free_ports():
@@ -193,6 +193,10 @@ def drill(tmp, weighted=False):
             rows = history(primary, network, drained, halted+1)
             evidence["burst"] = dict(timing, **burst_drill.verify_window(
                 tmp, nodes, network, sha256(raw).hexdigest(), rows, sent))
+            for count in (100, 250):
+                result = burst_drill.live_load(tmp, nodes, wallet, network, ports[0],
+                                               sha256(raw).hexdigest(), count, history, ready)
+                print("PASS live load", json.dumps(result, sort_keys=True), flush=True)
         statuses = ready(nodes, network, max(102, halted+10))
         require(identities(statuses, weights) == powers and statuses[3]["node_info"]["id"] == ids[3],
                 "Changed identity after restart")
@@ -211,7 +215,7 @@ def drill(tmp, weighted=False):
             ready(nodes[:1], network, height+2)
             require(base64.b64decode(info["last_block_app_hash"], validate=True).hex() ==
                     block_record(primary, height+1, network=network)["prior_app_hash"], "ABCI mismatch")
-        return dict(network=network, validators=4, weights=weights, **evidence,
+        return dict(network=network, validators=4, weights=weights, concentration=summarize(powers), **evidence,
                     halted_height=halted, halt_hash=anchor,
                     resumed_votes=sorted(counts.values()), compared=checks[0], abci_checks=len(checks))
 

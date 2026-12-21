@@ -126,3 +126,17 @@ Lokale Abnahme bei `1e06275`: 7/7 Creator- und 8/8 Tokenfactory-Tests,
 77/77 Skripttests, gesamte Go-Suite, Vet, Build und mod verify bestanden.
 Audit 237/237, Node 10558 synchronisiert. Keine tatsächliche Claim-,
 Lock-, Score- oder Bank-Aktivierung.
+
+## Beobachtungen zu Ideen 80 bis 83
+
+Die Offline-Funktion `creator_signals` in `chain/scripts/interop_review.py`
+prüft drei Vorschläge pro Projekt, Quelle und Zeitstempel. Sie verwendet
+Sekunden, INPI-Basiseinheiten mit expliziter Dezimalzahl und ganzzahlige
+Bestände mit derselben Einheit wie die Projekt-Supply. Die Schwellen sind
+streng unter 48 Stunden, unter 100 INPI und über 90 Prozent Creator-Anteil.
+Fehlende Werte bleiben unbekannt. Bei Supply null ist der Anteil undefiniert.
+Idee 83 bleibt im stündlichen Vergleich `reconcile` getrennt.
+
+Die Quelle ist eine Eingabe. Liquidität, Eigentümerzuordnung, Aktualität
+und Vollständigkeit sind extern zu belegen. Die Beobachtungen lösen keine
+automatischen Sperren, Score-Änderungen oder Auszahlungen aus.

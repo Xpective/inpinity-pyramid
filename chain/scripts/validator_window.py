@@ -43,6 +43,7 @@ def members(rpc, height):
 
 
 def summarize(powers):
+    require(powers and all(type(w) is int and w > 0 for w in powers.values()), "Invalid weights")
     total = sum(powers.values())
     ranked = sorted(powers.items(), key=lambda pair: (-pair[1], pair[0]))
     accumulated = 0
@@ -50,7 +51,16 @@ def summarize(powers):
         accumulated += weight
         if 3 * accumulated >= total:
             break
-    return {"size": len(ranked), "total_power": total, "largest": ranked[0][0],
+    quorum = (2 * total)//3 + 1
+    cumulative = 0
+    for signing, (_, weight) in enumerate(ranked, 1):
+        cumulative += weight
+        if cumulative >= quorum:
+            break
+    return {"minimum_signers_by_power": signing, "required_power": quorum,
+            "max_offline_power": total-quorum,
+            "effective_count": str(Fraction(total**2, sum(w*w for w in powers.values()))),
+            "size": len(ranked), "total_power": total, "largest": ranked[0][0],
             "largest_share": str(Fraction(ranked[0][1], total)),
             "at_least_third": [key for key, weight in ranked if 3 * weight >= total],
             "minimum_for_one_third": count}

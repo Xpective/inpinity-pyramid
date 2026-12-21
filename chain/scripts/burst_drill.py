@@ -23,7 +23,7 @@ def prepare(binary, home, env, private):
         # Never pass key creation output to the job log.
         name = f"burst{i}"
         command("keys", "add", name)
-        command("genesis", "add-genesis-account", name, "10stake")
+        command("genesis", "add-genesis-account", name, "50stake")
     return command, command("keys", "show", "validator0", "-a")
 
 
@@ -33,7 +33,8 @@ def percentiles(values):
     return {f"p{p}": ordered[(len(ordered)*p-1)//100] for p in (50, 95, 99, 100)}
 
 
-def submit(wallet, network, port, rpc):
+def submit(wallet, network, port, rpc, *, count=COUNT, halted=True):
+    require(1 <= count <= COUNT, "Invalid wave size")
     command, recipient = wallet
 
     def send(i):
@@ -47,15 +48,17 @@ def submit(wallet, network, port, rpc):
         return hash32(response["txhash"]), (5 if i % 2 else 0, start, monotonic_ns())
 
     with ThreadPoolExecutor(max_workers=4) as pool:
-        sent = dict(pool.map(send, range(COUNT)))
-    require(len(sent) == COUNT, "Repeated TX")
+        sent = dict(pool.map(send, range(count)))
+    require(len(sent) == count, "Repeated TX")
+    if not halted:
+        return sent
     pending = number(rpc("num_unconfirmed_txs")["n_txs"])
     require(pending == COUNT, f"Unexpected queued count {pending}")
     print("PASS queued during halt", pending, flush=True)
     return sent
 
 
-def observe(rpc, halted, sent, restart):
+def observe(rpc, halted, sent, restart, *, observations=None):
     seen = {}
     height = halted
     deadline = restart + 120*10**9
@@ -72,13 +75,15 @@ def observe(rpc, halted, sent, restart):
             key = sha256(base64.b64decode(encoded, validate=True)).hexdigest()
             require(key in sent and key not in seen, "Unexpected or duplicate TX")
             seen[key] = monotonic_ns()
+    if observations is not None:
+        observations.update(seen)
     return height, dict(
         cli_check_ns=percentiles([end-start for _, start, end in sent.values()]),
         cli_to_observation_ns=percentiles([seen[k]-v[1] for k, v in sent.items()]),
         restart_to_drain_ns=max(seen.values())-restart)
 
 
-def verify_window(tmp, nodes, network, fingerprint, records, sent):
+def verify_window(tmp, nodes, network, fingerprint, records, sent, *, expected=COUNT):
     baseline = None
     gas = []
     for i, node in enumerate(nodes):
@@ -98,7 +103,7 @@ def verify_window(tmp, nodes, network, fingerprint, records, sent):
                 "Validator archive or gas disagreement")
 
     receipts = baseline["transactions"]
-    require(len(receipts) == len(sent) == len(gas) == COUNT and min(gas) > 0 and
+    require(len(receipts) == len(sent) == len(gas) == expected and min(gas) > 0 and
             {r["txid"]: r["code"] for r in receipts} == {k: v[0] for k, v in sent.items()},
             "Wrong execution results")
     sizes = []
@@ -111,7 +116,39 @@ def verify_window(tmp, nodes, network, fingerprint, records, sent):
         root = build(ctx, txs)[0]
         for j, tx in enumerate(txs):
             verify(ctx, len(txs), j, tx, build(ctx, txs, j)[2], root)
-    require(max(sizes) > 16, "No multi-group block")
-    return dict(block_loads=sizes, occupied=baseline["occupied"], verified=len(receipts),
+    if expected == COUNT:
+        require(max(sizes) > 16, "No multi-group block")
+    else:
+        require(len(sizes) > 1, "Expected several nonempty blocks")
+    return dict(blocks=len(records), archive_bytes=len(raw),
+                sqlite_bytes=(tmp/"burst-0.sqlite").stat().st_size, block_loads=sizes, occupied=baseline["occupied"], verified=len(receipts),
                 failed=sum(r["code"] != 0 for r in receipts), gas_total=sum(gas),
                 gas_used=percentiles(gas), index_sha256=baseline["index_sha256"])
+
+
+def live_load(tmp, nodes, wallet, network, port, fingerprint, count, history, ready):
+    """Reuse a sender only after the previous wave is included. No validator stops."""
+    require(count in (100, 250), "Unknown load")
+    rpc = nodes[0][-1]
+    first = height = number(rpc("status")["sync_info"]["latest_block_height"])
+    started = monotonic_ns()
+    sent, seen = {}, {}
+    while len(sent) < count:
+        wave_start = monotonic_ns()
+        wave = submit(wallet, network, port, rpc, count=min(COUNT, count-len(sent)), halted=False)
+        require(not sent.keys() & wave.keys(), "Duplicate across waves")
+        height, _ = observe(rpc, height, wave, wave_start, observations=seen)
+        sent.update(wave)
+    elapsed = max(seen.values()) - started
+    require(elapsed > 0 and len(seen) == count, "Incomplete load")
+    ready(nodes, network, height+1)
+    records = history(rpc, network, height, first+1)
+    folder = tmp/f"live-{count}"
+    folder.mkdir()
+    result = verify_window(folder, nodes, network, fingerprint, records, sent, expected=count)
+    require(result["failed"] == count//2, "Unbalanced workload")
+    return dict(result, elapsed_ns=elapsed,
+                included_per_second_milli=count*10**12//elapsed,
+                success_per_second_milli=(count-result["failed"])*10**12//elapsed,
+                cli_check_ns=percentiles([end-start for _, start, end in sent.values()]),
+                observation_upper_ns=percentiles([seen[k]-v[1] for k, v in sent.items()]))

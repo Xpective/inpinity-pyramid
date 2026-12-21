@@ -153,6 +153,30 @@ def registry(assets):
     return result
 
 
+def creator_signals(project, source, at, *, launched, liquidity, inpi_decimals,
+                    creator_units, supply):
+    """Ideas 80–82. Explicit synthetic snapshot, never a score or sanction."""
+    label(project)
+    label(source)
+    natural(at)
+    natural(inpi_decimals, 0, 36)
+    for value in (liquidity, creator_units, supply):
+        if value is not None:
+            natural(value, 0, 2**256-1)
+    if launched is not None:
+        natural(launched, 0, at)
+    if creator_units is not None and supply is not None:
+        require(creator_units <= supply, "Holding exceeds supply")
+    checks = {
+        "age_under_48h": None if launched is None else at-launched < 48*3600,
+        "liquidity_under_100_inpi": None if liquidity is None else liquidity < 100*10**inpi_decimals,
+        "creator_over_90pct": None if not supply or creator_units is None else
+            10*creator_units > 9*supply,
+    }
+    return dict(schema="inpinity.creator.observation.v1", project=project, source=source,
+                at=at, checks=checks, mode="offline_review_only")
+
+
 def reconcile(assets, key, samples):
     """Hourly aligned snapshots (Unix second, total origin supply, locked, issued)."""
     require(key in assets, "unknown asset")

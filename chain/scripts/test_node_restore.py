@@ -237,3 +237,16 @@ class BurstTest(unittest.TestCase):
         self.assertEqual((result["occupied"], result["gas_total"], result["failed"]), (3, 120, 20))
         with self.assertRaisesRegex(ValueError, "disagreement"):
             run(lambda method, height: rpc(method, height, gas=4))
+
+    def test_quorum_concentration(self):
+        from validator_window import summarize
+        uniform = summarize(dict.fromkeys("abcd", 100))
+        self.assertEqual((uniform["effective_count"], uniform["max_offline_power"]), ("4", 133))
+        weighted = summarize(dict(zip("abcd", [80,80,80,120])))
+        self.assertEqual((weighted["required_power"], weighted["max_offline_power"],
+                          weighted["minimum_signers_by_power"]), (241,119,3))
+        self.assertEqual(summarize({"a": 2, "b": 1})["minimum_signers_by_power"], 2)
+        self.assertEqual(summarize({"a": 3, "b": 1})["minimum_signers_by_power"], 1)
+        for bad in ({}, {"a": True}, {"a": 0}):
+            with self.assertRaises(ValueError):
+                summarize(bad)

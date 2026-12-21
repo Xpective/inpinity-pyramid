@@ -101,3 +101,22 @@ class Review(unittest.TestCase):
         for row in [(3599, 1, 0, 0), (3600, 0, 1, 0), (3600, 1, 0, -1), (3600, True, 0, 0)]:
             with self.assertRaises(ValueError):
                 r.reconcile(self.assets, self.key, [(0, 1, 0, 0), row])
+
+    def test_creator_boundaries(self):
+        for delta in (-1, 0, 1):
+            row = r.creator_signals("alpha", "fixture", 48*3600, launched=max(0, -delta),
+                                    liquidity=100*10**18+delta, inpi_decimals=18,
+                                    creator_units=9*10**40-delta, supply=10**41)
+            self.assertEqual(list(row["checks"].values()), [delta < 0]*3)
+            self.assertEqual(row["mode"], "offline_review_only")
+
+    def test_creator_unknown_and_invalid(self):
+        args = dict(launched=None, liquidity=None, inpi_decimals=6, creator_units=0, supply=0)
+        def run(**changes):
+            return r.creator_signals("alpha", "fixture", 12, **dict(args, **changes))["checks"]
+        self.assertEqual(list(run().values()), [None]*3)
+        self.assertTrue(run(liquidity=0)["liquidity_under_100_inpi"])
+        for bad in (dict(launched=13), dict(liquidity=True), dict(creator_units=1),
+                    dict(supply=-1), dict(inpi_decimals=37)):
+            with self.assertRaises(ValueError):
+                run(**bad)
