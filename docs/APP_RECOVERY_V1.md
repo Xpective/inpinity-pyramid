@@ -412,3 +412,13 @@ Archivs, nicht Teil des Restore-Pfads oder der Blockproduktion.
 
 Nachtrag: beide CI-Läufe für f39808d (50878193937/50878194078)
 vollständig erfolgreich, einschließlich signed-TX-Cold-Restore-Drill.
+
+### Betreiberabnahme a7e4b25
+
+Guardian 4 Tests inkl. 4096 Signermengen, Adapter, alle Go-Tests/Vet/
+Build/Mod Verify und beide CI 50879662124/50879662083 bestanden.
+Lokaler Checkpoint H16000: 3/3/0 Stimmen, zwei Gruppen, 6 Signaturen,
+NO_QUORUM bei 0/0/0; keine Konsensautorität, keine echte Qualifikation.
+Node 16628 synchronisiert, Git 0/0, 248/248 Markdown, Matrix 106/125/160.
+Externe Witness-Studie 109–116 nutzt denselben Checkpoint, kein Zugriff
+auf Node-State oder Wallet, kein Mainnet-Anker.

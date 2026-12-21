@@ -657,3 +657,35 @@ Replay, historische Schlüssel-Neuzuordnung und eine kompromittierte
 Einzelgruppe werden separat geprüft. Konfliktvergleich akzeptiert
 verschiedene Blockzeiten innerhalb derselben Registry-Epoche am selben
 Height als Prüfhinweis; keine automatische Revocation oder Chain-Folge.
+
+## Entwicklungsnachtrag 109–116 — Cross-chain Witness Study
+
+`chain/scripts/witness_external.py prepare` re-verifiziert das vorhandene
+Recovery-Archiv gegen externen Pin; OP_RETURN ist exakt 6a20 || 32 Byte
+Checkpoint-Hash. Kein Wallet, keine Zahlung, kein Broadcast. Bitcoin-
+Verifier `witness_bitcoin.py` parst stripped Tx-Serialisierung, verlangt
+exakt einen Nullwert-Anchor-Output, prüft TXID, Merkle-Pfad inkl.
+Odd-Padding, Header-Ancestry und PoW gegen nBits/Netzwerk-Limit.
+Bestätigungen nur relativ zu einem separat vertrauenswürdig gepinnten
+Tip. Keine vollständige Difficulty-/Retarget-/UTXO-/Fork-Choice-Prüfung,
+keine Aussage über aktuell kanonische Chain oder absolute Finalität.
+Regtest-Fixtures sind keine Mainnet-Belege. Bitcoin-Referenz:
+https://developer.bitcoin.org/reference/block_chain.html und
+https://developer.bitcoin.org/reference/transactions.html.
+Ethereum-Adapter `witness_ethereum.py`: vorgeschlagene ABI anchor(bytes32)
+und CheckpointAnchored(bytes32), Chain-ID/Contract/Trust-Root als explizite
+Eingabe. Fordert Proof-Komponenten an, verweigert finalized stets bis
+fork-aware Beacon-BLS-/SSZ-/Execution-Ancestry-/Receipt-MPT-Verifikation
+implementiert und geprüft ist. Keine Boolean-/32-Block-Heuristik.
+Referenz: https://github.com/ethereum/consensus-specs/tree/master/specs/altair/light-client
+und fork-spezifische Nachfolger. Kein Contract deployt.
+Retry-Studie: pro Netzwerk getrennte Zustände, fünf Versuche insgesamt
+inklusive initialer Einreichung, Mindestabstand 21600 Sekunden, failed
+nach letzter Frist. Geordneter Hash-Journal-Replay und idempotente
+Event-IDs, Konflikt bei gleicher ID mit verändertem Inhalt. Success und
+Reorg ausdrücklich synthetische Fixtures, nicht an echten Proof gekoppelt.
+Kein aktiver Scheduler, keine automatisch gesendeten Transaktionen.
+Simulator 4/20/250/1000 Jahre, 365 Tage, fixe Gebühr-Annahmen in Sats/Wei,
+Vergleich direkter Anchor mit 144 Checkpoints je hypothetischer Gruppe;
+Rest nicht verankert. Gruppierung keine aktive Policy, Merkle-Batch-
+Format separat zu entscheiden. Keine Änderungen an Chain-Historie.

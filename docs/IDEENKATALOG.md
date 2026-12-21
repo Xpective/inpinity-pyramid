@@ -542,3 +542,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Optionaler Guardian-Verifier mit 12 Identitäten, Threshold, Epoch-Historie, Checkpoint-Bindung und Ausfall-/Konflikt-Tests integriert.
 - [ ] Neue CI/Betreiberabnahme, authentifizierte Qualifikationen, Registry-Trust, Widerruf/Emergency-Rotation und Wire-Freeze offen.
+
+### Entwicklungsnachtrag 109–116
+
+- [x] Off-chain Anchor-Payload, Bitcoin-Inclusion-Kandidat relativ zu gepinntem Tip, fail-closed Ethereum-Adapter, Retry-/Reorg-Studie und Langzeitsimulation integriert.
+- [ ] Neue CI/Betreiberabnahme, unabhängige Bitcoin-Header-/Fork-Choice-Prüfung, echte Beacon-/Receipt-Finalität, persistenter Operator-Scheduler, Batch-Wire-Freeze, Wallet-/Fee-Freigabe und reale Anchors offen.

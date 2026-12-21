@@ -288,3 +288,10 @@ Jahre, Registry-Pin und versionierte Checkpoint-Signatur als Kandidat.
 Qualifikationsassertionen nicht verifiziert, echte Schlüsselregistrierung,
 Notfallrotation/Widerruf und unabhängige Trust-Anker offen. Keine
 Konsens-/State-Rechte und kein automatischer Eingriff bei Quorum-Ausfall.
+
+109–116: Witness-Studie mit exaktem OP_RETURN, Bitcoin-Inklusion relativ
+zu unabhängig gepinntem Tip; Difficulty/Fork-Choice offen. Ethereum
+fail-closed bis vollständigem Beacon-/Execution-/Receipt-Proof.
+Fünf Gesamtversuche, 6h Abstand als Studienparameter; nur synthetische
+Status-/Reorg-Ereignisse. Bündelung 144 nur Vergleich, keine Änderung der
+1000-Block-Regel. Keine Gebühren, kein Broadcast und kein Konsenszugriff.
