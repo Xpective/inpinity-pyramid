@@ -1,4 +1,4 @@
-package keeper
+package transport
 
 import (
 	"context"
@@ -19,12 +19,15 @@ import (
 // Genesis commitment. All integer fields use strings for lossless JSON.
 type GeometryResponse struct {
 	geometry.Coordinate
-	Schema       string `json:"schema"`
-	GenesisRows  uint64 `json:"genesis_rows,string"`
-	GenesisSlots uint64 `json:"genesis_slots,string"`
-	GenesisRoot  string `json:"genesis_root"`
-	WithinGenesis bool  `json:"within_genesis"`
+	Schema        string `json:"schema"`
+	GenesisRows   uint64 `json:"genesis_rows,string"`
+	GenesisSlots  uint64 `json:"genesis_slots,string"`
+	GenesisRoot   string `json:"genesis_root"`
+	WithinGenesis bool   `json:"within_genesis"`
 	Scope         string `json:"scope"`
+	FirstIndex    uint64 `json:"row_first_index,string"`
+	LastIndex     uint64 `json:"row_last_index,string"`
+	Origin        bool   `json:"origin"`
 }
 
 func decimal(s string) (uint64, error) {
@@ -85,6 +88,11 @@ func GeometryHTTPHandler(load func(context.Context) (*types.QueryGenesisInfoResp
 			http.Error(w, "invalid geometry coordinate", http.StatusBadRequest)
 			return
 		}
+		bounds, err := geometry.DescribeRow(c.Row)
+		if err != nil {
+			http.Error(w, "invalid row bounds", http.StatusBadRequest)
+			return
+		}
 		ctx, cancel := context.WithTimeout(r.Context(), 5*time.Second)
 		defer cancel()
 		info, err := load(ctx)
@@ -106,6 +114,7 @@ func GeometryHTTPHandler(load func(context.Context) (*types.QueryGenesisInfoResp
 			Coordinate: c, Schema: "inpinity.pyramid.geometry.v1",
 			GenesisRows: info.CompleteRows, GenesisSlots: info.SlotCount,
 			GenesisRoot: hex.EncodeToString(info.GenesisSlotRoot), WithinGenesis: within, Scope: scope,
+			FirstIndex: bounds.FirstIndex, LastIndex: bounds.LastIndex, Origin: c.Index == 0,
 		})
 	})
 }

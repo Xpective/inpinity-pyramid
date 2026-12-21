@@ -45,6 +45,7 @@ import (
 	"github.com/xpective/inpinity-pyramid/chain/docs"
 	chainmodulekeeper "github.com/xpective/inpinity-pyramid/chain/x/chain/keeper"
 	pyramidkeeper "github.com/xpective/inpinity-pyramid/chain/x/pyramid/keeper"
+	pyramidtransport "github.com/xpective/inpinity-pyramid/chain/x/pyramid/transport"
 	pyramidtypes "github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
 )
 
@@ -260,7 +261,7 @@ func (app *App) SimulationManager() *module.SimulationManager {
 func (app *App) RegisterAPIRoutes(apiSvr *api.Server, apiConfig config.APIConfig) {
 	// Read-only geometry uses the existing registered GenesisInfo query.
 	query := pyramidtypes.NewQueryClient(apiSvr.ClientCtx)
-	apiSvr.Router.Handle("/inpinity/pyramid/v1/geometry", pyramidkeeper.GeometryHTTPHandler(
+	apiSvr.Router.Handle("/inpinity/pyramid/v1/geometry", pyramidtransport.GeometryHTTPHandler(
 		func(ctx context.Context) (*pyramidtypes.QueryGenesisInfoResponse, error) {
 			return query.GenesisInfo(ctx, &pyramidtypes.QueryGenesisInfoRequest{})
 		}))

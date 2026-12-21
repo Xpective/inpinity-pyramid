@@ -36,6 +36,9 @@ Der nummerierte Bestand ist auf sechs Dokumente verteilt: 1–294 (dieser Katalo
 3. Reihe 1 enthält genau einen Slot.
 4. Jede Reihe wächst um zwei Slots.
 5. Position p liegt im Bereich 1 bis 2n−1.
+
+   - [x] 002–005: vorhandene Geometrie durch gemeinsamen Reihenvertrag, inklusive Indexgrenzen und Origin-Kennzeichnung in der Node-API ergänzt.
+   - [ ] Neue CI und lokale Live-Abnahme; vorhandene Teilzielnachweise bleiben gültig.
 6. Mittelachse ist p=n.
 7. Die mathematische Geometrie ist nach unten unbegrenzt.
 8. Das v1.0-Genesis-Commitment umfasst genau 1.000.000 Slots in Reihen 1–1000.

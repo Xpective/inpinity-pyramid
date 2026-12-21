@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
-	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/keeper"
+	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/transport"
 )
 
 // Opt-in read-only test of the actual daemon HTTP route.
@@ -32,15 +32,25 @@ func TestLivePyramidGeometryProduction(t *testing.T) {
 	} {
 		resp, err := client.Get(endpoint + tc.query)
 		require.NoError(t, err)
-		var data keeper.GeometryResponse
+		var data transport.GeometryResponse
 		err = json.NewDecoder(resp.Body).Decode(&data)
 		resp.Body.Close()
 		require.Equal(t, http.StatusOK, resp.StatusCode)
 		require.NoError(t, err)
 		require.Equal(t, tc.index, data.Index)
 		require.Equal(t, tc.within, data.WithinGenesis)
+		require.Equal(t, tc.index == 0, data.Origin)
+		require.Equal(t, 2*data.Row-1, data.Width)
+		require.Equal(t, (data.Row-1)*(data.Row-1), data.FirstIndex)
+		require.Equal(t, data.Width-1, data.LastIndex-data.FirstIndex)
 		require.Equal(t, expected.SlotCount, data.GenesisSlots)
 		require.Equal(t, hex.EncodeToString(expected.GenesisSlotRoot[:]), data.GenesisRoot)
-		t.Logf("PASS %s: %s (%d,%d)", tc.query, data.Scope, data.Row, data.Position)
+		t.Logf("PASS %s: %s (%d,%d), row width=%d", tc.query, data.Scope, data.Row, data.Position, data.Width)
+	}
+	for _, query := range []string{"row=1&position=2", "row=2&position=0", "row=2&position=4"} {
+		resp, err := client.Get(endpoint + query)
+		require.NoError(t, err)
+		resp.Body.Close()
+		require.Equal(t, http.StatusBadRequest, resp.StatusCode)
 	}
 }

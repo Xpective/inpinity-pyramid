@@ -9,7 +9,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/require"
-	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/keeper"
+	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/transport"
 	"github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
 )
 
@@ -18,7 +18,7 @@ func TestGeometryHTTPAgainstGenesisQuery(t *testing.T) {
 	require.NoError(t, k.InitGenesis(storeCtx, validTestGenesis(t)))
 	client, _ := startPyramidQueryGRPCServer(t, storeCtx, k)
 	calls := 0
-	h := keeper.GeometryHTTPHandler(func(ctx context.Context) (*types.QueryGenesisInfoResponse, error) {
+	h := transport.GeometryHTTPHandler(func(ctx context.Context) (*types.QueryGenesisInfoResponse, error) {
 		calls++
 		return client.GenesisInfo(ctx, &types.QueryGenesisInfoRequest{})
 	})
@@ -37,12 +37,16 @@ func TestGeometryHTTPAgainstGenesisQuery(t *testing.T) {
 		rec := httptest.NewRecorder()
 		h.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/?"+tc.query, nil))
 		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
-		var result keeper.GeometryResponse
+		var result transport.GeometryResponse
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &result))
 		require.Equal(t, tc.row, result.Row)
 		require.Equal(t, tc.position, result.Position)
 		require.Equal(t, tc.index, result.Index)
 		require.Equal(t, tc.within, result.WithinGenesis)
+		require.Equal(t, tc.index == 0, result.Origin)
+		require.Equal(t, tc.row+(tc.row-1), result.Width)
+		require.Equal(t, (tc.row-1)*(tc.row-1), result.FirstIndex)
+		require.Equal(t, result.Width-1, result.LastIndex-result.FirstIndex)
 		require.Equal(t, uint64(4), result.GenesisSlots)
 		require.Equal(t, hex.EncodeToString(before.GenesisSlotRoot), result.GenesisRoot)
 		if tc.within {
@@ -68,7 +72,7 @@ func TestGeometryHTTPAgainstGenesisQuery(t *testing.T) {
 }
 
 func TestGeometryHTTPRejectsInconsistentGenesis(t *testing.T) {
-	h := keeper.GeometryHTTPHandler(func(context.Context) (*types.QueryGenesisInfoResponse, error) {
+	h := transport.GeometryHTTPHandler(func(context.Context) (*types.QueryGenesisInfoResponse, error) {
 		return &types.QueryGenesisInfoResponse{CompleteRows: 2, SlotCount: 5, GenesisSlotRoot: make([]byte, 32)}, nil
 	})
 	rec := httptest.NewRecorder()

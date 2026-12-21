@@ -220,3 +220,19 @@ Fuzz-Test `FuzzVirtualGeometry`; opt-in am aktuellen lokalen Node:
 `INPINITY_LIVE_GEOMETRY=1 go test ./app -run TestLivePyramidGeometryProduction -v`.
 CI und Live-Abnahme für diese Integration sind noch offen. Der bestehende
 Genesis-Root und das Merkle-Encoding werden nicht geändert.
+
+## Ideen 002–005 — Reihenvertrag
+
+`geometry.DescribeRow` liefert die Breite und inklusive nullbasierte
+Indexgrenzen einer vollständigen mathematischen Reihe. Die erste Reihe
+enthält genau den Ursprung mit Index 0. Jede weitere Reihe wächst um zwei
+Positionen; die nächste Reihe beginnt direkt nach dem letzten Index der
+vorherigen. Es gibt keine Lücken oder Überschneidungen. Der letzte
+indexierbare Slot (2^64−1) ist zulässig, ein weiterer Index nicht.
+Die bestehende Geometry-HTTP-Antwort ergänzt `row_first_index`,
+`row_last_index` (Strings) und `origin` (bool). Ungültige Positionen
+liefern HTTP 400. Der HTTP-Adapter liegt in `chain/x/pyramid/transport`,
+außerhalb der Keeper-Diagnostikgrenze; der Keeper bleibt ohne Netzwerkimporte.
+Die Testquellen prüfen alle 1.000 Reihen und 1.000.000 Positionen sowie die
+Grenzen am tatsächlichen Node-Endpunkt. Keine Konsens-/Genesis-Änderung.
+Neue CI und lokale Live-Abnahme stehen aus.

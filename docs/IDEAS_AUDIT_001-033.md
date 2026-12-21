@@ -130,3 +130,12 @@ Leaf-Koordinaten mit der unabhängigen Merkle-Indexberechnung. Keine
 Änderung an Leaf-Encoding, Genesis-Artefakten, State oder Blockregeln.
 CI und die opt-in Live-Abnahme stehen noch aus; die Einzelmatrix behält
 bis zur Abnahme den Teilstand.
+
+## Nachtrag — Ideen 002–005
+
+Vorhandene Geometrie-Regeln bleiben unverändert. `geometry/row.go` macht
+die inklusiven Indexgrenzen einer Reihe wiederverwendbar. `row_test.go`
+prüft die vollständige Million Koordinaten, Reihenwachstum, Ursprung und
+ungültige Positionen. Der HTTP-Adapter wurde nach dem CI-Fehler in
+`x/pyramid/transport` verschoben; der Keeper-Grenztest bleibt unverändert.
+Neue CI/Live-Nachweise sind offen; historische Teilzielnachweise bleiben erhalten.
