@@ -359,3 +359,9 @@ keine Datenlöschung oder Änderung von Genesis/Konsens.
 Public INPI Testnet und Mainnet getrennt gesperrt. Keine Freigabe durch
 Report-Hash; kein automatisches Aktivieren von Kandidaten. Bestehende
 Pyramid-first ADRs, CometBFT und Off-chain Guardians bleiben bestehen.
+
+P0: row ceiling boundary, ordinal=slot, lexical largest-remainder split,
+single pinned full-row range inventory and bounded reservation expiry
+implemented as isolated candidates. No final DEC-002/007/008/009 closure.
+Native 18 decimals target fixed; base denom and actual SDK power reduction
+remain open. No source authentication or reward authority.

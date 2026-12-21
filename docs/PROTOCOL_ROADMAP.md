@@ -214,3 +214,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 ## Ergänzender AI-Arbeitsstrang (18.12.2026)
 
 Die [AI Citizen Production Roadmap](AI_CITIZEN_PRODUCTION_ROADMAP.md) ordnet die 72 [AIC-Ideen](AI_CITIZEN_IDEAS_001-072.md). Parallel zu den unveränderten Chain-Gates: lokale Lernfunktionen, unabhängige Nachweise, Identität/Sandbox, Föderationssimulation; erst nach gesonderten Entscheidungen echte Governance, Treasury und Validatoren. 37 % aggregierte AI-Projektkontrolle als Architekturgrenze, nicht BFT-Voting-Power; separate streng niedrigere Konsensgrenze. AI-Rechte ausschließlich durch Menschen. Keine Freigabe, keine Änderung an bestehender Genesis.
+
+P0 candidate code: native_row_economy.py, pyramid_range_study.py,
+monetary_shadow.py, offchain/monetary. Unit/negative tests and Go/Python
+vectors added; P0 production acceptance remains open. See masterplan.

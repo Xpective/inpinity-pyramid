@@ -48,6 +48,8 @@ jobs:
           INPINITY_PROOF_VECTORS="$DIR/vectors.json" go test -mod=readonly ./x/pyramid/merkle -run '^TestDraftProofPythonCrossCheck$' -count=1 -v
           python -B scripts/genesis_integrity.py --output "$DIR/compact.json"
           INPINITY_COMPACT_VECTORS="$DIR/compact.json" go test -mod=readonly ./x/pyramid/merkle -run '^TestCompactProofPythonCrossCheck$' -count=1 -v
+          python -B scripts/native_row_economy.py --output "$DIR/native.json"
+          INPINITY_NATIVE_VECTORS="$DIR/native.json" go test -mod=readonly ./offchain/monetary -run '^TestPythonNativeRowVectors$' -count=1 -v
       - name: Run go vet
         run: go vet -mod=readonly ./...
 

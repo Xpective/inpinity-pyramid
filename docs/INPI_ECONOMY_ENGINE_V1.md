@@ -397,3 +397,8 @@ coordinated migration remain blocked. No live INPI mint.
 ## Verbindliche Zielrichtung 22.12.2026 — P0
 
 [**P0 / RELEASE BLOCKER — Critical Production Masterplan**](CRITICAL_PRODUCTION_MASTERPLAN_V1.md). 18 Dezimalstellen sind bestätigt; sechsstellige historische Studien bleiben reproduzierbar, sind aber keine alternative native Produktionspräzision. Epoche 1 beginnt nach Genesis; weitere Halvings sollen am Abschluss einer fortlaufenden Reihe erfolgen, Rarity V1 und der 2%-Pool werden über verifizierte neue Bereiche fortgesetzt. Der bisherige feste 499.320.000er-Ordinal ist nicht quadratisch; reihenangepassten Emissionskalender, Gross-Cap, Rundung, Reward-Ordinal und native SDK-Power gemeinsam neu abnehmen. Historische Tabellen bleiben Referenz des alten Modells. Noch keine aktive Geldpolitik oder Denom-Migration.
+
+P0 candidate native_row_economy.py introduces 18-decimal row-aligned epoch
+arithmetic separately from historical 95-year models. Reuses distribution
+split and cap; Go offchain/monetary checks independent vectors. No SDK mint
+changes. Hypothetical 100M Genesis allocation used only for scenario reports.

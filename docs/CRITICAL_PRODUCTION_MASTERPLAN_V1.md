@@ -222,3 +222,20 @@ Vor jedem neuen Entwicklungsbatch main und Betreiberprotokoll abgleichen; diese 
 Implementierung unter chain/, Spezifikationen unter docs/, nur Git main, keine Force-Pushes. Tests/Vet/Build/Mod Verify/Docs-Audit, unabhängige Tests und Mac-Git-Abgleich dokumentieren. Laufende Testchain nicht stoppen, resetten oder neu initialisieren. Keine echten Vermögensbewegungen, Konsensänderung, Aktivierung oder Schlüsselgenerierung durch die Dokumentation selbst.
 
 **Nächster Batch: Native Unit Contract (18), Reihen-/Halving-Grenzvertrag und Rarity-Lifecycle als zusammenhängende Integer-Referenz, Golden Vectors und negative Tests; parallel verifizierten Trust-Anchor und vorhandene Archive abnehmen.** Erst nach bestandenen Nachweisen konkrete ADR-/DEC-Aktivierungsfreigabe.
+
+## P0 development evidence — native/row/rarity candidate
+
+New code under chain/scripts/native_row_economy.py, pyramid_range_study.py,
+monetary_shadow.py and chain/offchain/monetary. Exact 18-decimal amounts,
+cap, integer power projection, row-boundary candidate and independent Go/
+Python monetary vectors. Complete-row extension commitments use original
+leaf encoding and a predecessor/pin, with supplied digit bytes only; no
+authentication of future Pi/Phi sources or production commitment registry.
+Rarity row score is a separate reference of existing same-row V1 features;
+no historical score or Genesis root changed. Shadow uses existing ledger
+and largest-remainder lexical tie split, ordinal=slot candidate, 2% pool,
+unique funded reservations, group dedup, expiry/claim and Humanity settlement.
+One pinned range inventory per study, bounded synthetic inputs; no signer,
+real funds, eligibility proof, SDK wiring, state sync, activation or final
+policy approval. All P0 acceptance boxes remain open pending independent
+cross-checks, actual SDK integration and operator review.
