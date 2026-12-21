@@ -18,7 +18,7 @@ statt Milliarden Einzelblöcke zu iterieren; die Pool-Buchungen sind
 
 - 100 Mrd. INPI Obergrenze, 100 INPI Anfangsreward, 499.320.000
   Reward-Blöcke pro Epoche. Zielblockzeit 6 s, 365 Tage/Rechenjahr.
-- Sechs Dezimalstellen als Kandidat, nicht aktive Denomination.
+- Historisches Referenzmodell: sechs Dezimalstellen als damaliger Vergleichskandidat, nicht aktive Denomination. Seit 22.12.2026 sind 18 Dezimalstellen das bestätigte Produktionsziel.
 - Reward-Ordinal 1 = erster reward-tragender Block; Verhältnis zur
   tatsächlichen CometBFT-Höhe noch offen. Reward = floor(initial_units/2^epoch).
 - Bestätigte Richtung: Genesis-Allokation plus kumulierte Bruttoemission
@@ -392,3 +392,8 @@ reviewed together by production_readiness.py. Both existing factor
 projections remain read-only; state module set and denom paths reported.
 Native unit choice, historical issuance, F1 claims, voting power and
 coordinated migration remain blocked. No live INPI mint.
+
+
+## Verbindliche Zielrichtung 22.12.2026 — P0
+
+[**P0 / RELEASE BLOCKER — Critical Production Masterplan**](CRITICAL_PRODUCTION_MASTERPLAN_V1.md). 18 Dezimalstellen sind bestätigt; sechsstellige historische Studien bleiben reproduzierbar, sind aber keine alternative native Produktionspräzision. Epoche 1 beginnt nach Genesis; weitere Halvings sollen am Abschluss einer fortlaufenden Reihe erfolgen, Rarity V1 und der 2%-Pool werden über verifizierte neue Bereiche fortgesetzt. Der bisherige feste 499.320.000er-Ordinal ist nicht quadratisch; reihenangepassten Emissionskalender, Gross-Cap, Rundung, Reward-Ordinal und native SDK-Power gemeinsam neu abnehmen. Historische Tabellen bleiben Referenz des alten Modells. Noch keine aktive Geldpolitik oder Denom-Migration.
