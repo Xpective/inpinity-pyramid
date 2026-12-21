@@ -406,3 +406,9 @@ changes. Hypothetical 100M Genesis allocation used only for scenario reports.
 Native SDK wide-integer fixture uses denom fixture and tests Coin JSON
 strings at 18-decimal scale, plus candidate power quotient. This does not
 select the final bank denom or change the actual SDK power reduction.
+
+P0 SDK fixture: native_monetary_test.go uses the existing SDK BankKeeper
+and cached state, fixture-only denomination and existing module permissions
+in a disposable app. Separate gross and burned counters, late failure,
+Rarity fund state and Humanity settlement are exercised; not a new live
+module or native denomination selection.

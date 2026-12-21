@@ -545,3 +545,10 @@ Both CI workflows passed but did not exercise local binding. Fixed by
 re-observing loopback RPC Genesis, matching local identity and reproducing
 existing fingerprint; regression tests include wrong checkpoint. No journal
 or Genesis rewrite. Local full acceptance remains pending.
+
+Betreiberabnahme 9b83bd1: Go/Python/SDK Golden Tests 3/3, korrigierter
+Master-Fingerprint und Report-Pin
+f8994a67676e86612728035b9b3479f18ffaf2a37720b2c175c52d92462a06d6;
+Go/Vet/Build/Mod Verify und beide CI bestanden. Node H18724, Git 0/0.
+Neu: isolierter Native-Bank-Fixture-Store mit App-DB-Restore und Replay
+über eine Kandidaten-Halving-Grenze; neue CI noch nicht abgenommen.

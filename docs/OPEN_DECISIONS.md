@@ -365,3 +365,8 @@ single pinned full-row range inventory and bounded reservation expiry
 implemented as isolated candidates. No final DEC-002/007/008/009 closure.
 Native 18 decimals target fixed; base denom and actual SDK power reduction
 remain open. No source authentication or reward authority.
+
+P0 SDK fixture uses nativefixture as test-only additional denomination;
+no native base denom, staking power reduction or authority activation
+decided. Existing SDK mint/gov module permissions reused only in tests.
+Rarity score/owner eligibility asserted by fixture; no real claims.

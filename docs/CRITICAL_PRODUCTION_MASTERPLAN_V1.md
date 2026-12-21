@@ -257,3 +257,18 @@ one pinned bounded inventory per Shadow instance. SDK Coin JSON/wide-int
 roundtrip tests cover 0, 1, unit, reward and cap, not actual staking/F1
 configuration. Existing Python CI 50916877663 passed before this follow-up;
 new CI and local acceptance still required. No P0 checklist closure.
+
+## P0 SDK laboratory — follow-up evidence
+
+Local 9b83bd1 acceptance: independent Go/Python vectors, SDK Coin wide
+amounts, master fingerprint fix, full Go/Vet/Build/Mod Verify succeeded;
+CI 50917398169 and 50917398284 SUCCESS. Local master pin
+f8994a67676e86612728035b9b3479f18ffaf2a37720b2c175c52d92462a06d6.
+New test-only SDK bank laboratory (chain/app/native_monetary_test.go) uses
+nativefixture denomination in a disposable app and existing SDK mint/gov
+module permissions solely in the test. Candidate issuance, burns, separate
+bucket addresses, reservation and terminal fund records, expiry, Humanity,
+late burn failure and application DB restore/replay are covered by the
+fixture. No production mint authority, no signer/participant authentication,
+no EndBlock wiring or actual native staking/F1 conversion. New test results
+pending; P0 boxes remain open.
