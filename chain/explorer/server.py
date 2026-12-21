@@ -28,6 +28,7 @@ sys.path.insert(0, str(ROOT / "chain/scripts"))
 import economy_millennium
 import economy_distribution
 import event_index
+import economy_advanced
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
@@ -171,6 +172,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply_json(200, event_index.summary(self.server.event_database))
             except (OSError, ValueError, KeyError, TypeError, sqlite3.Error):
                 self.reply_json(503, {"error": "event index unavailable"})
+            return
+        if path == "/api/v1/tokenomics/advanced":
+            self.reply_json(200, economy_advanced.demo())
             return
         if path == "/api/v1/tokenomics/distribution":
             self.reply_json(200, economy_distribution.demo())

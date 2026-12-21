@@ -121,6 +121,10 @@ class Study:
     seen: set=field(default_factory=set)
     finds: set=field(default_factory=set)
     volume_events: set=field(default_factory=set)
+    volume_mode: str=""
+    creator_window: int=0
+    matching_round: int=0
+    buyback_receipts: set=field(default_factory=set)
     vesting: dict=field(default_factory=dict)
     settled_donations: set=field(default_factory=set)
     audit: list=field(default_factory=list)
@@ -153,7 +157,7 @@ class Study:
         """Copy-on-write transaction fixture; duplicate event rejected."""
         ident(event)
         check(event not in self.seen,"event replay")
-        check(action in ("emit","fee","fund","find","help","donate","donate_burn","vest","claim","volume"),"unknown action")
+        check(action in ("emit","fee","fund","find","help","donate","donate_burn","vest","claim","volume","creator_window","match","buyback_burn"),"unknown action")
         s=deepcopy(self)
         getattr(s,"_"+action)(*args)
         s.seen.add(event)
@@ -180,7 +184,7 @@ class Study:
     def _fund(self,wallet,pool,n):
         # The locked Genesis-liquidity fixture is never a spendable source.
         check(wallet=="synthetic_funding","unsupported funding source")
-        check(pool in ("vesting_reserve",) or pool.startswith("wallet:"),"unknown funding destination")
+        check(pool in ("vesting_reserve","matching_reserve","buyback_inventory") or pool.startswith("wallet:"),"unknown funding destination")
         if pool.startswith("wallet:"):ident(pool[7:])
         self.move(wallet,pool,amount(n,1))
 
@@ -254,6 +258,41 @@ class Study:
         self.vesting[creator]=(total,start,cliff,end,paid+n)
 
     def _volume(self,budget,trades,group_cap):
+        check(self.volume_mode in ("","legacy"),"cannot mix volume settlement modes")
+        self.volume_mode="legacy"
+        self._apply_volume(budget,trades,group_cap)
+
+    def _creator_window(self,end,budget,trades,group_cap):
+        # Windows are emission ordinals, not an asserted live height mapping.
+        check(self.volume_mode in ("","windowed"),"cannot mix volume settlement modes")
+        e.integer(end,100,e.MAX_BLOCKS,"window end")
+        check(end==self.creator_window+100 and end<=self.ordinal,"incomplete, skipped or repeated creator window")
+        _,old=emission_totals(end-100,self.genesis,self.decimals)
+        _,new=emission_totals(end,self.genesis,self.decimals)
+        amount(budget)
+        check(budget<=new["token_creator"]-old["token_creator"],"window issuance budget exceeded")
+        self._apply_volume(budget,trades,group_cap)
+        self.volume_mode="windowed"
+        self.creator_window=end
+
+    def _match(self,round_id,budget,contributions,group_cap,project_cap):
+        from economy_advanced import matching
+        e.integer(round_id,1,e.MAX_BLOCKS,"matching round")
+        check(round_id==self.matching_round+1,"matching round gap or replay")
+        amount(budget)
+        check(budget<=self.balances.get("matching_reserve",0),"unfunded matching budget")
+        for project,n in matching(budget,contributions,group_cap,project_cap).items():
+            self.move("matching_reserve","wallet:"+project,n)
+        self.matching_round=round_id
+
+    def _buyback_burn(self,receipt,n):
+        # Already acquired synthetic inventory, never executes a purchase.
+        ident(receipt)
+        check(receipt not in self.buyback_receipts,"buyback receipt replay")
+        self.burn("buyback_inventory",amount(n,1))
+        self.buyback_receipts.add(receipt)
+
+    def _apply_volume(self,budget,trades,group_cap):
         amount(budget)
         check(budget<=self.balances.get("token_creator",0),"unfunded volume budget")
         check(not any(t.event in self.volume_events for t in trades),"trade replay across windows")

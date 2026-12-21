@@ -435,3 +435,13 @@ geprüfte Checkpoint-Archiv separat von lokalen RPC-Beobachtungen.
 Nachtrag: beide CI für 1e228f6 (50887085476/50887085751) erfolgreich.
 117–120 erweitert den signed-TX-Checkpoint-Drill um persistenten
 Event-Index-Replay mit unabhängigem SQLite-Neuaufbau; neue CI offen.
+
+### Betreiberabnahme e3b8d1c
+
+4 Event-Index-, 10 Recovery-, 11 Explorer- und 1 AI-Bridge-Test sowie
+Go/Vet/Build/Mod Verify bestanden. RPC 16725–16824 (428 KiB), Checkpoint
+15901–16000 (96 KiB), getrennte Provenienz. RPC-Head
+98aae771c9ef62132da514a1c51f696c30021aedfda4db85a98b51a1de81c89e;
+Checkpoint-Journal-Head c33f3ecebc4b761e2542828430290dd9c3e59415b06304277b93c2e3fefbcce8.
+Node 16843, Git 0/0, 248/248 Markdown; Matrix 106/137/148.
+Repository-CI 50888923264 erfolgreich, Go-CI beim Abruf noch aktiv.

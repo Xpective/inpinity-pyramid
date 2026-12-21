@@ -304,3 +304,9 @@ verifizierbar, kein aktiver Retry-Dienst.
 begrenzter REST-/AI-Beobachtung und portabler logischer SQL-Struktur.
 Kein produktiver PostgreSQL-Adapter, kein Event-Attribut-Proof, keine
 Konsens-/Reward-/Lernrechte und keine automatische Slot-Referenz.
+
+121–135: zusätzliche Volumeninflation nicht aktiviert. Fensterbudget
+innerhalb bestehender Creator-Emission. QF nur getrennte finanzierte
+Studienreserve; Buyback nur Burn hypothetisch bereits erworbener INPI.
+IBC-Coverage ein Asset/ein Hop je Route; kein Eureka/AMM. Origin-Descriptor
+keine NFT- oder Ownership-Berechtigung. Keine produktive Policy-Änderung.

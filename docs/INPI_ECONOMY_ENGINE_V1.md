@@ -358,3 +358,25 @@ Reduktion nicht sicher. Power-Reduktion darf nicht stillschweigend
 umgestellt werden. Projektion am echten isolierten SDK-Export im
 Restore-Drill; keine Konvertierung, F1-/Slashing-Rundungen, Indizes,
 opaque state und koordinierter Upgrade-Handler offen.
+
+## Entwicklungsnachtrag 121–135 (Advanced Economy)
+
+100er-Creator-Fenster auf **Emissionsordinalen**, nicht festgelegten Chain-
+Slot-Referenzen. Lücken, Doppelabrechnung und Mischung mit der bisherigen
+ungefensterten Volume-Studie werden abgelehnt. Budget maximal 13%-Anteil
+des betreffenden Fensters, zusätzlich vorhandene Reserve und Gebühren-
+Deckel aus bestehender volume_awards-Logik. Keine dynamische zusätzliche
+Inflation, keine Änderung der 100-Mrd.-Bruttogrenze/2%-Rarity-/90:10-Humanity-
+Regel. Epochengrenzen nutzen bestehenden 95-Jahre-Kandidaten, kein neuer
+Konsens-Blockcap. Erster Creator-Vesting und 1000-INPI-Fee bleiben aus
+Distribution V2. Quadratic-Matching-Kandidat: gruppierte Integer-Wurzeln,
+separat finanzierter Matching-Reserve, globaler Gruppencap, Projektcap,
+keine authentifizierten Identitäten oder Spendeneinzahlungen. Matching
+ist kein Humanity-Settlement; kein Zugriff auf Humanity-Topf. Buyback-
+Burn nur aus vorfinanziertem synthetischem Inventar mit Receipt-Replay-
+Guard; kein tatsächlicher Kauf, keine externe Kaufpreisabrechnung.
+`crosschain_coverage.py`: Ein-Asset/Simple-Hop-Modell für native Escrows,
+remote Vouchers, Pending Send/Return, Ack/Timeout. Native Supply zählt
+Escrow einmal; Voucher sind keine neue native Ausgabe. Keine echten
+IBC-Proofs oder Relayer, keine Eureka-Verbindung oder Multichain-AMM.
+Bestehendes IBC v1/v2/ICA-Wiring bleibt unverändert. Neue Tests/CI offen.

@@ -94,6 +94,17 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/explorer/creator-security.html")[0], 200)
         self.assertEqual(self.request("/explorer/creator-security.js")[0], 200)
 
+    def test_advanced_economy(self):
+        status,raw,_=self.request("/api/v1/tokenomics/advanced")
+        self.assertEqual(status,200)
+        doc=json.loads(raw)
+        self.assertEqual(doc["status"],"SYNTHETIC_OFFLINE_ONLY")
+        self.assertEqual(doc["shares"]["token_creator"],"13")
+        self.assertEqual(doc["humanity_burn_percent"],"10")
+        self.assertFalse(doc["live_execution"])
+        self.assertEqual(self.calls,[])
+        self.assertEqual(self.request("/api/v1/tokenomics/advanced","POST")[0],405)
+
     def test_event_index_route(self):
         import event_index as e
         import subbatch_archive as a

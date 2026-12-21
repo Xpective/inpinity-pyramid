@@ -182,3 +182,12 @@ vergleicht eingechecktes Explorer-Fixture; GET /api/v1/creator/security/demo
 und /explorer/creator-security.html zeigen ausschließlich dieses Fixture.
 Keine echten Projekte oder personenbezogenen Daten. Browser-Abnahme offen.
 Sicherheitsregeln bleiben in x/creator/policy, kein Guardian-Gatekeeper.
+
+121–135: `pyramid_origin.py` verwendet den unabhängigen bestehenden
+Genesis-Merkle-Verifier; Origin-ID bindet Netzwerk, Root, 1-basierte
+Slot-ID, 0-basierten Index, Pi und Phi. Nicht übertragbarer Descriptor,
+kein NFT, kein Besitznachweis und keine Creator- oder Passport-Rechte.
+Reputation und Liquiditäts-/Scam-Prüfsignale bleiben im vorhandenen
+Passport/Monitor. Echte Claim-/Ownership-/Reputationsbindung und NFT-
+Standard, Revocation und Live-Issuance bleiben offen. Merkle-Recovery
+nutzt vorhandene Proof-/Archive-Verifier; kein neuer State-Recovery-Pfad.

@@ -259,3 +259,8 @@ flowchart TD
 Arbeit ausschließlich unter chain/ für Implementierung, docs/ für Spezifikationen, Git main. Vor jedem Paket Git fetch, clean tree, ff-only pull, vorhandene Dateien und Ideenmatrix prüfen. Tests, Vet, Build und Dokumentationsaudit passend zum Paket, laufende lokale Testchain nicht stoppen oder neu initialisieren. Keine Secrets in Git. Jede Abnahme mit Commit, Tests, Datenherkunft, offenen Punkten und 0/0 Git-Abgleich dokumentieren. Keine Mainnet-Auto-Deployments aus main. Keine automatischen realen Ausgaben oder Hintergrundaufgaben durch diesen Plan.
 
 Erster nächster Schritt: P0.1 isoliert implementieren, anschließend Mac-Abnahme und CI prüfen. Der vorliegende Plan ist Dokumentation und nachgerechnete Referenz, kein fertig implementierter Lernkern, kein Handelsmandat und kein aktives Treasury.
+
+121–135: `ai_core.py economic-observation` kombiniert lesend den
+bestehenden Event-Index mit getrennt markierten Creator-/Ökonomie-
+Fixtures und Rarity-RPC-Beobachtungen. Kein Live-Handelsvolumen aus
+Eventanzahlen abgeleitet, keine Lernmutation, Sanktion oder Mint.

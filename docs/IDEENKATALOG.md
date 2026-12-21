@@ -552,3 +552,8 @@ Der Projektinhaber hat die sieben Leitlinien 385–391 angenommen. Sie präzisie
 
 - [x] Persistenter SQLite-Event-Index, RPC-Fenster, Checkpoint-Import, Replay-Guard, read-only Explorer-/AI-Anbindung integriert.
 - [ ] Neue CI/Betreiberabnahme, PostgreSQL-Ausführungsadapter, dauerhafter Scheduler, authentifizierte Eventattribute, gemeinsame Guardian/Witness-Provenienz-Datenbank offen.
+
+### Entwicklungsnachtrag 121–135
+
+- [x] Gefensterte Creator-Abrechnung, Epoch-Budget, finanziertes QF-/Buyback-Burn-Modell, Cross-chain-Deckungsmodell, Genesis-Origin-Descriptor und read-only Economic AI Bridge integriert.
+- [ ] Neue CI/Betreiberabnahme, echte Handels-/Identitätsnachweise, IBC-Eureka/Pool-Execution, NFT-/Reputation-Issuance, Native-Migration und produktive Ökonomie offen.
