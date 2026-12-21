@@ -82,6 +82,8 @@ Compare canonical decoded Genesis fields and uncompressed Pi/Phi bytes, lengths,
 
 ### 378 – Manifest provenance verification
 
+- [x] [Release check](IDEENKATALOG_ERWEITERUNG_351-353.md) binds Git archive bytes, compiled module versions and SDK Genesis validation. Live state remains separate.
+
 Verify that the committed manifest accurately describes source artifacts: compressed-file hashes and sizes, decompressed lengths, uncompressed SHA-256, schema version, integer parts, digit samples, and any declared provenance fields.
 
 The current manifest records schema version, N, row/slot counts, integer parts, first ten digits, uncompressed hashes, and compressed sizes. It does not currently declare generator version or compressed-file SHA-256. New fields require an explicit manifest schema/version decision. Do not alter production artifacts or manifest in this proposal.
@@ -113,6 +115,8 @@ Bounds checks avoid unsigned overflow: start is checked against the stored lengt
 **Acceptance (future):** A test-only harness loads a fixture from a documented prior store-state version, runs an explicit migration, and verifies identity invariants plus export/import. Unsupported version jumps are rejected. No production migration or ConsensusVersion bump is authorized by this idea.
 
 ### 381 – Offline Genesis preflight
+
+- [x] [Release check](IDEENKATALOG_ERWEITERUNG_351-353.md) binds Git archive bytes, compiled module versions and SDK Genesis validation. Live state remains separate.
 
 **Implementation:** `scripts/preflight.py` validates the manifest and source artifacts through the shared strict loader, derives the Genesis root and identity fingerprint, and explicitly reports `DRAFT_NOT_FROZEN`. Chain-ID and Merkle spec ID are operator inputs. The command is offline and does not inspect or mutate consensus state.
 

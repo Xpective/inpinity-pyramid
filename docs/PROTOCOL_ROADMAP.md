@@ -61,6 +61,8 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 
 ## Gate 4 — Validator-Konfiguration und lokale Genesis-Validierung implementieren
 
+- [x] 351, 353, 371, 378 und 381 [Offline-Abgleich der ursprünglichen Genesis](IDEENKATALOG_ERWEITERUNG_351-353.md) mit dem kompilierten Modulprofil. Freigabe durch unabhängige Betreiber offen.
+
 - [x] Isoliertes lokales Node-Home unter `$HOME/inpinity-localnet` angelegt.
 - [x] Lokale Test-Genesis mit Chain-ID `inpinity-local-1` validiert.
 - [x] Wegwerf-Validator initialisiert und als BONDED abgefragt.
@@ -114,6 +116,7 @@ Ein erfolgreicher lokaler Build oder ein einzelner lokaler Validator ersetzt kei
 - [x] 406 Wiederholungsprüfung des festen historischen Fensters implementiert und mit Testdaten geprüft.
 - [x] 404–405 Go-Tests und Übereinstimmung mit dem Python-Prüfwert auf [3d1e81a](https://github.com/Xpective/inpinity-pyramid/actions/runs/50631287484/job/156230439437) bestätigt.
 - [x] 406 Originalfenster auf `84298cd` erneut geprüft. Quelle und Projektion stimmen überein.
+- [x] 352 [Kosten gemeinsamer Zweige](IDEENKATALOG_ERWEITERUNG_351-353.md) an bestehenden Einzelpfaden messen. Multiproof-Format offen.
 - [ ] Proof-Services separat spezifizieren und implementieren. [Offline-Draft-Proof-Engine / Idee 395](PYRAMID_PROOF_ENGINE_V1.md) lokal als Draft abgenommen; [Genesis Guard / Idee 396](GENESIS_GUARD_V1.md) lokal abgenommen; kein Proof-RPC und kein Freeze.
 - [ ] DEC-002: konkretes Block-/Slot-Modell, Startblock, Referenz-vs.-Verbrauch, leere Blöcke, Fehler-/Replay-Semantik und Kapazitätsende entscheiden und deterministisch testen. [Offline-Studie 397](BLOCK_SLOT_STUDY_V1.md) vergleicht A/B ohne Transition; DEC-002 bleibt offen; fortlaufende Blockhöhen nach 1 Mio. bestätigt.
 - [ ] Slot-Identität, Blockreferenz und mutable Slot-State strikt getrennt halten; kein EndBlock-Hook in x/pyramid ohne Lifecycle-Vertrag.

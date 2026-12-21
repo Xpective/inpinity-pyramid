@@ -58,6 +58,19 @@ class ReleaseTest(unittest.TestCase):
             with self.subTest(path=path), self.assertRaises(ValueError):
                 self.check(doc)
 
+    def test_fingerprint(self):
+        body = {"compiled": self.compiled, "genesis_sha256": "a"*64, "binary_sha256": "b"*64}
+        observed = r.report(body)
+        self.assertEqual(observed["status"], "OBSERVED")
+        pin = observed["fingerprint"]
+        self.assertEqual(r.report(dict(reversed(list(body.items()))), pin)["status"], "MATCH")
+        for field in ("binary_sha256", "genesis_sha256"):
+            with self.assertRaisesRegex(ValueError, "fingerprint mismatch"):
+                r.report({**body, field: "c"*64}, pin)
+        self.compiled["modules"]["bank"] += 1
+        with self.assertRaisesRegex(ValueError, "fingerprint mismatch"):
+            r.report(body, pin)
+
     def test_duplicate(self):
         with self.assertRaises(ValueError):
             json.loads('{"a":{"height":1,"height":2}}', object_pairs_hook=r.unique)

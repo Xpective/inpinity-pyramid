@@ -106,6 +106,10 @@ def inspect(genesis, binary, network, denom, pin=None):
         run("genesis", "validate")
     body = dict(schema="inpinity.release-check.v1", identity=identity, provenance=trail, source=source,
                 genesis_sha256=sha(raw), binary_sha256=binary_sha, compiled=compiled, denom=denom)
+    return report(body, pin)
+
+
+def report(body, pin=None):
     fingerprint = digest(body)
     require(pin is None or pin == fingerprint, "Release fingerprint mismatch")
     return {"status": "MATCH" if pin else "OBSERVED", "fingerprint": fingerprint, "release": body,

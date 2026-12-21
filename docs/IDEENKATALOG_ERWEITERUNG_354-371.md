@@ -162,6 +162,9 @@ Read-only Queries werden in zwei Ebenen getrennt: komfortable Informationsabfrag
 **Grenze:** Die vorhandene GenesisInfo-Query ist kein Proof-Service. Ein Proof-Format darf erst nach Merkle-Spezifikation und unabhängigem Review eingeführt werden.
 
 ### 371. Validator Genesis Preflight and Reproducible Release Manifest
+
+- [x] [Lokaler Vergleich](IDEENKATALOG_ERWEITERUNG_351-353.md) von Binary, kompilierten Modulversionen und ursprünglicher SDK-Genesis. Produktionsfreigabe offen.
+
 Ein Offline-Preflight prüft vor Node-Start die Chain-ID, App-Binärversion, Modul-Version-Map, Genesis-Schema-Versionen, Modul-Genesis-Validierung, Artefakt-Hashes und freigegebene Protokollversionen. Das Ergebnis wird als maschinenlesbarer Bericht zusammen mit dem Release-Manifest gespeichert.
 
 **Nutzen:** Betreiber erkennen inkompatible Genesis-/Binary-Kombinationen vor dem Start und können denselben Prüfbericht reproduzieren.
