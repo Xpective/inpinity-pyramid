@@ -1414,3 +1414,8 @@ Two actual Go signed-head verifications per explicit action, conservative eligib
 ### Phase 49F — Encrypted-to-network recovery integration
 
 The existing disposable signed network drill now prepares its first private window from a genuine encrypted synthetic five-component recovery package through the private outbox. Require exact admission reconciliation, remove generated originals, then verify the private opening and restore the encrypted replica with the separate recovery identity after validator restart. Later windows still exercise synthetic lineage. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49f--encrypted-to-network-recovery-integration).
+
+
+### Phase 50A — Same-root Knowledge Evolution Dashboard
+
+Local signed public/private head replay at identical successor/AppHash, bounded linked observations, allowlisted public report and detached digest. Existing mobile Knowledge History Center displays observed distinct heads and declared gaps; browser only verifies report integrity. No active-learning or private-backup proof. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-50a--knowledge-evolution-dashboard-paired-observations).

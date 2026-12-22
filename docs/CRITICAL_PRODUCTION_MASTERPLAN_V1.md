@@ -2166,3 +2166,8 @@ The full native persistent daemon/Genesis CLI still needs a separately
 reviewed activation and export/import contract, final Rarity authority
 and general fund policy. No gate closure, no public exposure or live
 migration. New CI pending.
+
+
+### Phase 50A paired knowledge observation dashboard candidate
+
+49D full CI passed; 49E/49F repository CI passed. 49F ordinary Go job 158068118349 failed in concurrent F6.3 TestRegularNativeReleaseBlockLifecycle (missing validator signing info); targeted fix 246a6a4 already on main, acceptance pending. Preserve through 803d3ea. Add bounded local public/private signed-head replay at same root, canonical allowlisted report and browser integrity-only comparison in existing explorer, mock boundary and mobile tamper tests. New CI required. Real network dashboard export, automatic acquisition and production admission remain open. No P0 closure or migration; F1–F6 and H1–H10 remain binding.

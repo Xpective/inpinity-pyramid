@@ -248,6 +248,44 @@ def run():
                 page.locator("#kh-load").click()
                 expect(page.locator("#kh-status")).to_contain_text("Archive rejected")
             print("PASS Knowledge History local Python archive import, membership, review export and tamper rejection")
+            # Synthetic display fixture, not a signed network proof. The
+            # browser validates its report hash/profile, not the producer.
+            import hashlib
+            schema="inpinity.knowledge-evolution.dashboard.v1"
+            record={"window":"100","included":"114","previous_window":"0","missing_before":"0",
+                    "record":"a"*64,"previous_record":"","content":"b"*64}
+            body={"schema":schema,"network":"fixture","genesis":"c"*64,"authority":"inpi1fixture",
+                  "anchor":"d"*64,"anchor_height":"101",
+                  "rows":[{"header":"102","state_height":"101","block":"e"*64,"app_hash":"f"*64,
+                           "public":None,"private":None},
+                          {"header":"115","state_height":"114","block":"1"*64,"app_hash":"2"*64,
+                           "public":record,"private":dict(record,record="3"*64)}],
+                  "signed_observations_replayed_locally":True}
+            for flag in ("complete_history","independent_anchor_authenticated","latest_network_tip_verified",
+                         "private_opening_verified","backup_availability_verified","semantic_replay_verified",
+                         "active_knowledge","execution_authorized"):
+                body[flag]=False
+            raw=json.dumps(body,sort_keys=True,separators=(",",":")).encode()
+            pin=hashlib.sha256(schema.encode()+b"\x00"+raw).hexdigest()
+            page.locator("#ke-file").set_input_files(dict(name="evolution.json",mimeType="application/json",buffer=raw))
+            page.locator("#ke-pin").fill(pin)
+            page.locator("#ke-load").click()
+            expect(page.locator("#ke-status")).to_contain_text("Browser did NOT replay signed proofs")
+            expect(page.locator("#ke-public")).to_have_text("1")
+            expect(page.locator("#ke-private")).to_have_text("1")
+            expect(page.locator("#ke-height")).to_have_text("114")
+            expect(page.locator("#ke-rows tr")).to_have_count(2)
+            page.locator("#ke-pin").fill("0"*64)
+            expect(page.locator("#ke-view")).to_be_hidden()
+            page.locator("#ke-load").click()
+            expect(page.locator("#ke-status")).to_contain_text("Report rejected")
+            page.locator("#ke-pin").fill(pin)
+            page.locator("#ke-file").set_input_files(dict(name="tampered.json",mimeType="application/json",buffer=raw+b" "))
+            page.locator("#ke-load").click()
+            expect(page.locator("#ke-status")).to_contain_text("Report rejected")
+            expect(page.locator("#ke-view")).to_be_hidden()
+            print("PASS Knowledge Evolution report import, same-root view and tamper rejection")
+
             assert not errors, errors
             print("PASS mobile slot link, proof, download, selection reset, wrong proof and foreign link")
         finally:

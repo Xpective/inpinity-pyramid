@@ -2144,3 +2144,76 @@ production scheduler, migration or P0 closure. Next: read-only
 Knowledge Evolution Dashboard with honest distinctions between
 public research checkpoints, opaque private commitments and
 locally verified recovery. F1–F6 and H1–H10 remain binding.
+
+
+### Phase 50A — Knowledge Evolution Dashboard, paired observations
+
+49D dc2add9 full CI passed; 49E 6fdaf0d and 49F e3961e5
+repository CI passed (51177668480 / 51178963528).
+49F ordinary Go job 158068118349 failed in the concurrently
+introduced F6.3 TestRegularNativeReleaseBlockLifecycle
+("no validator signing info found"). The targeted fixture fix
+246a6a4 is already on main; its Go acceptance remains open.
+Preserve concurrent P0 changes through 803d3ea. The isolated
+encrypted-to-network integration job is not yet accepted.
+
+Three changes: a local report producer invokes the existing
+public and private Go head verifiers on two evidence captures
+per namespace, requires the same signed successor and AppHash,
+then links subsequent observations from the previous verified
+header. Explicit independent input anchor hash/height, network,
+authority, verification time and trust period are required.
+Maximum eight segments, each up to 128 adjacent transitions,
+128 MiB input budget. Reject peer disagreement, incompatible
+roots, head rollback, changed immutable head or a conflicting
+direct predecessor. A later observed head may skip intermediate
+records; the projection is not a complete history.
+
+**Super-Idee — Same-Root Knowledge Observatory:** expose only
+allowlisted public fields: observed header and state height,
+block and app hash, public/private window, inclusion height,
+predecessor and record hash, declared gap count and either
+public content hash or opaque private commitment. Decimal
+height strings avoid JavaScript integer precision loss.
+No private recovery package, opening, nonce, key or ciphertext
+pin is read. Locally produce canonical JSON and an independently
+retained report SHA-256 (schema domain + NUL + canonical bytes).
+The existing Knowledge History Center gets a separate report
+import section with distinct observed heads, declared gaps in
+selected records, network, height and comparison table.
+Browser checks canonical report bytes, profile, chronology and
+external pin with WebCrypto, not signed proof replay. No trust
+claim is inferred from a report hash alone; a forged report
+with a new pin is not evidence that the CLI ran. Counts are
+distinct observed records, never all on-chain records or learning
+progress. Duplicate unchanged observations count once.
+No automatic live RPC, download, transaction signing or upload.
+
+From repository root:
+```bash
+python3 -B chain/scripts/knowledge_evolution_dashboard.py \
+  --network CHAIN --authority ADDRESS --anchor ANCHOR_PIN \
+  --anchor-height A --trusting-seconds 86400 \
+  --observations OBSERVATIONS.json --output NEW_REPORT.json
+```
+OBSERVATIONS.json is a bounded array of objects with through_height
+(integer), as_of (timezone-aware verification timestamp), public
+(two existing knowledge-head evidence objects with witness),
+private (two existing private-genome-head evidence objects).
+The first pair starts at the retained anchor height; subsequent
+pairs begin at the previous final header. Both namespaces must
+end at the same header. Open /explorer/knowledge-history.html,
+import the new report and supply its returned independent pin.
+Existing research archive and membership interface unchanged.
+No private archive is needed.
+
+New Python unit tests use mocked verifier boundaries to check
+pair/root agreement, chronology and projection. Existing mobile
+browser test is extended with a synthetic canonical report,
+Python-to-browser pin comparison, counts, selection invalidation,
+wrong pin and tamper rejection. These are new tests, not accepted
+CI evidence yet. A real network-generated dashboard report export
+and automated local evidence acquisition remain next steps.
+No independent latest tip, full history, hidden opening, active
+learning, backup availability or production admission claim.
+F1–F6 and H1–H10 remain binding; no P0 closure or migration.

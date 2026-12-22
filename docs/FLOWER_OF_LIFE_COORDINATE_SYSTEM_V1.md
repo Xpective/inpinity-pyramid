@@ -755,3 +755,8 @@ Explicit signed-head observations select the next eligible window and bind a pri
 ### 48F. Encrypted-to-Network Recovery Integration (Phase 49F)
 
 The first private network commitment is prepared from an actual encrypted synthetic coordinated Genome through the immutable outbox. After signed admission and validator restart, the recovery identity and encrypted replica must restore the five supported components and match the original authenticated opaque record. Later test windows retain random opening fixtures. New CI required; no owner data or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49f--encrypted-to-network-recovery-integration).
+
+
+## 50. Knowledge Evolution Dashboard (50A)
+
+Public and private heads observed at the same signed root are projected by a local replay tool into a bounded canonical report. Existing Knowledge History Center gains a separate import and comparison section with detached report pin, exact decimal heights and selected-record gap counts. Browser integrity does not authenticate the producer or replay headers. No private opening, complete history, active learning or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-50a--knowledge-evolution-dashboard-paired-observations).

@@ -1,1 +1,3 @@
 .kh-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}.kh-stats dl{margin:0;padding:12px;border:1px solid #35435c;border-radius:10px;background:#0b1425}.kh-stats dd{font-size:1.35rem;color:#e6c77e;margin-bottom:0}#kh-status,#kh-proof-status,#kh-proof-result,#kh-search-status{overflow-wrap:anywhere}#kh-status,#kh-proof-status{color:#e6c77e}#kh-view[hidden]{display:none}#kh-view input{max-width:100%}button:disabled{opacity:.5;cursor:default}
+
+#ke-view[hidden]{display:none}#ke-status,#ke-network{overflow-wrap:anywhere}#ke-status{color:#e6c77e}#ke-rows td{overflow-wrap:anywhere;min-width:80px}#ke-rows td:nth-child(n+4){min-width:120px;font-family:monospace;font-size:.8rem}

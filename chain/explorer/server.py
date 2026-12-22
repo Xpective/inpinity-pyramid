@@ -40,6 +40,7 @@ STATIC = {
     "/explorer/control-center.css": ("explorer/control-center.css", "text/css; charset=utf-8"),
     "/explorer/modules/control-center.js": ("explorer/modules/control-center.js", "text/javascript; charset=utf-8"),
     "/explorer/knowledge-history.html": ("chain/explorer/knowledge-history.html", "text/html; charset=utf-8"),
+    "/explorer/knowledge-evolution.js": ("chain/explorer/knowledge-evolution.js", "text/javascript; charset=utf-8"),
     "/explorer/knowledge-history.js": ("chain/explorer/knowledge-history.js", "text/javascript; charset=utf-8"),
     "/explorer/knowledge-history.css": ("chain/explorer/knowledge-history.css", "text/css; charset=utf-8"),
     "/explorer/celestial.html": ("chain/explorer/celestial.html", "text/html; charset=utf-8"),

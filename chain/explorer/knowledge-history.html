@@ -1,9 +1,16 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>INPINITY · Knowledge History</title><link rel="stylesheet" href="./celestial.css"><link rel="stylesheet" href="./knowledge-history.css"><script defer src="./knowledge-history.js"></script></head>
+<title>INPINITY · Knowledge History</title><link rel="stylesheet" href="./celestial.css"><link rel="stylesheet" href="./knowledge-history.css"><script defer src="./knowledge-history.js"></script><script defer src="./knowledge-evolution.js"></script></head>
 <body><main><nav><a href="./">← Pyramid Explorer</a> · <a href="./ai.html">AI Studio</a> · <a href="./celestial.html">Celestial</a></nav>
 <p class="eyebrow">INPINITY ∞ · LOCAL EVIDENCE</p><h1>Knowledge History Center</h1>
 <p>Inspect public research passports, reused content and missing 100-block windows. Select the JSON objects from the archive's pages and content directories, and supply the independently retained tail pin. Files stay in this browser.</p>
+<section class="panel controls"><h2>Knowledge Evolution · signed observation reports</h2>
+<p>Import a compact report produced by the local knowledge_evolution_dashboard.py verifier. Public research and opaque private heads are compared at the same signed AppHash. No private opening or recovery key is needed.</p>
+<label>Evolution report <input id="ke-file" type="file" accept=".json,application/json"></label><label>Expected report SHA-256 <input id="ke-pin" maxlength="64" autocomplete="off"></label>
+<button id="ke-load" type="button">Check report</button><button id="ke-clear" type="button">Clear</button><p id="ke-status" role="status">No evolution report loaded.</p>
+<div id="ke-view" hidden><div class="kh-stats"><dl><dt>Network</dt><dd id="ke-network"></dd></dl><dl><dt>Observed state height</dt><dd id="ke-height"></dd></dl><dl><dt>Distinct observed public heads</dt><dd id="ke-public"></dd></dl><dl><dt>Distinct observed private heads</dt><dd id="ke-private"></dd></dl><dl><dt>Public gaps in selected records</dt><dd id="ke-public-gaps"></dd></dl><dl><dt>Private gaps in selected records</dt><dd id="ke-private-gaps"></dd></dl></div>
+<div class="table-scroll"><table><thead><tr><th>Header</th><th>Public window</th><th>Private window</th><th>Public record SHA-256</th><th>Private record SHA-256</th></tr></thead><tbody id="ke-rows"></tbody></table></div></div>
+<p class="muted">Report integrity only in browser. Local proof replay is relative to supplied anchor. Not complete history, current network tip, learning progress, or backup availability. No signing or broadcast.</p></section>
 <section class="panel controls"><h2>Archive import</h2><label>Page and content JSON objects <input id="kh-files" type="file" multiple accept=".json,application/json"></label><label>Expected tail page SHA-256 <input id="kh-tail" maxlength="64" autocomplete="off"></label>
 <button id="kh-load" type="button">Verify archive</button><button id="kh-clear" type="button">Clear</button><p class="muted">Complete selected prefix only · 64 pages · 256 files · 8 MiB total. For larger histories use the existing CLI.</p><p id="kh-status" role="status">No archive loaded.</p></section>
 <div id="kh-view" hidden><section class="panel"><h2>Historical research</h2><div class="kh-stats">
