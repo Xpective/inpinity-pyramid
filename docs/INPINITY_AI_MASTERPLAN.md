@@ -1359,3 +1359,8 @@ Private server review/descriptor state and independently selected browser export
 ### Active Dictionary Source Recovery V1
 
 Streaming original JSONL/gzip source package with existing Registry replay, ordered source/entry/rejection fingerprints, explicit source-ID mapping and detached manifest pin. Original search state restored in a fresh directory; upstream corpus, licensing and model dependencies remain separate. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-dictionary-source-recovery-v1--original-source-replay).
+
+
+### Active Model Artifact Recovery V1
+
+Existing Bigram and order-2/3/4 evolved NGram reports replay against an independently pinned dictionary source package. Original report/model pins and baseline lineage retained; no independent benchmark or model promotion. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-model-artifact-recovery-v1--character-model-dependency-replay).

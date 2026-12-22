@@ -1302,3 +1302,77 @@ rows, altered bytes, absent sources and exclusive destinations.
 New CI required. Next: model artifact inventory and dependency
 closure, unified multi-store manifest and encrypted local backup.
 No P0 closure or live migration; F1–F6 and H1–H10 remain binding.
+
+
+### Active Model Artifact Recovery V1 — character model dependency replay
+
+2806d72 repository and Go CI fully passed (51153860338 / 51153860382).
+38189ee dictionary repository CI 51155848368 passed; Go 51155848183 not fully accepted at review.
+The existing learning_cycle.py generates Bigram character model
+reports (artifact schema 1); evolution_engine.py generates
+generation-2 NGram reports (artifact schema 2, order 2, 3 or 4)
+with an original baseline report reference. Preserve these existing
+implementations, report hashes, model hashes and historical Genome
+V1/V2/V3 formats. These are statistical character models, not
+neural language model checkpoints.
+
+**Super-Idee — Model Dependency Replay Seal:** the new
+knowledge/model_snapshot.py and active_model_snapshot.py accept
+explicit content-addressed model report files and a separately
+retained dictionary package manifest pin. Rebuild the dictionary
+through the existing source-recovery verifier into an isolated
+temporary database. Replay each selected baseline using the
+original language and word limit; replay evolved reports only
+after their selected baseline is verified, using the original
+ordered corpus selection and evolution order. Require exact
+canonical report equality including training/test corpus hashes
+where present, model counts/vocabulary, cross entropy, perplexity
+and benchmark improvement labels. A newly hashed but inaccurate
+score is not accepted. Missing parent, corpus mismatch, runtime
+mismatch or unsupported model schema fails closed. No auto-discovery
+or silent inclusion of other model files.
+
+The private canonical snapshot includes selected report values,
+original model_inventory-compatible references, runtime/source
+fingerprints and mandatory external dictionary manifest pin.
+The dictionary source package is a separate required dependency,
+not embedded again in the model snapshot. Capture and verification
+use the original model and report commitment algorithm unchanged.
+Restore writes original report values with existing persist format
+into fresh models/ and evolved-models/ directories, then rechecks
+their original pins; arbitrary original JSON whitespace is not
+preserved. Existing directories are never overwritten.
+The fingerprint does not archive a complete interpreter or libm;
+floating evaluation results must replay exactly or fail closed.
+64 selected reports, 16 MiB canonical size per report, 64 MiB total
+snapshot budget, original word limit 100..200000. Training resource
+requirements remain corpus-dependent; no scale benchmark claimed.
+
+CLI:
+```bash
+python3 -B chain/ai-engine/active_model_snapshot.py \
+  --dictionary PACKAGE --expect-dictionary DICTIONARY_PIN \
+  capture --report BASELINE.json --report EVOLVED.json --output SNAPSHOT.json
+python3 -B chain/ai-engine/active_model_snapshot.py \
+  --dictionary PACKAGE --expect-dictionary DICTIONARY_PIN \
+  verify --file SNAPSHOT.json --expect SNAPSHOT_PIN
+python3 -B chain/ai-engine/active_model_snapshot.py \
+  --dictionary PACKAGE --expect-dictionary DICTIONARY_PIN \
+  restore --file SNAPSHOT.json --expect SNAPSHOT_PIN --destination NEW_DIRECTORY
+```
+Report filenames must be their existing report hashes. Additional
+--report options select other reports, including required parents.
+Tests use 150 actual synthetic dictionary words, baseline and
+order-2/3/4 evolved reports, exact model inventory after restore,
+re-capture equality, missing parent/source, duplicate selection,
+wrong pins and independently rehashed false evaluation. Repository
+CI discovers the new Python tests. New CI acceptance required.
+No independent benchmark, semantic mastery, model promotion, live
+activation, external neural weights or complete active state.
+No private data is published. Historical PDF/source pages and other
+unresolved evidence dependencies remain separately open; do not
+infer their recovery from the character-model profile.
+Next: unified manifest for the selected verified components and
+explicit unresolved dependency inventory, coordinated capture,
+private encryption and reviewed native commitment admission.
+No live migration or P0 closure; F1–F6 and H1–H10 remain binding.

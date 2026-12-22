@@ -1622,3 +1622,8 @@ a09d4f6 full CI passed (51141451705 / 51141451781), four admitted windows at 105
 ### Dictionary source replay candidate
 
 2806d72 repository 51153860338 passed, including mobile InpImage and visual snapshot checks; Go 51153860382 pending at review. Add streaming original dictionary source recovery, exact existing schema/row fingerprints and Registry re-import into fresh database with explicit mappings, bounded expansion, detached pin and tamper tests. New CI required. No independent source provenance, upstream dump closure, active AI integration, P0 closure or migration. F1–F6 and H1–H10 remain release priorities.
+
+
+### Character model dependency replay candidate
+
+2806d72 full CI passed; 38189ee dictionary repository 51155848368 passed; Go 51155848183 not fully accepted at review. Add original character-model report replay against restored dictionary sources, baseline dependency closure, exact scores/artifact comparison and original model inventory-compatible restoration. New CI required. Historical PDF and other unresolved evidence dependencies, coherent unified snapshot, private encryption, independent benchmarking and production admission remain open. No P0 closure or migration; F1–F6 and H1–H10 remain release priorities.
