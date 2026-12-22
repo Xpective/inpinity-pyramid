@@ -386,6 +386,13 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity, checkp
     origin = witness.sha(raw)
     archives = [tmp / "archive-a", tmp / "archive-b"]
     trusted = witness.archive(raw, archives[0])
+    # Existing compiled architecture review already validates module coverage
+    # (including the known stateless/export omissions).
+    from sdk_recovery_manifest import build as module_manifest, pin as module_pin, recover as module_recover
+    exported_modules=sorted(set(review["default_genesis_modules"])-set(review["state_review"]["omitted_stateless_default_modules"]))
+    if review["state_review"]["consensus_parameters_external_to_app_state"]:
+        exported_modules.remove("consensus")
+    module_body=module_manifest(raw,trusted,network,signed,exported_modules)
     shutil.copytree(*archives)
     _, healthy = witness.availability(archives, trusted)
     require(all(healthy), "Missing initial archive")
@@ -397,6 +404,13 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity, checkp
     combined, fragment_report = reconstruct(archives, trusted)
     require(combined == recovered == raw, "Fragment reconstruction drift")
     print("PASS actual SDK export fragment reconstruction",json.dumps(fragment_report),flush=True)
+    # No pinned manifest copy on the first partial replica; the second
+    # replica supplies the manifest and both supply authenticated fragments.
+    (archives[0]/"manifest.json").unlink()
+    restored_export=tmp/"verified-sdk-export.json"
+    module_report=module_recover(archives,module_body,module_pin(module_body),restored_export)
+    require(restored_export.read_bytes()==raw,"module recovery bytes differ")
+    print("PASS atomic SDK module export recovery",json.dumps(module_report),flush=True)
     doc = json.loads(combined)
     require(number(json.loads((stopped / "data/priv_validator_state.json").read_bytes())["height"]) == signed,
             "Stopped signing state changed during archival")

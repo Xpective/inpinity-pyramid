@@ -17,10 +17,11 @@ def raw_cid(sha):
 def reconstruct(paths,expected):
     require(type(paths) is list and 2<=len(paths)<=8 and len({p.resolve() for p in paths})==len(paths),"replica paths")
     require(type(expected) is str and re.fullmatch("[a-f0-9]{64}",expected),"manifest pin")
-    manifests=[]
+    manifests=[];eligible=[]
     for p in paths:
         try:
             require(p.is_dir() and not p.is_symlink(),"replica directory")
+            eligible.append(p)
             raw=w.read(p/"manifest.json",65536)
             require(w.sha(raw)==expected,"manifest pin")
             manifests.append((p,raw))
@@ -37,7 +38,9 @@ def reconstruct(paths,expected):
         for i,spec in enumerate(parts):
             name=f"{i:04d}.part";piece=None
             require(type(spec["bytes"]) is int and 0<spec["bytes"]<=w.CHUNK,"fragment size")
-            for p,_ in manifests:
+            # A fragment is authenticated by the pinned manifest, not by
+            # the availability of a manifest copy on its own replica.
+            for p in eligible:
                 try:
                     candidate=w.read(p/name,w.CHUNK)
                     require(len(candidate)==spec["bytes"] and w.sha(candidate)==spec["sha256"],"bad fragment")
@@ -49,6 +52,7 @@ def reconstruct(paths,expected):
         export=w.recover(target,expected)
     return export,{"schema":"inpinity.archive-network.study.v1","manifest_sha256":expected,"chunks":len(parts),
                    "valid_chunks_per_replica":counts,"selected_replica_indices":selected,
+                   "pinned_manifest_replica_indices":[paths.index(p) for p,_ in manifests],
                    "export_sha256":w.sha(export),"pyramid_identity":w.identity(export),
                    "manifest_raw_cid_candidate":raw_cid(expected),
                    "fragment_raw_cid_candidates":[raw_cid(spec["sha256"]) for spec in parts],

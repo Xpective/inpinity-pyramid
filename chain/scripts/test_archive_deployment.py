@@ -87,3 +87,36 @@ class ArchiveDeploymentTest(unittest.TestCase):
             targets=s.verify_targets([("unused","b"*64)],"test","a"*64)
             self.assertEqual(s.report(18091,[],[],targets)["body"]["checkpoints"]["missing_count"],17)
             with self.assertRaises(ValueError):s.verify_targets([("unused","b"*64)],"other","a"*64)
+
+
+    def test_module_manifest_atomic_recovery(self):
+        import sdk_recovery_manifest as m
+        f=test_recovery_witness.RecoveryTest();f.setUp();self.addCleanup(f.doCleanups)
+        doc=json.loads(f.export(random.Random(9).randbytes(700000).hex()))
+        doc["app_state"]["bank"]={"balances":[]}
+        raw=w.encode(doc)
+        trusted=w.archive(raw,f.a);shutil.copytree(f.a,f.b)
+        body=m.build(raw,trusted,"old",104,["bank","pyramid"])
+        pin=m.pin(body)
+        self.assertEqual(m.verify(raw,body,pin),body)
+        self.assertEqual(m.build(raw,trusted,"old",104,["pyramid","bank"]),body)
+        for network,height,modules in (("other",104,["bank","pyramid"]),
+                                      ("old",105,["bank","pyramid"]),("old",104,["pyramid"])):
+            with self.assertRaises(ValueError):m.build(raw,trusted,network,height,modules)
+        (f.a/"manifest.json").unlink()
+        (f.a/"0000.part").unlink()
+        (f.b/"0001.part").unlink()
+        destination=f.a.parent/"verified.json"
+        changed=deepcopy(body);changed["modules"][0]["sha256"]="0"*64
+        with self.assertRaises(ValueError):m.recover([f.a,f.b],changed,m.pin(changed),destination)
+        self.assertFalse(destination.exists())
+        report=m.recover([f.a,f.b],body,pin,destination)
+        self.assertEqual(destination.read_bytes(),raw)
+        self.assertEqual(report["fragments"]["pinned_manifest_replica_indices"],[1])
+        self.assertEqual(report["fragments"]["selected_replica_indices"][:2],[1,0])
+        self.assertFalse(report["app_hash_recovered"])
+        with self.assertRaises(ValueError):m.recover([f.a,f.b],body,pin,destination)
+        destination.unlink()
+        (f.b/"manifest.json").unlink()
+        with self.assertRaises(ValueError):m.recover([f.a,f.b],body,pin,destination)
+        self.assertFalse(destination.exists())

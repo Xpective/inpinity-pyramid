@@ -1829,3 +1829,27 @@ sites. No runtime call graph, signed review decision, independently
 attested coverage or production authorization; H2.5/H2.7/F6 remain open.
 Real relayed IBC lifecycle and release certificate still required. No
 live state, permission or consensus changes. New CI pending.
+
+
+### P0 Genesis and Recovery — SDK module inventory and atomic export publication
+
+Base e46eec0 preserves supply-path review artifact. Rarity and Supply
+repository checks passed; Go CI still running at review. Three improvements
+for F1/F2/H6/H9: (1) introduce separately pinned SDK export module manifest,
+binding network, state height H, export initial height H+1, immutable
+Pyramid root, existing fragment pin, raw export bytes and sorted per-module
+canonical JSON hashes. Expected inventory supplied by caller; actual
+disposable drill uses existing compiled architecture coverage review.
+(2) reconstruct valid fragments even when a replica lost its manifest,
+provided at least one independently pinned manifest is available. Every
+fragment is still checked against that exact manifest. (3) verify complete
+export and module inventory before staging private mode-0600 file and
+atomic exclusive hard-link publication; existing output and source-replica
+paths refused. No partial published file on verification failure.
+Existing archive schema preserved, no key material copied by new helper.
+Unit regressions and existing actual SDK export drill wired. No claim
+of arbitrary module semantic correctness, original AppHash recovery,
+private AI archive coverage, independent providers or production scale
+(the current bounded archive limits remain). File publication requires
+same-filesystem hard-link support; not power-loss durability certification.
+No live migration, consensus changes or P0 closure. New CI required.
