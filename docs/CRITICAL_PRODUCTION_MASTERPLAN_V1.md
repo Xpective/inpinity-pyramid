@@ -1612,3 +1612,8 @@ a09d4f6 full CI passed (51141451705 / 51141451781), four admitted windows at 105
 ### Image Studio continuity and local acceptance
 
 273b33f and 54f95a5 full CI passed; 3347934 repository/ordinary Go/native jobs passed, full Memory network pending at review. Existing generator assets confirmed present in main, local launcher omitted visual-memory opt-in. Preserve original image code, add direct route, explicit optional managed start flag, exact served-asset/capability diagnostic and synthetic Chrome regression. New CI required. Owner browser state not inspected; no private data migration or reset. Dictionary/model recovery and F1–F6/H1–H10 remain open; no P0 closure or live migration.
+
+
+### Private visual recovery and mobile generator correction
+
+3347934 repository and Go CI fully passed (51147827048 / 51147827176). 9eb7fdb Go 51150195002 passed; repository 51150195042 failed focused mobile overflow assertion after four style renders/PNG export. Correct intrinsic layout, preserve strict viewport assertions and add geometric construction diagnostics. Add explicit private visual snapshot with separate browser/server data, original validator, exact reconstruction and sequence watermark. New CI required. No independent capture root, full AI backup, private encryption, production authorization, P0 closure or migration. F1–F6 and H1–H10 remain release priorities.

@@ -690,3 +690,8 @@ The actual existing local learning ledger can be captured with independent pins,
 ## 41. Active Knowledge Memory Snapshot
 
 Private evidence ledger replay preserves the existing Memory checkpoint and review history. Selected recall evaluation/curriculum objects are recovered by original pins and adaptive schedules rebuilt. Other dependencies and full active AI state remain open. No public plaintext, activation or migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-knowledge-memory-snapshot-v1--evidence-and-recall-continuity).
+
+
+## 42. Private Visual Knowledge Continuity
+
+Existing visual descriptors and review history plus explicitly exported browser Vision models (including Perspective DNA) can be separately captured and restored into a private directory. Preserve review sequence watermark and original validator semantics; no original rasters, historical review replay, atomic cross-store capture or live activation. Mobile InpImage layout correction and new CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-visual-memory-snapshot-v1--private-dual-store-recovery).

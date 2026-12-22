@@ -1154,3 +1154,77 @@ remain release priorities.
 ### Local visual knowledge continuity preflight
 
 Before further private Genome components, restore access to the existing InpImage/Vision Studio and make the optional server visual-memory service explicitly selectable. Browser examples and Python visual episodes are separate state stores. Neither is included in the public Vault or the current Lesson Core/Memory snapshots. See [Explorer Live V1](EXPLORER_LIVE_V1.md#local-inpimage-access-and-image-memory-continuity).
+
+
+### Active Visual Memory Snapshot V1 — private dual-store recovery
+
+The 9eb7fdb Go CI 51150195002 passed. Repository CI 51150195042
+failed in the new focused image browser test at the 390px horizontal
+overflow assertion, after direct generator navigation, four different
+style renders and PNG download had passed. All preceding slot,
+celestial and history browser checks passed. The new CSS candidate
+bounds the intrinsic grid, selects, action links and construction
+canvas without hiding overflow or changing source raster dimensions.
+Retain the strict viewport assertion, add offending element
+diagnostics and test the original geometric construction as well.
+New browser CI acceptance required. 3347934 Memory repository and
+network CI both passed.
+
+**Super-Idee — Dual Visual Recovery:** the new private
+knowledge/visual_snapshot.py and active_visual_snapshot.py support
+explicit capture of either or both existing visual stores:
+(1) the Python visual-memory/examples.sqlite database, including
+surviving image descriptors, revision IDs, displayed suggestions,
+review rows, timestamps and SQLite review sequence watermark;
+(2) an existing inpinity-visual-examples-v1 JSON export from the
+original browser. The browser data is validated and normalized by
+the existing Node Vision mergeExamples implementation (including
+mosaics, crops, glyphs and perspective metadata); Node is required
+only when browser data is included. Do not mix the stores by
+inventing associations or overwrite old browser models. Capture
+uses a read-only SQLite transaction, integrity/schema/foreign-key
+checks and explicit bounded columns. Materialize in a new database
+and compare the captured rows, current review/motif projection and
+statistics. Preserve sequence gaps including deleted reviews' high
+watermark; do not claim to reconstruct deleted review content or
+historical suggestions from incomplete observation history.
+
+Limits: 4096 server images, 8192 surviving reviews, 2 MiB browser
+export, 64 MiB total canonical snapshot. Source fingerprints pin the
+existing visual-memory, Vision, TriPixel and InpImage implementations.
+A detached snapshot SHA-256 pin is required for verification and
+restore, not an independently authenticated pre-capture database
+root. Snapshot capture is not atomic across browser and server.
+No original image rasters or model weights, complete historical
+review replay, external source truth, on-chain commitments, or
+full active AI state are claimed. Existing private descriptors and
+notes are plaintext; keep backups outside Git/public Vault and
+do not share them. No encryption or automatic activation.
+
+Local example (after exporting the original browser data through
+Bildwerkstatt / Bildwissen sichern):
+
+```bash
+umask 077
+mkdir -p "$HOME/.inpinity-private-backups"
+python3 -B chain/ai-engine/active_visual_snapshot.py capture \
+  --db "$HOME/.inpinity-ai/visual-memory/examples.sqlite" \
+  --browser-export "$HOME/Downloads/inpinity-bildwissen.json" \
+  --output "$HOME/.inpinity-private-backups/visual-v1.json"
+```
+
+Omit either input option if that store is not available; never
+create a missing input database. Retain the returned snapshot_sha256
+separately. Verify with verify --file FILE --expect PIN. Restore with
+restore --file FILE --expect PIN --destination NEW_DIRECTORY.
+The output contains the selected fixed visual-memory/examples.sqlite
+and/or compatible inpinity-bildwissen.json and recovery review.
+Browser import is still the explicit existing Bildwissen
+zusammenführen action. No automatic copy into an active AI home.
+Tests exercise real Python visual observations/corrections, deletion
+watermark, motif lookup and continued review on both copies, exact
+capture equality, old browser perspective examples, tamper rejection,
+missing file and exclusive output. New CI acceptance required.
+Next: dictionary/source artifacts and a coherent multi-store
+manifest, private encryption and reviewed native commitment profile.
+No P0 closure or live migration; F1–F6 and H1–H10 remain binding.

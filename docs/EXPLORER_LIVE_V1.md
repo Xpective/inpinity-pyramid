@@ -175,3 +175,8 @@ ordinary Go/native jobs passed, extended network test still running.
 New Explorer CI required. Visual-memory/dictionary/model snapshots,
 encrypted private backup, multi-store consistency and native
 commitment admission remain open. No P0 closure or live migration.
+
+
+### Visual memory recovery and mobile layout regression
+
+9eb7fdb focused generator test rendered four styles and exported PNG but failed 390px viewport width. Bound intrinsic grid/form/canvas layout, retain strict overflow checks and add diagnostics and geometric construction regression. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-visual-memory-snapshot-v1--private-dual-store-recovery) for explicit private server/browser snapshot and restore.

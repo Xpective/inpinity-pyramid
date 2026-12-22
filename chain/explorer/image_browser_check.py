@@ -46,7 +46,15 @@ def run():
             with page.expect_download() as grab:
                 page.locator("#ip-save").click()
             assert grab.value.path().read_bytes()[:8]==b"\x89PNG\r\n\x1a\n"
-            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+            def assert_layout():
+                assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), page.evaluate("""() =>
+                  [...document.querySelectorAll('body *')].filter(e=>{
+                    const r=e.getBoundingClientRect();return r.width>0&&r.right>innerWidth+1;
+                  }).slice(0,30).map(e=>[e.tagName,e.id,e.className,e.getBoundingClientRect().right])""")
+            assert_layout()
+            page.locator("#generate-result").get_by_role("button",name="Bild generieren",exact=True).click()
+            expect(page.locator("#generate-result canvas")).to_be_visible()
+            assert_layout()
             page.set_viewport_size({"width":1270,"height":860})
             expect(page.locator("#ip-canvas")).to_be_visible()
             page.locator("#generate-word").fill("UnbekanntesMotiv")

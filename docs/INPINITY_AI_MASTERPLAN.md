@@ -1349,3 +1349,8 @@ Private ordered evidence ledger recovery with original checkpoint, recall evalua
 ### Image Studio continuity repair
 
 Existing advanced InpImage/Vision assets retained; direct navigation, explicit managed Python visual-memory opt-in, read-only served-asset check and focused browser regression added. Browser-origin storage remains separate; no automatic recovery of private examples or live migration. See [Explorer Live V1](EXPLORER_LIVE_V1.md#local-inpimage-access-and-image-memory-continuity).
+
+
+### Active Visual Memory Snapshot V1
+
+Private server review/descriptor state and independently selected browser export, existing Vision validator, detached snapshot pin and fresh-directory restore with retained sequence watermark. No historical review replay, original images, atomic cross-store capture or automatic activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-visual-memory-snapshot-v1--private-dual-store-recovery).

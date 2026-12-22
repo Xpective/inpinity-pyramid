@@ -115,3 +115,13 @@
 .word-child{margin:.5rem 0 .25rem .75rem;padding:.25rem 0 .25rem .9rem;border-left:2px solid #65daba}
 .word-branch button{white-space:normal;overflow-wrap:anywhere;max-width:100%}
 .word-branch .network-tags{align-items:center;color:#c1cada}
+
+/* Keep intrinsic form/select/canvas sizes inside the mobile Studio grid.
+   Do not hide overflowing content or alter the underlying pixel raster. */
+.studio .signals{grid-template-columns:repeat(4,minmax(0,1fr))}
+.studio .signals a,.studio .actions>*{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+#ai-generate .construction-panel,#ai-generate #generate-sources,#ai-generate #ip-tools{min-width:0;max-width:100%}
+#ai-generate select,#ai-generate input,#ai-generate canvas{max-width:100%;min-width:0}
+#ai-generate .construction-panel canvas{width:auto;height:auto}
+#ai-generate .construction-panel .ai-form{grid-template-columns:minmax(0,1fr)}
+@media(max-width:900px){.studio .signals{grid-template-columns:repeat(2,minmax(0,1fr))}}
