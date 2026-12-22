@@ -455,3 +455,55 @@ Eigenbewegung/Referenzrahmen-Modell. Später echter Horizons-Adapter
 mit archivierten Antwortbytes, Parameter-/Zeitkonversion,
 Quellennachweis, unabhängigen Vektoren und separater Freigabe.
 Neue Go-CI erforderlich; keine SDK- oder Live-Integration.
+
+
+## 13. Horizons Source Archive V1
+
+Offline-first Python-Adapter chain/scripts/horizons_archive.py.
+JPL API v1.3: https://ssd-api.jpl.nasa.gov/doc/horizons.html .
+Explizite Abfrage der sieben NAIF-Körperzentren, CENTER=500@399,
+OBSERVER, TIME_TYPE=TT, TLIST_TYPE=JD, QUANTITIES=1,
+REF_SYSTEM=ICRF, ANG_FORMAT=DEG, CAL_FORMAT=JD, CSV_FORMAT=YES.
+V1 beschränkt TLIST auf bis zu 32 sortierte ganze J2000-Tage
+(+/-36525), also exakt darstellbare TT-Sekunden. Kein UTC- oder
+Kalender-Rundungsproblem, keine behauptete allgemeine Zeitabdeckung.
+
+Capture ist ein ausdrücklicher lokaler CLI-Aufruf, keine Node-/CI-
+Netzwerkabhängigkeit. Sieben sequentielle HTTPS-Anfragen, keine
+Redirects, Antwortgröße begrenzt. Antwortbytes, vollständige
+Request-URLs, API-Version, Zeitliste, Lizenzvermerk und SHA-256
+werden archiviert. Neue Verzeichnisse, kein Überschreiben.
+Der Parser akzeptiert nur die erwartete API-Signatur, Zielkörper,
+geozentrisches Zentrum, Gradformat, JDTT/ICRF-Spalten, exakte
+Zeitdeckung und vollständige Frames. Bei verändertem Providerformat
+scheitert er geschlossen; Formatprüfung anhand echter Antworten
+bleibt ein gesondertes Gate. Decimal-Rundung auf mas (Halbwerte
+weg von Null, RA-Naht nach Rundung modulo 360°).
+
+**Super-Idee — Source Replay Capsule:** ein extern zu sichernder
+domain-separierter Archivpin bindet Requests und Antwortbytes.
+Offline normalize rekonstruiert das vorhandene Go-EphemerisManifest
+und CSV samt Pin. Die Antwortbytes werden nicht als signierte
+Messung verstanden. Ein API-Fingerabdruck ist kein Ephemeriden-
+Versionsbeweis; die Provider-Metadaten bleiben im Originalarchiv.
+Keine automatische Aktivierung. Evidence normalized-unreviewed
+bei Capture, synthetic-test bei Provider-förmigen Testvektoren.
+
+Beispiel vom Repo-Root (neue lokale Verzeichnisse):
+
+~~~bash
+python3 -B chain/scripts/horizons_archive.py capture \
+  --day 0 --day 1 --day 2 --archive "$HOME/inpinity-horizons-j2000"
+python3 -B chain/scripts/horizons_archive.py normalize \
+  --archive "$HOME/inpinity-horizons-j2000" \
+  --expect EXTERN_GESICHERTER_ARCHIVPIN \
+  --output "$HOME/inpinity-horizons-j2000-normalized"
+~~~
+
+Der direkte API-Abruf war in der Entwicklungsumgebung nicht
+verfügbar. Keine echten Providerantworten aufgenommen. Neue
+CI führt Offline-Python-Tests und einen Python->Go-Vektor durch,
+ohne externe API. Geozentrische Astrometrie ist ein dokumentiertes
+astronomisches Modell; die flache Visualisierung bleibt getrennt.
+Providerintegration, echte Datenprüfung, IAU-Grenzen, Explorer,
+AI-Checkpoint und On-chain-Freigabe offen. Keine Migration.

@@ -1460,3 +1460,8 @@ Full repository CI 51063448651 and Go CI 51063448637 passed at f815483 (all seve
 ### Temporal geometry candidate (non-consensus)
 
 Full repository CI 51070836783 and Go CI 51070836791 passed at 6fec288. PFCS section 12 introduces exact-time bounded ephemeris frames and temporal map digest over pinned static recovery and synthetic ephemeris inputs. No provider data or astronomical prediction claimed; no P0 gate closed. F1–F6 and H1–H10 remain release priorities. New CI pending; no migration.
+
+
+### Horizons source archive candidate (non-consensus)
+
+Full repository CI 51073976107 and Go CI 51073976227 passed at 0270bef. PFCS section 13 adds explicit local Horizons capture and offline pinned archive normalization with synthetic Python-to-Go cross-check in Go CI. Direct provider retrieval unavailable at development; no real response or format certification claimed. No production gate closed. F1–F6 and H1–H10 remain release priorities; no migration.

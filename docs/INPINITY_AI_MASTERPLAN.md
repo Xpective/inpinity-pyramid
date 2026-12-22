@@ -1224,3 +1224,8 @@ IDs oder produktiven Rechte.
 ### Temporal Map Passport
 
 [PFCS section 12](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#12-wandering-stars--temporal-geometry-v1) separates astronomical time, static catalog epoch and growing pyramid resolution. Offline exact-time synthetic fixtures exercise a temporal map pin; no real ephemeris, learned prediction or checkpoint activation.
+
+
+### Source Replay Capsule
+
+[PFCS section 13](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#13-horizons-source-archive-v1) adds a bounded provider-response archive and offline normalization candidate. Actual provider-format validation and source review remain open; the CI vectors are synthetic, not new astronomical knowledge.
