@@ -1116,3 +1116,13 @@ Roster now follows Valid()/Next(), checks errors while valid and propagates
 Close() failure. No truncation or admission-rule relaxation. Full regression
 still required. The staged Msg service and new integration tests are not
 yet certified.
+
+CI 52ea2a5: repository checks, Go unit tests, vet/build and AI/protobuf
+checks passed; tagged Rarity service actually executed both signed claims,
+rejected omission/unauthorized registration/replay, and historical
+unbonding slash passed in both SDK fixtures. Both jobs then rejected early
+upgrade handler registration (SDK BINARY UPDATED BEFORE TRIGGER guard).
+Fix preserves the guard: old app commits H-1; pinned database image opens
+as separate app, new handler registered at H only, migration and restart
+checked on the new database. This remains a same-binary ABCI rehearsal,
+not separate old/new release binaries or live migration. CI pending.

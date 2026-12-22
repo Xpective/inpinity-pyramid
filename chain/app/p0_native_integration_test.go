@@ -323,14 +323,23 @@ func TestP0NativeIntegratedBank(t *testing.T){
  vm[money.ModuleName]=1
  require.NoError(t,a.UpgradeKeeper.SetModuleVersionMap(ctx,vm))
  require.NoError(t,a.UpgradeKeeper.ScheduleUpgrade(ctx,plan))
+ // The old application must finish H-1 without knowing the new handler.
+ step(upgradeHeight-1)
+ preUpgrade,err:=k.State(view());require.NoError(t,err)
+ preImage:=recoveryImage(t,db)
+ upgradeDB,err:=restoreImage(preImage,sha256.Sum256(preImage));require.NoError(t,err);defer upgradeDB.Close()
+ upgradeKey:=storetypes.NewKVStoreKey("p0_monetary_fixture")
+ upgradeReceipt:=storetypes.NewKVStoreKey("p0_receipt_fixture")
+ upgraded:=New(log.NewNopLogger(),upgradeDB,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir(),"p0-monetary-key":upgradeKey},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(upgradeKey,upgradeReceipt)})
+ require.Equal(t,a.LastCommitID().Hash,upgraded.LastCommitID().Hash)
+ upgradedKeeper,err:=money.New(upgradeKey,upgraded.BankKeeper,money.Config{ChainID:restoreChain,Denom:p0Denom,Root:money.GenesisRoot,StartHeight:2});require.NoError(t,err)
+ a=upgraded;k=upgradedKeeper;key=upgradeKey
  a.UpgradeKeeper.SetUpgradeHandler(plan.Name,func(c context.Context,p upgradetypes.Plan,from module.VersionMap)(module.VersionMap,error){
   if p.Height!=upgradeHeight||from[money.ModuleName]!=1{return nil,fmt.Errorf("unexpected monetary version")}
   if err:=k.MigrateV1ToV2(sdk.UnwrapSDKContext(c),p.Height);err!=nil{return nil,err}
   next:=make(module.VersionMap,len(from));for name,v:=range from{next[name]=v};next[money.ModuleName]=2
   return next,nil
  })
- step(upgradeHeight-1)
- preUpgrade,err:=k.State(view());require.NoError(t,err)
  step(upgradeHeight)
  ctx=view()
  require.False(t,ctx.KVStore(key).Has([]byte("state/v1")));require.True(t,ctx.KVStore(key).Has([]byte("state/v2")))
@@ -343,7 +352,7 @@ func TestP0NativeIntegratedBank(t *testing.T){
  require.Error(t,k.MigrateV1ToV2(ctx,upgradeHeight))
  closed,err:=k.RarityFund(ctx,slot);require.NoError(t,err);require.Equal(t,record,closed)
  snapshot,err:=a.PyramidKeeper.ReadSlotSnapshot(ctx);require.NoError(t,err);require.Equal(t,money.GenesisRoot,hex.EncodeToString(snapshot.Root[:]))
- upgradedImage:=recoveryImage(t,db);upgradedDB,err:=restoreImage(upgradedImage,sha256.Sum256(upgradedImage));require.NoError(t,err);defer upgradedDB.Close()
+ upgradedImage:=recoveryImage(t,upgradeDB);upgradedDB,err:=restoreImage(upgradedImage,sha256.Sum256(upgradedImage));require.NoError(t,err);defer upgradedDB.Close()
  newKey:=storetypes.NewKVStoreKey("p0_monetary_fixture");newReceipt:=storetypes.NewKVStoreKey("p0_receipt_fixture")
  reopened:=New(log.NewNopLogger(),upgradedDB,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir(),"p0-monetary-key":newKey},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(newKey,newReceipt)})
  require.Equal(t,a.LastCommitID().Hash,reopened.LastCommitID().Hash)

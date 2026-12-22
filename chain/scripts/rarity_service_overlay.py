@@ -52,7 +52,7 @@ def prepare(tmp,files):
 '''
     text=replace_once(text,keys,'')
     text=replace_once(text,' db:=dbm.NewMemDB();defer db.Close()',keys+' db:=dbm.NewMemDB();defer db.Close()')
-    for key in ("key","key2","newKey"):
+    for key in ("key","key2","upgradeKey","newKey"):
         text=replace_once(text,'"p0-monetary-key":'+key+'}', '"p0-monetary-key":'+key+',"p0-rarity-authority":owner}')
     text=replace_once(text,'p0Coins(fee),500000,restoreChain','p0Coins(fee),30000000,restoreChain')
     start=text.index(' senderBefore:=a.BankKeeper.GetBalance(ctx,owner,p0Denom).Amount')
