@@ -1354,3 +1354,8 @@ Existing advanced InpImage/Vision assets retained; direct navigation, explicit m
 ### Active Visual Memory Snapshot V1
 
 Private server review/descriptor state and independently selected browser export, existing Vision validator, detached snapshot pin and fresh-directory restore with retained sequence watermark. No historical review replay, original images, atomic cross-store capture or automatic activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-visual-memory-snapshot-v1--private-dual-store-recovery).
+
+
+### Active Dictionary Source Recovery V1
+
+Streaming original JSONL/gzip source package with existing Registry replay, ordered source/entry/rejection fingerprints, explicit source-ID mapping and detached manifest pin. Original search state restored in a fresh directory; upstream corpus, licensing and model dependencies remain separate. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-dictionary-source-recovery-v1--original-source-replay).

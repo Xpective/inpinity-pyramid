@@ -1228,3 +1228,77 @@ missing file and exclusive output. New CI acceptance required.
 Next: dictionary/source artifacts and a coherent multi-store
 manifest, private encryption and reviewed native commitment profile.
 No P0 closure or live migration; F1–F6 and H1–H10 remain binding.
+
+
+### Active Dictionary Source Recovery V1 — original-source replay
+
+2806d72 repository CI 51153860338 passed, including the corrected
+mobile InpImage browser check and visual snapshot tests. Go
+51153860382 was still in progress at review. Preserve all existing
+dictionary Registry, normalization and JSONL importer semantics.
+
+**Super-Idee — Source-to-Lexicon Replay Seal:** the new
+knowledge/dictionary_snapshot.py and active_dictionary_snapshot.py
+capture an existing explicitly selected dictionary SQLite registry
+in one read-only transaction. Fingerprint all three canonical
+tables in primary-key order with domain-separated, length-framed
+row SHA-256 streams: source metadata, accepted entries (including
+original payload/line/normalized word), and rejected entries.
+Require the existing Registry schema, database integrity and no
+orphan source records. Capture requires explicit source-ID-to-local-
+file mapping covering the entire registry; inventory prints the
+registered IDs, hashes, language, attribution and accepted/rejected
+counts. No filename guessing, automatic downloads, or upstream
+license assertions.
+
+Copy actual original JSONL or gzip-compressed JSONL bytes into
+fixed digest-addressed source objects, verifying the registered
+raw SHA-256. Deduplicate identical objects of the same format.
+Use streaming files instead of embedding large corpora in JSON.
+Preflight compressed expansion and individual line sizes, then
+rebuild a fresh SQLite registry with the original Registry.ingest
+and expected accepted+rejected count. Demand exact equality of
+the three ordered table fingerprints before publication of a
+canonical manifest. Preserve original language filtering, line
+numbers, normalization, rejected records, attribution, and
+existing source IDs. Manifest includes selected implementation,
+Python and Unicode fingerprints; it does not contain a complete
+runtime environment. A separate retained manifest pin is required
+for verify and restore. Restore builds a new dictionary.sqlite
+and a recovery review; it never replaces the live dictionary.
+No untrusted code or archive-supplied path is executed. A local
+trusted directory and non-concurrent modification assumption
+applies. Package publication is not a crash-atomic transaction.
+
+V1 bounded budgets: 64 source registrations, 8 GiB per raw
+object, 32 GiB unique raw objects, 64 GiB expanded source bytes,
+20 million expanded lines and up to 20 million accepted/rejected
+rows per respective table, 8 MiB per raw line/canonical DB row,
+1 MiB manifest. Actual disk and runtime needs depend on the
+corpus and may exceed available resources; do not infer production
+scale performance from the small synthetic tests. The original
+importer's per-source checks remain unchanged. The archive covers
+the exact imported source files (including language subsets),
+not necessarily the upstream unsplit corpus, PDF sources, model
+weights or original external source manifests. No source truth,
+license clearance, independently authenticated pre-capture state,
+full AI state, live activation or blockchain storage claimed.
+Store only locally with appropriate permissions and licensing;
+no corpus or private data is published to GitHub.
+
+CLI:
+```bash
+python3 -B chain/ai-engine/active_dictionary_snapshot.py inventory --db DB
+python3 -B chain/ai-engine/active_dictionary_snapshot.py capture --db DB --sources MAP.json --output NEW_PACKAGE
+python3 -B chain/ai-engine/active_dictionary_snapshot.py verify --package PACKAGE --expect PIN
+python3 -B chain/ai-engine/active_dictionary_snapshot.py restore --package PACKAGE --expect PIN --destination NEW_DIRECTORY
+```
+MAP.json is a local JSON object mapping every exact registered
+source ID to its existing original imported file. Use inventory
+to discover those IDs. New tests exercise real German/Hebrew
+fixture ingestion, gzip and plain sources, preserved rejected
+rows, exact search results after restoration, modified database
+rows, altered bytes, absent sources and exclusive destinations.
+New CI required. Next: model artifact inventory and dependency
+closure, unified multi-store manifest and encrypted local backup.
+No P0 closure or live migration; F1–F6 and H1–H10 remain binding.

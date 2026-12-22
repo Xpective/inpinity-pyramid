@@ -695,3 +695,8 @@ Private evidence ledger replay preserves the existing Memory checkpoint and revi
 ## 42. Private Visual Knowledge Continuity
 
 Existing visual descriptors and review history plus explicitly exported browser Vision models (including Perspective DNA) can be separately captured and restored into a private directory. Preserve review sequence watermark and original validator semantics; no original rasters, historical review replay, atomic cross-store capture or live activation. Mobile InpImage layout correction and new CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-visual-memory-snapshot-v1--private-dual-store-recovery).
+
+
+## 43. Dictionary Source Continuity
+
+Retain exact imported source bytes, original line and language identifiers, normalized lexical entries and rejected records through existing Registry replay and three ordered table commitments. A detached manifest pin selects the local source package. Upstream corpus/source truth, model artifacts and unified active recovery remain separate; no live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-dictionary-source-recovery-v1--original-source-replay).

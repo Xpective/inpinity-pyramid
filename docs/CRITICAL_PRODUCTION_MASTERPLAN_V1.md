@@ -1617,3 +1617,8 @@ a09d4f6 full CI passed (51141451705 / 51141451781), four admitted windows at 105
 ### Private visual recovery and mobile generator correction
 
 3347934 repository and Go CI fully passed (51147827048 / 51147827176). 9eb7fdb Go 51150195002 passed; repository 51150195042 failed focused mobile overflow assertion after four style renders/PNG export. Correct intrinsic layout, preserve strict viewport assertions and add geometric construction diagnostics. Add explicit private visual snapshot with separate browser/server data, original validator, exact reconstruction and sequence watermark. New CI required. No independent capture root, full AI backup, private encryption, production authorization, P0 closure or migration. F1–F6 and H1–H10 remain release priorities.
+
+
+### Dictionary source replay candidate
+
+2806d72 repository 51153860338 passed, including mobile InpImage and visual snapshot checks; Go 51153860382 pending at review. Add streaming original dictionary source recovery, exact existing schema/row fingerprints and Registry re-import into fresh database with explicit mappings, bounded expansion, detached pin and tamper tests. New CI required. No independent source provenance, upstream dump closure, active AI integration, P0 closure or migration. F1–F6 and H1–H10 remain release priorities.
