@@ -3,6 +3,7 @@ package keeper
 import (
  "context"
  "fmt"
+ "strings"
  "testing"
 
  "cosmossdk.io/log/v2"
@@ -88,4 +89,35 @@ func TestKeeperAtomicBlockAndReopen(t *testing.T){
  done,err:=k.State(ctx);require.NoError(t,err);require.Equal(t,uint64(2),done.Ordinal)
  require.Equal(t,state.Gross,done.Gross);require.Equal(t,state.Burned,done.Burned)
  require.Equal(t,amount(cap).Sub(done.Burned),b.read(ctx,"supply"))
+}
+
+func TestStakingBurnAtomicAndCap(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close()
+ k,b,ctx,_:=open(t,db,false)
+ genesis:=capAmount().SubRaw(101)
+ b.write(ctx,"supply",genesis)
+ require.NoError(t,k.Init(ctx,genesis));ctx=ctx.WithBlockHeight(2)
+ require.NoError(t,k.EmitBlock(ctx))
+ initial,err:=k.State(ctx);require.NoError(t,err)
+ initialSupply:=b.read(ctx,"supply")
+ id:=strings.Repeat("a",64)
+ fake:=func(c sdk.Context)(sdkmath.Int,error){
+  b.write(c,"supply",b.read(c,"supply").SubRaw(9))
+  return sdkmath.NewInt(8),nil
+ }
+ _,err=k.ApplyStakingBurn(ctx,id,fake);require.ErrorContains(t,err,"delta mismatch")
+ require.Equal(t,initialSupply,b.read(ctx,"supply"))
+ after,err:=k.State(ctx);require.NoError(t,err);require.Equal(t,initial,after)
+ execute:=func(c sdk.Context)(sdkmath.Int,error){
+  b.write(c,"supply",b.read(c,"supply").SubRaw(9))
+  return sdkmath.NewInt(9),nil
+ }
+ _,err=k.ApplyStakingBurn(ctx,id,execute);require.NoError(t,err)
+ _,err=k.ApplyStakingBurn(ctx,id,execute);require.ErrorContains(t,err,"replay")
+ require.NoError(t,k.EmitBlock(ctx.WithBlockHeight(3)))
+ done,err:=k.State(ctx);require.NoError(t,err)
+ require.Equal(t,capAmount(),done.Gross)
+ require.Equal(t,initial.Burned.AddRaw(9),done.Burned)
+ require.Equal(t,sdkmath.NewInt(9),done.ExternalBurned)
+ require.Equal(t,initialSupply.SubRaw(9),b.read(ctx,"supply"))
 }

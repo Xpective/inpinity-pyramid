@@ -40,7 +40,7 @@ type Config struct{
 type State struct{
  Config Config
  Ordinal uint64
- Genesis,Gross,Burned sdkmath.Int
+ Genesis,Gross,Burned,ExternalBurned sdkmath.Int
 }
 type Keeper struct{key *storetypes.KVStoreKey;bank Bank;config Config}
 
@@ -59,7 +59,7 @@ func (k Keeper) State(ctx sdk.Context)(State,error){
  raw:=ctx.KVStore(k.key).Get([]byte("state/v1"))
  if raw==nil{return s,fmt.Errorf("uninitialized monetary state")}
  if err:=json.Unmarshal(raw,&s);err!=nil{return s,err}
- if s.Config!=k.config||s.Genesis.IsNil()||s.Gross.IsNil()||s.Burned.IsNil(){return State{},fmt.Errorf("stored configuration or amount mismatch")}
+ if s.Config!=k.config||s.Genesis.IsNil()||s.Gross.IsNil()||s.Burned.IsNil()||s.ExternalBurned.IsNil(){return State{},fmt.Errorf("stored configuration or amount mismatch")}
  return s,nil
 }
 func (k Keeper) save(ctx sdk.Context,s State)error{
@@ -73,7 +73,7 @@ func (k Keeper) balance(ctx sdk.Context,name string)sdkmath.Int{
 }
 func (k Keeper) invariant(ctx sdk.Context,s State)error{
  if s.Genesis.IsNil()||s.Gross.IsNil()||s.Burned.IsNil()||s.Genesis.IsNegative()||
- s.Gross.LT(s.Genesis)||s.Gross.GT(capAmount())||s.Burned.IsNegative()||s.Burned.GT(s.Gross)||
+ s.Gross.LT(s.Genesis)||s.Gross.GT(capAmount())||s.Burned.IsNegative()||s.Burned.GT(s.Gross)||s.ExternalBurned.IsNil()||s.ExternalBurned.IsNegative()||s.ExternalBurned.GT(s.Burned)||
  !k.bank.GetSupply(ctx,k.config.Denom).Amount.Equal(s.Gross.Sub(s.Burned))||
  !k.balance(ctx,ModuleName).IsZero(){return fmt.Errorf("monetary invariant")}
  return nil
@@ -84,7 +84,7 @@ func (k Keeper) Init(ctx sdk.Context,genesis sdkmath.Int)error{
  if ctx.BlockHeight()<0||ctx.BlockHeight()>=k.config.StartHeight||genesis.IsNil(){return fmt.Errorf("initialization height or amount")}
  cache,write:=ctx.CacheContext()
  if cache.KVStore(k.key).Has([]byte("state/v1")){return fmt.Errorf("already initialized")}
- s:=State{k.config,0,genesis,genesis,sdkmath.ZeroInt()}
+ s:=State{k.config,0,genesis,genesis,sdkmath.ZeroInt(),sdkmath.ZeroInt()}
  if err:=k.invariant(cache,s);err!=nil{return err}
  for _,b:=range buckets{if !k.balance(cache,ModuleName+"_"+b).IsZero(){return fmt.Errorf("unexpected initial reserve")}}
  if err:=k.save(cache,s);err!=nil{return err};write();return nil
@@ -102,7 +102,7 @@ func (k Keeper) EmitBlock(ctx sdk.Context)error{
  if ordinal!=s.Ordinal+1{return fmt.Errorf("ordinal gap or replay")}
  if err=k.invariant(cache,s);err!=nil{return err}
  previous:=monetary.Project(s.Ordinal,s.Genesis.BigInt())
- if !amount(previous.Gross).Equal(s.Gross)||!amount(previous.Burned).Equal(s.Burned){return fmt.Errorf("issuance counter drift")}
+ if !amount(previous.Gross).Equal(s.Gross)||!amount(previous.Burned).Equal(s.Burned.Sub(s.ExternalBurned)){return fmt.Errorf("issuance counter drift")}
  remaining:=capAmount().Sub(s.Gross)
  gross:=amount(monetary.Reward(ordinal))
  if gross.GT(remaining){gross=remaining}
@@ -122,4 +122,32 @@ func (k Keeper) EmitBlock(ctx sdk.Context)error{
  s.Ordinal=ordinal
  if err=k.invariant(cache,s);err!=nil{return err}
  if err=k.save(cache,s);err!=nil{return err};write();return nil
+}
+
+// ApplyStakingBurn executes one privileged burn operation in the SAME cache
+// as its accounting. The trusted adapter must invoke the SDK staking keeper,
+// not supply an already-observed bank delta. Current-height Slash can report
+// its exact burn. Historical slashes involving redelegations or unbondings
+// require a dedicated adapter that reports ALL actual burns; mismatch aborts.
+// This is not a public Msg, arbitrary supply reconciliation or mint authority.
+func (k Keeper) ApplyStakingBurn(ctx sdk.Context, operationID string, execute func(sdk.Context)(sdkmath.Int,error))(sdkmath.Int,error){
+ zero:=sdkmath.ZeroInt()
+ if execute==nil||len(operationID)!=64{return zero,fmt.Errorf("invalid staking burn operation")}
+ for _,c:=range operationID{if !(c>='0'&&c<='9'||c>='a'&&c<='f'){return zero,fmt.Errorf("invalid staking burn ID")}}
+ cache,write:=ctx.CacheContext()
+ s,err:=k.State(cache);if err!=nil{return zero,err}
+ if err=k.invariant(cache,s);err!=nil{return zero,err}
+ if ctx.BlockHeight()<k.config.StartHeight{return zero,fmt.Errorf("before start")}
+ key:=[]byte("staking-burn/v1/"+operationID)
+ store:=cache.KVStore(k.key)
+ if store.Has(key){return zero,fmt.Errorf("staking burn replay")}
+ before:=k.bank.GetSupply(cache,k.config.Denom).Amount
+ burned,err:=execute(cache);if err!=nil{return zero,err}
+ if burned.IsNil()||burned.IsNegative()||burned.GT(before)||
+ !k.bank.GetSupply(cache,k.config.Denom).Amount.Equal(before.Sub(burned)){return zero,fmt.Errorf("staking burn supply delta mismatch")}
+ s.Burned=s.Burned.Add(burned);s.ExternalBurned=s.ExternalBurned.Add(burned)
+ if err=k.invariant(cache,s);err!=nil{return zero,err}
+ if err=k.save(cache,s);err!=nil{return zero,err}
+ store.Set(key,[]byte(burned.String()))
+ write();return burned,nil
 }

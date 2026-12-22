@@ -77,7 +77,12 @@ def drill(tmp):
         for home in (witness,target):
             cli(home,"init",home.name,"--chain-id",network)
             shutil.copyfile(genesis,home/"config/genesis.json")
-        for home in (source,witness,target):restore.configure(home)
+        for home in (source,witness,target):
+            restore.configure(home)
+            # All three are independently keyed processes on one loopback IP.
+            # CometBFT's default duplicate-IP guard otherwise prevents the
+            # already connected providers from accepting the third peer.
+            update(home/"config/config.toml","p2p",{"allow_duplicate_ip":"true"})
         for home in (source,witness):
             update(home/"config/app.toml","state-sync",{"snapshot-interval":"10","snapshot-keep-recent":"5"})
         with tempfile.TemporaryFile(dir=tmp) as source_log, tempfile.TemporaryFile(dir=tmp) as witness_log, restore.run_node(binary,source,env,network,31,source_log,snapshot_provider=True) as (rpc,first,p2p,port):
@@ -97,6 +102,10 @@ def drill(tmp):
                 with tempfile.TemporaryFile(dir=tmp) as snapshot_log:
                     with restore.run_node(binary,target,env,network,40,snapshot_log,provider+","+witness_peer,probe_http=True) as (synced,status,_,_):
                         require(number(status["validator_info"].get("voting_power",0))==0,"snapshot target unexpectedly signs")
+                        peers=synced("net_info")["peers"]
+                        connected={v["node_info"]["id"] for v in peers}
+                        require(connected.intersection({first["node_info"]["id"],second["node_info"]["id"]}),"no snapshot provider peer")
+                        print("State-sync connected provider count",len(connected.intersection({first["node_info"]["id"],second["node_info"]["id"]})),flush=True)
                         require(status["node_info"]["id"] not in (first["node_info"]["id"],second["node_info"]["id"]),"target identity collision")
                         earliest=number(status["sync_info"]["earliest_block_height"])
                         snapshot_log.flush()

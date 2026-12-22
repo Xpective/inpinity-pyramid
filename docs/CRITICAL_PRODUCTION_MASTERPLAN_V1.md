@@ -383,3 +383,17 @@ assertion failed at same starting height. Fixed by committing delegation
 before reward allocation and withdrawal. Workflow range command was
 malformed in df7861e; restored exact Go run filter and separate vet step.
 New CI required. Snapshot retry remains unverified.
+
+CI 3c93fae: repository-checks 50995031934 SUCCESS; go-ci 50995031632
+passed all Go tests, actual native overlay (including F1 and slash), and
+all 4004 canonical range V1 cross-checks (root e64b61dee6b6b181ac270205e3f5f3809deb6799a6d4f7b340c1c03d7455ed2e;
+qualifying slots 1002499 and 1003507). Snapshot follower still timed out
+in discovery despite chunks on both providers (heights 20 and 10).
+CometBFT 0.40.1 default AllowDuplicateIP=false blocks same-IP peers;
+explicit loopback-only test configuration and peer evidence added.
+Candidate monetary accounting now separates policy burn and external
+staking burn, exact same-cache supply delta and persistent replay ID.
+Actual current-height SDK slash fixture executes through adapter, then
+emission resumes; cap-near test rejects mismatch and remint. Historical
+unbonding/redelegation burns not covered, no automatic slashing hook or
+production migration. New CI pending; no P0 production boxes closed.

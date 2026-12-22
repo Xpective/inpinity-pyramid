@@ -432,3 +432,9 @@ mint disabled and actual 10^18 process-local reduction, native delegation,
 F1 and slash tests. Not production wiring. Persistent eligibility admission
 consumes tx/owner/index keys without payout. No claim amount or new burn
 counter authority authorized.
+
+Keeper candidate: ExternalBurned counts verified privileged staking burn
+operations separately from scheduled issuance burns. Same-cache exact
+supply delta, persistent operation ID and rollback; cap remains gross.
+Current-height SDK slash only tested, other paths require full burn
+coverage. Not a generic reconciliation API or public message.

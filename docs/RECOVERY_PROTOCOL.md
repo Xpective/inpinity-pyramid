@@ -809,3 +809,8 @@ cause unknown. Retry explicitly sets SDK snapshot flags on disposable
 providers, checks nonempty snapshot chunk presence, connects both peers,
 and adds bounded sanitized diagnostic markers. No success threshold
 relaxed; actual snapshot/short-history/AppHash proof remains required.
+
+3c93fae snapshot discovery failure confirmed after both providers created
+chunks. Enable duplicate loopback IP peers only in three disposable homes
+(CometBFT default false); retain actual restore marker, truncated history,
+AppHash equality and check provider peer identity. Fix not yet verified.

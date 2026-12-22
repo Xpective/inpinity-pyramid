@@ -161,18 +161,33 @@ func TestP0NativeIntegratedBank(t *testing.T){
  payout,err:=a.DistrKeeper.WithdrawDelegationRewards(ctx,peer,op);require.NoError(t,err)
  require.True(t,payout.AmountOf(p0Denom).IsPositive())
  supply:=a.BankKeeper.GetSupply(ctx,p0Denom).Amount
- burned,err:=a.StakingKeeper.Slash(ctx,cons,ctx.BlockHeight(),3,sdkmath.LegacyNewDecWithPrec(1,1));require.NoError(t,err)
+ slashID:=sha256.Sum256([]byte("disposable current-height slash"))
+ slash:=func(c sdk.Context)(sdkmath.Int,error){
+  return a.StakingKeeper.Slash(c,cons,c.BlockHeight(),3,sdkmath.LegacyNewDecWithPrec(1,1))
+ }
+ burned,err:=k.ApplyStakingBurn(ctx,hex.EncodeToString(slashID[:]),slash);require.NoError(t,err)
+ _,err=k.ApplyStakingBurn(ctx,hex.EncodeToString(slashID[:]),slash);require.ErrorContains(t,err,"replay")
  require.Equal(t,p0Amount(t,"0.3"),burned)
  require.Equal(t,supply.Sub(burned),a.BankKeeper.GetSupply(ctx,p0Denom).Amount)
- // The emission-only keeper must fail closed after an unaccounted
- // staking burn. A unified burn counter is an explicit next integration.
- require.ErrorContains(t,k.EmitBlock(ctx.WithBlockHeight(3)),"monetary invariant")
+ // A real staking burn now shares the same atomic accounting cache.
+ // The lab still uses explicit emission calls; no production hook installed.
+ accounted,err:=k.State(ctx);require.NoError(t,err)
+ require.Equal(t,burned,accounted.ExternalBurned)
+ require.Equal(t,p0Amount(t,"121"),accounted.Gross)
+ require.NoError(t,k.EmitBlock(ctx.WithBlockHeight(3)))
  step(5)
+ after,err:=k.State(view());require.NoError(t,err)
+ require.Equal(t,p0Amount(t,"221"),after.Gross)
+ require.Equal(t,p0Amount(t,"20").Add(burned),after.Burned)
  image:=recoveryImage(t,db);fresh,err:=restoreImage(image,sha256.Sum256(image));require.NoError(t,err);defer fresh.Close()
  key2:=storetypes.NewKVStoreKey("p0_monetary_fixture");receipt2:=storetypes.NewKVStoreKey("p0_receipt_fixture")
  restored:=New(log.NewNopLogger(),fresh,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key2,receipt2)})
  require.Equal(t,a.LastCommitID().Hash,restored.LastCommitID().Hash)
  restoredCtx:=restored.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:restored.LastBlockHeight()})
  _,err=eligibility.AdmitOnce(restoredCtx,receipt2,resolver,fund,p0Denom,fee,[]eligibility.Signed{claim});require.Error(t,err)
- t.Log("PASS isolated actual module accounts, legacy mint disabled, native reduction, delegation/F1/slash, paid signed tx and persistent admission")
+ restoredMoney,err:=money.New(key2,restored.BankKeeper,money.Config{ChainID:restoreChain,Denom:p0Denom,Root:money.GenesisRoot,StartHeight:2});require.NoError(t,err)
+ got,err:=restoredMoney.State(restoredCtx);require.NoError(t,err);require.Equal(t,after,got)
+ _,err=restoredMoney.ApplyStakingBurn(restoredCtx,hex.EncodeToString(slashID[:]),func(c sdk.Context)(sdkmath.Int,error){t.Fatal("replayed burn invoked");return sdkmath.ZeroInt(),nil})
+ require.ErrorContains(t,err,"replay")
+ t.Log("PASS isolated actual module accounts, legacy mint disabled, native reduction, delegation/F1/slash, paid signed tx, persistent admission and atomic staking burn accounting")
 }

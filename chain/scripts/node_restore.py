@@ -91,7 +91,10 @@ def startup_error(home, code, log, reason):
                    "snapshot accepted", "snapshot restored", "snapshot rejected",
                    "failed to fetch", "failed to verify", "failed to restore",
                    "failed to obtain", "no peers", "chunk request", "apphash",
-                   "failed to create snapshot", "verification failed"):
+                   "failed to create snapshot", "verification failed",
+                   "duplicate ip", "duplicate connection", "failed to dial",
+                   "error dialing", "failed to add peer", "received snapshot",
+                   "failed to fetch snapshots", "requesting snapshots from peer"):
         if marker.encode() in tail:
             hints.append(marker)
     match = re.search(rb"listen tcp[46]? (?:127\.0\.0\.1|localhost|\[::1\]):([0-9]{1,5})\b", tail)
