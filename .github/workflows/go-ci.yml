@@ -56,7 +56,8 @@ jobs:
           DIR="$(mktemp -d)"
           trap 'rm -rf "$DIR"' EXIT
           python -B scripts/canonical_digits.py --rows 1002 --database "$DIR/ranges.sqlite" --vectors "$DIR/range.json"
-          INPINITY_RANGE_VECTORS="$DIR/range.json" go test -mod=readonly ./x/pyramid/rangestore -run '^TestCanonicalExtensionVector
+          INPINITY_RANGE_VECTORS="$DIR/range.json" go test -mod=readonly ./x/pyramid/rangestore -run '^TestCanonicalExtensionVector$' -count=1 -v
+      - name: Run go vet
         run: go vet -mod=readonly ./...
 
       - name: Build all Go packages

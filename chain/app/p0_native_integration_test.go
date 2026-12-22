@@ -149,6 +149,12 @@ func TestP0NativeIntegratedBank(t *testing.T){
  _,err=a.StakingKeeper.Delegate(ctx,peer,p0Amount(t,"2"),stakingtypes.Unbonded,v,true);require.NoError(t,err)
  v,err=a.StakingKeeper.GetValidator(ctx,op);require.NoError(t,err)
  require.Equal(t,int64(3),v.PotentialConsensusPower(sdk.DefaultPowerReduction))
+ // F1 intentionally returns zero when startingInfo.Height equals the
+ // withdrawal height. Commit the delegation first, then allocate rewards.
+ step(4)
+ ctx=view()
+ v,err=a.StakingKeeper.GetValidator(ctx,op);require.NoError(t,err)
+ require.Equal(t,int64(3),v.ConsensusPower(sdk.DefaultPowerReduction))
  reward:=p0Amount(t,"3")
  require.NoError(t,a.BankKeeper.SendCoinsFromAccountToModule(ctx,owner,distrtypes.ModuleName,p0Coins(reward)))
  require.NoError(t,a.DistrKeeper.AllocateTokensToValidator(ctx,v,sdk.NewDecCoinsFromCoins(p0Coins(reward)...)))
@@ -160,8 +166,8 @@ func TestP0NativeIntegratedBank(t *testing.T){
  require.Equal(t,supply.Sub(burned),a.BankKeeper.GetSupply(ctx,p0Denom).Amount)
  // The emission-only keeper must fail closed after an unaccounted
  // staking burn. A unified burn counter is an explicit next integration.
- require.Error(t,k.EmitBlock(ctx.WithBlockHeight(3)))
- step(4)
+ require.ErrorContains(t,k.EmitBlock(ctx.WithBlockHeight(3)),"monetary invariant")
+ step(5)
  image:=recoveryImage(t,db);fresh,err:=restoreImage(image,sha256.Sum256(image));require.NoError(t,err);defer fresh.Close()
  key2:=storetypes.NewKVStoreKey("p0_monetary_fixture");receipt2:=storetypes.NewKVStoreKey("p0_receipt_fixture")
  restored:=New(log.NewNopLogger(),fresh,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key2,receipt2)})

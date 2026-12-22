@@ -376,3 +376,10 @@ Rarity complete-row helper reuses existing feature functions without
 allocating global prefix. SDK multistore disk reopen and negative tests.
 Approved manifest pin is an explicit trusted input, not a proof of source
 identity. No live module registration, state-proof or reward authority.
+
+CI c823ac9: Go tests/Vet/Build and tagged SDK fixture through native
+reduction, bank issuance and signed admission succeeded; F1 payout
+assertion failed at same starting height. Fixed by committing delegation
+before reward allocation and withdrawal. Workflow range command was
+malformed in df7861e; restored exact Go run filter and separate vet step.
+New CI required. Snapshot retry remains unverified.
