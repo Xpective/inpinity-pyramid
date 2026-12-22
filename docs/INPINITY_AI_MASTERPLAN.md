@@ -1264,3 +1264,8 @@ Independent Go envelope verification of the Python study-page archive in the exi
 ### Knowledge Merkle Index V1
 
 Derived SQLite index from verified study pages, existing ordered-v1 tree and independent portable Go/Python membership witnesses. Explicit external manifest trust and no nonmembership/chain inclusion claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-merkle-index-v1--verified-archive-membership).
+
+
+### Signed Knowledge Anchor V1
+
+Reuse portable study membership and existing CometBFT H/H+1 verification for a separately pinned historical association. No evidence of publication at H, independent chain trust or state inclusion. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#signed-knowledge-anchor-v1--historical-association-not-publication). Native keeper authority and state proof remain open.

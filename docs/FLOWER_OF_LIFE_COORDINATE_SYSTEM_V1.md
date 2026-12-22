@@ -610,3 +610,8 @@ The existing Go commitment verifier now checks the archive page chain, original 
 ## 25. Knowledge Merkle Index and portable witness
 
 A derived local index binds historical Celestial/Flower study windows, passport/content pins and containing pages into the existing ordered-v1 Merkle algorithm. Python and Go verify an individual membership proof against a separately retained index manifest pin. Original hashes unchanged. No semantic replay by the proof alone, authenticated absence, live block anchor or active learning claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-merkle-index-v1--verified-archive-membership).
+
+
+## 26. Signed Knowledge Anchor V1
+
+A separate offline association binds a portable Celestial/Flower study witness to an authenticated H/H+1 header pair relative to an external successor hash. AppHash after H is read from H+1. No proof of prior knowledge existence, genesis state, on-chain inclusion or activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#signed-knowledge-anchor-v1--historical-association-not-publication).

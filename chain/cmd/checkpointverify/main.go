@@ -171,7 +171,8 @@ func run(in io.Reader,out io.Writer)error{
 
 func main(){
  var err error
- if len(os.Args)==3&&os.Args[1]=="--adjacent"{err=runAdjacent(os.Stdin,os.Stdout,os.Args[2])
+ if len(os.Args)==7&&os.Args[1]=="--knowledge-anchor"{err=runKnowledgeAnchor(os.Stdin,os.Stdout,os.Args[2],os.Args[3],os.Args[4],os.Args[5],os.Args[6])
+ }else if len(os.Args)==3&&os.Args[1]=="--adjacent"{err=runAdjacent(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==3&&os.Args[1]=="--range"{err=runRange(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==3&&os.Args[1]=="--single-tx"{err=runSingleTx(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==3&&os.Args[1]=="--paid-bank"{err=runPaidBank(os.Stdin,os.Stdout,os.Args[2])
@@ -179,6 +180,6 @@ func main(){
  }else if len(os.Args)==3&&os.Args[1]=="--rarity-fund"{err=runRarityFund(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==3&&os.Args[1]=="--fund-roster"{err=runFundRoster(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==1{err=run(os.Stdin,os.Stdout)
- }else{err=fmt.Errorf("usage: checkpointverify [--adjacent|--range|--single-tx|--paid-bank|--rarity-fund|--fund-roster trusted-block-hash] or --bank-key address")}
+ }else{err=fmt.Errorf("usage: checkpointverify [--adjacent|--range|--single-tx|--paid-bank|--rarity-fund|--fund-roster trusted-block-hash] or --bank-key address | --knowledge-anchor SUCCESSOR INDEX NETWORK GENESIS WINDOW")}
  if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
 }

@@ -1527,3 +1527,8 @@ c2e371a AI Python suite passed at review (51118633677), remaining workflows pend
 ### Knowledge Merkle Index candidate (non-consensus)
 
 fe6a39b repository-checks 51121561400 passed and Python-to-Go history cross-check passed in 51121561434; remaining Go jobs pending at review. Add local derived SQLite membership index and portable Go/Python proofs over existing study passports. New CI required. Index construction still replays full prefix; no signed chain anchor, nonmembership proof or production-scale performance claim. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.
+
+
+### Signed knowledge association candidate (non-consensus)
+
+cb0ae4b Python AI suite and Python-to-Go Merkle witness cross-check passed at review (51123914103 / 51123914210); remaining CI pending. Reuse checkpointverify signed H/H+1 and portable study proof with explicit external successor/index/network/genesis/window inputs. Disposable cold-restore drill extended to actual signed 100/101 and peer/corruption cases. New CI required. No historical publication or application state proof, no P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.

@@ -360,3 +360,37 @@ limits. No incremental authenticated index updates, nonmembership
 proofs, multi-machine benchmark, distributed retention, or mainnet
 performance claim. New CI required. Next: authenticated signed
 block anchors and explicit keeper/signer policy, after CI review.
+
+
+### Signed Knowledge Anchor V1 — historical association, not publication
+
+The existing checkpointverify command now supports
+--knowledge-anchor SUCCESSOR INDEX NETWORK GENESIS WINDOW, accepting
+a portable study index witness plus signed CometBFT commits and validator
+sets for H and H+1. The expected successor hash, index manifest pin,
+chain identity, configured pyramid genesis root and window are explicit
+caller inputs. H must be a positive multiple of 100. The existing Go
+membership verifier and signed-header verifier are reused without new
+consensus rules. Checks cover exact heights, block and commit linkage,
+next-validator-set hash, signed voting power and increasing header time.
+The successor's AppHash represents state after H, not the AppHash
+contained in H itself.
+
+**Super-Idee — Dual Anchor Receipt:** separately bind the authenticated
+header pair (relative to the retained successor) and the portable study
+witness into a domain-separated association digest. Both input pins
+must be retained independently. The receipt expressly does not prove
+that a study existed at H, that the index builder was authorized, that
+the supplied genesis root is proven by application state, or that any
+knowledge hash was included on chain. It does not acquire an independent
+trust root or perform light-client freshness/state sync checks.
+Semantic replay, signer authorization, actual transaction inclusion,
+keeper state and application-state proof remain distinct gates.
+
+The cold-restore CI drill now generates an actual Python study witness
+for window 100, captures signed blocks 100/101 from its disposable
+node and peer, compares both Go-verified associations and checks the
+successor AppHash. Negative cases include corrupted vote signature,
+wrong successor/index/genesis/window and repeated header. Test design
+uses existing signed testchain infrastructure; new execution evidence
+and CI are required before acceptance. No live node access or migration.

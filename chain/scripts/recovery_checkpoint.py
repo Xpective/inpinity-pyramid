@@ -153,6 +153,8 @@ def exercise(rpc,other,network,fingerprint,records,raw):
     print("PASS committed block receipts",json.dumps(receipt_exercise(bundle,a,raw)),flush=True)
     from adjacent_trust import exercise as trust_exercise
     print("PASS adjacent signed header verification relative to pinned fixture",json.dumps(trust_exercise(bundle,a)),flush=True)
+    from knowledge_anchor import exercise as knowledge_exercise
+    print("PASS signed knowledge association relative to pinned successor",json.dumps(knowledge_exercise(rpc,other,network)),flush=True)
     from event_index import exercise as index_exercise
     print("PASS signed event journal restart and independent rebuild",json.dumps(index_exercise(bundle,a,raw)),flush=True)
     print("PASS signed checkpoint H/H+1, peer, corrupted signature and execution result rejected",json.dumps(bundle),flush=True)
