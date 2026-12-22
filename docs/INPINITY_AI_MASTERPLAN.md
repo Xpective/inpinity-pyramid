@@ -1374,3 +1374,8 @@ Compose five required private recovery components and optional historical Genome
 ### Coordinated Private Genome Capture V1
 
 Four explicit SQLite writer reservations establish a stable local interval for private database copies, then the existing five-component recovery pipeline runs outside the barrier. Detached capture receipt and manifest pins; separate browser/artifact dependencies, no application transaction or independently verified capture-time claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#coordinated-private-genome-capture-v1--sqlite-writer-barrier).
+
+
+### Encrypted Private Knowledge Vault V1
+
+Native age v1 recipient transport for verified coordinated packages, bounded streaming inventory, detached ciphertext/capture/manifest pins and full semantic replay after authentication. Independent recovery recipients; no threshold sharing, escrow, secure deletion or live activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#encrypted-private-knowledge-vault-v1--native-age-transport).

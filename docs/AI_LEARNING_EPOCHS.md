@@ -1556,3 +1556,103 @@ pin and a rehashed receipt with a false all-store atomicity flag.
 New CI required. Next: encrypted private backup profile, then
 reviewed native commitment and scheduler admission. No production
 authorization, F1–F6 or H1–H10 closure, or live migration.
+
+
+### Encrypted Private Knowledge Vault V1 — native age transport
+
+Coordinated capture 1a439b7 repository and Go CI passed
+(51160134467 / 51160134666). Unified manifest 048f92b, model
+59d2f58 and dictionary 38189ee repository/Go CI passed as well.
+Integrate on top of 7c4404b without changing its offline protocol
+vectors. Original Genome, component and capture formats unchanged.
+
+**Super-Idee — Recovery Recipient Seal:** a verified coordinated
+private Genome package streams through the established age v1
+encryption format with one to eight distinct native X25519 public
+recipients. Primary and separately protected recovery identities
+can each decrypt independently. This is OR-recipient recovery,
+NOT threshold sharing or second-factor authentication; possession
+of any selected private identity enables full decryption. No
+custom cipher, password, key escrow, upload or autonomous key
+management. Operator installs official age and age-keygen; CI
+installs the Ubuntu distribution's age package and requires real
+cryptographic tests. This is a local tool, not a consensus dependency.
+
+The encrypted payload has a bounded canonical inventory (fixed
+magic, four-byte header length, canonical JSON and ordered raw
+bytes). This framing is not cryptography. Only the exact existing
+coordinated capture layout is permitted: five component packages,
+dictionary manifest/digest-named original source objects, unified
+manifest and capture receipt. Reject extra files, symlinks,
+arbitrary paths and identities; optional historical Genome V3
+is not part of this coordinated profile. Inventory the selected
+files, rerun the coordinated verifier with detached original pins,
+then stream and check every size and SHA-256. No plaintext tar file.
+Exclusive temporary ciphertext, fsync and link publication.
+Retain ciphertext SHA-256 plus private capture and manifest pins
+separately. Seal explicitly does not claim decryption was tested.
+
+Verify the encrypted hash, decrypt with one explicit native age
+identity file (0600 or stricter) into a private temporary directory,
+require complete age authentication including EOF and successful
+process exit, verify every inventory row, and replay the entire
+coordinated verifier. A recomputed ciphertext hash cannot bypass
+authentication. An authenticated sender can encrypt arbitrary bytes,
+but cannot substitute a different valid Genome under independently
+retained original pins. age alone does not authenticate a particular
+sender. Restore moves the fully verified plaintext package into an
+exclusive new directory; use the existing coordinated restore CLI
+afterward to reconstruct actual databases. No live activation.
+
+Bounds: 72 files, 128 KiB inner header, original component limits,
+34 GiB aggregate plaintext file bytes, ciphertext limit 34 GiB +
+64 MiB, 1 MiB stream chunks. Defensive budgets, not measured
+large-corpus performance. Trusted local executable and filesystem,
+no malicious concurrent modification assumption. Semantic replay
+and restore write plaintext (including dictionary replay databases)
+to disk and need additional space. Prefer encrypted storage and
+set TMPDIR to a protected volume. Ordinary errors clean staging;
+crashes may leave plaintext files. No secure deletion, hidden file
+size, backup replication, threshold recovery or automatic rotation.
+Original plaintext input remains. Never publish keys, private pins
+or snapshots to Git/ChatGPT. Added *.age and *.agekey Git ignore;
+ignore rules alone are not confidentiality. Keep originals until
+both recipient keys are independently tested.
+
+macOS setup (operator only):
+```bash
+brew install age
+umask 077
+mkdir -p "$HOME/.inpinity-private-backups/keys"
+age-keygen -o "$HOME/.inpinity-private-backups/keys/primary.agekey"
+age-keygen -o "$HOME/.inpinity-private-backups/keys/recovery.agekey"
+```
+Keep recovery identity separately protected after testing; do not
+overwrite existing identities. Obtain public recipients via
+age-keygen -y KEYFILE. Only public values are passed to seal.
+
+```bash
+python3 -B chain/ai-engine/active_encrypted_genome.py seal \
+  --root PACKAGE --expect-capture CAPTURE_PIN --expect-manifest MANIFEST_PIN \
+  --recipient PRIMARY_PUBLIC --recipient RECOVERY_PUBLIC --output BACKUP.age
+python3 -B chain/ai-engine/active_encrypted_genome.py verify \
+  --file BACKUP.age --expect CIPHERTEXT_PIN --expect-capture CAPTURE_PIN \
+  --expect-manifest MANIFEST_PIN --identity PRIMARY_KEYFILE
+python3 -B chain/ai-engine/active_encrypted_genome.py restore \
+  --file BACKUP.age --expect CIPHERTEXT_PIN --expect-capture CAPTURE_PIN \
+  --expect-manifest MANIFEST_PIN --identity RECOVERY_KEYFILE \
+  --destination NEW_PLAINTEXT_PACKAGE
+```
+
+Actual tests reuse the synthetic coordinated capture fixture,
+generate fresh identities, verify both recipients and reject
+unrelated key, modified/truncated/appended ciphertext even with
+recomputed hash, wrong detached pins, unsafe paths, extra files,
+invalid original package, permissive key permissions and existing
+outputs. Compare exact restored inventory and randomized ciphertext.
+Tests skip locally if age is absent; encryption CI requires age
+and age-keygen and fails rather than skipping. New CI acceptance
+required. No private state admission or mainnet authority. Next:
+review native privacy-preserving commitment with a distinct schema,
+keeper and isolated signed network evidence. F1–F6 and H1–H10
+remain binding; no P0 closure or live migration.

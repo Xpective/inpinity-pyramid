@@ -1641,3 +1641,8 @@ a09d4f6 full CI passed (51141451705 / 51141451781), four admitted windows at 105
 ### P0 Protocol Freeze — gemeinsame Kandidatenprüfung
 
 1a439b7 repository-checks und go-ci erfolgreich bei Abruf. Drei zusammenhängende Verbesserungen: (1) expliziter gemeinsamer Block-/Slot-/Reward-Startvertrag, (2) durchgängige Epochen- und Gross-Cap-Projektion über vorhandene Arithmetik, (3) identische feste Go/Python-Grenzvektoren und Abgleich mit der endlichen Genesis-Referenz. Details im [ADR-0003](ADR-0003-BLOCK-TO-SLOT.md); Bezug 1C, 3A, 3C, F3, F6, H1, H5. Neue CI und unabhängige Abnahme erforderlich; keine Checkbox geschlossen. F1–F6 und H1–H10 bleiben verbindlich. Keine aktive Policy, kein SDK-Wiring, keine Live-Migration.
+
+
+### Encrypted private genome transport candidate
+
+1a439b7 full CI passed (51160134467 / 51160134666); unified/model/dictionary full CI also passed. Integrate after 7c4404b, preserving offline protocol candidate vectors. Add native age file transport, bounded fixed inventory, explicit primary/recovery recipients, detached ciphertext and original private pins, fully authenticated decrypt and semantic replay before exclusive plaintext-package restore. Actual synthetic age tests mandatory in new repository CI. Plaintext staging, trusted local runtime, key handling and no scale benchmark are explicit limitations. No native admission, independent historical capture proof, P0 closure or migration. F1–F6 and H1–H10 remain release priorities.

@@ -58,3 +58,7 @@ priv_validator_state.json
 node_key.json
 id_ed25519
 id_rsa
+
+# Private Genome encrypted backups and native age identities
+*.age
+*.agekey

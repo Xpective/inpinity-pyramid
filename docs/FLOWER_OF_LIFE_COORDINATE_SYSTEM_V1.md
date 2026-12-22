@@ -715,3 +715,8 @@ Five selected private recovery components and optional historical Genome V3 reta
 ## 46. Coordinated Private Genome Capture
 
 Four existing SQLite stores are reserved against normal writers before copying, then the five-component recovery pipeline runs on isolated copies. A separate pinned local receipt records the reported barrier interval and manifest identity. Browser/external dependencies remain separately verified; no global atomic capture, independently authenticated time, active AI admission or migration. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#coordinated-private-genome-capture-v1--sqlite-writer-barrier).
+
+
+## 47. Encrypted Private Knowledge Vault
+
+Native age v1 recipient encryption transports the coordinated private Genome without altering original hashes. Bounded fixed-file inventory, detached ciphertext and original private pins, complete authenticated decryption and semantic replay precede isolated plaintext-package recovery. Separately protected recovery recipient, no threshold key sharing or live activation. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#encrypted-private-knowledge-vault-v1--native-age-transport).

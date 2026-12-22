@@ -135,8 +135,16 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+      - name: Install native age encryption CLI
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age
+          age --version
+          command -v age-keygen
       - name: Synthetic AI engine tests
         working-directory: chain/ai-engine
+        env:
+          INPINITY_REQUIRE_AGE: "1"
         run: python -B -m unittest -v
 
   postgres-event-fixture:

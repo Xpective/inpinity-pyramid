@@ -13,6 +13,32 @@ from knowledge import coordinated_genome as g, learning_core as lc, visual_memor
 from learning_cycle import run,persist
 
 
+def fixture_args(root):
+    l=root/"lessons.sqlite"
+    item={"id":"one","task":"sense","language":"de","word":"Bank","sentence":"die Bank steht am Fluss",
+          "label":"seat","source":"fixture"}
+    core,_=lc.transact(l,[item])
+    m=root/"memory.sqlite";mem=Memory(m)
+    try:
+        mem.append({"kind":"fixture"},"fixture")
+        head=mem.checkpoint()["sha256"]
+    finally:mem.close()
+    home=root/"visual-home"
+    vm.process(home,{"op":"observe","id":"a"*64,"mask":("1"*16+"0"*16)*32,
+                     "vector":[80,30,60,255]*16,"template":"Rechteck"})
+    raw=root/"de.jsonl";raw.write_text("".join(json.dumps({"lang_code":"de","word":"wort"+str(i)})+"\n"
+                                             for i in range(150)))
+    d=root/"dictionary.sqlite";registry=Registry(d)
+    try:
+        registry.ingest(raw,"fixture-de","de",hashlib.sha256(raw.read_bytes()).hexdigest(),"fixture")
+        rp=persist(root/"reports",run(registry.db,"de",150))
+    finally:registry.close()
+    args=dict(databases={"lessons":l,"memory":m,"dictionary":d,"visual":home/"visual-memory/examples.sqlite"},
+              expected_lesson_head=core.head,expected_memory_checkpoint=head,recall_artifacts=root/"artifacts",
+              dictionary_sources={"fixture-de":str(raw)},model_reports=[root/"reports"/(rp+".json")])
+    return args
+
+
 class CoordinatedCaptureTests(unittest.TestCase):
     def setUp(self):
         tmp=tempfile.TemporaryDirectory();self.addCleanup(tmp.cleanup)
@@ -67,28 +93,7 @@ class CoordinatedCaptureTests(unittest.TestCase):
 
     def test_actual_coordinated_recovery(self):
         root=self.root
-        l=root/"lessons.sqlite"
-        item={"id":"one","task":"sense","language":"de","word":"Bank","sentence":"die Bank steht am Fluss",
-              "label":"seat","source":"fixture"}
-        core,_=lc.transact(l,[item])
-        m=root/"memory.sqlite";mem=Memory(m)
-        try:
-            mem.append({"kind":"fixture"},"fixture")
-            head=mem.checkpoint()["sha256"]
-        finally:mem.close()
-        home=root/"visual-home"
-        vm.process(home,{"op":"observe","id":"a"*64,"mask":("1"*16+"0"*16)*32,
-                         "vector":[80,30,60,255]*16,"template":"Rechteck"})
-        raw=root/"de.jsonl";raw.write_text("".join(json.dumps({"lang_code":"de","word":"wort"+str(i)})+"\n"
-                                                 for i in range(150)))
-        d=root/"dictionary.sqlite";registry=Registry(d)
-        try:
-            registry.ingest(raw,"fixture-de","de",hashlib.sha256(raw.read_bytes()).hexdigest(),"fixture")
-            rp=persist(root/"reports",run(registry.db,"de",150))
-        finally:registry.close()
-        args=dict(databases={"lessons":l,"memory":m,"dictionary":d,"visual":home/"visual-memory/examples.sqlite"},
-                  expected_lesson_head=core.head,expected_memory_checkpoint=head,recall_artifacts=root/"artifacts",
-                  dictionary_sources={"fixture-de":str(raw)},model_reports=[root/"reports"/(rp+".json")])
+        args=fixture_args(root)
         dest=root/"package"
         result=g.capture(**args,destination=dest)
         pin=result["capture_sha256"];mp=result["manifest_sha256"]
