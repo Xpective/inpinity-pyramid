@@ -1,0 +1,105 @@
+#!/usr/bin/env python3
+"""Compute real extension rows with independent implementations and exact bounds.
+Uses gmpy2 for large integer arithmetic, never overwrites Genesis artifacts.
+No source identity, consensus or reward activation."""
+import argparse
+import json
+from pathlib import Path
+import tempfile
+
+from block_evidence import ROOT,require,digest
+import pyramid_range_study as r
+import range_registry as registry
+
+MAX_DIGITS=1100000
+
+def integer_prefix(n):
+    import gmpy2 as g
+    require(type(n) is int and 3<=n<=MAX_DIGITS,"digit budget")
+    # Chudnovsky binary splitting. Alternating terms decrease in magnitude:
+    # P(k)/Q(k) < 1e-14 and the linear coefficient ratio <= 42.
+    # The exact partial sums with nterms and nterms+1 bound the true sum.
+    C=g.mpz(640320)**3//24
+    A=13591409;B=545140134
+    def split(a,b):
+        if b-a==1:
+            if a==0:return g.mpz(1),g.mpz(1),g.mpz(A)
+            p=g.mpz(6*a-5)*(2*a-1)*(6*a-1)
+            q=g.mpz(a)**3*C
+            t=p*(A+B*a)
+            return p,q,-t if a%2 else t
+        m=(a+b)//2
+        p,q,t=split(a,m);p2,q2,t2=split(m,b)
+        return p*p2,q*q2,t*q2+p*t2
+    terms=(n+40)//14+4
+    p,q,t=split(0,terms)
+    pn,qn,tn=split(terms,terms+1)
+    q2=q*qn;t2=t*qn+p*tn
+    scale=g.mpz(10)**n;guard=g.mpz(10)**(n+32)
+    sqrt=g.isqrt(10005*guard*guard)
+    lower=min(426880*sqrt*scale*q//(guard*t),426880*sqrt*scale*q2//(guard*t2))
+    upper=max(426880*(sqrt+1)*scale*q//(guard*t),426880*(sqrt+1)*scale*q2//(guard*t2))
+    require(lower==upper,"Pi interval does not determine requested prefix")
+    # floor(10^n * phi) = floor((10^n + sqrt(5*10^(2n)))/2).
+    phi=(scale+g.isqrt(5*scale*scale))//2
+    pi_text=lower.digits(10);phi_text=phi.digits(10)
+    require(len(pi_text)==len(phi_text)==n+1 and pi_text[0]=="3" and phi_text[0]=="1","constant prefix")
+    return pi_text[1:].encode("ascii"),phi_text[1:].encode("ascii")
+
+def mpmath_prefix(n):
+    from mpmath import mp
+    require(type(n) is int and 3<=n<=MAX_DIGITS,"digit budget")
+    with mp.workdps(n+40):
+        p=mp.nstr(mp.pi,n=n+3,strip_zeros=False)
+        q=mp.nstr((1+mp.sqrt(5))/2,n=n+3,strip_zeros=False)
+    require(p.startswith("3.") and q.startswith("1."),"mpmath constant prefix")
+    return p[2:2+n].encode("ascii"),q[2:2+n].encode("ascii")
+
+def compute(last):
+    require(type(last) is int and 1000000<last<=MAX_DIGITS+1,"extension size")
+    n=last-1
+    a,b=integer_prefix(n);c,d=mpmath_prefix(n)
+    require(a==c and b==d,"independent computation mismatch")
+    artifacts=r.merkle.load_genesis_artifacts(r.merkle.DEFAULT_GENESIS_DIR)
+    require(r.merkle.compute_genesis_root(artifacts).hex()==ROOT,"original Genesis root")
+    # Check all archived digits, including the extra decimal not used by Genesis.
+    require(a[:len(artifacts.pi_digits)]==artifacts.pi_digits and b[:len(artifacts.phi_digits)]==artifacts.phi_digits,"canonical prefix mismatch")
+    return a,b
+
+def build(path,rows):
+    require(type(rows) is int and 1001<=rows<=1048,"row budget")
+    last=rows**2
+    pi,phi=compute(last)
+    first=1000001;offset=first-2
+    a,b=pi[offset:],phi[offset:]
+    report={"schema":"inpinity.canonical-extension.study.v1","genesis_root":ROOT,"first":first,"last":last,
+            "prefix_length":last-1,"pi_prefix_sha256":r.sha(pi),"phi_prefix_sha256":r.sha(phi),
+            "pi_sha256":r.sha(a),"phi_sha256":r.sha(b),"mathematical_interval_verified":True,
+            "independent_implementation_agreement":True,"external_source_authenticated":False}
+    observations=[{"source_id":label,"method":method,"evidence_sha256":digest({"algorithm":label,"report":report}),
+                   "pi_sha256":r.sha(a),"phi_sha256":r.sha(b)} for label,method in
+                   (("integer-chudnovsky-isqrt","exact rational interval and integer square root"),
+                    ("mpmath","separate arbitrary precision implementation"))]
+    # The two implementations can share mathematical formulae and GMP;
+    # neither is an independent institutional source.
+    source=registry.source_record(first,last,a,b,observations)
+    manifest=r.make(first,last,a,b,ROOT,digest(source))
+    require(not path.exists(),"new registry required")
+    pin=registry.create(path)
+    pin=registry.append(path,pin,manifest,a,b,observations,digest(manifest))
+    histogram={};qualifying=[]
+    for row in range(1001,rows+1):
+        start=(row-1)**2+1;end=row**2
+        p=a[start-first:end-first+1];q=b[start-first:end-first+1]
+        for position in range(1,2*row):
+            s=r.row_score(row,position,p,q)
+            histogram[str(s)]=histogram.get(str(s),0)+1
+            if s>190:qualifying.append(start+position-1)
+    report.update(manifest=manifest,registry=registry.audit(path,pin),score_histogram=histogram,
+                  qualifying_slots=qualifying,synthetic=False,policy_activated=False)
+    require(sum(histogram.values())==last-first+1,"census size")
+    return {"body":report,"report_sha256":digest(report)}
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(description=__doc__);p.add_argument("--database",required=True,type=Path);p.add_argument("--rows",type=int,default=1002)
+    a=p.parse_args();print(json.dumps(build(a.database,a.rows),indent=2,sort_keys=True))

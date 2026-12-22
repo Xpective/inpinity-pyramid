@@ -294,3 +294,15 @@ claim. Boundary eligibility is synthetic; Genesis claims use existing
 canonical V1 score. Intermediate ff76aff Go test/Vet/Build and repository
 CI passed before newer commits cancelled its remaining integration steps.
 Latest full CI still required; no production activation.
+
+Canonical extension pipeline: chain/scripts/canonical_digits.py computes
+actual decimal prefixes using GMP integer Chudnovsky binary splitting,
+alternating partial-sum bounds, integer sqrt bounds for Pi and exact Phi
+isqrt. Cross-check mpmath at guard precision, including the entire archived
+Genesis prefix (also the extra unused decimal), and recompute original root.
+Complete new rows use existing range registry and V1 census. Distinct
+implementations may share formulae/GMP; not independent external source
+identities. Full million-digit test in CI; bounded to rows 1001–1048.
+Original artifacts remain untouched. No canonical on-chain commitment or
+reward rights activated. Previous cd0d034 both CI passed (50921376351,
+50921376101); latest local operator acceptance not yet supplied.

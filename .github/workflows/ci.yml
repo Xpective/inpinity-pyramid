@@ -99,6 +99,10 @@ jobs:
           trap 'rm -rf "$DIR"' EXIT
           python -B chain/scripts/integration_labs.py --output "$DIR/integration.json"
           python -B -m unittest discover -s chain/scripts -p 'test_native_migration*.py' -v
+      - name: Canonical extension digit cross-check
+        run: |
+          python -m pip install gmpy2==2.2.1
+          python -B -m unittest discover -s chain/scripts -p test_canonical_digits.py -v
       - name: Synthetic liquidity candidate tests
         run: python -B -m unittest discover -s chain/scripts -p test_liquidity_study.py -v
       - name: Synthetic liquidity growth budget tests

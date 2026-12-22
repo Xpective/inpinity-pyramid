@@ -375,3 +375,7 @@ P0 range/trust: local append-only SQLite with externally pinned cursor;
 dual-source assertions do not prove source independence. Persistent SDK
 range keeper, authenticated future digits and light-client trust remain
 open. Certificate is an integrity artifact, not release authority.
+
+Canonical digit pipeline uses exact integer intervals plus mpmath as a
+cross-check, not an external signer oracle. Actual extension data remains
+candidate range evidence until authenticated registry rules are approved.
