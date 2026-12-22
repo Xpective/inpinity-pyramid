@@ -1,5 +1,6 @@
 package rangestore
 import(
+ "bytes"
  "context"
  "encoding/json"
  "net/http/httptest"
@@ -85,4 +86,24 @@ func TestProofHandlerReadOnly(t *testing.T){
    require.Equal(t,manifestWire(m),v.Manifest);require.False(t,v.ScoreAuthenticated)
   }
  }
+}
+
+func TestFullRangeStateMembership(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close();k,ctx,ms:=open(t,db)
+ pi:=strings.Repeat("1",2001);m,err:=Build(1000001,1002001,pi,pi,Root,strings.Repeat("a",64));require.NoError(t,err)
+ require.NoError(t,k.Append(ctx,Root,m.Pin(),Segment{m,pi,pi,m.Pin()}))
+ id:=ms.Commit()
+ queryable,ok:=ms.(storetypes.Queryable);require.True(t,ok)
+ query:=func(key []byte)StateValue{
+  res,err:=queryable.Query(&storetypes.RequestQuery{Path:"/range_fixture/key",Data:key,Height:id.Version,Prove:true})
+  require.NoError(t,err);require.NotNil(t,res.ProofOps)
+  return StateValue{Key:key,Value:res.Value,Proof:res.ProofOps}
+ }
+ index,value:=query(rowKey(1001)),query(segKey(1000001))
+ result,err:=VerifyStateRange(id.Hash,"range_fixture",1000002,index,value)
+ require.NoError(t,err);require.Equal(t,uint32(195),result.Score)
+ _,err=VerifyStateRange(make([]byte,32),"range_fixture",1000002,index,value);require.Error(t,err)
+ _,err=VerifyStateRange(id.Hash,"foreign_store",1000002,index,value);require.Error(t,err)
+ value.Value=append(bytes.Clone(value.Value),' ')
+ _,err=VerifyStateRange(id.Hash,"range_fixture",1000002,index,value);require.Error(t,err)
 }

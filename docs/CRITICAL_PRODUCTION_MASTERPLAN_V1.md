@@ -511,3 +511,15 @@ Historical ABCI proof query and successor signed commit from native network
 before and after restart, tampered value/wrong anchor rejected. Caller
 must retain trusted successor hash; no independent chain trust or production
 range registration. CI pending.
+
+Native SDK import rehearsal candidate: actual existing disposable cold
+restore export copied and materialized using 10^12 factor (assumed prior
+six decimals; not approval), new chain ID, isolated guarded overlay binary
+with 10^18 reduction and legacy mint paused. Validates Genesis, signs
+successor blocks, checks every owner's balances for all exported denoms,
+native supply, pool, voting power, Pyramid HTTP, re-export bank identity.
+Only copies synthetic stopped validator identity with signing state, not
+operator keys. This is a new-chain import, not same-chain in-place upgrade;
+F1 withdrawal after import, opaque modules, gross history and governance
+remain blocked. Full range KV membership unit test includes wrong root,
+wrong store, changed bytes. CI pending.

@@ -368,6 +368,9 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity, checkp
                 "draft conversion mismatch")
         require(not report["body"]["sdk_import_verified"] and not report["body"]["upgrade_authorized"],"draft authority")
         print("PASS materialized native migration draft on actual disposable export",json.dumps(report),flush=True)
+    from native_migration_rehearsal import exercise as import_native
+    print("PASS isolated native SDK export/import and signed block rehearsal",
+          json.dumps(import_native(tmp,json.loads(raw),env,network,stopped,cli,pyramid,signed)),flush=True)
     from production_readiness import build as readiness
     compiled=json.loads(sp.check_output([binary,"architecture-profile"],cwd=tmp,env=env,timeout=60))
     review=readiness(compiled,json.loads(raw))

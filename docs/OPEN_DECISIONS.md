@@ -395,3 +395,8 @@ legacy interpretation preserves old voting power when changing reduction
 Neither assumption is a policy decision. Materialized copy is a draft,
 no startup or upgrade authorization; exact SDK import/replay and opaque
 state review required.
+
+Isolated SDK import candidate uses power-preserving 10^12 factor solely
+as a test assumption; legacy mint paused, distinct chain ID, signed blocks
+and re-export reconciliation required. No same-chain or live migration,
+no final approval of old unit interpretation.
