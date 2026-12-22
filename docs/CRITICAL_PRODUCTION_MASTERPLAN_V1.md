@@ -1804,3 +1804,28 @@ This does not solve Sybil resistance, detached-signature withholding,
 all Msg coverage or external trust. Rarity remains a guarded test
 candidate; new CI and independent review required. No gate closure,
 live migration or production economic activation.
+
+
+### Burn Coverage Registry — source-bound review obligations (H2.5/H2.7/F6)
+Base f8f889d retained, including 0caa195 operation-level
+supply and historical passport checks. d8386e4 full CI SUCCESS.
+fd41f75 Go build/test/vet job 158030377446 SUCCESS: 1331 selected files,
+40 lexical references (21 Monetary, 6 bank, 3 staking, 3 legacy mint,
+3 IBC, 2 gov, 2 unclassified), source SHA256
+12260e797e1dc3398c97089c964f81684973dbe9c370449e51f87f479c5928ba.
+These are reference counts at that specific build, not vulnerability
+counts. Both network jobs and repository checks passed, AI still pending
+at review. 0ceca34 tagged native runtime test step 16 SUCCESS (including
+IBC local SDK escrow/voucher regression); final Go/network jobs pending.
+Extend supplypaths with one review entry for every lexical reference,
+source-bound deterministic ID (including index for same-line duplicates),
+seven explicit control/related-test/open-obligation rules, stale source
+path checks and domain-separated registry digest. All entries OPEN_SITE_REVIEW;
+related tests are candidates, not authenticated site execution evidence.
+CI verifies exact count/identity/classification and false release flags,
+retains full JSON as revision-specific 14-day Actions artifact. Tests cover
+source changes, duplicates, misclassification, missing sources and unknown
+sites. No runtime call graph, signed review decision, independently
+attested coverage or production authorization; H2.5/H2.7/F6 remain open.
+Real relayed IBC lifecycle and release certificate still required. No
+live state, permission or consensus changes. New CI pending.

@@ -55,6 +55,7 @@ type report struct {
  Modules []moduleRef
  ExcludedModules []string
  Sites []site
+ Coverage coverageReport
  RuntimeCoverageVerified,ProductionAuthorized,ReleaseReady bool
 }
 func family(path string)bool{
@@ -197,6 +198,9 @@ func collect(ctx context.Context)(report,error){
  for v:=range excluded{out.ExcludedModules=append(out.ExcludedModules,v)};sort.Strings(out.ExcludedModules)
  if len(out.Sites)==0{return out,fmt.Errorf("empty supply path inventory")}
  out.SourceSHA256=hex.EncodeToString(digest.Sum(nil))
+ out.Coverage,err=buildCoverage(out.SourceSHA256,out.Sites)
+ if err!=nil{return out,err}
+ if err=checkReviewSources(filepath.Dir(info["GOMOD"]),out.Coverage.Rules);err!=nil{return out,err}
  return out,nil
 }
 func main(){

@@ -585,3 +585,9 @@ accounting regression in temporary runtime overlay. No native mint/burn
 through ICS-20 port, no gross-cap changes or voucher burn passport.
 Real cross-chain packets, trace/timeout proofs and production wiring remain
 open; CI pending.
+
+Supply-path registry candidate now attaches a source-bound review ID to
+every lexical reference, with related test paths and explicit outstanding
+obligations. No automatic coverage claim, all entries open; CI retains
+full per-revision JSON artifact. Real packet lifecycle and production
+supply certification remain open. No live change.

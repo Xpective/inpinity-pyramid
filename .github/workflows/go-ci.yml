@@ -77,20 +77,34 @@ jobs:
 
       - name: Inventory pinned SDK and IBC supply-changing source references
         run: |
-          DIR="$(mktemp -d)"
-          trap 'rm -rf "$DIR"' EXIT
-          go run -mod=readonly ./cmd/supplypaths > "$DIR/paths.json"
-          python - "$DIR/paths.json" <<'PY'
+          go run -mod=readonly ./cmd/supplypaths > "$RUNNER_TEMP/inpinity-supply-paths.json"
+          python - "$RUNNER_TEMP/inpinity-supply-paths.json" <<'PY'
           import collections,json,sys
           r=json.load(open(sys.argv[1]))
           assert not r["RuntimeCoverageVerified"] and not r["ReleaseReady"]
           groups=collections.Counter(s["Review"] for s in r["Sites"])
           assert groups["IBC_NATIVE_ESCROW_VOUCHER_SEPARATION_REVIEW"]>0
           assert groups["BANK_SUPPLY_PRIMITIVE_REVIEW"]>0
+          c=r["Coverage"]
+          assert c["SourceSHA256"]==r["SourceSHA256"]
+          assert c["Total"]==c["Pending"]==len(r["Sites"])==len(c["Entries"])
+          assert c["Unclassified"]==groups["UNCLASSIFIED_MANUAL_REVIEW"]
+          assert len({s["ID"] for s in c["Entries"]})==c["Total"]
+          assert all(s["SiteIndex"]==i and s["Category"]==r["Sites"][i]["Review"]
+                     and s["Status"]=="OPEN_SITE_REVIEW" for i,s in enumerate(c["Entries"]))
+          assert not c["ReleaseReady"] and not c["RuntimeCoverageVerified"] and not c["ProductionAuthorized"]
           print(json.dumps({"source_sha256":r["SourceSHA256"],"modules":r["Modules"],
-                            "files":r["Files"],"review_groups":groups},indent=2))
+                            "files":r["Files"],"review_groups":groups,
+                            "registry_sha256":c["RegistrySHA256"],"pending":c["Pending"]},indent=2))
           PY
         timeout-minutes: 5
+      - name: Retain supply-path review registry for this CI revision
+        uses: actions/upload-artifact@v4
+        with:
+          name: supply-path-review
+          path: ${{ runner.temp }}/inpinity-supply-paths.json
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Offline release tests and shared path measurements
         run: |
