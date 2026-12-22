@@ -665,3 +665,8 @@ Whole-prefix IAVL nonmembership and AI multistore proof establish the absence of
 ## 36. Real Network Knowledge Cycle candidate
 
 The disposable four-validator AI overlay drill connects authenticated empty checkpoint namespace, actual 100-block scheduler planning, public study capture and Merkle witness, signed SDK submission and successor-root transaction/state proofs with local archive reconciliation. New network CI acceptance required. No live migration or active AI claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#real-network-knowledge-cycle-v1--disposable-four-validator-drill).
+
+
+## 37. Continuous Knowledge Evolution candidate
+
+First network cycle fully CI-passed, window 100 included at 105. Multi-epoch fixture extends to 200/400/500, deliberately skips 300, verifies rolling header lineage, content reuse and predecessor pins, and rechecks every historical record on the restarted validator. New multi-epoch CI required. No active AI claim or migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#continuous-knowledge-evolution-v1--multi-epoch-network-continuity).

@@ -191,11 +191,135 @@ def drill(tmp,overlay):
         for node in nodes:
             final=obs.state_query(node[-1],record_key,denied)
             require(final["Value"]==state["Value"],"checkpoint overwritten")
+        first_tail,first_work=tail,work
+        # Continue from the verified successor, not a freshly advertised
+        # hash. All segments link back to the original fixture anchor.
+        from knowledge import continuity_pages as pages
+        retained_height=h+1
+        retained_hash=latest["last_block"]
+        require(retained_hash==successor,"initial retained successor mismatch")
+        records=[(100,h,state["Value"],r,witness,successor,receipt)]
+        segments=[]
+        content_pins=[r["ContentSHA256"]]
+        last_record=r
+        current_witness=witness
+        def advance(target,proof):
+            nonlocal retained_height,retained_hash
+            require(0<target-retained_height<=128,"rolling anchor budget")
+            ready(nodes,network,target+1)
+            reports=[]
+            for source in (rpc,peer):
+                e=obs.capture(source,network,retained_height,target,proof)
+                report=verify("--knowledge-head",e,retained_hash,network,ROOT,actor,
+                              datetime.now(timezone.utc).isoformat(),86400,target)
+                require(report["header_lineage_verified_relative_to_anchor"] and
+                        report["nonempty_head_verified_relative_to_anchor"],"rolling trust proof")
+                reports.append(report)
+            require(reports[0]==reports[1],"rolling observation differs")
+            result=reports[0]
+            segments.append({"from_height":retained_height,"from_hash":retained_hash,
+                             "through_height":target,"through_hash":result["last_block"]})
+            retained_height=target;retained_hash=result["last_block"]
+            return result
+        for window,slots,change,missing in ((200,1000000,"unchanged",0),
+                                              (400,5256000000,"changed",1),
+                                              (500,1000000,"changed",0)):
+            if window==400:
+                # The chain keeps progressing while the study worker is
+                # intentionally inactive at 300. Only advance trust.
+                skipped=advance(302,current_witness)
+                require(skipped["record"]==last_record,"unexpected submission during gap")
+                require(obs.local_plan(skipped,archive,tail)["scheduler_plan"]["target_window"]=="300",
+                        "expected skipped opportunity")
+                # Restart the fourth validator using its same disposable
+                # home and keys; no reinitialization or state copying.
+                stop(nodes[3][1])
+                ready(nodes[:3],network,305)
+                nodes[3]=start(3)
+                require(len(identities(ready(nodes,network,306),WEIGHTS))==4,"restart validator identity")
+            observed=advance(window+2,current_witness)
+            require(observed["record"]==last_record,"unexpected keeper head")
+            plan=obs.local_plan(observed,archive,tail)
+            require(plan["effective_action"]=="capture_current" and
+                    plan["scheduler_plan"]["target_window"]==str(window) and
+                    plan["scheduler_plan"]["missing_capture_windows"]==str(missing),"multi-window schedule")
+            kw=dict(network=network,genesis=ROOT,observed_tip=window+2,archive_root=archive,
+                    tail=tail,keeper_window=last_record["WindowEnd"],keeper_record=last_record["RecordSHA256"])
+            captured=scheduler.capture(plan["scheduler_plan"]["plan_sha256"],raw=catalog,
+                    catalogue_pin=celestial_lab.catalogue_pin(catalog),focus=c.FOCUS,slots=slots,pattern=c.PATTERN,**kw)
+            tail=captured["tail_page_sha256"];kw["tail"]=tail
+            passport=captured["tip"]
+            require(passport["change"]==change and passport["missing_windows_before"]==str(missing),
+                    "archive change/gap mismatch")
+            index_path=tmp/f"index-{window}.sqlite"
+            manifest=idx.build(archive,tail,index_path)
+            pending=obs.local_plan(observed,archive,tail)
+            require(pending["effective_action"]=="prepare_existing","pending archive scheduling")
+            work=scheduler.prepare(pending["scheduler_plan"]["plan_sha256"],index_path=index_path,
+                                   index_pin=manifest["index_sha256"],**kw)
+            current_witness=work["proof"]
+            message={"@type":"/inpinity.ai.v1.MsgSubmitKnowledgeCheckpoint","authority":actor,"window_end":str(window),
+                     "expected_previous_record_sha256":last_record["RecordSHA256"],"index_sha256":work["index_sha256"],
+                     "proof":base64.b64encode(c.canonical(current_witness)).decode()}
+            if window==200:
+                stale=dict(message,expected_previous_record_sha256="")
+                _,_,stale_receipt=submit(0,"knowledge-fixture",stale,False)
+                require(stale_receipt["code"]!=0,"stale predecessor accepted")
+            included,successor_pin,tx_receipt=submit(0,"knowledge-fixture",message,True)
+            require(included>window+2 and included+1-retained_height<=128,"multi-window inclusion budget")
+            key=b"\x07"+window.to_bytes(8,"big")
+            stored=obs.state_query(rpc,key,included)
+            record=json.loads(base64.b64decode(stored["Value"],validate=True))
+            require(record["WindowEnd"]==window and record["IncludedHeight"]==included and
+                    record["PreviousWindow"]==last_record["WindowEnd"] and
+                    record["PreviousRecordSHA256"]==last_record["RecordSHA256"] and
+                    record["MissingWindows"]==missing and record["PassportSHA256"]==work["passport_sha256"] and
+                    record["ContentSHA256"]==work["content_sha256"],"committed epoch lineage")
+            for source in (rpc,peer):
+                e={"following":{"commit":source("commit",height=included+1),"validators":cp.validators(source,included+1)},
+                   "state":obs.state_query(source,key,included),"witness":current_witness}
+                checked=verify("--knowledge-state",e,successor_pin,network,ROOT,actor,work["index_sha256"],
+                               record["RecordSHA256"],window,included)
+                require(checked["record"]==record and checked["knowledge_state_verified_relative_to_anchor"],"epoch state proof")
+            latest=advance(included+1,current_witness)
+            require(latest["record"]==record and retained_hash==successor_pin and
+                    obs.local_plan(latest,archive,tail)["reconciliation"]=="passport_and_content_match",
+                    "epoch reconciliation")
+            last_record=record;content_pins.append(record["ContentSHA256"])
+            records.append((window,included,stored["Value"],record,current_witness,successor_pin,tx_receipt))
+            print("PASS knowledge epoch",window,"included",included,"change",change,"missing",missing,flush=True)
+        require(content_pins[0]==content_pins[1]==content_pins[3]!=content_pins[2],"content reuse mismatch")
+        full=pages.verify(archive,tail)
+        require(full["passports"]==4 and full["pages"]==4 and len(list((archive/"content").glob("*.json")))==2,
+                "archive content reuse cardinality")
+        try:pages.verify(archive,tail,window="300")
+        except ValueError as exc:require(str(exc)=="requested window not recorded","unexpected archive error")
+        else:raise ValueError("fabricated missing window")
+        # Every validator must retain every admitted record. The restarted
+        # node also re-verifies historical proofs against original roots.
+        final_height=records[-1][1]
+        for window,at,value,record,old_witness,old_successor,tx_receipt in records:
+            key=b"\x07"+window.to_bytes(8,"big")
+            for node in nodes:
+                require(obs.state_query(node[-1],key,final_height)["Value"]==value,"historical record changed")
+            source=nodes[3][-1]
+            e={"following":{"commit":source("commit",height=at+1),"validators":cp.validators(source,at+1)},
+               "state":obs.state_query(source,key,at),"witness":old_witness}
+            checked=verify("--knowledge-state",e,old_successor,network,ROOT,actor,record["IndexSHA256"],
+                           record["RecordSHA256"],window,at)
+            require(checked["record"]==record,"historical proof after restart")
+        print("PASS multi-epoch knowledge continuity",json.dumps({
+            "network":network,"windows":[x[0] for x in records],"inclusion_heights":[x[1] for x in records],
+            "record_pins":[x[3]["RecordSHA256"] for x in records],"content_pins":content_pins,
+            "missing_capture_windows":[300],"unique_content":2,"archive_tail":tail,"segments":segments,
+            "validator_record_comparisons":16,"restarted_validator_historical_proofs":4,
+            "independent_chain_trust":False,"active_knowledge":False,"production_authorized":False},
+            sort_keys=True),flush=True)
         print("PASS four-validator signed knowledge cycle",json.dumps({
             "network":network,"validators":4,"window":100,"included_height":h,
             "legacy_included_height":lh,"first_anchor":anchor,"inclusion_successor":successor,
-            "tx":receipt,"record_sha256":r["RecordSHA256"],"archive_tail":tail,
-            "index_sha256":work["index_sha256"],"work_sha256":work["work_sha256"],
+            "tx":receipt,"record_sha256":r["RecordSHA256"],"archive_tail":first_tail,
+            "index_sha256":first_work["index_sha256"],"work_sha256":first_work["work_sha256"],
             "state_proof":proof,"duplicate":dup,"unauthorized":unauth,
             "matching_final_records":4,"independent_chain_trust":False,"production_authorized":False},
             sort_keys=True),flush=True)

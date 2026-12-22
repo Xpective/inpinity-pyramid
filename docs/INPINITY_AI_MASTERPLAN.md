@@ -1319,3 +1319,8 @@ Whole checkpoint namespace nonmembership using IAVL adjacent boundaries and the 
 ### Real Network Knowledge Cycle V1
 
 Disposable four-validator tagged AI network drill joins empty-namespace observation, scheduler, public study archive/index, actual signed SDK broadcast, successor-root transaction/state verification and reconciliation. Test-only account authority, no production deployment. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#real-network-knowledge-cycle-v1--disposable-four-validator-drill).
+
+
+### Continuous Knowledge Evolution V1
+
+First signed four-validator knowledge cycle fully CI-verified (100 included at 105). Extend the same disposable network to windows 100/200/400/500, reuse two content blobs, intentionally skip 300, reject stale predecessor, retain rolling verified headers and reverify historical records after validator restart. New multi-epoch CI required; no active learning or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#continuous-knowledge-evolution-v1--multi-epoch-network-continuity).

@@ -1582,3 +1582,8 @@ Signed knowledge association c78e65d passed repository 51124867768 and Go 511248
 ### Real network knowledge cycle candidate (disposable)
 
 87165a3 full CI passed (51135705306 / 51135705296); c5c6c0f repository CI passed (51137031901) and tagged AI app absence proof tests passed (51137031546), remaining Go jobs pending at review. Add guarded four-validator AI overlay with first signed network submission, real scheduler archive/index, empty/head/record and signed successor proof checks, two-node report comparison and four-node immutable record check after duplicate/unauthorized transactions. New CI required. No independent operators/trust, active learning, production authorization, P0 gate closure or migration. F1–F6 and H1–H10 remain release priorities.
+
+
+### Multi-epoch knowledge continuity candidate
+
+c5c6c0f and fa9c51c full repository/Go CI passed. First actual signed four-validator knowledge submission confirmed window 100 at height 105, 400/400 signed power and four matching records (51138699266, job 157928324354). Extend existing guarded fixture with rolling retained header verification, three further signed epochs, stale predecessor rejection, intentional gap, deduplicated content and historical proofs on restarted validator. New CI required. No independent operators/trust, active AI, production authority, P0 closure or migration; F1–F6 and H1–H10 remain release priorities.

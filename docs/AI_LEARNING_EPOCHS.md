@@ -854,3 +854,59 @@ checkpoint, signed export authority, live migration or P0 closure.
 The next acceptance step is actual green network CI and preservation
 of the resulting evidence before extending to multiple 100-block
 cycles or active knowledge recovery.
+
+
+### Continuous Knowledge Evolution V1 — multi-epoch network continuity
+
+Acceptance evidence for the preceding first-cycle fixture:
+commit fa9c51c3407289bf39c93d8680149903e1aeae05,
+repository run 51138699326 and Go run 51138699266 fully passed.
+Job 157928324354 recorded fixture network
+inpinity-knowledge-e01d7e1cbcdc, legacy registration at 7,
+window 100 included at 105, successor 106, signed power 400/400,
+four matching final records.
+Record pin 90beff80a7d8ede79ab89358ae92e6f4bc6ab4593ebee5ba9e2c5f25794896db.
+Transaction hash 4bef7f29d06510126dd3579557f04f94dbaf25dd6974ace9f22f2ecbc41c370e.
+Initial anchor 22901d06486afb0426fd1fe3a34d8331d4e27213d1f6164757251d74191091f1;
+inclusion successor e114d432cf0056f36801107fb545608aed8a5fb280987023d351cccd33284f4e.
+See https://github.com/Xpective/inpinity-pyramid/actions/runs/51138699266/job/157928324354.
+These are reported successful disposable CI results, not an independently
+retained mainnet trust certificate or full portable evidence archive.
+
+Extend the same network fixture through windows 200, 400 and 500.
+Window 200 uses identical public study inputs as 100, window 300 is
+intentionally skipped, 400 changes model extent, and 500 returns to
+the initial inputs. The expected archive has four immutable passports,
+four pages and only two content-addressed blobs. Content change
+labels describe reproducible study inputs, not learned intelligence.
+The on-chain keeper records actual inclusion heights and predecessor
+pins; missing-window counts agree with the locally replayed archive.
+A newly signed stale predecessor for 200 must be rejected before
+the correct submission. All four original records are compared
+at the final committed height on all four validator processes.
+The fourth validator restarts from its existing disposable home
+during the deliberately skipped study interval. Its original
+historical state proofs are then reverified at each inclusion height.
+
+**Super-Idee — Rolling Verified Knowledge Horizon:** retain the last
+successfully verified header hash/height, advance in bounded adjacent
+segments of at most 128 transitions and require matching proof reports
+from two local nodes before updating the retained reference. The
+intermediate observation at 302 advances trust only, without research
+capture or checkpoint submission. The next eligible window is 400,
+with one missing capture/submission window, never fabricated backfill.
+The full chain of retained segment pins links to the original fixture
+anchor. The retained cursor is in-memory for this test, not yet a
+persistent crash-safe production light-client store. The extended
+test additionally verifies original inclusion-height membership
+and signed transaction codes, without assuming the later head can
+replace earlier records. Original first-cycle summary is retained.
+
+New network CI required for this extension. CI allows a bounded
+longer run for 500+ actual blocks. No new consensus code, production
+authority, automatic live submission, active learning state, migration,
+or P0 closure. Four processes on one host do not constitute independent
+administrators. Next acceptance: green multi-epoch network evidence;
+then a bounded persistent verified observation/evidence export for
+the History Center and the separately reviewed active-knowledge
+continuity profile. F1–F6 and H1–H10 remain release priorities.
