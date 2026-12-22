@@ -835,3 +835,9 @@ bounded test and requires a common available snapshot above/equal trust
 anchor before launching follower. Filesystem readiness is not proof;
 real snapshot restore and two-RPC AppHash reconciliation remain mandatory.
 Targeted mitigation for failed chunk fetch, root cause not confirmed.
+
+Cold restore's 20 signed-transfer fixture now waits for a committed
+successor (ABCI Info and Comet status) and verifies actual execution code
+before signing the next transfer. First 100-block archive unchanged.
+Only disposable release-check interval changed to 400ms. Targeted stale
+sequence mitigation after CheckTx rejection; root cause unconfirmed.

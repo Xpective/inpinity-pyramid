@@ -50,11 +50,12 @@ def restore(image, destination, expected):
     require(inventory(destination) == expected, "Restore differs")
 
 
-def configure(home):
+def configure(home, *, commit_interval="150ms"):
+    require(commit_interval in ("150ms","400ms"),"unsupported disposable commit interval")
     config = home / "config/config.toml"
     data = config.read_text()
     # SDK v0.55.2 writes localhost:6060 on init. A second node may own it.
-    for key, value in (("timeout_commit", '"150ms"'), ("pprof_laddr", '""'), ("pex", "false"),
+    for key, value in (("timeout_commit", json.dumps(commit_interval)), ("pprof_laddr", '""'), ("pex", "false"),
                        ("persistent_peers", '""'), ("seeds", '""')):
         data, n = re.subn(r"(?m)^" + key + r"\s*=.*$", key + " = " + value, data)
         require(n == 1, "Missing or ambiguous config: " + key)
@@ -426,6 +427,37 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity, checkp
             "verified_headers": len(rows), "pyramid_sha256": digest(canonical(pyramid, archive=True))}
 
 
+def wait_drill_transaction(rpc, txid, start, expected_code, *, timeout=30):
+    """Wait for actual execution AND a committed successor before next signing.
+    Block visibility alone does not establish that the SDK has committed.
+    The original bounded 2..101 transaction window remains mandatory."""
+    deadline = time.monotonic() + timeout
+    height = start + 1
+    while True:
+        require(height <= 101 and time.monotonic() < deadline, "Missing committed drill TX")
+        if number(rpc("status")["sync_info"]["latest_block_height"]) < height:
+            time.sleep(0.1)
+            continue
+        txs = rpc("block", height=height)["block"]["data"]["txs"] or []
+        matches = [i for i,t in enumerate(txs) if hashlib.sha256(base64.b64decode(t, validate=True)).hexdigest() == txid]
+        if not matches:
+            height += 1
+            continue
+        require(len(matches)==1,"Duplicate drill TX")
+        # A later ABCI commit proves the prior application's committed state
+        # is available; do not immediately sign with a potentially stale
+        # sequence while the prior block is being committed/rechecked.
+        while (number(rpc("abci_info")["response"]["last_block_height"]) <= height or
+               number(rpc("status")["sync_info"]["latest_block_height"]) <= height):
+            require(time.monotonic() < deadline,"Drill successor commit timeout")
+            time.sleep(0.1)
+        result=rpc("block_results",height=height)
+        require(number(result["height"])==height and len(result["txs_results"])==len(txs),"Drill result count/height mismatch")
+        code=number(result["txs_results"][matches[0]].get("code",0))
+        require(code==expected_code,f"Drill delivery code {code}, expected {expected_code}")
+        return height
+
+
 def drill_transfers(binary, home, env, network, rpc, port, log):
     """Only invoked with the ephemeral drill keyring and isolated RPC port."""
     def command(*args):
@@ -439,20 +471,12 @@ def drill_transfers(binary, home, env, network, rpc, port, log):
         result = json.loads(command("tx", "bank", "send", "sender", recipient, amount,
                                     "--chain-id", network, "--node", f"tcp://127.0.0.1:{port}",
                                     "--gas", "250000", "--broadcast-mode", "sync", "--yes", "--output", "json"))
-        require(number(result.get("code", 0)) == 0, "Drill CheckTx rejected")
+        code=number(result.get("code", 0))
+        require(code==0,f"Drill CheckTx rejected: tx={len(ids)+1} code={code}")
         txid = result["txhash"].lower()
+        require(txid not in ids,"duplicate broadcast identity")
+        wait_drill_transaction(rpc,txid,start,0 if amount=="1stake" else 5)
         ids.append(txid)
-        deadline = time.monotonic() + 30
-        height = start + 1
-        while True:
-            require(height <= 101 and time.monotonic() < deadline, "Missing committed drill TX")
-            if number(rpc("status")["sync_info"]["latest_block_height"]) < height:
-                time.sleep(0.1)
-                continue
-            txs = rpc("block", height=height)["block"]["data"]["txs"] or []
-            if any(hashlib.sha256(base64.b64decode(t, validate=True)).hexdigest() == txid for t in txs):
-                break
-            height += 1
     return ids
 
 
@@ -499,11 +523,15 @@ def drill(tmp, study_dir=None):
             fingerprint = first["release"]["identity"]["fingerprint"]
             require(inspect(*args, pin)["status"] == "MATCH", "Unstable release fingerprint")
             print("PASS offline release profile and SDK Genesis validation", pin, flush=True)
-        configure(source)
+        # A slightly slower disposable release-check chain leaves room for
+        # sequential signatures and successor commits within the same
+        # 100-block archive. No live timing parameter is changed.
+        interval="400ms" if fingerprint is not None else "150ms"
+        configure(source,commit_interval=interval)
         print("Starting disposable node", network, flush=True)
         follower = tmp / "follower"
         cli("init", "follower", "--chain-id", network, home=follower)
-        configure(follower)
+        configure(follower,commit_interval=interval)
         shutil.copyfile(source / genesis, follower / genesis)
         with running(binary, source, env, network, 2,
                      probe_http=os.environ.get("INPINITY_RELEASE_CHECK") == "1") as (rpc, status, port, rpc_port):

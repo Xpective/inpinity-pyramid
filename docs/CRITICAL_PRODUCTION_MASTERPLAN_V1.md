@@ -1256,3 +1256,18 @@ closed on unbooked changes; complete universal bank interception must
 precede any production activation or the chain could halt. Fixed fresh
 fixture start 1/2, existing test home guard, no upgrade of live state.
 New CI pending; no F-gate closed.
+
+CI bda0a25 final result: both native network variants and repository/
+isolated protocol jobs SUCCESS; actual historical redelegation and
+same-chain SDK regression SUCCESS (job 157574753865), snapshot sync
+SUCCESS. Serial cold restore failed on CheckTx during rapid sequential
+20-transfer fixture, no detailed error code previously retained. Possible
+stale account sequence before SDK commit/recheck, not confirmed root cause.
+Cold restore now waits for a committed successor via ABCI info and status,
+validates exact execution result index/code (alternating 0/5), retains
+first 100 historical block window, logs only numeric CheckTx diagnostics.
+Disposable release-check block interval 400ms (other fixtures unchanged)
+allows time for sequential signing without extending archival window.
+No automatic resubmission or weakened evidence. Added regression mocks.
+Also account for SDK baseapp.endBlock automatically appended mode=EndBlock
+attribute when comparing native module settlement event. New CI pending.

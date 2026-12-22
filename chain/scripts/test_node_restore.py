@@ -279,3 +279,34 @@ class BurstTest(unittest.TestCase):
         for bad in ({}, {"a": True}, {"a": 0}):
             with self.assertRaises(ValueError):
                 summarize(bad)
+
+
+class DrillTransactionBoundaryTest(unittest.TestCase):
+    def test_waits_for_successor_and_actual_code(self):
+        raw=b"fixture";txid=hashlib.sha256(raw).hexdigest()
+        seq=iter([3,4])
+        calls=[]
+        def rpc(method,**params):
+            calls.append(method)
+            if method=="status":
+                return {"sync_info":{"latest_block_height":4}}
+            if method=="block":
+                self.assertEqual(params["height"],3)
+                return {"block":{"data":{"txs":[base64.b64encode(raw).decode()]}}}
+            if method=="abci_info":
+                return {"response":{"last_block_height":next(seq)}}
+            self.assertEqual(method,"block_results")
+            self.assertEqual(params["height"],3)
+            return {"height":"3","txs_results":[{"code":5}]}
+        with patch.object(drill.time,"sleep"):
+            self.assertEqual(drill.wait_drill_transaction(rpc,txid,2,5),3)
+        self.assertEqual(calls.count("abci_info"),2)
+        self.assertEqual(calls[-1],"block_results")
+        seq=iter([4])
+        with self.assertRaisesRegex(ValueError,"delivery code 5, expected 0"):
+            drill.wait_drill_transaction(rpc,txid,2,0)
+
+    def test_no_extension_of_archive_window(self):
+        with self.assertRaisesRegex(ValueError,"Missing committed"):
+            drill.wait_drill_transaction(lambda *_: self.fail("unexpected RPC"),
+                                         "a"*64,101,0)

@@ -430,7 +430,8 @@ def drill(tmp,rarity_msgs=False):
                 events=[v for v in results["finalize_block_events"] if v["type"]=="inpinity_monetary_settlement"]
                 require(len(events)==1,"missing or duplicate native end-block settlement")
                 attrs={v["key"]:v["value"] for v in events[0]["attributes"]}
-                require(attrs=={"height":str(height),"ordinal":str(height-1),"gross":str(expected["gross"]),
+                require(len(attrs)==len(events[0]["attributes"]),"duplicate settlement attribute")
+                require(attrs=={"mode":"EndBlock","height":str(height),"ordinal":str(height-1),"gross":str(expected["gross"]),
                     "net":str(expected["net"]),"external_burned":"0","regular_burned":str(expected["burned"]),
                     "rarity_held":"0"},"native end-block settlement observation mismatch")
             read=sdk_reader(ps[0+8],height)
