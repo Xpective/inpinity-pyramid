@@ -1858,3 +1858,27 @@ No live migration, consensus changes or P0 closure. New CI required.
 ### Phase 49B private genome SDK candidate
 
 1fd3c68 repository/Go CI passed; f05b0e2 repository CI passed, Go pending at review. Correct isolated test filter to execute tagged PrivateGenome archive/genesis tests previously omitted. Add signed opaque private message to existing temporary protobuf overlay, read-only record/head queries, provisional 25000 admission gas and paired signed ABCI regression after public-state recovery. Preserve concurrent P0 changes through 9308b60. New CI required, no independent state proof or actual private four-validator network result, production authority, P0 closure or migration. F1–F6 and H1–H10 remain binding.
+
+
+### P0 Migration — explicit predecessor settlement and binary process boundary
+
+Base 87d8a2d retains isolated AI private-genome SDK tests. Native Monetary
+325cfd2 full CI succeeded (51168890112); Supply and Rarity repository
+checks passed; Recovery and later Go CI pending at review. Three
+improvements: (1) scoped SDK Monetary V1->V2 handler verifies exact
+H-1 settlement before and after schema transformation, no ordinal gap,
+counter changes or other module version changes. (2) existing disposable
+SDK overlay compiles separate tagged source and successor app test
+executables, verifies different SHA-256 values, opens the same persistent
+SDK DB in three separate processes: prepare H-1, scheduled upgrade H,
+restart H+1. Source has no successor handler, target installs scoped
+handler. No live home or daemon selection. (3) compare original
+Genesis, committed source and restart AppHash, version map, exact
+non-state Monetary rows, closed Rarity fund, replay rejection, supply
+and scheduled emission. CI step added. Synthetic eligible receipt is
+only for the boundary; actual signed bank-send coverage remains in
+existing integration tests. This is a separate SDK test-binary process
+boundary, not a two-version production daemon or CometBFT network
+upgrade, no old-daemon halt/restart proof and no independent operator
+test. No legacy stake conversion, no new activation flag, no actual
+migration approval or F/H closure. New CI pending.

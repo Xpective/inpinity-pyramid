@@ -116,6 +116,9 @@ jobs:
       - name: Isolated native power, real module accounts and signed admission
         run: python -B scripts/p0_sdk_overlay.py
         timeout-minutes: 8
+      - name: Separate SDK source and successor migration test binaries
+        run: python -B scripts/p0_sdk_overlay.py --migration-binaries
+        timeout-minutes: 8
       - name: Native runtime scoped bank DI and signed governance cancellation
         run: python -B scripts/p0_sdk_overlay.py --burn-runtime
         timeout-minutes: 8

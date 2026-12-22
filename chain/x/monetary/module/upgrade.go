@@ -52,11 +52,21 @@ func(m UpgradeV2) EndBlock(c context.Context)error{
 func(m UpgradeV2) RunScheduledMigration(ctx sdk.Context,cfg sdkmodule.Configurator,from sdkmodule.VersionMap)(sdkmodule.VersionMap,error){
  if ctx.BlockHeight()!=m.activationHeight||from[m.Name()]!=1{return nil,fmt.Errorf("unexpected monetary migration plan height or version")}
  cache,write:=ctx.CacheContext()
+ // x/upgrade runs before BeginBlock: the source ledger must represent H-1,
+ // not a skipped or already emitted activation block. No conversion.
+ prior:=cache.WithBlockHeight(m.activationHeight-1)
+ before,err:=m.money.VerifyBlockSettlement(prior);if err!=nil{return nil,err}
  manager:=sdkmodule.NewManager(m)
  version,err:=manager.RunMigrations(cache,cfg,sdkmodule.VersionMap{m.Name():1})
  if err!=nil{return nil,err}
  if version[m.Name()]!=2{return nil,fmt.Errorf("unexpected SDK migration result")}
  if err=m.money.RequireStateV2(cache);err!=nil{return nil,err}
+ after,err:=m.money.VerifyBlockSettlement(prior);if err!=nil{return nil,err}
+ if before.Height!=after.Height||before.Ordinal!=after.Ordinal||!before.Gross.Equal(after.Gross)||
+  !before.Net.Equal(after.Net)||!before.RegularBurned.Equal(after.RegularBurned)||!before.ExternalBurned.Equal(after.ExternalBurned)||
+  !before.ActualSupply.Equal(after.ActualSupply)||!before.RarityHeld.Equal(after.RarityHeld)||!before.RarityReserve.Equal(after.RarityReserve){
+  return nil,fmt.Errorf("monetary migration settlement changed")
+ }
  next:=make(sdkmodule.VersionMap,len(from))
  for name,v:=range from{next[name]=v}
  next[m.Name()]=version[m.Name()]

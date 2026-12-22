@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Build a temporary test-only overlay; never changes the checkout or a node home."""
 import json
+import hashlib
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -10,8 +12,8 @@ def replace_once(text,old,new):
     if text.count(old)!=1:raise ValueError("unexpected SDK app integration anchor: "+old)
     return text.replace(old,new)
 
-def run(rarity_service=False,burn_runtime=False):
-    if rarity_service and burn_runtime:raise ValueError("choose one isolated overlay")
+def run(rarity_service=False,burn_runtime=False,migration_binaries=False):
+    if sum((rarity_service,burn_runtime,migration_binaries))>1:raise ValueError("choose one isolated overlay")
     config=CHAIN/"app/app_config.go"
     app=CHAIN/"app/app.go"
     with tempfile.TemporaryDirectory(prefix="inpinity-p0-overlay-") as tmp:
@@ -78,11 +80,30 @@ def run(rarity_service=False,burn_runtime=False):
             prepare(tmp,files)
             tags+=",rarity_service"
         overlay.write_text(json.dumps({"Replace":files}))
-        subprocess.run(["go","test","-mod=readonly","-overlay="+str(overlay),"-tags="+tags,"-run",selection,"-count=1","-v","./app"],cwd=CHAIN,check=True)
+        if migration_binaries:
+            hashes={}
+            for role,extra in (("source-v1",""),("successor-v2",",migration_successor")):
+                binary=tmp/role
+                subprocess.run(["go","test","-c","-mod=readonly","-overlay="+str(overlay),
+                                "-tags=p0_integration,migration_binary"+extra,"-o",str(binary),"./app"],cwd=CHAIN,check=True)
+                with binary.open("rb") as stream:hashes[role]=hashlib.file_digest(stream,"sha256").hexdigest()
+            if len(set(hashes.values()))!=2:raise ValueError("migration binaries identical")
+            for phase,role in (("prepare","source-v1"),("upgrade","successor-v2"),("reopen","successor-v2")):
+                subprocess.run([str(tmp/role),"-test.run=^TestP0MigrationBinaryBoundary$","-test.v","-test.count=1"],
+                               cwd=CHAIN,env=dict(os.environ,INPINITY_MIGRATION_PHASE=phase,
+                                                  INPINITY_MIGRATION_FIXTURE_DIR=str(tmp)),check=True)
+            result={"schema":"inpinity.sdk-migration-binary-study.v1","binary_sha256":hashes,
+                    "snapshots":{name:json.loads((tmp/(name+".json")).read_bytes()) for name in ("pre","post","reopened")},
+                    "separate_processes":True,"actual_sdk_bank_and_upgrade":True,"comet_network_verified":False,
+                    "production_authorized":False}
+            print(json.dumps(result,sort_keys=True),flush=True)
+        else:
+            subprocess.run(["go","test","-mod=readonly","-overlay="+str(overlay),"-tags="+tags,"-run",selection,"-count=1","-v","./app"],cwd=CHAIN,check=True)
 if __name__=="__main__":
     import argparse
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rarity-service",action="store_true")
     parser.add_argument("--burn-runtime",action="store_true")
+    parser.add_argument("--migration-binaries",action="store_true")
     args=parser.parse_args()
-    run(args.rarity_service,args.burn_runtime)
+    run(args.rarity_service,args.burn_runtime,args.migration_binaries)
