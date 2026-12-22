@@ -72,6 +72,11 @@ jobs:
       - name: Four equal-power validators, outage and catch-up
         run: python -B scripts/validator_drill.py
         timeout-minutes: 8
+      - name: Disposable SDK snapshot state sync with two RPC witnesses
+        run: |
+          python -B -m unittest discover -s scripts -p test_state_sync_drill.py -v
+          python -B scripts/state_sync_drill.py
+        timeout-minutes: 8
       - name: Isolated cold restore of disposable single-validator chain
         env:
           INPINITY_RELEASE_CHECK: "1"

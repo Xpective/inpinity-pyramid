@@ -24,3 +24,5 @@ class CanonicalDigitsTest(unittest.TestCase):
             self.assertFalse(out["external_source_authenticated"])
             self.assertFalse(out["policy_activated"])
             self.assertEqual(d.registry.audit(p,out["registry"]["cursor_sha256"]),out["registry"])
+            print("Canonical extension census",{"last":out["last"],"root":out["manifest"]["range_root"],
+                  "qualifying_slots":out["qualifying_slots"],"cursor_sha256":out["registry"]["cursor_sha256"]},flush=True)

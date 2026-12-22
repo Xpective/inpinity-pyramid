@@ -338,3 +338,13 @@ expired trust negative cases. adjacent_trust.py re-verifies saved
 checkpoint before optional 32 historical additional headers; no skipping,
 independent trust, adversarial validator-set transition drill or actual
 snapshot download/SDK state-sync yet. All P0 acceptance boxes open.
+
+Actual network snapshot drill candidate: chain/scripts/state_sync_drill.py
+uses fresh temporary homes, one disposable validator, one separate RPC
+witness and a third non-signing state-sync follower. Snapshot interval 10,
+explicit H20 trust hash checked on both RPCs, Comet state-sync config,
+requires actual Snapshot restored log marker and truncated block history,
+compares resulting SDK AppHash at H with both witnesses' H+1 and runs
+Pyramid HTTP proof checks. Two RPCs in one synthetic operator environment
+are not independent external trust. Added dedicated Go-CI step; actual
+execution outcome pending. No production config or home arguments.

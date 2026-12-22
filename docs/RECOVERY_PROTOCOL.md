@@ -796,3 +796,9 @@ Adjacent verifier follows a caller-retained trusted header hash through
 signed consecutive headers, validates next validator-set commitment and
 strict time/height links. Explicit time and bounded candidate trust period.
 No automatic trust bootstrap, bisection, network state-sync or release.
+
+Separate state_sync_drill.py builds a disposable binary, creates three
+fresh homes and uses actual Comet/SDK snapshot synchronization, not JSON
+export/import. Requires restored snapshot marker, truncated history and
+AppHash equality from both source RPCs plus restored Pyramid API checks.
+CI execution pending; no state sync claim for existing live chain.
