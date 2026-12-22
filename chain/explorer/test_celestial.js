@@ -16,3 +16,27 @@ for(const m of mesh.meshes){
 }
 const bad=JSON.parse(JSON.stringify(mesh));bad.meshes[0].edges[0]=[0,0];assert.throws(()=>wire.validate(bad));
 console.log("PASS exact wireframe validation and independent display rotation");
+
+const temporal=require("./temporal-view.js"),subtle=require("node:crypto").webcrypto.subtle;
+(async()=>{
+  const {meta,table,pin}=await temporal.demo(subtle);
+  const a=await temporal.verify(meta,table,pin,subtle);
+  assert.equal(a.frames.length,3);assert.equal(a.frames[1].time,"86400");
+  assert.equal(a.manifest.evidence,"synthetic-test");assert.equal(a.frames[0].samples.length,7);
+  assert.notEqual(a.frames[0].samples[0].ra_mas,a.frames[1].samples[0].ra_mas);
+  await assert.rejects(temporal.verify(meta,table,"0".repeat(64),subtle));
+  const bad=table.slice();bad[bad.length-2]^=1;
+  await assert.rejects(temporal.verify(meta,bad,pin,subtle));
+  for(const changed of [
+    new TextDecoder().decode(table).replace("naif:199","naif:10"),
+    new TextDecoder().decode(table).replace("0,naif:199","1,naif:199"),
+    new TextDecoder().decode(table).replace("120000000","1296000000"),
+    new TextDecoder().decode(table).slice(0,-1),
+    new TextDecoder().decode(table).replace("0,naif:10","00,naif:10")
+  ]){
+    const t=new TextEncoder().encode(changed),m={...a.manifest,bytes:String(t.length),sha256:await temporal.sha(t,subtle)};
+    const b=new TextEncoder().encode(temporal.canonical(m));
+    await assert.rejects(temporal.verify(b,t,await temporal.manifestPin(b,subtle),subtle));
+  }
+  console.log("PASS exact-time archive pins, seven-body frames and corruption rejection");
+})().catch(e=>{console.error(e);process.exitCode=1;});

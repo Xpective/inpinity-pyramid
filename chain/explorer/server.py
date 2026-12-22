@@ -38,6 +38,7 @@ DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
     "/explorer/celestial.html": ("chain/explorer/celestial.html", "text/html; charset=utf-8"),
     "/api/v1/celestial/wireframes": ("chain/x/pyramid/geometry/testdata/platonic_wireframes_v1.json", "application/json; charset=utf-8"),
+    "/explorer/temporal-view.js": ("chain/explorer/temporal-view.js", "text/javascript; charset=utf-8"),
     "/explorer/platonic-view.js": ("chain/explorer/platonic-view.js", "text/javascript; charset=utf-8"),
     "/explorer/celestial.js": ("chain/explorer/celestial.js", "text/javascript; charset=utf-8"),
     "/explorer/celestial.css": ("chain/explorer/celestial.css", "text/css; charset=utf-8"),

@@ -104,3 +104,8 @@ Open Celestial in the local bridge navigation. Offline model-only map, four J200
 ## Celestial Explorer V2
 
 Local Celestial view gains map zoom, selected-star camera focus, adjustable sampled Flower density and five rotatable exact-coordinate wireframes. Offline rendering only. Restart the Explorer process after Git sync to load new allowlisted routes; do not restart or reset the node. New tests pending.
+
+
+## Astronomical Time Navigator
+
+Celestial Explorer accepts local normalized ephemeris.json + ephemeris.csv and independently saved ephemeris pin, or an explicitly synthetic demonstration. Exact recorded TT samples only. No server upload, no real-time prediction. Uses current model extent and display rotation; rejects changed data and clears stale view.

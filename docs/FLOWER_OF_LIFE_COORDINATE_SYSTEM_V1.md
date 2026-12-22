@@ -563,3 +563,8 @@ Neue CI erforderlich; keine Migration.
 Zoom 1–8x um Ursprung oder ausgewählten Stern, einstellbares Flower-Beispielgitter (1–8 Ringe), unabhängiger orthografischer Viewer aller fünf platonischen Drahtmodelle mit zwei Rotationsachsen. Exakte Z[phi]-Koordinaten und Kanten in einem lokalen Wireframe-Artefakt, Browser-Floats nur Rendering. Flächenanzahl aus Euler für diese bekannten Körper; keine Face-Normalen. Go-Referenzabgleich und Browser-Tests erforderlich. Export V1 bleibt unverändert: Zoom/Ansicht sind keine Wissens- oder Konsensdaten. Keine Live-Migration.
 
 **Super-Idee — Geometry View Separation:** astronomische Anzeigerotation, Kartenkamera und 3D-Körperrotation sind getrennte visuelle Zustände. Keine verändert die kanonische Slot-Adresse oder den Atlas.
+
+
+## 17. Astronomical Time Navigator V1
+
+Lokaler Browserimport des normalisierten EphemerisManifest/CSV plus separat gesicherter Manifestpin. Strikte kanonische Bytes, SHA-256, sieben Körper je Zeitpunkt, exakte TT-Sekunden, Winkel- und Größenlimits; kein Upload und keine stillschweigende Interpolation. Separates Canvas der beweglichen Körper, übernimmt Modell-Extent und visuelle Rotation, keine gleichzeitige Sternbeobachtung behauptet. Expliziter synthetischer Demo-Modus, Quellenstatus sichtbar, fehlerhafte/ersetzte Eingaben löschen vorherige Ansicht. **Super-Idee — Time Evidence Lens:** Zeitwahl und Geometriewachstum bleiben unabhängig, jedes angezeigte Frame trägt Evidenzklasse, Pin und Zeit. Keine reale Providerantwort oder On-chain-Freigabe; CI erforderlich.
