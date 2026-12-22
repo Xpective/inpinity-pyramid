@@ -32,8 +32,8 @@ UNIT=10**18
 WEIGHTS=(100,100,100,100)
 BUCKETS=("chain_creator","community","humanity","rarity","token_creator","validators")
 
-def build(tmp,network):
-    overlay_dir=tmp/"overlay";overlay_dir.mkdir()
+def build(tmp,network,service_authority=None):
+    overlay_dir=tmp/("overlay-msg" if service_authority else "overlay");overlay_dir.mkdir()
     config=CHAIN/"app/app_config.go"
     app=CHAIN/"app/app.go"
     sdk_config=CHAIN/"app/config.go"
@@ -52,8 +52,9 @@ def build(tmp,network):
     # Compute and cross-check actual extension bytes before constructing the
     # fixture. No synthetic range replaces the canonical range.
     registry=tmp/"canonical.sqlite";vectors=tmp/"range.json"
-    report=canonical_digits.build(registry,1002)
-    canonical_digits.export_vectors(registry,report,vectors)
+    if not vectors.exists():
+        report=canonical_digits.build(registry,1002)
+        canonical_digits.export_vectors(registry,report,vectors)
     segment=json.loads(vectors.read_text())["Segment"]
     text=app.read_text()
     text=replace_once(text,'"context"','"context"\n\t"fmt"\n\t"path/filepath"\n\tp0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"\n\tp0range "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rangestore"\n\tp0receipt "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"\n\tp0rarity "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rarity"\n\tp0math "cosmossdk.io/math"\n\t"encoding/base64"\n\t"encoding/hex"\n\t"strings"')
@@ -151,9 +152,15 @@ def build(tmp,network):
     }})''')
     (overlay_dir/"root.go").write_text(root)
     spec=overlay_dir/"overlay.json"
-    spec.write_text(json.dumps({"Replace":{str(x):str(overlay_dir/x.name) for x in (config,app,sdk_config,root_cmd)}}))
-    binary=tmp/"chaind-native-fixture"
-    sp.run(["go","build","-mod=readonly","-overlay="+str(spec),"-o",binary,"./cmd/chaind"],
+    files={str(x):str(overlay_dir/x.name) for x in (config,app,sdk_config,root_cmd)}
+    tags=[]
+    if service_authority:
+        from native_network_msg import stage_service
+        stage_service(overlay_dir,files,network,service_authority)
+        tags=["-tags=rarity_service"]
+    spec.write_text(json.dumps({"Replace":files}))
+    binary=tmp/("chaind-native-msg-fixture" if service_authority else "chaind-native-fixture")
+    sp.run(["go","build","-mod=readonly",*tags,"-overlay="+str(spec),"-o",binary,"./cmd/chaind"],
            cwd=CHAIN,env=dict(os.environ,GOMAXPROCS="2"),check=True,timeout=180)
     return binary
 
@@ -334,7 +341,7 @@ def paid_transfer(binary,home,env,rpc,port,api,network,recipient):
                   invalid_claim=bad_proof,replay_claim=replay_proof,rarity_fund=fund)
     return report
 
-def drill(tmp):
+def drill(tmp,rarity_msgs=False):
     network="inpinity-native-"+secrets.token_hex(6)
     print("Native network: build guarded fixture and canonical ranges",file=sys.stderr,flush=True)
     binary=build(tmp,network)
@@ -347,6 +354,10 @@ def drill(tmp):
                 "--starting-ip-address","127.0.0.1","--home",tmp/"bootstrap",
                 "--list-ports",",".join(map(str,ps[:4]))],env=env,cwd=tmp,
                stdout=private,stderr=private,check=True,timeout=90)
+        if rarity_msgs:
+            authority=sp.check_output([binary,"keys","show","validator0","-a","--home",homes[0],"--keyring-backend","test"],
+                env=env,cwd=homes[0],stderr=private,text=True,timeout=30).strip()
+            binary=build(tmp,network,authority)
         draft=tmp/"production.json"
         sp.run([sys.executable,"-B",CHAIN.parent/"scripts/build_production_genesis.py",
                 "--input",homes[0]/"config/genesis.json","--output",draft],
@@ -368,7 +379,7 @@ def drill(tmp):
         for home in homes:
             (home/"config/genesis.json").write_bytes(raw)
             configure(home)
-            update(home/"config/config.toml","consensus",{"timeout_commit":'"1s"', "skip_timeout_commit":"false"})
+            update(home/"config/config.toml","consensus",{"timeout_commit":'"2s"' if rarity_msgs else '"1s"', "skip_timeout_commit":"false"})
             update(home/"config/config.toml","p2p",{"allow_duplicate_ip":"true"})
             update(home/"config/config.toml","instrumentation",{"prometheus":"false"})
         def start(i):
@@ -418,7 +429,11 @@ def drill(tmp):
         range_before=range_state(primary,network,h)
         recipient=sp.check_output([binary,"keys","show","validator1","-a","--home",homes[1],"--keyring-backend","test"],
                                   env=env,cwd=homes[1],stderr=sp.DEVNULL,text=True,timeout=30).strip()
-        transfer=paid_transfer(binary,homes[0],env,primary,ps[0],ps[8],network,recipient)
+        if rarity_msgs:
+            from native_network_msg import settle
+            transfer=settle(binary,homes,env,primary,ps[0],ps[8],network)
+        else:
+            transfer=paid_transfer(binary,homes[0],env,primary,ps[0],ps[8],network,recipient)
         # One validator offline with >2/3 surviving power; then restart and
         # compare new state and signing identities across all four.
         print("Native network: outage and restart",file=sys.stderr,flush=True)
@@ -463,10 +478,15 @@ def drill(tmp):
               "power_reduction":str(UNIT),"validators":4,"power":400,"checkpoints":[first,second],
               "actual_bank_supply_and_reserves_checked":True,"one_validator_restart_checked":True,
               "range_state_proofs":[range_before,range_after],"paid_transfer":transfer,"historical_comparison":history_report,
+              "regular_rarity_msg_fixture":rarity_msgs,
               "automatic_f1_distribution":True,"f1_policy":"current ordinal reward weighted by previous decided commit signers",
               "signed_power":evidence["signed_power"],"production_authorized":False,"existing_chain_mutated":False}
         return {"body":body,"report_sha256":digest(body)}
 
 if __name__=="__main__":
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rarity-msgs",action="store_true")
+    args=parser.parse_args()
     with tempfile.TemporaryDirectory(prefix="inpinity-native-network-") as directory:
-        print(json.dumps(drill(Path(directory).resolve()),indent=2,sort_keys=True),flush=True)
+        print(json.dumps(drill(Path(directory).resolve(),args.rarity_msgs),indent=2,sort_keys=True),flush=True)

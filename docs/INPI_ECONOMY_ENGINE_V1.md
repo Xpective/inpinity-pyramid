@@ -506,3 +506,10 @@ conservation facts in the existing replay store. Bounded audit compares
 all present external records with ledger counters and independently
 reprojects regular emission burn. Legacy provenance stays explicitly
 incomplete. No automatic universal capture, no live route.
+
+Confirmed native singleton network settlement (65b0ce0) retained.
+Additional regular protobuf Msg network variant and restricted full-block
+receipt proof candidate verify all two successful native transactions,
+canonical complete owner roster and two fixed 1-INPI claims. No public
+policy activation or general completeness proof for other transaction
+classes. See Masterplan. CI pending.

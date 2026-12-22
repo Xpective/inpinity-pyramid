@@ -1152,3 +1152,30 @@ uses commit SHA, so each active main run can finish instead of being
 cancelled by a subsequent docs/code commit; PR updates still cancel.
 Tradeoff: overlapping main runs can consume more CI minutes. No tests
 removed or production gates waived. No live migration.
+
+
+65b0ce0: independent network CI job 157555946204 SUCCESS; real fund height
+109, 2 INPI payout, invalid signature and replay rejected, closed fund
+membership verified, 100 historical blocks matched across four nodes,
+terminal signed power 300/400. Staged protobuf two-participant SDK test,
+historical slash, v1->v2 same-chain state migration, retained upgrade
+handler restart and burn audit passed. Repository workflow SUCCESS;
+remaining serial Go regression in progress at review.
+
+H3.6/H3.7/H4.2/F5: additional independent native network matrix variant
+stages existing generated protobuf Msg service in a guarded disposable
+binary after deriving the explicit fixture authority from generated account.
+Two pre-signed opposing native sends at actual block 109, complete raw
+transaction list and result commitment, each execution receipt membership
+under signed successor AppHash. New --fund-roster proof rejects omitted
+transactions, swapped receipts and wrong anchor. Strict scope: ALL block
+txs must be successful supported direct native sends; no general proof
+for unsupported txs, failed txs or zero-balance nonmembership. Two signed
+registration/claim message types replace memo carrier in new variant;
+omitted/unauthorized registration, both actual 1 INPI claims and replay
+checked, closed two-owner fund proof, outage/restart/100 historical blocks.
+Original confirmed memo fixture retained as independent matrix variant.
+2s block interval and fixed 2-INPI budget only test parameters, not policy.
+New CI pending; no claim that regular-msg network has passed yet, no
+production wiring or independent operator certification. F1–F6 and all
+H1–H10 gates remain binding.
