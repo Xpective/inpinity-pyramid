@@ -457,3 +457,8 @@ not a production testnet launch or final economic policy.
 Native candidate adds current-ordinal validator reserve allocation to SDK
 F1 distribution through privileged atomic callback. Single-validator
 actual payout test, not yet approved multivalidator allocation policy.
+
+Native network candidate now allocates current ordinal validator share via
+SDK FinalizeBlock previous decided commit votes, only commit signatures,
+exact weighted allocation and deterministic remainders. Isolated overlay,
+not productive wiring; final timing and eligibility policy remain review.

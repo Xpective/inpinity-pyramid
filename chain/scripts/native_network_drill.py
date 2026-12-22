@@ -75,7 +75,11 @@ def build(tmp,network):
                         }
                         return k.Init(ctx,app.BankKeeper.GetSupply(ctx,"uinpi").Amount)
                     }
-                    return k.EmitBlock(ctx)
+                    cache, write := ctx.CacheContext()
+                    if err = k.EmitBlock(cache); err != nil {return err}
+                    if err = k.AllocateDecidedCommit(cache, app.StakingKeeper, app.DistrKeeper); err != nil {return err}
+                    write()
+                    return nil
                 }),'''
     text=replace_once(text,'appOpts, // supply app options',hook)
     (overlay_dir/"app.go").write_text(text)
@@ -159,11 +163,27 @@ def drill(tmp):
             expected=economy.project(height-1,genesis)
             s=snapshots[0];require(s["denom"]==DENOM and s["supply"]==expected["net"],"native supply mismatch")
             require(s["module_balances"]["bonded_tokens_pool"]==sum(WEIGHTS)*UNIT,"native bond mismatch")
-            for name in BUCKETS:require(s["module_balances"]["inpinity_monetary_"+name]==expected["buckets"][name],"reserve mismatch "+name)
+            for name in BUCKETS:
+                want=0 if name=="validators" else expected["buckets"][name]
+                require(s["module_balances"]["inpinity_monetary_"+name]==want,"reserve mismatch "+name)
+            require(s["module_balances"]["distribution"]>=expected["buckets"]["validators"],"unfunded F1 allocation")
+            # Actual F1 liabilities for all validators, not only bank transfer.
+            read=sdk_reader(ps[0+8],height)
+            vals=read("/cosmos/staking/v1beta1/validators")["validators"]
+            require(len(vals)==4,"validator count")
+            from fractions import Fraction
+            rewards={}
+            for val in vals:
+                op=val["operator_address"]
+                data=read("/cosmos/distribution/v1beta1/validators/"+op+"/outstanding_rewards")["rewards"]["rewards"]
+                rewards[op]=sum((Fraction(c["amount"]) for c in data if c["denom"]==DENOM),Fraction(0))
+            require(sum(rewards.values())>=expected["buckets"]["validators"] and all(v>0 for v in rewards.values()),"F1 reward mismatch")
+            require(sum(rewards.values())<=s["module_balances"]["distribution"],"F1 liability exceeds bank reserve")
             rows=[block_record(n[-1],height+1,network=network) for n in nodes]
             require(all(x==rows[0] for x in rows),"native committed header divergence")
             return {"height":height,"gross":str(expected["gross"]),"burned":str(expected["burned"]),
-                    "net":str(expected["net"]),"app_hash":rows[0]["prior_app_hash"]}
+                    "net":str(expected["net"]),"app_hash":rows[0]["prior_app_hash"],
+                    "validator_outstanding":{k:str(v) for k,v in sorted(rewards.items())}}
         first=compare_at(h)
         # One validator offline with >2/3 surviving power; then restart and
         # compare new state and signing identities across all four.
@@ -182,6 +202,7 @@ def drill(tmp):
         body={"schema":"inpinity.native-network.study.v1","network":network,"genesis_root":ROOT,"denom":DENOM,
               "power_reduction":str(UNIT),"validators":4,"power":400,"checkpoints":[first,second],
               "actual_bank_supply_and_reserves_checked":True,"one_validator_restart_checked":True,
+              "automatic_f1_distribution":True,"f1_policy":"current ordinal reward weighted by previous decided commit signers",
               "signed_power":evidence["signed_power"],"production_authorized":False,"existing_chain_mutated":False}
         return {"body":body,"report_sha256":digest(body)}
 

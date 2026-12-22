@@ -490,3 +490,14 @@ production_upgrade_review.py binds exact source/master/draft/package/spec
 pins and target binary bytes, recomputes draft, future height, predecessor
 revision; all execution, recovery and governance gates remain blocked.
 New CI tests include tampering and source identity, no live writes.
+
+403be01 completed both full CI workflows (51003304616 and 51003304696),
+including native four-validator network, real state draft and F1 fixture.
+New candidate SplitCommitRewards consumes SDK finalized previous votes,
+requires >2/3 commit power, rejects duplicate/unknown votes, excludes nil
+and absent votes, exact largest-remainder base-unit split and canonical
+address tie-break. In guarded native network overlay the current ordinal
+emission and F1 allocation run in a common cache. Network checks funded
+F1 outstanding liabilities and zero validator reserve, outage/restart.
+Candidate timing is previous decided commit eligibility for current ordinal;
+not a final policy decision. Production app unchanged. CI pending.
