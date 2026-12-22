@@ -19,6 +19,7 @@ import (
 	txconfigv1 "cosmossdk.io/api/cosmos/tx/config/v1"
 	upgrademodulev1 "cosmossdk.io/api/cosmos/upgrade/module/v1"
 	vestingmodulev1 "cosmossdk.io/api/cosmos/vesting/module/v1"
+	"cosmossdk.io/depinject"
 	"cosmossdk.io/depinject/appconfig"
 	"github.com/cosmos/cosmos-sdk/runtime"
 	_ "github.com/cosmos/cosmos-sdk/x/auth/tx/config"
@@ -83,12 +84,12 @@ var (
 		// govtypes.ModuleName
 	}
 
-	// application configuration (used by depinject)
-	appConfig = appconfig.Compose(&appv1alpha1.Config{
-		Modules: []*appv1alpha1.ModuleConfig{
-			{
-				Name: runtime.ModuleName,
-				Config: appconfig.WrapAny(&runtimev1alpha1.Module{
+	// The default still uses the original SDK profile.
+	appConfig = composeAppConfig(moduleAccPerms, blockAccAddrs, false)
+)
+
+func composeAppConfig(permissions []*authmodulev1.ModuleAccountPermission, blocked []string, native bool) depinject.Config {
+	runtimeConfig := &runtimev1alpha1.Module{
 					AppName: Name,
 					// NOTE: upgrade module is required to be prioritized
 					PreBlockers: []string{
@@ -151,13 +152,21 @@ var (
 						// chain modules
 						pyramidmoduletypes.ModuleName,
 						chainmoduletypes.ModuleName},
-				}),
+				}
+	if native {
+		configureNativeBlockOrder(runtimeConfig)
+	}
+	return appconfig.Compose(&appv1alpha1.Config{
+		Modules: []*appv1alpha1.ModuleConfig{
+			{
+				Name: runtime.ModuleName,
+				Config: appconfig.WrapAny(runtimeConfig),
 			},
 			{
 				Name: authtypes.ModuleName,
 				Config: appconfig.WrapAny(&authmodulev1.Module{
 					Bech32Prefix:                AccountAddressPrefix,
-					ModuleAccountPermissions:    moduleAccPerms,
+					ModuleAccountPermissions:    permissions,
 					EnableUnorderedTransactions: true,
 					// By default modules authority is the governance module. This is configurable with the following:
 					// Authority: "gov", // A custom module authority can be set using a module name
@@ -171,7 +180,7 @@ var (
 			{
 				Name: banktypes.ModuleName,
 				Config: appconfig.WrapAny(&bankmodulev1.Module{
-					BlockedModuleAccountsOverride: blockAccAddrs,
+					BlockedModuleAccountsOverride: blocked,
 				}),
 			},
 			{
@@ -235,4 +244,4 @@ var (
 				Config: appconfig.WrapAny(&chainmoduletypes.Module{}),
 			}},
 	})
-)
+}

@@ -29,6 +29,7 @@ import (
 	ibckeeper "github.com/cosmos/ibc-go/v11/modules/core/keeper"
 	solomachine "github.com/cosmos/ibc-go/v11/modules/light-clients/06-solomachine"
 	ibctm "github.com/cosmos/ibc-go/v11/modules/light-clients/07-tendermint"
+	nativeMoney "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
 
 // registerIBCModules register IBC keepers and non dependency inject modules.
@@ -53,6 +54,12 @@ func (app *App) registerIBCModules(appOpts servertypes.AppOptions) error {
 		govModuleAddr,
 	)
 
+	var transferBankPort ibctransfertypes.BankKeeper = app.BankKeeper
+	if app.nativeRelease != nil {
+		var err error
+		transferBankPort, err = nativeMoney.NewIBCTransferBank(app.BankKeeper)
+		if err != nil { return err }
+	}
 	// Create IBC transfer keeper
 	app.TransferKeeper = ibctransferkeeper.NewKeeper(
 		app.appCodec,
@@ -61,7 +68,7 @@ func (app *App) registerIBCModules(appOpts servertypes.AppOptions) error {
 		app.IBCKeeper.ChannelKeeper,
 		app.MsgServiceRouter(),
 		app.AuthKeeper,
-		app.BankKeeper,
+		transferBankPort,
 		govModuleAddr,
 	)
 

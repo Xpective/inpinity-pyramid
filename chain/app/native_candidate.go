@@ -71,6 +71,12 @@ func (a *App) registerNativeMonetaryCandidate(key *storetypes.KVStoreKey, networ
 	if err := validateNativeCandidatePermissions(GetMaccPerms(), BlockedAddresses()); err != nil {
 		return err
 	}
+	return a.registerNativeMonetary(key, network)
+}
+
+// Shared registration, used by the guarded overlay and the regular
+// in-memory release review. Callers must validate the profile first.
+func (a *App) registerNativeMonetary(key *storetypes.KVStoreKey, network string) error {
 	if _, exists := a.ModuleManager.Modules[money.ModuleName]; exists {
 		return fmt.Errorf("native monetary module already registered")
 	}

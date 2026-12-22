@@ -2056,3 +2056,29 @@ keine ungeprüften konsensrelevanten Rechte. Keine Live-Migration.
 ### Phase 49E private knowledge outbox candidate
 
 49C full CI passed (51174121461 / 51174121781). 49D dc2add9 repository CI passed; Go 51175862956 pending at review. Preserve concurrent P0 through 6500aac. Add explicit two-evidence signed-head verification, conservative window plan, encrypted recovery-gated private outbox, immutable retry nonce and anchor-linked reconciliation. New repository CI required; mock unit boundaries are not combined encrypted-to-network evidence. No unattended execution, current-tip proof, production registration, P0 closure or migration. F1–F6 and H1–H10 remain binding.
+
+
+### F6.3 — regular compiled native application review, stage 1
+
+Base 6500aac: package 9 full CI succeeded; final package and
+certification CI pending at review. Three related improvements:
+(1) introduce a private typed native release assembly selected only by
+a dedicated regular, non-overlay inspection executable
+`chain/cmd/nativeprofile` (no arguments, no node start, no external
+home/database or keyring). Ordinary chaind remains stake-only.
+(2) compose account permissions and block order from the existing
+application configuration, preserve legacy module ordering, use the
+same Monetary module/keeper, scoped staking/governance burn providers
+and ICS-20 voucher firewall, disable legacy mint in the review
+profile. No second issuance implementation. Existing overlay anchors
+retained and scoped IBC overlay adapted to the typed bank port.
+(3) inspect the actual registered architecture/store/module accounts
+and candidate 18-decimal reduction, restore ordinary SDK defaults after
+isolated review, test real SDK InitChain/FinalizeBlock/Commit at heights
+1 and 2 (synthetic ABCI vote, actual bank/Monetary lifecycle).
+Normal Go test and build include the new code; new CI required.
+This is the first non-overlay application construction path, not a
+regular persistent native daemon release. SDK globals require a
+dedicated process or serial test. No public Rarity Msg or general
+native Genesis import/export, no actual operator network, no F6.3 or
+other gate closure. No live migration or authorization.

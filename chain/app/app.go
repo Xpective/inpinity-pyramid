@@ -71,6 +71,7 @@ var (
 // capabilities aren't needed for testing.
 type App struct {
 	*runtime.App
+	nativeRelease *nativeReleaseOptions
 	legacyAmino       *codec.LegacyAmino
 	appCodec          codec.Codec
 	txConfig          client.TxConfig
@@ -113,8 +114,12 @@ func init() {
 
 // AppConfig returns the default app config.
 func AppConfig() depinject.Config {
+	return withModuleBasics(appConfig)
+}
+
+func withModuleBasics(cfg depinject.Config) depinject.Config {
 	return depinject.Configs(
-		appConfig,
+		cfg,
 		depinject.Supply(
 			// supply custom module basics
 			map[string]module.AppModuleBasic{
@@ -158,6 +163,13 @@ func New(
 		)
 	)
 
+	// Only private, in-memory review options can select this path. No
+	// app.toml, CLI flag, environment or external home activates it.
+	if native, ok := appOpts.(*nativeReleaseOptions); ok {
+		app.nativeRelease = native
+		appConfig = depinject.Configs(native.config(), depinject.Supply(appOpts, logger, app.GetIBCKeeper))
+	}
+
 	var appModules map[string]appmodule.AppModule
 	if err := depinject.Inject(appConfig,
 		&appBuilder,
@@ -192,6 +204,10 @@ func New(
 	// register legacy modules
 	if err := app.registerIBCModules(appOpts); err != nil {
 		panic(err)
+	}
+
+	if app.nativeRelease != nil {
+		if err := app.installNativeRelease(); err != nil { panic(err) }
 	}
 
 	/****  Module Options ****/

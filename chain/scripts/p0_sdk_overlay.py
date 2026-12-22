@@ -68,11 +68,8 @@ def run(rarity_service=False,burn_runtime=False,migration_binaries=False):
             # Guard only the transfer consumer in this isolated app.
             # Ordinary daemon wiring and other bank consumers stay intact.
             ibc=CHAIN/"app/ibc.go"
-            ibc_text=replace_once(ibc.read_text(),'"cosmossdk.io/core/appmodule"',
-                '"cosmossdk.io/core/appmodule"\n p0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"')
-            ibc_text=replace_once(ibc_text,'// Create IBC transfer keeper',
-                'transferBank,err:=p0money.NewIBCTransferBank(app.BankKeeper)\n if err!=nil{return err}\n // Create IBC transfer keeper')
-            ibc_text=replace_once(ibc_text,'app.BankKeeper,\n\t\tgovModuleAddr,','transferBank,\n\t\tgovModuleAddr,')
+            ibc_text=replace_once(ibc.read_text(),'// Create IBC transfer keeper',
+                'transferBankPort,err:=nativeMoney.NewIBCTransferBank(app.BankKeeper)\n if err!=nil{return err}\n // Create IBC transfer keeper')
             (tmp/"ibc.go").write_text(ibc_text)
             files[str(ibc)]=str(tmp/"ibc.go")
         if rarity_service:

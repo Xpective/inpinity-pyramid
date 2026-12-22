@@ -38,7 +38,13 @@ func (a *App) InspectArchitecture() (ArchitectureProfile,error) {
   if a.GetKey(k)==nil{return ArchitectureProfile{},fmt.Errorf("required store missing: %s",k)}
   p.StoreProbes=append(p.StoreProbes,k)
  }
- for _,m:=range moduleAccPerms{
+ permissions:=moduleAccPerms
+ if a.nativeRelease!=nil{
+  permissions=a.nativeRelease.permissions
+  if a.GetKey(a.nativeRelease.key.Name())==nil{return ArchitectureProfile{},fmt.Errorf("native monetary store missing")}
+  p.StoreProbes=append(p.StoreProbes,a.nativeRelease.key.Name())
+ }
+ for _,m:=range permissions{
   p.AccountPermissions[m.Account]=append([]string{},m.Permissions...)
   sort.Strings(p.AccountPermissions[m.Account])
  }
