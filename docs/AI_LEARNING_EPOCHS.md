@@ -136,3 +136,8 @@ isolierte native Testchain und erst nach separater Freigabe on-chain.
 ### Offline Celestial Recovery Passport candidate
 
 [PFCS section 11](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#11-celestial-source--recovery-engine) provides a bounded source/catalog/atlas/map recovery receipt. It may become one artifact of a future 100-block Knowledge Continuity Passport; it is not itself that checkpoint or a proof of source truth. Preserve original bytes, external pins and historical view extent.
+
+
+### Zeitabhängiger Himmelsnachweis
+
+[PFCS section 12](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#12-wandering-stars--temporal-geometry-v1) adds a separately pinned ephemeris and exact TT time to the static recovery candidate. Astronomical times are not derived from the 100-block checkpoint clock. Original data availability and actual chain inclusion remain separate gates.

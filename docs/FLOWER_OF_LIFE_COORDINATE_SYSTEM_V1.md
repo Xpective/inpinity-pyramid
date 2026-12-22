@@ -414,3 +414,44 @@ Berechtigung, externe Replikate und 100-Block-Keeper bleiben offen.
 Sternbilder weiterhin nur Asterismen, nicht die 88 IAU-Grenzregionen.
 Ephemeriden (Zeitstandard, Beobachter, Referenzrahmen, Zeitfenster)
 als getrenntes nächstes Paket. Kein Mainnet-Wiring oder Migration.
+
+
+## 12. Wandering Stars & Temporal Geometry V1
+
+Neue separate Ephemeriden-Schicht: Sonne (NAIF 10), Merkur (199),
+Venus (299), Mond (301), Mars (499), Jupiter (599), Saturn (699).
+V1 verwendet Körperzentren, nicht Planetensystem-Baryzentren.
+Zeitprofil: ganze TT-Sekunden relativ JD 2451545.0 TT, geozentrisch,
+astrometrische RA/Dec im ICRF; keine lokale Horizontkarte.
+[JPL Horizons Manual](https://ssd.jpl.nasa.gov/horizons/manual.html)
+dokumentiert TT für Observer Tables und astrometrische ICRF-Winkel.
+Konvertierungen aus UTC, TDB oder Blockzeit sind nicht implizit.
+Virtuelle 360-Block-Rotation bleibt reine Anzeige.
+
+Ein Manifest bindet Profil, Datensatz-ID, Revision, Vorgänger,
+Quellen-URL/-Revision, Evidenzklasse, Lizenzvermerk und exakte
+CSV-Bytes. V1 verlangt pro Zeitpunkt genau sieben sortierte
+Körper-IDs; strikt aufsteigende ganzzahlige Zeitstempel,
+kanonische Winkel in mas, max. 2 MiB / 35.000 Zeilen.
+Nur exakt vorhandene Zeitpunkte zulässig; keine Interpolation,
+Extrapolation oder stillschweigende Ersetzung fehlender Daten.
+Neue Datenrevisionen müssen einen extern gepinnten Vorgänger
+referenzieren. Rohdatenbeschaffung/Quellenauthentizität separat.
+
+**Super-Idee — Temporal Map Passport:** kombiniert den bereits
+geprüften statischen Recovery-Passport mit einem gepinnten
+Ephemeridenfenster, dem ausgewählten Zeitpunkt und der neu
+berechneten beweglichen Slot-Karte. So kann KI Geometriewachstum,
+Katalogrevision und zeitliche Änderung getrennt untersuchen.
+TemporalMapDigest berechnet alle Positionen erneut. Ein Hash
+beweist weder Beobachtung noch physikalische Wahrheit.
+
+Erste Tests sind ausdrücklich synthetisch (example.invalid),
+drei Zeiten mit je sieben künstlichen Winkelpaaren einschließlich
+360°-Naht. Keine realen Planetenpositionen importiert.
+Die statischen Sternwinkel bleiben auf der Katalogepoche J2000;
+kein behaupteter zeitgleicher Beobachtungszustand ohne
+Eigenbewegung/Referenzrahmen-Modell. Später echter Horizons-Adapter
+mit archivierten Antwortbytes, Parameter-/Zeitkonversion,
+Quellennachweis, unabhängigen Vektoren und separater Freigabe.
+Neue Go-CI erforderlich; keine SDK- oder Live-Integration.

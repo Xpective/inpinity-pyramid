@@ -1455,3 +1455,8 @@ Full Go and repository CI passed at 3c3035a and eebe483. PFCS section 10 adds bo
 ### Celestial source/recovery candidate (non-consensus)
 
 Full repository CI 51063448651 and Go CI 51063448637 passed at f815483 (all seven jobs). PFCS section 11 introduces bounded normalized CSV adapters, source manifest and offline recovery receipt with catalog/atlas/map recomputation. Derived fixtures are not provider originals. New CI pending. No P0 gate closed, no production activation, no live migration. F1–F6 and H1–H10 remain release priorities.
+
+
+### Temporal geometry candidate (non-consensus)
+
+Full repository CI 51070836783 and Go CI 51070836791 passed at 6fec288. PFCS section 12 introduces exact-time bounded ephemeris frames and temporal map digest over pinned static recovery and synthetic ephemeris inputs. No provider data or astronomical prediction claimed; no P0 gate closed. F1–F6 and H1–H10 remain release priorities. New CI pending; no migration.

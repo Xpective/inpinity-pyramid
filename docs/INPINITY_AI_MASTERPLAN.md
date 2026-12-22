@@ -1219,3 +1219,8 @@ IDs oder produktiven Rechte.
 ### Celestial Source & Recovery
 
 [PFCS section 11](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#11-celestial-source--recovery-engine) adds an offline source manifest and recoverable geometry/map receipt with explicit evidence limits. Modular normalized imports are separate from source acquisition, verification and human authorization. No on-chain or learning activation.
+
+
+### Temporal Map Passport
+
+[PFCS section 12](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#12-wandering-stars--temporal-geometry-v1) separates astronomical time, static catalog epoch and growing pyramid resolution. Offline exact-time synthetic fixtures exercise a temporal map pin; no real ephemeris, learned prediction or checkpoint activation.
