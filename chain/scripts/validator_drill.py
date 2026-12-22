@@ -19,6 +19,8 @@ from block_evidence import ROOT, block_record, hash32, number, require, rpc_clie
 from node_restore import CHAIN, configure, history, startup_error
 from state_compare import compare_records
 from validator_window import address, members, votes, summarize
+import validator_release_evidence as release_evidence
+from block_evidence import digest
 
 
 def free_ports():
@@ -158,6 +160,10 @@ def drill(tmp, weighted=False):
         statuses = ready(nodes, network, 15)
         powers = identities(statuses, weights)
         require([s["node_info"]["id"] for s in statuses] == ids, "Peer identity mismatch")
+        identity=release_evidence.identity(network,release_evidence.fingerprint(binary,raw),statuses,ids,weights)
+        identity_pin=digest(identity)
+        outage_quorum=release_evidence.quorum(identity,[3])
+        require(outage_quorum["quorum_possible"]== (not weighted),"outage quorum mismatch")
         offline = address(statuses[3]["validator_info"]["address"])
         primary = nodes[0][-1]
         print("Four signing validators ready", flush=True)
@@ -172,6 +178,7 @@ def drill(tmp, weighted=False):
                     "Unexpected progress without quorum")
             evidence = dict(surviving_power=sum(weights[:3]), total_power=sum(weights))
         else:
+            require(not release_evidence.quorum(identity,[2,3])["quorum_possible"],"two survivors must lack quorum")
             ready(nodes[:3], network, first+5)
             outage = participation(primary, powers, first, first+4)
             require(outage[offline] == 0 and sum(outage.values()) == 15, "Expected 3/4 during outage")
@@ -200,6 +207,9 @@ def drill(tmp, weighted=False):
         statuses = ready(nodes, network, max(102, halted+10))
         require(identities(statuses, weights) == powers and statuses[3]["node_info"]["id"] == ids[3],
                 "Changed identity after restart")
+        require(all((home/genesis).read_bytes()==raw for home in homes),"Genesis bytes changed")
+        require(release_evidence.identity(network,release_evidence.fingerprint(binary,raw),statuses,ids,weights)==identity,
+                "release or validator identity changed")
         last = max(number(s["sync_info"]["latest_block_height"]) for s in statuses)+15
         ready(nodes, network, last+1)
         counts = participation(primary, powers, last-14, last)
@@ -231,10 +241,24 @@ def drill(tmp, weighted=False):
                     and 3*verified["signed_power"]>2*verified["total_power"],"signature quorum check failed")
             signed_checks.append({k:verified[k] for k in ("height","block","app_hash_after_h","signed_power","total_power")})
         require(signed_checks[0]["block"]==anchor,"signed halt anchor differs")
+        verifier=tmp/"checkpointverify"
+        sp.run(["go","build","-mod=readonly","-o",verifier,"./cmd/checkpointverify"],cwd=CHAIN,check=True,timeout=120)
+        def verify_local(proof):
+            from recovery_checkpoint import canonical,MAX_EVIDENCE
+            payload=canonical(proof);require(len(payload)<=MAX_EVIDENCE,"peer proof too large")
+            return json.loads(sp.check_output([verifier],input=payload,timeout=30))
+        anchors={c["height"]:c["block"] for c in signed_checks}
+        ready(nodes,network,max(anchors)+2)
+        peer_reports=[release_evidence.verify_peer(node[-1],identity,i,h,block,verify_local)
+                      for h,block in anchors.items() for i,node in enumerate(nodes)]
+        agreement=release_evidence.agreement(identity,identity_pin,peer_reports,anchors)
+        print("PASS four RPC signed checkpoint agreement",agreement["report_sha256"],flush=True)
         print("PASS cryptographic halt/resume commits",json.dumps(signed_checks),flush=True)
         return dict(network=network, validators=4, weights=weights, concentration=summarize(powers), signed_checks=signed_checks, **evidence,
                     halted_height=halted, halt_hash=anchor,
-                    resumed_votes=sorted(counts.values()), compared=checks[0], abci_checks=len(checks))
+                    resumed_votes=sorted(counts.values()), compared=checks[0], abci_checks=len(checks),
+                    release_identity=identity, release_identity_sha256=identity_pin,
+                    outage_quorum=outage_quorum, peer_agreement=agreement)
 
 
 if __name__ == "__main__":

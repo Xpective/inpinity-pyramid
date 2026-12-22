@@ -73,3 +73,56 @@ class ValidatorTest(unittest.TestCase):
             return self.rpc(method, **args)
         with self.assertRaisesRegex(ValueError, "Node changed"):
             window.observe(rpc, self.node.path)
+
+
+class ReleaseEvidenceTest(unittest.TestCase):
+    def fixture(self):
+        import base64,hashlib
+        from block_evidence import ROOT
+        import validator_release_evidence as v
+        ids=[f"{i:040x}" for i in range(4)]
+        weights=[80,80,80,120]
+        statuses=[]
+        for i,power in enumerate(weights):
+            key=bytes([i+1])*32
+            statuses.append({"node_info":{"id":ids[i],"network":"fixture"},
+                             "validator_info":{"address":hashlib.sha256(key).digest()[:20].hex(),
+                                               "voting_power":str(power),"pub_key":{"type":"tendermint/PubKeyEd25519",
+                                               "value":base64.b64encode(key).decode()}}})
+        release={"binary_sha256":"a"*64,"genesis_sha256":"b"*64,"genesis_root":ROOT}
+        return v,ids,weights,statuses,release
+
+    def test_release_identity_and_exact_quorum(self):
+        from copy import deepcopy
+        v,ids,weights,statuses,release=self.fixture()
+        manifest=v.identity("fixture",release,statuses,ids,weights)
+        self.assertFalse(manifest["independent_operators_authenticated"])
+        self.assertEqual(v.quorum(manifest,[3])["active_power"],240)
+        self.assertEqual(v.quorum(manifest,[3])["required_power"],241)
+        self.assertFalse(v.quorum(manifest,[3])["quorum_possible"])
+        self.assertTrue(v.quorum(manifest,[0])["quorum_possible"])
+        for field,value in (("address","0"*40),("voting_power","81")):
+            bad=deepcopy(statuses);bad[0]["validator_info"][field]=value
+            with self.assertRaises(ValueError):v.identity("fixture",release,bad,ids,weights)
+        bad=deepcopy(statuses);bad[1]["validator_info"]=dict(bad[0]["validator_info"])
+        with self.assertRaises(ValueError):v.identity("fixture",release,bad,ids,weights)
+
+    def test_peer_agreement_requires_complete_unique_checkpoints(self):
+        from copy import deepcopy
+        from block_evidence import digest
+        v,ids,weights,statuses,release=self.fixture()
+        manifest=v.identity("fixture",release,statuses,ids,weights)
+        anchors={100:"1"*64,120:"2"*64}
+        rows=[{"node_id":i,"height":h,"block":b,"following_block":"3"*64,
+               "app_hash":"4"*64,"validator_set_hash":"5"*64,"following_validator_set_hash":"5"*64,
+               "signed_power":360,"total_power":360,"evidence_sha256":"6"*64}
+              for h,b in anchors.items() for i in ids]
+        pin=digest(manifest)
+        result=v.agreement(manifest,pin,rows,anchors)
+        self.assertEqual(result,v.agreement(manifest,pin,rows[::-1],anchors))
+        self.assertFalse(result["body"]["independent_operators_authenticated"])
+        for key,value in (("app_hash","7"*64),("following_block","8"*64),("signed_power",240),("node_id",ids[1])):
+            bad=deepcopy(rows);bad[0][key]=value
+            with self.assertRaises(ValueError):v.agreement(manifest,pin,bad,anchors)
+        with self.assertRaises(ValueError):v.agreement(manifest,pin,rows[:-1],anchors)
+        with self.assertRaises(ValueError):v.agreement(manifest,"0"*64,rows,anchors)

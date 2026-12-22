@@ -1882,3 +1882,25 @@ boundary, not a two-version production daemon or CometBFT network
 upgrade, no old-daemon halt/restart proof and no independent operator
 test. No legacy stake conversion, no new activation flag, no actual
 migration approval or F/H closure. New CI pending.
+
+
+### P0 Validator network — release identity and multi-RPC signed checkpoints
+
+Base 2964bd0 retains separate SDK migration binaries; its repository
+checks passed, Go CI pending at review. Three improvements for F5/H6/H8:
+(1) bind exact local binary and Genesis SHA256, network, four node IDs,
+Ed25519 public keys/address derivations and voting power into a pinned
+identity; compare after restart. (2) exact strict >2/3 integer quorum
+and margin tied to the same identity, tested against equal and weighted
+outage scenarios (240/360 cannot commit; 241 required). (3) for halt
+and resumed checkpoints, independently capture each of four local RPCs'
+H/H+1 commits, sets and results, verify using existing pinned CometBFT
+Go verifier, require exact expected public-key/power inventory, anchor,
+matching successor header and AppHash, and complete unique peer reports.
+Regression tests for key/power mismatch, duplicate/missing witnesses,
+wrong pin, quorum and AppHash divergence added to repository CI.
+No claim of independent operators, trusted external anchor, replayed
+state or production readiness: these are same-host disposable nodes.
+The report binds verifier observations, not remote binary attestations.
+No production deployment, consensus change, live migration or F/H closure.
+New CI pending.
