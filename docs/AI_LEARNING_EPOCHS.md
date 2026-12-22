@@ -141,3 +141,8 @@ isolierte native Testchain und erst nach separater Freigabe on-chain.
 ### Zeitabhängiger Himmelsnachweis
 
 [PFCS section 12](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#12-wandering-stars--temporal-geometry-v1) adds a separately pinned ephemeris and exact TT time to the static recovery candidate. Astronomical times are not derived from the 100-block checkpoint clock. Original data availability and actual chain inclusion remain separate gates.
+
+
+### Constellation reference evidence
+
+[PFCS section 14](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#14-constellation-engine--88-regionen-und-roman-atlas) supplies a candidate region-atlas pin for future knowledge receipts. It is not a chain state proof, and a classification requires a correctly transformed B1875 coordinate.

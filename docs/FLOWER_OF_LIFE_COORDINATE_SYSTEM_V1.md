@@ -507,3 +507,32 @@ ohne externe API. Geozentrische Astrometrie ist ein dokumentiertes
 astronomisches Modell; die flache Visualisierung bleibt getrennt.
 Providerintegration, echte Datenprüfung, IAU-Grenzen, Explorer,
 AI-Checkpoint und On-chain-Freigabe offen. Keine Migration.
+
+
+## 14. Constellation Engine – 88 Regionen und Roman-Atlas
+
+Reale Referenzdaten aus Astropy-Commit 859c5de8489f6e115d2672aff21be24dacd377b3, Roman 1987,
+CDS VI/42, DOI 10.1086/132034. 357 Regeln, 88 offizielle Kürzel,
+Originalbytes und Lizenz/Quellenhinweise unter celestial/data.
+Git-Blob-Identitäten werden geprüft; SHA-256 Atlas-Pin bindet
+Quellenbytes, Profil, Namen und Regeln. Zwei Anzeigeschreibweisen
+korrigiert (Chamaeleon, Ophiuchus), Originaldateien unverändert.
+
+B1875-Positionen sind Pflicht. Keine direkte Klassifikation von
+ICRS/J2000 ohne unabhängig getestete Transformation. Gerundete
+Tabellenwerte (4 Dezimalstellen in Stunden/Grad) ohne Float in mas.
+Untere RA-Grenze inklusive, obere exklusive, Dec-Schwelle inklusive,
+erste passende Regel; Pol-RA auf Null gesetzt. Keine Behauptung
+millibogensekundengenauer offizieller Delporte-Grenzen.
+Regionen bleiben getrennt von Asterismen und historischen Figuren.
+
+**Super-Idee — Constellation Evidence Atlas:** eigener versionierter
+Regionspin für zukünftige Knowledge-Passports. Für belegten Sternbezug
+Originalkoordinate, Transformationsprofil/-evidenz, B1875-Winkel,
+Regionspin und Randunsicherheit binden. Keine Konsensrechte.
+Unabhängige JS-Prüfung: 47200 Schwellenzellen und alle 88 Kürzel.
+Go-Tests für Abdeckung, Pole, Beispiele, Grenzen und Hash-Replay.
+Beispielvektoren sind aus der Tabelle abgeleitet, kein unabhängiger
+astronomischer Wahrheitsnachweis. Neue CI erforderlich. ICRS-Transform,
+Delporte-Polygone, historische Figuren, echte Horizons-Daten, Explorer
+und On-chain-Integration offen. Keine Migration.

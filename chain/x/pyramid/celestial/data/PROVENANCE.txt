@@ -1,0 +1,8 @@
+Astropy upstream commit 859c5de8489f6e115d2672aff21be24dacd377b3
+https://github.com/astropy/astropy/blob/859c5de8489f6e115d2672aff21be24dacd377b3/astropy/coordinates/data/constellation_data_roman87.dat
+Git blob: 41c3102c2a1572949d8ab8a2406b2081ff60e5ce
+https://github.com/astropy/astropy/blob/859c5de8489f6e115d2672aff21be24dacd377b3/astropy/coordinates/data/constellation_names.dat
+Git blob: f76c60842f6f4f32ca8bd2d99e033c8549f18e51
+https://github.com/astropy/astropy/blob/859c5de8489f6e115d2672aff21be24dacd377b3/LICENSE.rst
+Git blob: 5945355a71905c7f88387398591d1df67162e7a3
+Roman, N. G. (1987), PASP 99, 695–699, DOI 10.1086/132034; CDS VI/42 https://cdsarc.cds.unistra.fr/viz-bin/Cat?VI/42 . IAU names https://www.iau.org/IAU/Astronomy-FAQs/Constellations.aspx . Original bytes unchanged; display corrects Chamaeleon and Ophiuchus. Upstream license retained; any separate original-provider terms require review before production distribution. Rounded B1875 identification table, not exact boundary polygons or source signature.

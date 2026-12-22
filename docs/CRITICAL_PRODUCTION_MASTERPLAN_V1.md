@@ -1467,3 +1467,8 @@ Full repository CI 51070836783 and Go CI 51070836791 passed at 6fec288. PFCS sec
 Full repository CI 51073976107 and Go CI 51073976227 passed at 0270bef. PFCS section 13 adds explicit local Horizons capture and offline pinned archive normalization with synthetic Python-to-Go cross-check in Go CI. Direct provider retrieval unavailable at development; no real response or format certification claimed. No production gate closed. F1–F6 and H1–H10 remain release priorities; no migration.
 
 CI correction: 4b398a5 Go workflow 51095831470 was rejected before any job started because the insertion corrupted YAML. Reconstruct the workflow from the last successful 0270bef version and insert exactly one offline Horizons step, retaining all original steps byte-for-byte. Fresh CI required; no new tests claimed passed.
+
+
+### Constellation atlas candidate (non-consensus)
+
+Corrected Horizons CI 51096012263 accepted workflow and passed Go tests and Python-to-Go Horizons step at review; full network workflow pending. PFCS section 14 archives actual Roman 1987 identification data from pinned Astropy upstream, 357 rows / 88 IDs, B1875-only integer classifier with explicit rounded edge convention and SHA-256 atlas pin. New Go tests pending. No P0 gate closed, no ICRS transform, no production activation or migration.

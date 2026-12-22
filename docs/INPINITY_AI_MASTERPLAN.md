@@ -1229,3 +1229,8 @@ IDs oder produktiven Rechte.
 ### Source Replay Capsule
 
 [PFCS section 13](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#13-horizons-source-archive-v1) adds a bounded provider-response archive and offline normalization candidate. Actual provider-format validation and source review remain open; the CI vectors are synthetic, not new astronomical knowledge.
+
+
+### Constellation Evidence Atlas
+
+[PFCS section 14](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#14-constellation-engine--88-regionen-und-roman-atlas) adds an actual reference dataset and versioned rounded B1875 classification profile, separate from asterisms. Transform validation and real observations remain prerequisites for learning claims.
