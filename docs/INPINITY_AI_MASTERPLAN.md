@@ -1249,3 +1249,8 @@ See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-continuity-engine-v1--r
 ### Genome V3 recovery adapter
 
 See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#genome-v3-recovery-adapter--selected-snapshot-only). Restore the selected 26 V3 artifact contents using existing manifest, proof and registry verification, and bind to a separate study passport. No activation or claim of complete AI recovery. Real Mac artifacts not accessed; local-only archive.
+
+
+### Infinite Knowledge Archive V1
+
+See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#infinite-knowledge-archive-v1--paged-content-addressed-study-history). Immutable content-addressed pages retain original research passports and deduplicate unchanged content. Full-prefix linear verification and historical lookup are local only. Authenticated indexing, private Genome paging and on-chain integration remain open. No automatic training or publication.

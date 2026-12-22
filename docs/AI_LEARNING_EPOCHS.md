@@ -234,3 +234,51 @@ V3 fixture and verify all 26 artifacts/proofs, semantic tamper rejection,
 new-directory restore and replayed study binding. Real frozen artifact
 contents remain on the owner's Mac and have not been accessed here.
 New CI required.
+
+
+### Infinite Knowledge Archive V1 — paged, content-addressed study history
+
+The new knowledge/continuity_pages.py and knowledge_continuity_pages.py
+reuse the unchanged V1 study receipt and semantic content replay rules.
+The finite legacy archive can be imported without modifying its
+passport pins. Each immutable page contains up to 128 original
+passports and the previous page pin. Full study content is stored once
+per content pin in a separate object directory. Repeated content,
+including a historical return to an older content pin, does not
+duplicate the content file. This applies to the public study adapter,
+not the full private Genome V3 recovery bundle.
+
+**Super-Idee — Content Reuse Ledger:** the original 100-block passport
+remains the identity of a historical observation, while the independent
+page pin selects an archive lineage and content pins identify reusable
+payloads. No mutable HEAD, automatic fork choice or chain anchoring.
+Retain the expected tail page pin independently. An old pin verifies an
+old prefix, not necessarily the latest history. Exclusive publication
+does not overwrite existing objects; interrupted writes may leave
+unreferenced content blobs. No automatic deletion or garbage collection.
+
+Verification walks the ancestry backwards, validates page sequence
+and exact canonical bytes, recomputes every original passport, and
+replays content with at most one adjacent-content cache. Historic
+window lookup verifies the full selected prefix; a missing window is
+not fabricated. Memory is bounded by page/content budgets, not by
+history length. Verification remains linear, and append re-verifies
+the preceding history. No authenticated random-access Merkle index,
+production-scale performance claim, or distributed retention yet.
+Page budget 256 KiB / 128 passports; content and distinct input content
+per append 8 MiB. Default traversal limit 4096 pages, explicitly
+configurable up to 1,000,000. The limits are engineering safeguards,
+not a new monetary/chain maximum.
+
+CLI: python3 -B chain/ai-engine/knowledge_continuity_pages.py --help
+(import-v1, append-demo, verify, lookup). All operations local; append
+requires explicit previous page pin (empty only for initial lineage).
+Tests cover 131 original passports across three pages with one content
+file, original passport preservation, a missing window, changed and
+reused contents, truncated/missing pages, corruption, rehashed
+semantic forgery, idempotent retry and scan limits. New CI required.
+
+Next: Go cross-language envelope verification, authenticated history
+index and independent chain anchors; private Genome recovery remains
+separate. No active AI state, automatic scheduler, on-chain write,
+reward or migration.

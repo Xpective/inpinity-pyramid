@@ -595,3 +595,8 @@ Celestial hypothesis and Flower D6 reports are first adapters in the bounded off
 ## 22. Genome V3 recovery link
 
 Existing selected V3 artifacts can be captured locally, revalidated and restored into a separate directory. A distinct link binds the recovered genome root to an offline study passport without changing its history. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#genome-v3-recovery-adapter--selected-snapshot-only). No proof of historical chain inclusion or active AI restoration.
+
+
+## 23. Infinite Knowledge Archive — content reuse
+
+Celestial and Flower study passports can be archived in linked immutable pages with separately addressed reusable research content. Historic lookup verifies the selected full prefix. Original passport hashes remain unchanged. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#infinite-knowledge-archive-v1--paged-content-addressed-study-history). No active AI restore, chain inclusion or astronomical source validation implied.
