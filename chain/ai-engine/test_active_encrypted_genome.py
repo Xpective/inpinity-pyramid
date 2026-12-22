@@ -67,6 +67,26 @@ class EncryptedGenomeTests(unittest.TestCase):
             g.seal(self.package,self.cp,self.mp,self.recipients[:2],self.archive)
         self.assertEqual(self.archive.read_bytes(),raw)
 
+    def test_verified_private_commitment_opening(self):
+        from knowledge import private_genome_commitment as private, active_snapshot as local
+        args=dict(archive=self.archive,ciphertext=self.pin,capture=self.cp,manifest=self.mp,
+                  identity=self.keys[0],network="private-study",authority="inpi1fixture",
+                  window="100",previous="")
+        first=private.prepare(**args)
+        second=private.prepare(**args)
+        self.assertNotEqual(first["commitment_sha256"],second["commitment_sha256"])
+        path=self.root/"opening.json";local.write_new(path,first)
+        verified=private.verify(private.read_opening(path),first["commitment_sha256"],self.archive,self.keys[1])
+        self.assertTrue(verified["archive_replay_verified"])
+        self.assertFalse(verified["chain_admission_verified"])
+        self.assertFalse(verified["historical_learning_existence_verified"])
+        for field in first["fields"][6:]:
+            self.assertNotIn(field,str(verified))
+        with self.assertRaises(ValueError):
+            private.verify(first,first["commitment_sha256"],self.archive,self.keys[2])
+        with self.assertRaises(ValueError):
+            private.verify(first,"0"*64,self.archive,self.keys[0])
+
     def test_corruption_wrong_keys_and_pins(self):
         with self.assertRaises(ValueError):self.opened(key=self.keys[2])
         with self.assertRaises(ValueError):self.opened(expected="0"*64)

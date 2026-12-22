@@ -1656,3 +1656,90 @@ required. No private state admission or mainnet authority. Next:
 review native privacy-preserving commitment with a distinct schema,
 keeper and isolated signed network evidence. F1–F6 and H1–H10
 remain binding; no P0 closure or live migration.
+
+
+### Native Private Genome Commitment candidate V1 — opaque admission core
+
+7d55797 encryption repository CI 51166323629 passed, including
+the real age tests in ai-python-checks. Full Go CI 51166324177
+was pending at review. Preserve d8386e4 governance burn evidence
+and prior 7c4404b protocol vectors. No production module registration.
+
+**Super-Idee — Window-Bound Private Recovery Seal:** after
+successful authenticated age decryption and full coordinated
+component replay, the local tool constructs an opening:
+ordered canonical JSON array of ten ASCII strings:
+["inpinity.private-genome.opening.v1", chain ID, configured Pyramid
+genesis slot root, authority address, canonical decimal window end,
+expected previous private record SHA-256 (empty for first),
+ciphertext SHA-256, capture SHA-256, manifest SHA-256,
+256-bit CSPRNG nonce as lowercase hex].
+Hash domain is the opening schema UTF-8 followed by a real NUL
+byte and the compact canonical array. Python and independent Go
+opening helpers share a golden test vector. The opening is private:
+retain it separately and securely, never include it in a transaction,
+Git or public explorer. The public candidate request contains only
+network/root, authority, window, previous record pin and opaque
+commitment, with false preparation/admission flags. A re-encrypted
+copy requires a new opening because the ciphertext identity is bound.
+Fresh nonce prevents simple equality comparisons of otherwise identical
+private states. This is not a zero-knowledge proof, independent capture
+timestamp, or evidence that data existed at the chosen window.
+Authority string validation offline is a narrow lowercase ASCII
+profile; actual canonical chain address comparison is keeper-side.
+Never use the fixture authority as a live wallet.
+
+CLI (explicit local action; use an existing verified encrypted backup):
+```bash
+python3 -B chain/ai-engine/active_private_genome_commitment.py prepare \
+  --archive BACKUP.age --identity KEYFILE --ciphertext CIPHER_PIN \
+  --capture CAPTURE_PIN --manifest MANIFEST_PIN --network CHAIN_ID \
+  --authority AUTHORITY --window 100 --previous "" \
+  --opening-output NEW_PRIVATE_OPENING.json
+python3 -B chain/ai-engine/active_private_genome_commitment.py verify \
+  --archive BACKUP.age --identity KEYFILE \
+  --opening PRIVATE_OPENING.json --expect OPAQUE_PIN
+```
+Original opening is retained in an exclusive private file; verify
+requires the detached opaque pin plus real recovery of the original
+ciphertext. Losing the opening loses the ability to demonstrate
+the exact binding. No signing or transaction broadcasting.
+
+New isolated Go keeper namespace prefix 8 (existing prefixes
+1–7 unchanged). Store immutable PrivateGenomeRecord with schema,
+chain ID, configured Pyramid slot root, authority, window,
+actual inclusion height, opaque commitment SHA-256, predecessor
+window/record, missing-window count and domain-separated record
+digest. Head pointer key zero; rows keyed by closed 100-block
+window. An accepted window must be positive, divisible by 100,
+strictly before inclusion and no more than 100 blocks old.
+One record per window; strictly increasing inclusion heights and
+windows; no stale backfill, overwrite or fake missing observations.
+The first admitted window may be later than 100 and counts gaps.
+Compare the existing configured authority; this is not SDK signer
+authentication. Store transition and pointer are cache-atomic.
+No keys, nonce, private manifest/capture/ciphertext hashes, URIs,
+learned content, file sizes or private event payloads enter the
+keeper. It cannot verify the hidden opening, backup availability
+or semantic replay: acceptance will be an authorized opaque
+assertion. The local tool and keeper are separate trust boundaries.
+A caller can submit a syntactically valid arbitrary opaque hash
+in a future authorized transaction; no cryptographic proof of
+recovery is implied by consensus. Chain/genesis metadata and
+checkpoint cadence remain public.
+
+Add fail-closed guard to shared legacy genesis export so neither
+old AI genesis nor checkpoint archive can silently discard the new
+private namespace. Old import is also rejected into populated
+private state. A new complete versioned codec, SDK messages with
+actual signer authentication, gas schedule, read queries and
+IAVL/CometBFT evidence are still required before any registration.
+No auto scheduling, private state mutation in consensus,
+production admission or live migration. Tests cover real encrypted
+backup opening with both recovery recipients, salted non-equality,
+public allowlist, altered opening/fields, Python-Go golden vector,
+parallel public/private/legacy histories, stale and unauthorized
+admission, gaps, rollback, corruption and fail-closed old codecs.
+New CI required. Next: versioned export/import and isolated signed
+SDK admission, followed by verified 100-block scheduler. F1–F6
+and H1–H10 remain binding; no P0 closure.

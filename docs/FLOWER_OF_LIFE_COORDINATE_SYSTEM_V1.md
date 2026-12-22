@@ -720,3 +720,8 @@ Four existing SQLite stores are reserved against normal writers before copying, 
 ## 47. Encrypted Private Knowledge Vault
 
 Native age v1 recipient encryption transports the coordinated private Genome without altering original hashes. Bounded fixed-file inventory, detached ciphertext and original private pins, complete authenticated decryption and semantic replay precede isolated plaintext-package recovery. Separately protected recovery recipient, no threshold key sharing or live activation. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#encrypted-private-knowledge-vault-v1--native-age-transport).
+
+
+## 48. Native Private Genome Commitment candidate
+
+A private random-nonce opening binds verified encrypted recovery to network, authority, closed window and predecessor. Only the opaque hash and public chronology enter the separate candidate keeper, with bounded admission window and gap tracking. Old genesis exports fail closed; versioned recovery and authenticated SDK/network integration remain open. No live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#native-private-genome-commitment-candidate-v1--opaque-admission-core).

@@ -17,4 +17,5 @@ var (
 	CurriculaKey          = collections.NewPrefix(5)
 	KnowledgeReceiptsKey  = collections.NewPrefix(6)
 	KnowledgeCheckpointsKey = collections.NewPrefix(7)
+	PrivateGenomeCommitmentsKey = collections.NewPrefix(8)
 )

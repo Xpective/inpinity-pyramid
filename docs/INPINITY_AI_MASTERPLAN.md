@@ -1379,3 +1379,8 @@ Four explicit SQLite writer reservations establish a stable local interval for p
 ### Encrypted Private Knowledge Vault V1
 
 Native age v1 recipient transport for verified coordinated packages, bounded streaming inventory, detached ciphertext/capture/manifest pins and full semantic replay after authentication. Independent recovery recipients; no threshold sharing, escrow, secure deletion or live activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#encrypted-private-knowledge-vault-v1--native-age-transport).
+
+
+### Native Private Genome Commitment candidate V1
+
+Local verified encrypted recovery opening with private random nonce, cross-language digest, public allowlist, distinct opaque keeper namespace and 100-block admission window. Old export codecs fail closed; actual authenticated SDK admission, versioned genesis and network proofs still required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#native-private-genome-commitment-candidate-v1--opaque-admission-core).

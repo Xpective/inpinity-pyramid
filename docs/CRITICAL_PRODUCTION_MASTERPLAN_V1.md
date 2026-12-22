@@ -1698,3 +1698,8 @@ bank findings. No call graph, interface dispatch, tagged overlay,
 reflection, indirect bank store writes or runtime authorization proof;
 lexical inventory is NOT universal coverage. No release gate closed.
 No live migration, genesis, consensus or keeper changes. CI pending.
+
+
+### Private opaque genome admission candidate
+
+7d55797 repository 51166323629 passed (real age tests); Go 51166324177 pending at review. Preserve d8386e4 signed governance burn evidence. Add local recovery-verified salted opening and public allowlist, cross-language vector, isolated prefix-8 keeper with monotonic 100-block admission, gap/authority/rollback guards and fail-closed old export/import. No SDK registration, independently verified hidden opening, production authorization or full genesis codec yet. New CI required. No P0 closure or migration; F1–F6 and H1–H10 remain release priorities.

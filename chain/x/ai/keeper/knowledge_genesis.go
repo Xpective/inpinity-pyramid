@@ -123,6 +123,7 @@ func (k Keeper) ExportKnowledgeGenesis(ctx sdk.Context) (*types.KnowledgeGenesis
 
 // Only the versioned combined codec may call this helper with checkpoints present.
 func (k Keeper) exportLegacyKnowledgeGenesis(ctx sdk.Context) (*types.KnowledgeGenesis, error) {
+	if err := k.rejectPrivateGenomeExport(ctx); err != nil { return nil, err }
 	g := types.DefaultGenesis()
 	state := &types.KnowledgeGenesis{Registry: g}
 	rows := 0
