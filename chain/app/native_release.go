@@ -16,6 +16,7 @@ import (
  storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
  mintkeeper "github.com/cosmos/cosmos-sdk/x/mint/keeper"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+ "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"
 )
 
 const nativeReleaseNetwork = "inpinity-native-release-review"
@@ -89,7 +90,14 @@ func (a *App) installNativeRelease() error {
   return fmt.Errorf("invalid native release assembly")
  }
  if err:=a.RegisterStores(n.key);err!=nil{return err}
- return a.registerNativeMonetary(n.key,nativeReleaseNetwork)
+ if err:=a.registerNativeMonetary(n.key,nativeReleaseNetwork);err!=nil{return err}
+ // Record only successful supported SDK transfers. No public settlement
+ // message is registered; the historical roster policy remains a candidate.
+ recorder,err:=eligibility.NewRecorder(n.key,a.BankKeeper,money.GenesisRoot,"uinpi",2)
+ if err!=nil{return err}
+ a.SetAnteHandler(recorder.Ante(a.AnteHandler()))
+ a.SetPostHandler(recorder.Post)
+ return nil
 }
 
 // withNativeRelease may only be used in a dedicated inspection process or
@@ -99,11 +107,17 @@ func withNativeRelease(fn func(*App)error) error {
  home,err:=os.MkdirTemp("","inpinity-native-release-review-")
  if err!=nil{return err}
  defer os.RemoveAll(home)
+ db:=dbm.NewMemDB();defer db.Close()
+ return withNativeReviewDB(home,db,fn)
+}
+
+// Private serial review helper. Production callers cannot select a database
+// through CLI, environment or app options. Tests own their temporary DBs.
+func withNativeReviewDB(home string, db dbm.DB, fn func(*App)error) error {
  n,err:=newNativeReleaseOptions(home);if err!=nil{return err}
  oldDenom,oldPower:=sdk.DefaultBondDenom,sdk.DefaultPowerReduction
  sdk.DefaultBondDenom="uinpi";sdk.DefaultPowerReduction=sdkmath.NewInt(1000000000000000000)
  defer func(){sdk.DefaultBondDenom=oldDenom;sdk.DefaultPowerReduction=oldPower}()
- db:=dbm.NewMemDB();defer db.Close()
  a:=New(log.NewNopLogger(),db,true,n,baseapp.SetChainID(nativeReleaseNetwork))
  return fn(a)
 }
@@ -122,6 +136,7 @@ type NativeReleaseProfile struct {
  Architecture ArchitectureProfile `json:"architecture"`
  Scope string `json:"scope"`
  LiveStartupEnabled bool `json:"live_startup_enabled"`
+ ReceiptRecorderEnabled bool `json:"receipt_recorder_enabled"`
  RarityMessagesEnabled bool `json:"rarity_messages_enabled"`
  ProductionAuthorized bool `json:"production_authorized"`
 }
@@ -136,7 +151,7 @@ func InspectNativeRelease() (NativeReleaseProfile,error) {
   p=NativeReleaseProfile{Schema:"inpinity.native-release-profile.study.v1",Network:nativeReleaseNetwork,
    Root:money.GenesisRoot,Denom:sdk.DefaultBondDenom,Decimals:18,
    PowerReduction:sdk.DefaultPowerReduction.String(),StartHeight:2,Architecture:arch,
-   Scope:"regular_compiled_in_memory_app_no_live_state"}
+   Scope:"regular_compiled_in_memory_app_no_live_state",ReceiptRecorderEnabled:true}
   return nil
  })
  return p,err

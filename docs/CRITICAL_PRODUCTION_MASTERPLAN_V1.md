@@ -2087,3 +2087,34 @@ other gate closure. No live migration or authorization.
 ### Phase 49F encrypted recovery-to-network candidate
 
 49D dc2add9 full repository/Go CI passed; 49E 6fdaf0d repository CI passed, Go pending at review. Preserve concurrent F6.3/P0 through 1199db1. Extend disposable four-validator test with actual synthetic five-component capture, native age dual recipients and replica, proof-backed outbox preparation/retry, signed window-100 admission and anchored reconciliation. Remove generated originals; require replica opening replay and restored component files after validator restart. New Go CI required. Later windows remain random opening fixtures. No owner data, independent validator trust, production scheduler, production registration, P0 closure or migration. F1–F6 and H1–H10 remain release priorities.
+
+
+### F6.3 — native fresh-genesis guard, persistent replay and receipt wiring
+
+Base 1199db1: CI job 158065847476 failed in
+TestRegularNativeReleaseBlockLifecycle with "no validator signing info
+found"; all other ordinary Go packages shown passed. SDK v0.55.2
+simulation helper imports bonded validators without gentx signing-info
+creation. Add matching slashing Genesis signing info to the fixture,
+not a bypass of the real slashing module. Latest earlier integration
+6059ceb completed both workflows successfully; certification 6500aac
+Go CI was still running.
+
+Three related changes: (1) private native InitChainer preflight
+requires exact isolated chain ID, height 1, existing 1M-slot Genesis
+root and full digit validation, uinpi bond/mint denomination, valid
+bank balances/supply, empty Monetary/mint reserves and gross-cap
+bound; rejects Monetary imports. This is not a final allocation or
+protocol decision. (2) private test helper opens fresh temporary
+GoLevelDB, commits heights 1/2, closes and reopens, checks exact
+AppHash/Monetary archive pin/root/settlement, proceeds to 3, compares
+all three heights to independent fresh replay of identical fixture
+ABCI inputs. No operator home, external database or public daemon.
+(3) install the existing eligible signed bank-send ante/post recorder
+in the regular native review assembly, test receipt persistence and
+historical complete-roster read. No public registration or claim Msg;
+generated rarity_service bindings and final settlement policy remain
+separate work. Synthetic ABCI commit votes/header hashes, actual SDK
+execution; not independent CometBFT replay. New tests require CI.
+Ordinary stake app unchanged, no live migration, gate closure or
+production approval.

@@ -2,10 +2,15 @@ package app
 
 import (
  "encoding/json"
+ "crypto/sha256"
+ "encoding/hex"
+ "math/rand"
+ "path/filepath"
  "testing"
  "time"
 
  sdkmath "cosmossdk.io/math"
+ dbm "github.com/cosmos/cosmos-db"
  abci "github.com/cometbft/cometbft/abci/types"
  cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
  "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
@@ -14,6 +19,9 @@ import (
  authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
  banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
  minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
+ slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
+ "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"
+ pyramid "github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
  govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
  govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
  "github.com/stretchr/testify/require"
@@ -34,6 +42,7 @@ func TestRegularNativeReleaseProfileIsolated(t *testing.T) {
   require.Contains(t,p.Architecture.AccountPermissions,name)
   require.ElementsMatch(t,permissions,p.Architecture.AccountPermissions[name])
  }
+ require.True(t,p.ReceiptRecorderEnabled)
  require.False(t,p.LiveStartupEnabled);require.False(t,p.RarityMessagesEnabled);require.False(t,p.ProductionAuthorized)
  require.Equal(t,beforePerms,GetMaccPerms())
  require.Equal(t,beforeBlocked,BlockedAddresses())
@@ -43,16 +52,70 @@ func TestRegularNativeReleaseProfileIsolated(t *testing.T) {
  require.Nil(t,a.GetKey(money.ModuleName))
 }
 
+// Same exact ABCI inputs are applied to a persistent database across a
+// close/reopen and to a separate fresh database. Votes/header hashes are
+// explicit fixture inputs, NOT CometBFT signed commits.
 func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
- require.NoError(t,withNativeRelease(func(a *App)error{
-  config:=simtestutil.DefaultStartUpConfig();defer config.DB.Close()
-  vals,err:=config.ValidatorSet();require.NoError(t,err);require.Len(t,vals.Validators,1)
-  unit:=sdkmath.NewInt(1000000000000000000)
-  coins:=func(n int64)sdk.Coins{return sdk.NewCoins(sdk.NewCoin("uinpi",unit.MulRaw(n)))}
-  priv:=secp256k1.GenPrivKey();owner:=sdk.AccAddress(priv.PubKey().Address())
+ home:=t.TempDir()
+ replayHome:=t.TempDir()
+ unit:=sdkmath.NewInt(1000000000000000000)
+ coins:=func(n int64)sdk.Coins{return sdk.NewCoins(sdk.NewCoin("uinpi",unit.MulRaw(n)))}
+ start:=time.Unix(1700000000,0).UTC()
+ config:=simtestutil.DefaultStartUpConfig();defer config.DB.Close()
+ vals,err:=config.ValidatorSet();require.NoError(t,err);require.Len(t,vals.Validators,1)
+ priv,peerKey:=secp256k1.GenPrivKey(),secp256k1.GenPrivKey()
+ owner:=sdk.AccAddress(priv.PubKey().Address());peer:=sdk.AccAddress(peerKey.PubKey().Address())
+ var initReq abci.RequestInitChain
+ var tx []byte
+ type snapshot struct{
+  AppHash,ArchivePin,GenesisRoot string
+  Height int64
+  Settlement money.BlockSettlement
+  Receipt eligibility.Observed
+ }
+ view:=func(a *App)sdk.Context{return a.NewUncachedContext(false,cmtproto.Header{
+  ChainID:nativeReleaseNetwork,Height:a.LastBlockHeight(),Time:start.Add(time.Duration(a.LastBlockHeight())*time.Second)})}
+ capture:=func(a *App)snapshot{
+  t.Helper();ctx:=view(a)
+  k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
+  report,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err)
+  _,pin,err:=k.ExportStore(ctx);require.NoError(t,err)
+  p,err:=a.PyramidKeeper.ReadSlotSnapshot(ctx);require.NoError(t,err)
+  var receipt eligibility.Observed
+  if a.LastBlockHeight()>=2{
+   receipt,err=eligibility.ReadObserved(ctx,a.nativeRelease.key,2,0);require.NoError(t,err)
+   require.Equal(t,hex.EncodeToString(owner),receipt.Receipt.Owner)
+   require.Equal(t,uint64(1),receipt.Receipt.Fund.Ordinal)
+   require.Equal(t,unit.QuoRaw(100),receipt.PaidFee)
+  }
+  assertBankSupply(t,a)
+  return snapshot{hex.EncodeToString(a.LastCommitID().Hash),pin,hex.EncodeToString(p.Root[:]),a.LastBlockHeight(),report,receipt}
+ }
+ step:=func(a *App,h int64,txs ...[]byte)snapshot{
+  t.Helper()
+  hash:=sha256.Sum256([]byte{0x49,byte(h)})
+  req:=&abci.RequestFinalizeBlock{Height:h,Time:start.Add(time.Duration(h)*time.Second),
+   Hash:hash[:],NextValidatorsHash:vals.Hash(),ProposerAddress:vals.Validators[0].Address,Txs:txs}
+  if h>1{req.DecidedLastCommit=abci.CommitInfo{Votes:[]abci.VoteInfo{{
+   Validator:abci.Validator{Address:vals.Validators[0].Address,Power:1},BlockIdFlag:cmtproto.BlockIDFlagCommit,
+  }}}}
+  res,err:=a.FinalizeBlock(req);require.NoError(t,err)
+  require.Len(t,res.TxResults,len(txs))
+  for _,r:=range res.TxResults{require.Zero(t,r.Code,r.Log)}
+  _,err=a.Commit();require.NoError(t,err)
+  return capture(a)
+ }
+ open:=func(dir string,fn func(*App)error){
+  t.Helper()
+  db,err:=dbm.NewGoLevelDB("native-review",dir,nil);require.NoError(t,err);defer db.Close()
+  require.NoError(t,withNativeReviewDB(filepath.Join(dir,"home"),db,fn))
+ }
+ var initial,first,third snapshot
+ open(home,func(a *App)error{
   state,err:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),vals,
-   []authtypes.GenesisAccount{authtypes.NewBaseAccount(owner,priv.PubKey(),0,0)},
-   banktypes.Balance{Address:owner.String(),Coins:coins(10)})
+   []authtypes.GenesisAccount{authtypes.NewBaseAccount(owner,priv.PubKey(),0,0),authtypes.NewBaseAccount(peer,peerKey.PubKey(),1,0)},
+   banktypes.Balance{Address:owner.String(),Coins:coins(10)},
+   banktypes.Balance{Address:peer.String(),Coins:coins(1)})
   require.NoError(t,err)
   var mg minttypes.GenesisState
   a.AppCodec().MustUnmarshalJSON(state[minttypes.ModuleName],&mg);mg.Params.MintDenom="uinpi"
@@ -61,32 +124,63 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
   a.AppCodec().MustUnmarshalJSON(state[govtypes.ModuleName],&gg)
   gg.Params.MinDeposit=coins(1);gg.Params.ExpeditedMinDeposit=coins(4)
   state[govtypes.ModuleName]=a.AppCodec().MustMarshalJSON(&gg)
+  // SDK simulation helper imports bonded validators directly, not through
+  // gentxs. Populate the matching signing info in the fixture Genesis;
+  // do not bypass the real slashing module's BeginBlocker.
+  var sg slashingtypes.GenesisState
+  a.AppCodec().MustUnmarshalJSON(state[slashingtypes.ModuleName],&sg)
+  cons:=sdk.ConsAddress(vals.Validators[0].Address)
+  sg.SigningInfos=[]slashingtypes.SigningInfo{{Address:cons.String(),
+   ValidatorSigningInfo:slashingtypes.NewValidatorSigningInfo(cons,1,0,time.Unix(0,0).UTC(),false,0)}}
+  state[slashingtypes.ModuleName]=a.AppCodec().MustMarshalJSON(&sg)
   genesis,_:=loadProductionGenesis(t);state["pyramid"]=a.AppCodec().MustMarshalJSON(genesis)
   raw,err:=json.Marshal(state);require.NoError(t,err)
-  start:=time.Unix(1700000000,0).UTC();params:=*simtestutil.DefaultConsensusParams
-  _,err=a.InitChain(&abci.RequestInitChain{ChainId:nativeReleaseNetwork,InitialHeight:1,Time:start,AppStateBytes:raw,ConsensusParams:&params})
-  require.NoError(t,err)
-  k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
-  step:=func(h int64)money.BlockSettlement{
-   t.Helper()
-   req:=&abci.RequestFinalizeBlock{Height:h,Time:start.Add(time.Duration(h)*time.Second),NextValidatorsHash:vals.Hash()}
-   if h>1{req.DecidedLastCommit=abci.CommitInfo{Votes:[]abci.VoteInfo{{
-    Validator:abci.Validator{Address:vals.Validators[0].Address,Power:1},BlockIdFlag:cmtproto.BlockIDFlagCommit,
-   }}}}
-   _,err:=a.FinalizeBlock(req);require.NoError(t,err)
-   _,err=a.Commit();require.NoError(t,err)
-   ctx:=a.NewUncachedContext(false,cmtproto.Header{ChainID:nativeReleaseNetwork,Height:h,Time:req.Time})
-   report,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err)
-   require.Equal(t,report.Net,a.BankKeeper.GetSupply(ctx,"uinpi").Amount)
-   return report
-  }
-  initial:=step(1);require.Zero(t,initial.Ordinal);require.True(t,initial.RegularBurned.IsZero())
-  first:=step(2);require.Equal(t,uint64(1),first.Ordinal)
-  require.Equal(t,initial.Gross.Add(unit.MulRaw(100)),first.Gross)
-  require.Equal(t,initial.Net.Add(unit.MulRaw(90)),first.Net)
-  require.Equal(t,unit.MulRaw(10),first.RegularBurned)
-  require.Equal(t,unit.MulRaw(2),first.RarityReserve)
-  require.True(t,first.ExternalBurned.IsZero())
+  params:=*simtestutil.DefaultConsensusParams
+  initReq=abci.RequestInitChain{ChainId:nativeReleaseNetwork,InitialHeight:1,Time:start,AppStateBytes:raw,ConsensusParams:&params}
+  require.NoError(t,a.validateNativeReviewGenesis(&initReq))
+  bad:=initReq;bad.ChainId="inpinity-pyramid-1";require.Error(t,a.validateNativeReviewGenesis(&bad))
+  bad=initReq;bad.InitialHeight=2;require.Error(t,a.validateNativeReviewGenesis(&bad))
+  original:=state["pyramid"];state["pyramid"]=a.AppCodec().MustMarshalJSON(pyramid.DefaultGenesis())
+  bad=initReq;bad.AppStateBytes,err=json.Marshal(state);require.NoError(t,err)
+  require.ErrorContains(t,a.validateNativeReviewGenesis(&bad),"root or geometry")
+  state["pyramid"]=original
+  original=state[minttypes.ModuleName];mg.Params.MintDenom="stake"
+  state[minttypes.ModuleName]=a.AppCodec().MustMarshalJSON(&mg)
+  bad.AppStateBytes,err=json.Marshal(state);require.NoError(t,err)
+  require.ErrorContains(t,a.validateNativeReviewGenesis(&bad),"denomination")
+  state[minttypes.ModuleName]=original
+  _,err=a.InitChain(&initReq);require.NoError(t,err)
+  initial=step(a,1);require.Zero(t,initial.Settlement.Ordinal);require.True(t,initial.Settlement.RegularBurned.IsZero())
+  acc:=a.AuthKeeper.GetAccount(view(a),owner)
+  signed,err:=simtestutil.GenSignedMockTx(rand.New(rand.NewSource(42)),a.TxConfig(),
+   []sdk.Msg{banktypes.NewMsgSend(owner,peer,coins(1))},sdk.NewCoins(sdk.NewCoin("uinpi",unit.QuoRaw(100))),
+   500000,nativeReleaseNetwork,[]uint64{acc.GetAccountNumber()},[]uint64{acc.GetSequence()},priv)
+  require.NoError(t,err);tx,err=a.TxConfig().TxEncoder()(signed);require.NoError(t,err)
+  first=step(a,2,tx)
+  require.Equal(t,uint64(1),first.Settlement.Ordinal)
+  require.Equal(t,initial.Settlement.Gross.Add(unit.MulRaw(100)),first.Settlement.Gross)
+  require.Equal(t,initial.Settlement.Net.Add(unit.MulRaw(90)),first.Settlement.Net)
+  require.Equal(t,unit.MulRaw(10),first.Settlement.RegularBurned)
+  require.Equal(t,unit.MulRaw(2),first.Settlement.RarityReserve)
+  require.True(t,first.Settlement.ExternalBurned.IsZero())
   return nil
- }))
+ })
+ open(home,func(a *App)error{
+  require.Equal(t,first,capture(a),"persistent restart mismatch")
+  third=step(a,3)
+  require.Equal(t,first.Receipt,third.Receipt)
+  require.Equal(t,first.Settlement.Net.Add(unit.MulRaw(90)),third.Settlement.Net)
+  k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
+  roster,err:=k.CompleteRarityReceipts(view(a),first.Receipt.Receipt.Fund,unit.QuoRaw(100));require.NoError(t,err)
+  require.Equal(t,[]eligibility.Receipt{first.Receipt.Receipt},roster)
+  return nil
+ })
+ open(replayHome,func(a *App)error{
+  require.Zero(t,a.LastBlockHeight())
+  _,err:=a.InitChain(&initReq);require.NoError(t,err)
+  require.Equal(t,initial,step(a,1),"fresh replay genesis")
+  require.Equal(t,first,step(a,2,tx),"fresh replay signed receipt")
+  require.Equal(t,third,step(a,3),"fresh replay after restart boundary")
+  return nil
+ })
 }
