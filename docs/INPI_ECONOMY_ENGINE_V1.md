@@ -426,3 +426,9 @@ Separated keeper candidate implements single-block emission only, with
 own proposed module names and cached bank port. Reserve spend and other
 burn operations need a separately integrated counter/authority path before
 activation. The existing actual SDK laboratory remains intact.
+
+Isolated P0 overlay uses actual SDK module-account permissions with legacy
+mint disabled and actual 10^18 process-local reduction, native delegation,
+F1 and slash tests. Not production wiring. Persistent eligibility admission
+consumes tx/owner/index keys without payout. No claim amount or new burn
+counter authority authorized.

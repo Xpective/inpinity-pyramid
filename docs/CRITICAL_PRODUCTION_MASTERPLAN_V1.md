@@ -353,3 +353,15 @@ State-sync blocker: first full CI follower timed out (50990715336).
 Explicit snapshot provider flags, preflight chunk presence and two peer
 addresses added, plus safe startup diagnostics. These changes are a
 candidate fix, not a confirmed root cause or passing state-sync test.
+
+Next P0: test-only Go overlay p0_sdk_overlay.py installs proposed actual
+module accounts and a no-op SDK MintFn, removes legacy mint permission
+and blocks ordinary sends to new vault accounts. Tagged test sets actual
+SDK process-global DefaultPowerReduction=10^18 and default denom uinpi,
+checks real BankKeeper emission, one-unit/large power, actual delegation,
+F1 allocation/withdrawal and slash, paid signed bank tx, persistent
+admission replay after DB reopen. No changes to tracked production App
+configuration. Explicit privileged emission call (not a registered hook),
+ABCI block hash and ordinal mapping are fixtures; no real Comet proof or
+Sybil protection. Unaccounted slash must fail the emission invariant;
+unified burn accounting and full replacement hook remain open. CI pending.

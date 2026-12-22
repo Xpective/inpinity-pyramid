@@ -63,6 +63,9 @@ jobs:
           python -B -m unittest discover -s scripts -p test_delegation_study.py -v
           python -B -m unittest discover -s explorer -p test_live_batches.py -v
           python -B scripts/proof_cost.py
+      - name: Isolated native power, real module accounts and signed admission
+        run: python -B scripts/p0_sdk_overlay.py
+        timeout-minutes: 8
       - name: Fresh disposable INPI denomination rehearsal
         run: python -B scripts/inpi_denom_drill.py
         timeout-minutes: 8

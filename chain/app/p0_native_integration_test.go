@@ -1,0 +1,172 @@
+//go:build p0_integration
+
+package app
+
+import(
+ "crypto/sha256"
+ "encoding/hex"
+ "encoding/json"
+ "math/rand"
+ "testing"
+ "time"
+
+ "cosmossdk.io/log/v2"
+ sdkmath "cosmossdk.io/math"
+ abci "github.com/cometbft/cometbft/abci/types"
+ cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+ dbm "github.com/cosmos/cosmos-db"
+ "github.com/cosmos/cosmos-sdk/baseapp"
+ "github.com/cosmos/cosmos-sdk/client/flags"
+ "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
+ storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
+ simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
+ sdk "github.com/cosmos/cosmos-sdk/types"
+ authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+ banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+ stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
+ distrtypes "github.com/cosmos/cosmos-sdk/x/distribution/types"
+ minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
+ "github.com/stretchr/testify/require"
+ money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+ "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"
+ "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
+ "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rarity"
+)
+const p0Denom="uinpi"
+func p0Amount(t *testing.T,s string)sdkmath.Int{
+ t.Helper();n,e:=monetary.Parse(s);require.NoError(t,e);return sdkmath.NewIntFromBigInt(n)
+}
+func p0Coins(n sdkmath.Int)sdk.Coins{return sdk.NewCoins(sdk.NewCoin(p0Denom,n))}
+type p0Resolver struct{score uint32; row eligibility.Observed}
+func(r p0Resolver)Score(f eligibility.Fund)(uint32,error){return r.score,nil}
+func(r p0Resolver)Transaction(_ eligibility.Fund,_ uint64)(eligibility.Observed,error){return r.row,nil}
+
+func TestP0NativeIntegratedBank(t *testing.T){
+ // This tagged test runs alone in a subprocess. SDK v0.55.2 reduction
+ // and default denom are process globals; restore even on failed tests.
+ oldPower,oldDenom:=sdk.DefaultPowerReduction,sdk.DefaultBondDenom
+ sdk.DefaultPowerReduction=p0Amount(t,"1");sdk.DefaultBondDenom=p0Denom
+ t.Cleanup(func(){sdk.DefaultPowerReduction=oldPower;sdk.DefaultBondDenom=oldDenom})
+ require.Empty(t,GetMaccPerms()[minttypes.ModuleName],"requires temporary overlay")
+ for name,permissions:=range money.PermissionPlan(){require.ElementsMatch(t,permissions,GetMaccPerms()[name])}
+ db:=dbm.NewMemDB();defer db.Close()
+ key:=storetypes.NewKVStoreKey("p0_monetary_fixture")
+ receipts:=storetypes.NewKVStoreKey("p0_receipt_fixture")
+ a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key,receipts)})
+ k,err:=money.New(key,a.BankKeeper,money.Config{ChainID:restoreChain,Denom:p0Denom,Root:money.GenesisRoot,StartHeight:2})
+ require.NoError(t,err)
+ config:=simtestutil.DefaultStartUpConfig();defer config.DB.Close()
+ validators,err:=config.ValidatorSet();require.NoError(t,err);require.Len(t,validators.Validators,1)
+ val:=validators.Validators[0];op:=sdk.ValAddress(val.Address);cons:=sdk.ConsAddress(val.Address)
+ priv:=secp256k1.GenPrivKey();peerKey:=secp256k1.GenPrivKey()
+ owner:=sdk.AccAddress(priv.PubKey().Address());peer:=sdk.AccAddress(peerKey.PubKey().Address())
+ state,err:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),validators,
+ []authtypes.GenesisAccount{authtypes.NewBaseAccount(owner,priv.PubKey(),0,0),authtypes.NewBaseAccount(peer,peerKey.PubKey(),1,0)},
+ banktypes.Balance{Address:owner.String(),Coins:p0Coins(p0Amount(t,"10"))},
+ banktypes.Balance{Address:peer.String(),Coins:p0Coins(p0Amount(t,"10"))})
+ require.NoError(t,err)
+ // The helper stakes one reduction unit. Match the legacy mint Genesis
+ // denom explicitly, even though its mint function is disabled here.
+ var mg minttypes.GenesisState
+ a.AppCodec().MustUnmarshalJSON(state[minttypes.ModuleName],&mg);mg.Params.MintDenom=p0Denom
+ state[minttypes.ModuleName]=a.AppCodec().MustMarshalJSON(&mg)
+ genesis,digits:=loadProductionGenesis(t);state["pyramid"]=a.AppCodec().MustMarshalJSON(genesis)
+ raw,err:=json.Marshal(state);require.NoError(t,err)
+ start:=time.Unix(1700000000,0).UTC();params:=*simtestutil.DefaultConsensusParams
+ _,err=a.InitChain(&abci.RequestInitChain{ChainId:restoreChain,InitialHeight:1,Time:start,AppStateBytes:raw,ConsensusParams:&params});require.NoError(t,err)
+ step:=func(h int64,txs ...[]byte)[]*abci.ExecTxResult{
+  t.Helper()
+  res,err:=a.FinalizeBlock(&abci.RequestFinalizeBlock{Height:h,Time:start.Add(time.Duration(h)*time.Second),NextValidatorsHash:validators.Hash(),Txs:txs})
+  require.NoError(t,err);_,err=a.Commit();require.NoError(t,err)
+  assertBankSupply(t,a);return res.TxResults
+ }
+ view:=func()sdk.Context{return a.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:a.LastBlockHeight(),Time:start.Add(time.Duration(a.LastBlockHeight())*time.Second)})}
+ step(1)
+ ctx:=view()
+ total:=a.BankKeeper.GetSupply(ctx,p0Denom).Amount
+ require.Equal(t,p0Amount(t,"21"),total,"legacy mint unexpectedly active")
+ require.Equal(t,sdk.DefaultPowerReduction,a.StakingKeeper.PowerReduction(ctx))
+ v,err:=a.StakingKeeper.GetValidator(ctx,op);require.NoError(t,err)
+ require.Equal(t,int64(1),v.ConsensusPower(sdk.DefaultPowerReduction))
+ require.Equal(t,int64(0),a.StakingKeeper.TokensToConsensusPower(ctx,p0Amount(t,"0.999999999999999999")))
+ require.Equal(t,int64(100000000000),a.StakingKeeper.TokensToConsensusPower(ctx,p0Amount(t,"100000000000")))
+ // Force creation of the proposed actual module accounts in this test.
+ for name,perms:=range money.PermissionPlan(){
+  account:=a.AuthKeeper.GetModuleAccount(ctx,name);require.NotNil(t,account)
+  require.ElementsMatch(t,perms,account.GetPermissions())
+ }
+ require.NoError(t,k.Init(ctx,total))
+ // Explicit privileged keeper call in the isolated app, not an installed
+ // EndBlocker. Its writes are committed with the next SDK block.
+ require.NoError(t,k.EmitBlock(ctx.WithBlockHeight(2)))
+ require.Error(t,k.EmitBlock(ctx.WithBlockHeight(2)))
+ step(2)
+ ctx=view()
+ st,err:=k.State(ctx);require.NoError(t,err)
+ require.Equal(t,p0Amount(t,"121"),st.Gross)
+ require.Equal(t,p0Amount(t,"10"),st.Burned)
+ require.Equal(t,p0Amount(t,"111"),a.BankKeeper.GetSupply(ctx,p0Denom).Amount)
+ for name,n:=range map[string]string{"validators":"45","rarity":"2","community":"10","humanity":"10","token_creator":"13","chain_creator":"10"}{
+  require.Equal(t,p0Amount(t,n),a.BankKeeper.GetBalance(ctx,authtypes.NewModuleAddress(money.ModuleName+"_"+name),p0Denom).Amount)
+ }
+ // Signed SDK transaction with explicit paid fee, single known sender and
+ // one bank transfer. Its success is read from the actual ABCI result.
+ sign:=func(key *secp256k1.PrivKey,fee sdkmath.Int,msg sdk.Msg)[]byte{
+  t.Helper()
+  addr:=sdk.AccAddress(key.PubKey().Address());acc:=a.AuthKeeper.GetAccount(view(),addr)
+  tx,err:=simtestutil.GenSignedMockTx(rand.New(rand.NewSource(2)),a.TxConfig(),[]sdk.Msg{msg},p0Coins(fee),500000,restoreChain,
+  []uint64{acc.GetAccountNumber()},[]uint64{acc.GetSequence()},key);require.NoError(t,err)
+  bz,err:=a.TxConfig().TxEncoder()(tx);require.NoError(t,err);return bz
+ }
+ fee:=p0Amount(t,"0.01");transfer:=p0Amount(t,"1")
+ balance:=a.BankKeeper.GetBalance(ctx,owner,p0Denom).Amount
+ tx:=sign(priv,fee,banktypes.NewMsgSend(owner,peer,p0Coins(transfer)))
+ results:=step(3,tx);require.Len(t,results,1);require.Zero(t,results[0].Code,results[0].Log)
+ ctx=view()
+ paid:=balance.Sub(a.BankKeeper.GetBalance(ctx,owner,p0Denom).Amount).Sub(transfer)
+ require.Equal(t,fee,paid)
+ // Synthetic fund height-to-ordinal mapping in this isolated app;
+ // canonical Genesis score comes from actual immutable digits.
+ var slot uint64;var score uint32
+ for i:=uint64(0);i<1000000;i++{
+  dna,e:=rarity.AnalyzeV1(i,digits.PiDigits[:999999],digits.PhiDigits[:999999]);require.NoError(t,e)
+  if dna.Score>190{slot=i+1;score=dna.Score;break}
+ }
+ require.Positive(t,slot)
+ txhash:=sha256.Sum256(tx);fixtureBlock:=sha256.Sum256([]byte("isolated ABCI block 3; not a Comet header"))
+ fund:=eligibility.Fund{Chain:restoreChain,Root:money.GenesisRoot,BlockHash:hex.EncodeToString(fixtureBlock[:]),Policy:rarity.PolicyV1,Height:3,Ordinal:slot,Slot:slot}
+ receipt:=eligibility.Receipt{Fund:fund,TxHash:hex.EncodeToString(txhash[:]),Owner:hex.EncodeToString(owner),TxIndex:0}
+ raw,err=receipt.SignBytes();require.NoError(t,err)
+ sig,err:=priv.Sign(raw);require.NoError(t,err)
+ claim:=eligibility.Signed{Receipt:receipt,PublicKey:priv.PubKey().Bytes(),Signature:sig}
+ resolver:=p0Resolver{score,eligibility.Observed{Receipt:receipt,Code:results[0].Code,PaidFee:paid,FeeDenom:p0Denom,SingleAuthenticatedSigner:true}}
+ admitted,err:=eligibility.AdmitOnce(ctx,receipts,resolver,fund,p0Denom,fee,[]eligibility.Signed{claim});require.NoError(t,err);require.Len(t,admitted,1)
+ _,err=eligibility.AdmitOnce(ctx,receipts,resolver,fund,p0Denom,fee,[]eligibility.Signed{claim});require.Error(t,err)
+ // Actual staking keeper delegation, F1 allocation and withdrawal,
+ // plus slash conversion. These are isolated keeper operations, not
+ // a monetary counter integration for slashing yet.
+ v,err=a.StakingKeeper.GetValidator(ctx,op);require.NoError(t,err)
+ _,err=a.StakingKeeper.Delegate(ctx,peer,p0Amount(t,"2"),stakingtypes.Unbonded,v,true);require.NoError(t,err)
+ v,err=a.StakingKeeper.GetValidator(ctx,op);require.NoError(t,err)
+ require.Equal(t,int64(3),v.PotentialConsensusPower(sdk.DefaultPowerReduction))
+ reward:=p0Amount(t,"3")
+ require.NoError(t,a.BankKeeper.SendCoinsFromAccountToModule(ctx,owner,distrtypes.ModuleName,p0Coins(reward)))
+ require.NoError(t,a.DistrKeeper.AllocateTokensToValidator(ctx,v,sdk.NewDecCoinsFromCoins(p0Coins(reward)...)))
+ payout,err:=a.DistrKeeper.WithdrawDelegationRewards(ctx,peer,op);require.NoError(t,err)
+ require.True(t,payout.AmountOf(p0Denom).IsPositive())
+ supply:=a.BankKeeper.GetSupply(ctx,p0Denom).Amount
+ burned,err:=a.StakingKeeper.Slash(ctx,cons,ctx.BlockHeight(),3,sdkmath.LegacyNewDecWithPrec(1,1));require.NoError(t,err)
+ require.Equal(t,p0Amount(t,"0.3"),burned)
+ require.Equal(t,supply.Sub(burned),a.BankKeeper.GetSupply(ctx,p0Denom).Amount)
+ // The emission-only keeper must fail closed after an unaccounted
+ // staking burn. A unified burn counter is an explicit next integration.
+ require.Error(t,k.EmitBlock(ctx.WithBlockHeight(3)))
+ step(4)
+ image:=recoveryImage(t,db);fresh,err:=restoreImage(image,sha256.Sum256(image));require.NoError(t,err);defer fresh.Close()
+ key2:=storetypes.NewKVStoreKey("p0_monetary_fixture");receipt2:=storetypes.NewKVStoreKey("p0_receipt_fixture")
+ restored:=New(log.NewNopLogger(),fresh,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key2,receipt2)})
+ require.Equal(t,a.LastCommitID().Hash,restored.LastCommitID().Hash)
+ restoredCtx:=restored.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:restored.LastBlockHeight()})
+ _,err=eligibility.AdmitOnce(restoredCtx,receipt2,resolver,fund,p0Denom,fee,[]eligibility.Signed{claim});require.Error(t,err)
+ t.Log("PASS isolated actual module accounts, legacy mint disabled, native reduction, delegation/F1/slash, paid signed tx and persistent admission")
+}
