@@ -28,6 +28,8 @@ type nativeReleaseOptions struct {
  key *storetypes.KVStoreKey
  permissions []*authmodulev1.ModuleAccountPermission
  blocked []string
+ rarityAuthority sdk.AccAddress // explicit private fixture only
+ genesisPin string // optional exact app-state hash for pinned persistent rehearsal
 }
 
 func (n *nativeReleaseOptions) Get(key string) any {
@@ -97,6 +99,7 @@ func (a *App) installNativeRelease() error {
  if err!=nil{return err}
  a.SetAnteHandler(recorder.Ante(a.AnteHandler()))
  a.SetPostHandler(recorder.Post)
+ if len(n.rarityAuthority)>0{return a.installNativeRarityService()}
  return nil
 }
 
@@ -115,6 +118,10 @@ func withNativeRelease(fn func(*App)error) error {
 // through CLI, environment or app options. Tests own their temporary DBs.
 func withNativeReviewDB(home string, db dbm.DB, fn func(*App)error) error {
  n,err:=newNativeReleaseOptions(home);if err!=nil{return err}
+ return withNativeReviewOptions(n,db,fn)
+}
+
+func withNativeReviewOptions(n *nativeReleaseOptions,db dbm.DB,fn func(*App)error)error{
  oldDenom,oldPower:=sdk.DefaultBondDenom,sdk.DefaultPowerReduction
  sdk.DefaultBondDenom="uinpi";sdk.DefaultPowerReduction=sdkmath.NewInt(1000000000000000000)
  defer func(){sdk.DefaultBondDenom=oldDenom;sdk.DefaultPowerReduction=oldPower}()

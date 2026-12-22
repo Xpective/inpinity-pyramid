@@ -1,6 +1,7 @@
 package app
 
 import (
+ "crypto/sha256"
  "encoding/hex"
  "encoding/json"
  "fmt"
@@ -27,6 +28,10 @@ func(a *App) validateNativeReviewGenesis(req *abci.RequestInitChain)error{
  }
  if sdk.DefaultBondDenom!="uinpi"||sdk.DefaultPowerReduction.String()!="1000000000000000000"{
   return fmt.Errorf("native review units mismatch")
+ }
+ if a.nativeRelease.genesisPin!=""{
+  sum:=sha256.Sum256(req.AppStateBytes)
+  if hex.EncodeToString(sum[:])!=a.nativeRelease.genesisPin{return fmt.Errorf("native genesis pin mismatch")}
  }
  var state GenesisState
  if err:=json.Unmarshal(req.AppStateBytes,&state);err!=nil{return err}

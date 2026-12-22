@@ -241,6 +241,9 @@ jobs:
       - name: Staged native Rarity protobuf Msg routing and complete two-participant settlement
         run: python -B chain/scripts/p0_sdk_overlay.py --rarity-service
         timeout-minutes: 12
+      - name: Regular compiled native Rarity review without source overlays
+        run: python -B chain/scripts/native_regular_rarity.py
+        timeout-minutes: 12
       - name: Install native age for encrypted network recovery fixture
         run: |
           sudo apt-get update

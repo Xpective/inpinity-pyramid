@@ -2138,3 +2138,31 @@ live consensus-produced header nor independent trust; initial client,
 channel/connection and outbound commitments remain fixture-installed.
 No live keys, production runtime changes, full handshake or relay.
 CI pending, no gate closed.
+
+
+### F6.3G-I — regular tagged Rarity service and pinned persistent review
+
+Base 246a6a4 ordinary Go tests (job 158069564480, step 5) passed,
+including corrected native lifecycle, signed receipt and persistent
+replay. Remaining workflow steps pending at review.
+
+Three changes: (1) private explicit tagged Rarity service registration
+reuses existing generated SDK Msg definitions, historical slot 108
+fixture, canonical Pyramid score, historical issuance budget and
+complete roster. No default activation even in tagged nativeprofile.
+(2) disposable persistent review DB has an exact local identity marker
+binding chain, root, denomination, reduction, Genesis app-state SHA256
+and service authority. Reject wrong marker before opening DB; InitChain
+checks exact pin. No external home or startup API, no reset, not a
+consensus-authenticated marker. (3) CI exports only committed sources
+to a temporary directory, generates protobuf using existing pinned Buf
+command, compiles ordinary tagged nativeprofile (no source overlay),
+checks repeat inspection and runs real signed SDK registration/claim
+test at slot 108, incomplete/unauthorized registration, close/reopen,
+wrong pin/authority, payouts and replay. No production daemon started.
+Generated binding remains a build-time artifact, not checked into Git.
+Separate process native inspection is not independent CometBFT replay.
+The full native persistent daemon/Genesis CLI still needs a separately
+reviewed activation and export/import contract, final Rarity authority
+and general fund policy. No gate closure, no public exposure or live
+migration. New CI pending.
