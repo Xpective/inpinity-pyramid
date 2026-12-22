@@ -146,3 +146,8 @@ isolierte native Testchain und erst nach separater Freigabe on-chain.
 ### Constellation reference evidence
 
 [PFCS section 14](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#14-constellation-engine--88-regionen-und-roman-atlas) supplies a candidate region-atlas pin for future knowledge receipts. It is not a chain state proof, and a classification requires a correctly transformed B1875 coordinate.
+
+
+### Celestial hypothesis receipts
+
+PFCS section 18 adds a local read-only report using existing commitment primitives, fixed ratio policy and same-catalog alternative triples. No independent holdout, training or promotion. Future checkpoint evidence must distinguish descriptive results from reviewed knowledge.

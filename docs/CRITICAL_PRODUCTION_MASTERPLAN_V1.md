@@ -1487,3 +1487,8 @@ Full Go and repository CI passed at 2ec2db8 and 42c8adb. PFCS section 15 adds lo
 ### Temporal Explorer candidate (non-consensus)
 
 Full repository and Go CI at eea6cdf passed (51102098738, 51102098978). PFCS section 17 adds browser-only exact-time archive navigation with explicit evidence label, supplied manifest pin and table integrity. Provider authenticity, real response availability and on-chain activation remain open. No P0 gate closed; no migration.
+
+
+### AI Celestial Laboratory candidate (non-consensus)
+
+Time Navigator CI 51110933536 / 51110933469 in progress at review. Add read-only celestial hypothesis report, fixed policy, catalogue pin, alternative triples, and existing commitment helper. No independent holdout or learning claim; new CI required. F1–F6 and H1–H10 remain release priorities; no migration.

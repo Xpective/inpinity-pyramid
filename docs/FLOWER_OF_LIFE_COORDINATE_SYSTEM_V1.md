@@ -568,3 +568,10 @@ Zoom 1–8x um Ursprung oder ausgewählten Stern, einstellbares Flower-Beispielg
 ## 17. Astronomical Time Navigator V1
 
 Lokaler Browserimport des normalisierten EphemerisManifest/CSV plus separat gesicherter Manifestpin. Strikte kanonische Bytes, SHA-256, sieben Körper je Zeitpunkt, exakte TT-Sekunden, Winkel- und Größenlimits; kein Upload und keine stillschweigende Interpolation. Separates Canvas der beweglichen Körper, übernimmt Modell-Extent und visuelle Rotation, keine gleichzeitige Sternbeobachtung behauptet. Expliziter synthetischer Demo-Modus, Quellenstatus sichtbar, fehlerhafte/ersetzte Eingaben löschen vorherige Ansicht. **Super-Idee — Time Evidence Lens:** Zeitwahl und Geometriewachstum bleiben unabhängig, jedes angezeigte Frame trägt Evidenzklasse, Pin und Zeit. Keine reale Providerantwort oder On-chain-Freigabe; CI erforderlich.
+
+
+## 18. AI Celestial Laboratory V1
+
+Read-only Modul im bestehenden chain/ai-engine/knowledge, CLI celestial-lab. Benötigt extern gesicherten Katalog-Bytepin und drei explizite Stern-IDs. Kleine lokale Analyse (4–24 aktive/registrierte Sterne): alle Paarwinkel als sphärische atan2-Abstände, gerundet auf Bogensekunden; exakte Integer-Slotprojektion separat. Vorab im Policy-Profil festgelegte approximierte π-/φ-Zielwerte, längste/kürzeste Dreiecksseite, 1 % relative Toleranz, alle übrigen Dreiergruppen desselben Katalogs als Vergleich. Quantisierung/Float nur beschreibend; keine plattformübergreifende Konsensarithmetik. Keine p-Werte, keine unabhängigen Holdouts; vier ausgewählte Sterne erlauben keine statistische oder physikalische Aussage.
+
+**Super-Idee — Hypothesis & Counterexample Receipt:** Policy-, Katalog- und Report-Commitment über vorhandene pyramid_language.commitment, explizite Gegenproben und review_required. Keine Lernmutation, Promotion, Belohnung oder Konsensintegration. Externe Quellenfreigabe, unabhängige Holdout-Daten und autorisierte Aktivierung bleiben Pflicht. CLI verwendet keine privaten Wissensdatenbanken. Browser-Integration und Knowledge Continuity folgen getrennt. Neue CI erforderlich.

@@ -1234,3 +1234,8 @@ IDs oder produktiven Rechte.
 ### Constellation Evidence Atlas
 
 [PFCS section 14](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#14-constellation-engine--88-regionen-und-roman-atlas) adds an actual reference dataset and versioned rounded B1875 classification profile, separate from asterisms. Transform validation and real observations remain prerequisites for learning claims.
+
+
+### AI Celestial Laboratory V1
+
+PFCS section 18 adds an explicit-pin geometric research CLI in the existing knowledge package. Spherical distances and integer slot features are separated; fixed π/φ comparisons and alternative triples are exploratory only. No learning activation or consensus.

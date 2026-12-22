@@ -55,6 +55,11 @@ def demo():
 
 
 def run(args):
+    if args.command == "celestial-lab":
+        from knowledge import celestial_lab
+        if args.expected is not None:
+            raise ValueError("celestial-lab uses an explicit catalogue pin")
+        return celestial_lab.run(args.catalogue, args.catalogue_pin, args.star, args.slots)
     if args.command in ("visual-memory", "visual-status", "visual-word"):
         import sys
         from knowledge import visual_memory
@@ -528,6 +533,12 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("visual-memory", help="local visual episode as JSON on stdin")
     commands.add_parser("visual-status")
+    from knowledge import celestial_lab
+    sky = commands.add_parser("celestial-lab", help="read-only geometric hypotheses and alternative triples")
+    sky.add_argument("--catalogue", type=Path, default=celestial_lab.CATALOG)
+    sky.add_argument("--catalogue-pin", required=True)
+    sky.add_argument("--star", action="append", required=True)
+    sky.add_argument("--slots", type=int, default=1000000)
     range_read = commands.add_parser("range-observation")
     range_read.add_argument("--database",type=Path,required=True)
     range_read.add_argument("--cursor-pin",required=True)
