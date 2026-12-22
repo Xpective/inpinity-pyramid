@@ -1465,3 +1465,5 @@ Full repository CI 51070836783 and Go CI 51070836791 passed at 6fec288. PFCS sec
 ### Horizons source archive candidate (non-consensus)
 
 Full repository CI 51073976107 and Go CI 51073976227 passed at 0270bef. PFCS section 13 adds explicit local Horizons capture and offline pinned archive normalization with synthetic Python-to-Go cross-check in Go CI. Direct provider retrieval unavailable at development; no real response or format certification claimed. No production gate closed. F1–F6 and H1–H10 remain release priorities; no migration.
+
+CI correction: 4b398a5 Go workflow 51095831470 was rejected before any job started because the insertion corrupted YAML. Reconstruct the workflow from the last successful 0270bef version and insert exactly one offline Horizons step, retaining all original steps byte-for-byte. Fresh CI required; no new tests claimed passed.
