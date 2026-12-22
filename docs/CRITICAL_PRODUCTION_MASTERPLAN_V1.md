@@ -1572,3 +1572,8 @@ Signed knowledge association c78e65d passed repository 51124867768 and Go 511248
 ### Knowledge History Explorer candidate
 
 6544346 scheduler repository and Go CI passed (51132720192 / 51132720149); 3c340fc observation repository CI passed (51134127793), Go 51134127810 pending at review. Add local browser history and portable witness verification with explicit archive/index pins, no upload or writes, mobile Python-vector test and separate evidence labels. New CI required. Authenticated empty head, positive combined network observation, freshness and production integration remain open. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.
+
+
+### Authenticated empty knowledge namespace candidate
+
+3c340fc observation repository and Go CI fully passed (51134127793 / 51134127810); 87165a3 repository CI passed including mobile browser archive/witness tests (51135705306), Go pending at review. Add whole-prefix IAVL nonmembership, signed observation absence mode, explicit read-only RPC capture and advisory zero-head plan. Extend signed ABCI test with legacy registration, actual pre-admission absence and populated-prefix counterexample, historical restore. New CI required. Unprovable empty store fails closed. Positive combined network observation, independent trust, first real network submission and production admission remain open. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.

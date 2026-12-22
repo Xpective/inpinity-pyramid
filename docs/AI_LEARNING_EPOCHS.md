@@ -757,3 +757,53 @@ check counts, gaps, exact historical lookup, witness, download, selection
 reset and tampered/missing objects. Static routes are read-only.
 New CI execution required. No live migration, autonomous scheduler,
 keeper activation, or new production P0 approval.
+
+
+### Authenticated Empty Keeper V1 — namespace nonmembership
+
+The existing checkpoint storage prefix 07 remains unchanged. The new
+stateproof.VerifyEmpty verifies a direct IAVL nonmembership proof at
+the exact lower bound (single byte 07), followed by the AI multistore
+membership proof against a separately retained AppHash. Unlike proving
+only the absence of the window-zero head pointer, the verifier checks
+the authenticated adjacent neighbors: the right neighbor must be
+outside the checkpoint prefix (or a verified right edge), and the
+left neighbor must be strictly below the lower bound. Consequently
+a valid proof of absence of the bare prefix key in a populated
+checkpoint namespace is insufficient. All operation types, keys,
+proof sizes and empty response value are checked; the existing SDK
+proof runtime validates the cryptographic nonmembership and root.
+
+**Super-Idee — Namespace Absence Seal:** an authenticated first-cycle
+plan requires proof of absence of every checkpoint key at one
+observed historical state, not just a missing pointer or an empty
+RPC response. This catches orphaned records as well as a normal
+nonempty namespace. The existing --knowledge-head command now
+accepts explicit null record and witness fields for this separate
+absence mode and returns mutually exclusive nonempty/empty flags.
+The signed adjacent header sequence and external anchor requirements
+remain unchanged. The read-only knowledge_observation.py --empty
+RPC option queries only the namespace lower bound at T-1, and after
+Go verification may plan from keeper window zero. Offline evidence
+also supports explicit null record and witness. No signing, writes,
+submission authority or automatic fallback to empty state.
+
+The isolated signed ABCI test is extended with a valid legacy
+knowledge registration at block 2, so the existing AI IAVL store
+contains a genuine non-checkpoint leaf before the first checkpoint.
+At block 104 after the rejected double message, verify actual
+nonmembership; at 107 reject a valid bare-key absence proof whose
+adjacent neighbor is in the populated namespace. Reject missing
+proof, wrong root/key/value, a membership proof and a stale proof
+against a changed root. Recheck historical absence after cold restore.
+Python tests exercise explicit absence capture and advisory planning.
+New CI execution required.
+
+Limitations: an entirely empty IAVL tree may not generate the required
+proof. A missing AI store, unsupported backend, absent proof or RPC
+failure is not a certificate. No new sentinel is silently inserted
+and no store migration is performed. Proofs establish absence at a
+specific retained state root, not global latest tip, genesis identity,
+independent anchor trust, or future emptiness. The positive combined
+signed network observation, actual first network transaction and
+production admission remain open. No P0 gate closed.

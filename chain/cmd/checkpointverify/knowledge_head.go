@@ -39,19 +39,27 @@ func runKnowledgeHead(in io.Reader,out io.Writer,args []string)error{
  if linked.LastHeight!=height{return fmt.Errorf("observation height mismatch")}
  var head,record stateproof.Evidence
  if err=cmtjson.Unmarshal(e.Head,&head);err!=nil{return err}
- if err=cmtjson.Unmarshal(e.Record,&record);err!=nil{return err}
  root,err:=hex.DecodeString(linked.AppHashBeforeLast);if err!=nil{return err}
- selected,err:=stateproof.VerifyHead(root,uint64(height-1),args[1],args[2],args[3],head,record,e.Witness)
- if err!=nil{return err}
+ empty:=bytes.Equal(bytes.TrimSpace(e.Record),[]byte("null"))&&bytes.Equal(bytes.TrimSpace(e.Witness),[]byte("null"))
+ var selected any
+ if empty{
+  if err=stateproof.VerifyEmpty(root,uint64(height-1),head);err!=nil{return err}
+ }else{
+  if err=cmtjson.Unmarshal(e.Record,&record);err!=nil{return err}
+  r,e2:=stateproof.VerifyHead(root,uint64(height-1),args[1],args[2],args[3],head,record,e.Witness)
+  if e2!=nil{return e2}
+  selected=r
+ }
  return json.NewEncoder(out).Encode(map[string]any{
   "schema":"inpinity.knowledge-head-observation.study.v1",
   "network":args[1],"expected_genesis_root":args[2],"authority":args[3],
   "anchor":args[0],"verified_through_height":strconv.FormatInt(height,10),
   "state_height":strconv.FormatInt(height-1,10),"last_block":linked.LastBlock,
   "app_hash":linked.AppHashBeforeLast,"record":selected,
-  "header_lineage_verified_relative_to_anchor":true,"nonempty_head_verified_relative_to_anchor":true,
+  "header_lineage_verified_relative_to_anchor":true,"nonempty_head_verified_relative_to_anchor":!empty,
+  "checkpoint_prefix_empty_verified_relative_to_anchor":empty,
   "independent_anchor_authenticated":false,"genesis_state_proof_verified":false,
-  "latest_network_tip_verified":false,"empty_head_verified":false,
+  "latest_network_tip_verified":false,"empty_head_verified":empty,
   "semantic_replay_verified":false,"active_knowledge":false,
  })
 }

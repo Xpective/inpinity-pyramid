@@ -18,16 +18,21 @@ from knowledge import continuity as c, continuity_pages as pages, continuity_sch
 SCHEMA="inpinity.knowledge-observation.plan.v1"
 
 
-def state_query(rpc,key,height):
+def state_query(rpc,key,height,*,allow_absence=False):
     response=rpc("abci_query",path=json.dumps("/store/ai/key"),
                  data="0x"+key.hex(),height=height,prove="true")["response"]
     require(number(response.get("code",0))==0 and number(response["height"])==height,"AI state query")
     require(base64.b64decode(response["key"],validate=True)==key,"AI state key mismatch")
-    require(response.get("value") and response.get("proofOps"),"nonempty AI head/record proof required")
-    return {"Key":response["key"],"Value":response["value"],"Proof":response["proofOps"]}
+    require(response.get("proofOps"),"AI state proof required")
+    value=response.get("value")
+    if allow_absence:
+        require(value is None or value=="","checkpoint namespace lower bound must be absent")
+    else:
+        require(value,"nonempty AI head/record proof required")
+    return {"Key":response["key"],"Value":value,"Proof":response["proofOps"]}
 
 
-def capture(rpc,network,anchor_height,last_height,witness):
+def capture(rpc,network,anchor_height,last_height,witness,*,empty=False):
     require(type(anchor_height) is int and type(last_height) is int
             and 0<anchor_height<last_height<2**63 and last_height-anchor_height<=128,"adjacent window budget")
     status=rpc("status")
@@ -42,6 +47,13 @@ def capture(rpc,network,anchor_height,last_height,witness):
         require(total<=cp.MAX_EVIDENCE,"header evidence budget")
         entries.append(row)
     state_height=last_height-1
+    if empty:
+        require(witness is None,"empty observation must not include a study witness")
+        absence=state_query(rpc,b"\x07",state_height,allow_absence=True)
+        evidence={"entries":entries,"head":absence,"record":None,"witness":None}
+        require(len(cp.canonical(evidence))<=cp.MAX_EVIDENCE,"observation evidence budget")
+        return evidence
+    require(isinstance(witness,dict),"study witness required")
     head=state_query(rpc,b"\x07"+bytes(8),state_height)
     raw=base64.b64decode(head["Value"],validate=True)
     require(len(raw)==8,"invalid head pointer length")
@@ -67,10 +79,15 @@ def verify(evidence,*,anchor,network,genesis,authority,as_of,trusting_seconds,la
             report["anchor"]==anchor and report["network"]==network and
             report["expected_genesis_root"]==genesis and report["authority"]==authority and
             report["verified_through_height"]==str(last_height) and report["state_height"]==str(last_height-1) and
-            report["header_lineage_verified_relative_to_anchor"] is True and
-            report["nonempty_head_verified_relative_to_anchor"] is True,"unexpected verifier output")
+            report["header_lineage_verified_relative_to_anchor"] is True,"unexpected verifier output")
+    empty=evidence.get("record") is None and evidence.get("witness") is None
+    require(report["nonempty_head_verified_relative_to_anchor"] is (not empty) and
+            report["checkpoint_prefix_empty_verified_relative_to_anchor"] is empty and
+            report["empty_head_verified"] is empty and
+            ((report["record"] is None) if empty else isinstance(report["record"],dict)),
+            "unexpected observation proof classification")
     for flag in ("independent_anchor_authenticated","genesis_state_proof_verified","latest_network_tip_verified",
-                 "empty_head_verified","semantic_replay_verified","active_knowledge"):
+                 "semantic_replay_verified","active_knowledge"):
         require(report[flag] is False,"unexpected verifier authority")
     return report
 
@@ -78,8 +95,22 @@ def verify(evidence,*,anchor,network,genesis,authority,as_of,trusting_seconds,la
 def local_plan(report,archive,tail):
     """Only call with the just-returned verifier result, never imported reports."""
     record=report["record"]
-    window=number(record["WindowEnd"])
     height=number(report["verified_through_height"])
+    require(number(report["state_height"])==height-1,"observation height mismatch")
+    if record is None:
+        require(report["empty_head_verified"] is True and
+                report["checkpoint_prefix_empty_verified_relative_to_anchor"] is True and
+                report["nonempty_head_verified_relative_to_anchor"] is False,
+                "empty namespace not proven")
+        p=scheduler.plan(network=report["network"],genesis=report["expected_genesis_root"],
+                         observed_tip=height,archive_root=archive,tail=tail,
+                         keeper_window=0,keeper_record="")
+        return {"schema":SCHEMA,"observation":report,"scheduler_plan":p,
+                "reconciliation":"checkpoint_namespace_empty_at_observed_state",
+                "effective_action":p["action"],"historical_state_only":True,
+                "latest_network_tip_verified":False,"execution_authorized":False,
+                "signed":False,"broadcast":False}
+    window=number(record["WindowEnd"])
     require(number(report["state_height"])==height-1 and number(record["IncludedHeight"])<=height-1,
             "record height mismatch")
     p=scheduler.plan(network=report["network"],genesis=report["expected_genesis_root"],
@@ -115,6 +146,7 @@ def main():
     source.add_argument("--rpc-port",type=int)
     parser.add_argument("--anchor-height",type=int)
     parser.add_argument("--witness",type=Path)
+    parser.add_argument("--empty",action="store_true",help="request a whole checkpoint namespace absence proof (RPC mode)")
     parser.add_argument("--anchor",required=True)
     parser.add_argument("--network",required=True)
     parser.add_argument("--genesis",required=True)
@@ -127,12 +159,13 @@ def main():
     args=parser.parse_args()
     try:
         if args.evidence:
-            require(args.anchor_height is None and args.witness is None,"offline inputs only")
+            require(args.anchor_height is None and args.witness is None and not args.empty,"offline inputs only")
             evidence=json.loads(cp.read(args.evidence,cp.MAX_EVIDENCE),object_pairs_hook=unique)
         else:
-            require(args.anchor_height is not None and args.witness is not None,"anchor height and witness required")
-            witness=json.loads(cp.read(args.witness,65536),object_pairs_hook=unique)
-            evidence=capture(rpc_client(args.rpc_port),args.network,args.anchor_height,args.last_height,witness)
+            require(args.anchor_height is not None and (args.empty != (args.witness is not None)),
+                    "anchor height and exactly one of --empty or --witness required")
+            witness=None if args.empty else json.loads(cp.read(args.witness,65536),object_pairs_hook=unique)
+            evidence=capture(rpc_client(args.rpc_port),args.network,args.anchor_height,args.last_height,witness,empty=args.empty)
         report=verify(evidence,anchor=args.anchor,network=args.network,genesis=args.genesis,
                       authority=args.authority,as_of=args.as_of,trusting_seconds=args.trusting_seconds,
                       last_height=args.last_height)

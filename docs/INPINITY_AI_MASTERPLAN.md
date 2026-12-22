@@ -1309,3 +1309,8 @@ Nonempty keeper head and record membership at one AppHash, bounded signed adjace
 ### Knowledge History Center V1
 
 Local browser inspection of bounded complete public study archives and optional portable membership witnesses against explicit pins, with historical search, content statistics and review export. Semantic replay, signed state authentication and active AI remain separate. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-history-center-v1--local-evidence-inspection).
+
+
+### Authenticated Empty Keeper V1
+
+Whole checkpoint namespace nonmembership using IAVL adjacent boundaries and the AI multistore AppHash. Explicit empty observation mode and advisory first-cycle planning; no fallback from missing evidence or unprovable empty store. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#authenticated-empty-keeper-v1--namespace-nonmembership).

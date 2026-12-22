@@ -92,7 +92,14 @@ func TestKnowledgeCheckpointSignedABCI(t *testing.T){
   if e!=nil{return out,e}
   e=instance.AppCodec().Unmarshal(res.Value,&out);return out,e
  }
- for h:=int64(1);h<=99;h++{step(a,h)}
+ // IAVL cannot prove absence in an entirely empty tree on every
+ // supported backend. Seed the existing, separate legacy receipt by
+ // a valid signed transaction; do not insert a checkpoint sentinel.
+ step(a,1)
+ legacy,err:=os.ReadFile("../cmd/knowledgeverify/testdata/00000001.json");require.NoError(t,err)
+ registered:=step(a,2,sign(key,restoreChain,2000000,&types.MsgRegisterKnowledge{Authority:owner.String(),Receipt:legacy}))[0]
+ require.Zero(t,registered.Code,registered.Log)
+ for h:=int64(3);h<=99;h++{step(a,h)}
  msg:=&types.MsgSubmitKnowledgeCheckpoint{Authority:owner.String(),WindowEnd:100,IndexSha256:index,Proof:proof}
  const gas uint64=2000000
  reject:=func(h int64,wire []byte){
@@ -108,6 +115,24 @@ func TestKnowledgeCheckpointSignedABCI(t *testing.T){
  reject(102,sign(peer,restoreChain,gas,&foreign))
  reject(103,sign(key,restoreChain,1,msg))
  reject(104,sign(key,restoreChain,gas,msg,msg))
+ // Prove the whole namespace empty after the failed double-message
+ // transaction. The old receipt makes the AI IAVL store provable.
+ root104:=bytes.Clone(a.LastCommitID().Hash)
+ prefix:=stateproof.EmptyPrefixKey()
+ require.Equal(t,[]byte{7},prefix)
+ emptyResponse,err:=a.Query(context.Background(),&abci.RequestQuery{Path:"/store/ai/key",Data:prefix,Height:104,Prove:true})
+ require.NoError(t,err);require.Zero(t,emptyResponse.Code,emptyResponse.Log)
+ require.Equal(t,int64(104),emptyResponse.Height)
+ empty:=stateproof.Evidence{Key:emptyResponse.Key,Value:emptyResponse.Value,Proof:emptyResponse.ProofOps}
+ require.NoError(t,stateproof.VerifyEmpty(root104,104,empty))
+ invalidEmpty:=empty;invalidEmpty.Proof=nil
+ require.Error(t,stateproof.VerifyEmpty(root104,104,invalidEmpty))
+ invalidEmpty=empty;invalidEmpty.Value=[]byte{0}
+ require.Error(t,stateproof.VerifyEmpty(root104,104,invalidEmpty))
+ invalidEmpty=empty;invalidEmpty.Key=[]byte{6}
+ require.Error(t,stateproof.VerifyEmpty(root104,104,invalidEmpty))
+ require.Error(t,stateproof.VerifyEmpty(make([]byte,32),104,empty))
+ t.Log("PASS checkpoint namespace nonmembership after atomic rollback at 104")
  sequence:=a.AuthKeeper.GetAccount(view(a),owner).GetSequence()
  balance:=a.BankKeeper.GetBalance(view(a),owner,sdk.DefaultBondDenom)
  wire:=sign(key,restoreChain,gas,msg)
@@ -175,12 +200,23 @@ func TestKnowledgeCheckpointSignedABCI(t *testing.T){
  _,err=stateproof.VerifyHead(root107,107,restoreChain,identity.GenesisRoot,owner.String(),badHead,latest,proof);require.Error(t,err)
  _,err=stateproof.VerifyHead(root107,107,restoreChain,identity.GenesisRoot,owner.String(),latest,latest,proof);require.Error(t,err)
  _,err=stateproof.VerifyHead(root107,104,restoreChain,identity.GenesisRoot,owner.String(),head,latest,proof);require.Error(t,err)
+ // A missing bare prefix is still provable even in a populated
+ // namespace. The right neighbor check MUST reject this valid
+ // single-key absence proof as an empty-namespace certificate.
+ populatedPrefix,err:=queryKey(a,107,prefix);require.NoError(t,err)
+ require.Empty(t,populatedPrefix.Value)
+ require.NotNil(t,populatedPrefix.Proof)
+ require.Error(t,stateproof.VerifyEmpty(root107,107,populatedPrefix))
+ require.Error(t,stateproof.VerifyEmpty(root107,107,empty))
+ require.Error(t,stateproof.VerifyEmpty(root107,107,head))
  t.Log("PASS nonempty knowledge head and selected record share retained AppHash at 107")
  image:=recoveryImage(t,db)
  fresh,err:=restoreImage(image,sha256.Sum256(image));require.NoError(t,err);defer fresh.Close()
  restored:=open(fresh)
  require.Equal(t,a.LastCommitID(),restored.LastCommitID())
  restoredRecord,err:=query(restored);require.NoError(t,err);require.Equal(t,got.Record,restoredRecord.Record)
+ restoredEmpty,err:=queryKey(restored,104,prefix);require.NoError(t,err)
+ require.NoError(t,stateproof.VerifyEmpty(root104,104,restoredEmpty))
  restoredEvidence,err:=stateQuery(restored,105);require.NoError(t,err)
  _,err=stateproof.Verify(root105,105,identity,restoredEvidence,proof);require.NoError(t,err)
  step(a,108);step(restored,108)

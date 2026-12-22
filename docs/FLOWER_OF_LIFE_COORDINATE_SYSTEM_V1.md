@@ -655,3 +655,8 @@ The scheduler can receive an advisory plan from a verified historical signed-hea
 ## 34. Knowledge History Center
 
 Local Explorer now imports public research page/content objects, reconstructs historical passport integrity and verifies optional portable membership against a separate index pin. History/search/detail/export labels distinguish archive evidence from scientific replay and on-chain authentication. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-history-center-v1--local-evidence-inspection).
+
+
+## 35. Authenticated Empty Keeper
+
+Whole-prefix IAVL nonmembership and AI multistore proof establish the absence of checkpoint keys at an externally anchored historical state, rather than assuming a missing head pointer means empty. Explicit absence observation and advisory first-cycle planning are added. No automatic signing, global freshness claim or migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#authenticated-empty-keeper-v1--namespace-nonmembership).

@@ -37,6 +37,41 @@ class ObservationTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             o.local_plan(wrong,self.root,self.tail)
 
+    def test_empty_plan_is_advisory(self):
+        report=dict(self.report,record=None,empty_head_verified=True,
+                    checkpoint_prefix_empty_verified_relative_to_anchor=True,
+                    nonempty_head_verified_relative_to_anchor=False)
+        p=o.local_plan(report,self.root,"")
+        self.assertEqual(p["effective_action"],"capture_current")
+        self.assertEqual(p["scheduler_plan"]["target_window"],"200")
+        self.assertFalse(p["execution_authorized"])
+        self.assertEqual(o.local_plan(report,self.root,self.tail)["effective_action"],"prepare_existing")
+        with self.assertRaises(ValueError):
+            o.local_plan(dict(report,checkpoint_prefix_empty_verified_relative_to_anchor=False),self.root,"")
+
+    def test_empty_capture_uses_namespace_lower_bound(self):
+        seen=[]
+        def rpc(method,**kw):
+            if method=="status":
+                return {"node_info":{"network":"study"},"sync_info":{"catching_up":False,"latest_block_height":"109"}}
+            if method=="commit":
+                return {"height":kw["height"]}
+            if method=="abci_query":
+                seen.append(kw)
+                return {"response":{"height":"107","key":"Bw==","value":None,"proofOps":{"ops":[]}}}
+            raise AssertionError(method)
+        with patch.object(o.cp,"validators",return_value=[{}]):
+            e=o.capture(rpc,"study",107,108,None,empty=True)
+            self.assertIsNone(e["record"])
+            self.assertIsNone(e["witness"])
+            self.assertEqual(len(seen),1)
+            self.assertEqual(seen[0]["data"],"0x07")
+            self.assertEqual(seen[0]["height"],107)
+            with self.assertRaises(ValueError):
+                o.capture(rpc,"study",107,108,{},empty=True)
+            with self.assertRaises(ValueError):
+                o.capture(rpc,"study",107,108,None)
+
     def test_capture_exact_read_only_keys(self):
         seen=[]
         def rpc(method,**kw):
