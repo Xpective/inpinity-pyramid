@@ -1293,3 +1293,21 @@ validate all receipt provenance independently, or implement arbitrary
 height InitGenesis/production migration. Limits 16 MiB encoded archive,
 20k rows, 10k burn records; paginated large-state protocol remains open.
 No live state, genesis or ordinary daemon changes. New CI pending.
+
+
+### SDK versioned migration registry candidate (H9/F6)
+a23c5fb complete CI SUCCESS (51039781086,51039780970): both registered
+Monetary AppModule native network variants, cold restore, snapshot sync,
+SDK upgrade/restart, Go regression and repository jobs all passed.
+Successor module UpgradeV2 advertises SDK consensus version 2 and
+registers actual migration 1->2 via Configurator.RegisterMigration.
+Explicit scoped RunScheduledMigration requires exact activation height
+and existing V1 version, calls SDK ModuleManager.RunMigrations in cache,
+checks V2 state and preserves every other module version. V2 block hooks
+reject premature activation or missing V2 state. Existing real SDK
+x/upgrade rehearsal now uses registry path on new app and restart,
+asserting other version-map entries unchanged and one migration only.
+This is not yet a full V2 production runtime registration nor separate
+release binaries; no arbitrary-height InitGenesis or live upgrade.
+Universal BankKeeper interception remains open; no production gate
+closed. CI pending for archive and registered migration additions.

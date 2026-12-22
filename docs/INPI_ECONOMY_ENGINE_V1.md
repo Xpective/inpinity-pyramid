@@ -538,3 +538,8 @@ KV bytes and requires independently retained archive pin, identical
 height/chain/denom and existing bank backing, empty target, burn and
 rarity-reserve audit and byte-identical re-export. It is not a full SDK
 Genesis export or independent AppHash proof. No live migration.
+
+SDK module V2 successor and registered 1->2 migration candidate now use
+actual ModuleManager.RunMigrations under the isolated x/upgrade handler.
+Exact height and source-version guard, V2 state required and other
+module versions preserved. No production activation; CI pending.

@@ -27,3 +27,12 @@ func(k Keeper) MigrateV1ToV2(ctx sdk.Context,height int64)error{
  if err=k.invariant(cache,after);err!=nil{return err}
  write();return nil
 }
+
+
+// RequireStateV2 prevents the successor lifecycle from silently using a
+// V1 state or initializing an empty store at an arbitrary height.
+func(k Keeper) RequireStateV2(ctx sdk.Context)error{
+ if _,err:=k.State(ctx);err!=nil{return err}
+ if !ctx.KVStore(k.key).Has([]byte("state/v2")){return fmt.Errorf("monetary V2 state required")}
+ return nil
+}

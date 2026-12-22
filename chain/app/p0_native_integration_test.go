@@ -396,12 +396,16 @@ func TestP0NativeIntegratedBank(t *testing.T){
  a=upgraded;k=upgradedKeeper;key=upgradeKey
  calls:=0
  installHandler:=func(instance *App,keeper money.Keeper){
+  base,err:=moneyModule.New(keeper,instance.AuthKeeper,instance.StakingKeeper,instance.DistrKeeper);require.NoError(t,err)
+  successor,err:=moneyModule.NewV2(base,upgradeHeight);require.NoError(t,err)
+  manager:=module.NewManager(successor)
+  require.Equal(t,uint64(2),manager.GetVersionMap()[money.ModuleName])
+  cfg:=module.NewConfigurator(instance.AppCodec(),instance.MsgServiceRouter(),instance.GRPCQueryRouter())
+  require.NoError(t,manager.RegisterServices(cfg))
   instance.UpgradeKeeper.SetUpgradeHandler(plan.Name,func(c context.Context,p upgradetypes.Plan,from module.VersionMap)(module.VersionMap,error){
    calls++
-   if p.Height!=upgradeHeight||from[money.ModuleName]!=1{return nil,fmt.Errorf("unexpected monetary version")}
-   if err:=keeper.MigrateV1ToV2(sdk.UnwrapSDKContext(c),p.Height);err!=nil{return nil,err}
-   next:=make(module.VersionMap,len(from));for name,v:=range from{next[name]=v};next[money.ModuleName]=2
-   return next,nil
+   if p.Height!=upgradeHeight||p.Name!=plan.Name{return nil,fmt.Errorf("unexpected monetary plan")}
+   return successor.RunScheduledMigration(sdk.UnwrapSDKContext(c),cfg,from)
   })
  }
  installHandler(a,k)
@@ -413,6 +417,9 @@ func TestP0NativeIntegratedBank(t *testing.T){
  require.Equal(t,preUpgrade.Gross.Add(p0Amount(t,"100")),postUpgrade.Gross)
  require.Equal(t,preUpgrade.Burned.Add(p0Amount(t,"10")),postUpgrade.Burned)
  versions,err:=a.UpgradeKeeper.GetModuleVersionMap(ctx);require.NoError(t,err);require.Equal(t,uint64(2),versions[money.ModuleName])
+ require.Len(t,versions,len(vm))
+ for name,version:=range vm{if name!=money.ModuleName{require.Equal(t,version,versions[name])}}
+ require.NoError(t,k.RequireStateV2(ctx))
  done,err:=a.UpgradeKeeper.GetDoneHeight(ctx,plan.Name);require.NoError(t,err);require.Equal(t,upgradeHeight,done)
  require.Error(t,k.MigrateV1ToV2(ctx,upgradeHeight))
  closed,err:=k.RarityFund(ctx,slot);require.NoError(t,err);require.Equal(t,record,closed)
