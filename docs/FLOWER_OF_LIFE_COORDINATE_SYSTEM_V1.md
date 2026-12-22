@@ -214,3 +214,67 @@ flowchart TD
 Erster Code-Kandidat: chain/x/pyramid/geometry/flower.go und
 flower_test.go. Keine App-Wiring-, Genesis-, Monetary- oder
 Live-Node-Änderung. CI des neuen Commits noch erforderlich.
+
+
+## 8. Wachsender Himmel — Progressive Celestial Resolution
+
+Projektinhaber bestätigt 22.12.2026: Die Pyramide endet nicht nach
+Genesis; neue vollständige Reihen vergrößern die darstellbare Scheibe.
+Die 360 Hauptsektoren und der symbolische Polaris-Ursprung bleiben fest.
+
+Drei getrennte Größen: verifizierter lückenloser geometrischer
+Slot-Präfix V, ausgewählter historischer View-Präfix S <= V, und
+tatsächliche Blockhöhe. Letztere ist kein Slot-Count, solange F3/
+DEC-002 nicht normativ abgenommen ist. Es gibt keinen automatischen
+Claim oder Merkle-Nachweis durch geometrisches Wachstum. Genesis-
+Vorschau darf die bereits verifizierten eine Million Slots zeigen;
+eine fortlaufende aktive Sicht kann einen kleineren Präfix auswählen.
+
+N = floor(sqrt(S)), complete = N^2, partial = S-N^2.
+Nur vollständige Reihen verändern die Auflösung. Der angebrochene
+äußere Ring ist als Fortschritt sichtbar, wird aber nicht für
+Sternzuordnungen benutzt. R = N-1 in Gittereinheiten; Umfang = 2*pi*R.
+Für dieselben unveränderten Katalogwinkel d,a wird SkySlot(N,d,a)
+bei jedem neuen vollständigen Ring erneut berechnet. Niemals aus
+einem früher gerundeten Slot ableiten. Die frühere Slot-ID und ihre
+Bedeutung bleiben erhalten; nur die Overlay-Referenz ändert sich.
+
+Bei N>1 ist der radiale Winkel-Rasterabstand 180°/(N-1);
+am Außenring der Azimut-Rasterabstand 360°/(2*N-1).
+Je näher am Mittelpunkt, desto weniger diskrete Winkelpositionen;
+am Ursprung ist der Azimut geometrisch bedeutungslos. Für
+Himmelskoordinaten am antipodalen Pol ist der Azimut nicht definiert.
+Jeweils höchstens halber Rasterabstand Quantisierungsfehler, außer
+der degenerierten Einzelpunktkarte N=1. Einzelne tatsächliche
+Rundungsfehler müssen nicht monoton sinken. Eingangsgenauigkeit
+(aktuell mas), Quellenfehler, Projektion und Eigenbewegung bleiben
+separate Grenzen: geometrische Auflösung ist kein neuer Messwert.
+
+Nominale Studie: 6 Sekunden je Block, 365 Tage je Jahr, ein
+referenzierter Slot pro Block ab Ursprung, kein Stillstand, alle
+benötigten Erweiterungsdaten verfügbar. Keine Produktionsprognose.
+
+| Zeitraum | Slots | Vollständige Reihen | radialer Rasterschritt | äußerer Azimutschritt |
+|---|---:|---:|---:|---:|
+| Genesis-Vorschau | 1.000.000 | 1.000 | 0,180180° | 0,180090° |
+| 10 Jahre | 52.560.000 | 7.249 | 0,024834° | 0,024833° |
+| 100 Jahre | 525.600.000 | 22.925 | 0,007852° | 0,007852° |
+| 1000 Jahre | 5.256.000.000 | 72.498 | 0,002483° | 0,002483° |
+
+**Super-Idee — Celestial Resolution Lineage:** Katalogobjekt-ID,
+Quellenrevision, Epoche, Originalwinkel, Projektion/Version, historischer
+View-Präfix, verifizierter Erweiterungsanker und abgeleitete Koordinate
+bilden einen versionierten Nachweis. Sternbildkanten verweisen auf
+Objekt-IDs, niemals auf wechselnde Slot-IDs. Historischer 100-Block-
+Passport kann diesen Nachweis binden; der frühere Kartenzustand wird
+aus gepinnten Daten reproduziert. Ein späterer Snapshot darf ihn nicht
+überschreiben. Archiv und authentifizierte Header/Range-Proofs sind
+eigene Abnahmeschritte. Keine Pflicht, alle Sterne bei jedem Block
+on-chain umzuschreiben. Explorer berechnet sichtbare Objekte on demand.
+
+Implementierungskandidat in flower_growth.go: exakte ganzzahlige
+Präfix-/Ringauswahl und Projektionsfehler als aufgerundete mas,
+keine physische Distanzberechnung. Tests für Genesis-Übergang,
+Teilringe, 1000-Jahre-Modell, Wiederholung früherer Sicht,
+uint64-Grenzen, Ursprung, ungültige Präfixe und Fehlergrenzen.
+Go-CI noch erforderlich; keine neue App-Integration.

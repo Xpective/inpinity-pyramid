@@ -126,3 +126,8 @@ isolierte native Testchain und erst nach separater Freigabe on-chain.
 ### Celestial Geometry Evidence Passport
 
 [PFCS / CAF V1](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md) ergänzt die vorgesehenen 100-Block-Commitments um separat versionierte Geometrie-, Quellen-, Sternbild- und Ephemeriden-Nachweise. Die 12-Block-Berichte bleiben unverändert. Kein neuer Pflicht-State oder On-chain-Wiring in dieser Phase.
+
+
+### Wachsende Auflösung und historische Sternkarten
+
+[Celestial Resolution Lineage](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#8-wachsender-himmel--progressive-celestial-resolution) ergänzt die vorgesehenen 100-Block-Passports um reproduzierbare View-Präfixe und Katalogreferenzen. Neue Ringe verbessern die mögliche Gitterauflösung, nicht die Quellenmessung. Historische Karten bleiben aus verifizierten Artefakten rekonstruierbar; kein On-chain-Wiring.

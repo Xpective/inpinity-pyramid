@@ -1435,3 +1435,8 @@ or Genesis state proof.
 ### Part 2 — verified combined network baseline and PFCS candidate
 
 At b4b5706 all seven jobs passed (Go CI 51051497110 and repository CI 51051497041), including combined regular Rarity/Governance burn, EndBlock settlement, restart, and cold restore. Local multi-node evidence only; no gate closed. [PFCS/CAF V1](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md) is a new non-consensus geometry/knowledge candidate; pure bounded integer code and tests, no application integration or monetary rule change. New CI pending. P0 F1–F6, burn simulation, remaining SDK paths, and independent network evidence retain priority.
+
+
+### PFCS progressive resolution follow-up (non-consensus)
+
+Owner confirms growing post-Genesis geometry. Section 8 of [PFCS/CAF](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#8-wachsender-himmel--progressive-celestial-resolution) derives complete rings from explicitly supplied verified/view slot prefixes, not unapproved height mapping. Pure Go projection and error tests added; prior repository CI passed and prior Go unit/vet/build passed at review, complete prior Go workflow still running. No production gate closed. No migration or monetary change.
