@@ -543,3 +543,10 @@ SDK module V2 successor and registered 1->2 migration candidate now use
 actual ModuleManager.RunMigrations under the isolated x/upgrade handler.
 Exact height and source-version guard, V2 state required and other
 module versions preserved. No production activation; CI pending.
+
+Restricted BankKeeper burn gateway candidate for staking and governance
+ports: positive native burns only, FinalizeBlock/current ordinal, exact
+module/supply deltas, persistent accounting sequence and passports,
+atomic failure, explicit mint denial. Actual SDK bank regression and
+archive sequence preservation. Not yet injected into consumer keepers;
+not universal interception or upstream authorization. CI pending.

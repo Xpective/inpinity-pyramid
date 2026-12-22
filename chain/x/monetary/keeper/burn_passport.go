@@ -36,7 +36,7 @@ func validBurnID(id string)bool{
 }
 func validBurnKind(kind string)bool{
  switch kind{
- case "staking","staking-historical","voluntary","humanity",govtypes.ModuleName,authtypes.FeeCollectorName:return true
+ case "staking","staking-historical","staking-bank","voluntary","humanity",govtypes.ModuleName,authtypes.FeeCollectorName:return true
  default:return false
  }
 }

@@ -6,6 +6,7 @@ import (
  "encoding/hex"
  "encoding/json"
  "fmt"
+ "strconv"
  "strings"
 
  sdkmath "cosmossdk.io/math"
@@ -41,7 +42,7 @@ func validArchiveKey(key []byte)bool{
  s:=string(key)
  for _,c:=range s{if c<33||c>126{return false}}
  switch s{
- case "state/v1","state/v2","rarity-held/v1",expiryVersion:return true
+ case "state/v1","state/v2","rarity-held/v1",expiryVersion,gatewaySequenceKey:return true
  }
  for _,p:=range []string{burnPrefix,expiryPrefix,"rarity-fund/v1/","observed/v1/","fund/","tx/","validator-reward/v1/"}{
   if strings.HasPrefix(s,p)&&len(s)>len(p){return true}
@@ -66,6 +67,10 @@ func(k Keeper) validateArchiveState(ctx sdk.Context,rows []ArchiveRow)error{
  store:=ctx.KVStore(k.key)
  if string(store.Get([]byte(expiryVersion)))!="1"{return fmt.Errorf("archive requires complete expiry index")}
  s,err:=k.State(ctx);if err!=nil{return err}
+ if raw:=store.Get([]byte(gatewaySequenceKey));raw!=nil{
+  seq,err:=strconv.ParseUint(string(raw),10,64)
+  if err!=nil||seq==0||strconv.FormatUint(seq,10)!=string(raw){return fmt.Errorf("invalid archive burn gateway sequence")}
+ }
  held:=sdkmath.ZeroInt()
  expected:=map[string]bool{}
  found:=map[string]bool{}

@@ -1311,3 +1311,25 @@ This is not yet a full V2 production runtime registration nor separate
 release binaries; no arbitrary-height InitGenesis or live upgrade.
 Universal BankKeeper interception remains open; no production gate
 closed. CI pending for archive and registered migration additions.
+
+
+### Restricted BankKeeper burn port (H2/F6)
+ffcdf1c and eac87f2 repository CI SUCCESS; Go unit and SDK integrated
+archive/registered upgrade steps passed at review; remaining network and
+cold-restore results pending. New BurnGateway implements the pinned SDK
+staking and governance bank interfaces, backed by the same real bank
+keeper and ledger. Only positive uinpi burns from bonded/not-bonded
+staking pools and gov account in FinalizeBlock at the current ordinal;
+explicit mint denial. Uses exact module balance and supply deltas and
+existing atomic BurnPassport accounting, plus a persisted deterministic
+sequence included in archive validation/recovery. Failed burns do not
+advance it. Actual SDK test routes two gov-account burns in a discarded
+cache, rejects mint/foreign denom/other module/check mode/unfunded burn,
+verifies supply, gross, two passports and sequence roundtrip. The port
+is NOT wired into SDK staking/gov dependency injection yet, and does not
+authenticate the higher-level slash or deposit decision. Do not mix with
+operation-level burn wrappers for the same burn. Sequence is accounting
+identity, not upstream replay prevention. Universal interception, all
+other bank consumers, complete production authority and independent
+validator acceptance remain open. No live migration or ordinary daemon
+change. New CI pending.

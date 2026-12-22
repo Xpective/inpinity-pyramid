@@ -1,0 +1,102 @@
+package keeper
+
+import(
+ "context"
+ "crypto/sha256"
+ "encoding/hex"
+ "encoding/json"
+ "fmt"
+ "strconv"
+
+ sdkmath "cosmossdk.io/math"
+ storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
+ sdk "github.com/cosmos/cosmos-sdk/types"
+ govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
+ stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
+)
+
+const gatewaySequenceKey="bank-burn-sequence/v1"
+const gatewayDomain="inpinity.native-bank-burn.v1"
+
+// Restricted port, not the raw BaseKeeper or unchecked balance setter.
+type gatewayBank interface{
+ Bank
+ stakingtypes.BankKeeper
+ govtypes.BankKeeper
+}
+type BurnGateway struct{
+ gatewayBank
+ ledger Keeper
+}
+var _ stakingtypes.BankKeeper=BurnGateway{}
+var _ govtypes.BankKeeper=BurnGateway{}
+
+// NewBurnGateway constructs a restricted bank port for privileged
+// staking and governance consumers. It is not a public message. The raw
+// bank must be the same SDK bank keeper used by the monetary ledger.
+// Do not use together with ApplyHistoricalSlash/ApplyStakingBurn for
+// the same operation: those wrappers already account for the burn.
+func NewBurnGateway(key *storetypes.KVStoreKey,bank gatewayBank,cfg Config)(BurnGateway,error){
+ if cfg.Denom!="uinpi"{return BurnGateway{},fmt.Errorf("native burn gateway denomination")}
+ k,err:=New(key,bank,cfg);if err!=nil{return BurnGateway{},err}
+ return BurnGateway{bank,k},nil
+}
+
+// Consumers of this port have no mint authority. Issuance remains the
+// responsibility of the privileged Monetary keeper using the raw bank.
+func(BurnGateway) MintCoins(context.Context,string,sdk.Coins)error{
+ return fmt.Errorf("burn gateway cannot mint")
+}
+func(g BurnGateway) Sequence(ctx sdk.Context)(uint64,error){
+ if err:=g.ledger.checkContext(ctx);err!=nil{return 0,err}
+ raw:=ctx.KVStore(g.ledger.key).Get([]byte(gatewaySequenceKey))
+ if raw==nil{return 0,nil}
+ n,err:=strconv.ParseUint(string(raw),10,64)
+ if err!=nil||n==0||strconv.FormatUint(n,10)!=string(raw){return 0,fmt.Errorf("invalid burn gateway sequence")}
+ return n,nil
+}
+
+// BurnCoins intercepts only calls routed through this port. It records
+// the exact bank burn, passport and monotonically increasing sequence in
+// one SDK cache. Sequence gives a unique deterministic accounting ID,
+// NOT evidence that a slash or governance decision was authorized or
+// that the upstream operation itself is not a replay.
+func(g BurnGateway) BurnCoins(c context.Context,module string,coins sdk.Coins)error{
+ ctx:=sdk.UnwrapSDKContext(c)
+ if ctx.ExecMode()!=sdk.ExecModeFinalize{return fmt.Errorf("burn gateway requires FinalizeBlock")}
+ if !coins.IsValid()||len(coins)!=1||coins[0].Denom!=g.ledger.config.Denom||!coins[0].Amount.IsPositive(){
+  return fmt.Errorf("burn gateway requires positive native amount")
+ }
+ kind:=""
+ switch module{
+ case stakingtypes.BondedPoolName,stakingtypes.NotBondedPoolName:kind="staking-bank"
+ case govtypes.ModuleName:kind=govtypes.ModuleName
+ default:return fmt.Errorf("burn gateway module not allowed")
+ }
+ cache,write:=ctx.CacheContext()
+ if err:=g.ledger.nativeParameters(cache);err!=nil{return err}
+ state,err:=g.ledger.State(cache);if err!=nil{return err}
+ if !g.ledger.currentOrdinal(cache,state){return fmt.Errorf("burn gateway ordinal mismatch")}
+ seq,err:=g.Sequence(cache);if err!=nil{return err}
+ if seq==^uint64(0){return fmt.Errorf("burn gateway sequence exhausted")}
+ seq++
+ n:=coins[0].Amount
+ identity,err:=json.Marshal(struct{
+  Domain,Chain,Root,Module,Denom,Amount string
+  Height int64
+  Ordinal,Sequence uint64
+ }{gatewayDomain,g.ledger.config.ChainID,g.ledger.config.Root,module,g.ledger.config.Denom,n.String(),cache.BlockHeight(),state.Ordinal,seq})
+ if err!=nil{return err}
+ sum:=sha256.Sum256(identity)
+ id:=hex.EncodeToString(sum[:])
+ _,err=g.ledger.applyBurn(cache,kind,id,func(inner sdk.Context)(sdkmath.Int,error){
+  before:=g.ledger.balance(inner,module)
+  if before.LT(n){return sdkmath.ZeroInt(),fmt.Errorf("unfunded module burn")}
+  if err:=g.gatewayBank.BurnCoins(inner,module,coins);err!=nil{return sdkmath.ZeroInt(),err}
+  if !g.ledger.balance(inner,module).Equal(before.Sub(n)){return sdkmath.ZeroInt(),fmt.Errorf("module burn delta mismatch")}
+  return n,nil
+ })
+ if err!=nil{return err}
+ cache.KVStore(g.ledger.key).Set([]byte(gatewaySequenceKey),[]byte(strconv.FormatUint(seq,10)))
+ write();return nil
+}

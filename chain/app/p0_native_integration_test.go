@@ -29,6 +29,7 @@ import(
  authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
  banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
  stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
+ govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
  minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
  "github.com/stretchr/testify/require"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
@@ -375,6 +376,40 @@ func TestP0NativeIntegratedBank(t *testing.T){
  t.Log("PASS SDK ModuleManager EndBlock rejects actual unbooked burn and emits reconciled settlement")
  unchanged,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err);require.Equal(t,afterRed,unchanged)
  t.Log("PASS actual historical SDK redelegation slash: source/destination delta, old unbonding unchanged, gross conservation, unbooked burn rejected")
+ // Actual native SDK BankKeeper through the restricted burn port.
+ // This discarded cache does not alter the live test's staking or gov
+ // decisions. Directly invoking the port tests accounting, not authority.
+ trial,_:=ctx.WithExecMode(sdk.ExecModeFinalize).CacheContext()
+ gateway,err:=money.NewBurnGateway(key,a.BankKeeper,money.Config{ChainID:restoreChain,Denom:p0Denom,Root:money.GenesisRoot,StartHeight:2});require.NoError(t,err)
+ seq,err:=gateway.Sequence(trial);require.NoError(t,err);require.Zero(t,seq)
+ require.Error(t,gateway.MintCoins(trial,money.ModuleName,p0Coins(sdkmath.OneInt())))
+ require.Error(t,gateway.BurnCoins(trial,money.ModuleName,p0Coins(sdkmath.OneInt())))
+ require.Error(t,gateway.BurnCoins(trial,govtypes.ModuleName,sdk.NewCoins(sdk.NewInt64Coin("stake",1))))
+ require.Error(t,gateway.BurnCoins(trial.WithExecMode(sdk.ExecModeCheck),govtypes.ModuleName,p0Coins(sdkmath.OneInt())))
+ beforeGateway,err:=k.VerifyBlockSettlement(trial);require.NoError(t,err)
+ beforeAudit,err:=k.AuditBurns(trial,1000);require.NoError(t,err)
+ require.NoError(t,a.BankKeeper.SendCoinsFromAccountToModule(trial,owner,govtypes.ModuleName,p0Coins(sdkmath.NewInt(17))))
+ require.NoError(t,gateway.BurnCoins(trial,govtypes.ModuleName,p0Coins(sdkmath.NewInt(7))))
+ require.NoError(t,gateway.BurnCoins(trial,govtypes.ModuleName,p0Coins(sdkmath.NewInt(10))))
+ require.Error(t,gateway.BurnCoins(trial,govtypes.ModuleName,p0Coins(sdkmath.NewIntFromBigInt(beforeGateway.ActualSupply.BigInt()))))
+ seq,err=gateway.Sequence(trial);require.NoError(t,err);require.Equal(t,uint64(2),seq)
+ afterGateway,err:=k.VerifyBlockSettlement(trial);require.NoError(t,err)
+ require.Equal(t,beforeGateway.Gross,afterGateway.Gross)
+ require.Equal(t,beforeGateway.ActualSupply.SubRaw(17),afterGateway.ActualSupply)
+ require.Equal(t,beforeGateway.ExternalBurned.AddRaw(17),afterGateway.ExternalBurned)
+ gatewayAudit,err:=k.AuditBurns(trial,1000);require.NoError(t,err)
+ require.Equal(t,beforeAudit.Records+2,gatewayAudit.Records)
+ require.Equal(t,beforeAudit.ExternalBurned.AddRaw(17),gatewayAudit.ExternalBurned)
+ // Archive includes the sequence, so restoring the exact store cannot
+ // reset this operation-ID namespace.
+ gatewayArchive,gatewayPin,err:=k.ExportStore(trial);require.NoError(t,err)
+ var gatewayDoc money.StoreArchive;require.NoError(t,json.Unmarshal(gatewayArchive,&gatewayDoc))
+ recoveredGateway,_:=trial.CacheContext()
+ for _,row:=range gatewayDoc.Rows{recoveredGateway.KVStore(key).Delete(row.Key)}
+ require.NoError(t,k.ImportStore(recoveredGateway,gatewayArchive,gatewayPin))
+ seq,err=gateway.Sequence(recoveredGateway);require.NoError(t,err);require.Equal(t,uint64(2),seq)
+ unchangedGateway,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err);require.Equal(t,afterRed,unchangedGateway)
+ t.Log("PASS restricted SDK BankKeeper burn gateway: actual gov module burns, two passports, mint/foreign/module/simulation rejection, atomic failure, archived sequence")
  // Same-chain SDK x/upgrade migration of the monetary store only. Existing
  // native balances, receipts, closed fund and Pyramid root are preserved.
  upgradeHeight:=a.LastBlockHeight()+2
