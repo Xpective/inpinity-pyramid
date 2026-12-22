@@ -1294,3 +1294,8 @@ Separate temporary app overlay with disposable explicit account authority, real 
 ### Knowledge State Proof V1
 
 Fixed AI-store membership verification, portable witness cross-check and actual inclusion-height successor binding. Prepared committed ABCI store-query and cold-recovery tests; positive real-network signed knowledge proof still open. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-state-proof-v1--exact-committed-record).
+
+
+### Knowledge Scheduler V1
+
+Explicit local 100-block work planning, latest-only study capture, pending-archive priority and unsigned witness outbox with replay checks. No autonomous signing, polling or authenticated head reconciliation yet. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-scheduler-v1--explicit-offline-work-planning).

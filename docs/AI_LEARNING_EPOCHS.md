@@ -616,3 +616,55 @@ genesis state, semantic truth, actual knowledge existence at W, or
 active AI restoration. App genesis codec integration, actual network
 governance/authority policy, scheduler, and long-term retention
 remain separate. No migration or production wiring. New CI required.
+
+
+### Knowledge Scheduler V1 — explicit offline work planning
+
+The new knowledge/continuity_scheduler.py and knowledge_scheduler.py
+provide a one-shot planning and preparation layer, outside consensus.
+The existing 12-block learning reports, 100-block study passports,
+page hashes, index format and native keeper are unchanged.
+Inputs: explicit observed tip, network and genesis identity, independently
+retained archive tail, and supplied keeper window and record pin.
+None of the height/head observations are independently authenticated.
+A window W becomes eligible at observed tip W+2 (the successor exists
+and is historical). This deliberately conservative candidate policy
+matches the existing recovery scheduler, not a consensus requirement.
+
+Four actions: idle; capture_current (latest eligible window only);
+prepare_existing (prioritize the selected archived tip over new capture);
+reconcile_archive (keeper observation ahead of selected archive).
+Missing windows are counted, never filled retroactively with current
+knowledge. A same-window archive/keeper comparison does not authenticate
+their content equivalence. There is no global latest-head discovery or
+fork choice. An explicitly empty archive pin selects an initial lineage.
+
+**Super-Idee — Gap-aware Knowledge Outbox:** a domain-separated plan
+pin binds the supplied observations, selected archive and proposed
+action. Explicit capture and prepare rederive the plan and reject
+changed inputs. Capture replays the public Celestial/Flower study
+and publishes one existing immutable archive page. It does not claim
+the contents existed at the historical window. Prepare replays the
+selected archive and checks the independently supplied index pin,
+tip/count, identity, exact passport/content/page against the archive;
+then exports an unsigned work envelope binding the expected previous
+keeper record, portable proof and plan pin. It does not authenticate
+the whole derived index independently, grant signing authority,
+sign/broadcast or advance a mutable cursor. The operator retains
+the returned archive pin separately and builds an index using the
+existing index CLI. Identical retries are deterministic with identical
+inputs; stale supplied observations may still be stale in reality.
+Plan pins do not authorize any future capture parameters.
+
+CLI: python3 -B chain/ai-engine/knowledge_scheduler.py --help
+(plan, capture, prepare). Capture and prepare are explicit invocations;
+prepare uses exclusive local output publication. No network calls,
+background loop, automatic transaction, private learning database,
+full active Genome capture or app changes. Tests cover 100/101/102
+boundaries, missing windows after downtime, replay-safe identical retry,
+pending archive priority, index binding, changed plan, wrong identity,
+and keeper-ahead reconciliation. New CI required. Next: read-only
+authenticated observation adapter, proof-backed keeper reconciliation,
+operator approval and a local Explorer history/outbox view. Actual
+scheduler polling, authority assignment, transaction inclusion and
+signed network state proof require further acceptance.
