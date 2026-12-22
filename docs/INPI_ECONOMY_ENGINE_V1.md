@@ -468,3 +468,10 @@ consecutive ordinal mapping; signed receipt + exact balance delta and
 actual bank reserve/claim. Separate native network signed paid transfer
 and header receipt verification; common real-network Rarity execution
 still open. No policy changes to existing signed receipt requirements.
+
+Privileged execution recorder candidate derives receipt directly around
+actual SDK ante/post transaction paths; success-only persistent proof
+and historical resolver. Isolated SDK payout uses persisted receipt and
+committed Pyramid score, no manual fund observation. Native network
+proves stored receipt against signed AppHash alongside four balances.
+Public claim/auth wiring and multi-validator funded payout still open.

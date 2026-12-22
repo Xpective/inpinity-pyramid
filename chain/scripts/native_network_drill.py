@@ -55,7 +55,7 @@ def build(tmp,network):
     canonical_digits.export_vectors(registry,report,vectors)
     segment=json.loads(vectors.read_text())["Segment"]
     text=app.read_text()
-    text=replace_once(text,'"context"','"context"\n\t"fmt"\n\t"path/filepath"\n\tp0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"\n\tp0range "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rangestore"')
+    text=replace_once(text,'"context"','"context"\n\t"fmt"\n\t"path/filepath"\n\tp0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"\n\tp0range "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rangestore"\n\tp0receipt "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"')
     # Only the four exact generated homes are accepted by the replacement
     # App constructor. The binary and overlay are destroyed on exit.
     homes=[str(tmp/"nodes"/f"validator{i}") for i in range(4)]
@@ -96,6 +96,11 @@ def build(tmp,network):
                     return nil
                 }),'''
     text=replace_once(text,'appOpts, // supply app options',hook)
+    text=replace_once(text,'if err := app.Load(loadLatest); err != nil {','''recorder,err:=p0receipt.NewRecorder(p0Key,app.BankKeeper,p0money.GenesisRoot,"uinpi",2)
+    if err!=nil{panic(err)}
+    app.SetAnteHandler(recorder.Ante(app.AnteHandler()))
+    app.SetPostHandler(recorder.Post)
+    if err := app.Load(loadLatest); err != nil {''')
     (overlay_dir/"app.go").write_text(text)
     spec=overlay_dir/"overlay.json"
     spec.write_text(json.dumps({"Replace":{str(x):str(overlay_dir/x.name) for x in (config,app,sdk_config)}}))
@@ -188,19 +193,20 @@ def paid_transfer(binary,home,env,rpc,port,api,network,recipient):
     def key(address):
         return sp.check_output(["go","run","-mod=readonly","./cmd/checkpointverify","--bank-key",address],
                                cwd=CHAIN,text=True,timeout=120).strip()
-    def state(key,height):
-        response=rpc("abci_query",path=json.dumps("/store/bank/key"),data="0x"+key,height=height,prove="true")["response"]
+    def state(key,height,store="bank"):
+        response=rpc("abci_query",path=json.dumps("/store/"+store+"/key"),data="0x"+key,height=height,prove="true")["response"]
         require(number(response.get("code",0))==0 and number(response["height"])==height,"bank proof query")
         require(base64.b64decode(response["key"],validate=True).hex()==key,"bank proof key")
         return {"Key":response["key"],"Value":response["value"],"Proof":response["proofOps"]}
     sk,rk=key(sender),key(recipient)
     evidence={"Headers":headers,"Tx":included["tx"],"SenderBefore":state(sk,h-1),"SenderAfter":state(sk,h),
-              "RecipientBefore":state(rk,h-1),"RecipientAfter":state(rk,h)}
+              "RecipientBefore":state(rk,h-1),"RecipientAfter":state(rk,h),
+              "ExecutionReceipt":state(f"observed/v1/{h:020d}/{0:020d}".encode().hex(),h,"p0_native_network_fixture")}
     def verify_bank(anchor,check=True):
         return sp.run(["go","run","-mod=readonly","./cmd/checkpointverify","--paid-bank",anchor],
                       cwd=CHAIN,input=json.dumps(evidence).encode(),stdout=sp.PIPE,stderr=sp.PIPE,check=check,timeout=120)
     verified=json.loads(verify_bank(anchor).stdout)
-    require(verified["four_bank_memberships_verified"] and verified["tx_hash"]==txid and
+    require(verified["four_bank_memberships_verified"] and verified["execution_receipt_verified"] and verified["tx_hash"]==txid and
             verified["fee_units"]==str(fee) and verified["amount_units"]==str(amount),"paid bank proof mismatch")
     require(verify_bank("0"*64,False).returncode!=0,"foreign anchor accepted")
     evidence["SenderAfter"]=evidence["SenderBefore"]

@@ -25,7 +25,7 @@ def run():
         text=replace_once(text,'blockAccAddrs = []string{','blockAccAddrs = []string{\n\t\t'+'\n\t\t'.join('"'+n+'",' for n in names))
         (tmp/"app_config.go").write_text(text)
         text=app.read_text()
-        text=replace_once(text,'"context"','"context"\n\t"fmt"\n\tp0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"')
+        text=replace_once(text,'"context"','"context"\n\t"fmt"\n\tp0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"\n\tp0receipt "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"')
         # This callback is present only in the temporary test overlay. It
         # deliberately replaces legacy x/mint issuance, not app consensus.
         hook='''appOpts, // supply app options
@@ -40,6 +40,13 @@ def run():
                     return k.EmitBlock(ctx)
                 }), // isolated overlay only'''
         text=replace_once(text,'appOpts, // supply app options',hook)
+        text=replace_once(text,'if err := app.Load(loadLatest); err != nil {','''key,ok:=appOpts.Get("p0-monetary-key").(*storetypes.KVStoreKey)
+    if !ok||key==nil{panic("missing test receipt key")}
+    recorder,err:=p0receipt.NewRecorder(key,app.BankKeeper,p0money.GenesisRoot,"uinpi",2)
+    if err!=nil{panic(err)}
+    app.SetAnteHandler(recorder.Ante(app.AnteHandler()))
+    app.SetPostHandler(recorder.Post)
+    if err := app.Load(loadLatest); err != nil {''')
         (tmp/"app.go").write_text(text)
         overlay=tmp/"overlay.json"
         overlay.write_text(json.dumps({"Replace":{str(config):str(tmp/"app_config.go"),str(app):str(tmp/"app.go")}}))

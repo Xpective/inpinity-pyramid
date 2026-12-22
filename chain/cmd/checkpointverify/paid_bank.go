@@ -21,6 +21,9 @@ import (
  signing "github.com/cosmos/cosmos-sdk/types/tx/signing"
  banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
  "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rangestore"
+ "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"
+ "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+ "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rarity"
 )
 
 const nativeDenom="uinpi"
@@ -78,14 +81,17 @@ func decodeNativeSend(raw []byte)(bankTransfer,error){
 
 // A zero balance needs a distinct non-membership proof. This initial
 // verifier deliberately supports positive balances only.
+func verifyKV(root []byte,store string,key []byte,v rangestore.StateValue,max int)error{
+ if len(root)!=32||!bytes.Equal(v.Key,key)||len(v.Value)==0||len(v.Value)>max||v.Proof==nil||len(v.Proof.Ops)!=2{return fmt.Errorf("invalid KV membership")}
+ if v.Proof.Ops[0].Type!=storetypes.ProofOpIAVLCommitment||v.Proof.Ops[1].Type!=storetypes.ProofOpSimpleMerkleCommitment{return fmt.Errorf("proof types")}
+ for _,op:=range v.Proof.Ops{if len(op.Data)>4*1024*1024{return fmt.Errorf("proof budget")}}
+ path:=cmtmerkle.KeyPath{}.AppendKey([]byte(store),cmtmerkle.KeyEncodingURL).AppendKey(key,cmtmerkle.KeyEncodingHex)
+ return rootmulti.DefaultProofRuntime().VerifyValue(v.Proof,root,path.String(),v.Value)
+}
 func verifyBankBalance(root []byte,owner sdk.AccAddress,v rangestore.StateValue)(sdkmath.Int,error){
  fail:=func()(sdkmath.Int,error){return sdkmath.ZeroInt(),fmt.Errorf("invalid bank balance proof")}
  key,err:=bankKey(owner)
- if err!=nil||len(root)!=32||!bytes.Equal(v.Key,key)||len(v.Value)==0||len(v.Value)>1024||v.Proof==nil||len(v.Proof.Ops)!=2{return fail()}
- if v.Proof.Ops[0].Type!=storetypes.ProofOpIAVLCommitment||v.Proof.Ops[1].Type!=storetypes.ProofOpSimpleMerkleCommitment{return fail()}
- for _,op:=range v.Proof.Ops{if len(op.Data)>4*1024*1024{return fail()}}
- path:=cmtmerkle.KeyPath{}.AppendKey([]byte(banktypes.StoreKey),cmtmerkle.KeyEncodingURL).AppendKey(key,cmtmerkle.KeyEncodingHex)
- if err:=rootmulti.DefaultProofRuntime().VerifyValue(v.Proof,root,path.String(),v.Value);err!=nil{return fail()}
+ if err!=nil||verifyKV(root,banktypes.StoreKey,key,v,1024)!=nil{return fail()}
  amount,err:=banktypes.BalanceValueCodec.Decode(v.Value)
  if err!=nil||amount.IsNil()||!amount.IsPositive(){return fail()}
  return amount,nil
@@ -95,6 +101,7 @@ type paidBankEvidence struct{
  Headers evidence
  Tx []byte
  SenderBefore,SenderAfter,RecipientBefore,RecipientAfter json.RawMessage
+ ExecutionReceipt json.RawMessage
 }
 func runPaidBank(in io.Reader,out io.Writer,expected string)error{
  raw,err:=io.ReadAll(io.LimitReader(in,limit+1))
@@ -118,11 +125,26 @@ func runPaidBank(in io.Reader,out io.Writer,expected string)error{
  ra,err:=read(after,transfer.To,e.RecipientAfter);if err!=nil{return err}
  if !sb.Sub(sa).Equal(transfer.Amount.Add(transfer.Fee))||!ra.Sub(rb).Equal(transfer.Amount){return fmt.Errorf("native balance delta mismatch")}
  h:=sha256.Sum256(e.Tx)
+ receiptVerified:=false
+ if len(e.ExecutionReceipt)>0{
+  // This optional receipt uses the exact guarded native fixture store,
+  // not a user-selected production store or an asserted event attribute.
+  var value rangestore.StateValue
+  if err:=cmtjson.Unmarshal(e.ExecutionReceipt,&value);err!=nil{return err}
+  if err:=verifyKV(after,"p0_native_network_fixture",eligibility.ObservationKey(uint64(v.Height),0),value,4096);err!=nil{return err}
+  var o eligibility.Observed
+  if err:=json.Unmarshal(value.Value,&o);err!=nil{return err}
+  f:=eligibility.Fund{Chain:v.Network,Root:keeper.GenesisRoot,BlockHash:v.Block,Policy:rarity.PolicyV1,Height:uint64(v.Height),Ordinal:uint64(v.Height)-1,Slot:uint64(v.Height)-1}
+  want:=eligibility.Receipt{Fund:f,Owner:hx(transfer.From),TxHash:hx(h[:]),TxIndex:0}
+  if o.Receipt!=want||o.Code!=0||!o.SingleAuthenticatedSigner||o.FeeDenom!=nativeDenom||o.PaidFee.IsNil()||!o.PaidFee.Equal(transfer.Fee){return fmt.Errorf("committed execution receipt mismatch")}
+  receiptVerified=true
+ }
  return json.NewEncoder(out).Encode(map[string]any{"schema":"inpinity.paid-bank-proof.study.v1",
   "network":v.Network,"height":v.Height,"block_hash":v.Block,"following_block":v.FollowingBlock,
   "tx_hash":hx(h[:]),"owner_hex":hx(transfer.From),"recipient_hex":hx(transfer.To),
   "denom":nativeDenom,"amount_units":transfer.Amount.String(),"fee_units":transfer.Fee.String(),
   "prior_app_hash":v.Rows[0].PriorApp,"after_app_hash":v.AppHash,
   "inclusion_and_code_verified_relative_to_anchor":true,"four_bank_memberships_verified":true,
-  "paid_fee_verified_relative_to_anchor":true,"independent_chain_trust":false,"rarity_admission_authorized":false})
+  "paid_fee_verified_relative_to_anchor":true,"execution_receipt_verified":receiptVerified,
+  "independent_chain_trust":false,"rarity_admission_authorized":false})
 }

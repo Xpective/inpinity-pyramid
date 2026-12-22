@@ -550,3 +550,16 @@ signed header AppHashes and reconciles exact amount and fee. Positive
 balance only; trusted successor hash remains required, no independent
 ante replay or Rarity authority. Network negative tests stale proof/wrong
 anchor. New CI pending; no production gates closed.
+
+Receipt Recorder candidate wraps genuine SDK ante handler, observes exact
+fee debit after signature/fee checks, captures actual FinalizeBlock
+header hash/height/ordinal/index/tx hash, persists only after successful
+post-handler execution with exact sender debit/recipient credit. Uses
+per-transaction SDK context and rollback, no RPC event assumptions.
+Isolated overlay installs recorder only before Load; ordinary app untouched.
+Canonical slot 108 payout fixture now reads actual persisted observation
+via historical CommittedResolver and re-derives score from Pyramid state;
+failed transfer exclusion and forged fund identity tested. Native network
+paid-bank proof adds optional fifth committed membership for execution
+receipt, matched against header/tx/fee; not itself a payout. Latest CI
+required, no network-wide rarity claim handler, no production authority.

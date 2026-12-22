@@ -6,6 +6,7 @@ import(
  "crypto/sha256"
  "encoding/hex"
  "encoding/json"
+ "fmt"
  "math/rand"
  "testing"
  "time"
@@ -255,10 +256,21 @@ func TestP0NativeIntegratedBank(t *testing.T){
  raw,err=actual.Receipt.SignBytes();require.NoError(t,err)
  sig,err=priv.Sign(raw);require.NoError(t,err)
  signed:=eligibility.Signed{Receipt:actual.Receipt,PublicKey:priv.PubKey().Bytes(),Signature:sig}
- resolver2:=p0Resolver{score,actual}
+ stored,err:=eligibility.ReadObserved(ctx,key,uint64(target),0);require.NoError(t,err)
+ require.Equal(t,actual,stored)
+ scoreOf:=func(c sdk.Context,f eligibility.Fund)(uint32,error){
+  snapshot,err:=a.PyramidKeeper.ReadSlotSnapshot(c);if err!=nil{return 0,err}
+  _,err=snapshot.Descriptor();if err!=nil{return 0,err}
+  if f.Root!=hex.EncodeToString(snapshot.Root[:])||f.Slot==0||f.Slot>snapshot.Count{return 0,fmt.Errorf("fund score profile")}
+  dna,err:=rarity.AnalyzeV1(f.Slot-1,snapshot.Pi,snapshot.Phi);return dna.Score,err
+ }
+ resolver2:=eligibility.CommittedResolver{Context:ctx,Key:key,ScoreOf:scoreOf}
  // Fund must be historical before reservation, and exactly ordinal 108.
  require.Error(t,k.ReserveRarity(ctx,resolver2,actualFund,fee,p0Amount(t,"2"),slot+10,[]eligibility.Signed{signed}))
  step(target+1);ctx=view()
+ resolver2.Context=ctx
+ forged:=actualFund;forged.BlockHash=hex.EncodeToString(make([]byte,32))
+ _,err=resolver2.Transaction(forged,0);require.Error(t,err)
  beforeClaim:=a.BankKeeper.GetBalance(ctx,owner,p0Denom).Amount
  supplyBefore:=a.BankKeeper.GetSupply(ctx,p0Denom).Amount
  require.NoError(t,k.ReserveRarity(ctx,resolver2,actualFund,fee,p0Amount(t,"2"),slot+10,[]eligibility.Signed{signed}))
@@ -270,5 +282,14 @@ func TestP0NativeIntegratedBank(t *testing.T){
  step(target+2)
  record,err:=k.RarityFund(view(),slot);require.NoError(t,err)
  require.True(t,record.Closed);require.True(t,record.Claims[0].Claimed)
- t.Log("PASS actual SDK bank rarity payout at real Genesis slot 108 / ordinal 108 with signed receipt; ABCI block hash fixture")
+ // A real failed MsgSend still pays its ante fee, but must NOT get a
+ // successful execution observation, even with a valid block hash.
+ failedHeight:=target+3
+ failed:=sign(priv,fee,banktypes.NewMsgSend(owner,peer,p0Coins(p0Amount(t,"1000000"))))
+ failHash:=sha256.Sum256([]byte("disposable failed transfer header"))
+ rejected,err:=a.FinalizeBlock(&abci.RequestFinalizeBlock{Height:failedHeight,Hash:failHash[:],Time:start.Add(time.Duration(failedHeight)*time.Second),NextValidatorsHash:validators.Hash(),Txs:[][]byte{failed}})
+ require.NoError(t,err);require.Len(t,rejected.TxResults,1);require.NotZero(t,rejected.TxResults[0].Code)
+ _,err=a.Commit();require.NoError(t,err)
+ _,err=eligibility.ReadObserved(view(),key,uint64(failedHeight),0);require.Error(t,err)
+ t.Log("PASS actual SDK bank rarity payout at real Genesis slot 108 / ordinal 108 with committed ante/post receipt; failed send excluded; ABCI block hash fixture")
 }
