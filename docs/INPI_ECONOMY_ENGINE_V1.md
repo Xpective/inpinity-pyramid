@@ -421,3 +421,8 @@ Native wide drill is a separate disposable uinpi candidate with display
 inpi, exponent 18 and existing 10^6 SDK reduction. It observes actual
 staking and F1 reward state without choosing the production denomination
 or validating a new reduction. 10^18 reduction remains an open blocker.
+
+Separated keeper candidate implements single-block emission only, with
+own proposed module names and cached bank port. Reserve spend and other
+burn operations need a separately integrated counter/authority path before
+activation. The existing actual SDK laboratory remains intact.

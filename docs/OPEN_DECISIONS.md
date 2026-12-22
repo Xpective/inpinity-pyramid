@@ -379,3 +379,8 @@ open. Certificate is an integrity artifact, not release authority.
 Canonical digit pipeline uses exact integer intervals plus mpmath as a
 cross-check, not an external signer oracle. Actual extension data remains
 candidate range evidence until authenticated registry rules are approved.
+
+Candidate first eligible block H0 maps ordinal=height-H0+1, no arbitrary
+range mint in the new keeper. No DEC-002 closure. Rarity admission signature
+and committed-source contract are separate from reserve settlement; no
+production source implementation or group identity authentication yet.

@@ -314,3 +314,17 @@ validator power and F1 outstanding/commission reads. Default SDK reduction
 remains 10^6; 1 INPI would have power 10^12 and cap is unsafe at that
 reduction. Does not change global SDK config or test a 10^18 reduction,
 actual F1 withdrawal or final native denom. New CI pending.
+
+Non-wired SDK Monetary Keeper candidate chain/x/monetary/keeper: own
+module-account permission plan (minter/burner only on monetary account,
+none on six buckets), explicit config persisted, single ordinal per
+candidate eligible block, cache atomicity, bank supply and bucket deltas,
+reopen and cap tests. Its isolated fake Bank port uses the same SDK
+multistore; actual BankKeeper integration remains in the previous app
+laboratory. No new app registration or account permissions. Emission only;
+additional burn/claim settlement integration deliberately not enabled.
+chain/x/monetary/eligibility binds signed receipts to exact fund context,
+verified rarity and committed transaction resolver, success, actual paid
+fee, single signer, one owner/tx/index per batch. Resolver must be backed
+by authenticated committed execution; synthetic test resolver is not that
+implementation. No Sybil identity proof, real payout or consensus change.
