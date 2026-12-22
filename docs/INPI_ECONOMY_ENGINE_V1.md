@@ -481,3 +481,9 @@ the disposable converted SDK successor, reconciles actual payout with
 historical reward/outstanding state and checks unchanged supply and
 post-withdrawal re-export. This does not resolve source precision,
 opaque state, all historical F1 rounding scenarios or same-chain upgrade.
+
+Guarded native network candidate exercises actual slot 108 via
+pre-signed transfer, detached receipt signature, atomic singleton
+reservation and payout, failed signature/replay and signed AppHash fund
+proof. Fixture-only memo carrier is not a public claim message or approved
+fund selection policy. CI required, production unchanged.

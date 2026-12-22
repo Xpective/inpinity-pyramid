@@ -176,7 +176,8 @@ func main(){
  }else if len(os.Args)==3&&os.Args[1]=="--single-tx"{err=runSingleTx(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==3&&os.Args[1]=="--paid-bank"{err=runPaidBank(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==3&&os.Args[1]=="--bank-key"{err=printBankKey(os.Stdout,os.Args[2])
+ }else if len(os.Args)==3&&os.Args[1]=="--rarity-fund"{err=runRarityFund(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==1{err=run(os.Stdin,os.Stdout)
- }else{err=fmt.Errorf("usage: checkpointverify [--adjacent|--range|--single-tx|--paid-bank trusted-block-hash] or --bank-key address")}
+ }else{err=fmt.Errorf("usage: checkpointverify [--adjacent|--range|--single-tx|--paid-bank|--rarity-fund trusted-block-hash] or --bank-key address")}
  if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
 }

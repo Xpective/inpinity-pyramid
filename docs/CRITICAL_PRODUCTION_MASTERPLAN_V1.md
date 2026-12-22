@@ -680,3 +680,20 @@ flowchart TD
 ```
 
 Arbeitspakete können parallel vorbereitet werden; der finale integrierte Abnahmelauf muss denselben gepinnten Release-Kandidaten verwenden. Alle 24 Kriterien sind Pflicht, keine optionale Ideenliste. Für jedes Kriterium Evidenz mit Commit, Pfad, Testname, CI-Lauf/Betreiberbericht, Prüfer, Abnahmestufe und ggf. offenen Abweichungen dokumentieren. Bereits bestandene Teilnachweise wiederverwenden, nicht neu erfinden. CI-Erfolg allein schließt keine unabhängigen Betreiber-, Review- oder Aktivierungsgates. Bei jedem Entwicklungsbatch diese sechs Gates zusammen mit den bisherigen P0-Blockern prüfen; offene Punkte dürfen nicht durch neue optionale Features verdrängt werden. Keine neue Ideen-ID, kein Live-Upgrade, kein Reset, keine Änderung des Konsensalgorithmus und keine Vermögensbewegung durch diesen Eintrag.
+
+2968833 full Go and repository CI SUCCESS (51017732470,51017732442):
+all four historical bank proofs and persisted execution receipt verified;
+actual imported native F1 payout 259308000000000 base units, unchanged
+supply and exact re-export. 09d4e4c mandatory F1–F6 acceptance additions
+preserved. New guarded four-validator rarity lifecycle candidate uses
+actual slot 108 / ordinal 108 / height 109 with normal consensus timing,
+pre-signed fund transfer, existing test keyring detached receipt signature,
+fixture-only authenticated bank-send memo carrier; same sender verified
+via recorder, canonical Pyramid score, atomic reserve/claim, 2-INPI budget,
+invalid signature and replay rollback. Signed successor AppHash proves
+closed fund record, all four peers compare after restart, expected rarity
+reserve net of payout. No general public claim message or first-come fund
+policy; memo is temporary fixture transport and not an approved interface.
+Timing-sensitive network test and latest CI pending. No production gate
+closed or live mutation. Final F3/DEC-002, regular release wiring and
+independent F5 validators still mandatory.

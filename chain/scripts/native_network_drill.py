@@ -37,6 +37,7 @@ def build(tmp,network):
     config=CHAIN/"app/app_config.go"
     app=CHAIN/"app/app.go"
     sdk_config=CHAIN/"app/config.go"
+    root_cmd=CHAIN/"cmd/chaind/cmd/root.go"
     names=["inpinity_monetary"]+["inpinity_monetary_"+v for v in BUCKETS]
     text=config.read_text()
     text=replace_once(text,'{Account: minttypes.ModuleName, Permissions: []string{authtypes.Minter}},',
@@ -55,7 +56,7 @@ def build(tmp,network):
     canonical_digits.export_vectors(registry,report,vectors)
     segment=json.loads(vectors.read_text())["Segment"]
     text=app.read_text()
-    text=replace_once(text,'"context"','"context"\n\t"fmt"\n\t"path/filepath"\n\tp0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"\n\tp0range "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rangestore"\n\tp0receipt "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"')
+    text=replace_once(text,'"context"','"context"\n\t"fmt"\n\t"path/filepath"\n\tp0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"\n\tp0range "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rangestore"\n\tp0receipt "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"\n\tp0rarity "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rarity"\n\tp0math "cosmossdk.io/math"\n\t"encoding/base64"\n\t"encoding/hex"\n\t"strings"')
     # Only the four exact generated homes are accepted by the replacement
     # App constructor. The binary and overlay are destroyed on exit.
     homes=[str(tmp/"nodes"/f"validator{i}") for i in range(4)]
@@ -99,11 +100,66 @@ def build(tmp,network):
     text=replace_once(text,'if err := app.Load(loadLatest); err != nil {','''recorder,err:=p0receipt.NewRecorder(p0Key,app.BankKeeper,p0money.GenesisRoot,"uinpi",2)
     if err!=nil{panic(err)}
     app.SetAnteHandler(recorder.Ante(app.AnteHandler()))
-    app.SetPostHandler(recorder.Post)
+    app.SetPostHandler(func(ctx sdk.Context,tx sdk.Tx,simulate,success bool)(sdk.Context,error){
+        out,err:=recorder.Post(ctx,tx,simulate,success)
+        if err!=nil||simulate||!success||ctx.ExecMode()!=sdk.ExecModeFinalize{return out,err}
+        memo,ok:=tx.(sdk.TxWithMemo)
+        if !ok||!strings.HasPrefix(memo.GetMemo(),"p0claim:"){return out,nil}
+        // ONLY the temporary network's preselected singleton fixture.
+        // No general first-come fund allocation and no production route.
+        if ctx.ChainID()!= '''+json.dumps(network)+''' || ctx.BlockHeight()<=109{return out,fmt.Errorf("fixture claim context")}
+        raw,err:=base64.StdEncoding.Strict().DecodeString(strings.TrimPrefix(memo.GetMemo(),"p0claim:"))
+        if err!=nil||len(raw)!=97{return out,fmt.Errorf("fixture claim encoding")}
+        fund,err:=p0receipt.ReadObserved(out,p0Key,109,0);if err!=nil{return out,err}
+        // The carrier itself must be a successful authenticated bank send
+        // by the same participant. A third party cannot create a fund.
+        carrier,err:=p0receipt.ReadObserved(out,p0Key,uint64(ctx.BlockHeight()),uint64(ctx.TxIndex()))
+        if err!=nil||carrier.Receipt.Owner!=fund.Receipt.Owner{return out,fmt.Errorf("fixture claim owner")}
+        resolver:=p0receipt.CommittedResolver{Context:out,Key:p0Key,ScoreOf:func(c sdk.Context,f p0receipt.Fund)(uint32,error){
+            if f.Height!=109||f.Slot!=108||f.Ordinal!=108{return 0,fmt.Errorf("fixture fund slot")}
+            snapshot,err:=app.PyramidKeeper.ReadSlotSnapshot(c);if err!=nil{return 0,err}
+            if _,err=snapshot.Descriptor();err!=nil{return 0,err}
+            if f.Root!=hex.EncodeToString(snapshot.Root[:])||f.Slot>snapshot.Count{return 0,fmt.Errorf("fixture root mismatch")}
+            dna,err:=p0rarity.AnalyzeV1(f.Slot-1,snapshot.Pi,snapshot.Phi);return dna.Score,err
+        }}
+        k,err:=p0money.New(p0Key,app.BankKeeper,p0money.Config{ChainID:ctx.ChainID(),Denom:"uinpi",Root:p0money.GenesisRoot,StartHeight:2})
+        if err!=nil{return out,err}
+        cache,write:=out.CacheContext()
+        // Candidate test budget 2 INPI, min fee 0.01, fixed expiry.
+        budget:=p0math.NewInt(2000000000000000000)
+        min:=p0math.NewInt(10000000000000000)
+        claim:=p0receipt.Signed{Receipt:fund.Receipt,PublicKey:raw[:33],Signature:raw[33:]}
+        if err=k.ReserveRarity(cache,resolver,fund.Receipt.Fund,min,budget,1000,[]p0receipt.Signed{claim});err!=nil{return out,err}
+        if err=k.ClaimRarity(cache,108,fund.Receipt.Owner);err!=nil{return out,err}
+        write();return out,nil
+    })
     if err := app.Load(loadLatest); err != nil {''')
     (overlay_dir/"app.go").write_text(text)
+    # A fixture-only signing command uses the existing temporary keyring.
+    # No secret key is exported and the ordinary chaind CLI is unchanged.
+    root=root_cmd.read_text()
+    root=replace_once(root,'"os"','"os"\n "io"\n "fmt"\n "encoding/json"\n "encoding/base64"\n "encoding/hex"\n "path/filepath"\n sdk "github.com/cosmos/cosmos-sdk/types"\n "github.com/cosmos/cosmos-sdk/crypto/keyring"\n "github.com/cosmos/cosmos-sdk/types/tx/signing"\n "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"')
+    root=replace_once(root,'rootCmd.AddCommand(releaseProfileCmd(), architectureProfileCmd())','''rootCmd.AddCommand(releaseProfileCmd(), architectureProfileCmd())
+    rootCmd.AddCommand(&cobra.Command{Use:"p0-sign-receipt",Args:cobra.NoArgs,RunE:func(cmd *cobra.Command,args []string)error{
+        cc:=client.GetClientContextFromCmd(cmd)
+        home,err:=filepath.Abs(cc.HomeDir)
+        if err!=nil||home!='''+json.dumps(homes[0])+'''{return fmt.Errorf("fixture signing home required")}
+        raw,err:=io.ReadAll(io.LimitReader(cmd.InOrStdin(),4097))
+        if err!=nil||len(raw)>4096{return fmt.Errorf("receipt size")}
+        var receipt eligibility.Receipt
+        if err=json.Unmarshal(raw,&receipt);err!=nil{return err}
+        if receipt.Fund.Chain!='''+json.dumps(network)+'''||receipt.Fund.Height!=109||receipt.Fund.Ordinal!=108||receipt.Fund.Slot!=108||receipt.TxIndex!=0{return fmt.Errorf("fixture receipt identity")}
+        msg,err:=receipt.SignBytes();if err!=nil{return err}
+        kr,err:=keyring.New(sdk.KeyringServiceName(),keyring.BackendTest,home,cmd.InOrStdin(),cc.Codec)
+        if err!=nil{return err}
+        sig,pub,err:=kr.Sign("validator0",msg,signing.SignMode_SIGN_MODE_DIRECT)
+        if err!=nil{return err}
+        if len(sig)!=64||len(pub.Bytes())!=33||hex.EncodeToString(pub.Address())!=receipt.Owner{return fmt.Errorf("fixture signer mismatch")}
+        _,err=fmt.Fprintln(cmd.OutOrStdout(),base64.StdEncoding.EncodeToString(append(pub.Bytes(),sig...)));return err
+    }})''')
+    (overlay_dir/"root.go").write_text(root)
     spec=overlay_dir/"overlay.json"
-    spec.write_text(json.dumps({"Replace":{str(x):str(overlay_dir/x.name) for x in (config,app,sdk_config)}}))
+    spec.write_text(json.dumps({"Replace":{str(x):str(overlay_dir/x.name) for x in (config,app,sdk_config,root_cmd)}}))
     binary=tmp/"chaind-native-fixture"
     sp.run(["go","build","-mod=readonly","-overlay="+str(spec),"-o",binary,"./cmd/chaind"],
            cwd=CHAIN,env=dict(os.environ,GOMAXPROCS="2"),check=True,timeout=180)
@@ -161,9 +217,25 @@ def paid_transfer(binary,home,env,rpc,port,api,network,recipient):
     sender=cli("keys","show","validator0","-a")
     require(sender!=recipient,"transfer destination")
     fee=UNIT//100;amount=UNIT
-    tx=json.loads(cli("tx","bank","send","validator0",recipient,str(amount)+DENOM,
-                      "--chain-id",network,"--node",f"tcp://127.0.0.1:{port}","--fees",str(fee)+DENOM,
-                      "--gas","250000","--broadcast-mode","sync","--yes","--output","json"))
+    # Pre-sign while the network progresses normally, then submit at the
+    # start of the target block's proposal interval. No proposal filter,
+    # synthetic ordinal jump, timestamp manipulation or key injection.
+    unsigned=home/"p0-fund-unsigned.json";signed=home/"p0-fund-signed.json"
+    unsigned.write_text(cli("tx","bank","send","validator0",recipient,str(amount)+DENOM,
+                            "--chain-id",network,"--node",f"tcp://127.0.0.1:{port}",
+                            "--fees",str(fee)+DENOM,"--gas","500000","--generate-only","--output","json"))
+    signed.write_text(cli("tx","sign",unsigned,"--from","validator0","--chain-id",network,
+                          "--node",f"tcp://127.0.0.1:{port}","--sign-mode","direct","--output","json"))
+    encoded=cli("tx","encode",signed)
+    raw=base64.b64decode(encoded,validate=True)
+    deadline=time.monotonic()+240
+    while True:
+        height=number(rpc("status")["sync_info"]["latest_block_height"])
+        require(height<=108 and time.monotonic()<deadline,"missed canonical rarity fund block")
+        if height==108:break
+        time.sleep(.025)
+    tx=rpc("broadcast_tx_sync",tx="0x"+raw.hex())
+    tx["txhash"]=tx["hash"]
     require(number(tx.get("code",0))==0,"native transfer CheckTx")
     txid=tx["txhash"].lower()
     deadline=time.monotonic()+30
@@ -172,6 +244,7 @@ def paid_transfer(binary,home,env,rpc,port,api,network,recipient):
         except (OSError,ValueError):
             require(time.monotonic()<deadline,"native transfer inclusion timeout");time.sleep(.1)
     h=number(included["height"])
+    require(h==109,"fund transaction must be at actual ordinal 108")
     require(number(included["tx_result"]["code"])==0 and number(included["index"])==0,"native transfer execution")
     deadline=time.monotonic()+30
     while number(rpc("status")["sync_info"]["latest_block_height"])<=h+1:
@@ -212,7 +285,58 @@ def paid_transfer(binary,home,env,rpc,port,api,network,recipient):
     evidence["SenderAfter"]=evidence["SenderBefore"]
     require(verify_bank(anchor,False).returncode!=0,"stale sender balance proof accepted")
     report.update(observed_fee_units=str(fee),sender_and_recipient_historical_rpc_balances_reconciled=True,
-                  fee_balance_state_proofs_verified=True,paid_bank_proof=verified,rarity_payout_in_this_network=False)
+                  fee_balance_state_proofs_verified=True,paid_bank_proof=verified)
+    receipt=json.loads(base64.b64decode(evidence["ExecutionReceipt"]["Value"],validate=True))["Receipt"]
+    signature=sp.check_output([binary,"p0-sign-receipt","--home",home],env=env,cwd=home,
+                  input=json.dumps(receipt),text=True,stderr=sp.DEVNULL,timeout=30).strip()
+    require(len(base64.b64decode(signature,validate=True))==97,"detached claim signature")
+    def claim(memo,success):
+        tx=json.loads(cli("tx","bank","send","validator0",recipient,"1"+DENOM,"--note",memo,
+                         "--chain-id",network,"--node",f"tcp://127.0.0.1:{port}","--fees",str(fee)+DENOM,
+                         "--gas","3000000","--broadcast-mode","sync","--yes","--output","json"))
+        require(number(tx.get("code",0))==0,"claim CheckTx")
+        txid=tx["txhash"].lower();deadline=time.monotonic()+40
+        while True:
+            try:result=rpc("tx",hash="0x"+txid,prove="true");break
+            except (OSError,ValueError):
+                require(time.monotonic()<deadline,"claim inclusion timeout");time.sleep(.1)
+        ch=number(result["height"])
+        code=number(result["tx_result"]["code"])
+        require((code==0)==success and number(result["index"])==0,"claim execution result")
+        while number(rpc("status")["sync_info"]["latest_block_height"])<=ch+1:
+            require(time.monotonic()<deadline,"claim successor timeout");time.sleep(.1)
+        require(rpc("block",height=ch)["block"]["data"]["txs"]==[result["tx"]],"sole claim carrier")
+        proof=json.loads(sp.run(["go","run","-mod=readonly","./cmd/checkpointverify","--single-tx",
+                block_record(rpc,ch+1,network=network)["block_hash"]],
+                cwd=CHAIN,input=json.dumps({"Headers":capture(rpc,network,[block_record(rpc,ch,network=network)]),
+                "Tx":result["tx"]}).encode(),stdout=sp.PIPE,check=True,timeout=120).stdout)
+        require(proof["code"]==code and proof["tx_hash"]==txid,"claim receipt mismatch")
+        return ch,proof
+    # Invalid detached signature, then actual payout, then replay. Failed
+    # carriers retain only their ordinary ante fee; no vault side effect.
+    bad=bytearray(base64.b64decode(signature));bad[-1]^=1
+    rejected,bad_proof=claim("p0claim:"+base64.b64encode(bad).decode(),False)
+    require(balance(sender,rejected)-balance(sender,rejected-1)==-fee and
+            balance(recipient,rejected)==balance(recipient,rejected-1),"invalid claim changed balances")
+    ch,claim_proof=claim("p0claim:"+signature,True)
+    require(balance(sender,ch)-balance(sender,ch-1)==2*UNIT-fee-1 and
+            balance(recipient,ch)-balance(recipient,ch-1)==1,"actual rarity payout delta")
+    replay,replay_proof=claim("p0claim:"+signature,False)
+    require(balance(sender,replay)-balance(sender,replay-1)==-fee and
+            balance(recipient,replay)==balance(recipient,replay-1),"claim replay changed balances")
+    fund_key=f"rarity-fund/v1/{108:020d}".encode().hex()
+    fund_value=state(fund_key,replay,"p0_native_network_fixture")
+    fund_doc={"Network":network,"StateHeight":replay,"Slot":108,"FollowingCommit":rpc("commit",height=replay+1),
+              "FollowingValidators":validators(rpc,replay+1),"FundProof":fund_value}
+    anchor=block_record(rpc,replay+1,network=network)["block_hash"]
+    def verify_fund(expected,check=True):
+        return sp.run(["go","run","-mod=readonly","./cmd/checkpointverify","--rarity-fund",expected],
+            cwd=CHAIN,input=json.dumps(fund_doc).encode(),stdout=sp.PIPE,stderr=sp.PIPE,check=check,timeout=120)
+    fund=json.loads(verify_fund(anchor).stdout)
+    require(fund["fund"]["Fund"]==receipt["Fund"] and fund["fund"]["Claims"][0]["Owner"]==receipt["Owner"],"rarity fund identity")
+    require(verify_fund("0"*64,False).returncode!=0,"wrong rarity anchor accepted")
+    report.update(rarity_payout_in_this_network=True,rarity_paid_units=str(2*UNIT),rarity_claim=claim_proof,
+                  invalid_claim=bad_proof,replay_claim=replay_proof,rarity_fund=fund)
     return report
 
 def drill(tmp):
@@ -248,6 +372,7 @@ def drill(tmp):
         for home in homes:
             (home/"config/genesis.json").write_bytes(raw)
             configure(home)
+            update(home/"config/config.toml","consensus",{"timeout_commit":'"1s"', "skip_timeout_commit":"false"})
             update(home/"config/config.toml","p2p",{"allow_duplicate_ip":"true"})
             update(home/"config/config.toml","instrumentation",{"prometheus":"false"})
         def start(i):
@@ -264,14 +389,14 @@ def drill(tmp):
         statuses=ready(nodes,network,15);power=identities(statuses,WEIGHTS)
         require([s["node_info"]["id"] for s in statuses]==ids,"native peer identity")
         h=10;primary=nodes[0][-1]
-        def compare_at(height):
+        def compare_at(height,rarity_paid=0):
             snapshots=[supply_check.snapshot(sdk_reader(ps[i+8],height)) for i in range(4)]
             require(all(x==snapshots[0] for x in snapshots),"native bank state divergence")
             expected=economy.project(height-1,genesis)
             s=snapshots[0];require(s["denom"]==DENOM and s["supply"]==expected["net"],"native supply mismatch")
             require(s["module_balances"]["bonded_tokens_pool"]==sum(WEIGHTS)*UNIT,"native bond mismatch")
             for name in BUCKETS:
-                want=0 if name=="validators" else expected["buckets"][name]
+                want=0 if name=="validators" else expected["buckets"][name]-(rarity_paid if name=="rarity" else 0)
                 require(s["module_balances"]["inpinity_monetary_"+name]==want,"reserve mismatch "+name)
             require(s["module_balances"]["distribution"]>=expected["buckets"]["validators"],"unfunded F1 allocation")
             # Actual F1 liabilities for all validators, not only bank transfer.
@@ -307,9 +432,19 @@ def drill(tmp):
         final=ready(nodes,network,begin+10)
         require(identities(final,WEIGHTS)==power,"native power drift")
         height=min(number(x["sync_info"]["latest_block_height"]) for x in final)-2
-        second=compare_at(height)
+        second=compare_at(height,2*UNIT)
         range_after=range_state(nodes[3][-1],network,height)
         require(range_before["result"]==range_after["result"],"restored range state differs")
+        # Every validator must retain the identical closed fund after
+        # restart. Compare the exact historical committed KV bytes.
+        fund_key="rarity-fund/v1/00000000000000000108"
+        funds=[]
+        for node in nodes:
+            response=node[-1]("abci_query",path=json.dumps("/store/p0_native_network_fixture/key"),
+                              data="0x"+fund_key.encode().hex(),height=height,prove="false")["response"]
+            require(number(response.get("code",0))==0 and number(response["height"])==height,"fund peer query")
+            funds.append(json.loads(base64.b64decode(response["value"],validate=True)))
+        require(all(f==transfer["rarity_fund"]["fund"] for f in funds),"rarity fund divergence after restart")
         evidence=verify_headers(capture(primary,network,[block_record(primary,height,network=network)]))
         require(evidence["app_hash_after_h"]==second["app_hash"] and evidence["total_power"]==400 and evidence["signed_power"]>266,"native signed checkpoint")
         body={"schema":"inpinity.native-network.study.v1","network":network,"genesis_root":ROOT,"denom":DENOM,
