@@ -348,3 +348,8 @@ compares resulting SDK AppHash at H with both witnesses' H+1 and runs
 Pyramid HTTP proof checks. Two RPCs in one synthetic operator environment
 are not independent external trust. Added dedicated Go-CI step; actual
 execution outcome pending. No production config or home arguments.
+
+State-sync blocker: first full CI follower timed out (50990715336).
+Explicit snapshot provider flags, preflight chunk presence and two peer
+addresses added, plus safe startup diagnostics. These changes are a
+candidate fix, not a confirmed root cause or passing state-sync test.

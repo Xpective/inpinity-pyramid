@@ -802,3 +802,10 @@ fresh homes and uses actual Comet/SDK snapshot synchronization, not JSON
 export/import. Requires restored snapshot marker, truncated history and
 AppHash equality from both source RPCs plus restored Pyramid API checks.
 CI execution pending; no state sync claim for existing live chain.
+
+CI 50990715336: first real snapshot follower timed out; config unit test,
+Go/Vet/Build, native wide and four-validator tests succeeded. Exact root
+cause unknown. Retry explicitly sets SDK snapshot flags on disposable
+providers, checks nonempty snapshot chunk presence, connects both peers,
+and adds bounded sanitized diagnostic markers. No success threshold
+relaxed; actual snapshot/short-history/AppHash proof remains required.

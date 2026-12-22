@@ -86,7 +86,12 @@ def startup_error(home, code, log, reason):
     hints = []
     for marker in ("pprof http server failed to listen", "address already in use",
                    "too many open files", "permission denied", "no space left on device",
-                   "failed to initialize", "invalid genesis", "panic:", "fatal error"):
+                   "failed to initialize", "invalid genesis", "panic:", "fatal error",
+                   "starting state sync", "discovering snapshots", "no suitable snapshots",
+                   "snapshot accepted", "snapshot restored", "snapshot rejected",
+                   "failed to fetch", "failed to verify", "failed to restore",
+                   "failed to obtain", "no peers", "chunk request", "apphash",
+                   "failed to create snapshot", "verification failed"):
         if marker.encode() in tail:
             hints.append(marker)
     match = re.search(rb"listen tcp[46]? (?:127\.0\.0\.1|localhost|\[::1\]):([0-9]{1,5})\b", tail)
@@ -187,7 +192,7 @@ def running(binary, home, env, network, last, peer=None, *, probe_http=False):
 
 
 @contextmanager
-def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=False, denom="stake", native_probe=None):
+def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=False, denom="stake", native_probe=None, snapshot_provider=False):
     require(denom in ("stake", "inpi", "uinpi"), "Unsupported disposable native denomination")
     require(native_probe is None or probe_http, "Native probe requires API listeners")
     if probe_http:
@@ -210,6 +215,8 @@ def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=Fal
         args += ["--grpc.enable=false", "--api.enable=false"]
     if peer:
         args += ["--p2p.persistent_peers", peer]
+    if snapshot_provider:
+        args += ["--state-sync.snapshot-interval", "10", "--state-sync.snapshot-keep-recent", "5"]
     proc = sp.Popen(args, env=env, cwd=home, stdout=log, stderr=log)
     try:
         deadline = time.monotonic() + 150

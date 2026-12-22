@@ -35,6 +35,23 @@ def update(path,section,values):
     require(all(parsed[k]==v for k,v in expected.items()),"config roundtrip")
     path.write_text(output)
 
+def wait_snapshot(home,log,rpc):
+    deadline=time.monotonic()+40
+    root=home/"data/snapshots"
+    while time.monotonic()<deadline:
+        tip=number(rpc("status")["sync_info"]["latest_block_height"])
+        # Snapshot store layout is height/format/chunk. Require a completed
+        # snapshot directory with at least one nonempty chunk and a successor.
+        heights=[]
+        for path in root.glob("*/*/*"):
+            if path.is_file() and path.stat().st_size>0 and path.parent.parent.name.isdigit():
+                h=int(path.parent.parent.name)
+                if h>=10 and h+2<tip:heights.append(h)
+        if heights:
+            return max(heights)
+        time.sleep(.25)
+    raise restore.startup_error(home,"running",log,"Provider did not produce snapshot chunks")
+
 def drill(tmp):
     binary=tmp/"chaind"
     sp.run(["go","build","-mod=readonly","-o",binary,"./cmd/chaind"],cwd=restore.CHAIN,
@@ -63,9 +80,12 @@ def drill(tmp):
         for home in (source,witness,target):restore.configure(home)
         for home in (source,witness):
             update(home/"config/app.toml","state-sync",{"snapshot-interval":"10","snapshot-keep-recent":"5"})
-        with restore.running(binary,source,env,network,31) as (rpc,first,p2p,port):
+        with tempfile.TemporaryFile(dir=tmp) as source_log, tempfile.TemporaryFile(dir=tmp) as witness_log, restore.run_node(binary,source,env,network,31,source_log,snapshot_provider=True) as (rpc,first,p2p,port):
             provider=f'{first["node_info"]["id"]}@127.0.0.1:{p2p}'
-            with restore.running(binary,witness,env,network,40,provider) as (other,second,_,port2):
+            source_snapshot=wait_snapshot(source,source_log,rpc)
+            with restore.run_node(binary,witness,env,network,40,witness_log,provider,snapshot_provider=True) as (other,second,witness_p2p,port2):
+                witness_snapshot=wait_snapshot(witness,witness_log,other)
+                print("Snapshot chunk presence",{"provider":source_snapshot,"witness":witness_snapshot},flush=True)
                 anchor=block_record(rpc,20,network=network)
                 require(anchor==block_record(other,20,network=network),"trusted anchor disagreement")
                 require(first["node_info"]["id"]!=second["node_info"]["id"] and port!=port2,"distinct RPC witnesses required")
@@ -73,8 +93,9 @@ def drill(tmp):
                     "trust_height":"20","trust_hash":json.dumps(anchor["block_hash"].upper()),
                     "trust_period":'"1h"',"discovery_time":'"5s"',"chunk_request_timeout":'"10s"',"max_snapshot_chunks":"1024"})
                 # Dedicated output for this new node only. Never print raw logs.
+                witness_peer=f'{second["node_info"]["id"]}@127.0.0.1:{witness_p2p}'
                 with tempfile.TemporaryFile(dir=tmp) as snapshot_log:
-                    with restore.run_node(binary,target,env,network,40,snapshot_log,provider,probe_http=True) as (synced,status,_,_):
+                    with restore.run_node(binary,target,env,network,40,snapshot_log,provider+","+witness_peer,probe_http=True) as (synced,status,_,_):
                         require(number(status["validator_info"].get("voting_power",0))==0,"snapshot target unexpectedly signs")
                         require(status["node_info"]["id"] not in (first["node_info"]["id"],second["node_info"]["id"]),"target identity collision")
                         earliest=number(status["sync_info"]["earliest_block_height"])
