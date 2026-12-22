@@ -1587,3 +1587,8 @@ Signed knowledge association c78e65d passed repository 51124867768 and Go 511248
 ### Multi-epoch knowledge continuity candidate
 
 c5c6c0f and fa9c51c full repository/Go CI passed. First actual signed four-validator knowledge submission confirmed window 100 at height 105, 400/400 signed power and four matching records (51138699266, job 157928324354). Extend existing guarded fixture with rolling retained header verification, three further signed epochs, stale predecessor rejection, intentional gap, deduplicated content and historical proofs on restarted validator. New CI required. No independent operators/trust, active AI, production authority, P0 closure or migration; F1–F6 and H1–H10 remain release priorities.
+
+
+### Persistent observation journal candidate
+
+fa9c51c first network cycle fully green; a09d4f6 repository 51141451705 passed, multi-epoch Go 51141451781 in progress at review. Add immutable policy-pinned observation evidence journal, full paired verifier replay, externally retained tail, atomic exclusive publication and bounded recovery; extend disposable network drill with disk-prefix reload and final replay. New CI required. Historical evidence does not refresh trust, prove independent peers, or authorize execution. Full transaction evidence export, active AI continuity, production authorization and F1–F6/H1–H10 remain open. No P0 closure or migration.

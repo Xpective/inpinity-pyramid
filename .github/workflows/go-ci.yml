@@ -209,7 +209,7 @@ jobs:
         timeout-minutes: 12
       - name: Four-validator multi-epoch knowledge cycle (disposable AI overlay)
         run: bash scripts/test_ai_knowledge_tx.sh --network
-        timeout-minutes: 24
+        timeout-minutes: 32
       - name: Verify checkout unchanged
         if: always()
         run: |

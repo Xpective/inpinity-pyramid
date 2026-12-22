@@ -910,3 +910,58 @@ administrators. Next acceptance: green multi-epoch network evidence;
 then a bounded persistent verified observation/evidence export for
 the History Center and the separately reviewed active-knowledge
 continuity profile. F1–F6 and H1–H10 remain release priorities.
+
+
+### Persistent Observation Journal V1 — replayable retained horizon
+
+New chain/scripts/knowledge_observation_store.py stores complete pairs
+of public signed-header/AI-state evidence in immutable content-addressed
+segment files. The policy fixes network, configured genesis root,
+authority, initial anchor height/hash and trusting period; CLI requires
+an independently retained policy pin and selected journal tail. Each
+segment binds its policy pin, previous segment, sequence, starting
+height/hash, terminal height, explicit original verification time,
+both evidence captures and the derived report. No mutable HEAD,
+automatic branch selection, network access or signing in this tool.
+
+**Super-Idee — Replayable Trust Journal:** recovery traverses the
+selected hash lineage and re-runs the ordinary Go observation verifier
+on both evidence captures in ascending order, checking their results
+against each other and the stored report. Start/terminal heights,
+bounded adjacent range, monotonic verification times, network/authority,
+record immutability and non-regressing observed keeper window are
+checked. A nonempty observed head cannot revert to empty. Observed
+successive record links are checked when the new record directly
+references the last observed record; unobserved intermediate records
+are not claimed verified. The resulting block pin is derived from
+cryptographic verification, not trusted from a cached cursor. Append
+replays the selected prefix, then verifies each new segment before
+exclusive fsync/link publication. The caller retains the new tail
+independently; a failed batch may leave unreferenced objects but
+cannot overwrite a previous selection. Local trusted directory
+assumption applies; no adversarial concurrent filesystem guarantee.
+
+Bounds: 64 segments, 128 adjacent transitions per segment, up to 32 MiB
+per evidence capture and 128 MiB aggregate canonical segment bytes.
+This is a bounded recovery candidate, not an infinite light-client
+database; incremental authenticated compaction/rotation remains open.
+The operator must keep original policy and tail independently, and
+must verify current freshness before any new action. Replaying a
+historical verification time does NOT refresh an expired anchor or
+prove the latest network state. Matching evidence captures do not
+prove independent peer identities or operators. No production trust
+acquisition, authorization, consensus changes or active learning.
+
+CLI: python3 -B chain/scripts/knowledge_observation_store.py --help.
+Use explicit policy JSON, --expect-policy and --expect, plus append
+with primary/peer evidence, terminal height and verification time,
+or verify for offline recovery. The review JSON retains explicit
+historical-only/freshness/authority labels. Full transaction receipts,
+separate inclusion-height evidence and private model/learning data
+are not included in the observation journal. The network drill is
+extended to retain actual paired captures, persist an initial prefix,
+reload it, append the remaining segments, and verify the whole
+journal with the existing Go tool. Unit tests mock only the verifier
+boundary for filesystem lineage, rehashed report, peer mismatch,
+time regression, rollback and corruption checks. New CI acceptance
+required. No migration.

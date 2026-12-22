@@ -670,3 +670,8 @@ The disposable four-validator AI overlay drill connects authenticated empty chec
 ## 37. Continuous Knowledge Evolution candidate
 
 First network cycle fully CI-passed, window 100 included at 105. Multi-epoch fixture extends to 200/400/500, deliberately skips 300, verifies rolling header lineage, content reuse and predecessor pins, and rechecks every historical record on the restarted validator. New multi-epoch CI required. No active AI claim or migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#continuous-knowledge-evolution-v1--multi-epoch-network-continuity).
+
+
+## 38. Persistent Observation Journal
+
+Immutable policy-pinned paired header/state proof segments preserve the verified observation horizon across process restarts. Replay re-verifies every segment against its prior retained anchor; historical validity is explicitly distinct from current freshness. Bounded journal and new recovery tests, no automatic submission or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#persistent-observation-journal-v1--replayable-retained-horizon).

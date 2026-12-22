@@ -1324,3 +1324,8 @@ Disposable four-validator tagged AI network drill joins empty-namespace observat
 ### Continuous Knowledge Evolution V1
 
 First signed four-validator knowledge cycle fully CI-verified (100 included at 105). Extend the same disposable network to windows 100/200/400/500, reuse two content blobs, intentionally skip 300, reject stale predecessor, retain rolling verified headers and reverify historical records after validator restart. New multi-epoch CI required; no active learning or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#continuous-knowledge-evolution-v1--multi-epoch-network-continuity).
+
+
+### Persistent Observation Journal V1
+
+Bounded content-addressed observation evidence pairs, explicit retained policy/tail pins and full Go re-verification on recovery. Historical trust is not current freshness. Disposable network replay test and mocked filesystem tests prepared. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#persistent-observation-journal-v1--replayable-retained-horizon).

@@ -191,6 +191,16 @@ def drill(tmp,overlay):
         for node in nodes:
             final=obs.state_query(node[-1],record_key,denied)
             require(final["Value"]==state["Value"],"checkpoint overwritten")
+        # Retain exact public proof captures plus the verification time.
+        # These are test-network evidence only; never export validator keys.
+        import knowledge_observation_store as journal
+        policy=journal.policy(network,ROOT,actor,101,anchor,86400)
+        journal_items=[]
+        def retain(start,end,proof,empty=False):
+            pair=[obs.capture(source,network,start,end,proof,empty=empty) for source in (rpc,peer)]
+            journal_items.append({"through_height":end,"as_of":datetime.now(timezone.utc).isoformat(),"evidence":pair})
+        retain(101,102,None,True)
+        retain(102,h+1,witness)
         first_tail,first_work=tail,work
         # Continue from the verified successor, not a freshly advertised
         # hash. All segments link back to the original fixture anchor.
@@ -207,16 +217,19 @@ def drill(tmp,overlay):
             nonlocal retained_height,retained_hash
             require(0<target-retained_height<=128,"rolling anchor budget")
             ready(nodes,network,target+1)
-            reports=[]
+            reports=[];captures=[]
+            verified_at=datetime.now(timezone.utc).isoformat()
             for source in (rpc,peer):
                 e=obs.capture(source,network,retained_height,target,proof)
+                captures.append(e)
                 report=verify("--knowledge-head",e,retained_hash,network,ROOT,actor,
-                              datetime.now(timezone.utc).isoformat(),86400,target)
+                              verified_at,86400,target)
                 require(report["header_lineage_verified_relative_to_anchor"] and
                         report["nonempty_head_verified_relative_to_anchor"],"rolling trust proof")
                 reports.append(report)
             require(reports[0]==reports[1],"rolling observation differs")
             result=reports[0]
+            journal_items.append({"through_height":target,"as_of":verified_at,"evidence":captures})
             segments.append({"from_height":retained_height,"from_hash":retained_hash,
                              "through_height":target,"through_hash":result["last_block"]})
             retained_height=target;retained_hash=result["last_block"]
@@ -308,6 +321,23 @@ def drill(tmp,overlay):
             checked=verify("--knowledge-state",e,old_successor,network,ROOT,actor,record["IndexSHA256"],
                            record["RecordSHA256"],window,at)
             require(checked["record"]==record,"historical proof after restart")
+        # Simulate a process restart by reconstructing only from disk and
+        # retained external pins. The normal Go proof tool verifies both
+        # captured evidence streams; no mocked cryptographic verifier.
+        journal_root=tmp/"observation-journal"
+        cut=len(journal_items)//2
+        saved=journal.append(journal_root,policy,"",journal_items[:cut])
+        first_journal_pin=saved["tail"]
+        del saved
+        recovered=journal.verify(journal_root,policy,first_journal_pin)
+        require(recovered["segments"]==cut,"journal restart prefix")
+        saved=journal.append(journal_root,policy,first_journal_pin,journal_items[cut:])
+        final_journal_pin=saved["tail"]
+        del saved
+        recovered=journal.verify(journal_root,policy,final_journal_pin)
+        require(recovered["height"]==retained_height and recovered["block"]==retained_hash and
+                recovered["report"]["record"]==last_record,"journal recovered head mismatch")
+        print("PASS persistent knowledge observation replay",json.dumps(journal.summary(policy,recovered),sort_keys=True),flush=True)
         print("PASS multi-epoch knowledge continuity",json.dumps({
             "network":network,"windows":[x[0] for x in records],"inclusion_heights":[x[1] for x in records],
             "record_pins":[x[3]["RecordSHA256"] for x in records],"content_pins":content_pins,
