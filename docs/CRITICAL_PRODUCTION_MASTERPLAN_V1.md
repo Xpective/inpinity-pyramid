@@ -365,3 +365,14 @@ configuration. Explicit privileged emission call (not a registered hook),
 ABCI block hash and ordinal mapping are fixtures; no real Comet proof or
 Sybil protection. Unaccounted slash must fail the emission invariant;
 unified burn accounting and full replacement hook remain open. CI pending.
+
+Canonical SDK range store candidate chain/x/pyramid/rangestore: exact
+Python manifest pin, complete-row geometry, existing Merkle encoding,
+immutable predecessor, atomic append, indexed historic rows with byte
+availability and full bounded segment re-verification. Real Python
+canonical vectors for rows 1001–1002 are passed to Go CI; all 4004 V1
+scores/histogram and qualifying IDs compared, not just sample scores.
+Rarity complete-row helper reuses existing feature functions without
+allocating global prefix. SDK multistore disk reopen and negative tests.
+Approved manifest pin is an explicit trusted input, not a proof of source
+identity. No live module registration, state-proof or reward authority.

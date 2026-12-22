@@ -1,0 +1,62 @@
+package rangestore
+import(
+ "encoding/json"
+ "os"
+ "strings"
+ "testing"
+
+ "cosmossdk.io/log/v2"
+ cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+ dbm "github.com/cosmos/cosmos-db"
+ "github.com/cosmos/cosmos-sdk/store/v2"
+ storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
+ sdk "github.com/cosmos/cosmos-sdk/types"
+ "github.com/stretchr/testify/require"
+ "github.com/xpective/inpinity-pyramid/chain/x/pyramid/geometry"
+ "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rarity"
+)
+func open(t *testing.T,db dbm.DB)(Keeper,sdk.Context,storetypes.CommitMultiStore){
+ key:=storetypes.NewKVStoreKey("range_fixture")
+ ms:=store.NewCommitMultiStore(db,log.NewNopLogger());ms.MountStoreWithDB(key,storetypes.StoreTypeIAVL,nil)
+ require.NoError(t,ms.LoadLatestVersion());k,err:=New(key,"fixture");require.NoError(t,err)
+ return k,sdk.NewContext(ms,cmtproto.Header{ChainID:"fixture"},false,log.NewNopLogger()),ms
+}
+func TestRangeReopenAndReject(t *testing.T){
+ dir:=t.TempDir();db,err:=dbm.NewGoLevelDB("fixture",dir,nil);require.NoError(t,err)
+ k,ctx,ms:=open(t,db)
+ pi:=strings.Repeat("1",2001)
+ m,err:=Build(1000001,1002001,pi,pi,Root,strings.Repeat("a",64));require.NoError(t,err)
+ s:=Segment{m,pi,pi,m.Pin()}
+ bad:=s;bad.Pi="2"+pi[1:]
+ require.Error(t,k.Append(ctx,Root,s.Pin,bad))
+ require.NoError(t,k.Append(ctx,Root,s.Pin,s));require.Error(t,k.Append(ctx,Root,s.Pin,s))
+ score,err:=k.Score(ctx,1000002);require.NoError(t,err);require.Equal(t,uint32(195),score)
+ _,err=k.Score(ctx,1002002);require.Error(t,err)
+ id:=ms.Commit();require.NoError(t,db.Close())
+ db,err=dbm.NewGoLevelDB("fixture",dir,nil);require.NoError(t,err);defer db.Close()
+ k,ctx,ms=open(t,db);require.Equal(t,id,ms.LastCommitID())
+ got,err:=k.Row(ctx,1001);require.NoError(t,err);require.Equal(t,s,got)
+ require.Error(t,k.Append(ctx,Root,s.Pin,s))
+}
+func TestCanonicalExtensionVector(t *testing.T){
+ path:=os.Getenv("INPINITY_RANGE_VECTORS");if path==""{t.Skip("real Python vectors not supplied")}
+ raw,err:=os.ReadFile(path);require.NoError(t,err)
+ var vector struct{Segment Segment;Scores map[uint32]uint64;Qualifying []uint64}
+ require.NoError(t,json.Unmarshal(raw,&vector))
+ db:=dbm.NewMemDB();defer db.Close();k,ctx,_:=open(t,db)
+ s:=vector.Segment
+ require.Equal(t,uint64(1000001),s.Manifest.First);require.Equal(t,uint64(1004004),s.Manifest.Last)
+ require.NoError(t,k.Append(ctx,Root,s.Pin,s))
+ scores:=map[uint32]uint64{};qualifying:=[]uint64{}
+ for row:=s.Manifest.FirstRow;row<=s.Manifest.LastRow;row++{
+  segment,err:=k.Row(ctx,row);require.NoError(t,err)
+  first:=(row-1)*(row-1)+1;width,_:=geometry.PositionCount(row);offset:=first-s.Manifest.First
+  pi,phi:=[]byte(segment.Pi[offset:offset+width]),[]byte(segment.Phi[offset:offset+width])
+  for pos:=uint64(1);pos<=width;pos++{
+   result,err:=rarity.AnalyzeCompleteRowV1(row,pos,pi,phi);require.NoError(t,err)
+   scores[result.Score]++;if result.Score>190{qualifying=append(qualifying,first+pos-1)}
+  }
+ }
+ require.Equal(t,vector.Scores,scores);require.Equal(t,vector.Qualifying,qualifying)
+ t.Logf("PASS real range %s, %d qualifying slots",s.Manifest.RangeRoot,len(qualifying))
+}

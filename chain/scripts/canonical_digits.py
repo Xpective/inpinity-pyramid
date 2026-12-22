@@ -100,6 +100,20 @@ def build(path,rows):
     require(sum(histogram.values())==last-first+1,"census size")
     return {"body":report,"report_sha256":digest(report)}
 
+def export_vectors(path,report,output):
+    body=report["body"];pin=body["registry"]["cursor_sha256"]
+    db=registry.connect(path,True)
+    try:
+        db.execute("BEGIN");registry.replay(db,pin)
+        raw,pi,phi,mp=db.execute("SELECT manifest,pi,phi,manifest_pin FROM segments WHERE id=1").fetchone()
+        vector={"Segment":{"Manifest":json.loads(raw),"Pi":pi.decode(),"Phi":phi.decode(),"Pin":mp},
+                "Scores":body["score_histogram"],"Qualifying":body["qualifying_slots"]}
+        with output.open("x") as f:json.dump(vector,f,sort_keys=True)
+    finally:db.close()
+
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--database",required=True,type=Path);p.add_argument("--rows",type=int,default=1002)
-    a=p.parse_args();print(json.dumps(build(a.database,a.rows),indent=2,sort_keys=True))
+    p.add_argument("--vectors",type=Path)
+    a=p.parse_args();report=build(a.database,a.rows)
+    if a.vectors:export_vectors(a.database,report,a.vectors)
+    print(json.dumps(report,indent=2,sort_keys=True))

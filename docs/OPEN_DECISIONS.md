@@ -384,3 +384,7 @@ Candidate first eligible block H0 maps ordinal=height-H0+1, no arbitrary
 range mint in the new keeper. No DEC-002 closure. Rarity admission signature
 and committed-source contract are separate from reserve settlement; no
 production source implementation or group identity authentication yet.
+
+Range Keeper candidate remains unregistered. Real mathematical bytes and
+manifest verification do not yet define consensus authority to admit a
+range; no change to Genesis root or historical Rarity policy.
