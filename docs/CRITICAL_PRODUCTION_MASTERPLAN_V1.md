@@ -1108,3 +1108,11 @@ Genesis, consensus, economic policy and operator state unchanged.
   Generated bindings staged outside checkout; regular release registration
   and removal of fixture memo carrier pending CI. The two-participant test
   has an ABCI test hash, not a real CometBFT network block. New CI pending.
+
+CI d48b357 (51024605865) found actual SDK cache iterator exhaustion
+returns "invalid cacheMergeIterator" despite normal completion. Pinned
+store/v2.0.0 implementation verified: Error() returns invalid on !Valid().
+Roster now follows Valid()/Next(), checks errors while valid and propagates
+Close() failure. No truncation or admission-rule relaxation. Full regression
+still required. The staged Msg service and new integration tests are not
+yet certified.

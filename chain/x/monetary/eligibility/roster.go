@@ -23,12 +23,14 @@ func(r CommittedResolver) CompleteReceipts(f Fund,denom string,minimum sdkmath.I
  prefix:=fmt.Sprintf("observed/v1/%020d/",f.Height)
  end:=[]byte(prefix);end[len(end)-1]++
  it:=r.Context.KVStore(r.Key).Iterator([]byte(prefix),end)
- defer it.Close()
+ closed:=false
+ defer func(){if !closed{_ = it.Close()}}()
  out:=[]Receipt{}
  owners:=map[string]bool{}
  hashes:=map[string]bool{}
  count:=0
  for ;it.Valid();it.Next(){
+  if err:=it.Error();err!=nil{return nil,err}
   count++
   if count>maxScannedObservations{return nil,fmt.Errorf("observation scan budget exceeded")}
   key:=string(it.Key())
@@ -49,7 +51,12 @@ func(r CommittedResolver) CompleteReceipts(f Fund,denom string,minimum sdkmath.I
   owners[o.Receipt.Owner]=true
   out=append(out,o.Receipt)
  }
- if err:=it.Error();err!=nil{return nil,err}
+ // Pinned SDK store/v2 cacheMergeIterator.Error() reports "invalid
+ // cacheMergeIterator" for ordinary exhaustion. Valid() is the iteration
+ // contract; Close() forwards underlying close failures. Do not treat
+ // exhaustion as an error or suppress errors for any still-valid row.
+ err:=it.Close();closed=true
+ if err!=nil{return nil,err}
  if len(out)==0{return nil,fmt.Errorf("no eligible participant")}
  return out,nil
 }
