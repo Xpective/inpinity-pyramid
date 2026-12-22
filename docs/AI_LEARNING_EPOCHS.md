@@ -312,3 +312,51 @@ Canonical encoding and corruption/rehashed-passport tests added.
 The Go CLI uses a 4096-page scan limit; the library accepts a bounded
 configurable limit. Linear verification remains a prototype, not
 an authenticated random-access index. No consensus or migration.
+
+
+### Knowledge Merkle Index V1 — verified archive membership
+
+The new knowledge/continuity_index.py builds an exclusive local SQLite
+index from a fully semantically replayed study-page prefix. The second
+pass reads the same content-addressed pages, in reverse order, and
+indexes records in ascending window order. Each record binds the
+versioned row domain, window end, original passport pin, original
+content pin and containing page pin. Reuses existing ordered-v1
+Merkle leaf (0x00) and parent (0x01) rules; independent accumulator and
+stored subtree root must agree. No passport/page hash changes.
+
+The derived index stores aligned complete subtree hashes and an exact
+window lookup. Proof generation retrieves the selected row and its
+siblings without rescanning the historical archive. A partially filled
+right subtree is reconstructed from aligned stored subtrees.
+The manifest pins the root, count, archive tail, chain/genesis identity,
+tip passport and last window. Keep this manifest pin independently;
+a proof relative to a supplied arbitrary root is not trusted.
+The builder must be trusted or independently rebuilt from the archive;
+the manifest is not itself an authenticated chain anchor.
+
+**Super-Idee — Portable Knowledge Witness:** Python exports a compact
+historical membership proof; Go independently verifies the same
+manifest pin, requested window, record identity, proof directions,
+count and Merkle path. Verification needs neither the SQLite file
+nor historical archive. Content availability and semantic replay
+remain separate; no authenticated nonmembership proof yet.
+A missing local row is explicitly not evidence that the window did
+not exist. No active AI state, chain inclusion or activation.
+
+CLI: python3 -B chain/ai-engine/knowledge_continuity_index.py --help
+(build, prove, verify). Build requires explicit archive tail and new
+SQLite path. Prove requires expected index pin and window; verify
+accepts the exported proof JSON. Go CLI adds --study-index PROOF.json
+EXPECTED_INDEX WINDOW. Tests compare all nine irregular-window proofs
+against the existing ordered-v1 reference, reject wrong windows/pins,
+mutations and corrupt nodes, rebuild the index, and verify a proof
+after deleting the index. Fresh Python-to-Go CI vectors extend the
+existing cross-check with an actual index proof.
+
+Index creation still performs full-prefix semantic replay, stores
+O(n) derived rows/nodes, and is bounded by the existing page traversal
+limits. No incremental authenticated index updates, nonmembership
+proofs, multi-machine benchmark, distributed retention, or mainnet
+performance claim. New CI required. Next: authenticated signed
+block anchors and explicit keeper/signer policy, after CI review.

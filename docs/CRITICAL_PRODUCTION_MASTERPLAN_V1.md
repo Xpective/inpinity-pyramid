@@ -1522,3 +1522,8 @@ c2e371a AI Python suite passed at review (51118633677), remaining workflows pend
 ### Independent knowledge verification candidate (non-consensus)
 
 44be8fd repository-checks 51120543230 passed including paged archive tests; Go workflows in progress at review. Add Go study page and content integrity verifier, existing CLI extension and fresh Python-to-Go cross-check in CI. No semantic replay or authenticated chain anchor claimed by Go; no P0 gate closed, no migration. F1–F6 and H1–H10 remain release priorities.
+
+
+### Knowledge Merkle Index candidate (non-consensus)
+
+fe6a39b repository-checks 51121561400 passed and Python-to-Go history cross-check passed in 51121561434; remaining Go jobs pending at review. Add local derived SQLite membership index and portable Go/Python proofs over existing study passports. New CI required. Index construction still replays full prefix; no signed chain anchor, nonmembership proof or production-scale performance claim. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.

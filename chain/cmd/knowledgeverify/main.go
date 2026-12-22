@@ -11,6 +11,18 @@ import (
 )
 
 func run(args []string, out io.Writer) error {
+	if len(args) == 4 && args[0] == "--study-index" {
+		file, err := os.Open(args[1])
+		if err != nil {
+			return err
+		}
+		defer file.Close()
+		result, err := commitment.VerifyStudyIndexProof(file, args[2], args[3])
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(out).Encode(result)
+	}
 	if len(args) == 3 && args[0] == "--study-pages" {
 		result, err := commitment.VerifyStudyPages(args[1], args[2], 4096)
 		if err != nil {
@@ -50,8 +62,8 @@ func run(args []string, out io.Writer) error {
 }
 
 func main() {
-	if len(os.Args) < 2 || len(os.Args) > 4 {
-		fmt.Fprintln(os.Stderr, "usage: knowledgeverify PROOFS.json [RECEIPT.json] | --study-pages ROOT EXPECTED_TAIL")
+	if len(os.Args) < 2 || len(os.Args) > 5 {
+		fmt.Fprintln(os.Stderr, "usage: knowledgeverify PROOFS.json [RECEIPT.json] | --study-pages ROOT EXPECTED_TAIL | --study-index PROOF.json EXPECTED_INDEX WINDOW")
 		os.Exit(2)
 	}
 	if err := run(os.Args[1:], os.Stdout); err != nil {

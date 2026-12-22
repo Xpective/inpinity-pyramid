@@ -1259,3 +1259,8 @@ See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#infinite-knowledge-archive-v1--pa
 ### Knowledge Verification Bridge
 
 Independent Go envelope verification of the Python study-page archive in the existing commitment package. Semantic research replay stays outside consensus; cross-language CI vectors are generated from actual Python code. Authenticated indexing, signer policy and active-state recovery remain open.
+
+
+### Knowledge Merkle Index V1
+
+Derived SQLite index from verified study pages, existing ordered-v1 tree and independent portable Go/Python membership witnesses. Explicit external manifest trust and no nonmembership/chain inclusion claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-merkle-index-v1--verified-archive-membership).

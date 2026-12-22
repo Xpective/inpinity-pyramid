@@ -605,3 +605,8 @@ Celestial and Flower study passports can be archived in linked immutable pages w
 ## 24. Knowledge Verification Bridge
 
 The existing Go commitment verifier now checks the archive page chain, original passport identities and content hashes independently from Python. Semantic replay of Celestial and Flower studies remains in Python. No live chain anchor, active AI mutation or on-chain commitment. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#independent-go-study-verification).
+
+
+## 25. Knowledge Merkle Index and portable witness
+
+A derived local index binds historical Celestial/Flower study windows, passport/content pins and containing pages into the existing ordered-v1 Merkle algorithm. Python and Go verify an individual membership proof against a separately retained index manifest pin. Original hashes unchanged. No semantic replay by the proof alone, authenticated absence, live block anchor or active learning claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-merkle-index-v1--verified-archive-membership).
