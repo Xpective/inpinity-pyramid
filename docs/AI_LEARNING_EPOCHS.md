@@ -156,3 +156,48 @@ PFCS section 18 adds a local read-only report using existing commitment primitiv
 ### Exact Flower symmetry evidence
 
 PFCS section 20 adds a read-only D6 pattern fingerprint and exact invariant report. Same fingerprint means equivalence under the defined origin-centered dihedral operations, not equivalence of physical or linguistic meaning. No automatic knowledge promotion or on-chain integration.
+
+
+### Knowledge Continuity Engine V1 — replayable research archive
+
+Implemented in chain/ai-engine/knowledge/continuity.py and the explicit
+local CLI knowledge_continuity.py. This first adapter covers the public
+Celestial Lab and Flower symmetry studies, NOT the complete active AI,
+private databases or model weights. Existing Genome V3 and registry
+remain unchanged and are not yet imported into this format.
+
+A capsule stores original catalogue bytes (base64), the catalogue pin,
+normalized study requests, complete reports, and SHA-256 fingerprints of
+the four participating Python source files. Replay requires compatible
+software and regenerates both reports before accepting exact canonical
+content. Software bytes and dependency environment are not archived by
+this adapter; source fingerprints alone cannot restore the runtime.
+The celestial calculation still uses descriptive floating point; a
+different runtime may fail closed. No archive-supplied code is executed.
+
+A separate versioned passport binds the content pin, claimed chain ID
+and genesis root, window start/end, predecessor pin, number of missing
+windows and initial/unchanged/changed status. Positive multiples of 100
+only, no repeated or reversed windows, no cross-chain substitution.
+A later window can reference earlier content without rewriting history.
+No claimed learning gain, authenticated chain height, signature, inclusion,
+active state or on-chain activation. 12-block reports are unaffected.
+
+**Super-Idee — Replay-before-accept:** a valid hash is insufficient:
+recalculate every archived study and reject semantic mismatches even
+when somebody recomputes the outer hash. Verify the entire bounded
+history against a separately retained tip. Maximum 64 entries / 8 MiB;
+no in-place rewrite, exclusive local publication. This is a finite
+prototype, not a production archival retention strategy. Next steps:
+paged archival lineage, Genome V3 recovery adapter, explicit reviewed
+active snapshot policy, Go cross-language envelope checks, signed
+header anchoring and isolated keeper integration. No automatic uploads.
+
+CLI from repo root: python3 -B chain/ai-engine/knowledge_continuity.py
+append-demo --help ; verify --help. append-demo takes an explicit chain
+identity, genesis root, study window end, independently retained
+catalogue pin and new output path. Subsequent append requires prior
+archive and its expected tip. No node connection. Keep archive and
+tip in independent backups. Tests cover gaps, unchanged content,
+recovery, changed inputs, semantic forgery, truncation, replay,
+identity mismatches and exclusive publication. New CI required.

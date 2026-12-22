@@ -1239,3 +1239,8 @@ IDs oder produktiven Rechte.
 ### AI Celestial Laboratory V1
 
 PFCS section 18 adds an explicit-pin geometric research CLI in the existing knowledge package. Spherical distances and integer slot features are separated; fixed π/φ comparisons and alternative triples are exploratory only. No learning activation or consensus.
+
+
+### Knowledge Continuity Engine V1
+
+See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-continuity-engine-v1--replayable-research-archive): bounded local 100-block study passports and actual source/report replay for Celestial and Flower studies. Genome V3 active-state adapter, full runtime recovery, authenticated heights, review/signing policy and on-chain integration remain open. No automatic training or publication.

@@ -1502,3 +1502,8 @@ At 5e69d85 AI Python suite passed, remaining repository and Go jobs in progress 
 ### AI Celestial hash correction and Flower symmetry candidate
 
 2a7f4ca Go CI 51112996508 passed; repository 51112996641 failed mobile browser report hash after successful 89 bridge/unit tests. Existing Python language-report domain ends in literal backslash-zero, unlike catalogue NUL. Correct browser only, preserve historical hashes. New CI needed. Add bounded read-only D6 axial symmetry study; no SDK, P0 closure or migration.
+
+
+### Knowledge Continuity study candidate (non-consensus)
+
+845737d repository-checks 51117343620 passed, including repaired browser hash and Flower symmetry suite; Go 51117343945 in progress at review. Add local bounded 100-block study history, original catalogue bytes, replayed reports, missing windows and externally pinned lineage. No active AI snapshot, authenticated chain anchor or on-chain write. New tests pending. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.

@@ -585,3 +585,8 @@ Bestehende loopback AI-Bridge, read-only POST celestial-lab, feste vier Stern-ID
 ## 20. Symmetry Intelligence V1 — exact D6 Flower patterns
 
 Repair section 19 browser report hash domain: existing Python language-report-v1 uses literal backslash-zero, not NUL; preserve existing report commitments. Catalogue domain unchanged. New read-only CLI flower-symmetry in existing knowledge package: 1–32 distinct bounded axial cells, six clockwise rotations and six reflected rotations, squared origin norms and pair distances in exact integer arithmetic, lexicographically minimal orbit representative, stabilizer and orbit-size product 12. Addresses remain Flower lattice indices, not Pyramid slots. **Super-Idee — Symmetry Fingerprint:** equivalent rotated/reflected shapes share a pattern pin, while input-specific report and original indices remain distinct. No translation invariance, no astronomical or learning claim. Tests and new CI required.
+
+
+## 21. Knowledge Continuity study archive
+
+Celestial hypothesis and Flower D6 reports are first adapters in the bounded offline 100-block study archive. Original catalogue bytes and study requests are retained; both reports are replayed before accepting a passport. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-continuity-engine-v1--replayable-research-archive). No automatic promotion, active AI restore, verified height or on-chain integration.
