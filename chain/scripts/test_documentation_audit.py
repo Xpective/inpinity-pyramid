@@ -40,6 +40,7 @@ class DocumentationAuditTest(unittest.TestCase):
         docs[a.AI_MASTER] += "".join(f"### C{n:02} — idea\n" for n in range(1, 8))
         docs[a.AI_MASTER] += "## 6. INPINITY_META_ARCHITECT\nM01\n"
         docs[a.DECISIONS] = "".join(f"### DEC-{n:03} — draft\n" for n in range(1, 32))
+        docs[a.PRODUCTION_MASTER] = "".join(f"- [ ] **{gate} — fixture**\n" for gate in a.PRODUCTION_GATES)
         docs[a.INDEX] = ""
         docs[a.INDEX] = "".join(f"- [{p}](target)\n" for p in docs)
         return docs
@@ -74,6 +75,21 @@ class DocumentationAuditTest(unittest.TestCase):
         self.assertEqual(result["chain_ids"], 427)
         self.assertEqual(result["ai_master_ids"], 43)
         self.assertEqual(result["governance_ids"], 70)
+
+    def test_production_gate_inventory(self):
+        docs=self.fixtures()
+        self.assertEqual(a.audit(docs)["production_gate_inventory"],
+                         {"fundament":24,"harmonized":70,"document_checked":0,"formal_acceptance_verified":0})
+        master=docs[a.PRODUCTION_MASTER]
+        marked=master.replace("- [ ] **F1.1","- [x] **F1.1")
+        self.assertTrue(a.production_gates(marked)[0]["document_checked"])
+        self.assertFalse(a.production_gates(marked)[0]["acceptance_verified"])
+        self.assertEqual(a.production_gates(master+"\n```\n- [x] **F1.1 — example**\n```\n"),a.production_gates(master))
+        for bad in (master.replace("F1.1","F1.2",1),master.replace("F1.1","F7.1",1),
+                    master.replace("- [ ] **F1.1","- [~] **F1.1"),master.replace("- [ ] **F1.1 — fixture**\n","")):
+            with self.assertRaises(ValueError):a.production_gates(bad)
+            docs[a.PRODUCTION_MASTER]=bad
+            self.assertTrue(any(x["source"]==a.PRODUCTION_MASTER for x in a.audit(docs)["problems"]))
 
     def test_governance_missing_duplicate(self):
         docs = self.fixtures()

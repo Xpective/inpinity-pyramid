@@ -31,6 +31,19 @@ class ReadinessTest(unittest.TestCase):
             with self.assertRaises(ValueError):p.build(d)
         with self.assertRaises(ValueError):p.build(fixture(),{"app_state":{}})
 
+    def test_monetary_and_fixture_boundaries(self):
+        for name in ("inpinity_monetary","creator_fixture"):
+            doc=fixture()
+            doc["profile"]["registered_modules"].append(name)
+            with self.assertRaisesRegex(ValueError,"candidate activated"):p.build(doc)
+        for name in ("inpinity_monetary","inpinity_monetary_rarity","inpinity_monetary_community"):
+            doc=fixture()
+            doc["profile"]["configured_module_permissions"][name]=[]
+            with self.assertRaisesRegex(ValueError,"unexpected module permissions"):p.build(doc)
+        doc=fixture()
+        doc["profile"]["verified_store_probes"].append("inpinity_monetary")
+        with self.assertRaisesRegex(ValueError,"candidate store probe"):p.build(doc)
+
     def test_quorum_matrix(self):
         for weights in ([100]*4,[80,80,80,120]):
             r=p.outage_matrix(weights)

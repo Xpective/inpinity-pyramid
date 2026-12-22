@@ -15,7 +15,11 @@ SCHEMA="inpinity.production-readiness.v1"
 PINS={"github.com/cosmos/cosmos-sdk":"v0.55.2","github.com/cometbft/cometbft":"v0.40.1",
       "github.com/cosmos/ibc-go/v11":"v11.2.0"}
 REQUIRED={"auth","bank","staking","mint","distribution","gov","upgrade","pyramid","chain","ibc","transfer","interchainaccounts"}
-CANDIDATES={"creator","tokenfactory","citizen","ai","subbatch","guardian","recovery","evolution","poc","evm"}
+CANDIDATES={"creator","creator_fixture","tokenfactory","citizen","ai","subbatch","guardian","recovery","evolution","poc","evm","inpinity_monetary"}
+
+
+def candidate_name(name):
+    return name in CANDIDATES or name.startswith("inpinity_monetary_")
 # Review dependencies, not an automatically executable upgrade schedule.
 GATES={
  "preserve_identity":([],["trusted canonical genesis and current AppHash","independent backup and replay"]),
@@ -47,12 +51,14 @@ def compiled(doc):
     require(type(genesis) is list and len(genesis)==len(set(genesis)) and REQUIRED<=set(genesis)<=set(registered),"genesis wiring mismatch")
     require(type(versions) is dict and set(versions)<=set(registered) and versions.get("chain")==versions.get("pyramid")==1
             and all(type(v) is int and v>=0 for v in versions.values()),"module version mismatch")
-    require(not set(registered)&CANDIDATES,"candidate activated: new architecture review required")
+    require(not any(candidate_name(name) for name in registered),"candidate activated: new architecture review required")
     require(p["account_prefix"]=="inpi" and p["coin_type"]==118 and p["default_bond_denom"]=="stake","unexpected compiled profile")
     require(doc["block_protocol"]==11 and all(doc["dependencies"].get(k)==v for k,v in PINS.items()),"dependency pin mismatch")
     require({"acc","bank","staking","mint","distribution","gov","upgrade","pyramid","chain","ibc","transfer"}<=set(p["verified_store_probes"]),"missing store probes")
     permissions=p["configured_module_permissions"]
-    require("minter" in permissions["mint"] and set(permissions["transfer"])=={"minter","burner"} and not set(permissions)&CANDIDATES,"unexpected module permissions")
+    require("minter" in permissions["mint"] and set(permissions["transfer"])=={"minter","burner"}
+            and not any(candidate_name(name) for name in permissions),"unexpected module permissions")
+    require(not any(candidate_name(name) for name in p["verified_store_probes"]),"candidate store probe: new architecture review required")
     return p
 
 def state_module_coverage(state,profile,consensus=None):

@@ -49,6 +49,9 @@ AI_MASTER = "docs/INPINITY_AI_MASTERPLAN.md"
 DECISIONS = "docs/OPEN_DECISIONS.md"
 MATRIX = "docs/IDEA_TRACEABILITY_MATRIX.md"
 SUPPLEMENT = "docs/IDEENKATALOG_ERWEITERUNG_392-393.md"
+PRODUCTION_MASTER = "docs/CRITICAL_PRODUCTION_MASTERPLAN_V1.md"
+PRODUCTION_GATES = [f"F{i}.{j}" for i in range(1,7) for j in range(1,5)] + [
+    f"H{i}.{j}" for i in range(1,11) for j in range(1,8)]
 
 
 def git(root, *args):
@@ -132,6 +135,25 @@ def checklist(documents):
                 yield dict(path=path, line=line, status=states[task[1].lower()], text=task[2])
 
 
+def production_gates(markdown):
+    """Single F/H inventory for documentation and readiness; not acceptance."""
+    rows = {}
+    for task in checklist({PRODUCTION_MASTER: markdown}):
+        match = re.match(r"^\*\*([FH][0-9]+\.[0-9]+)\s+[–—-]\s+", task["text"])
+        if not match:
+            continue
+        gate = match[1]
+        if gate not in PRODUCTION_GATES or gate in rows:
+            raise ValueError("Duplicate or unexpected production gate: "+gate)
+        if task["status"] not in ("open", "checked"):
+            raise ValueError("Unsupported production gate marker: "+gate)
+        rows[gate] = {"id":gate, "document_checked":task["status"]=="checked",
+                      "acceptance_verified":False}
+    if set(rows) != set(PRODUCTION_GATES):
+        raise ValueError("Missing production gates: "+", ".join(sorted(set(PRODUCTION_GATES)-set(rows))))
+    return [rows[k] for k in PRODUCTION_GATES]
+
+
 def audit(documents):
     problems = []
     counts = {}
@@ -191,7 +213,15 @@ def audit(documents):
     coverage(DECISIONS, decisions, [f"DEC-{n:03}" for n in range(1, max(31, highest) + 1)], problems)
     rows = original_backlog(documents[MATRIX])
     evidence = Counter(row["evidence"] for row in rows)
-    return {"original_matrix_evidence": dict(evidence), "markdown_count": len(documents), "indexed_count": len(set(listed)),
+    try:
+        gates = production_gates(documents[PRODUCTION_MASTER])
+    except (ValueError, KeyError) as err:
+        gates = []
+        problems.append({"source":PRODUCTION_MASTER,"error":str(err)})
+    return {"production_gate_inventory":{"fundament":sum(x["id"].startswith("F") for x in gates),
+                                        "harmonized":sum(x["id"].startswith("H") for x in gates),
+                                        "document_checked":sum(x["document_checked"] for x in gates),
+                                        "formal_acceptance_verified":0},"original_matrix_evidence": dict(evidence), "markdown_count": len(documents), "indexed_count": len(set(listed)),
             "chain_catalog_counts": counts, "chain_ids": sum(counts.values()),
             "ai_citizen_ids": len(set(citizen)), "ai_master_ids": len(set(ai)),
             "governance_ids": len(set(governance + solidarity)),

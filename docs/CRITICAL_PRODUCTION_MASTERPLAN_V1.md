@@ -2001,3 +2001,53 @@ update, actual connection/channel handshake, full relayed SDK Msg
 lifecycle or independent trust. B-side receive and initial packet
 commitments are fixture-installed. No new runtime or consensus code,
 no ordinary daemon modification or live migration. New CI pending.
+
+
+## Production Certification — Integrationsreaudit der zehn Pakete
+
+Prüfbasis: `6059ceb471d6f53d7db09930d412b6cf79f91f49`.
+Git-Compare ab `1a439b737674a99236a01452035895d2cca03a91`:
+22 Commits, 101 geänderte Dateien, einschließlich parallel integrierter
+AI- und IBC-Arbeiten. Baum vollständig enumeriert (1.324 Blob-Dateien,
+250 Markdown-Dateien, 1.443 Einträge inklusive Verzeichnisse).
+Kein vollständiger manueller Zeilen-/Security-Audit aller Dateien.
+Die historische Matrix enthält weiterhin 106 Teilziele, 267 Teilstände,
+18 ohne Marker; keine Gleichsetzung mit Mainnet-Reife.
+
+| Paket / Commit | Repository-Run | Go-Run | Abnahmebezug (Teilnachweis) |
+|---|---:|---:|---|
+| Protocol 7c4404b | 51165436444 success | 51165436300 success | F3 / H5 |
+| Merkle afdf099 | 51167774858 success | 51167774681 success | F1 / F4 |
+| Native 325cfd2 | 51168890213 success | 51168890112 success | F6 / H1 |
+| Supply 0caa195 | 51169735066 success | 51169735140 success | F6 / H1 / H2 |
+| Rarity f8f889d | 51170551169 success | 51170551190 success | H3 / H4 |
+| Recovery 9308b60 | 51171364072 success | 51171364136 success | F1 / F2 / H6 |
+| Migration 2964bd0 | 51172520814 success | 51172520951 success | H9 / F2 |
+| Validator d9279f8 | 51173652771 success | 51173652737 success | F5 / H8 |
+| Control Center 77906d7 | 51174807916 success | 51174808091 in progress | F6 / H6 |
+| Testnet 09dc17b | 51175695327 success | 51175695112 in progress | F1 / F5 / H8 / H9 |
+
+Snapshot of GitHub workflow observations, not signatures or current-head
+certification. No F/H criterion formally closed: 24 F + 70 H, all open.
+
+Harmonisierung dieses Schritts:
+- Eine gemeinsame F/H-Inventarfunktion in documentation_audit und
+  testnet_readiness; fenced examples excluded, duplicate/missing/unknown
+  IDs fail, checked marker remains separate from verified acceptance.
+- Ordinary compiled architecture review explicitly rejects Monetary module,
+  reserve account names and creator fixture; no automatic native
+  enablement through old readiness logic.
+- Testnet release report separates reported module/denom from regular
+  native profile proof; name and denom alone cannot prove lifecycle,
+  reduction or authority. No claimed native profile acceptance.
+
+Nächste Reihenfolge (keine neuen Ideen-IDs): (1) vollständige CI des
+Gesamtstands und saubere lokale Synchronisierung, ohne Start/Reset;
+(2) F6.3 regulär kompilierbares, standardmäßig deaktiviertes natives
+Release-Profil unter Beibehaltung der alten stake-Anwendung; gleiche
+monetary-, burn-, IBC- und rarity-Pfade, kein zweiter Keeper;
+(3) F3/F4 explizite Entscheidung und Review zu H0, gemeinsamem Ordinal,
+Reihengrenze und Merkle-Freeze; (4) F1/F2/F5/H8 unabhängige
+Reproduktion, State Sync, echte Daemon-Upgrades und Betreiberabnahme.
+H7/H10 und private AI-Software können getrennt weiterentwickelt werden;
+keine ungeprüften konsensrelevanten Rechte. Keine Live-Migration.

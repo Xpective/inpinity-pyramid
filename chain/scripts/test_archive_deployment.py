@@ -143,6 +143,23 @@ class ArchiveDeploymentTest(unittest.TestCase):
             release=r.release_pair(reports,pin,[a,b],g,network,revision)
             self.assertTrue(release["byte_identical_build_outputs"])
             self.assertFalse(release["regular_native_profile_observed"])
+            self.assertFalse(release["native_module_and_denom_reported"])
+            native=json.loads(g.read_text())
+            native["app_state"]["staking"]["params"]["bond_denom"]="uinpi"
+            native["app_state"]["mint"]["params"]["mint_denom"]="uinpi"
+            g.write_text(json.dumps(native))
+            candidate=deepcopy(body)
+            candidate["denom"]="uinpi"
+            candidate["compiled"]["modules"]["inpinity_monetary"]=1
+            candidate["genesis_sha256"]=sha(g);candidate["genesis_bytes"]=g.stat().st_size
+            native_pin=digest(candidate)
+            native_result=r.release_pair([{"release":candidate,"fingerprint":native_pin}]*2,native_pin,[a,b],g,network,revision)
+            self.assertTrue(native_result["native_module_and_denom_reported"])
+            self.assertFalse(native_result["regular_native_profile_observed"])
+            self.assertFalse(native_result["native_policy_authorized"])
+            native["app_state"]["staking"]["params"]["bond_denom"]="stake"
+            native["app_state"]["mint"]["params"]["mint_denom"]="stake"
+            g.write_text(json.dumps(native))
             with self.assertRaises(ValueError):r.release_pair(reports,pin,[a,a],g,network,revision)
             b.write_bytes(b"changed")
             with self.assertRaises(ValueError):r.release_pair(reports,pin,[a,b],g,network,revision)

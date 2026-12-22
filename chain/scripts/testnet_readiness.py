@@ -15,14 +15,13 @@ from block_evidence import ROOT, digest, require
 from native_migration_inventory import unique
 from upgrade_manifest_lab import binary_hash
 import deployment_profile as deployment
+from documentation_audit import production_gates, PRODUCTION_GATES as GATES
 
 SCHEMA="inpinity.public-testnet-readiness.study.v1"
 NETWORK=re.compile(r"inpinity-testnet-[a-z0-9][a-z0-9-]{0,30}")
 SHA=re.compile(r"[a-f0-9]{64}")
 REV=re.compile(r"[a-f0-9]{40}")
 ROLES=("validator","rpc","archive")
-GATES=[f"F{i}.{j}" for i in range(1,7) for j in range(1,5)]+[
-    f"H{i}.{j}" for i in range(1,11) for j in range(1,8)]
 MAX_DOC=4*1024*1024
 
 
@@ -67,9 +66,11 @@ def release_pair(reports,pin,binaries,genesis,network,revision):
     return {"fingerprint":pin,"revision":revision,"network":network,"genesis_sha256":genesis_sha,
             "genesis_root":ROOT,"binary_sha256":b["binary_sha256"],"denom":b["denom"],
             "module_versions":b["compiled"]["modules"],"byte_identical_build_outputs":True,
-            "independent_builders_authenticated":False,"regular_native_profile_observed":
-                b["denom"]=="uinpi" and b["compiled"]["modules"].get("inpinity_monetary",0)>0,
-            "native_policy_authorized":False}
+            "independent_builders_authenticated":False,
+            "native_module_and_denom_reported":b["denom"]=="uinpi" and b["compiled"]["modules"].get("inpinity_monetary",0)>0,
+            # A reported module name and Genesis denom do not establish power
+            # reduction, mint isolation, lifecycle wiring or a regular release.
+            "regular_native_profile_observed":False,"native_policy_authorized":False}
 
 
 def audit_configs(config,app,role,release):
@@ -102,16 +103,7 @@ def audit_configs(config,app,role,release):
 
 
 def checklist(text):
-    rows={}
-    for line in text.splitlines():
-        match=re.match(r"^- \[([ xX])\] \*\*((?:F[1-6]|H(?:10|[1-9]))\.[1-7]) — ",line)
-        if not match:continue
-        state,gate=match.groups()
-        require(gate in GATES and gate not in rows,"duplicate or unexpected gate "+gate)
-        rows[gate]={"id":gate,"document_checked":state.lower()=="x","acceptance_verified":False}
-    require(set(rows)==set(GATES),"incomplete F/H masterplan inventory")
-    return [rows[k] for k in GATES]
-
+    return production_gates(text)
 
 def ci_observations(ci,revision):
     require(type(ci) is list and len(ci)<=2,"CI inventory")
