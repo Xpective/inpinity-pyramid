@@ -650,3 +650,8 @@ Explicit offline planning identifies eligible 100-block study windows, captures 
 ## 33. Proof-backed Knowledge Observation
 
 The scheduler can receive an advisory plan from a verified historical signed-header sequence and a nonempty keeper head/record proven against one AppHash. Locally replayed passport/content must agree with the keeper record or reconciliation is required. No empty-head proof, global tip freshness, autonomous submission or active AI claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#proof-backed-knowledge-observation-v1--nonempty-keeper-head).
+
+
+## 34. Knowledge History Center
+
+Local Explorer now imports public research page/content objects, reconstructs historical passport integrity and verifies optional portable membership against a separate index pin. History/search/detail/export labels distinguish archive evidence from scientific replay and on-chain authentication. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-history-center-v1--local-evidence-inspection).

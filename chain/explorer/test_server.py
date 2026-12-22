@@ -49,7 +49,7 @@ class BridgeTests(unittest.TestCase):
 
     def test_celestial_offline_routes(self):
         self.server.root = Path(__file__).resolve().parents[2]
-        for name in ("celestial.html", "celestial.js", "celestial.css", "platonic-view.js", "temporal-view.js", "celestial-lab.js"):
+        for name in ("celestial.html", "celestial.js", "celestial.css", "platonic-view.js", "temporal-view.js", "celestial-lab.js", "knowledge-history.html", "knowledge-history.js", "knowledge-history.css"):
             self.assertEqual(self.request("/explorer/" + name)[0], 200)
         status, body, _ = self.request("/api/v1/celestial/catalog")
         self.assertEqual(status, 200)
@@ -63,6 +63,8 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/api/v1/celestial/catalog", "POST")[0], 405)
         self.assertEqual(self.calls, [])
         self.assertIn(b'./celestial.html', self.request("/explorer/")[1])
+        self.assertIn(b'./knowledge-history.html', self.request("/explorer/")[1])
+        self.assertEqual(self.request("/explorer/knowledge-history.html", "POST")[0], 405)
 
     def test_pinned_extension_route(self):
         import range_registry as registry

@@ -1567,3 +1567,8 @@ Signed knowledge association c78e65d passed repository 51124867768 and Go 511248
 ### Proof-backed scheduler observation candidate
 
 1caeca3 full CI passed; fe2bac7 repository and isolated tagged state-proof tests passed (51131585886 / 51131585852), remaining Go jobs pending at review. 6544346 scheduler Python AI tests passed (51132720192). Add same-root nonempty head/record verification, signed adjacent observation CLI, bounded loopback capture and archive reconciliation. New CI required. Empty-head proof, positive real-network combined observation, independent trust and production authorization remain open. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.
+
+
+### Knowledge History Explorer candidate
+
+6544346 scheduler repository and Go CI passed (51132720192 / 51132720149); 3c340fc observation repository CI passed (51134127793), Go 51134127810 pending at review. Add local browser history and portable witness verification with explicit archive/index pins, no upload or writes, mobile Python-vector test and separate evidence labels. New CI required. Authenticated empty head, positive combined network observation, freshness and production integration remain open. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.

@@ -114,3 +114,8 @@ Celestial Explorer accepts local normalized ephemeris.json + ephemeris.csv and i
 ## AI Celestial Laboratory view
 
 Celestial Explorer now has a read-only three-star study with local AI bridge, six angular separations, fixed pi/phi comparisons, three alternative triples, model slots and report export. No private ledger required. Local report hash check is not independent source verification. New CI pending.
+
+
+### Knowledge History Center
+
+`/explorer/knowledge-history.html` is a read-only, browser-local view of a bounded complete research archive prefix. Select page/content JSON files and enter the independently retained tail pin. Optional index witness verification requires the separately retained manifest pin. No upload, automatic signing, live chain or semantic replay claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-history-center-v1--local-evidence-inspection).

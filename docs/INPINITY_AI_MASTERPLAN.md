@@ -1304,3 +1304,8 @@ Explicit local 100-block work planning, latest-only study capture, pending-archi
 ### Proof-backed Knowledge Observation V1
 
 Nonempty keeper head and record membership at one AppHash, bounded signed adjacent-header observation and local passport/content reconciliation gate. Explicit retained anchor, no latest-tip or absence proof, no automatic execution. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#proof-backed-knowledge-observation-v1--nonempty-keeper-head).
+
+
+### Knowledge History Center V1
+
+Local browser inspection of bounded complete public study archives and optional portable membership witnesses against explicit pins, with historical search, content statistics and review export. Semantic replay, signed state authentication and active AI remain separate. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-history-center-v1--local-evidence-inspection).

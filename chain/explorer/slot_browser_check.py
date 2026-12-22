@@ -3,6 +3,10 @@ import json
 import re
 import shutil
 import threading
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
 from playwright.sync_api import sync_playwright, expect
 from server import Server, DRAFT_ROOT
 
@@ -188,6 +192,62 @@ def run():
             page.locator("#lab-run").click()
             expect(page.locator("#lab-status")).to_contain_text("distinct stars")
             print("PASS read-only celestial AI bridge, report hash, controls and stale report rejection")
+            page.goto(address + "knowledge-history.html")
+            expect(page.locator("#kh-status")).to_have_text("No archive loaded.")
+            with tempfile.TemporaryDirectory() as d:
+                fixture = Path(d)
+                generator = Path(__file__).resolve().parents[1] / "ai-engine/knowledge_study_vectors.py"
+                subprocess.run([sys.executable, "-B", str(generator), "--output", d], check=True, timeout=60)
+                expected = json.loads((fixture / "expected.json").read_bytes())
+                member = json.loads((fixture / "index_expected.json").read_bytes())
+                paths = sorted((fixture / "archive/pages").glob("*.json")) + sorted((fixture / "archive/content").glob("*.json"))
+                page.locator("#kh-files").set_input_files([str(f) for f in paths])
+                page.locator("#kh-tail").fill(expected["tail_page_sha256"])
+                page.locator("#kh-load").click()
+                expect(page.locator("#kh-status")).to_contain_text("Archive integrity checked")
+                expect(page.locator("#kh-count")).to_have_text("4")
+                expect(page.locator("#kh-pages")).to_have_text("3")
+                expect(page.locator("#kh-unique")).to_have_text("2")
+                expect(page.locator("#kh-gaps")).to_have_text("1")
+                expect(page.locator("#kh-changed")).to_have_text("2")
+                expect(page.locator("#kh-unchanged")).to_have_text("1")
+                expect(page.locator("#kh-window")).to_have_text("500")
+                page.locator("#kh-search").fill("300")
+                page.locator("#kh-find").click()
+                expect(page.locator("#kh-search-status")).to_contain_text("not a chain absence proof")
+                page.locator("#kh-search").fill("400")
+                page.locator("#kh-find").click()
+                expect(page.locator("#kh-window")).to_have_text("400")
+                expect(page.locator("#kh-content")).to_have_text(member["content_sha256"])
+                page.locator("#kh-witness").set_input_files(str(fixture / "index_proof.json"))
+                page.locator("#kh-index").fill(member["index_sha256"])
+                page.locator("#kh-verify-proof").click()
+                expect(page.locator("#kh-proof-status")).to_contain_text("Membership verified")
+                with page.expect_download() as info:
+                    page.locator("#kh-export").click()
+                review = json.loads(info.value.path().read_text())
+                assert review["membership"]["membership_verified"] and not review["semantic_replay_verified"]
+                assert not review["stored_on_chain"] and review["passport"]["window_end"] == "400"
+                page.locator("#kh-search").fill("500")
+                page.locator("#kh-find").click()
+                expect(page.locator("#kh-proof-status")).to_have_text("No membership witness verified.")
+                page.locator("#kh-verify-proof").click()
+                expect(page.locator("#kh-proof-status")).to_contain_text("Witness rejected")
+                page.locator("#kh-tail").fill("0"*64)
+                expect(page.locator("#kh-view")).to_be_hidden()
+                page.locator("#kh-load").click()
+                expect(page.locator("#kh-status")).to_contain_text("Archive rejected")
+                page.locator("#kh-tail").fill(expected["tail_page_sha256"])
+                # Corrupt one object without changing its content-addressed filename.
+                items = [dict(name=f.name,mimeType="application/json",buffer=f.read_bytes()+(b" " if i==0 else b"")) for i,f in enumerate(paths)]
+                page.locator("#kh-files").set_input_files(items)
+                page.locator("#kh-load").click()
+                expect(page.locator("#kh-status")).to_contain_text("Archive rejected")
+                expect(page.locator("#kh-view")).to_be_hidden()
+                page.locator("#kh-files").set_input_files([str(f) for f in paths[:-1]])
+                page.locator("#kh-load").click()
+                expect(page.locator("#kh-status")).to_contain_text("Archive rejected")
+            print("PASS Knowledge History local Python archive import, membership, review export and tamper rejection")
             assert not errors, errors
             print("PASS mobile slot link, proof, download, selection reset, wrong proof and foreign link")
         finally:

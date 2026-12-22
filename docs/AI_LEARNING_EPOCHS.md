@@ -720,3 +720,40 @@ network observation and fresh independent trust acquisition remain
 open; new CI required. Next: read-only Knowledge History Explorer
 with explicit evidence labels, authenticated empty-head handling
 and full real-network proof-backed observation acceptance.
+
+
+### Knowledge History Center V1 — local evidence inspection
+
+The existing local Explorer now links to knowledge-history.html.
+The browser accepts only explicitly selected public study page/content
+JSON objects and an independently retained tail page pin. No archive
+file upload, network lookup, private learning store or keeper access.
+The browser recomputes canonical ASCII/integer JSON object pins and
+every original passport, verifies the complete selected page ancestry,
+identity, window ordering, gap arithmetic, content references and
+change labels. Reject incomplete, unrelated, malformed or corrupted
+object sets. Limits: 64 pages, 256 files, 8 MiB total, 128 rows per
+display page; use the existing CLI for larger archives.
+
+The responsive history view displays exact window search, archived
+passport/content/page pins, model extent, catalogue and symmetry
+references, counts of unique/changed/unchanged content and missing
+windows. These are archive statistics, not a measure of AI intelligence
+or proof of absent chain state. An optional portable index witness is
+checked in-browser against a separately retained index manifest pin,
+selected archive row, count, tip and Merkle path. This is membership,
+not full index reconstruction. A changed selection or input invalidates
+the previous result. Exported review JSON labels semantic replay,
+chain anchor, on-chain storage and active knowledge as unverified/false.
+Full Python research replay and Go signed state proofs remain separate
+tools; no browser claim of source truth or latest network state.
+
+**Super-Idee — Evidence Lens:** show the archive integrity and optional
+membership check separately from semantic replay and on-chain
+authentication; never turn a valid file hash into a scientific or
+blockchain truth claim. Mobile Chrome CI is extended to generate a real
+Python archive/index fixture, import its five content-addressed objects,
+check counts, gaps, exact historical lookup, witness, download, selection
+reset and tampered/missing objects. Static routes are read-only.
+New CI execution required. No live migration, autonomous scheduler,
+keeper activation, or new production P0 approval.
