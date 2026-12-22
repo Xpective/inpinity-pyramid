@@ -445,3 +445,10 @@ Previous c556da9 complete Go/Repository workflows SUCCESS (50998061118,
 provider connections confirmed. Later b139121 repository checks and Go
 unit, canonical range vectors, vet, build and actual overlay including
 voluntary/Humanity/gov/fee burns passed; later Go steps pending at check.
+
+Native network preflight uses SDK wide integer parser for allocation,
+not uint64 height parser. Range HTTP response includes complete manifest
+with uint64 fields as canonical decimal strings; reconstruct original
+integer manifest before hashing. Tests reject method/duplicate/malformed
+query, unverified slot and validate full manifest response. No route
+registration or independent trust bootstrap. New CI pending.

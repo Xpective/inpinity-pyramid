@@ -1,6 +1,8 @@
 package rangestore
 import(
+ "context"
  "encoding/json"
+ "net/http/httptest"
  "os"
  "strings"
  "testing"
@@ -62,4 +64,25 @@ func TestCanonicalExtensionVector(t *testing.T){
  }
  require.Equal(t,vector.Scores,scores);require.Equal(t,vector.Qualifying,qualifying)
  t.Logf("PASS real range %s, %d qualifying slots",s.Manifest.RangeRoot,len(qualifying))
+}
+
+func TestProofHandlerReadOnly(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close();k,ctx,_:=open(t,db)
+ pi:=strings.Repeat("1",2001)
+ m,err:=Build(1000001,1002001,pi,pi,Root,strings.Repeat("a",64));require.NoError(t,err)
+ require.NoError(t,k.Append(ctx,Root,m.Pin(),Segment{m,pi,pi,m.Pin()}))
+ handler:=ProofHandler(func(_ context.Context,s uint64)(SlotProof,error){return k.Proof(ctx,s)})
+ for _,tc:=range []struct{method,path string;status int}{
+  {"GET","/?slot=1000002",200},{"POST","/?slot=1000002",405},
+  {"GET","/?slot=1000002&slot=1000003",400},{"GET","/?slot=1000000",400},
+  {"GET","/?slot=1000002&x=%ZZ",400},{"GET","/?slot=1002002",503},
+ }{
+  w:=httptest.NewRecorder();handler.ServeHTTP(w,httptest.NewRequest(tc.method,tc.path,nil))
+  require.Equal(t,tc.status,w.Code)
+  if tc.status==200{
+   var v struct{Manifest map[string]string;ManifestPin string `json:"manifest_pin"`;ScoreAuthenticated bool `json:"score_authenticated_by_path"`}
+   require.NoError(t,json.Unmarshal(w.Body.Bytes(),&v));require.Equal(t,m.Pin(),v.ManifestPin)
+   require.Equal(t,manifestWire(m),v.Manifest);require.False(t,v.ScoreAuthenticated)
+  }
+ }
 }

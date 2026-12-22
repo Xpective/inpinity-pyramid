@@ -21,6 +21,7 @@ from p0_sdk_overlay import replace_once
 from recovery_checkpoint import capture,verify_headers
 from state_sync_drill import update
 from validator_drill import ready,identities,participation,stop
+from validator_profile import integer
 import supply_check
 import native_row_economy as economy
 
@@ -128,7 +129,7 @@ def drill(tmp):
           "base":DENOM,"display":"inpi","name":"Inpinity fixture","symbol":"INPI","uri":"","uri_hash":""}]
         state["gov"]["params"]["min_deposit"]=[{"denom":DENOM,"amount":str(UNIT)}]
         state["gov"]["params"]["expedited_min_deposit"]=[{"denom":DENOM,"amount":str(2*UNIT)}]
-        genesis=sum(number(c["amount"]) for row in state["bank"]["balances"] for c in row["coins"] if c["denom"]==DENOM)
+        genesis=sum(integer(c["amount"]) for row in state["bank"]["balances"] for c in row["coins"] if c["denom"]==DENOM)
         require(genesis==2000*UNIT,"unexpected native allocation")
         raw=json.dumps(doc,sort_keys=True).encode()
         ids=[p.split("@")[0] for p in tomllib.loads((homes[0]/"config/config.toml").read_text())["p2p"]["persistent_peers"].split(",")]
