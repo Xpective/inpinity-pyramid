@@ -278,3 +278,39 @@ keine physische Distanzberechnung. Tests für Genesis-Übergang,
 Teilringe, 1000-Jahre-Modell, Wiederholung früherer Sicht,
 uint64-Grenzen, Ursprung, ungültige Präfixe und Fehlergrenzen.
 Go-CI noch erforderlich; keine neue App-Integration.
+
+
+## 9. Flower Lattice und exakter Geometry Atlas
+
+V1-Kandidat: eigenes axiales Gitter, nicht als Slot-Ersatz.
+Ring k beginnt bei (k,0); sechs Seiten laufen in Richtung
+(0,-1),(-1,0),(-1,1),(0,1),(1,0),(1,-1). Jede Seite enthält k
+Positionen ohne doppelten Eckpunkt. Index 0 ist Ursprung,
+Ringstart = 1+3(k-1)k, vollständige Scheibe = 1+3k(k+1).
+O(log k) Inversabbildung ohne vorherige Materialisierung.
+V1 begrenzt k auf 2^31-1, damit Count und Index uint64 bleiben.
+Neue Ringe ändern keine älteren Gitteradressen.
+
+Die fünf PlatonicTemplates enthalten exakte Koordinaten in
+Z[phi], a+b*phi, phi²=phi+1. Kanten werden aus exakten
+quadratischen Abständen ermittelt; Flächen aus algebraischen
+Stützebenen, dann als kanonische Kantenzyklen sortiert.
+Keine Fließkommatoleranz in der Template-Erzeugung. Zyklen sind
+nicht nach außen orientierte Render-Normalen. Geometrie und
+Projektion bleiben getrennt. Abnahmetests: V/E/F, Euler,
+gleichlange Kanten, regelmäßige Flächen, Vertex-Grad, genau zwei
+Flächen pro Kante, deterministische Wiederholung.
+
+**Super-Idee — Geometry Atlas Passport:** Ein domain-separierter
+SHA-256-Pin bindet die feste Template-Reihenfolge, exakten
+Koordinaten, Kanten, Flächen und Gitterprofil-ID. Er ist ein
+Offline-Artefakt-Pin (kein AppHash- oder Quellenbeweis). Das
+Gitterprofil ist eine Kennung, nicht ein Hash des gesamten
+Algorithmus. Für spätere 100-Block-Passports müssen zusätzlich
+Code-/Regelversion, Referenzvektoren, Quellen und Restore-Artefakte
+gebunden werden. Damit kann KI geometrische Hypothesen und
+historische Darstellungen gegen denselben Atlas prüfen.
+
+Dateien: flower_lattice.go, platonic.go, flower_atlas_test.go
+unter chain/x/pyramid/geometry. Keine Anwendungseinbindung,
+keine Geometrie-basierten Rewards. Neue Go-CI erforderlich.

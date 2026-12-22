@@ -1204,3 +1204,8 @@ IDs oder produktiven Rechte.
 ## Flower of Life und Celestial Knowledge (Part 2)
 
 [PFCS / CAF V1](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md) verbindet mathematische Slots, 360-Sektoren, Flower-Gitter, Sternkataloge und versionierte astronomische Evidenz mit dem Knowledge Passport. Modellannahmen, Beobachtung und Schlussfolgerung bleiben getrennt. Keine Konsens- oder Rechteänderung.
+
+
+### Geometry Atlas Passport
+
+[PFCS section 9](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#9-flower-lattice-und-exakter-geometry-atlas) adds exact algebraic geometry templates and an offline atlas pin candidate for future AI evaluation and recovery. No training or checkpoint activation implied.
