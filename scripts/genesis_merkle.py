@@ -54,6 +54,8 @@ def slot_leaf_hash(row: int, position: int, pi_digit: int, phi_digit: int) -> by
         raise GenesisValidationError("row must be a positive uint64")
     if not isinstance(position, int) or isinstance(position, bool) or not 1 <= position <= 0xFFFFFFFFFFFFFFFF:
         raise GenesisValidationError("position must be a positive uint64")
+    if row > 1 << 63:
+        raise GenesisValidationError("row width exceeds uint64")
     if position > 2 * row - 1:
         raise GenesisValidationError("position is outside the row")
     for label, digit in (("Pi", pi_digit), ("Phi", phi_digit)):

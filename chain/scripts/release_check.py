@@ -117,7 +117,7 @@ def check_state(doc, network, denom, rules, compiled, trail):
                 "Genesis archive mismatch")
 
 
-def provenance():
+def provenance(extra=()):
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=REPO, text=True, timeout=15).strip()
     commit = git("rev-parse", "HEAD")
@@ -125,6 +125,7 @@ def provenance():
              "chain/go.sum", "chain/app/testdata/rules_v1.json", "chain/app/testdata/genesis_contract_v1.json", "scripts/genesis_merkle.py"]
     files += ["artifacts/genesis/"+name for name in
               ("manifest.json", "pi_dec.bin.gz", "phi_dec.bin.gz", "pi_int.txt", "phi_int.txt")]
+    files += list(extra)
     hashes, sizes = {}, {}
     for path in files:
         require(git("hash-object", "--no-filters", path) == git("rev-parse", commit+":"+path),
@@ -134,13 +135,22 @@ def provenance():
     return {"checkout": commit, "files_sha256": hashes, "files_bytes": sizes}
 
 
-def inspect(genesis, binary, network, denom, pin=None):
+def inspect(genesis, binary, network, denom, pin=None, proof_pin=None):
     with genesis.open("rb") as stream:
         raw = stream.read(64*1024*1024+1)
     require(len(raw) <= 64*1024*1024, "Oversized Genesis")
     doc = json.loads(raw, object_pairs_hook=unique)
     rules = local_reference()
-    source = provenance()
+    proof_contract = None
+    if proof_pin is not None:
+        import merkle_freeze_candidate as freeze
+        source = provenance(("chain/scripts/merkle_freeze_candidate.py",
+                             "chain/x/pyramid/merkle/testdata/freeze_candidate_v1.json"))
+        proof_contract = freeze.inspect(proof_pin)
+        require(proof_contract["corpus_sha256"] == source["files_sha256"][
+            "chain/x/pyramid/merkle/testdata/freeze_candidate_v1.json"], "proof corpus source mismatch")
+    else:
+        source = provenance()
     trail = build_trail(BASE)
     require(verify_trail(trail), "Bad provenance trail")
     identity = build_identity(network, rules["leaf_encoding_version"], BASE)
@@ -166,6 +176,8 @@ def inspect(genesis, binary, network, denom, pin=None):
     body = dict(schema="inpinity.release-check.v1", identity=identity, provenance=trail, source=source,
                 bank=bank, genesis_bytes=len(raw), binary_bytes=binary_size,
                 genesis_sha256=sha(raw), binary_sha256=binary_sha, compiled=compiled, denom=denom)
+    if proof_contract is not None:
+        body["proof_contract"] = proof_contract
     return report(body, pin)
 
 
@@ -183,9 +195,10 @@ if __name__ == "__main__":
     parser.add_argument("--chain-id", required=True)
     parser.add_argument("--denom", required=True)
     parser.add_argument("--expect", help="Independently supplied release fingerprint")
+    parser.add_argument("--proof-contract", help="Externally supplied draft proof descriptor SHA-256")
     args = parser.parse_args()
     try:
-        result = inspect(args.genesis, args.binary, args.chain_id, args.denom, args.expect)
+        result = inspect(args.genesis, args.binary, args.chain_id, args.denom, args.expect, args.proof_contract)
         print(json.dumps(result, indent=2, sort_keys=True))
     except (OSError, ValueError, TypeError, KeyError, AttributeError, subprocess.SubprocessError) as err:
         reason = str(err) if type(err) is ValueError and len(str(err)) < 100 else type(err).__name__

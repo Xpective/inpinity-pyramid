@@ -150,3 +150,16 @@ class ReleaseTest(unittest.TestCase):
                                      siblings=["0"*64]*2, extra=True).items():
                 with self.subTest(field=field), self.assertRaises(ValueError):
                     verify_response(*args, {**reply, field:value})
+
+
+    def test_opt_in_proof_contract_fingerprint(self):
+        import merkle_freeze_candidate as freeze
+        body = {"schema": "inpinity.release-check.v1", "genesis_sha256": "a"*64}
+        bound = dict(body, proof_contract=freeze.inspect(freeze.PIN))
+        original = r.report(body)["fingerprint"]
+        pinned = r.report(bound)["fingerprint"]
+        self.assertNotEqual(original, pinned)
+        self.assertEqual(r.report(bound, pinned)["status"], "MATCH")
+        for changed in (body, dict(bound, proof_contract=dict(bound["proof_contract"], format_frozen=True))):
+            with self.assertRaises(ValueError):
+                r.report(changed, pinned)

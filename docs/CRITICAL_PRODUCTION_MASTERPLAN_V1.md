@@ -1665,3 +1665,17 @@ anchor. No changes to keeper, genesis, live state or economic policy.
 Does not prove independent chain trust, all burn paths, general cancellation
 policy or independent operator acceptance. New CI pending. No P0 gate
 closed; F1–F6 and H1–H10 remain release priorities.
+
+
+### P0 Merkle Freeze — gemeinsamer Byte-Corpus und Release-Bindung
+
+Basis d8386e4: repository-checks bestanden; Go CI noch in Arbeit.
+7c4404b repository-checks bestanden; Go CI noch in Arbeit.
+Drei Verbesserungen zu F4, Ideen 302/366 und Release-Evidenz:
+(1) gemeinsame Byte-Preimages und 1–5-Leaf-Roots einschließlich
+uint64-Reihenbreitengrenze, (2) separat gepinnter versionierter
+Merkle-Descriptor ohne Genesis-Root-Änderung, (3) optionale Bindung
+von Descriptor und Corpus an bestehendes release_check.
+[Details](MERKLE_ENCODING_AUDIT.md). Neue CI erforderlich; keine
+formelle Freeze-Freigabe oder unabhängige Abnahme, keine P0-Schließung.
+Keine Live-Migration; F1–F6 und H1–H10 bleiben verbindlich.

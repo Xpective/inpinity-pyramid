@@ -102,3 +102,32 @@ gegen den festen Root. Manifest gegen vorhandenes genesis_contract_v1.json
 geprüft, Witness-Domains leaf/node/root und Checkpoint-Prefix mit realen
 Hashfunktionen verglichen. Kein vollständiger Domain-Audit sämtlicher
 Module. Neue CI steht aus.
+
+
+## P0 Freeze-Kandidat: Byte-Corpus, Descriptor und Release-Bindung
+
+Die gemeinsame Datei `chain/x/pyramid/merkle/testdata/freeze_candidate_v1.json` enthält
+sechs Leaf-Preimages (einschließlich maximal darstellbarer Reihenbreite),
+Padding-Preimage, beide asymmetrischen Internal-Preimages und fünf
+Baumroots für 1–5 Leaves. Go und Python überprüfen dieselben Werte
+gegen bestehende Hashfunktionen. Python lehnt nun wie Go Reihen > 2^63 ab;
+gültige Preimages und der ursprüngliche Genesis-Root bleiben bytegleich.
+
+Der neue Descriptor bindet SHA-256, Root, reale Anzahl, Kapazität,
+Leaf-Encoding, getrennte Single-/Compact-Proof-Versionen, Padding und
+Reihenfolge. Pin = SHA-256 über ASCII-JSON mit sortierten Schlüsseln,
+ohne Whitespace: `657b30fcd1bcf7c0984663a1964253c59f70d4f4c6f5d2812b0a63854cff0a2f`.
+Der Pin ist ein getrenntes Prüfobjekt, kein neuer Genesis-Root,
+keine Signatur oder Chain-ID-Authentifizierung. Die Version bleibt
+DRAFT_NOT_FROZEN. Keine automatische Aktivierung.
+
+`release_check.py --proof-contract <extern geprüfter Descriptor-Pin>`
+bindet optional Descriptor und Corpus-SHA-256 in den bestehenden
+Release-Fingerprint; die Quellprüfung umfasst dann beide neuen Dateien.
+Ohne Option bleibt das bisherige Report-Schema und Fingerprint-Verfahren
+unverändert. Historische Nachweise werden nicht umgeschrieben.
+Der optionale Pin muss unabhängig überprüft/verteilt werden; ein lokal
+erzeugter Report ist keine externe Release-Autorisierung.
+
+Neue CI und unabhängiges Review erforderlich. Keine Freeze-Checkbox
+geschlossen, keine Claim-/Ownership-/AppHash-Aussage, keine Migration.

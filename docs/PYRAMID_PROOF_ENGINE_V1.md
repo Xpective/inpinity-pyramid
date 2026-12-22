@@ -74,3 +74,12 @@ Unabhängiger Client: `chain/scripts/verify_slot_proof.py`; verpflichtend
 `--root`, `--count`, `--index`. JSON von stdin, maximal 16 KiB; keine
 Netzwerkzugriffe. Mutationstests: `test_verify_slot_proof.py`. Live-Go-Test:
 `INPINITY_LIVE_SLOT=1 go test ./app -run TestLivePyramidSlotProduction -v`.
+
+
+## Versionierter Freeze-Kandidat und Release-Pin
+
+Siehe [Merkle-Encoding-Audit](MERKLE_ENCODING_AUDIT.md#p0-freeze-kandidat-byte-corpus-descriptor-und-release-bindung).
+Der separate Descriptor ersetzt weder Single-/Compact-Proof noch
+Genesis-Root; beide Proof-Versionen bleiben Draft. Ein Release-Fingerprint
+kann den Descriptor und Byte-Corpus zusätzlich binden. Keine Änderung
+an bestehenden Proof-Responses oder historischen Hashes.
