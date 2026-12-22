@@ -1952,3 +1952,26 @@ existing mobile generator browser test extended to cover new entry.
 No public deployment, wallet custody, live native supply or consensus
 activation. Cross-port SDK identity/state proof remains unverified;
 public address may appear in local logs. New CI pending; no gate closure.
+
+
+### P0 Public testnet — release comparison, local config audit and acceptance inventory
+
+Base 77906d7 includes existing Control Center and scoped IBC callback
+tests. Migration 2964bd0 full CI succeeded (51172520951); Validator
+repository checks passed, Go CI and Control Center CI pending at review.
+Three improvements: (1) compare two separately supplied exact release
+reports and distinct binary files against the existing release fingerprint,
+actual Genesis bytes and compiled clean source revision. Separate testnet
+namespace required; matching bytes do not prove independent builders.
+Native module/denom observation is not native policy approval. (2) audit
+selected explicit TOML settings for validator/RPC/archive roles: loopback
+RPC/REST/gRPC, unsafe RPC off, pprof/metrics disabled, private peer policy,
+validator APIs disabled, archive retention. This is config evidence, not
+deployed firewall/TLS, actual key inventory or public gateway verification.
+(3) compose a pinned offline report from the existing 24 F and 70 H
+checklist rows, revision-bound supplied CI observations and role evidence.
+No automatic gate closure; checked Markdown is not an acceptance proof.
+Proposed 30-day observation is a candidate, not an approved launch date.
+All readiness/authorization flags remain false. Tests in existing
+archive/deployment suite. No live migration, node start, new Genesis
+creation or public exposure. The existing stake testchain remains intact.

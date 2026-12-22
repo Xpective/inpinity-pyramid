@@ -120,3 +120,53 @@ class ArchiveDeploymentTest(unittest.TestCase):
         (f.b/"manifest.json").unlink()
         with self.assertRaises(ValueError):m.recover([f.a,f.b],body,pin,destination)
         self.assertFalse(destination.exists())
+
+
+    def test_public_testnet_readiness(self):
+        import testnet_readiness as r
+        from block_evidence import ROOT,digest
+        with tempfile.TemporaryDirectory() as tmp:
+            directory=Path(tmp)
+            a,b,g=[directory/name for name in ("build-a","build-b","genesis.json")]
+            a.write_bytes(b"synthetic executable bytes");b.write_bytes(a.read_bytes())
+            network="inpinity-testnet-review-1";revision="a"*40
+            g.write_text(json.dumps({"chain_id":network,"app_state":{"staking":{"params":{"bond_denom":"stake"}},
+                                  "mint":{"params":{"mint_denom":"stake"}}}}))
+            import hashlib
+            sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
+            body={"schema":"inpinity.release-check.v1","identity":{"chain_id":network,"genesis_slot_root":ROOT},
+                  "source":{"checkout":revision},"compiled":{"schema":"inpinity.compiled.v1","block":11,
+                  "vcs.revision":revision,"vcs.modified":"false","modules":{"pyramid":1}},
+                  "denom":"stake","genesis_sha256":sha(g),"genesis_bytes":g.stat().st_size,
+                  "binary_sha256":sha(a),"binary_bytes":a.stat().st_size}
+            pin=digest(body);reports=[{"release":body,"fingerprint":pin}]*2
+            release=r.release_pair(reports,pin,[a,b],g,network,revision)
+            self.assertTrue(release["byte_identical_build_outputs"])
+            self.assertFalse(release["regular_native_profile_observed"])
+            with self.assertRaises(ValueError):r.release_pair(reports,pin,[a,a],g,network,revision)
+            b.write_bytes(b"changed")
+            with self.assertRaises(ValueError):r.release_pair(reports,pin,[a,b],g,network,revision)
+            b.write_bytes(a.read_bytes())
+            with self.assertRaises(ValueError):r.release_pair(reports,pin,[a,b],g,"inpinity-pyramid-1",revision)
+        cfg={"rpc":{"laddr":"tcp://127.0.0.1:26657","unsafe":False,"pprof_laddr":""},
+             "p2p":{"allow_duplicate_ip":False,"pex":False,"persistent_peers":"sentry@private:26656"},
+             "instrumentation":{"prometheus":False},"tx_index":{"indexer":"kv"}}
+        app={"api":{"address":"tcp://127.0.0.1:1317","swagger":False,"enabled-unsafe-cors":False,"enable":False},
+             "grpc":{"address":"127.0.0.1:9090","enable":False},"pruning":"nothing"}
+        profiles=[r.audit_configs(cfg,app,role,release) for role in r.ROLES]
+        for key,value in (("laddr","tcp://0.0.0.0:26657"),("unsafe",True),("pprof_laddr","localhost:6060")):
+            bad=deepcopy(cfg);bad["rpc"][key]=value
+            with self.assertRaises(ValueError):r.audit_configs(bad,app,"rpc",release)
+        bad=deepcopy(app);bad["api"]["enable"]=True
+        with self.assertRaises(ValueError):r.audit_configs(cfg,bad,"validator",release)
+        master=(Path(__file__).resolve().parents[2]/"docs/CRITICAL_PRODUCTION_MASTERPLAN_V1.md").read_text()
+        ci=[{"name":"go-ci","head_sha":revision,"id":1,"status":"completed","conclusion":"success"}]
+        result=r.build(release,profiles,master,ci)
+        self.assertEqual(len(result["body"]["fundament_gates"]),24)
+        self.assertEqual(len(result["body"]["harmonized_gates"]),70)
+        self.assertFalse(result["body"]["mainnet_ready"])
+        self.assertEqual(result["body"]["formal_acceptance_verified"],0)
+        self.assertEqual(result,r.build(release,profiles[::-1],master,ci))
+        with self.assertRaises(ValueError):r.build(release,profiles,master,[dict(ci[0],head_sha="b"*40)])
+        with self.assertRaises(ValueError):r.build(release,profiles,master+"\n- [x] **F1.1 — duplicate**",ci)
+        with self.assertRaises(ValueError):r.build(release,profiles[:-1],master,ci)

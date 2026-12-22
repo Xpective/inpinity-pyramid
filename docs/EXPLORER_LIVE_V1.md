@@ -197,3 +197,14 @@ bracket the query, not a proof of the SDK response height or identity.
 Addresses may be visible in local server logs. Static-only hosting can
 show navigation but bridge-specific views report unavailable. No public
 gateway or production deployment is authorized.
+
+
+## Public gateway boundary (candidate only)
+
+The loopback Explorer is not a public gateway, especially its local AI
+POST routes and private learning state. Use separate non-signing RPC
+and archive roles and a TLS gateway with explicit read-only allowlist,
+timeouts, body limits and rate limits. Never expose raw validator RPC or
+the local AI bridge. The offline testnet_readiness.py tool checks
+selected role TOML settings and reports missing external verification.
+It neither applies the configuration nor opens network services.
