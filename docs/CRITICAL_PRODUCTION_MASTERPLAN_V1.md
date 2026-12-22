@@ -523,3 +523,17 @@ operator keys. This is a new-chain import, not same-chain in-place upgrade;
 F1 withdrawal after import, opaque modules, gross history and governance
 remain blocked. Full range KV membership unit test includes wrong root,
 wrong store, changed bytes. CI pending.
+
+Rarity lifecycle tagged SDK test now advances real ordinals consecutively
+through first actual qualifying Genesis slot 108 (height 109 at start 2),
+executes real signed paid MsgSend, binds explicit ABCI fixture hash to
+predecessor AppHash and Tx, uses actual balance observations and signed
+receipt, reserves only at following height, pays fixed owner from existing
+2-INPI reserve, rejects replay and checks unchanged supply. ABCI hash is
+not a network consensus header. Native four-validator overlay additionally
+executes real paid SDK bank transfer, verifies sole Tx inclusion/code
+against actual signed H/H+1 via checkpointverify --single-tx, checks both
+historical SDK balance deltas. Bank balance proofs not yet verified;
+network itself does not yet execute Rarity payout or external burn beyond
+regular emission burn. No public claim message or production authority.
+New CI pending; do not mark production gates closed.

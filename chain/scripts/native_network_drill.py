@@ -149,6 +149,45 @@ def range_state(rpc,network,height):
     require(verify(anchor,False).returncode!=0,"changed state bytes accepted")
     return report
 
+def paid_transfer(binary,home,env,rpc,port,api,network,recipient):
+    def cli(*args):
+        return sp.check_output([binary,*args,"--home",home,"--keyring-backend","test"],
+                               env=env,cwd=home,stderr=sp.DEVNULL,timeout=30,text=True).strip()
+    sender=cli("keys","show","validator0","-a")
+    require(sender!=recipient,"transfer destination")
+    fee=UNIT//100;amount=UNIT
+    tx=json.loads(cli("tx","bank","send","validator0",recipient,str(amount)+DENOM,
+                      "--chain-id",network,"--node",f"tcp://127.0.0.1:{port}","--fees",str(fee)+DENOM,
+                      "--gas","250000","--broadcast-mode","sync","--yes","--output","json"))
+    require(number(tx.get("code",0))==0,"native transfer CheckTx")
+    txid=tx["txhash"].lower()
+    deadline=time.monotonic()+30
+    while True:
+        try:included=rpc("tx",hash="0x"+txid,prove="true");break
+        except (OSError,ValueError):
+            require(time.monotonic()<deadline,"native transfer inclusion timeout");time.sleep(.1)
+    h=number(included["height"])
+    require(number(included["tx_result"]["code"])==0 and number(included["index"])==0,"native transfer execution")
+    deadline=time.monotonic()+30
+    while number(rpc("status")["sync_info"]["latest_block_height"])<=h+1:
+        require(time.monotonic()<deadline,"native receipt successor timeout");time.sleep(.1)
+    block=rpc("block",height=h)["block"]
+    require(block["data"]["txs"]==[included["tx"]],"expected sole native transfer")
+    headers=capture(rpc,network,[block_record(rpc,h,network=network)])
+    anchor=block_record(rpc,h+1,network=network)["block_hash"]
+    proof=sp.run(["go","run","-mod=readonly","./cmd/checkpointverify","--single-tx",anchor],
+                 cwd=CHAIN,input=json.dumps({"Headers":headers,"Tx":included["tx"]}).encode(),stdout=sp.PIPE,check=True,timeout=120)
+    report=json.loads(proof.stdout)
+    require(report["tx_hash"]==txid and report["code"]==0 and report["inclusion_and_code_verified_relative_to_anchor"],"native receipt verification")
+    from urllib.parse import urlencode
+    def balance(addr,height):
+        read=sdk_reader(api,height)
+        return integer(read(supply_check.BANK+"/balances/"+addr+"/by_denom?"+urlencode({"denom":DENOM}))["balance"]["amount"])
+    require(balance(sender,h-1)-balance(sender,h)==amount+fee and balance(recipient,h)-balance(recipient,h-1)==amount,"native paid fee balance mismatch")
+    report.update(observed_fee_units=str(fee),sender_and_recipient_historical_rpc_balances_reconciled=True,
+                  fee_balance_state_proofs_verified=False,rarity_payout_in_this_network=False)
+    return report
+
 def drill(tmp):
     network="inpinity-native-"+secrets.token_hex(6)
     binary=build(tmp,network)
@@ -227,6 +266,9 @@ def drill(tmp):
                     "validator_outstanding":{k:str(v) for k,v in sorted(rewards.items())}}
         first=compare_at(h)
         range_before=range_state(primary,network,h)
+        recipient=sp.check_output([binary,"keys","show","validator1","-a","--home",homes[1],"--keyring-backend","test"],
+                                  env=env,cwd=homes[1],stderr=sp.DEVNULL,text=True,timeout=30).strip()
+        transfer=paid_transfer(binary,homes[0],env,primary,ps[0],ps[8],network,recipient)
         # One validator offline with >2/3 surviving power; then restart and
         # compare new state and signing identities across all four.
         stop(nodes[3][1])
@@ -246,7 +288,7 @@ def drill(tmp):
         body={"schema":"inpinity.native-network.study.v1","network":network,"genesis_root":ROOT,"denom":DENOM,
               "power_reduction":str(UNIT),"validators":4,"power":400,"checkpoints":[first,second],
               "actual_bank_supply_and_reserves_checked":True,"one_validator_restart_checked":True,
-              "range_state_proofs":[range_before,range_after],
+              "range_state_proofs":[range_before,range_after],"paid_transfer":transfer,
               "automatic_f1_distribution":True,"f1_policy":"current ordinal reward weighted by previous decided commit signers",
               "signed_power":evidence["signed_power"],"production_authorized":False,"existing_chain_mutated":False}
         return {"body":body,"report_sha256":digest(body)}

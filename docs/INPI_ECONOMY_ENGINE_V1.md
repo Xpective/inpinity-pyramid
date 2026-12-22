@@ -462,3 +462,9 @@ Native network candidate now allocates current ordinal validator share via
 SDK FinalizeBlock previous decided commit votes, only commit signatures,
 exact weighted allocation and deterministic remainders. Isolated overlay,
 not productive wiring; final timing and eligibility policy remain review.
+
+Isolated SDK actual Rarity payout candidate at canonical slot 108 and
+consecutive ordinal mapping; signed receipt + exact balance delta and
+actual bank reserve/claim. Separate native network signed paid transfer
+and header receipt verification; common real-network Rarity execution
+still open. No policy changes to existing signed receipt requirements.

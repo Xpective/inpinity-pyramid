@@ -227,4 +227,48 @@ func TestP0NativeIntegratedBank(t *testing.T){
  require.Equal(t,p0Amount(t,"50").Add(burned).Add(additional),got.Burned)
  assertBankSupply(t,restored)
  t.Log("PASS isolated SDK MintFn replacement, native reduction, delegation/F1/slash, signed admission, atomic burn and deterministic restart")
+ // Exercise the first real qualifying slot without changing the configured
+ // height-to-ordinal mapping or jumping counters. ABCI headers are supplied
+ // by this test fixture, not a network consensus process.
+ require.Equal(t,uint64(108),slot)
+ target:=int64(slot)+1
+ for h:=int64(7);h<target;h++{step(h)}
+ ctx=view()
+ senderBefore:=a.BankKeeper.GetBalance(ctx,owner,p0Denom).Amount
+ receiverBefore:=a.BankKeeper.GetBalance(ctx,peer,p0Denom).Amount
+ tx=sign(priv,fee,banktypes.NewMsgSend(owner,peer,p0Coins(transfer)))
+ // Explicitly bind the test's ABCI block hash to the actual Tx and
+ // predecessor AppHash, and submit that exact hash to FinalizeBlock.
+ hashInput:=append([]byte("inpinity-disposable-abci-fund/v1"),a.LastCommitID().Hash...)
+ hashInput=append(hashInput,tx...)
+ blockHash:=sha256.Sum256(hashInput)
+ result,err:=a.FinalizeBlock(&abci.RequestFinalizeBlock{Height:target,Hash:blockHash[:],Time:start.Add(time.Duration(target)*time.Second),NextValidatorsHash:validators.Hash(),Txs:[][]byte{tx}})
+ require.NoError(t,err);require.Len(t,result.TxResults,1);require.Zero(t,result.TxResults[0].Code)
+ _,err=a.Commit();require.NoError(t,err)
+ ctx=view()
+ actualFund:=eligibility.Fund{Chain:restoreChain,Root:money.GenesisRoot,BlockHash:hex.EncodeToString(blockHash[:]),Policy:rarity.PolicyV1,Height:uint64(target),Ordinal:slot,Slot:slot}
+ actual,err:=eligibility.ObserveBankSend(a.TxConfig().TxDecoder(),tx,actualFund,p0Denom,eligibility.TransferObservation{
+  SenderBefore:senderBefore,SenderAfter:a.BankKeeper.GetBalance(ctx,owner,p0Denom).Amount,
+  RecipientBefore:receiverBefore,RecipientAfter:a.BankKeeper.GetBalance(ctx,peer,p0Denom).Amount,
+  Code:result.TxResults[0].Code,TransactionCount:1,
+ });require.NoError(t,err)
+ raw,err=actual.Receipt.SignBytes();require.NoError(t,err)
+ sig,err=priv.Sign(raw);require.NoError(t,err)
+ signed:=eligibility.Signed{Receipt:actual.Receipt,PublicKey:priv.PubKey().Bytes(),Signature:sig}
+ resolver2:=p0Resolver{score,actual}
+ // Fund must be historical before reservation, and exactly ordinal 108.
+ require.Error(t,k.ReserveRarity(ctx,resolver2,actualFund,fee,p0Amount(t,"2"),slot+10,[]eligibility.Signed{signed}))
+ step(target+1);ctx=view()
+ beforeClaim:=a.BankKeeper.GetBalance(ctx,owner,p0Denom).Amount
+ supplyBefore:=a.BankKeeper.GetSupply(ctx,p0Denom).Amount
+ require.NoError(t,k.ReserveRarity(ctx,resolver2,actualFund,fee,p0Amount(t,"2"),slot+10,[]eligibility.Signed{signed}))
+ require.NoError(t,k.ClaimRarity(ctx,slot,actual.Receipt.Owner))
+ require.Error(t,k.ClaimRarity(ctx,slot,actual.Receipt.Owner))
+ require.Error(t,k.ReserveRarity(ctx,resolver2,actualFund,fee,p0Amount(t,"2"),slot+10,[]eligibility.Signed{signed}))
+ require.Equal(t,beforeClaim.Add(p0Amount(t,"2")),a.BankKeeper.GetBalance(ctx,owner,p0Denom).Amount)
+ require.Equal(t,supplyBefore,a.BankKeeper.GetSupply(ctx,p0Denom).Amount)
+ step(target+2)
+ record,err:=k.RarityFund(view(),slot);require.NoError(t,err)
+ require.True(t,record.Closed);require.True(t,record.Claims[0].Claimed)
+ t.Log("PASS actual SDK bank rarity payout at real Genesis slot 108 / ordinal 108 with signed receipt; ABCI block hash fixture")
 }
