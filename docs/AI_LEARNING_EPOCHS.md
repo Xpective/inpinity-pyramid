@@ -965,3 +965,67 @@ journal with the existing Go tool. Unit tests mock only the verifier
 boundary for filesystem lineage, rehashed report, peer mismatch,
 time regression, rollback and corruption checks. New CI acceptance
 required. No migration.
+
+
+### Knowledge Evidence Vault V1 — portable verified public history
+
+Acceptance of preceding multi-epoch fixture: a09d4f6 repository
+51141451705 and Go 51141451781 passed; job 157937969812 reported
+network inpinity-knowledge-7b5ef878038e, windows 100/200/400/500
+included at 105/209/406/505, two distinct content pins, explicit
+gap 300, 16 validator record comparisons and four original historical
+proofs on the restarted validator. See
+https://github.com/Xpective/inpinity-pyramid/actions/runs/51141451781/job/157937969812.
+These are disposable CI results, not independent mainnet trust.
+a6e6716 journal repository CI 51143297227 passed; network replay
+51143297170 in progress at review.
+
+The new chain/scripts/knowledge_evidence_vault.py builds a bounded
+canonical JSON package from explicitly selected research archive
+and observation journal tails, original policy, and raw successful
+transaction evidence keyed by historical window. Only reachable
+public content/page/journal objects are included; no private wallet,
+validator, model weights, or active learning stores are collected.
+An external policy pin and vault pin select the package. Verify
+reconstructs fixed paths in a fresh temporary directory, replays
+the entire public research archive and both journal proof streams,
+requires an initial proven empty namespace and an exact inclusion
+successor observation for each subsequent admitted record. All
+observed record predecessor links must be contiguous, and archive
+passport/content/page identity and gap arithmetic must match.
+Missing research windows are allowed, missing admitted records are not.
+No claim of a globally latest history or independent chain trust.
+
+**Super-Idee — Transaction-State-Archive Evidence Seal:** add the
+ordinary Go verifier mode --knowledge-tx SUCCESSOR. It verifies
+successful single-transaction inclusion and consensus code against
+the retained successor, decodes the SDK TxRaw/TxBody/AuthInfo and
+requires one direct secp256k1 account signer whose key address
+matches the proven authority, one exact canonical protobuf
+MsgSubmitKnowledgeCheckpoint, and byte-identical witness, window,
+predecessor and index fields. The expected message is reconstructed
+from the proven record and admission witness by the vault, not taken
+from a transaction description. The transaction and state proofs must
+share the same signed successor and AppHash. This deliberately narrow
+direct-account fixture profile does not support governance proposals,
+multisig or arbitrary protobuf serialization variants. Consensus
+success is the ante-authentication source; no independent signature
+replay, fee proof or before-state proof of first appearance.
+
+The CLI supports build, verify and restore into a fresh directory.
+Verify checks the detached pins and complete selected object coverage;
+restore writes only after verification and refuses an existing
+destination. Publication of a package is exclusive; restore is not a
+crash-atomic filesystem transaction. Limits: 192 MiB canonical JSON,
+256 objects, 64 study rows and the original journal limits. Bounded
+offline public evidence package only; no live migration, active AI
+restoration, independent trust acquisition, full transaction-history
+archive or automatic authority. The network drill retains successful
+transaction bytes, exports and reads back the package, restores its
+objects and checks all four actual transaction hashes. Unit tests
+cover message encoding, modified fields, missing/forged objects,
+wrong pins and exclusive paths (Python cryptographic boundary mocked;
+network uses actual proof tools). New CI required. Next: read-only
+verified review import in the History Center and separately reviewed
+active learning checkpoint profile. F1–F6 and H1–H10 remain release
+priorities.

@@ -1329,3 +1329,8 @@ First signed four-validator knowledge cycle fully CI-verified (100 included at 1
 ### Persistent Observation Journal V1
 
 Bounded content-addressed observation evidence pairs, explicit retained policy/tail pins and full Go re-verification on recovery. Historical trust is not current freshness. Disposable network replay test and mocked filesystem tests prepared. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#persistent-observation-journal-v1--replayable-retained-horizon).
+
+
+### Knowledge Evidence Vault V1
+
+Multi-epoch network CI passed (100/200/400/500 included at 105/209/406/505). Add portable bounded public archive/journal/transaction package, exact SDK message matching to proven state, full replay and fresh-directory restore. New CI required; no active learning or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-evidence-vault-v1--portable-verified-public-history).

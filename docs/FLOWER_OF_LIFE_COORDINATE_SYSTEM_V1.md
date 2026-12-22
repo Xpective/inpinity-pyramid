@@ -675,3 +675,8 @@ First network cycle fully CI-passed, window 100 included at 105. Multi-epoch fix
 ## 38. Persistent Observation Journal
 
 Immutable policy-pinned paired header/state proof segments preserve the verified observation horizon across process restarts. Replay re-verifies every segment against its prior retained anchor; historical validity is explicitly distinct from current freshness. Bounded journal and new recovery tests, no automatic submission or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#persistent-observation-journal-v1--replayable-retained-horizon).
+
+
+## 39. Knowledge Evidence Vault
+
+Multi-epoch network CI passed with four admitted checkpoints, two content identities and historical proofs after validator restart. Portable bounded public evidence package binds the selected research archive and observation journal with exact successful SDK transaction evidence at each inclusion successor. Full replay and fresh-directory recovery candidate; new CI required. No active AI claim or migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-evidence-vault-v1--portable-verified-public-history).

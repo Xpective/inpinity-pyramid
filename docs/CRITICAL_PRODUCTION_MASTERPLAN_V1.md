@@ -1592,3 +1592,8 @@ c5c6c0f and fa9c51c full repository/Go CI passed. First actual signed four-valid
 ### Persistent observation journal candidate
 
 fa9c51c first network cycle fully green; a09d4f6 repository 51141451705 passed, multi-epoch Go 51141451781 in progress at review. Add immutable policy-pinned observation evidence journal, full paired verifier replay, externally retained tail, atomic exclusive publication and bounded recovery; extend disposable network drill with disk-prefix reload and final replay. New CI required. Historical evidence does not refresh trust, prove independent peers, or authorize execution. Full transaction evidence export, active AI continuity, production authorization and F1–F6/H1–H10 remain open. No P0 closure or migration.
+
+
+### Portable knowledge evidence vault candidate
+
+a09d4f6 full CI passed (51141451705 / 51141451781), four admitted windows at 105/209/406/505, two distinct contents, 16 validator comparisons, four restarted-node proofs (job 157937969812). a6e6716 repository 51143297227 passed; Go journal replay 51143297170 pending. Add bounded portable public evidence package, strict successful direct SDK message verification, exact admission successor and full archive/journal lineage, fresh-directory restore and real fixture transaction recovery tests. New CI required. No independent trust, full active AI backup, production authorization, P0 closure or migration; F1–F6 and H1–H10 remain release priorities.

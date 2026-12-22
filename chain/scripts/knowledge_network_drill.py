@@ -103,6 +103,7 @@ def drill(tmp,overlay):
                           stderr=sp.PIPE,timeout=40)
             require(result.returncode==0,"verifier rejected "+mode+": "+result.stderr.decode(errors="replace")[:400])
             return json.loads(result.stdout)
+        tx_evidence={}
         def submit(i,name,msg,success):
             unsigned=homes[i]/"knowledge-unsigned.json";signed=homes[i]/"knowledge-signed.json"
             template=json.loads(cli(i,"tx","bank","send",name,recipient if i==0 else actor,"1stake",
@@ -130,6 +131,8 @@ def drill(tmp,overlay):
             receipt=verify("--single-tx",evidence,anchor)
             require(receipt["tx_hash"]==txid and receipt["code"]==number(included["tx_result"]["code"]) and
                     receipt["inclusion_and_code_verified_relative_to_anchor"],"transaction proof mismatch")
+            if success and msg["@type"]=="/inpinity.ai.v1.MsgSubmitKnowledgeCheckpoint":
+                tx_evidence[msg["window_end"]]=evidence
             return h,anchor,receipt
         legacy=(CHAIN/"cmd/knowledgeverify/testdata/00000001.json").read_bytes()
         lh,_,_=submit(0,"knowledge-fixture",{"@type":"/inpinity.ai.v1.MsgRegisterKnowledge",
@@ -338,6 +341,19 @@ def drill(tmp,overlay):
         require(recovered["height"]==retained_height and recovered["block"]==retained_hash and
                 recovered["report"]["record"]==last_record,"journal recovered head mismatch")
         print("PASS persistent knowledge observation replay",json.dumps(journal.summary(policy,recovered),sort_keys=True),flush=True)
+        import knowledge_evidence_vault as vault
+        package=vault.make(archive,tail,journal_root,final_journal_pin,policy,tx_evidence)
+        package_pin=vault.pin(package)
+        package_file=tmp/"knowledge-vault.json"
+        vault.write_new(package_file,package)
+        del package
+        package=vault.read(package_file)
+        review=vault.verify(package,package_pin,journal.check_policy(policy),destination=tmp/"vault-recovered")
+        require([x["window_end"] for x in review["records"]]==["100","200","400","500"],
+                "vault recovery coverage")
+        require([x["tx_hash"] for x in review["records"]]==[x[6]["tx_hash"] for x in records],
+                "vault transaction coverage")
+        print("PASS portable knowledge evidence vault",json.dumps(review,sort_keys=True),flush=True)
         print("PASS multi-epoch knowledge continuity",json.dumps({
             "network":network,"windows":[x[0] for x in records],"inclusion_heights":[x[1] for x in records],
             "record_pins":[x[3]["RecordSHA256"] for x in records],"content_pins":content_pins,
