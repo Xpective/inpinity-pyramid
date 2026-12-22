@@ -1775,3 +1775,8 @@ ordinary daemon activation. These checks are not a complete bank call
 graph or proof that arbitrary raw-bank mint/burn pairs cannot occur
 inside one operation. All runtime paths and independent operator review
 remain required; H1/H2/F6 stay open. New CI pending. No live migration.
+
+
+### Phase 49A private genome genesis recovery candidate
+
+1fd3c68 repository 51168625395 passed; Go 51168625594 pending at review. Preserve concurrent P0 changes through 0caa195. Add complete versioned AI keeper archive with exact nested public bytes/pin, separate private lineage and explicit authority, strict original height/window/predecessor validation and cache-atomic import with byte-identical re-export. Legacy public-only guards retained. Tagged mixed-history, continuation, rollback and tamper tests prepared; new Go CI required. No independent state proof, authenticated SDK admission, production authority, P0 closure or migration. F1–F6 and H1–H10 remain release priorities.

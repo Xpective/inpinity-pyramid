@@ -1743,3 +1743,59 @@ admission, gaps, rollback, corruption and fail-closed old codecs.
 New CI required. Next: versioned export/import and isolated signed
 SDK admission, followed by verified 100-block scheduler. F1–F6
 and H1–H10 remain binding; no P0 closure.
+
+
+### Phase 49A — Complete Private Genome Genesis archive candidate
+
+1fd3c68 private commitment repository CI 51168625395 passed
+(including the local age opening tests and fixed digest vector).
+Go 51168625594 was still running at review. Preserve concurrent P0
+changes up to 0caa195. No AppModule registration or live migration.
+
+**Super-Idee — Nested Lineage Preservation Seal:** the complete
+versioned archive inpinity.ai.private-genome-genesis.candidate.v1
+embeds the exact existing canonical public checkpoint archive
+and its original detached pin, together with the private opaque
+record history, private head, fixed authority, network identity,
+Pyramid genesis slot root and original export height. It preserves
+all supported existing AI keeper maps: models, model versions,
+learning events, original knowledge receipt, public checkpoints and
+private commitments. The unimplemented dataset/curriculum registries
+remain rejected by the original legacy validator. No private opening,
+ciphertext, learned content or keys enter the new private history.
+Existing public model metadata remains unchanged.
+
+Private archive validation checks both complete lineages, canonical
+encoding, independently retained outer pin and exact nested pin,
+same network/root/authority/height, strict private inclusion and
+window order, original 100-block admission range, predecessor links,
+gap arithmetic and final head. Limits: 128 MiB complete archive,
+64 MiB existing nested public archive, 100000 private records,
+existing nested row budgets. Export refuses malformed/missing/stale
+head pointer and corrupt row. Archive is an offline trusted state
+projection, not an independently authenticated IAVL or CometBFT
+proof. A maliciously regenerated internally consistent history
+cannot be identified solely by rehashing; retain the authentic pin
+independently. No authority rotation, height reset, chain ID change
+or arbitrary migration. Exported original public archive bytes and
+hash format remain unchanged. The public-only export wrappers
+retain fail-closed private namespace guards; only the internal
+projection used by the complete codec bypasses that guard.
+
+Import into an empty keeper uses one enclosing cache, existing
+nested public import, then exact private records and pointer.
+Re-export at the original height and require byte equality and
+matching outer pin before committing. No synthetic learning or
+checkpoint admissions are replayed. Failure discards the outer
+cache. Existing old import/export guards remain in force. Empty
+archive can be restored; populated destination is rejected.
+The tagged unit tests prepare real legacy model/version/event
+state, the historical receipt, two public checkpoints at windows
+100/200 and two private checkpoints at 100/300. Round-trip equality,
+continued model version 3 and both histories at window 400,
+outer rollback, wrong chain/height/pin, rehashed invalid records,
+nested height/pin mismatch and corrupt pointer are exercised.
+No actual SDK private message, state-proof or network test in this
+step. New Go CI required. Next 49B: isolated SDK signer admission,
+query/read and gas profile, then state proofs and signed four-node
+network acceptance. F1–F6 and H1–H10 remain binding; no P0 closure.

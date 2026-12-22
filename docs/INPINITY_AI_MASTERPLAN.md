@@ -1384,3 +1384,8 @@ Native age v1 recipient transport for verified coordinated packages, bounded str
 ### Native Private Genome Commitment candidate V1
 
 Local verified encrypted recovery opening with private random nonce, cross-language digest, public allowlist, distinct opaque keeper namespace and 100-block admission window. Old export codecs fail closed; actual authenticated SDK admission, versioned genesis and network proofs still required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#native-private-genome-commitment-candidate-v1--opaque-admission-core).
+
+
+### Phase 49A — Complete Private Genome Genesis candidate
+
+Versioned complete keeper archive preserves existing public checkpoint archive bytes and pin, original model/receipt history and separate opaque private record lineage. Full validation and cached exact re-export before import commit; old public-only codecs remain fail-closed. No SDK registration or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49a--complete-private-genome-genesis-archive-candidate).

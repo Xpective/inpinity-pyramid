@@ -725,3 +725,8 @@ Native age v1 recipient encryption transports the coordinated private Genome wit
 ## 48. Native Private Genome Commitment candidate
 
 A private random-nonce opening binds verified encrypted recovery to network, authority, closed window and predecessor. Only the opaque hash and public chronology enter the separate candidate keeper, with bounded admission window and gap tracking. Old genesis exports fail closed; versioned recovery and authenticated SDK/network integration remain open. No live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#native-private-genome-commitment-candidate-v1--opaque-admission-core).
+
+
+### 48A. Complete Private Genome Genesis Archive (Phase 49A)
+
+Versioned isolated archive binds exact previous public checkpoint export bytes/pin, original model and receipt state, and private opaque history with original heights, gaps and predecessors. Cached import commits only after byte-identical complete re-export. No live migration or actual private SDK admission; new CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49a--complete-private-genome-genesis-archive-candidate).

@@ -71,6 +71,12 @@ func(k Keeper) validateCheckpointGenesis(ctx sdk.Context,a checkpointGenesisArch
 // ExportCheckpointGenesis returns exact versioned bytes and a detached
 // expected pin. Retain the pin independently of the archive.
 func(k Keeper) ExportCheckpointGenesis(ctx sdk.Context)([]byte,string,error){
+ if err:=k.rejectPrivateGenomeExport(ctx);err!=nil{return nil,"",err}
+ return k.exportCheckpointGenesis(ctx)
+}
+
+// Internal projection used by the complete private-genome codec only.
+func(k Keeper) exportCheckpointGenesis(ctx sdk.Context)([]byte,string,error){
  fail:=func(err error)([]byte,string,error){return nil,"",err}
  if ctx.BlockHeight()<0{return fail(badGenesis("negative export height"))}
  legacy,err:=k.exportLegacyKnowledgeGenesis(ctx);if err!=nil{return fail(err)}

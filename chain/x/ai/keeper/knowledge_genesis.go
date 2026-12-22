@@ -112,6 +112,7 @@ func (k Keeper) ValidateKnowledgeGenesis(ctx sdk.Context, state *types.Knowledge
 
 // ExportKnowledgeGenesis walks the encoded keys in deterministic store order.
 func (k Keeper) ExportKnowledgeGenesis(ctx sdk.Context) (*types.KnowledgeGenesis, error) {
+	if err := k.rejectPrivateGenomeExport(ctx); err != nil { return nil, err }
 	// Never silently omit the isolated checkpoint candidate from the old codec.
 	if err := k.checkpoints.Walk(ctx, nil, func(_ uint64, _ []byte) (bool, error) {
 		return true, badGenesis("checkpoint export requires a versioned codec")
@@ -123,7 +124,6 @@ func (k Keeper) ExportKnowledgeGenesis(ctx sdk.Context) (*types.KnowledgeGenesis
 
 // Only the versioned combined codec may call this helper with checkpoints present.
 func (k Keeper) exportLegacyKnowledgeGenesis(ctx sdk.Context) (*types.KnowledgeGenesis, error) {
-	if err := k.rejectPrivateGenomeExport(ctx); err != nil { return nil, err }
 	g := types.DefaultGenesis()
 	state := &types.KnowledgeGenesis{Registry: g}
 	rows := 0
