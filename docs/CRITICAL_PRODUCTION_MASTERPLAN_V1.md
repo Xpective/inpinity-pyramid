@@ -1092,3 +1092,19 @@ settlement evidence claimed yet.
 
 All new tests require CI. No production gate closed. Normal daemon, live
 Genesis, consensus, economic policy and operator state unchanged.
+
+- H3.6/H3.7/H4.2: staged protobuf MsgRegisterRarityFund and MsgClaimRarity
+  with explicit SDK signer annotations. Configured authority only, server
+  derives fund terms and canonical receipts from trusted keeper, complete
+  roster, no caller-supplied score, payout amount, destination or budget.
+  Owner is the actual SDK signer for claim. New tagged test generates
+  bindings with existing pinned Buf, registers actual SDK Msg service on
+  the temporary native app before Load, signs two real Bank sends in one
+  FundBlock, submits signed protobuf registration (omitted and wrong
+  authority rejected), both signed claims and replay. Existing ABI/SDK
+  integration, historical slash and storage migration run in same fixture.
+  Candidate policy still requires all detached receipt signatures; no
+  independent deadline/collection liveness or general fund budget policy.
+  Generated bindings staged outside checkout; regular release registration
+  and removal of fixture memo carrier pending CI. The two-participant test
+  has an ABCI test hash, not a real CometBFT network block. New CI pending.

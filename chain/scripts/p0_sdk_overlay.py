@@ -10,7 +10,7 @@ def replace_once(text,old,new):
     if text.count(old)!=1:raise ValueError("unexpected SDK app integration anchor: "+old)
     return text.replace(old,new)
 
-def run():
+def run(rarity_service=False):
     config=CHAIN/"app/app_config.go"
     app=CHAIN/"app/app.go"
     with tempfile.TemporaryDirectory(prefix="inpinity-p0-overlay-") as tmp:
@@ -49,6 +49,16 @@ def run():
     if err := app.Load(loadLatest); err != nil {''')
         (tmp/"app.go").write_text(text)
         overlay=tmp/"overlay.json"
-        overlay.write_text(json.dumps({"Replace":{str(config):str(tmp/"app_config.go"),str(app):str(tmp/"app.go")}}))
-        subprocess.run(["go","test","-mod=readonly","-overlay="+str(overlay),"-tags=p0_integration","-run","^TestP0Native","-count=1","-v","./app"],cwd=CHAIN,check=True)
-if __name__=="__main__":run()
+        files={str(config):str(tmp/"app_config.go"),str(app):str(tmp/"app.go")}
+        tags="p0_integration"
+        if rarity_service:
+            from rarity_service_overlay import prepare
+            prepare(tmp,files)
+            tags+=",rarity_service"
+        overlay.write_text(json.dumps({"Replace":files}))
+        subprocess.run(["go","test","-mod=readonly","-overlay="+str(overlay),"-tags="+tags,"-run","^TestP0Native","-count=1","-v","./app"],cwd=CHAIN,check=True)
+if __name__=="__main__":
+    import argparse
+    parser=argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rarity-service",action="store_true")
+    run(parser.parse_args().rarity_service)

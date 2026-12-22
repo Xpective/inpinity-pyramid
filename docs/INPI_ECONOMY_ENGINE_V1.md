@@ -493,3 +493,10 @@ actual historical-slash adapter (supply and both staking pools),
 versioned monetary state migration and shared native block settlement
 adapter added as candidates. No final budget, liveness or general Msg
 policy approval; no live migration. See Masterplan H1–H4/H9.
+
+Staged SDK Rarity service candidate has actual protobuf signer descriptors,
+authority-only complete fund registration and owner-only Claim message.
+Amounts and recipient from Keeper entitlements. CI generates outside the
+checkout and exercises two real signed transactions, omission, unauthorized
+registration, both signed claims and replay in the native ABCI fixture.
+No ordinary daemon route or policy activation.

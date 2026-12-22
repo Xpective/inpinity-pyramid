@@ -159,6 +159,9 @@ jobs:
       - name: Isolated tagged AI keeper and app tests (not production wiring)
         if: ${{ !cancelled() && (steps.pyramid_proto.outcome == 'success' || steps.pyramid_proto.outcome == 'failure') }}
         run: bash scripts/test_ai_knowledge_tx.sh --app
+      - name: Staged native Rarity protobuf Msg routing and complete two-participant settlement
+        run: python -B chain/scripts/p0_sdk_overlay.py --rarity-service
+        timeout-minutes: 12
       - name: Verify checkout unchanged
         if: always()
         run: |
