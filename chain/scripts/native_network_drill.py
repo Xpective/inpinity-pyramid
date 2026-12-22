@@ -93,6 +93,11 @@ def build(tmp,network,service_authority=None):
                     return nil
                 }),'''
     text=replace_once(text,'appOpts, // supply app options',hook)
+    if service_authority:
+        text=replace_once(text,'AppConfig(),','''p0money.NativeBurnDI(p0money.NativeBurnBindings{
+            Key:p0Key,Config:p0money.Config{ChainID: '''+json.dumps(network)+''',
+                Denom:"uinpi",Root:p0money.GenesisRoot,StartHeight:2},
+        }), AppConfig(),''')
     text=replace_once(text,'if err := app.Load(loadLatest); err != nil {','''nativeKeeper,err:=p0money.New(p0Key,app.BankKeeper,p0money.Config{
         ChainID: '''+json.dumps(network)+''',Denom:"uinpi",Root:p0money.GenesisRoot,StartHeight:2})
     if err!=nil{panic(err)}
@@ -380,6 +385,10 @@ def drill(tmp,rarity_msgs=False):
           "base":DENOM,"display":"inpi","name":"Inpinity fixture","symbol":"INPI","uri":"","uri_hash":""}]
         state["gov"]["params"]["min_deposit"]=[{"denom":DENOM,"amount":str(UNIT)}]
         state["gov"]["params"]["expedited_min_deposit"]=[{"denom":DENOM,"amount":str(2*UNIT)}]
+        if rarity_msgs:
+            # Explicit disposable governance policy, not production parameters.
+            state["gov"]["params"].update(min_initial_deposit_ratio="0",min_deposit_ratio="0",
+                                          proposal_cancel_ratio="0.5",proposal_cancel_dest="")
         genesis=sum(integer(c["amount"]) for row in state["bank"]["balances"] for c in row["coins"] if c["denom"]==DENOM)
         require(genesis==2000*UNIT,"unexpected native allocation")
         raw=json.dumps(doc,sort_keys=True).encode()
@@ -406,11 +415,11 @@ def drill(tmp,rarity_msgs=False):
         statuses=ready(nodes,network,15);power=identities(statuses,WEIGHTS)
         require([s["node_info"]["id"] for s in statuses]==ids,"native peer identity")
         h=10;primary=nodes[0][-1]
-        def compare_at(height,rarity_paid=0):
+        def compare_at(height,rarity_paid=0,external_burned=0):
             snapshots=[supply_check.snapshot(sdk_reader(ps[i+8],height)) for i in range(4)]
             require(all(x==snapshots[0] for x in snapshots),"native bank state divergence")
             expected=economy.project(height-1,genesis)
-            s=snapshots[0];require(s["denom"]==DENOM and s["supply"]==expected["net"],"native supply mismatch")
+            s=snapshots[0];require(s["denom"]==DENOM and s["supply"]==expected["net"]-external_burned,"native supply mismatch")
             require(s["module_balances"]["bonded_tokens_pool"]==sum(WEIGHTS)*UNIT,"native bond mismatch")
             for name in BUCKETS:
                 want=0 if name=="validators" else expected["buckets"][name]-(rarity_paid if name=="rarity" else 0)
@@ -432,7 +441,7 @@ def drill(tmp,rarity_msgs=False):
                 attrs={v["key"]:v["value"] for v in events[0]["attributes"]}
                 require(len(attrs)==len(events[0]["attributes"]),"duplicate settlement attribute")
                 require(attrs=={"mode":"EndBlock","height":str(height),"ordinal":str(height-1),"gross":str(expected["gross"]),
-                    "net":str(expected["net"]),"external_burned":"0","regular_burned":str(expected["burned"]),
+                    "net":str(expected["net"]-external_burned),"external_burned":str(external_burned),"regular_burned":str(expected["burned"]),
                     "rarity_held":"0"},"native end-block settlement observation mismatch")
             read=sdk_reader(ps[0+8],height)
             vals=read("/cosmos/staking/v1beta1/validators")["validators"]
@@ -448,7 +457,7 @@ def drill(tmp,rarity_msgs=False):
             rows=[block_record(n[-1],height+1,network=network) for n in nodes]
             require(all(x==rows[0] for x in rows),"native committed header divergence")
             return {"height":height,"gross":str(expected["gross"]),"burned":str(expected["burned"]),
-                    "net":str(expected["net"]),"app_hash":rows[0]["prior_app_hash"],
+                    "net":str(expected["net"]-external_burned),"external_burned":str(external_burned),"app_hash":rows[0]["prior_app_hash"],
                     "validator_outstanding":{k:str(v) for k,v in sorted(rewards.items())},
                     "native_module_version":1,"end_block_observation_reconciled":True,
                     "event_attributes_independently_authenticated":False}
@@ -459,7 +468,8 @@ def drill(tmp,rarity_msgs=False):
                                   env=env,cwd=homes[1],stderr=sp.DEVNULL,text=True,timeout=30).strip()
         if rarity_msgs:
             from native_network_msg import settle
-            transfer=settle(binary,homes,env,primary,ps[0],ps[8],network)
+            transfer=settle(binary,homes,env,primary,ps[0],ps[8],network,
+                            proposal_id=number(state["gov"]["starting_proposal_id"]))
         else:
             transfer=paid_transfer(binary,homes[0],env,primary,ps[0],ps[8],network,recipient)
         # One validator offline with >2/3 surviving power; then restart and
@@ -474,7 +484,17 @@ def drill(tmp,rarity_msgs=False):
         final=ready(nodes,network,begin+10)
         require(identities(final,WEIGHTS)==power,"native power drift")
         height=min(number(x["sync_info"]["latest_block_height"]) for x in final)-2
-        second=compare_at(height,2*UNIT)
+        external=UNIT if rarity_msgs else 0
+        second=compare_at(height,2*UNIT,external)
+        if rarity_msgs:
+            # Independent node stores, including the restarted validator.
+            for node in nodes:
+                response=node[-1]("abci_query",path=json.dumps("/store/p0_native_network_fixture/key"),
+                    data="0x"+"bank-burn-sequence/v1".encode().hex(),height=height,prove="false")["response"]
+                require(number(response.get("code",0))==0 and number(response["height"])==height
+                        and base64.b64decode(response["value"],validate=True)==b"1",
+                        "governance burn sequence divergence after restart")
+
         range_after=range_state(nodes[3][-1],network,height)
         require(range_before["result"]==range_after["result"],"restored range state differs")
         # Every validator must retain the identical closed fund after
@@ -508,6 +528,7 @@ def drill(tmp,rarity_msgs=False):
               "range_state_proofs":[range_before,range_after],"paid_transfer":transfer,"historical_comparison":history_report,
               "regular_rarity_msg_fixture":rarity_msgs,"native_module_registered":True,
               "native_end_block_guard":True,"legacy_mint_callback_emits_money":False,
+              "scoped_runtime_burn_di":rarity_msgs,"external_burn_units":str(external),
               "automatic_f1_distribution":True,"f1_policy":"current ordinal reward weighted by previous decided commit signers",
               "signed_power":evidence["signed_power"],"production_authorized":False,"existing_chain_mutated":False}
         return {"body":body,"report_sha256":digest(body)}

@@ -1189,3 +1189,13 @@ Das [Wortumfeld](AI_WORD_REGISTER.md#wortumfeld-und-vergleich) verknüpft direkt
 ## Zusammenarbeit, Dialog und Projektprüfung
 
 [Je drei Ideen für fünf Schritte](AI_WORKERS_AND_PROJECTS.md) verbinden Wissenstransfer, Lücken, gemeinsames Gedächtnis, InpImage und Lernepochen. Der Wort-Coach prüft Buchbeispiele gegen beide Gedächtnisse und testet Vermutungen mit ausgelassenen Hinweisen. Die lokale Vorlesefunktion bleibt optional. Als Nächstes sollen unbekannte Formulierungen unter unabhängiger Auswertung folgen. Eigene Chain-Projekte bleiben bis zum Nachweis der Fachkompetenz und einer getrennten Freigabe offen.
+
+
+## Wiederherstellbare KI-Wissensstände (Part 2)
+
+Projektinhaber-Ziel: ein [100-Block Knowledge Continuity Passport](AI_LEARNING_EPOCHS.md#100-block-wissensstand-und-recovery-part-2)
+für versionierte, austauschbare Wissensquellen, geprüfte aktive
+Wissensstände und wiederherstellbare Artefakte. Die 12-Block-Berichte
+bleiben separat; kein Hash ersetzt Backup, Quellenauthentizität,
+inhaltliche Bewertung oder Freigabe. Keine Änderung der bestehenden
+IDs oder produktiven Rechte.

@@ -1406,3 +1406,27 @@ Engineering limits: 256 rows / 1 MiB per page; original V1 20k rows,
 16 MiB encoded archive and 10k burn audit limit remain. This is segmented
 transport, not yet streaming/paginated reads from a large SDK database,
 not an AppHash proof or complete SDK backup. CI pending. No live change.
+
+
+### Part 2 — combined native network governance burn (H1/H2/H3/H9/F5/F6)
+Baseline 69436fe: repository CI 51048482646 and Go CI 51048482495
+all seven jobs passed, including signed isolated Runtime DI, both native
+network profiles, state sync and cold restore. The earlier type assertion
+was corrected by cfb17a7. Archive row pages accepted at baseline.
+Next increment composes the already tested narrow NativeBurnDI into the
+regular-Msg four-validator overlay only. Retains the memo control profile.
+After the existing complete two-participant Rarity settlement, submits a
+real signed SDK governance proposal, rejects cancellation by the other
+signer, cancels with the proposer, then rejects replay. Checks deposit,
+refund, native supply delta, sequence and full EndBlock settlement;
+all four local stores must agree after restart. New CI pending. No
+successful gas simulation, authenticated slash evidence or independent
+operator claim. Sequence observation is not an independently verified
+state proof. No ordinary daemon activation, no production gate closed.
+
+Additional owner-approved direction: [AI knowledge recovery checkpoints](AI_LEARNING_EPOCHS.md#100-block-wissensstand-und-recovery-part-2)
+bind versioned evidence, model/configuration, source inventory and
+recoverable artifacts to a future 100-block checkpoint. Separate from
+consensus, private content and existing 12-block learning reports.
+No automatic activation or extra reward; checkpoint is not a monetary
+or Genesis state proof.

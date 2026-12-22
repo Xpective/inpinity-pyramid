@@ -74,3 +74,50 @@ Die erste Erprobung braucht weder einen laufenden Node noch eine Transaktion, ei
 ## Teilstand zu 8 und 13 · 20.12.2026
 
 [Beispiele aus Lektüren](AI_WORD_REGISTER.md#beispiele-aus-lektüren) liefern lokale Rückfragen mit Quellenbezug und können nach Bestätigung als persönliche Belege wieder erscheinen. Das Wiedererkennen desselben Satzes prüft den Abruf. Für einen Transfernachweis fehlen unabhängige neue Sätze und ein Vergleich mit dem vorherigen Stand.
+
+
+## 100-Block-Wissensstand und Recovery (Part 2)
+
+22.12.2026 · Projektinhaber bestätigt 100-Block-Commitments als Ziel.
+Die 12-Block-Lernberichte bleiben eine getrennte Beobachtungsebene;
+die 100er-Grenze ist die Wiederherstellungs- und Verankerungsebene.
+Bei 6 s Zielintervall sind das nominal 10 Minuten. Ausfall oder
+verzögerte Aufnahme verändern nicht rückwirkend die Fenstergrenze.
+
+**Knowledge Continuity Passport (zusätzliche Super-Idee):** Ein
+versioniertes, domain-separiertes Commitment verbindet den tatsächlich
+freigegebenen Wissensstand mit dem vorherigen Checkpoint, dem
+Quellenregister, den Lern-/Bewertungsnachweisen und einem separat
+verifizierten Wiederherstellungspaket. Ein zusätzlicher Checkpoint
+kann einen älteren geprüften Stand wieder aktivieren, ohne Geschichte
+zu überschreiben. Ein unveränderter Wissensstand bekommt keinen
+erfundenen Lerngewinn; ein fehlendes Fenster bleibt als Lücke sichtbar.
+
+- Katalog für modulare Quellenadapter: stabile Quellen-ID, Revision,
+  Integritätsdigest, Schema, Lizenz/Zugriffsregel, Widerrufsstatus,
+  Herkunft. Neue oder geänderte Quellen erst prüfen, dann eine neue
+  Revision zulassen. Rohdaten, private Einzelhashes und Geheimnisse
+  nicht auf die öffentliche Chain schreiben.
+- Wiederherstellungspaket: Wissensgraph, erlaubte Quellenartefakte,
+  Index/Schema, Modell- oder Konfigurationsartefakte soweit vorhanden,
+  Laufzeit-/Abhängigkeitsversionen, freigegebene Regeln, Prüfberichte.
+  Ein Hash ist kein Backup. Benötigt abrufbare, berechtigte Replikate,
+  externe Pins und regelmäßige Restore-Drills. Bei fehlenden Artefakten
+  keinen vollständigen Wiederaufbau behaupten.
+- Kandidat und aktiver Stand getrennt; nur menschlich autorisierte
+  Aktivierung nach Holdout, Counter-Mind und Regressionstest.
+- Ziel für On-chain: Chain-/Genesis-Identität, Instanz, Schema, Fenster,
+  tatsächliche Aufnahmehöhe, Vorgänger und gebündelte öffentliche
+  Commitments. Kein Modelltraining, Netzwerkzugriff oder private
+  Datenbeschaffung im Konsens; keine Validator- oder Mintrechte.
+- Vor der ersten Aktivierung: kanonische Bytes und Go/Python-Vektoren,
+  authentifizierter Signer, begrenzter Msg-/Keeper-/Genesis-Vertrag,
+  Replay-/Lücken-/Rollback-/Versionsprüfung, Datenverfügbarkeit und
+  unabhängige AppHash-Abnahme. Reuse bestehender Knowledge Genome V3,
+  Registry, Bridge, Temporal Guard und Checkpoint-Vorarbeiten.
+
+Der 100-Block-Takt legt keine physische Zeitgarantie fest. Ein
+Checkpoint des abgeschlossenen Fensters kann erst in einer späteren
+Höhe aufgenommen werden. Keine erzwungene Blockade der Blockproduktion
+bei fehlender KI-Evidenz. Entwicklung zunächst offline, anschließend
+isolierte native Testchain und erst nach separater Freigabe on-chain.

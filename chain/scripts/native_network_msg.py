@@ -72,7 +72,7 @@ def stage_service(folder,files,network,authority):
         'name:="validator0";if home=='+json.dumps(second)+'{name="validator1"}\n sig,pub,err:=kr.Sign(name,msg,signing.SignMode_SIGN_MODE_DIRECT)')
     root.write_text(text)
 
-def settle(binary,homes,env,rpc,port,api,network):
+def settle(binary,homes,env,rpc,port,api,network,proposal_id):
     from native_network_drill import sdk_reader
     from validator_profile import integer
     import supply_check
@@ -158,7 +158,7 @@ def settle(binary,homes,env,rpc,port,api,network):
     def execute(i,msg,ok):
         txid=broadcast(signed(i,msg));res,height=included(txid)
         code=number(res["tx_result"]["code"])
-        require((code==0)==ok and number(res["index"])==0,"regular Rarity Msg result")
+        require((code==0)==ok and number(res["index"])==0,"regular SDK Msg result")
         require(rpc("block",height=height)["block"]["data"]["txs"]==[res["tx"]],"sole settlement transaction")
         proof=json.loads(verify("--single-tx",{"Headers":capture(rpc,network,[block_record(rpc,height,network=network)]),
                 "Tx":res["tx"]},block_record(rpc,height+1,network=network)["block_hash"]).stdout)
@@ -183,6 +183,43 @@ def settle(binary,homes,env,rpc,port,api,network):
     anchor=block_record(rpc,replay+1,network=network)["block_hash"]
     fund=json.loads(verify("--rarity-fund",fund_doc,anchor).stdout)
     require(fund["fund"]["Fund"]==roster["fund"] and [c["Owner"] for c in fund["fund"]["Claims"]]==[r["Owner"] for r in roster["roster"]],"settled complete roster")
-    return {"rarity_payout_in_this_network":True,"rarity_paid_units":str(2*UNIT),"regular_sdk_messages":True,
+    # Same guarded network, actual SDK governance, no fixture memo burn.
+    # Run after the fixed-height Rarity proof so it remains unchanged.
+    read=sdk_reader(api,replay)
+    gov=[a["base_account"]["address"] for a in read("/cosmos/auth/v1beta1/module_accounts")["accounts"] if a["name"]=="gov"]
+    require(len(gov)==1 and proposal_id>0,"governance module identity")
+    action={"@type":"/cosmos.bank.v1beta1.MsgUpdateParams","authority":gov[0],
+            "params":read(supply_check.BANK+"/params")["params"]}
+    proposal={"@type":"/cosmos.gov.v1.MsgSubmitProposal","messages":[action],
+              "initial_deposit":[{"denom":DENOM,"amount":str(2*UNIT)}],
+              "proposer":owners[0],"metadata":"","title":"Disposable native burn",
+              "summary":"Signed cancellation accounting rehearsal","expedited":False}
+    def cancel(i):
+        return {"@type":"/cosmos.gov.v1.MsgCancelProposal","proposal_id":str(proposal_id),"proposer":owners[i]}
+    def gov_balance(h):
+        return integer(sdk_reader(api,h)(supply_check.BANK+"/balances/"+gov[0]+"/by_denom?"+urlencode({"denom":DENOM}))["balance"]["amount"])
+    submitted,submit_proof=execute(0,proposal,True)
+    require(balance(0,submitted-1)-balance(0,submitted)==2*UNIT+fee
+            and gov_balance(submitted)==2*UNIT,"signed governance deposit")
+    denied_height,denied_proof=execute(1,cancel(1),False)
+    require(balance(1,denied_height-1)-balance(1,denied_height)==fee
+            and gov_balance(denied_height)==2*UNIT,"unauthorized cancellation changed deposit")
+    canceled,cancel_proof=execute(0,cancel(0),True)
+    require(balance(0,canceled)-balance(0,canceled-1)==UNIT-fee
+            and gov_balance(canceled)==0,"governance refund or burn mismatch")
+    before=supply_check.snapshot(sdk_reader(api,canceled-1))
+    after=supply_check.snapshot(sdk_reader(api,canceled))
+    require(after["supply"]-before["supply"]==89*UNIT,"native gross/net burn delta")
+    sequence=state("bank-burn-sequence/v1",canceled)
+    require(base64.b64decode(sequence["Value"],validate=True)==b"1","governance burn sequence")
+    repeated,repeat_proof=execute(0,cancel(0),False)
+    require(balance(0,repeated-1)-balance(0,repeated)==fee and gov_balance(repeated)==0
+            and base64.b64decode(state("bank-burn-sequence/v1",repeated)["Value"],validate=True)==b"1",
+            "repeated cancellation changed deposit or sequence")
+    return {"governance_burn":{"proposal_id":proposal_id,"submitted":submit_proof,
+                "unauthorized":denied_proof,"canceled":cancel_proof,"replay":repeat_proof,
+                "external_burn_units":str(UNIT),"observed_sequence":1,
+                "sequence_proof_independently_verified":False},
+            "rarity_payout_in_this_network":True,"rarity_paid_units":str(2*UNIT),"regular_sdk_messages":True,
             "fund_roster":roster,"omitted_registration":omission,"unauthorized_registration":unauthorized,
             "registration":registration,"claims":claims,"replay_claim":replay_proof,"rarity_fund":fund}
