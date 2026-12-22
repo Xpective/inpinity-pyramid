@@ -10,6 +10,7 @@ import(
  sdkmath "cosmossdk.io/math"
  abci "github.com/cometbft/cometbft/abci/types"
  cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+ cmttypes "github.com/cometbft/cometbft/types"
  dbm "github.com/cosmos/cosmos-db"
  "github.com/cosmos/cosmos-sdk/baseapp"
  "github.com/cosmos/cosmos-sdk/client/flags"
@@ -31,7 +32,8 @@ import(
 // protection. The two apps use cloned test genesis accounts for convenience.
 // No real relayer, trusted header, production packet or live home is used.
 func rehearseIBCTransferCallbacks(t *testing.T,a *App,ka money.Keeper,baseA sdk.Context,
- sender,receiver sdk.AccAddress,genesis []byte,start time.Time,validatorHash []byte){
+ sender,receiver sdk.AccAddress,genesis []byte,start time.Time,validators *cmttypes.ValidatorSet,signer cmttypes.PrivValidator){
+ validatorHash:=validators.Hash()
  const chainB="inpinity-ibc-callback-fixture-2"
  require.NotEqual(t,chainB,baseA.ChainID())
  db:=dbm.NewMemDB();defer db.Close()
@@ -144,6 +146,6 @@ func rehearseIBCTransferCallbacks(t *testing.T,a *App,ka money.Keeper,baseA sdk.
  require.NoError(t,mb.OnAcknowledgementPacket(cb,transfertypes.V1,last,ack.Acknowledgement(),receiver));check(0,0,0)
  t.Log("PASS two SDK app ICS-20 callback lifecycle: native escrow, voucher trace, partial/full return, both-direction timeout and error acknowledgement refunds; native ledgers conserved; no core packet proof or relayer")
  t.Run("CoreProofAndReplay",func(t *testing.T){
-  rehearseIBCCoreProofs(t,a,b,ka,kb,baseA,view(),sender,receiver,start,validatorHash)
+  rehearseIBCCoreProofs(t,a,b,ka,kb,baseA,view(),sender,receiver,start,validators,signer)
  })
 }

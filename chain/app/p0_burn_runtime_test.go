@@ -12,6 +12,7 @@ import(
  sdkmath "cosmossdk.io/math"
  abci "github.com/cometbft/cometbft/abci/types"
  cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+ cmttypes "github.com/cometbft/cometbft/types"
  dbm "github.com/cosmos/cosmos-db"
  "github.com/cosmos/cosmos-sdk/baseapp"
  "github.com/cosmos/cosmos-sdk/client/flags"
@@ -42,8 +43,10 @@ func TestP0NativeBurnRuntime(t *testing.T){
  cfg:=money.Config{ChainID:restoreChain,Denom:p0Denom,Root:money.GenesisRoot,StartHeight:2}
  k,err:=money.New(key,a.BankKeeper,cfg);require.NoError(t,err)
  gateway,err:=money.NewBurnGateway(key,a.BankKeeper,cfg);require.NoError(t,err)
- startup:=simtestutil.DefaultStartUpConfig();defer startup.DB.Close()
- validators,err:=startup.ValidatorSet();require.NoError(t,err);require.Len(t,validators.Validators,1)
+ // Keep the disposable genesis validator key for signed IBC headers.
+ // Never load a live validator key or sign on a production network.
+ signer:=cmttypes.NewMockPV()
+ validators:=cmttypes.NewValidatorSet([]*cmttypes.Validator{signer.ExtractIntoValidator(1)})
  priv,peerKey:=secp256k1.GenPrivKey(),secp256k1.GenPrivKey()
  owner,peer:=sdk.AccAddress(priv.PubKey().Address()),sdk.AccAddress(peerKey.PubKey().Address())
  state,err:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),validators,
@@ -174,7 +177,7 @@ func TestP0NativeBurnRuntime(t *testing.T){
  seq,err=gateway.Sequence(ibc);require.NoError(t,err);require.Equal(t,uint64(1),seq)
  t.Log("PASS guarded actual IBC transfer keeper native escrow/unescrow, foreign voucher mint/burn, native and cross-module denial, failed burn rollback")
  t.Run("TwoSDKAppsICS20Callbacks",func(t *testing.T){
-  rehearseIBCTransferCallbacks(t,a,k,ctx,owner,peer,raw,start,validators.Hash())
+  rehearseIBCTransferCallbacks(t,a,k,ctx,owner,peer,raw,start,validators,signer)
  })
 
 }

@@ -604,3 +604,10 @@ membership and receipt nonmembership from committed SDK store proofs,
 receive/ack/timeout and replay checks before callbacks. Fixture-installed
 channels and initial client; no authenticated header update or real
 relayer yet. Native supply and escrow/voucher reconciliation. CI pending.
+
+IBC Core test candidate now advances from a prior SDK trust root via a
+signed adjacent 07-tendermint header update using the disposable actual
+genesis test validator, with signature/root tamper rejection. Header
+metadata outside fixture root/identity/height/time/validator set is
+synthetic. Full handshake, independent validator network and real relay
+still required. CI pending.

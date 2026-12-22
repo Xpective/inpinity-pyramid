@@ -2118,3 +2118,23 @@ separate work. Synthetic ABCI commit votes/header hashes, actual SDK
 execution; not independent CometBFT replay. New tests require CI.
 Ordinary stake app unchanged, no live migration, gate closure or
 production approval.
+
+
+### Authenticated IBC client update candidate / native release CI (F6.3/H2.5/H2.7)
+6059ceb all seven CI jobs SUCCESS, including IBC core proof/absence/replay
+(51176088846/51176089106). 1199db1 regular native release fixture failed
+with missing validator signing info (158065847476). Concurrent 246a6a4
+already seeds matching SDK slashing genesis signing info and adds
+persistent replay and signed receipts; preserve this correction instead
+of overwriting it. Its new CI is not yet complete. Base 246a6a4 retained.
+Extend the established two-app IBC core regression: retain only the
+actual disposable single genesis validator key, trust an earlier SDK
+commit, construct adjacent H+1 header with new committed SDK AppHash,
+actual fixture validator hash and real CometBFT precommit signature.
+Other header metadata is explicitly synthetic. Real 07-tendermint
+UpdateClient rejects changed signature/root, preserves old height on
+failure, admits valid update before existing packet proofs. Neither a
+live consensus-produced header nor independent trust; initial client,
+channel/connection and outbound commitments remain fixture-installed.
+No live keys, production runtime changes, full handshake or relay.
+CI pending, no gate closed.
