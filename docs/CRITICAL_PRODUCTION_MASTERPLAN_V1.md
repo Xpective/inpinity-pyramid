@@ -1532,3 +1532,8 @@ fe6a39b repository-checks 51121561400 passed and Python-to-Go history cross-chec
 ### Signed knowledge association candidate (non-consensus)
 
 cb0ae4b Python AI suite and Python-to-Go Merkle witness cross-check passed at review (51123914103 / 51123914210); remaining CI pending. Reuse checkpointverify signed H/H+1 and portable study proof with explicit external successor/index/network/genesis/window inputs. Disposable cold-restore drill extended to actual signed 100/101 and peer/corruption cases. New CI required. No historical publication or application state proof, no P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.
+
+
+### Native knowledge checkpoint keeper candidate
+
+Signed knowledge association c78e65d passed repository 51124867768 and Go 51124867805; Merkle index cb0ae4b also fully green. Add private SDK keeper transition at reserved new prefix 7, authority comparison, membership witness, expected predecessor and separate window/inclusion heights. Tests prepared; new CI required. Legacy genesis export intentionally fails closed for populated checkpoint state. No message routing, actual signed submission, full codec, app-state proof, production activation or migration. No P0 gate closed; F1–F6 and H1–H10 remain release priorities.

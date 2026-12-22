@@ -394,3 +394,47 @@ successor AppHash. Negative cases include corrupted vote signature,
 wrong successor/index/genesis/window and repeated header. Test design
 uses existing signed testchain infrastructure; new execution evidence
 and CI are required before acceptance. No live node access or migration.
+
+
+### Native Knowledge Keeper V1 — isolated storage transition
+
+The existing AI keeper now owns an additional private collections map
+at new prefix 7. Window zero is reserved for its head pointer (8-byte
+big endian); positive multiples of 100 address immutable checkpoint
+records. The existing V3 receipt, model and learning-event prefixes
+and hashes are unchanged. No protobuf message, service, EndBlock
+scheduler or regular production app wiring is added.
+
+The private submitCheckpoint transition compares the configured
+authority, accepts only a positive window strictly earlier than the
+current SDK block height, requires the expected prior registered
+record pin, rejects duplicate/reversed windows and decreasing inclusion
+heights, and independently verifies an existing portable Merkle witness
+against the authority-supplied index pin. The witness manifest must
+match SDK ChainID and the existing committed Pyramid genesis slot root.
+The authority comparison is not SDK signer authentication. Index pins
+are authority-approved assertions, not independently authenticated
+archive construction, semantic replay, data availability, or proof of
+historical knowledge existence. No use of network, Python, floating
+point, signing, or private archive bytes in the state transition.
+
+**Super-Idee — Dual Height Ledger:** retain historical window end and
+actual inclusion height separately; bind the index, passport, content,
+page and tail pins, authority, chain identity and previous registered
+checkpoint hash in a distinct record digest. Count missing windows
+without fabricating records. Future message admission must authenticate
+the signer independently and define gas limits, policy and actual
+execution mode; no automatic training/reward/activation. Cache-context
+writes of the record and head are atomic, including outer rollback.
+
+The old tagged KnowledgeGenesis export fails closed if any checkpoint
+row exists (including an orphan head). It cannot silently lose new
+state. Versioned checkpoint export/import with full history validation,
+authenticated proof keys, signed transaction routing, a state proof
+against H+1 for the ACTUAL inclusion height H, and disposable app
+integration remain release prerequisites. No production migration.
+Tests cover authority, invalid proof/pin/identity, earlier/future/repeated
+windows, stale predecessor, gaps, rollback, record/head corruption,
+legacy receipt coexistence and export refusal. Tests use synthetic
+membership witnesses; real signed transaction and application-state
+proofs are not yet exercised by this change. New CI required.

@@ -1269,3 +1269,8 @@ Derived SQLite index from verified study pages, existing ordered-v1 tree and ind
 ### Signed Knowledge Anchor V1
 
 Reuse portable study membership and existing CometBFT H/H+1 verification for a separately pinned historical association. No evidence of publication at H, independent chain trust or state inclusion. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#signed-knowledge-anchor-v1--historical-association-not-publication). Native keeper authority and state proof remain open.
+
+
+### Native Knowledge Keeper candidate V1
+
+Private bounded state transition and immutable history in the existing AI keeper, with separate inclusion/window heights and existing Merkle membership verification. No authenticated message service, scheduler or production wiring. Legacy genesis export refuses nonempty checkpoint state until a versioned codec exists. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#native-knowledge-keeper-v1--isolated-storage-transition).

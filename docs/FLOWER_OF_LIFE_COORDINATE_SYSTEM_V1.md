@@ -615,3 +615,8 @@ A derived local index binds historical Celestial/Flower study windows, passport/
 ## 26. Signed Knowledge Anchor V1
 
 A separate offline association binds a portable Celestial/Flower study witness to an authenticated H/H+1 header pair relative to an external successor hash. AppHash after H is read from H+1. No proof of prior knowledge existence, genesis state, on-chain inclusion or activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#signed-knowledge-anchor-v1--historical-association-not-publication).
+
+
+## 27. Native Knowledge Keeper candidate
+
+The existing AI keeper now has an isolated private checkpoint transition binding a portable study witness and actual SDK inclusion height into an immutable historical record. The original study window remains separate; gaps do not stop block production. No message service, scheduler, active learning or production wiring. Legacy genesis export rejects populated checkpoint state until a versioned codec exists. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#native-knowledge-keeper-v1--isolated-storage-transition).
