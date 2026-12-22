@@ -44,6 +44,12 @@ def build(tmp,network,service_authority=None):
                       '{Account: minttypes.ModuleName},\n\t\t'+
                       '\n\t\t'.join('{Account: "'+n+'"'+(', Permissions: []string{authtypes.Minter, authtypes.Burner}' if i==0 else '')+'},' for i,n in enumerate(names)))
     text=replace_once(text,'blockAccAddrs = []string{','blockAccAddrs = []string{\n\t\t'+'\n\t\t'.join('"'+n+'",' for n in names))
+    # The Monetary lifecycle is registered as a real SDK module, not
+    # another emission callback. EndBlock must run after every other module.
+    text=replace_once(text,'BeginBlockers: []string{\n\t\t\t\t\t\tminttypes.ModuleName,',
+                      'BeginBlockers: []string{\n\t\t\t\t\t\tminttypes.ModuleName,\n\t\t\t\t\t\t"inpinity_monetary",')
+    text=replace_once(text,'feegrant.ModuleName,\n\t\t\t\t\t\t// chain modules\n\t\t\t\t\t\tchainmoduletypes.ModuleName},',
+                      'feegrant.ModuleName,\n\t\t\t\t\t\t// chain modules\n\t\t\t\t\t\tchainmoduletypes.ModuleName, "inpinity_monetary"},')
     (overlay_dir/"app_config.go").write_text(text)
     text=sdk_config.read_text()
     text=replace_once(text,'import sdk "github.com/cosmos/cosmos-sdk/types"','import sdk "github.com/cosmos/cosmos-sdk/types"\nimport sdkmath "cosmossdk.io/math"')
@@ -57,7 +63,7 @@ def build(tmp,network,service_authority=None):
         canonical_digits.export_vectors(registry,report,vectors)
     segment=json.loads(vectors.read_text())["Segment"]
     text=app.read_text()
-    text=replace_once(text,'"context"','"context"\n\t"fmt"\n\t"path/filepath"\n\tp0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"\n\tp0range "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rangestore"\n\tp0receipt "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"\n\tp0rarity "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rarity"\n\tp0math "cosmossdk.io/math"\n\t"encoding/base64"\n\t"encoding/hex"\n\t"strings"')
+    text=replace_once(text,'"context"','"context"\n\t"fmt"\n\t"path/filepath"\n\tp0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"\n\tp0module "github.com/xpective/inpinity-pyramid/chain/x/monetary/module"\n\tp0range "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rangestore"\n\tp0receipt "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"\n\tp0rarity "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rarity"\n\tp0math "cosmossdk.io/math"\n\t"encoding/base64"\n\t"encoding/hex"\n\t"strings"')
     # Only the four exact generated homes are accepted by the replacement
     # App constructor. The binary and overlay are destroyed on exit.
     homes=[str(tmp/"nodes"/f"validator{i}") for i in range(4)]
@@ -75,22 +81,25 @@ def build(tmp,network,service_authority=None):
     hook='''appOpts, // supply app options
                 mintkeeper.MintFn(func(ctx sdk.Context, _ *mintkeeper.Keeper) error {
                     if ctx.ChainID() != '''+json.dumps(network)+''' {return fmt.Errorf("isolated native drill chain required")}
-                    k, err := p0money.New(p0Key, app.BankKeeper, p0money.Config{
-                        ChainID: ctx.ChainID(), Denom: "uinpi", Root: p0money.GenesisRoot, StartHeight: 2,
-                    })
-                    if err != nil {return err}
+                    // Legacy mint is disabled. This fixture-only callback
+                    // initializes the canonical extension, not money.
                     if ctx.BlockHeight() == 1 {
-                        if err=k.InitNative(ctx,app.AuthKeeper);err!=nil{return err}
                         rk,err:=p0range.New(p0Range,ctx.ChainID());if err!=nil{return err}
                         pi,phi:='''+json.dumps(segment["Pi"])+''','''+json.dumps(segment["Phi"])+'''
                         m,err:=p0range.Build(1000001,1004004,pi,phi,p0range.Root,'''+json.dumps(segment["Manifest"]["source_sha256"])+''')
                         if err!=nil{return err}
                         return rk.Append(ctx,p0range.Root,'''+json.dumps(segment["Pin"])+''',p0range.Segment{Manifest:m,Pi:pi,Phi:phi,Pin:'''+json.dumps(segment["Pin"])+'''})
                     }
-                    return k.SettleNativeBlock(ctx,app.StakingKeeper,app.DistrKeeper)
+                    return nil
                 }),'''
     text=replace_once(text,'appOpts, // supply app options',hook)
-    text=replace_once(text,'if err := app.Load(loadLatest); err != nil {','''recorder,err:=p0receipt.NewRecorder(p0Key,app.BankKeeper,p0money.GenesisRoot,"uinpi",2)
+    text=replace_once(text,'if err := app.Load(loadLatest); err != nil {','''nativeKeeper,err:=p0money.New(p0Key,app.BankKeeper,p0money.Config{
+        ChainID: '''+json.dumps(network)+''',Denom:"uinpi",Root:p0money.GenesisRoot,StartHeight:2})
+    if err!=nil{panic(err)}
+    nativeModule,err:=p0module.New(nativeKeeper,app.AuthKeeper,app.StakingKeeper,app.DistrKeeper)
+    if err!=nil{panic(err)}
+    if err=app.RegisterModules(nativeModule);err!=nil{panic(err)}
+    recorder,err:=p0receipt.NewRecorder(p0Key,app.BankKeeper,p0money.GenesisRoot,"uinpi",2)
     if err!=nil{panic(err)}
     app.SetAnteHandler(recorder.Ante(app.AnteHandler()))
     app.SetPostHandler(func(ctx sdk.Context,tx sdk.Tx,simulate,success bool)(sdk.Context,error){
@@ -408,6 +417,22 @@ def drill(tmp,rarity_msgs=False):
                 require(s["module_balances"]["inpinity_monetary_"+name]==want,"reserve mismatch "+name)
             require(s["module_balances"]["distribution"]>=expected["buckets"]["validators"],"unfunded F1 allocation")
             # Actual F1 liabilities for all validators, not only bank transfer.
+            # The module must be present in the actual persisted x/upgrade
+            # version map, not only called by an application callback.
+            versions=[]
+            for i,node in enumerate(nodes):
+                read=sdk_reader(ps[i+8],height)
+                vm=read("/cosmos/upgrade/v1beta1/module_versions")["module_versions"]
+                found=[v for v in vm if v["name"]=="inpinity_monetary"]
+                require(len(found)==1 and number(found[0]["version"])==1,"native module version map")
+                versions.append(found[0]["version"])
+                results=node[-1]("block_results",height=height)
+                events=[v for v in results["finalize_block_events"] if v["type"]=="inpinity_monetary_settlement"]
+                require(len(events)==1,"missing or duplicate native end-block settlement")
+                attrs={v["key"]:v["value"] for v in events[0]["attributes"]}
+                require(attrs=={"height":str(height),"ordinal":str(height-1),"gross":str(expected["gross"]),
+                    "net":str(expected["net"]),"external_burned":"0","regular_burned":str(expected["burned"]),
+                    "rarity_held":"0"},"native end-block settlement observation mismatch")
             read=sdk_reader(ps[0+8],height)
             vals=read("/cosmos/staking/v1beta1/validators")["validators"]
             require(len(vals)==4,"validator count")
@@ -423,7 +448,9 @@ def drill(tmp,rarity_msgs=False):
             require(all(x==rows[0] for x in rows),"native committed header divergence")
             return {"height":height,"gross":str(expected["gross"]),"burned":str(expected["burned"]),
                     "net":str(expected["net"]),"app_hash":rows[0]["prior_app_hash"],
-                    "validator_outstanding":{k:str(v) for k,v in sorted(rewards.items())}}
+                    "validator_outstanding":{k:str(v) for k,v in sorted(rewards.items())},
+                    "native_module_version":1,"end_block_observation_reconciled":True,
+                    "event_attributes_independently_authenticated":False}
         print("Native network: initial historical supply and range proofs",file=sys.stderr,flush=True)
         first=compare_at(h)
         range_before=range_state(primary,network,h)
@@ -478,7 +505,8 @@ def drill(tmp,rarity_msgs=False):
               "power_reduction":str(UNIT),"validators":4,"power":400,"checkpoints":[first,second],
               "actual_bank_supply_and_reserves_checked":True,"one_validator_restart_checked":True,
               "range_state_proofs":[range_before,range_after],"paid_transfer":transfer,"historical_comparison":history_report,
-              "regular_rarity_msg_fixture":rarity_msgs,
+              "regular_rarity_msg_fixture":rarity_msgs,"native_module_registered":True,
+              "native_end_block_guard":True,"legacy_mint_callback_emits_money":False,
               "automatic_f1_distribution":True,"f1_policy":"current ordinal reward weighted by previous decided commit signers",
               "signed_power":evidence["signed_power"],"production_authorized":False,"existing_chain_mutated":False}
         return {"body":body,"report_sha256":digest(body)}

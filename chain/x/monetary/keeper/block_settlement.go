@@ -26,7 +26,9 @@ type BlockSettlement struct{
 func(k Keeper) VerifyBlockSettlement(ctx sdk.Context)(BlockSettlement,error){
  var out BlockSettlement
  s,err:=k.State(ctx);if err!=nil{return out,err}
- if !k.currentOrdinal(ctx,s){return out,fmt.Errorf("block settlement ordinal mismatch")}
+ // The initial, pre-emission block is the sole zero-ordinal exception.
+ initial:=s.Ordinal==0&&ctx.BlockHeight()==k.config.StartHeight-1&&ctx.BlockHeight()>=1
+ if !initial&&!k.currentOrdinal(ctx,s){return out,fmt.Errorf("block settlement ordinal mismatch")}
  if err=k.invariant(ctx,s);err!=nil{return out,err}
  expected:=monetary.Project(s.Ordinal,s.Genesis.BigInt())
  regular:=amount(expected.Burned)

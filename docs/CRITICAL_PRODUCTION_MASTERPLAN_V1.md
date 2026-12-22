@@ -1231,3 +1231,28 @@ all bank calls: offsetting unapproved mint/burn can evade net checks,
 external authority and real module wiring still required. New tests
 require CI; no production gate closed. Ordinary daemon and live state
 unchanged.
+
+
+### Native Monetary AppModule lifecycle (H1/H2/H9/F6)
+bda0a25 repository CI SUCCESS, tagged native integration (historical
+redelegation, unbooked burn detection, same-chain migration), memo network
+and snapshot recovery SUCCESS at review; regular network and cold restore
+still in progress. 473695d full reference CI SUCCESS.
+New x/monetary/module.AppModule (consensus version 1) uses real SDK
+RegisterModules, BeginBlock and EndBlock in the guarded native network
+binary. Explicit order after disabled legacy mint callback and before F1
+distribution/slashing, EndBlock last after all other modules/transactions.
+First block initializes native permissions/supply; subsequent blocks
+invoke existing atomic issuance/F1/expiry keeper. No duplicate MintFn
+issuance. First-block ordinal 0 invariant now explicitly supported.
+All four nodes query actual x/upgrade module version map and reconcile
+end-block settlement observations with actual bank supply at two pinned
+heights including restart. RPC event attributes are not independently
+authenticated. Tagged SDK regression dispatches a real unbooked burn
+through ModuleManager.EndBlock and requires rejection, plus clean success.
+No live app registration, no full monetary export/import, no activated
+v2 module migration, no public economic-policy authority. EndBlock fails
+closed on unbooked changes; complete universal bank interception must
+precede any production activation or the chain could halt. Fixed fresh
+fixture start 1/2, existing test home guard, no upgrade of live state.
+New CI pending; no F-gate closed.

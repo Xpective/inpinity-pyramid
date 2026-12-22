@@ -32,6 +32,7 @@ import(
  minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
  "github.com/stretchr/testify/require"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+ moneyModule "github.com/xpective/inpinity-pyramid/chain/x/monetary/module"
  "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"
  "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
  "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rarity"
@@ -364,6 +365,14 @@ func TestP0NativeIntegratedBank(t *testing.T){
  require.NoError(t,a.BankKeeper.SendCoinsFromAccountToModule(stray,owner,money.ModuleName,p0Coins(sdkmath.OneInt())))
  require.NoError(t,a.BankKeeper.BurnCoins(stray,money.ModuleName,p0Coins(sdkmath.OneInt())))
  _,err=k.VerifyBlockSettlement(stray);require.ErrorContains(t,err,"monetary invariant")
+ nativeModule,err:=moneyModule.New(k,a.AuthKeeper,a.StakingKeeper,a.DistrKeeper);require.NoError(t,err)
+ manager:=module.NewManager(nativeModule)
+ require.Equal(t,uint64(1),manager.GetVersionMap()[money.ModuleName])
+ manager.SetOrderEndBlockers(money.ModuleName)
+ _,err=manager.EndBlock(stray.WithExecMode(sdk.ExecModeFinalize));require.ErrorContains(t,err,"monetary invariant")
+ end,err:=manager.EndBlock(ctx.WithExecMode(sdk.ExecModeFinalize));require.NoError(t,err)
+ require.Len(t,end.Events,1);require.Equal(t,moneyModule.SettlementEvent,end.Events[0].Type)
+ t.Log("PASS SDK ModuleManager EndBlock rejects actual unbooked burn and emits reconciled settlement")
  unchanged,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err);require.Equal(t,afterRed,unchanged)
  t.Log("PASS actual historical SDK redelegation slash: source/destination delta, old unbonding unchanged, gross conservation, unbooked burn rejected")
  // Same-chain SDK x/upgrade migration of the monetary store only. Existing

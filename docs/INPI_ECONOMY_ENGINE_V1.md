@@ -524,3 +524,11 @@ Historical redelegation slash SDK regression and bounded read-only
 VerifyBlockSettlement added. Source/destination slash deltas, old unbonding
 exclusion and exact net/gross conservation; detects unbooked net supply
 changes, but does not replace universal bank interception. CI pending.
+
+Native Monetary AppModule candidate registered via SDK runtime in guarded
+four-validator network with explicit BeginBlock/EndBlock order and
+consensus version 1. Legacy mint callback no longer emits money; module
+calls existing atomic settlement and verifies final supply. ModuleManager
+negative test rejects unbooked burn. Version map and observations checked
+on all peers. Full monetary export/import, universal burn interception
+and separate release activation remain open; CI pending.
