@@ -1199,3 +1199,8 @@ Wissensstände und wiederherstellbare Artefakte. Die 12-Block-Berichte
 bleiben separat; kein Hash ersetzt Backup, Quellenauthentizität,
 inhaltliche Bewertung oder Freigabe. Keine Änderung der bestehenden
 IDs oder produktiven Rechte.
+
+
+## Flower of Life und Celestial Knowledge (Part 2)
+
+[PFCS / CAF V1](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md) verbindet mathematische Slots, 360-Sektoren, Flower-Gitter, Sternkataloge und versionierte astronomische Evidenz mit dem Knowledge Passport. Modellannahmen, Beobachtung und Schlussfolgerung bleiben getrennt. Keine Konsens- oder Rechteänderung.

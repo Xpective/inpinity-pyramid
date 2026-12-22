@@ -9,7 +9,7 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 > [!IMPORTANT]
 > [**P0 / RELEASE BLOCKER — Critical Production Masterplan**](CRITICAL_PRODUCTION_MASTERPLAN_V1.md) — vor jedem Entwicklungsbatch zuerst prüfen.
 
-249 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
+250 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
 
 ## Testchain · 26
 
@@ -40,7 +40,7 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 - [docs/V1_IMPLEMENTATION_PLAN.md](V1_IMPLEMENTATION_PLAN.md)
 - [docs/rarity/v0.1.md](rarity/v0.1.md)
 
-## Ideen · 15
+## Ideen · 16
 
 - [MASTER_CONCEPT.md](../MASTER_CONCEPT.md)
 - [docs/AI_CITIZEN_IDEAS_001-072.md](AI_CITIZEN_IDEAS_001-072.md)
@@ -54,6 +54,7 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 - [docs/IDEENKATALOG_ERWEITERUNG_354-363.md](IDEENKATALOG_ERWEITERUNG_354-363.md)
 - [docs/IDEENKATALOG_ERWEITERUNG_354-371.md](IDEENKATALOG_ERWEITERUNG_354-371.md)
 - [docs/IDEENKATALOG_ERWEITERUNG_385-391.md](IDEENKATALOG_ERWEITERUNG_385-391.md)
+- [docs/FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md)
 - [docs/IMPLEMENTATION_BLUEPRINT.md](IMPLEMENTATION_BLUEPRINT.md)
 - [docs/INPINITY_AI_MASTERPLAN.md](INPINITY_AI_MASTERPLAN.md)
 - [docs/PYRAMID_MODULE_OPTIMIZATION_372-384.md](PYRAMID_MODULE_OPTIMIZATION_372-384.md)

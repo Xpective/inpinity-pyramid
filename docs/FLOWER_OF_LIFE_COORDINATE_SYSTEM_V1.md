@@ -1,0 +1,216 @@
+# INPINITY ∞ — Flower of Life Coordinate System V1 (PFCS / CAF)
+
+22.12.2026 · Projektinhaber bestätigt die kreisförmige Himmelsdecke,
+Polaris als symbolischen Ursprung, 360 Dreiecke und die Verbindung
+mit der Wissensbank. Entwicklungsentwurf, keine Konsens- oder
+Mainnet-Aktivierungsfreigabe. Bestehende Ideen-IDs bleiben unverändert.
+
+## 1. Fundament und drei unterschiedliche Wahrheitsbereiche
+
+- PYRAMID FIRST: Original-Genesis, Pi/Phi, Slot-Indizes, Merkle-Root,
+  Claim-/Rarity-Regeln und Emission bleiben unverändert.
+- PFCS: mathematisches Koordinatensystem; eine eindeutige geometrische
+  Abbildung der vorhandenen Slots, unabhängig von Sternkatalogen.
+- CAF: Celestial Anchor Framework; versionierte astronomische Daten,
+  Sternbilder und eine rotierende, flache Himmelskarte (Projektmodell).
+  Eine feste Decke über einer flachen Welt ist eine Visualisierungsannahme,
+  keine empirisch bestätigte physikalische Beschreibung der Erde.
+  Die beobachtete Himmelsrotation wird in der etablierten Astronomie
+  durch Erdrotation erklärt. Polaris steht nahe, nicht genau am
+  nördlichen Himmelspol. Die KI darf Modelle vergleichen, aber muss
+  Modellannahmen, Beobachtung und Schlussfolgerung getrennt führen.
+
+Keine Darstellung wird zum Konsens-Orakel. Keine Rechte, Rewards oder
+Rarity aus Nähe zu einem Stern, Sektor oder geometrischen Muster ableiten.
+
+## 2. Pyramide → Kegel → Kreis
+
+Der unendliche diskrete Dreiecksstreifen wird reihenweise auf Ringe
+abgebildet. Die äußeren Zellgrenzen werden als Naht identifiziert,
+nicht die beiden äußersten Slot-Zentren: sonst kollidieren zwei Slots.
+Die gestauchte Kegeldarstellung ist eine definierte Projektion, keine
+Behauptung einer längen- oder flächentreuen geometrischen Isometrie.
+
+Für globalen nullbasierten Index i, 1-basierte Reihe r und Position p:
+r = isqrt(i)+1, p = i-(r-1)^2+1, w = 2r-1.
+Radiusindex = r-1, Phase n = (p-r) mod w mit n in [0,w).
+Winkel als exakte rationale Umdrehung n/w, Sektor = floor(360*n/w).
+Die Mittelachse p=r hat Phase 0. Die gespiegelten Positionen haben
+entgegengesetzte Phase. Index 0 = Slot 1 = Ursprung, Pi=3, Phi=1;
+Radius 0 und Winkel 0 als eindeutige Konvention.
+
+Invers: für Phase n <= r-1 gilt p=r+n, sonst p=r-(w-n).
+Der Ring plus die exakte Phase (nicht nur der Sektor) ist eindeutig.
+Die 360 Sektoren sind halb offen [k°,k+1°), k=0..359.
+Pro Ring dürfen mehrere Slots in einem Sektor liegen; frühe Ringe
+haben unbelegte Sektoren. Die Ringgrenze, nicht ein Stern, bestimmt
+die Anzahl der Slots. Eine endliche Viewport-Skalierung R=(r-1)/(N-1)
+für N>1 ist reine Anzeige und ändert niemals die Adresse.
+
+| Slot-ID | Reihe | Position | Radiusindex | Phase | Sektor |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 1 | 1 | 0 | 0/1 | 0 |
+| 2 | 2 | 1 | 1 | 2/3 | 240 |
+| 3 | 2 | 2 | 1 | 0/3 | 0 |
+| 4 | 2 | 3 | 1 | 1/3 | 120 |
+| 5 | 3 | 1 | 2 | 3/5 | 216 |
+| 7 | 3 | 3 | 2 | 0/5 | 0 |
+| 9 | 3 | 5 | 2 | 2/5 | 144 |
+
+Slot und Block bleiben verschiedene Typen. Der Block-1-Bezug zu
+Polaris ist ein symbolisches Label; die produktive Zuordnung von
+Blockhöhen zu Slots bleibt durch F3/DEC-002 gesperrt.
+
+## 3. Rotation und drei Uhren
+
+- Geometrische Phase: fest je Slot, unabhängig von Höhe und Zeit.
+- Virtuelle Blockrotation: für einen ausdrücklich angegebenen
+  nullbasierten Blockordinal b gilt Sektor=b mod 360, Zyklus=b div 360.
+  Eine Umdrehung umfasst 360 Blöcke (nominal 36 min bei 6 s).
+  Dies ist kein astronomischer Tag und kein Slot-Verbrauch.
+- Himmelsrotation: separates zeitabhängiges Darstellungsprofil.
+  Siderische und solare Zeit sind verschieden; der mittlere siderische
+  Tag beträgt etwa 23 h 56 min. Für eine beobachterbezogene Karte
+  sind Zeitstandard, Epoche, Ort und Referenzrahmen erforderlich.
+  Keine lokale Uhr, keine externen API-Abfragen im Konsens.
+
+Drehung einer starren Modellkarte bewahrt ihre relativen Winkel und
+Abstände in der gewählten Projektion. Reale Sterne besitzen jedoch
+Eigenbewegung, unterschiedliche räumliche Entfernungen und
+epochspezifische Koordinaten; diese Messwerte bleiben separat.
+Fest bedeutet hier eingefrorene Katalogrevision, nicht physische
+Unbeweglichkeit für alle Zeiten.
+
+## 4. Flower of Life und Platonische Körper
+
+Die Flower of Life wird aus einem dreieckigen Gitter aufgebaut.
+Ganzzahlige Gitteradresse (q,t), Basisvektoren e1=(1,0),
+e2=(1/2,sqrt(3)/2). Mittelpunkt c=q*e1+t*e2; Kreise mit gleichem
+Radius entsprechend dem Gitterabstand. Ringdistanz =
+max(abs(q),abs(t),abs(q+t)); Ring k>0 hat 6k Mittelpunkte,
+die vollständige Scheibe bis k hat 1+3k(k+1).
+Die sechs Richtungen werden zusätzlich in 60°-Gruppen dargestellt.
+Gitterkoordinaten, 360-Sektoren und Pyramidenslots sind eigenständige
+Adressräume. Kein falscher 1:1-Anspruch zwischen ihnen.
+
+Tetraeder, Würfel, Oktaeder, Dodekaeder und Ikosaeder werden als
+separate exakte 3D-Templates mit Vertex-/Kanten-/Flächenlisten
+und versionierten 2D-Projektionen eingeführt. Eine Flower-of-Life-
+Zeichnung kann ausgewählte Projektionen dieser Körper zeigen;
+sie enthält nicht automatisch alle 3D-Körper als unverzerrte Formen.
+
+| Körper | Ecken | Kanten | Flächen |
+|---|---:|---:|---:|
+| Tetraeder | 4 | 6 | 4 |
+| Würfel | 8 | 12 | 6 |
+| Oktaeder | 6 | 12 | 8 |
+| Dodekaeder | 20 | 30 | 12 |
+| Ikosaeder | 12 | 30 | 20 |
+
+Abnahme: Euler V-E+F=2, reguläre Kanten/Flächen, duale Paare,
+Projektionsversion und reproduzierbare Gitter-Nachbarschaft.
+Keine approximierten Fließkommazahlen als kanonische Slot-IDs.
+
+## 5. Celestial Anchor Framework
+
+Polaris ist der symbolische Ursprung (Slot 1). Eine zusätzliche,
+gemessene Position bleibt im Datenmodell erhalten und kann neben
+dem Mittelpunkt dargestellt werden. Kein Stern bekommt Besitzrechte.
+
+Katalogeintrag: stabile Objekt-ID, Alias, Art (Stern/Sonne/Mond/Planet),
+Quellen-ID/Revision, Beobachtungs- oder Referenzepoche, Referenzrahmen,
+Rektaszension/Deklination oder dokumentierte Winkel zum gewählten
+Polaris-Rahmen, Unsicherheit, ggf. Eigenbewegung und physische Distanz
+mit Einheit und Quelle. Winkelabstand zur Referenzrichtung ist nicht
+gleich räumlichem Abstand in Lichtjahren.
+
+Karte V1: ein explizit dokumentierter polarer Projektionsrahmen,
+radialer Winkelabstand 0..180°, Azimut 0..360°. Ein Polaris-zentrierter
+Rahmen braucht zusätzlich einen festgelegten Nullmeridian (z.B. einen
+Referenzvektor aus dem Katalog), nicht nur eine Einzelposition.
+Für einen polar ausgerichteten astronomischen Referenzrahmen kann
+R=90°-Deklination gelten; das ist nicht exakt Polaris-zentriert.
+Transformation und Rundung sind als Datenproduktionsversion zu pinnen.
+
+Deterministischer Zuordnungskandidat für bereits quantisierte
+Winkel: 1 Grad = 3.600.000 Millibogensekunden (mas).
+Bei N Reihen, 1<=N<=2^32, Radiuswinkel d in [0,648000000],
+Azimut a in [0,1296000000):
+Ringindex = floor((d*(N-1)+324000000)/648000000).
+r=Ringindex+1, w=2r-1,
+n = floor((a*w+648000000)/1296000000) mod w.
+Anschließend Inversabbildung aus Abschnitt 2.
+Exakt halbe Werte werden aufgerundet. Für den Ursprung gilt Phase 0.
+Mehrere Objekte können denselben Slot referenzieren; vollständige
+Katalogwinkel und Quantisierungsfehler bleiben erhalten. N ist
+Teil der Projektionsversion (z.B. N=1000 für Genesis-Vorschau).
+Eine Änderung von N verschiebt nur Overlay-Zuordnungen, nicht Slots.
+
+Sternbilder: getrennte versionierte Kantenlisten für historische
+Figuren und offizielle IAU-Flächen/Boundary-Kataloge. Die sieben
+bekannten wandernden Himmelskörper Sonne, Mond, Merkur, Venus, Mars,
+Jupiter, Saturn erhalten eigene zeitabhängige Ephemeriden; weitere
+Objekte modular ergänzbar. Keine fiktiven astronomischen Koordinaten
+als Messung ausgeben. Keine Ephemeriden herunterladen oder als
+validiert markieren, solange Quellen/Bytes/Lizenz/Pins fehlen.
+
+Referenzen für spätere Quellenadapter:
+- NASA, North Star: https://science.nasa.gov/solar-system/skywatching/what-is-the-north-star-and-how-do-you-find-it/
+- NASA, Reference Systems: https://science.nasa.gov/learn/basics-of-space-flight/chapter2-1/
+- IAU, 88 Constellations: https://www.iau.org/IAU/Astronomy-FAQs/Constellations.aspx
+- JPL Horizons, Ephemeriden: https://ssd.jpl.nasa.gov/horizons/manual.html
+
+## 6. AI, Commitment und langfristige Wiederherstellung
+
+Ergänzung zum [100-Block-Knowledge-Passport](AI_LEARNING_EPOCHS.md#100-block-wissensstand-und-recovery-part-2).
+Ein künftig authentifizierter Passport bindet separat:
+geometry_rule_digest, source_registry_root, star_catalog_root,
+constellation_root, ephemeris_manifest_root, knowledge_root,
+evaluation_root, recovery_manifest_root. Keine Änderung des
+genesis_slot_root. Unbekannte oder nicht freigegebene Quellen
+explizit als fehlend kennzeichnen, nicht durch erfundene Hashes ersetzen.
+
+On-chain zunächst nur versionsgebundene öffentliche Commitments
+mit Signer, Chain-/Genesis-Identität, Fensterende, tatsächlicher
+Aufnahmehöhe, Vorgänger und extern gepinnten Archiven. Daten und
+Modelle off-chain versioniert/repliziert; Wiederaufbau regelmäßig
+testen. Der Konsens verarbeitet weder Sternberechnungen noch KI-Training.
+
+**Super-Idee — Celestial Geometry Evidence Passport:** speichert
+Vorhersage, Datenrevision, Projektionsprofil, Beobachtung, Fehlermaß
+und überprüfte Gegenbelege getrennt. Dadurch kann die KI z.B.
+Sternbild-Graphen vergleichen, Winkelrelationen rekonstruieren,
+Katalogfehler erkennen und alternative Modelle falsifizieren.
+Keine Behauptung, dass Pi-/Phi-Muster eine kausale astronomische
+Bedeutung besitzen. Zufalls-/Nullmodell, Holdout und unabhängige
+Quellen sind Pflicht für solche Hypothesen.
+
+~~~mermaid
+flowchart TD
+    P[Pyramid Slot Index] --> C[Cone and Polar Coordinates]
+    C --> F[Flower Lattice and 360 Sectors]
+    S[Versioned Star Catalog] --> A[Celestial Overlay]
+    E[Time and Ephemerides] --> A
+    F --> A
+    A --> X[Explorer]
+    A --> K[AI Evidence and Counter-Mind]
+    K --> R[Human Review]
+    R --> H[100 Block Knowledge Passport]
+    R --> B[Recoverable Archive]
+~~~
+
+## 7. Implementierungsfolge / Abnahme
+
+- [ ] Pure Go/Python Golden Vectors, Inverse, uint64-Grenzen, Spiegelung,
+  360er-Wrap, Quantisierung und Kollisionen unabhängig abnehmen.
+- [ ] Flower-Gitter, fünf 3D-Templates und read-only Explorer mit
+  getrenntem geometrischem und astronomischem Zeitregler.
+- [ ] Quellenadapter, Katalogrevisionen, Sternbildkanten und
+  Ephemeriden mit Herkunft, Unsicherheit und Lizenz verifizieren.
+- [ ] AI-Evidence-Passport und Restore zunächst offline prüfen,
+  dann isolierte SDK-Msg-/Keeper-/Genesis-/AppHash-Abnahme.
+- [ ] Produktionsfreigabe separat; F1–F6 und H1–H10 haben Vorrang.
+
+Erster Code-Kandidat: chain/x/pyramid/geometry/flower.go und
+flower_test.go. Keine App-Wiring-, Genesis-, Monetary- oder
+Live-Node-Änderung. CI des neuen Commits noch erforderlich.
