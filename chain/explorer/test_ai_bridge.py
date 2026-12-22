@@ -35,6 +35,30 @@ class AIStudioTests(unittest.TestCase):
             r=c.getresponse(); return r.status,json.loads(r.read())
         finally: c.close()
 
+    def test_celestial_lab_read_only(self):
+        import hashlib
+        path = "/api/v1/ai/celestial-lab"
+        self.server.root = Path(__file__).resolve().parents[2]
+        raw = (self.server.root/"chain/x/pyramid/celestial/testdata/bright_stars_v1.json").read_bytes()
+        pin = hashlib.sha256(b"inpinity.celestial.catalog.v1\x00"+raw).hexdigest()
+        data = {"catalogue_pin":pin,"stars":["hip:102098","hip:91262","hip:97649"],"slots":"1000000"}
+        self.assertEqual(self.request(path,"POST",data)[0],403)
+        self.assertEqual(self.request(path,"POST",data,dict(self.headers,Origin="https://invalid.test"))[0],403)
+        for bad in [dict(data,home="/tmp"),dict(data,stars=["hip:102098"]*3),
+                    dict(data,stars=[[], "hip:91262","hip:97649"]),dict(data,slots=1000000),
+                    dict(data,slots="18446744073709551615"),dict(data,catalogue_pin="bad")]:
+            self.assertEqual(self.request(path,"POST",bad,self.headers)[0],400)
+        self.assertEqual(self.calls,[])
+        self.server.ai_reader = ai_bridge.run
+        with patch.dict("os.environ",HOME=self.temp.name):
+            status, report = self.request(path,"POST",data,self.headers)
+            self.assertEqual(status,200)
+            self.assertEqual(report["focus"]["sides_arcsec"],[85850,123103,136850])
+            self.assertFalse(report["learning_mutated"])
+            self.assertFalse(report["promoted"])
+            self.assertFalse((Path(self.temp.name)/".inpinity-ai").exists())
+            self.assertEqual(self.request(path,"POST",dict(data,catalogue_pin="0"*64),self.headers)[0],503)
+
     def test_private_visual_service(self):
         path = "/api/v1/ai/visual-memory"
         data = {"op": "status"}

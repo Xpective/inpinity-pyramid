@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>INPINITY · Celestial Flower</title><link rel="stylesheet" href="./celestial.css"><script defer src="./celestial.js"></script><script defer src="./platonic-view.js"></script><script defer src="./temporal-view.js"></script></head>
+<title>INPINITY · Celestial Flower</title><link rel="stylesheet" href="./celestial.css"><script defer src="./celestial.js"></script><script defer src="./platonic-view.js"></script><script defer src="./temporal-view.js"></script><script defer src="./celestial-lab.js"></script></head>
 <body><main><nav><a href="./">← Pyramid Explorer</a> · <a href="./ai.html">AI Studio</a> · <a href="./symmetry.html">Symmetry</a></nav>
 <p class="eyebrow">INPINITY ∞ · OFFLINE STUDY</p><h1>Celestial Flower</h1><p>Explore the growing polar projection. Polaris is the symbolic origin (π integer digit 3, φ integer digit 1). The catalogue position is separate.</p>
 <p id="status" role="status">Loading local catalogue…</p>
@@ -20,5 +20,12 @@
 <div class="controls"><label>Ephemeris manifest <input id="temporal-manifest" type="file" accept=".json,application/json"></label><label>Ephemeris CSV <input id="temporal-csv" type="file" accept=".csv,text/csv"></label><label>Expected manifest SHA-256 pin <input id="temporal-pin" type="text" maxlength="64" autocomplete="off"></label>
 <button id="temporal-load" type="button">Load archive</button><button id="temporal-demo" type="button">Synthetic demonstration</button><button id="temporal-clear" type="button">Clear</button></div>
 <p id="temporal-status" role="status">No ephemeris loaded.</p><div id="temporal-view" hidden><label>Recorded TT seconds since J2000 <select id="temporal-time"></select></label><button id="temporal-prev" type="button">Previous</button><button id="temporal-next" type="button">Next</button><p id="temporal-caption"></p><canvas id="temporal-canvas" width="640" height="640" aria-label="Archived wandering body positions"></canvas><div class="table-scroll"><table><thead><tr><th>Body</th><th>RA (mas)</th><th>Dec (mas)</th><th>Model slot</th></tr></thead><tbody id="temporal-rows"></tbody></table></div></div></section>
+<section class="panel"><h2>AI Celestial Laboratory</h2><p>Read-only geometric hypothesis review. Compare spherical side ratios with fixed π and φ targets (1% tolerance). Other triples share the same small catalogue and are not independent holdouts.</p>
+<div id="lab-inputs" class="controls"><label>First star <select id="lab-a"></select></label><label>Second star <select id="lab-b"></select></label><label>Third star <select id="lab-c"></select></label><button id="lab-run" type="button" disabled>Analyze selected triangle</button><button id="lab-export" type="button" disabled>Export review report</button></div>
+<p id="lab-status" role="status">Loading local catalogue…</p><div id="lab-result" hidden>
+<dl><dt>Longest / shortest spherical side</dt><dd id="lab-ratio"></dd><dt>Model extent</dt><dd id="lab-extent"></dd><dt>Report SHA-256</dt><dd id="lab-hash"></dd></dl>
+<div class="table-scroll"><table><thead><tr><th>Target</th><th>Relative error ceiling</th><th>1% tolerance</th><th>Other triples at least as close</th></tr></thead><tbody id="lab-checks"></tbody></table></div>
+<h3>All alternative triples</h3><div class="table-scroll"><table><thead><tr><th>Stars</th><th>Side ratio</th><th>π error</th><th>φ error</th></tr></thead><tbody id="lab-controls"></tbody></table></div>
+<h3>Pair angles and model slots</h3><div class="table-scroll"><table><thead><tr><th>Pair</th><th>Angle (degrees)</th></tr></thead><tbody id="lab-pairs"></tbody></table></div><ul id="lab-slots"></ul><p class="muted" id="lab-limitations"></p></div></section>
 <section class="panel"><h2>Constellation reference</h2><p id="region-status">Loading regions…</p><label>Filter by name or code <input id="filter" type="search" maxlength="64"></label><ul id="regions"></ul><p class="muted">B1875 region names only. ICRS transformation, exact boundaries, live ephemerides and on-chain passports are not enabled.</p></section>
 </main></body></html>

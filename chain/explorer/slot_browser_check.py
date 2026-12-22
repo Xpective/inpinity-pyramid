@@ -170,6 +170,24 @@ def run():
             expect(page.locator("#temporal-status")).to_contain_text("Archive rejected")
             expect(page.locator("#temporal-view")).to_be_hidden()
             print("PASS temporal exact-time navigation, synthetic label and stale-frame clearing")
+            expect(page.locator("#lab-run")).to_be_enabled()
+            page.locator("#lab-run").click()
+            expect(page.locator("#lab-status")).to_contain_text("Local report hash checked", timeout=25000)
+            expect(page.locator("#lab-ratio")).to_have_text("1.5940594")
+            expect(page.locator("#lab-controls tr")).to_have_count(3)
+            expect(page.locator("#lab-pairs tr")).to_have_count(6)
+            expect(page.locator("#lab-extent")).to_have_text("5256000000")
+            with page.expect_download() as info:
+                page.locator("#lab-export").click()
+            report = json.loads(info.value.path().read_text())
+            assert report["decision"] == "review_required" and not report["promoted"]
+            page.locator("#extent").select_option("1000000")
+            expect(page.locator("#lab-result")).to_be_hidden()
+            expect(page.locator("#lab-export")).to_be_disabled()
+            page.locator("#lab-b").select_option("hip:102098")
+            page.locator("#lab-run").click()
+            expect(page.locator("#lab-status")).to_contain_text("distinct stars")
+            print("PASS read-only celestial AI bridge, report hash, controls and stale report rejection")
             assert not errors, errors
             print("PASS mobile slot link, proof, download, selection reset, wrong proof and foreign link")
         finally:

@@ -38,6 +38,7 @@ DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
     "/explorer/celestial.html": ("chain/explorer/celestial.html", "text/html; charset=utf-8"),
     "/api/v1/celestial/wireframes": ("chain/x/pyramid/geometry/testdata/platonic_wireframes_v1.json", "application/json; charset=utf-8"),
+    "/explorer/celestial-lab.js": ("chain/explorer/celestial-lab.js", "text/javascript; charset=utf-8"),
     "/explorer/temporal-view.js": ("chain/explorer/temporal-view.js", "text/javascript; charset=utf-8"),
     "/explorer/platonic-view.js": ("chain/explorer/platonic-view.js", "text/javascript; charset=utf-8"),
     "/explorer/celestial.js": ("chain/explorer/celestial.js", "text/javascript; charset=utf-8"),
@@ -381,7 +382,10 @@ class Handler(BaseHTTPRequestHandler):
         coach_route = self.path in ("/api/v1/ai/coach", "/api/v1/ai/coach-confirm",
                                     "/api/v1/ai/coach-discover", "/api/v1/ai/coach-reading", "/api/v1/ai/coach-archive")
         visual_route = self.path == "/api/v1/ai/visual-memory"
-        if visual_route:
+        celestial_route = self.path == "/api/v1/ai/celestial-lab"
+        if celestial_route:
+            pass  # fixed read-only computation, same-origin checks below
+        elif visual_route:
             if not self.server.visual_memory_enabled:
                 self.reject_write()
                 return
@@ -416,7 +420,7 @@ class Handler(BaseHTTPRequestHandler):
         except (OSError, ValueError):
             self.reply_json(400, {"error": "invalid JSON body"})
             return
-        if research_route or coach_route or visual_route:
+        if research_route or coach_route or visual_route or celestial_route:
             self.ai_query(self.path.rsplit("/", 1)[-1], data)
             return
         if self.path in ("/api/v1/ai/answer-review", "/api/v1/ai/followup-reply"):

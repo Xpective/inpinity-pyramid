@@ -49,7 +49,7 @@ class BridgeTests(unittest.TestCase):
 
     def test_celestial_offline_routes(self):
         self.server.root = Path(__file__).resolve().parents[2]
-        for name in ("celestial.html", "celestial.js", "celestial.css", "platonic-view.js", "temporal-view.js"):
+        for name in ("celestial.html", "celestial.js", "celestial.css", "platonic-view.js", "temporal-view.js", "celestial-lab.js"):
             self.assertEqual(self.request("/explorer/" + name)[0], 200)
         status, body, _ = self.request("/api/v1/celestial/catalog")
         self.assertEqual(status, 200)

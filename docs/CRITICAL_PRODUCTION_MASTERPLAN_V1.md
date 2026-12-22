@@ -1492,3 +1492,8 @@ Full repository and Go CI at eea6cdf passed (51102098738, 51102098978). PFCS sec
 ### AI Celestial Laboratory candidate (non-consensus)
 
 Time Navigator CI 51110933536 / 51110933469 in progress at review. Add read-only celestial hypothesis report, fixed policy, catalogue pin, alternative triples, and existing commitment helper. No independent holdout or learning claim; new CI required. F1–F6 and H1–H10 remain release priorities; no migration.
+
+
+### AI Celestial Explorer candidate
+
+At 5e69d85 AI Python suite passed, remaining repository and Go jobs in progress at review. Add fixed read-only same-origin AI bridge, report identity/hash check and alternative-triple display/export. New CI required. No training, promotion, P0 gate closure or migration.

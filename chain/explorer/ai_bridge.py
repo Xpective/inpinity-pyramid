@@ -53,6 +53,17 @@ def coach_arguments(operation, data):
 
 
 def arguments(operation, data=None):
+    if operation == "celestial-lab":
+        if not isinstance(data, dict) or set(data) != {"catalogue_pin", "stars", "slots"}:
+            raise ValueError("invalid celestial fields")
+        pin, stars, slots = data["catalogue_pin"], data["stars"], data["slots"]
+        if (not isinstance(pin, str) or not re.fullmatch("[0-9a-f]{64}", pin)
+                or not isinstance(stars, list) or len(stars) != 3
+                or any(not isinstance(s, str) or s not in ("hip:102098", "hip:11767", "hip:91262", "hip:97649") for s in stars)
+                or len(set(stars)) != 3 or not isinstance(slots, str)
+                or slots not in ("1000000", "52560000", "525600000", "5256000000")):
+            raise ValueError("invalid celestial study")
+        return ["celestial-lab", "--catalogue-pin="+pin, "--slots="+slots, *("--star="+s for s in sorted(stars))]
     if operation == "coach-archive":
         if not isinstance(data, dict) or data.get("op") not in ("search","open","save"):
             raise ValueError("invalid archive request")
@@ -300,7 +311,7 @@ def run(root, operation, data=None):
     args = arguments(operation, data)
     engine = root / 'chain/ai-engine'
     home = Path.home() / '.inpinity-ai'
-    if not (engine / 'ai_core.py').is_file() or (not operation.startswith(('research-', 'coach', 'visual-memory')) and not (home / 'learning-core/lessons.sqlite').is_file()):
+    if not (engine / 'ai_core.py').is_file() or (not operation.startswith(('research-', 'coach', 'visual-memory', 'celestial-lab')) and not (home / 'learning-core/lessons.sqlite').is_file()):
         raise OSError('existing local AI engine or ledger unavailable')
     if operation == 'ask' and not (home / 'dictionaries.sqlite').is_file():
         raise OSError('local dictionary unavailable')

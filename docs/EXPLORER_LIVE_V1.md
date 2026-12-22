@@ -109,3 +109,8 @@ Local Celestial view gains map zoom, selected-star camera focus, adjustable samp
 ## Astronomical Time Navigator
 
 Celestial Explorer accepts local normalized ephemeris.json + ephemeris.csv and independently saved ephemeris pin, or an explicitly synthetic demonstration. Exact recorded TT samples only. No server upload, no real-time prediction. Uses current model extent and display rotation; rejects changed data and clears stale view.
+
+
+## AI Celestial Laboratory view
+
+Celestial Explorer now has a read-only three-star study with local AI bridge, six angular separations, fixed pi/phi comparisons, three alternative triples, model slots and report export. No private ledger required. Local report hash check is not independent source verification. New CI pending.
