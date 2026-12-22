@@ -1378,3 +1378,8 @@ FinalizeBlock-only port does not implement successful cancellation gas
 simulation yet; native key rotation fee pool, IBC voucher/native and
 other bank consumers require explicit policy review. CI pending. No
 production gate closed or live migration.
+
+CI configuration correction: 4e36d8c had a duplicate timeout-minutes
+key in the added step; restored separate 8-minute limits for both SDK
+steps. Invalid workflow was rejected before Go jobs started, not an
+application test failure. New complete CI required.
