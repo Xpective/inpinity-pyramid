@@ -448,3 +448,8 @@ Shared external burn accounting now includes explicit privileged voluntary,
 Humanity and approved governance/fee module burn methods. New Rarity
 vault reserves funded signed admissions atomically, permanent slot keys,
 fixed recipient and expiry. No public or live policy wiring.
+
+A separate four-validator native monetary network rehearsal now uses
+short-lived guarded overlay, actual native reduction, automatic MintFn,
+historical bank reserve/supply cross-check and outage/restart. This is
+not a production testnet launch or final economic policy.

@@ -430,3 +430,18 @@ score/chain/economic rights; score requires row evidence beyond membership.
 Rarity vault negative tests use synthetic resolver, including rollback after
 admission, equal shares, fixed recipient, expiry, no reserve reuse. Actual
 native multivalidator economics and public Msg authorization not yet done.
+
+Native network laboratory candidate: native_network_drill.py builds a
+short-lived Go overlay binary guarded by four exact temporary homes and
+one random native-test chain ID. Uses actual 10^18 reduction and uinpi,
+new module accounts and replacement MintFn, initializes ledger in block 1,
+issues from height 2. Four signing validators with 100 power each; compare
+all historical bank balances/supply, six reserves and header AppHashes
+against exact Python model; one-validator outage and restart, signed
+checkpoint verification. No operator arguments, no production binary,
+no registered public payout/claim handlers. New CI execution pending.
+Previous c556da9 complete Go/Repository workflows SUCCESS (50998061118,
+50998061147) including real snapshot and cold restore; two loopback
+provider connections confirmed. Later b139121 repository checks and Go
+unit, canonical range vectors, vet, build and actual overlay including
+voluntary/Humanity/gov/fee burns passed; later Go steps pending at check.

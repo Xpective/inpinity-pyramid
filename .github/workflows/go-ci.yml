@@ -130,6 +130,9 @@ jobs:
                       raise SystemExit("Changed recovery evidence not diagnosed")
           PY
         timeout-minutes: 10
+      - name: Disposable four-validator native monetary network
+        run: python -B scripts/native_network_drill.py
+        timeout-minutes: 8
 
   isolated-protocol-checks:
     name: Isolated AI candidate and Pyramid protobuf checks
