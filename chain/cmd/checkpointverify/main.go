@@ -172,7 +172,8 @@ func run(in io.Reader,out io.Writer)error{
 func main(){
  var err error
  if len(os.Args)==3&&os.Args[1]=="--adjacent"{err=runAdjacent(os.Stdin,os.Stdout,os.Args[2])
+ }else if len(os.Args)==3&&os.Args[1]=="--range"{err=runRange(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==1{err=run(os.Stdin,os.Stdout)
- }else{err=fmt.Errorf("usage: checkpointverify [--adjacent trusted-block-hash]")}
+ }else{err=fmt.Errorf("usage: checkpointverify [--adjacent|--range trusted-block-hash]")}
  if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
 }

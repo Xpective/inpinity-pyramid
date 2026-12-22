@@ -18,7 +18,9 @@ import tomllib
 from block_evidence import ROOT,block_record,digest,require,number,rpc_client
 from node_restore import CHAIN,configure
 from p0_sdk_overlay import replace_once
-from recovery_checkpoint import capture,verify_headers
+from recovery_checkpoint import capture,verify_headers,validators
+import canonical_digits
+import math
 from state_sync_drill import update
 from validator_drill import ready,identities,participation,stop
 from validator_profile import integer
@@ -46,8 +48,14 @@ def build(tmp,network):
     text=replace_once(text,'import sdk "github.com/cosmos/cosmos-sdk/types"','import sdk "github.com/cosmos/cosmos-sdk/types"\nimport sdkmath "cosmossdk.io/math"')
     text=replace_once(text,'sdk.DefaultBondDenom = "stake"','sdk.DefaultBondDenom = "uinpi"\n\tsdk.DefaultPowerReduction = sdkmath.NewInt(1000000000000000000)')
     (overlay_dir/"config.go").write_text(text)
+    # Compute and cross-check actual extension bytes before constructing the
+    # fixture. No synthetic range replaces the canonical range.
+    registry=tmp/"canonical.sqlite";vectors=tmp/"range.json"
+    report=canonical_digits.build(registry,1002)
+    canonical_digits.export_vectors(registry,report,vectors)
+    segment=json.loads(vectors.read_text())["Segment"]
     text=app.read_text()
-    text=replace_once(text,'"context"','"context"\n\t"fmt"\n\t"path/filepath"\n\tp0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"')
+    text=replace_once(text,'"context"','"context"\n\t"fmt"\n\t"path/filepath"\n\tp0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"\n\tp0range "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rangestore"')
     # Only the four exact generated homes are accepted by the replacement
     # App constructor. The binary and overlay are destroyed on exit.
     homes=[str(tmp/"nodes"/f"validator{i}") for i in range(4)]
@@ -59,7 +67,8 @@ def build(tmp,network):
     clean, err := filepath.Abs(rawHome)
     if !ok || err != nil || !('''+allowed+''') { panic("isolated native drill home required") }
     p0Key := storetypes.NewKVStoreKey("p0_native_network_fixture")
-    baseAppOptions = append(baseAppOptions, func(b *baseapp.BaseApp){b.MountStores(p0Key)})
+    p0Range := storetypes.NewKVStoreKey("p0_range_network_fixture")
+    baseAppOptions = append(baseAppOptions, func(b *baseapp.BaseApp){b.MountStores(p0Key,p0Range)})
 ''')
     hook='''appOpts, // supply app options
                 mintkeeper.MintFn(func(ctx sdk.Context, _ *mintkeeper.Keeper) error {
@@ -73,7 +82,12 @@ def build(tmp,network):
                         for _, name := range []string{'''+",".join(json.dumps(n) for n in names)+'''} {
                             if app.AuthKeeper.GetModuleAccount(ctx,name)==nil {return fmt.Errorf("missing module account")}
                         }
-                        return k.Init(ctx,app.BankKeeper.GetSupply(ctx,"uinpi").Amount)
+                        if err=k.Init(ctx,app.BankKeeper.GetSupply(ctx,"uinpi").Amount);err!=nil{return err}
+                        rk,err:=p0range.New(p0Range,ctx.ChainID());if err!=nil{return err}
+                        pi,phi:='''+json.dumps(segment["Pi"])+''','''+json.dumps(segment["Phi"])+'''
+                        m,err:=p0range.Build(1000001,1004004,pi,phi,p0range.Root,'''+json.dumps(segment["Manifest"]["source_sha256"])+''')
+                        if err!=nil{return err}
+                        return rk.Append(ctx,p0range.Root,'''+json.dumps(segment["Pin"])+''',p0range.Segment{Manifest:m,Pi:pi,Phi:phi,Pin:'''+json.dumps(segment["Pin"])+'''})
                     }
                     cache, write := ctx.CacheContext()
                     if err = k.EmitBlock(cache); err != nil {return err}
@@ -107,6 +121,33 @@ def sdk_reader(port,height):
             return json.loads(raw)
         finally:c.close()
     return read
+
+def range_state(rpc,network,height):
+    store="p0_range_network_fixture";slot=1002499
+    row=math.isqrt(slot-1)+1
+    def read(key):
+        response=rpc("abci_query",path=json.dumps("/store/"+store+"/key"),data="0x"+key.encode().hex(),
+                     height=height,prove="true")["response"]
+        require(number(response.get("code",0))==0 and number(response["height"])==height,"state query failed")
+        require(base64.b64decode(response["key"],validate=True)==key.encode(),"state key mismatch")
+        return {"Key":response["key"],"Value":response["value"],"Proof":response["proofOps"]}
+    index=read(f"row/{row:020d}")
+    key=base64.b64decode(index["Value"],validate=True).decode("ascii")
+    require(key=="segment/00000000000001000001","unexpected segment key")
+    value=read(key)
+    anchor=block_record(rpc,height+1,network=network)["block_hash"]
+    doc={"Network":network,"StateHeight":height,"Slot":slot,"Store":store,
+         "FollowingCommit":rpc("commit",height=height+1),"FollowingValidators":validators(rpc,height+1),
+         "Index":index,"Segment":value}
+    def verify(expected,check=True):
+        return sp.run(["go","run","-mod=readonly","./cmd/checkpointverify","--range",expected],
+            cwd=CHAIN,input=json.dumps(doc).encode(),stdout=sp.PIPE,stderr=sp.PIPE,check=check,timeout=120)
+    report=json.loads(verify(anchor).stdout)
+    require(report["result"]["Slot"]==slot and report["result"]["Score"]>190 and report["state_and_score_verified_relative_to_anchor"],"range state proof")
+    require(verify("0"*64,False).returncode!=0,"wrong anchor accepted")
+    raw=base64.b64decode(value["Value"],validate=True);value["Value"]=base64.b64encode(raw+b" ").decode()
+    require(verify(anchor,False).returncode!=0,"changed state bytes accepted")
+    return report
 
 def drill(tmp):
     network="inpinity-native-"+secrets.token_hex(6)
@@ -185,6 +226,7 @@ def drill(tmp):
                     "net":str(expected["net"]),"app_hash":rows[0]["prior_app_hash"],
                     "validator_outstanding":{k:str(v) for k,v in sorted(rewards.items())}}
         first=compare_at(h)
+        range_before=range_state(primary,network,h)
         # One validator offline with >2/3 surviving power; then restart and
         # compare new state and signing identities across all four.
         stop(nodes[3][1])
@@ -197,11 +239,14 @@ def drill(tmp):
         require(identities(final,WEIGHTS)==power,"native power drift")
         height=min(number(x["sync_info"]["latest_block_height"]) for x in final)-2
         second=compare_at(height)
+        range_after=range_state(nodes[3][-1],network,height)
+        require(range_before["result"]==range_after["result"],"restored range state differs")
         evidence=verify_headers(capture(primary,network,[block_record(primary,height,network=network)]))
         require(evidence["app_hash_after_h"]==second["app_hash"] and evidence["total_power"]==400 and evidence["signed_power"]>266,"native signed checkpoint")
         body={"schema":"inpinity.native-network.study.v1","network":network,"genesis_root":ROOT,"denom":DENOM,
               "power_reduction":str(UNIT),"validators":4,"power":400,"checkpoints":[first,second],
               "actual_bank_supply_and_reserves_checked":True,"one_validator_restart_checked":True,
+              "range_state_proofs":[range_before,range_after],
               "automatic_f1_distribution":True,"f1_policy":"current ordinal reward weighted by previous decided commit signers",
               "signed_power":evidence["signed_power"],"production_authorized":False,"existing_chain_mutated":False}
         return {"body":body,"report_sha256":digest(body)}

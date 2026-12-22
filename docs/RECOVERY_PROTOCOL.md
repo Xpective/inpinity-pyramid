@@ -818,3 +818,8 @@ AppHash equality and check provider peer identity. Fix not yet verified.
 New authentic block receipt report re-verifies entire pinned checkpoint
 and archive and binds exact block/tx index/hash and execution code; paid
 fees and signer authority are NOT inferred from unauthenticated events.
+
+Range state-proof candidate binds both row-index and segment KV membership
+through IAVL/multistore proof to signed successor AppHash. Exact stored
+range bytes and V1 score rederived. Explicit trusted successor hash required;
+not an independently authenticated light-client root.

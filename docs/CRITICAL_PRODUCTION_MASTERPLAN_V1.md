@@ -501,3 +501,13 @@ emission and F1 allocation run in a common cache. Network checks funded
 F1 outstanding liabilities and zero validator reserve, outage/restart.
 Candidate timing is previous decided commit eligibility for current ordinal;
 not a final policy decision. Production app unchanged. CI pending.
+
+Range-state candidate verifies actual SDK IAVL + multistore membership
+for row index and complete segment against successor signed header AppHash
+(checkpointverify --range expected-successor-hash). Recompute manifest,
+all bytes and row score. Guarded network overlay admits actual independently
+cross-checked canonical extension 1000001–1004004 only in fixture block 1.
+Historical ABCI proof query and successor signed commit from native network
+before and after restart, tampered value/wrong anchor rejected. Caller
+must retain trusted successor hash; no independent chain trust or production
+range registration. CI pending.
