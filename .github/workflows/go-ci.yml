@@ -75,6 +75,23 @@ jobs:
       - name: Build all Go packages
         run: go build -mod=readonly ./...
 
+      - name: Inventory pinned SDK and IBC supply-changing source references
+        run: |
+          DIR="$(mktemp -d)"
+          trap 'rm -rf "$DIR"' EXIT
+          go run -mod=readonly ./cmd/supplypaths > "$DIR/paths.json"
+          python - "$DIR/paths.json" <<'PY'
+          import collections,json,sys
+          r=json.load(open(sys.argv[1]))
+          assert not r["RuntimeCoverageVerified"] and not r["ReleaseReady"]
+          groups=collections.Counter(s["Review"] for s in r["Sites"])
+          assert groups["IBC_NATIVE_ESCROW_VOUCHER_SEPARATION_REVIEW"]>0
+          assert groups["BANK_SUPPLY_PRIMITIVE_REVIEW"]>0
+          print(json.dumps({"source_sha256":r["SourceSHA256"],"modules":r["Modules"],
+                            "files":r["Files"],"review_groups":groups},indent=2))
+          PY
+        timeout-minutes: 5
+
       - name: Offline release tests and shared path measurements
         run: |
           python -B -m unittest discover -s scripts -p test_release_check.py -v

@@ -1679,3 +1679,22 @@ von Descriptor und Corpus an bestehendes release_check.
 [Details](MERKLE_ENCODING_AUDIT.md). Neue CI erforderlich; keine
 formelle Freeze-Freigabe oder unabhängige Abnahme, keine P0-Schließung.
 Keine Live-Migration; F1–F6 und H1–H10 bleiben verbindlich.
+
+
+### Supply-changing source inventory (H2.5/H2.7)
+Base afdf099 retained. At review d8386e4 repository and memo
+network passed (51166528738 / 51166528195); new governance proof regular
+network and remaining serial/AI jobs still pending. Add read-only
+cmd/supplypaths inventory over go list -mod=readonly -deps -json of
+ordinary daemon plus untagged monetary candidate. Uses Go AST rather
+than text grep: records selected supply-changing selector calls, method
+references, direct calls and declarations; package, filename, line and
+function context, explicit review category, deterministic source digest
+and module identities. Includes SDK/IBC/project and cosmossdk.io/x
+packages, explicitly lists excluded modules. Bounded source read,
+rejects selected module replacements and parsing/listing failures.
+CI prints grouped evidence with source digest, and requires IBC and
+bank findings. No call graph, interface dispatch, tagged overlay,
+reflection, indirect bank store writes or runtime authorization proof;
+lexical inventory is NOT universal coverage. No release gate closed.
+No live migration, genesis, consensus or keeper changes. CI pending.

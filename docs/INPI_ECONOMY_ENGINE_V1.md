@@ -572,3 +572,9 @@ Governance burn proof candidate verifies actual signed successor,
 transaction result, prior/after ledger and SDK supply, passport and
 sequence at six exact KV memberships in the existing native fixture.
 No universal burn coverage or independent trust. CI pending.
+
+Supply-path review candidate: run from chain/ with go run -mod=readonly
+./cmd/supplypaths. AST inventory of selected mint/burn/supply references
+in pinned daemon dependencies and untagged monetary candidate, grouped
+for review, source digest and explicit exclusions. Not a complete call
+graph or runtime coverage proof. H2.5/H2.7 remain open; CI pending.
