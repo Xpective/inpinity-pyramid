@@ -1339,3 +1339,8 @@ Multi-epoch network CI passed (100/200/400/500 included at 105/209/406/505). Add
 ### Active Lesson Core Snapshot V1
 
 Private replayable actual lesson-core snapshot, independent head and snapshot pins, derived context/review commitments, isolated SQLite restore and continued-learning tests. Separate salted local association to the verified public Vault. No historical existence claim, full AI backup, publication or live activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-lesson-core-snapshot-v1--private-recoverable-learning).
+
+
+### Active Knowledge Memory Snapshot V1
+
+Private ordered evidence ledger recovery with original checkpoint, recall evaluation/curriculum dependency closure and reconstructed adaptive plans. Other evidence is retained but its external dependencies are unresolved. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-knowledge-memory-snapshot-v1--evidence-and-recall-continuity).

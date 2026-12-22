@@ -370,6 +370,39 @@ def drill(tmp,overlay):
                 association["historical_learning_existence_verified"] is False and
                 association["stored_on_chain"] is False,"private association boundary")
         print("PASS private lesson replay and local verified-history association",flush=True)
+        # Restore a separate actual Memory ledger and its recall artifacts.
+        # All content is synthetic, never from the owner's AI directory.
+        from knowledge import memory_snapshot
+        from knowledge_memory import Memory
+        from curriculum import semantic, sessions, adaptive
+        from adaptive_learning import history
+        from learning_cycle import persist
+        memory_path=tmp/"fixture-memory.sqlite"
+        artifact_root=tmp/"fixture-recall-artifacts"
+        curriculum={"schema":1,"tasks":[{"id":"a","answer":"word"},{"id":"b","answer":"ratio"}]}
+        persist(artifact_root,curriculum)
+        evaluation=semantic.examine(curriculum,{"a":"word","b":"wrong"})
+        persist(artifact_root,evaluation)
+        memory=Memory(memory_path)
+        try:
+            claim={"kind":"fixture","text":"synthetic review"}
+            old=memory.append(claim,"fixture")
+            memory.append(claim,"fixture-review","rejected",old)
+            sessions.record_session(memory,"fixture-session",evaluation)
+            memory_head=memory.checkpoint()["sha256"]
+            original_plan=adaptive.plan(curriculum,history(memory,artifact_root,curriculum))
+        finally:
+            memory.close()
+        mem=memory_snapshot.capture(memory_path,artifact_root,memory_head)
+        recovered_dir=tmp/"fixture-memory-recovered"
+        memory_snapshot.restore(mem,mem["snapshot_sha256"],memory_head,recovered_dir)
+        restored_memory=Memory(recovered_dir/"memory.sqlite")
+        try:
+            require(adaptive.plan(curriculum,history(restored_memory,recovered_dir/"recall-artifacts",curriculum))==original_plan,
+                    "restored adaptive plan mismatch")
+        finally:
+            restored_memory.close()
+        print("PASS private memory replay, recall artifact recovery and adaptive schedule",flush=True)
         print("PASS multi-epoch knowledge continuity",json.dumps({
             "network":network,"windows":[x[0] for x in records],"inclusion_heights":[x[1] for x in records],
             "record_pins":[x[3]["RecordSHA256"] for x in records],"content_pins":content_pins,

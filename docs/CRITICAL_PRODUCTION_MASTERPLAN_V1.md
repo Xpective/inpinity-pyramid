@@ -1602,3 +1602,8 @@ a09d4f6 full CI passed (51141451705 / 51141451781), four admitted windows at 105
 ### Private active lesson-core continuity candidate
 
 273b33f repository CI 51145218953 passed; Vault Go 51145218799 and journal network replay 51143297170 pending at review. Add actual lesson-core ordered snapshot and exact deterministic restoration with detached pins, derived state commitments and explicit local salted association to a verified public vault window. Synthetic network fixture and regression tests prepared. New CI required. Private plaintext must not be published; no full AI state, historic existence claim, on-chain association, production authority, P0 closure or migration. F1–F6 and H1–H10 remain release priorities.
+
+
+### Private Memory evidence and recall continuity candidate
+
+54f95a5 repository CI 51146651096 passed; Go/network 51146651200 pending at review. 273b33f repository and ordinary Go/native jobs passed; full vault network 51145218799 pending. Add existing Memory ledger replay with original checkpoint, exact review links, two recall artifact profiles and adaptive plan reconstruction, exclusive local restore and synthetic integration tests. New CI required. Other evidence dependencies, coherent multi-store snapshot, source provenance, encryption, native privacy commitment and production authorization remain open. No P0 closure or migration; F1–F6 and H1–H10 remain release priorities.

@@ -685,3 +685,8 @@ Multi-epoch network CI passed with four admitted checkpoints, two content identi
 ## 40. Active Lesson Core Snapshot
 
 The actual existing local learning ledger can be captured with independent pins, replayed and restored into a separate SQLite database, including derived contexts, review schedules and feature-index commitments. A distinct private salted association to a verified public history window is prepared; it does not prove learning existed at that window or activate or store it on chain. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-lesson-core-snapshot-v1--private-recoverable-learning).
+
+
+## 41. Active Knowledge Memory Snapshot
+
+Private evidence ledger replay preserves the existing Memory checkpoint and review history. Selected recall evaluation/curriculum objects are recovered by original pins and adaptive schedules rebuilt. Other dependencies and full active AI state remain open. No public plaintext, activation or migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-knowledge-memory-snapshot-v1--evidence-and-recall-continuity).

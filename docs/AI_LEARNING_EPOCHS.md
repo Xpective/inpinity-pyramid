@@ -1090,3 +1090,62 @@ capture, explicit consent/authorization and privacy-preserving native
 commitment admission, recovery on a pinned compatible runtime, and
 controlled autonomous scheduling. Full active AI state is NOT yet
 covered. F1–F6 and H1–H10 remain release priorities; no P0 gate closed.
+
+
+### Active Knowledge Memory Snapshot V1 — evidence and recall continuity
+
+The new knowledge/memory_snapshot.py and active_memory_snapshot.py
+capture an explicitly selected existing Memory SQLite ledger in
+a read-only transaction. The original Memory checkpoint pin is
+mandatory. Replay uses Memory.append, preserving the existing digest
+format, ordered claims, sources, statuses and previous references,
+including conflicting reviews. Require contiguous original sequence
+numbers, unique digests, exact record fields and matching external
+checkpoint; no silent normalization of a damaged ledger. No changes
+to the existing Memory implementation, Lesson Core or Genome V3.
+
+**Super-Idee — Recall Dependency Closure:** for the existing
+semantic_learning/v1 source_recall_attempt and semantic_learning/v2
+source_recall_session profiles, collect the referenced evaluation
+and curriculum JSON objects by their original content pins from
+the explicitly selected artifact directory. Reject missing, altered,
+unrelated or unsafe objects. Recompute the original evaluation from
+curriculum and answers, verify session identities, and rebuild the
+adaptive schedules using the existing planner. Multiple sessions
+with identical answers preserve their distinct session identities.
+The original Memory digest and recall reports remain unchanged.
+Other evidence record types are preserved in full but their external
+artifact dependencies are not resolved; count them separately.
+This is source-recall replay, not verification of the original
+source's truth, curriculum provenance or semantic mastery.
+
+Snapshot limits: 8192 ledger rows, 4096 distinct recall artifacts,
+8 MiB per object, 64 MiB total canonical JSON. Selected runtime
+source hashes, Python and Unicode versions are pinned. The runtime
+fingerprint does not bundle an interpreter or all dependencies.
+The snapshot contains private plaintext claims and answers and
+must not be uploaded to Git or the public Evidence Vault.
+Use detached snapshot and original Memory checkpoint pins. Restore
+into a new directory containing memory.sqlite, recall-artifacts
+and RECOVERY_VERIFIED.json, replay and recapture before declaring
+success. No live activation, encryption, or crash-atomic switching.
+The current ledger and content-addressed artifacts are not captured
+in a shared transaction; the explicit pinned references are checked
+after the ledger read. No coherent atomic cross-store AI snapshot
+is claimed.
+
+CLI: python3 -B chain/ai-engine/active_memory_snapshot.py --help.
+Regression tests cover contradictory reviews, legacy recall plus
+two distinct sessions, adaptive schedule replay, subsequent matching
+session commits, empty existing ledger, missing file/artifacts,
+tampering and exclusive restoration. The disposable network fixture
+also prepares an isolated Memory database and verifies the recovered
+adaptive plan through the actual existing history/planner APIs.
+No operator data is read. New CI acceptance required.
+
+Next: dictionary/source and model artifact snapshots, followed by
+an explicitly coordinated multi-store manifest and encrypted private
+backup profile. A future native privacy-preserving commitment needs
+separate admission and network evidence. No automatic publication,
+on-chain mutation, live migration or P0 closure. F1–F6 and H1–H10
+remain release priorities.
