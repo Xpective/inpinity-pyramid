@@ -590,3 +590,8 @@ Repair section 19 browser report hash domain: existing Python language-report-v1
 ## 21. Knowledge Continuity study archive
 
 Celestial hypothesis and Flower D6 reports are first adapters in the bounded offline 100-block study archive. Original catalogue bytes and study requests are retained; both reports are replayed before accepting a passport. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-continuity-engine-v1--replayable-research-archive). No automatic promotion, active AI restore, verified height or on-chain integration.
+
+
+## 22. Genome V3 recovery link
+
+Existing selected V3 artifacts can be captured locally, revalidated and restored into a separate directory. A distinct link binds the recovered genome root to an offline study passport without changing its history. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#genome-v3-recovery-adapter--selected-snapshot-only). No proof of historical chain inclusion or active AI restoration.

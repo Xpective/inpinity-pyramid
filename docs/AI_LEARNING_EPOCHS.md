@@ -201,3 +201,36 @@ archive and its expected tip. No node connection. Keep archive and
 tip in independent backups. Tests cover gaps, unchanged content,
 recovery, changed inputs, semantic forgery, truncation, replay,
 identity mismatches and exclusive publication. New CI required.
+
+
+### Genome V3 recovery adapter — selected snapshot only
+
+The new knowledge/genome_recovery.py and knowledge_genome_recovery.py
+reuse the frozen V3 pin set, existing manifest, semantic validation,
+proof generator and local commitment registry. The archive retains all
+26 selected artifact contents (JSON values, not the original whitespace),
+including the embedded V1 fallback, and rebuilds the exact V3 manifest,
+proof bundle and receipt. Independent expected genome and recovery pins
+are required; CLI fixes the existing reviewed genome identity. No new
+genome or Merkle rules. Bounded files (8 MiB each) and archive (64 MiB).
+Local-only: selected artifacts may contain sensitive or licensed content;
+do not commit or publish recovered data. No archive-supplied paths or
+executable code are used. Capture is explicit; restore requires a new
+directory, rechecks the recovered tree through check_snapshot, and writes
+a success marker only on completion. A failed/interrupted restore is
+not an active snapshot; keep the original and a separate verified backup.
+
+**Super-Idee — Dual Recovery Link:** a separate domain-separated link
+binds a replay-verified 100-block study passport to the recovered Genome
+V3 root and archive pin without rewriting any existing passport. This
+is a local association, not proof the genome existed at that chain height.
+The study history and frozen V3 hashes remain unchanged. Actual active
+learning DBs, full runtime, source availability, model weights, signer,
+chain inclusion, activation and retention at scale remain separate gates.
+
+CLI: python3 -B chain/ai-engine/knowledge_genome_recovery.py --help
+(capture, verify, restore, bind-study). Tests use the existing synthetic
+V3 fixture and verify all 26 artifacts/proofs, semantic tamper rejection,
+new-directory restore and replayed study binding. Real frozen artifact
+contents remain on the owner's Mac and have not been accessed here.
+New CI required.

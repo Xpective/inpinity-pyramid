@@ -1244,3 +1244,8 @@ PFCS section 18 adds an explicit-pin geometric research CLI in the existing know
 ### Knowledge Continuity Engine V1
 
 See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-continuity-engine-v1--replayable-research-archive): bounded local 100-block study passports and actual source/report replay for Celestial and Flower studies. Genome V3 active-state adapter, full runtime recovery, authenticated heights, review/signing policy and on-chain integration remain open. No automatic training or publication.
+
+
+### Genome V3 recovery adapter
+
+See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#genome-v3-recovery-adapter--selected-snapshot-only). Restore the selected 26 V3 artifact contents using existing manifest, proof and registry verification, and bind to a separate study passport. No activation or claim of complete AI recovery. Real Mac artifacts not accessed; local-only archive.

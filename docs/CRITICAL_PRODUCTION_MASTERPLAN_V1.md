@@ -1507,3 +1507,8 @@ At 5e69d85 AI Python suite passed, remaining repository and Go jobs in progress 
 ### Knowledge Continuity study candidate (non-consensus)
 
 845737d repository-checks 51117343620 passed, including repaired browser hash and Flower symmetry suite; Go 51117343945 in progress at review. Add local bounded 100-block study history, original catalogue bytes, replayed reports, missing windows and externally pinned lineage. No active AI snapshot, authenticated chain anchor or on-chain write. New tests pending. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.
+
+
+### Genome V3 recovery candidate (non-consensus)
+
+c2e371a AI Python suite passed at review (51118633677), remaining workflows pending. Add selected 26-artifact V3 recovery and separate study link, preserving existing frozen roots and continuity format. Synthetic fixture tests added; actual owner-local snapshot and full runtime/active learning recovery unverified. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.
