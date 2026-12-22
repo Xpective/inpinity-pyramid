@@ -597,3 +597,10 @@ lifecycle regression candidate: actual transfer/receive/ack/timeout
 accounting, trace, partial/full return, both native and voucher refund
 branches, invariant conservation on both sides. Direct callbacks are
 not relayed IBC packets or core proof/replay verification. CI pending.
+
+IBC Core regression candidate: actual packet membership, acknowledgement
+membership and receipt nonmembership from committed SDK store proofs,
+07-tendermint client anchored explicitly to fixture root, real core
+receive/ack/timeout and replay checks before callbacks. Fixture-installed
+channels and initial client; no authenticated header update or real
+relayer yet. Native supply and escrow/voucher reconciliation. CI pending.

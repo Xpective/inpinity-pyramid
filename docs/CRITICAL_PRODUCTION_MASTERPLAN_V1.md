@@ -1980,3 +1980,24 @@ creation or public exposure. The existing stake testchain remains intact.
 ### Phase 49D private genome network candidate
 
 49B 87d8a2d full repository/Go CI passed; 49C 20290b4 repository passed and Go pending at review. Extend existing disposable four-validator runner with signed private windows 100/200/400, negative admissions, prefix-8 empty/record/head proofs, rolling signed header trust, gap observation, four-node record comparisons and restarted-node historical proofs. Synthetic openings, no actual private archive replay in network; no independently administered validator trust. Preserve concurrent P0 through 77906d7. New CI required; no production admission, migration or P0 closure. F1–F6 and H1–H10 remain priorities.
+
+
+### IBC Core proof boundary (H2.5/H2.7/F6)
+Base dc2add9 retained, including Explorer control center.
+c838623 repository CI SUCCESS; tagged native runtime step including the
+two-SDK-app ICS-20 callback lifecycle passed, remaining Go/AI/regular
+network CI still running at review (51174175731). New nested fixture
+uses separate SDK app B, actual escrow/voucher operations and committed
+IBC packet commitment, receipt and acknowledgement records. ABCI queries
+return IAVL/multistore proofs at a fixed committed height. Use actual
+07-tendermint initial client with explicit fixture-trusted SDK root,
+fixture-installed open connection/channel, and real IBC core RecvPacket,
+AcknowledgePacket, TimeoutPacket methods. Require exact proof path,
+value, height, receipt absence and timeout time; reject changed payload,
+sequence, proof type, height, premature timeout and replay; callback
+only after successful core transition. Reconcile both native ledgers
+and bilateral escrow/voucher balances. This is NOT a signed H+1 client
+update, actual connection/channel handshake, full relayed SDK Msg
+lifecycle or independent trust. B-side receive and initial packet
+commitments are fixture-installed. No new runtime or consensus code,
+no ordinary daemon modification or live migration. New CI pending.

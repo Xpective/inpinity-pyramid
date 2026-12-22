@@ -143,4 +143,7 @@ func rehearseIBCTransferCallbacks(t *testing.T,a *App,ka money.Keeper,baseA sdk.
  ack=ma.OnRecvPacket(ca,transfertypes.V1,last,sender);require.True(t,ack.Success())
  require.NoError(t,mb.OnAcknowledgementPacket(cb,transfertypes.V1,last,ack.Acknowledgement(),receiver));check(0,0,0)
  t.Log("PASS two SDK app ICS-20 callback lifecycle: native escrow, voucher trace, partial/full return, both-direction timeout and error acknowledgement refunds; native ledgers conserved; no core packet proof or relayer")
+ t.Run("CoreProofAndReplay",func(t *testing.T){
+  rehearseIBCCoreProofs(t,a,b,ka,kb,baseA,view(),sender,receiver,start,validatorHash)
+ })
 }
