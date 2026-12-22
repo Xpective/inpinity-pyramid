@@ -55,6 +55,39 @@ if sys.argv[2] == "--app":
     candidate = stage / "app_config.go"
     candidate.write_text(text)
     files[str(config)] = str(candidate)
+    # A separate overlay and subprocess use the public TEST-ONLY secp256k1
+    # scalar 1 account. Never change the default governance authority.
+    alphabet = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+    hrp = "inpi"
+    address = bytes.fromhex("751e76e8199196d454941c45d1b3a323f1433bd6")
+    data = []
+    acc = bits = 0
+    for byte in address:
+        acc = (acc << 8) | byte
+        bits += 8
+        while bits >= 5:
+            bits -= 5
+            data.append((acc >> bits) & 31)
+    if bits:
+        data.append((acc << (5-bits)) & 31)
+    values = [ord(c)>>5 for c in hrp]+[0]+[ord(c)&31 for c in hrp]+data+[0]*6
+    chk = 1
+    for v in values:
+        top = chk >> 25
+        chk = ((chk & 0x1ffffff) << 5) ^ v
+        for i,g in enumerate((0x3b6a57b2,0x26508e6d,0x1ea119fa,0x3d4233dd,0x2a1462b3)):
+            if (top >> i)&1:
+                chk ^= g
+    chk ^= 1
+    actor = hrp+"1"+"".join(alphabet[v] for v in data+[(chk >> (5*(5-i)))&31 for i in range(6)])
+    anchor = "appconfig.WrapAny(&aimoduletypes.Module{})"
+    if text.count(anchor)!=1:
+        raise SystemExit("unexpected isolated authority anchor")
+    signed = stage/"app_config_signed.go"
+    signed.write_text(text.replace(anchor,'appconfig.WrapAny(&aimoduletypes.Module{Authority: "'+actor+'"})'))
+    signed_files = dict(files)
+    signed_files[str(config)] = str(signed)
+    (stage/"signed_overlay.json").write_text(json.dumps({"Replace":signed_files}))
 (stage / "overlay.json").write_text(json.dumps({"Replace": files}))
 PY
 
@@ -64,4 +97,11 @@ go test -mod=readonly -overlay="$stage/overlay.json" -tags=ai_knowledge_tx \
 if [[ "${1:-}" == "--app" ]]; then
   go test -mod=readonly -overlay="$stage/overlay.json" -tags=ai_knowledge_tx,ai_knowledge_app \
     -count=1 -v -run '^Test(KnowledgeAppLifecycle|KnowledgeGovernance|KnowledgeCheckpointRouter|AppModuleGenesisCompatibilityContract)$' ./app
+  mkdir "$stage/study"
+  python3 -B ai-engine/knowledge_study_vectors.py --output "$stage/study" \
+    --network inpinity-pyramid-production-genesis-test \
+    --genesis ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356 --anchor-only
+  INPINITY_AI_SIGNED_FIXTURE="$stage/study" go test -mod=readonly \
+    -overlay="$stage/signed_overlay.json" -tags=ai_knowledge_tx,ai_knowledge_app \
+    -count=1 -v -run '^TestKnowledgeCheckpointSignedABCI$' ./app
 fi

@@ -1,0 +1,137 @@
+//go:build ai_knowledge_app && ai_knowledge_tx
+
+package app
+
+import (
+ "bytes"
+ "crypto/sha256"
+ "encoding/json"
+ "encoding/hex"
+ "math/rand"
+ "os"
+ "path/filepath"
+ "testing"
+ "time"
+
+ "cosmossdk.io/log/v2"
+ abci "github.com/cometbft/cometbft/abci/types"
+ cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+ dbm "github.com/cosmos/cosmos-db"
+ "github.com/cosmos/cosmos-sdk/baseapp"
+ "github.com/cosmos/cosmos-sdk/client/flags"
+ "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
+ simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
+ sdk "github.com/cosmos/cosmos-sdk/types"
+ authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+ banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+ "github.com/stretchr/testify/require"
+ "github.com/xpective/inpinity-pyramid/chain/x/ai/types"
+)
+
+// Only the dedicated temporary app overlay is configured with this publicly
+// known fixture key. Never use it for production funds or authority.
+func TestKnowledgeCheckpointSignedABCI(t *testing.T){
+ dir:=os.Getenv("INPINITY_AI_SIGNED_FIXTURE")
+ if dir==""{t.Skip("requires dedicated signed app overlay and Python witness")}
+ proof,err:=os.ReadFile(filepath.Join(dir,"index_proof.json"));require.NoError(t,err)
+ raw,err:=os.ReadFile(filepath.Join(dir,"index_expected.json"));require.NoError(t,err)
+ var expected map[string]any
+ require.NoError(t,json.Unmarshal(raw,&expected))
+ index:=expected["index_sha256"].(string)
+ key:=&secp256k1.PrivKey{Key:append(make([]byte,31),1)}
+ peer:=secp256k1.GenPrivKey()
+ owner:=sdk.AccAddress(key.PubKey().Address())
+ other:=sdk.AccAddress(peer.PubKey().Address())
+ require.Equal(t,"751e76e8199196d454941c45d1b3a323f1433bd6",hex.EncodeToString(owner))
+ db:=dbm.NewMemDB();defer db.Close()
+ open:=func(d dbm.DB)*App{
+  return New(log.NewNopLogger(),d,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain))
+ }
+ a:=open(db)
+ config:=simtestutil.DefaultStartUpConfig();defer config.DB.Close()
+ validators,err:=config.ValidatorSet();require.NoError(t,err)
+ funds:=sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom,10000000))
+ state,err:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),validators,
+  []authtypes.GenesisAccount{authtypes.NewBaseAccount(owner,key.PubKey(),0,0),authtypes.NewBaseAccount(other,peer.PubKey(),1,0)},
+  banktypes.Balance{Address:owner.String(),Coins:funds},banktypes.Balance{Address:other.String(),Coins:funds})
+ require.NoError(t,err)
+ genesis,_:=loadProductionGenesis(t)
+ state["pyramid"]=a.AppCodec().MustMarshalJSON(genesis)
+ raw,err=json.Marshal(state);require.NoError(t,err)
+ start:=time.Unix(1700000000,0).UTC()
+ params:=*simtestutil.DefaultConsensusParams
+ _,err=a.InitChain(&abci.RequestInitChain{ChainId:restoreChain,InitialHeight:1,Time:start,AppStateBytes:raw,ConsensusParams:&params})
+ require.NoError(t,err)
+ step:=func(instance *App,h int64,txs ...[]byte)[]*abci.ExecTxResult{
+  t.Helper()
+  res,e:=instance.FinalizeBlock(&abci.RequestFinalizeBlock{Height:h,Time:start.Add(time.Duration(h)*time.Second),NextValidatorsHash:validators.Hash(),Txs:txs})
+  require.NoError(t,e)
+  _,e=instance.Commit();require.NoError(t,e)
+  require.Equal(t,h,instance.LastBlockHeight())
+  require.Equal(t,res.AppHash,instance.LastCommitID().Hash)
+  require.Len(t,res.TxResults,len(txs))
+  return res.TxResults
+ }
+ view:=func(instance *App)sdk.Context{return instance.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:instance.LastBlockHeight()})}
+ sign:=func(priv *secp256k1.PrivKey,chain string,gas uint64,msgs ...sdk.Msg)[]byte{
+  t.Helper()
+  acc:=a.AuthKeeper.GetAccount(view(a),sdk.AccAddress(priv.PubKey().Address()))
+  require.NotNil(t,acc)
+  tx,e:=simtestutil.GenSignedMockTx(rand.New(rand.NewSource(2)),a.TxConfig(),msgs,
+    sdk.NewCoins(sdk.NewInt64Coin(sdk.DefaultBondDenom,1)),gas,chain,[]uint64{acc.GetAccountNumber()},[]uint64{acc.GetSequence()},priv)
+  require.NoError(t,e)
+  wire,e:=a.TxConfig().TxEncoder()(tx);require.NoError(t,e);return wire
+ }
+ query:=func(instance *App)(types.QueryKnowledgeCheckpointResponse,error){
+  var out types.QueryKnowledgeCheckpointResponse
+  route:=instance.GRPCQueryRouter().Route("/inpinity.ai.v1.KnowledgeQuery/Checkpoint")
+  require.NotNil(t,route)
+  res,e:=route(view(instance),&abci.RequestQuery{Data:instance.AppCodec().MustMarshal(&types.QueryKnowledgeCheckpointRequest{WindowEnd:100})})
+  if e!=nil{return out,e}
+  e=instance.AppCodec().Unmarshal(res.Value,&out);return out,e
+ }
+ for h:=int64(1);h<=99;h++{step(a,h)}
+ msg:=&types.MsgSubmitKnowledgeCheckpoint{Authority:owner.String(),WindowEnd:100,IndexSha256:index,Proof:proof}
+ const gas uint64=2000000
+ reject:=func(h int64,wire []byte){
+  t.Helper()
+  res:=step(a,h,wire)[0];require.NotZero(t,res.Code,res.Log)
+  _,e:=query(a);require.Error(t,e)
+ }
+ // Same-window/future admission, wrong chain sign bytes, wrong authority,
+ // insufficient gas, and failed multi-message atomicity.
+ reject(100,sign(key,restoreChain,gas,msg))
+ reject(101,sign(key,"wrong-chain",gas,msg))
+ foreign:=*msg;foreign.Authority=other.String()
+ reject(102,sign(peer,restoreChain,gas,&foreign))
+ reject(103,sign(key,restoreChain,1,msg))
+ reject(104,sign(key,restoreChain,gas,msg,msg))
+ sequence:=a.AuthKeeper.GetAccount(view(a),owner).GetSequence()
+ balance:=a.BankKeeper.GetBalance(view(a),owner,sdk.DefaultBondDenom)
+ wire:=sign(key,restoreChain,gas,msg)
+ res:=step(a,105,wire)[0];require.Zero(t,res.Code,res.Log)
+ require.Positive(t,res.GasUsed)
+ require.Equal(t,sequence+1,a.AuthKeeper.GetAccount(view(a),owner).GetSequence())
+ require.Equal(t,balance.Sub(sdk.NewInt64Coin(sdk.DefaultBondDenom,1)),a.BankKeeper.GetBalance(view(a),owner,sdk.DefaultBondDenom))
+ got,err:=query(a);require.NoError(t,err)
+ require.Equal(t,uint64(105),got.IncludedHeight)
+ var record map[string]any
+ require.NoError(t,json.Unmarshal(got.Record,&record))
+ require.Equal(t,expected["passport_sha256"],record["PassportSHA256"])
+ require.Equal(t,expected["content_sha256"],record["ContentSHA256"])
+ require.Equal(t,index,record["IndexSHA256"])
+ require.Equal(t,got.RecordSha256,record["RecordSHA256"])
+ require.NotZero(t,step(a,106,wire)[0].Code)
+ require.Equal(t,sequence+1,a.AuthKeeper.GetAccount(view(a),owner).GetSequence())
+ require.NotZero(t,step(a,107,sign(key,restoreChain,gas,msg))[0].Code)
+ again,err:=query(a);require.NoError(t,err);require.Equal(t,got.Record,again.Record)
+ image:=recoveryImage(t,db)
+ fresh,err:=restoreImage(image,sha256.Sum256(image));require.NoError(t,err);defer fresh.Close()
+ restored:=open(fresh)
+ require.Equal(t,a.LastCommitID(),restored.LastCommitID())
+ restoredRecord,err:=query(restored);require.NoError(t,err);require.Equal(t,got.Record,restoredRecord.Record)
+ step(a,108);step(restored,108)
+ require.True(t,bytes.Equal(a.LastCommitID().Hash,restored.LastCommitID().Hash))
+ assertBankSupply(t,a);assertBankSupply(t,restored)
+ t.Logf("PASS signed checkpoint ABCI admission at 105, gas=%d, fee, replay, rollback, cold restore and matching AppHash",res.GasUsed)
+}

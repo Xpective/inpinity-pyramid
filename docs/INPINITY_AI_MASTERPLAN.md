@@ -1284,3 +1284,8 @@ Tagged keeper candidate exports a combined, separately pinned legacy-protobuf/ch
 ### Authenticated knowledge message candidate
 
 Tagged SDK message/query service extensions, explicit signer field, bounded witness and provisional gas charge. DIRECT sign-byte and isolated router tests prepared; no full ante/FinalizeBlock delivery yet. Fix tagged checkpoint recovery test selection. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#authenticated-knowledge-message-candidate-v1).
+
+
+### Signed Knowledge Transaction Drill V1
+
+Separate temporary app overlay with disposable explicit account authority, real Python witness, signed ABCI transactions, rejected/accepted admission and cold DB replay tests. No production config changes or live CometBFT broadcast. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#signed-knowledge-transaction-drill-v1).

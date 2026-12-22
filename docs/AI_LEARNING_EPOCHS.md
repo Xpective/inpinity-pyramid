@@ -535,3 +535,41 @@ export guard remains active; full app recovery codec integration,
 signed transaction delivery, real inclusion-height AppHash proofs,
 gas calibration, and production authorization are still required.
 No live migration.
+
+
+### Signed Knowledge Transaction Drill V1
+
+The existing temporary AI app overlay now runs a second, separate
+test subprocess with an explicitly configured disposable account
+authority instead of the default governance module authority.
+The fixture uses the publicly known secp256k1 scalar 1 solely in the
+test overlay and in-memory test genesis; never use this key or address
+for production funds or authority. The ordinary app config and default
+governance tests remain unchanged. A real Python-generated portable
+knowledge witness for window 100 is passed into the test.
+
+**Super-Idee — Transaction-to-Recovery Evidence Loop:** the isolated
+ABCI app initializes the existing production Pyramid genesis fixture
+with funded test accounts and a validator set, commits blocks 1–99,
+then tests actual signed transaction bytes through SDK ante,
+FinalizeBlock and Commit. Reject same-window admission (100), a
+wrong-chain signature (101), a different valid account lacking authority
+(102), insufficient gas (103), and a two-message duplicate that must
+roll back both checkpoint writes (104). Admit the valid witness at
+105, check gas, paid fee, account sequence, stored passport/content/
+index identities and actual inclusion height. Reject raw transaction
+replay and a freshly signed duplicate at 106–107. Copy the committed
+synthetic DB to a fresh app, verify the record and commit ID and compare
+AppHashes after block 108. Existing bank supply checks remain in place.
+
+This is a prepared in-process SDK/ABCI integration test, not a live
+CometBFT network broadcast or a signed consensus-header proof for its
+blocks. The genesis file, production config and owner node are not
+changed. The previous checkpoint archive roundtrip tests must also
+run under the expanded tagged filter. New CI execution evidence is
+required; do not infer acceptance from the test source. Actual
+governance proposal delivery, production authority policy, gas
+calibration, committed store-key/ICS23 membership proof against a
+signed H+1 header, explicit application genesis codec integration and
+multi-node recovery remain open. No automatic knowledge scheduler,
+activation or live migration.

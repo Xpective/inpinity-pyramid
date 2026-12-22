@@ -630,3 +630,8 @@ The isolated AI keeper can export a separately pinned combined state archive and
 ## 29. Authenticated knowledge message candidate
 
 The isolated AI service now declares a signer-annotated checkpoint submission and exact-window query, with bounded proof admission, provisional gas and expected predecessor pin. DIRECT signature and router tests are prepared; actual node transaction delivery and authenticated state proofs remain open. Tagged CI test selection now includes checkpoint recovery tests. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#authenticated-knowledge-message-candidate-v1).
+
+
+## 30. Signed Knowledge Transaction Drill
+
+The isolated AI app test harness now prepares real Python window-100 evidence and a separate test-account authority overlay for signed SDK ABCI admission, rejection, atomic rollback, committed storage and cold DB recovery with matching next AppHash. Not live CometBFT broadcast or authenticated state proof. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#signed-knowledge-transaction-drill-v1).

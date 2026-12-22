@@ -1547,3 +1547,8 @@ Signed knowledge association c78e65d passed repository 51124867768 and Go 511248
 ### Knowledge message and query admission candidate
 
 13edb6f repository 51127433065 passed, isolated AI candidate job in 51127433172 passed at review; 505bc93 AI Python suite passed, other jobs pending. Found tagged keeper filter omitted TestCheckpoint; fix filter to run recovery and checkpoint tests. Add signer-annotated protobuf service, provisional deterministic proof gas, exact-window query, DIRECT signature and isolated router tests. New CI required. Actual signed ante/FinalizeBlock, app genesis integration, state proofs and mainnet calibration remain open. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.
+
+
+### Signed knowledge ABCI transaction candidate
+
+046b682 repository jobs 51129375640 succeeded at review; tagged recovery/message/router and remaining Go tests 51129375806 pending. 505bc93 legacy tagged job passed but its filter did not select the new archive tests. Add separately configured temporary account-authority overlay and signed ABCI transaction drill with actual Python index witness, negative ante/admission tests, duplicate rollback, paid fee, committed record and cold restore/continuation. New CI required. No independently signed network header/state proof, production authority or app genesis codec activation. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.
