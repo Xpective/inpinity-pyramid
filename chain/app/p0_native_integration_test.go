@@ -52,7 +52,7 @@ func TestP0NativeIntegratedBank(t *testing.T){
  db:=dbm.NewMemDB();defer db.Close()
  key:=storetypes.NewKVStoreKey("p0_monetary_fixture")
  receipts:=storetypes.NewKVStoreKey("p0_receipt_fixture")
- a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key,receipts)})
+ a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir(),"p0-monetary-key":key},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key,receipts)})
  k,err:=money.New(key,a.BankKeeper,money.Config{ChainID:restoreChain,Denom:p0Denom,Root:money.GenesisRoot,StartHeight:2})
  require.NoError(t,err)
  config:=simtestutil.DefaultStartUpConfig();defer config.DB.Close()
@@ -96,12 +96,11 @@ func TestP0NativeIntegratedBank(t *testing.T){
   require.ElementsMatch(t,perms,account.GetPermissions())
  }
  require.NoError(t,k.Init(ctx,total))
- // Explicit privileged keeper call in the isolated app, not an installed
- // EndBlocker. Its writes are committed with the next SDK block.
- require.NoError(t,k.EmitBlock(ctx.WithBlockHeight(2)))
- require.Error(t,k.EmitBlock(ctx.WithBlockHeight(2)))
+ // The SDK MintFn runs the new keeper in BeginBlock, including empty
+ // blocks. No direct issuance calls are required.
  step(2)
  ctx=view()
+ require.ErrorContains(t,k.EmitBlock(ctx),"ordinal gap or replay")
  st,err:=k.State(ctx);require.NoError(t,err)
  require.Equal(t,p0Amount(t,"121"),st.Gross)
  require.Equal(t,p0Amount(t,"10"),st.Burned)
@@ -170,18 +169,19 @@ func TestP0NativeIntegratedBank(t *testing.T){
  require.Equal(t,p0Amount(t,"0.3"),burned)
  require.Equal(t,supply.Sub(burned),a.BankKeeper.GetSupply(ctx,p0Denom).Amount)
  // A real staking burn now shares the same atomic accounting cache.
- // The lab still uses explicit emission calls; no production hook installed.
+ // The temporary SDK MintFn must continue issuing at the next height.
  accounted,err:=k.State(ctx);require.NoError(t,err)
  require.Equal(t,burned,accounted.ExternalBurned)
- require.Equal(t,p0Amount(t,"121"),accounted.Gross)
- require.NoError(t,k.EmitBlock(ctx.WithBlockHeight(3)))
+ require.Equal(t,p0Amount(t,"321"),accounted.Gross)
+ require.Equal(t,uint64(3),accounted.Ordinal)
  step(5)
  after,err:=k.State(view());require.NoError(t,err)
- require.Equal(t,p0Amount(t,"221"),after.Gross)
- require.Equal(t,p0Amount(t,"20").Add(burned),after.Burned)
+ require.Equal(t,uint64(4),after.Ordinal)
+ require.Equal(t,p0Amount(t,"421"),after.Gross)
+ require.Equal(t,p0Amount(t,"40").Add(burned),after.Burned)
  image:=recoveryImage(t,db);fresh,err:=restoreImage(image,sha256.Sum256(image));require.NoError(t,err);defer fresh.Close()
  key2:=storetypes.NewKVStoreKey("p0_monetary_fixture");receipt2:=storetypes.NewKVStoreKey("p0_receipt_fixture")
- restored:=New(log.NewNopLogger(),fresh,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key2,receipt2)})
+ restored:=New(log.NewNopLogger(),fresh,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir(),"p0-monetary-key":key2},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key2,receipt2)})
  require.Equal(t,a.LastCommitID().Hash,restored.LastCommitID().Hash)
  restoredCtx:=restored.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:restored.LastBlockHeight()})
  _,err=eligibility.AdmitOnce(restoredCtx,receipt2,resolver,fund,p0Denom,fee,[]eligibility.Signed{claim});require.Error(t,err)
@@ -189,5 +189,16 @@ func TestP0NativeIntegratedBank(t *testing.T){
  got,err:=restoredMoney.State(restoredCtx);require.NoError(t,err);require.Equal(t,after,got)
  _,err=restoredMoney.ApplyStakingBurn(restoredCtx,hex.EncodeToString(slashID[:]),func(c sdk.Context)(sdkmath.Int,error){t.Fatal("replayed burn invoked");return sdkmath.ZeroInt(),nil})
  require.ErrorContains(t,err,"replay")
- t.Log("PASS isolated actual module accounts, legacy mint disabled, native reduction, delegation/F1/slash, paid signed tx, persistent admission and atomic staking burn accounting")
+ // After cold reopen, both copies must execute the next empty ABCI block
+ // through the replacement MintFn and produce the identical AppHash.
+ step(6)
+ _,err=restored.FinalizeBlock(&abci.RequestFinalizeBlock{Height:6,Time:start.Add(6*time.Second),NextValidatorsHash:validators.Hash()});require.NoError(t,err)
+ _,err=restored.Commit();require.NoError(t,err)
+ require.Equal(t,a.LastCommitID().Hash,restored.LastCommitID().Hash)
+ got,err=restoredMoney.State(restored.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:6}));require.NoError(t,err)
+ require.Equal(t,uint64(5),got.Ordinal)
+ require.Equal(t,p0Amount(t,"521"),got.Gross)
+ require.Equal(t,p0Amount(t,"50").Add(burned),got.Burned)
+ assertBankSupply(t,restored)
+ t.Log("PASS isolated SDK MintFn replacement, native reduction, delegation/F1/slash, signed admission, atomic burn and deterministic restart")
 }

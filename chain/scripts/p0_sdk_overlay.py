@@ -25,8 +25,21 @@ def run():
         text=replace_once(text,'blockAccAddrs = []string{','blockAccAddrs = []string{\n\t\t'+'\n\t\t'.join('"'+n+'",' for n in names))
         (tmp/"app_config.go").write_text(text)
         text=app.read_text()
-        text=replace_once(text,'"github.com/cosmos/cosmos-sdk/baseapp"','"github.com/cosmos/cosmos-sdk/baseapp"\n\tp0mint "github.com/cosmos/cosmos-sdk/x/mint/keeper"')
-        text=replace_once(text,'appOpts, // supply app options','appOpts, // supply app options\n\t\t\t\tp0mint.MintFn(func(ctx sdk.Context, _ *p0mint.Keeper) error { return nil }), // isolated overlay only')
+        text=replace_once(text,'"context"','"context"\n\t"fmt"\n\tp0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"')
+        # This callback is present only in the temporary test overlay. It
+        # deliberately replaces legacy x/mint issuance, not app consensus.
+        hook='''appOpts, // supply app options
+                mintkeeper.MintFn(func(ctx sdk.Context, _ *mintkeeper.Keeper) error {
+                    key, ok := appOpts.Get("p0-monetary-key").(*storetypes.KVStoreKey)
+                    if !ok || key == nil { return fmt.Errorf("missing isolated monetary store") }
+                    if ctx.BlockHeight() == 1 { return nil }
+                    k, err := p0money.New(key, app.BankKeeper, p0money.Config{
+                        ChainID: ctx.ChainID(), Denom: "uinpi", Root: p0money.GenesisRoot, StartHeight: 2,
+                    })
+                    if err != nil { return err }
+                    return k.EmitBlock(ctx)
+                }), // isolated overlay only'''
+        text=replace_once(text,'appOpts, // supply app options',hook)
         (tmp/"app.go").write_text(text)
         overlay=tmp/"overlay.json"
         overlay.write_text(json.dumps({"Replace":{str(config):str(tmp/"app_config.go"),str(app):str(tmp/"app.go")}}))

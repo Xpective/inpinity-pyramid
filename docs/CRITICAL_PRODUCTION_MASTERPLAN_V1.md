@@ -397,3 +397,12 @@ Actual current-height SDK slash fixture executes through adapter, then
 emission resumes; cap-near test rejects mismatch and remint. Historical
 unbonding/redelegation burns not covered, no automatic slashing hook or
 production migration. New CI pending; no P0 production boxes closed.
+
+Next isolated integration: temporary Go overlay now supplies a real SDK
+MintFn callback to the candidate keeper for every block from height 2;
+legacy mint permission remains absent. Test initializes at height 1,
+verifies exactly one emission per empty or transaction block, atomic
+current-height slash accounting and post-reopen next-block AppHash
+identity. Store key is injected only via test AppOptions. No production
+app.go or app_config.go edit, no production authority or height mapping
+approval. Actual hook and restart CI pending.

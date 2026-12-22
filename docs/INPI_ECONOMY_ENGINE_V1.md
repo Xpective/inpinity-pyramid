@@ -438,3 +438,8 @@ operations separately from scheduled issuance burns. Same-cache exact
 supply delta, persistent operation ID and rollback; cap remains gross.
 Current-height SDK slash only tested, other paths require full burn
 coverage. Not a generic reconciliation API or public message.
+
+Test-only overlay now replaces the SDK MintFn rather than manually
+calling emission between blocks. Genesis/init height 1, start at 2 in
+fixture, single-block emission, restart and gross/net counters checked.
+This does not register the candidate in the regular daemon.
