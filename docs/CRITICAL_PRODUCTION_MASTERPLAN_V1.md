@@ -537,3 +537,16 @@ historical SDK balance deltas. Bank balance proofs not yet verified;
 network itself does not yet execute Rarity payout or external burn beyond
 regular emission burn. No public claim message or production authority.
 New CI pending; do not mark production gates closed.
+
+5385776 full Go and repository CI SUCCESS (51007933576, 51007933697).
+Actual native import preserved per-owner all-denom balances and power 100,
+source factor 10^12 assumption unchanged; real SDK Rarity slot 108 paid
+successfully under ABCI fixture; four actual validators passed automatic
+F1, paid transfer and range state proofs. New paid-bank verifier derives
+exact bank collection keys with pinned SDK codec, requires one successful
+native MsgSend, direct single secp256k1 signer, no grant/tip/extensions,
+verifies four historical IAVL + multistore memberships against H and H+1
+signed header AppHashes and reconciles exact amount and fee. Positive
+balance only; trusted successor hash remains required, no independent
+ante replay or Rarity authority. Network negative tests stale proof/wrong
+anchor. New CI pending; no production gates closed.

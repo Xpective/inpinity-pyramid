@@ -184,8 +184,29 @@ def paid_transfer(binary,home,env,rpc,port,api,network,recipient):
         read=sdk_reader(api,height)
         return integer(read(supply_check.BANK+"/balances/"+addr+"/by_denom?"+urlencode({"denom":DENOM}))["balance"]["amount"])
     require(balance(sender,h-1)-balance(sender,h)==amount+fee and balance(recipient,h)-balance(recipient,h-1)==amount,"native paid fee balance mismatch")
+    # Derive exact bank KV keys with the pinned SDK collections codec.
+    def key(address):
+        return sp.check_output(["go","run","-mod=readonly","./cmd/checkpointverify","--bank-key",address],
+                               cwd=CHAIN,text=True,timeout=120).strip()
+    def state(key,height):
+        response=rpc("abci_query",path=json.dumps("/store/bank/key"),data="0x"+key,height=height,prove="true")["response"]
+        require(number(response.get("code",0))==0 and number(response["height"])==height,"bank proof query")
+        require(base64.b64decode(response["key"],validate=True).hex()==key,"bank proof key")
+        return {"Key":response["key"],"Value":response["value"],"Proof":response["proofOps"]}
+    sk,rk=key(sender),key(recipient)
+    evidence={"Headers":headers,"Tx":included["tx"],"SenderBefore":state(sk,h-1),"SenderAfter":state(sk,h),
+              "RecipientBefore":state(rk,h-1),"RecipientAfter":state(rk,h)}
+    def verify_bank(anchor,check=True):
+        return sp.run(["go","run","-mod=readonly","./cmd/checkpointverify","--paid-bank",anchor],
+                      cwd=CHAIN,input=json.dumps(evidence).encode(),stdout=sp.PIPE,stderr=sp.PIPE,check=check,timeout=120)
+    verified=json.loads(verify_bank(anchor).stdout)
+    require(verified["four_bank_memberships_verified"] and verified["tx_hash"]==txid and
+            verified["fee_units"]==str(fee) and verified["amount_units"]==str(amount),"paid bank proof mismatch")
+    require(verify_bank("0"*64,False).returncode!=0,"foreign anchor accepted")
+    evidence["SenderAfter"]=evidence["SenderBefore"]
+    require(verify_bank(anchor,False).returncode!=0,"stale sender balance proof accepted")
     report.update(observed_fee_units=str(fee),sender_and_recipient_historical_rpc_balances_reconciled=True,
-                  fee_balance_state_proofs_verified=False,rarity_payout_in_this_network=False)
+                  fee_balance_state_proofs_verified=True,paid_bank_proof=verified,rarity_payout_in_this_network=False)
     return report
 
 def drill(tmp):

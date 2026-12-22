@@ -823,3 +823,9 @@ Range state-proof candidate binds both row-index and segment KV membership
 through IAVL/multistore proof to signed successor AppHash. Exact stored
 range bytes and V1 score rederived. Explicit trusted successor hash required;
 not an independently authenticated light-client root.
+
+Paid-bank proof candidate adds four actual bank memberships (both owners
+before/after sole successful native MsgSend) against linked signed header
+AppHashes. Exact SDK key and balance codec, restricted signer/fee shape,
+exact delta checks; trusted successor hash required. Does not confer
+Rarity payout authority or independent chain trust.
