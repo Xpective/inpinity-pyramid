@@ -563,3 +563,16 @@ failed transfer exclusion and forged fund identity tested. Native network
 paid-bank proof adds optional fifth committed membership for execution
 receipt, matched against header/tx/fee; not itself a payout. Latest CI
 required, no network-wide rarity claim handler, no production authority.
+
+Native import F1 follow-up uses the existing stopped disposable test
+keyring only inside its temporary directory, validates the single self-
+delegation owner, submits a genuine signed SDK withdrawal in the isolated
+native successor, verifies H/H+1 receipt and integer payout against the
+SDK's pre-withdrawal F1 quote intersected with outstanding rewards.
+Checks exact recipient/distribution reserve deltas, unchanged total
+supply, zero remaining claimable reward and re-export reconciles every
+account against the adjusted expected map. No operator credentials,
+legacy mint remains paused, distinct chain ID, no same-chain upgrade.
+CI pending. 411d770 Go tests/vet/build passed before cancellation by
+new commit; fbc672b tagged SDK ante/post payout and failed transfer
+exclusion passed in CI before this follow-up. Full latest CI still needed.

@@ -475,3 +475,9 @@ and historical resolver. Isolated SDK payout uses persisted receipt and
 committed Pyramid score, no manual fund observation. Native network
 proves stored receipt against signed AppHash alongside four balances.
 Public claim/auth wiring and multi-validator funded payout still open.
+
+Native migration rehearsal now includes a real signed F1 withdrawal in
+the disposable converted SDK successor, reconciles actual payout with
+historical reward/outstanding state and checks unchanged supply and
+post-withdrawal re-export. This does not resolve source precision,
+opaque state, all historical F1 rounding scenarios or same-chain upgrade.

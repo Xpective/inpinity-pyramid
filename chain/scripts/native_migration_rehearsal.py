@@ -2,13 +2,16 @@
 """Actual SDK import of an already-disposable source export.
 Internal cold-restore fixture only; no operator paths or live migration."""
 import json
+from fractions import Fraction
 from pathlib import Path
+import time
 import shutil
 import subprocess as sp
 import tempfile
 from urllib.parse import urlencode
 
 from block_evidence import ROOT,number,require,digest,block_record
+from recovery_checkpoint import capture
 from native_migration_draft import draft
 from native_migration_plan import balances,normalize
 from p0_sdk_overlay import replace_once
@@ -64,7 +67,21 @@ def exercise(tmp,source,env,network,stopped,cli,pyramid,signed):
     for rel in ("config/priv_validator_key.json","data/priv_validator_state.json"):
         shutil.copyfile(stopped/rel,home/rel)
     expected=balances(candidate)
+    # Copy only the ephemeral account keyring, inside the existing disposable
+    # home. Never export raw private keys or log keyring contents.
+    keyring=stopped/"keyring-test"
+    require(keyring.is_dir() and not keyring.is_symlink() and
+            not any(x.is_symlink() for x in keyring.rglob("*")),"disposable test keyring required")
+    shutil.copytree(keyring,home/"keyring-test")
+    delegations=candidate["app_state"]["staking"]["delegations"]
+    require(len(delegations)==1,"single self-delegation fixture")
+    delegation=delegations[0];owner=delegation["delegator_address"];operator=delegation["validator_address"]
+    modules={a["name"]:a["base_account"]["address"] for a in candidate["app_state"]["auth"]["accounts"]
+             if a.get("@type")=="/cosmos.auth.v1beta1.ModuleAccount"}
+    distribution=modules["distribution"]
+    require(owner!=distribution,"invalid withdrawal destination")
     proof={}
+    withdrawal={}
     with tempfile.TemporaryFile(dir=tmp) as log:
         def command(*args):
             sp.run([binary,*args,"--home",home],env=env,cwd=home,stdout=log,stderr=log,check=True,timeout=60)
@@ -86,9 +103,56 @@ def exercise(tmp,source,env,network,stopped,cli,pyramid,signed):
             require(len(validators)==1 and number(validators[0]["voting_power"])==int(body["target_total_power"]),"imported voting power mismatch")
             proof.update(height=height,app_hash=block_record(rpc,height+1,network=new)["prior_app_hash"],supply=str(state["supply"]),
                          power=body["target_total_power"],per_owner_all_denoms_verified=True)
-        with restore.run_node(binary,home,env,new,initial+5,log,probe_http=True,denom="uinpi",native_probe=probe) as (rpc,status,_,_):
+            def cli_json(*args):
+                return json.loads(sp.check_output([binary,*args,"--home",home,"--keyring-backend","test"],
+                    env=env,cwd=home,stderr=log,text=True,timeout=30))
+            address=sp.check_output([binary,"keys","show","drill","-a","--home",home,"--keyring-backend","test"],
+                        env=env,cwd=home,stderr=log,text=True,timeout=30).strip()
+            require(address==owner,"disposable delegator key mismatch")
+            reward_path=f"/cosmos/distribution/v1beta1/delegators/{owner}/rewards/{operator}"
+            outstanding_path=f"/cosmos/distribution/v1beta1/validators/{operator}/outstanding_rewards"
+            def dec_amount(coins):
+                return sum((Fraction(c["amount"]) for c in coins if c["denom"]=="uinpi"),Fraction(0))
+            tx=cli_json("tx","distribution","withdraw-rewards",operator,"--from","drill",
+                        "--chain-id",new,"--node",f"tcp://127.0.0.1:{rpc_port}",
+                        "--gas","250000","--broadcast-mode","sync","--yes","--output","json")
+            require(number(tx.get("code",0))==0,"withdrawal CheckTx")
+            txid=tx["txhash"].lower();deadline=time.monotonic()+30
+            while True:
+                try:included=rpc("tx",hash="0x"+txid,prove="true");break
+                except (OSError,ValueError):
+                    require(time.monotonic()<deadline,"withdrawal inclusion timeout");time.sleep(.1)
+            h=number(included["height"])
+            require(number(included["tx_result"]["code"])==0 and number(included["index"])==0,"withdrawal execution")
+            while number(rpc("status")["sync_info"]["latest_block_height"])<=h+1:
+                require(time.monotonic()<deadline,"withdrawal successor timeout");time.sleep(.1)
+            require(rpc("block",height=h)["block"]["data"]["txs"]==[included["tx"]],"sole withdrawal fixture")
+            before,after=sdk_reader(port,h-1),sdk_reader(port,h)
+            # SDK intersects calculated F1 rewards with outstanding rewards,
+            # then truncates to integer coins; no mint or new fees here.
+            quoted=dec_amount(before(reward_path)["rewards"])
+            outstanding=dec_amount(before(outstanding_path)["rewards"]["rewards"])
+            wanted=min(quoted,outstanding);paid=wanted.numerator//wanted.denominator
+            require(paid>0,"expected positive migrated F1 payout")
+            def balance(read,address):
+                return integer(read(supply_check.BANK+"/balances/"+address+"/by_denom?"+urlencode({"denom":"uinpi"}))["balance"]["amount"])
+            require(balance(after,owner)-balance(before,owner)==paid,"migrated F1 recipient delta")
+            require(balance(before,distribution)-balance(after,distribution)==paid,"migrated F1 reserve delta")
+            require(supply_check.snapshot(before)["supply"]==supply_check.snapshot(after)["supply"]==int(body["target_supply"]),"withdrawal changed supply")
+            require(dec_amount(after(reward_path)["rewards"])==0,"withdrawal left claimable reward")
+            headers=capture(rpc,new,[block_record(rpc,h,network=new)])
+            anchor=block_record(rpc,h+1,network=new)["block_hash"]
+            verified=json.loads(sp.run(["go","run","-mod=readonly","./cmd/checkpointverify","--single-tx",anchor],
+                        cwd=restore.CHAIN,input=json.dumps({"Headers":headers,"Tx":included["tx"]}).encode(),
+                        stdout=sp.PIPE,check=True,timeout=120).stdout)
+            require(verified["tx_hash"]==txid and verified["code"]==0,"withdrawal signed receipt mismatch")
+            expected.setdefault(owner,{})["uinpi"]=expected.get(owner,{}).get("uinpi",0)+paid
+            expected[distribution]["uinpi"]-=paid
+            withdrawal.update(height=h,paid_units=str(paid),quoted_units=str(quoted),outstanding_units=str(outstanding),
+                              signed_receipt=verified,supply_unchanged=True,claimable_after="0")
+        with restore.run_node(binary,home,env,new,initial+5,log,probe_http=True,denom="uinpi",native_probe=probe) as (rpc,status,_,rpc_port):
             require(number(status["validator_info"]["voting_power"])==int(body["target_total_power"]),"migration signing power")
-        require(proof,"missing native state probe")
+        require(proof and withdrawal,"missing native state or F1 withdrawal probe")
         out=tmp/"native-reexport.json"
         command("export","--output-document",out)
         second=json.loads(out.read_bytes());restore.check_export(second,new,pyramid,initial+3)
@@ -96,6 +160,6 @@ def exercise(tmp,source,env,network,stopped,cli,pyramid,signed):
     result={"schema":"inpinity.native-import-rehearsal.v1","source_network":network,"copy_network":new,"genesis_root":ROOT,
             "migration_report_sha256":report["report_sha256"],"factor":body["factor"],"source_precision_assumption":6,
             "import_and_signed_blocks_verified":True,"bank_reexport_verified":True,"pyramid_http_verified":True,
-            "checkpoint":proof,"legacy_mint_paused":True,"f1_withdrawal_after_migration_verified":False,
+            "checkpoint":proof,"f1_withdrawal":withdrawal,"legacy_mint_paused":True,"f1_withdrawal_after_migration_verified":True,
             "same_chain_upgrade_verified":False,"production_authorized":False,"existing_chain_mutated":False}
     return {"body":result,"report_sha256":digest(result)}
