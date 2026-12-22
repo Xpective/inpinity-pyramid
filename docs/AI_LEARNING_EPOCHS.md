@@ -1376,3 +1376,94 @@ Next: unified manifest for the selected verified components and
 explicit unresolved dependency inventory, coordinated capture,
 private encryption and reviewed native commitment admission.
 No live migration or P0 closure; F1–F6 and H1–H10 remain binding.
+
+
+### Unified Private Genome Manifest V1 — selected recovery composition
+
+59d2f58 model repository CI 51157238033 passed; Go 51157238124
+was still running at review. Dictionary repository 51155848368
+passed. Retain all original component formats and Genome V1–V3
+commitments; this is a distinct composition schema, not Genome V4.
+
+**Super-Idee — Modular Genome Root:** the new
+knowledge/unified_genome.py and active_unified_genome.py bind five
+required separately captured recovery components and an optional
+historical Genome V3 recovery archive. Each selected component
+retains its original detached pin. Lesson and Memory components
+also require their independently retained ledger head/checkpoint;
+the optional Genome V3 requires its original genome pin. The
+model snapshot must replay against the very same selected
+dictionary package, not an arbitrary current database.
+All other cross-component semantic relationships remain unproven.
+
+Prepare an explicitly selected private directory, outside Git:
+
+```text
+components/
+  dictionary/
+    manifest.json
+    sources/
+  lessons.json
+  memory.json
+  visual.json
+  models.json
+  historical-genome-v3.json  (optional)
+```
+
+The selection JSON is a map of component names to detached pins:
+dictionary, visual and models each have pin; lessons has pin/head;
+memory has pin/checkpoint; optional historical-genome-v3 has
+pin/genome. Values are original 64-character lowercase hex pins.
+No automatic directory discovery, path supplied by a manifest,
+or copying live databases into this directory. The caller prepares
+the existing component packages using the previous CLI tools.
+
+Build invokes every selected original verifier, including actual
+dictionary source and model training replay. Derive compact
+coverage counts, unresolved scope and a domain-separated ordered
+Merkle tree over sorted component records (schema, name, pins,
+dependency pins, coverage). Publish manifest.json exclusively
+only after successful replay. Retain its separate SHA-256 pin.
+Verify loads that pin, repeats component verification and requires
+exact equality with the recomputed manifest, including coverage and
+root. A correctly rehashed false coverage report is rejected.
+Proof mode returns a component membership proof under the selected
+manifest; it does not verify component availability or payloads.
+The proof contains private pins, so it is not a public commitment
+or anonymous disclosure mechanism.
+
+Restore creates an exclusive new directory outside the selected
+source package and invokes the original component restore
+operations under fixed names. No live paths are changed. Final
+RECOVERY_VERIFIED.json is written only after all reconstructed
+coverage and the complete manifest match; ordinary failure
+removes the new destination. A process crash can leave a partial
+directory, never an activation. Separate dictionary replay by
+the model verifier is deliberately retained; performance is not
+optimized. Existing source-package size limits and runtime
+compatibility restrictions apply. The manifest itself is limited
+to 128 KiB. Local trusted directory/non-concurrent editing
+assumption applies.
+
+CLI:
+```bash
+python3 -B chain/ai-engine/active_unified_genome.py --root COMPONENTS build --selection PINS.json
+python3 -B chain/ai-engine/active_unified_genome.py --root COMPONENTS verify --expect MANIFEST_PIN
+python3 -B chain/ai-engine/active_unified_genome.py --root COMPONENTS restore --expect MANIFEST_PIN --destination NEW_DIRECTORY
+python3 -B chain/ai-engine/active_unified_genome.py --root COMPONENTS proof --expect MANIFEST_PIN --component models
+```
+
+Actual synthetic integration tests exercise all five components,
+optional historical Genome V3 (26 artifacts), source-dependent
+training, restored files, component proof, detached pin mismatch,
+forged coverage, missing component, exclusive and outside-package
+restore. New repository CI acceptance required. This manifest
+does not establish a simultaneous live capture, complete AI state,
+encrypted storage, historical existence at any block, or consensus
+admission. It is private plaintext, including component pins.
+Other unresolved dependencies, historical PDF sources, original
+rasters, external neural weights and complete runtime remain
+explicitly open. Next: coordinated cross-store capture with
+explicit consistency boundary; encrypted private package and
+reviewed native commitment later. No P0 closure or migration;
+F1–F6 and H1–H10 remain binding.

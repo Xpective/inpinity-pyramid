@@ -1364,3 +1364,8 @@ Streaming original JSONL/gzip source package with existing Registry replay, orde
 ### Active Model Artifact Recovery V1
 
 Existing Bigram and order-2/3/4 evolved NGram reports replay against an independently pinned dictionary source package. Original report/model pins and baseline lineage retained; no independent benchmark or model promotion. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-model-artifact-recovery-v1--character-model-dependency-replay).
+
+
+### Unified Private Genome Manifest V1
+
+Compose five required private recovery components and optional historical Genome V3 under a distinct ordered Merkle root, original detached component pins and explicit model-to-dictionary dependency. Full verifier replay and isolated component restore; no simultaneous capture, encryption or on-chain admission. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#unified-private-genome-manifest-v1--selected-recovery-composition).

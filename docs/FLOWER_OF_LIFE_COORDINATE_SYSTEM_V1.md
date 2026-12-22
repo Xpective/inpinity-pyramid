@@ -705,3 +705,8 @@ Retain exact imported source bytes, original line and language identifiers, norm
 ## 44. Model Artifact Continuity
 
 Existing Bigram and evolved NGram models are recovered with their original report hashes and parent dependencies through deterministic replay of a separately pinned dictionary source package. Training/test and evaluation data are compared, without automatic promotion or independent benchmark claims. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-model-artifact-recovery-v1--character-model-dependency-replay).
+
+
+## 45. Unified Private Genome Manifest
+
+Five selected private recovery components and optional historical Genome V3 retain original pins and model-to-dictionary dependency under a distinct ordered Merkle manifest. Build and verify replay the original component verifiers; isolated restore and declared-component membership proofs are provided. No atomic capture or full AI state claim, encryption or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#unified-private-genome-manifest-v1--selected-recovery-composition).

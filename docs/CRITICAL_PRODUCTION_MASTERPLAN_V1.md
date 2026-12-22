@@ -1627,3 +1627,8 @@ a09d4f6 full CI passed (51141451705 / 51141451781), four admitted windows at 105
 ### Character model dependency replay candidate
 
 2806d72 full CI passed; 38189ee dictionary repository 51155848368 passed; Go 51155848183 not fully accepted at review. Add original character-model report replay against restored dictionary sources, baseline dependency closure, exact scores/artifact comparison and original model inventory-compatible restoration. New CI required. Historical PDF and other unresolved evidence dependencies, coherent unified snapshot, private encryption, independent benchmarking and production admission remain open. No P0 closure or migration; F1–F6 and H1–H10 remain release priorities.
+
+
+### Unified private recovery composition candidate
+
+59d2f58 model repository 51157238033 passed; model Go 51157238124 pending at review. Dictionary repository 51155848368 passed. Add fixed-slot unified manifest with five required components, optional historical Genome V3, explicit detached selection and model/dictionary dependency, ordered Merkle root and declared-row proof, full replay and isolated restore integration tests. New CI required. Private plaintext, independently captured components, unresolved source/runtime dependencies, no production authority or active-state admission. No P0 closure or migration; F1–F6 and H1–H10 remain release priorities.
