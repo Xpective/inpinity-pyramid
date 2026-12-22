@@ -154,3 +154,60 @@ func TestIndexedExpiryBacklogAndLegacyRebuild(t *testing.T){
  result,err=k.ProcessRarityExpiries(ctx,1);require.NoError(t,err);require.Empty(t,result.Slots)
  require.False(t,result.MoreDue)
 }
+
+
+func TestHistoricalRarityBudget(t *testing.T){
+ zero:=sdkmath.ZeroInt()
+ full:=sdkmath.NewInt(2000000000000000000)
+ got,err:=RarityBudgetAt(1,zero);require.NoError(t,err);require.Equal(t,full,got)
+ got,err=RarityBudgetAt(499343717,zero);require.NoError(t,err);require.Equal(t,full.QuoRaw(2),got)
+ got,err=RarityBudgetAt(1,capAmount().SubRaw(100));require.NoError(t,err);require.Equal(t,sdkmath.NewInt(2),got)
+ got,err=RarityBudgetAt(2,capAmount().SubRaw(100));require.NoError(t,err);require.True(t,got.IsZero())
+ _,err=RarityBudgetAt(0,zero);require.Error(t,err)
+}
+
+type noPayoutBank struct{vaultBank}
+func(b noPayoutBank) SendCoinsFromModuleToAccount(context.Context,string,sdk.AccAddress,sdk.Coins)error{return nil}
+
+func TestRarityHistoricalCeilingAndPayoutRollback(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close()
+ k,b,ctx,_:=open(t,db,false);k.bank=vaultBank{b}
+ require.NoError(t,k.Init(ctx,sdkmath.ZeroInt()))
+ require.NoError(t,k.EmitBlock(ctx.WithBlockHeight(2)))
+ ctx=ctx.WithBlockHeight(3);require.NoError(t,k.EmitBlock(ctx))
+ f:=eligibility.Fund{Chain:k.config.ChainID,Root:k.config.Root,BlockHash:strings.Repeat("a",64),Policy:rarity.PolicyV1,Height:2,Ordinal:1,Slot:1}
+ key:=secp256k1.GenPrivKey()
+ receipt:=eligibility.Receipt{Fund:f,Owner:hex.EncodeToString(key.PubKey().Address()),TxHash:strings.Repeat("b",64),TxIndex:0}
+ raw,err:=receipt.SignBytes();require.NoError(t,err)
+ sig,err:=key.Sign(raw);require.NoError(t,err)
+ claims:=[]eligibility.Signed{{Receipt:receipt,PublicKey:key.PubKey().Bytes(),Signature:sig}}
+ resolver:=vaultResolver{0:eligibility.Observed{Receipt:receipt,PaidFee:sdkmath.OneInt(),FeeDenom:"uinpi",SingleAuthenticatedSigner:true}}
+ budget,err:=RarityBudgetAt(1,sdkmath.ZeroInt());require.NoError(t,err)
+ require.ErrorContains(t,k.ReserveRarity(ctx,resolver,f,sdkmath.OneInt(),budget.AddRaw(1),4,claims),"historical slot")
+ require.NoError(t,k.ReserveRarity(ctx,resolver,f,sdkmath.OneInt(),budget,4,claims))
+ before,err:=k.RarityFund(ctx,1);require.NoError(t,err)
+ k.bank=noPayoutBank{vaultBank{b}}
+ require.ErrorContains(t,k.ClaimRarity(ctx,1,receipt.Owner),"payout bank delta")
+ after,err:=k.RarityFund(ctx,1);require.NoError(t,err);require.Equal(t,before,after)
+ held,err:=k.rarityHeld(ctx);require.NoError(t,err);require.Equal(t,budget,held)
+ k.bank=vaultBank{b}
+ require.NoError(t,k.ClaimRarity(ctx,1,receipt.Owner))
+ require.Error(t,k.ClaimRarity(ctx,1,receipt.Owner))
+}
+
+func TestRarityEntitlementArithmetic(t *testing.T){
+ f:=RarityFund{Fund:eligibility.Fund{Ordinal:1,Slot:1},Expiry:4,Remaining:sdkmath.NewInt(11),
+  Claims:[]RarityClaim{{strings.Repeat("a",40),sdkmath.NewInt(6),false},{strings.Repeat("b",40),sdkmath.NewInt(5),false}}}
+ total,err:=ValidateRarityEntitlements(f,2);require.NoError(t,err);require.Equal(t,sdkmath.NewInt(11),total)
+ for _,mutate:=range []func(*RarityFund){
+  func(x *RarityFund){x.Claims[1].Owner=x.Claims[0].Owner},
+  func(x *RarityFund){x.Claims[0].Amount=sdkmath.NewInt(5);x.Claims[1].Amount=sdkmath.NewInt(6)},
+  func(x *RarityFund){x.Remaining=sdkmath.NewInt(10)},
+  func(x *RarityFund){x.Closed=true;x.Remaining=sdkmath.ZeroInt()},
+ }{
+  x:=f;x.Claims=append([]RarityClaim(nil),f.Claims...);mutate(&x)
+  _,err:=ValidateRarityEntitlements(x,2);require.Error(t,err)
+ }
+ f.Closed=true;f.Remaining=sdkmath.ZeroInt()
+ _,err=ValidateRarityEntitlements(f,4);require.NoError(t,err)
+}

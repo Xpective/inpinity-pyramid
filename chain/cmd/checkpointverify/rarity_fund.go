@@ -38,6 +38,7 @@ func runRarityFund(in io.Reader,out io.Writer,expected string)error{
  if f.Fund.Chain!=e.Network||f.Fund.Root!=keeper.GenesisRoot||f.Fund.Policy!=rarity.PolicyV1||
  f.Fund.Slot!=108||f.Fund.Ordinal!=108||f.Fund.Height!=109||!f.Closed||f.Remaining.IsNil()||!f.Remaining.IsZero()||
  (len(f.Claims)!=1&&len(f.Claims)!=2){return fmt.Errorf("fixture settlement mismatch")}
+ if _,err=keeper.ValidateRarityEntitlements(f,uint64(e.StateHeight-1));err!=nil{return err}
  seen:=map[string]bool{}
  amount:="2000000000000000000";if len(f.Claims)==2{amount="1000000000000000000"}
  for _,c:=range f.Claims{

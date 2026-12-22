@@ -8,6 +8,7 @@ import(
  sdkmath "cosmossdk.io/math"
  sdk "github.com/cosmos/cosmos-sdk/types"
  "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"
+ "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rarity"
 )
 
 const maxRarityAge uint64=10000
@@ -33,7 +34,13 @@ func(k Keeper) RarityFund(ctx sdk.Context,slot uint64)(RarityFund,error){
  raw:=ctx.KVStore(k.key).Get(rarityKey(slot))
  if raw==nil||len(raw)>200000{return f,fmt.Errorf("unknown or oversized fund")}
  if err:=json.Unmarshal(raw,&f);err!=nil{return f,err}
- if f.Fund.Slot!=slot||f.Remaining.IsNil()||f.Remaining.IsNegative()||len(f.Claims)==0||len(f.Claims)>1000{return f,fmt.Errorf("invalid fund state")}
+ if f.Fund.Slot!=slot||f.Fund.Chain!=k.config.ChainID||f.Fund.Root!=k.config.Root||
+  f.Fund.Policy!=rarity.PolicyV1||!validBurnID(f.Fund.BlockHash)||
+  f.Fund.Height<uint64(k.config.StartHeight)||ctx.BlockHeight()<k.config.StartHeight||
+  f.Fund.Height>=uint64(ctx.BlockHeight())||f.Fund.Ordinal!=f.Fund.Height-uint64(k.config.StartHeight)+1{
+  return f,fmt.Errorf("invalid fund identity")
+ }
+ if _,err:=ValidateRarityEntitlements(f,uint64(ctx.BlockHeight()-k.config.StartHeight)+1);err!=nil{return f,err}
  return f,nil
 }
 func(k Keeper) saveFund(ctx sdk.Context,f RarityFund,held sdkmath.Int)error{
@@ -68,6 +75,8 @@ func(k Keeper) ReserveRarity(ctx sdk.Context,resolver eligibility.Resolver,f eli
  expiry<=s.Ordinal||expiry-s.Ordinal>maxRarityAge||budget.IsNil()||!budget.IsPositive()||
  cache.KVStore(k.key).Has(rarityKey(f.Slot)){return fmt.Errorf("invalid or duplicate rarity fund")}
  held,err:=k.rarityHeld(cache);if err!=nil{return err}
+ ceiling,err:=RarityBudgetAt(f.Ordinal,s.Genesis);if err!=nil{return err}
+ if budget.GT(ceiling){return fmt.Errorf("rarity budget exceeds historical slot allocation")}
  if budget.GT(k.balance(cache,ModuleName+"_rarity").Sub(held)){return fmt.Errorf("unfunded rarity budget")}
  admitted,err:=eligibility.AdmitOnce(cache,k.key,resolver,f,k.config.Denom,minimum,claims);if err!=nil{return err}
  count:=int64(len(admitted))
@@ -100,7 +109,15 @@ func(k Keeper) ClaimRarity(ctx sdk.Context,slot uint64,owner string)error{
  for i,c:=range f.Claims{
   if c.Owner!=owner{continue}
   if c.Claimed||c.Amount.IsNil()||!c.Amount.IsPositive()||held.LT(c.Amount)||f.Remaining.LT(c.Amount){return fmt.Errorf("invalid or claimed entitlement")}
+  reserve:=k.balance(cache,ModuleName+"_rarity")
+  recipient:=k.bank.GetBalance(cache,sdk.AccAddress(addr),k.config.Denom).Amount
+  supply:=k.bank.GetSupply(cache,k.config.Denom).Amount
   if err=b.SendCoinsFromModuleToAccount(cache,ModuleName+"_rarity",sdk.AccAddress(addr),k.coins(c.Amount));err!=nil{return err}
+  if !k.balance(cache,ModuleName+"_rarity").Equal(reserve.Sub(c.Amount))||
+   !k.bank.GetBalance(cache,sdk.AccAddress(addr),k.config.Denom).Amount.Equal(recipient.Add(c.Amount))||
+   !k.bank.GetSupply(cache,k.config.Denom).Amount.Equal(supply){
+   return fmt.Errorf("rarity payout bank delta mismatch")
+  }
   f.Claims[i].Claimed=true;f.Remaining=f.Remaining.Sub(c.Amount);f.Closed=f.Remaining.IsZero()
   if err=k.saveFund(cache,f,held.Sub(c.Amount));err!=nil{return err}
   if err=k.invariant(cache,s);err!=nil{return err}

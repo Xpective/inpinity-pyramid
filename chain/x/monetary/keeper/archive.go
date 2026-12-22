@@ -91,6 +91,7 @@ func(k Keeper) validateArchiveState(ctx sdk.Context,rows []ArchiveRow)error{
    f.Closed!=f.Remaining.IsZero()||len(f.Claims)==0||len(f.Claims)>1000{
    return fmt.Errorf("archive fund identity")
   }
+  if _,err=ValidateRarityEntitlements(f,s.Ordinal);err!=nil{return err}
   owners:=map[string]bool{};unclaimed:=sdkmath.ZeroInt()
   for _,c:=range f.Claims{
    addr,err:=hex.DecodeString(c.Owner)

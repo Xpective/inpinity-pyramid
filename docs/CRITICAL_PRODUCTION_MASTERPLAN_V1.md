@@ -1780,3 +1780,27 @@ remain required; H1/H2/F6 stay open. New CI pending. No live migration.
 ### Phase 49A private genome genesis recovery candidate
 
 1fd3c68 repository 51168625395 passed; Go 51168625594 pending at review. Preserve concurrent P0 changes through 0caa195. Add complete versioned AI keeper archive with exact nested public bytes/pin, separate private lineage and explicit authority, strict original height/window/predecessor validation and cache-atomic import with byte-identical re-export. Legacy public-only guards retained. Tagged mixed-history, continuation, rollback and tamper tests prepared; new Go CI required. No independent state proof, authenticated SDK admission, production authority, P0 closure or migration. F1–F6 and H1–H10 remain release priorities.
+
+
+### P0 Rarity integrity — historical budget, entitlement and payout boundaries
+
+Base 0caa195 retains Supply integrity and IBC firewall. Three candidate
+improvements for H3/H4/F6: (1) derive the maximum new fund budget from
+the exact historical ordinal's Rarity allocation, including halving,
+largest-remainder split, partial cap reward and zero issuance. No
+cross-slot subsidy from accumulated reserves; still require reserve
+backing. This is a restrictive candidate policy, not DEC-003 activation.
+(2) validate canonical unique owners, equal shares and deterministic
+remainder order, open/closed/expired lifecycle and remaining balance
+on fund read, archive audit and fixture state-proof verification.
+Original roster/order authentication remains a separate proof obligation.
+(3) verify exact reserve debit, recipient credit and unchanged native
+supply in the same SDK cache before marking a claim paid. Tests cover
+cap and halving boundaries, oversize historical fund with enough
+pooled reserves, no-op payout bank rollback, duplicate owners,
+noncanonical shares, premature closure and replay. No new keys or
+record encoding; older allocations are not retroactively capped.
+This does not solve Sybil resistance, detached-signature withholding,
+all Msg coverage or external trust. Rarity remains a guarded test
+candidate; new CI and independent review required. No gate closure,
+live migration or production economic activation.
