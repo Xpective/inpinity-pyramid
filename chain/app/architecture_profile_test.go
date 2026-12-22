@@ -24,5 +24,7 @@ func TestCompiledArchitectureProfile(t *testing.T){
  require.Contains(t,p.AccountPermissions["mint"],"minter")
  require.ElementsMatch(t,[]string{"minter","burner"},p.AccountPermissions["transfer"])
  require.NotContains(t,p.AccountPermissions,"creator")
+ require.NotContains(t,p.Modules,"inpinity_monetary")
+ require.NotContains(t,p.AccountPermissions,"inpinity_monetary")
  t.Logf("Compiled modules: %v; stores probed: %v",p.Modules,p.StoreProbes)
 }

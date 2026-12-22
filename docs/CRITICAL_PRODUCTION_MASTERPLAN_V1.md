@@ -1703,3 +1703,27 @@ No live migration, genesis, consensus or keeper changes. CI pending.
 ### Private opaque genome admission candidate
 
 7d55797 repository 51166323629 passed (real age tests); Go 51166324177 pending at review. Preserve d8386e4 signed governance burn evidence. Add local recovery-verified salted opening and public allowlist, cross-language vector, isolated prefix-8 keeper with monotonic 100-block admission, gap/authority/rollback guards and fail-closed old export/import. No SDK registration, independently verified hidden opening, production authorization or full genesis codec yet. New CI required. No P0 closure or migration; F1–F6 and H1–H10 remain release priorities.
+
+
+### P0 Native Monetary Release — typed assembly candidate
+
+Base fd41f75 preserves the SDK/IBC supply source inventory. At review
+afdf099 repository checks passed (51167774858); Go CI 51167774681
+pending. Three improvements: (1) move the disposable network's actual
+SDK AppModule registration into an internal typed pre-Load assembly
+seam under chain/app/native_candidate.go, without changing ordinary New;
+(2) fail closed on legacy mint privilege, missing or unblocked native
+accounts, incorrect permissions, unexpected mint accounts, incorrect
+denom/power and non-fixture identity. Transfer voucher permissions remain
+and native IBC supply interception is NOT established. Negative tests and
+ordinary architecture nonactivation regression added. (3) bind actual
+selected disposable binary and exact four-node Genesis bytes, chain ID,
+unit profile and fixture activation height into the network report,
+recheck bytes after restart. Existing four-validator tests now exercise
+the typed assembly helper. No reproducible independent build certificate
+or external trust claimed. First issuance at 2 is a fixture convention,
+not DEC-002 closure. Store mounting, order, legacy mint callback and
+fixture-only Msg/receipt routes still come from the guarded overlay.
+No ordinary native release binary, production activation, live migration,
+or F/H gate closure. New CI required. Continue regular Genesis lifecycle,
+configuration and independent release tests before any native release.

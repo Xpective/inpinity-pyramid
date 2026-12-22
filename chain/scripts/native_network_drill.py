@@ -2,6 +2,7 @@
 """Four-node native monetary network rehearsal with a disposable Go overlay.
 No operator home, RPC, key, persistent binary or production flags accepted."""
 import base64
+import hashlib
 from contextlib import ExitStack
 from http.client import HTTPConnection
 import json
@@ -63,7 +64,7 @@ def build(tmp,network,service_authority=None):
         canonical_digits.export_vectors(registry,report,vectors)
     segment=json.loads(vectors.read_text())["Segment"]
     text=app.read_text()
-    text=replace_once(text,'"context"','"context"\n\t"fmt"\n\t"path/filepath"\n\tp0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"\n\tp0module "github.com/xpective/inpinity-pyramid/chain/x/monetary/module"\n\tp0range "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rangestore"\n\tp0receipt "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"\n\tp0rarity "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rarity"\n\tp0math "cosmossdk.io/math"\n\t"encoding/base64"\n\t"encoding/hex"\n\t"strings"')
+    text=replace_once(text,'"context"','"context"\n\t"fmt"\n\t"path/filepath"\n\tp0money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"\n\tp0range "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rangestore"\n\tp0receipt "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"\n\tp0rarity "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rarity"\n\tp0math "cosmossdk.io/math"\n\t"encoding/base64"\n\t"encoding/hex"\n\t"strings"')
     # Only the four exact generated homes are accepted by the replacement
     # App constructor. The binary and overlay are destroyed on exit.
     homes=[str(tmp/"nodes"/f"validator{i}") for i in range(4)]
@@ -98,12 +99,7 @@ def build(tmp,network,service_authority=None):
             Key:p0Key,Config:p0money.Config{ChainID: '''+json.dumps(network)+''',
                 Denom:"uinpi",Root:p0money.GenesisRoot,StartHeight:2},
         }), AppConfig(),''')
-    text=replace_once(text,'if err := app.Load(loadLatest); err != nil {','''nativeKeeper,err:=p0money.New(p0Key,app.BankKeeper,p0money.Config{
-        ChainID: '''+json.dumps(network)+''',Denom:"uinpi",Root:p0money.GenesisRoot,StartHeight:2})
-    if err!=nil{panic(err)}
-    nativeModule,err:=p0module.New(nativeKeeper,app.AuthKeeper,app.StakingKeeper,app.DistrKeeper)
-    if err!=nil{panic(err)}
-    if err=app.RegisterModules(nativeModule);err!=nil{panic(err)}
+    text=replace_once(text,'if err := app.Load(loadLatest); err != nil {','''if err:=app.registerNativeMonetaryCandidate(p0Key, '''+json.dumps(network)+''');err!=nil{panic(err)}
     recorder,err:=p0receipt.NewRecorder(p0Key,app.BankKeeper,p0money.GenesisRoot,"uinpi",2)
     if err!=nil{panic(err)}
     app.SetAnteHandler(recorder.Ante(app.AnteHandler()))
@@ -392,6 +388,18 @@ def drill(tmp,rarity_msgs=False):
         genesis=sum(integer(c["amount"]) for row in state["bank"]["balances"] for c in row["coins"] if c["denom"]==DENOM)
         require(genesis==2000*UNIT,"unexpected native allocation")
         raw=json.dumps(doc,sort_keys=True).encode()
+        # Bind the actual selected binary (including the regular Msg variant)
+        # and the exact Genesis bytes written to all four fixture homes.
+        with binary.open("rb") as stream:
+            binary_sha256=hashlib.file_digest(stream,"sha256").hexdigest()
+        candidate_identity={"schema":"inpinity.native-release-evidence.v1",
+                            "network":network,"genesis_root":ROOT,
+                            "binary_sha256":binary_sha256,
+                            "genesis_sha256":hashlib.sha256(raw).hexdigest(),
+                            "denom":DENOM,"power_reduction":str(UNIT),
+                            "first_emission_height":2,
+                            "regular_rarity_msg_fixture":rarity_msgs,
+                            "production_authorized":False}
         ids=[p.split("@")[0] for p in tomllib.loads((homes[0]/"config/config.toml").read_text())["p2p"]["persistent_peers"].split(",")]
         require(len(ids)==len(set(ids))==4,"peer identity")
         for home in homes:
@@ -522,6 +530,9 @@ def drill(tmp,rarity_msgs=False):
                         "four_local_validator_databases":True,"history_sha256":digest(rows),
                         "following_block":evidence["following_block"],"independent_operator_test":False}
         require(evidence["app_hash_after_h"]==second["app_hash"] and evidence["total_power"]==400 and evidence["signed_power"]>266,"native signed checkpoint")
+        with binary.open("rb") as stream:
+            require(hashlib.file_digest(stream,"sha256").hexdigest()==binary_sha256,"fixture binary drift")
+        require(all((home/"config/genesis.json").read_bytes()==raw for home in homes),"fixture Genesis drift")
         body={"schema":"inpinity.native-network.study.v1","network":network,"genesis_root":ROOT,"denom":DENOM,
               "power_reduction":str(UNIT),"validators":4,"power":400,"checkpoints":[first,second],
               "actual_bank_supply_and_reserves_checked":True,"one_validator_restart_checked":True,
@@ -530,7 +541,8 @@ def drill(tmp,rarity_msgs=False):
               "native_end_block_guard":True,"legacy_mint_callback_emits_money":False,
               "scoped_runtime_burn_di":rarity_msgs,"external_burn_units":str(external),
               "automatic_f1_distribution":True,"f1_policy":"current ordinal reward weighted by previous decided commit signers",
-              "signed_power":evidence["signed_power"],"production_authorized":False,"existing_chain_mutated":False}
+              "signed_power":evidence["signed_power"],"production_authorized":False,"existing_chain_mutated":False,
+              "candidate_identity":candidate_identity,"candidate_identity_sha256":digest(candidate_identity)}
         return {"body":body,"report_sha256":digest(body)}
 
 if __name__=="__main__":
