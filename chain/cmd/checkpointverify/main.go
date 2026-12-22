@@ -181,8 +181,9 @@ func main(){
  }else if len(os.Args)==3&&os.Args[1]=="--paid-bank"{err=runPaidBank(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==3&&os.Args[1]=="--bank-key"{err=printBankKey(os.Stdout,os.Args[2])
  }else if len(os.Args)==3&&os.Args[1]=="--rarity-fund"{err=runRarityFund(os.Stdin,os.Stdout,os.Args[2])
+ }else if len(os.Args)==3&&os.Args[1]=="--governance-burn"{err=runGovernanceBurn(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==3&&os.Args[1]=="--fund-roster"{err=runFundRoster(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==1{err=run(os.Stdin,os.Stdout)
- }else{err=fmt.Errorf("usage: checkpointverify [--adjacent|--range|--single-tx|--knowledge-tx|--paid-bank|--rarity-fund|--fund-roster trusted-block-hash] or --bank-key address | --knowledge-anchor SUCCESSOR INDEX NETWORK GENESIS WINDOW | --knowledge-state SUCCESSOR NETWORK GENESIS AUTHORITY INDEX RECORD WINDOW INCLUDED_HEIGHT | --knowledge-head ANCHOR NETWORK GENESIS AUTHORITY AS_OF TRUST_SECONDS LAST_HEIGHT")}
+ }else{err=fmt.Errorf("usage: checkpointverify [--adjacent|--range|--single-tx|--knowledge-tx|--paid-bank|--rarity-fund|--fund-roster|--governance-burn trusted-block-hash] or --bank-key address | --knowledge-anchor SUCCESSOR INDEX NETWORK GENESIS WINDOW | --knowledge-state SUCCESSOR NETWORK GENESIS AUTHORITY INDEX RECORD WINDOW INCLUDED_HEIGHT | --knowledge-head ANCHOR NETWORK GENESIS AUTHORITY AS_OF TRUST_SECONDS LAST_HEIGHT")}
  if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
 }

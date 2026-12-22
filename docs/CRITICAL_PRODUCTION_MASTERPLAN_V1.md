@@ -1646,3 +1646,22 @@ a09d4f6 full CI passed (51141451705 / 51141451781), four admitted windows at 105
 ### Encrypted private genome transport candidate
 
 1a439b7 full CI passed (51160134467 / 51160134666); unified/model/dictionary full CI also passed. Integrate after 7c4404b, preserving offline protocol candidate vectors. Add native age file transport, bounded fixed inventory, explicit primary/recovery recipients, detached ciphertext and original private pins, fully authenticated decrypt and semantic replay before exclusive plaintext-package restore. Actual synthetic age tests mandatory in new repository CI. Plaintext staging, trusted local runtime, key handling and no scale benchmark are explicit limitations. No native admission, independent historical capture proof, P0 closure or migration. F1–F6 and H1–H10 remain release priorities.
+
+
+### Governance Burn Passport verification (H2/F5/F6)
+1a439b7 incorporates 44 commits since 69436fe, including b4b5706 native
+network scoped burn DI, celestial and private AI recovery. All seven CI
+jobs passed (51160134666 / 51160134467); actual signed runtime governance
+submit/cancel and injected staking slash passed (job 158002944590).
+Preserve subsequent protocol candidates as well (base 7d55797).
+Extend checkpointverify with --governance-burn: narrow existing V1 native
+fixture, single successful MsgCancelProposal, signed H/H+1 relative to
+supplied successor, prior and following Monetary state and bank supply
+memberships, committed BurnPassport and sequence membership (six total).
+Recompute operation ID, regular issuance via monetary.Project, 1 INPI
+external burn and 89 INPI net supply delta. Network test captures actual
+proofs and rejects wrong-height ledger, swapped passport key and wrong
+anchor. No changes to keeper, genesis, live state or economic policy.
+Does not prove independent chain trust, all burn paths, general cancellation
+policy or independent operator acceptance. New CI pending. No P0 gate
+closed; F1–F6 and H1–H10 remain release priorities.

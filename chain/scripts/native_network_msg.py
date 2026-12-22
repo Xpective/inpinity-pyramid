@@ -110,11 +110,13 @@ def settle(binary,homes,env,rpc,port,api,network,proposal_id):
     def verify(mode,doc,anchor,check=True):
         return sp.run(["go","run","-mod=readonly","./cmd/checkpointverify",mode,anchor],cwd=CHAIN,
             input=json.dumps(doc).encode(),stdout=sp.PIPE,stderr=sp.PIPE,check=check,timeout=120)
-    def state(key,h):
-        response=rpc("abci_query",path=json.dumps("/store/p0_native_network_fixture/key"),
-            data="0x"+key.encode().hex(),height=h,prove="true")["response"]
+    def state(key,h,store="p0_native_network_fixture"):
+        raw=key.encode() if isinstance(key,str) else key
+        require(store in ("p0_native_network_fixture","bank"),"fixture proof store")
+        response=rpc("abci_query",path=json.dumps(f"/store/{store}/key"),
+            data="0x"+raw.hex(),height=h,prove="true")["response"]
         require(number(response.get("code",0))==0 and number(response["height"])==h,"state query")
-        require(base64.b64decode(response["key"],validate=True)==key.encode(),"state key")
+        require(base64.b64decode(response["key"],validate=True)==raw,"state key")
         return {"Key":response["key"],"Value":response["value"],"Proof":response["proofOps"]}
     def balance(i,h):
         read=sdk_reader(api,h)
@@ -212,6 +214,31 @@ def settle(binary,homes,env,rpc,port,api,network,proposal_id):
     require(after["supply"]-before["supply"]==89*UNIT,"native gross/net burn delta")
     sequence=state("bank-burn-sequence/v1",canceled)
     require(base64.b64decode(sequence["Value"],validate=True)==b"1","governance burn sequence")
+    # Exact Go struct JSON field order, all fixture strings ASCII.
+    identity={"Domain":"inpinity.native-bank-burn.v1","Chain":network,
+              "Root":roster["fund"]["Root"],"Module":"gov","Denom":DENOM,
+              "Amount":str(UNIT),"Height":canceled,"Ordinal":canceled-1,"Sequence":1}
+    operation=hashlib.sha256(json.dumps(identity,separators=(",",":")).encode()).hexdigest()
+    tx=rpc("block",height=canceled)["block"]["data"]["txs"]
+    require(len(tx)==1,"single cancellation transaction")
+    # Pinned SDK SupplyKey prefix 0 + terminal StringKey denomination.
+    supply_key=b"\x00"+DENOM.encode()
+    burn_doc={"Headers":capture(rpc,network,[block_record(rpc,canceled,network=network)]),
+              "Tx":tx[0],"LedgerBefore":state("state/v1",canceled-1),
+              "LedgerAfter":state("state/v1",canceled),
+              "SupplyBefore":state(supply_key,canceled-1,"bank"),
+              "SupplyAfter":state(supply_key,canceled,"bank"),
+              "Passport":state("external-burn/v1/"+operation,canceled),"Sequence":sequence}
+    burn_anchor=block_record(rpc,canceled+1,network=network)["block_hash"]
+    burn_proof=json.loads(verify("--governance-burn",burn_doc,burn_anchor).stdout)
+    require(burn_proof["six_state_memberships_verified"] and burn_proof["operation_id"]==operation
+            and burn_proof["tx_hash"]==cancel_proof["tx_hash"]
+            and burn_proof["proposal_id"]==proposal_id,"verified governance burn passport")
+    require(verify("--governance-burn",dict(burn_doc,LedgerBefore=burn_doc["LedgerAfter"]),burn_anchor,False).returncode!=0,
+            "wrong-height ledger proof accepted")
+    require(verify("--governance-burn",dict(burn_doc,Passport=sequence),burn_anchor,False).returncode!=0,
+            "wrong passport key accepted")
+    require(verify("--governance-burn",burn_doc,"0"*64,False).returncode!=0,"wrong burn anchor accepted")
     repeated,repeat_proof=execute(0,cancel(0),False)
     require(balance(0,repeated-1)-balance(0,repeated)==fee and gov_balance(repeated)==0
             and base64.b64decode(state("bank-burn-sequence/v1",repeated)["Value"],validate=True)==b"1",
@@ -219,7 +246,7 @@ def settle(binary,homes,env,rpc,port,api,network,proposal_id):
     return {"governance_burn":{"proposal_id":proposal_id,"submitted":submit_proof,
                 "unauthorized":denied_proof,"canceled":cancel_proof,"replay":repeat_proof,
                 "external_burn_units":str(UNIT),"observed_sequence":1,
-                "sequence_proof_independently_verified":False},
+                "sequence_proof_independently_verified":True,"signed_burn_membership":burn_proof},
             "rarity_payout_in_this_network":True,"rarity_paid_units":str(2*UNIT),"regular_sdk_messages":True,
             "fund_roster":roster,"omitted_registration":omission,"unauthorized_registration":unauthorized,
             "registration":registration,"claims":claims,"replay_claim":replay_proof,"rarity_fund":fund}

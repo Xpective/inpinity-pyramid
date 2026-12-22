@@ -567,3 +567,8 @@ Monetary archive page transport candidate adds ordered row segments with
 separate manifest pin, previous-page links, exact V1 reconstruction and
 existing atomic import checks. V1 aggregate limits remain; streaming
 large-state export/import remains open. CI pending.
+
+Governance burn proof candidate verifies actual signed successor,
+transaction result, prior/after ledger and SDK supply, passport and
+sequence at six exact KV memberships in the existing native fixture.
+No universal burn coverage or independent trust. CI pending.
