@@ -1214,3 +1214,8 @@ IDs oder produktiven Rechte.
 ### Celestial Map Passport
 
 [PFCS section 10](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#10-celestial-registry-v1-und-sommerdreieck) adds a source-transcribed four-star catalog, immutable object identities, revision checks and a deterministic map pin candidate for future AI evidence. No semantic training, source authentication or on-chain checkpoint activation implied.
+
+
+### Celestial Source & Recovery
+
+[PFCS section 11](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#11-celestial-source--recovery-engine) adds an offline source manifest and recoverable geometry/map receipt with explicit evidence limits. Modular normalized imports are separate from source acquisition, verification and human authorization. No on-chain or learning activation.

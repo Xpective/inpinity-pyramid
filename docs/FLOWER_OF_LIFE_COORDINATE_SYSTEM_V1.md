@@ -377,3 +377,40 @@ Beobachter, Zeitstandard und Referenzrahmen
 (https://ssd.jpl.nasa.gov/horizons/manual.html), Explorer-Integration.
 Keine Zeitfortschreibung der J2000-Positionen ohne Eigenbewegungsmodell.
 Neue Go-CI erforderlich. Keine Konsensintegration.
+
+
+## 11. Celestial Source & Recovery Engine
+
+Neue Offline-Schicht unter chain/x/pyramid/celestial/source.go.
+Ein versioniertes Quellenmanifest bindet den Katalogheader, den
+erwarteten Kataloghash und eine sortierte Liste von Artefakten:
+stabile ID, URL, Revision, Lizenzvermerk, Herkunft, Adapter-ID,
+Bytezahl und SHA-256 der exakten Bytes. Nur registrierte lokale
+CSV-Profile (star-mas-csv-v1 und asterism-edge-csv-v1), keine
+ausführbaren Plugins oder Netzwerkzugriffe. Stern- und Kanten-IDs
+werden aus den Quellen rekonstruiert, nicht aus behaupteten
+Slotwerten. Grenzen: 256 Artefakte, 2 MiB je Artefakt, 16 MiB
+gesamt, weiterhin 10.000 Sterne und 256 Figuren / 4.096 Kanten.
+
+Die erste Erprobung verwendet aus dem bestehenden vier-Sterne-
+Katalog abgeleitete CSV-Bytes; Herkunft ausdrücklich derived-study,
+Lizenzstatus unreviewed. Keine originalen Provider-Dateien,
+keine bestätigte Lizenz, keine authentifizierte Messung.
+Neue Quellenadapter sind durch einen neuen geprüften Profilvertrag
+erweiterbar; echte SIMBAD-/Gaia-/IAU-/Horizons-Importe bleiben offen.
+
+**Super-Idee — Celestial Recovery Passport:** bindet den Quellenpin,
+Katalogpin, exakten Geometry Atlas, Kartenpin und den historischen
+Slot-Präfix. RestoreMap fordert einen extern gesicherten Passport-
+Pin, prüft die exakten Quellenbytes, rekonstruiert den vollständigen
+Katalog und berechnet Atlas und Sternkarte erneut. Tests prüfen
+bytegenauen Katalog, Genesis/1000-Jahre-Sicht, fehlende/zusätzliche/
+manipulierte Dateien, geänderte Inhalte trotz neuem Artefakthash,
+falsche Pins, unzulässige Adapter und historische Wiederholung.
+Hashes sind keine Signaturen, keine Speicherungsgarantie und keine
+AppHash-Proofs. Authentifizierte Chain-Anker, archivierte Originale,
+Berechtigung, externe Replikate und 100-Block-Keeper bleiben offen.
+
+Sternbilder weiterhin nur Asterismen, nicht die 88 IAU-Grenzregionen.
+Ephemeriden (Zeitstandard, Beobachter, Referenzrahmen, Zeitfenster)
+als getrenntes nächstes Paket. Kein Mainnet-Wiring oder Migration.
