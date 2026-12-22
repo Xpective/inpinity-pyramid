@@ -1357,3 +1357,24 @@ replacement in ordinary daemon or native network yet. Scoped runtime
 binding is a distinct step; Cosmos depinject resolves other narrower
 interfaces too, so no unreviewed global bank replacement. All new tests
 require CI. No production gate closed, no live migration.
+
+
+### Guarded runtime bank dependency injection (H2/F6)
+36f9316 repository SUCCESS, Go unit/actual SDK constructor tests and
+isolated protocol job passed at review; native network and serial cold
+restore still running. New NativeBurnDI uses two exact interface-typed
+providers before AppConfig (pinned depinject v1.2.1 resolution rules),
+not a global concrete bank wrapper with implicit interface ambiguity.
+Staking/gov modules receive narrow ports; raw BaseKeeper remains for
+Monetary and other consumers. Dedicated temporary SDK overlay and CI
+case signs real MsgSubmitProposal and MsgCancelProposal, rejects other
+proposer and repeated cancellation, checks actual 2 INPI deposit, 1 INPI
+refund/burn, persisted passport and sequence, continued issuance. Also
+executes current-height slash through actual runtime-injected staking
+keeper in discarded cache (not authenticated evidence). Candidate test
+params only, not production governance policy. No ordinary daemon or
+four-validator DI integration yet. Existing test variants retained.
+FinalizeBlock-only port does not implement successful cancellation gas
+simulation yet; native key rotation fee pool, IBC voucher/native and
+other bank consumers require explicit policy review. CI pending. No
+production gate closed or live migration.

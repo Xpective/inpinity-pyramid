@@ -1,0 +1,138 @@
+//go:build p0_integration && burn_runtime
+
+package app
+
+import(
+ "encoding/json"
+ "math/rand"
+ "testing"
+ "time"
+
+ "cosmossdk.io/log/v2"
+ sdkmath "cosmossdk.io/math"
+ abci "github.com/cometbft/cometbft/abci/types"
+ cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+ dbm "github.com/cosmos/cosmos-db"
+ "github.com/cosmos/cosmos-sdk/baseapp"
+ "github.com/cosmos/cosmos-sdk/client/flags"
+ "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
+ storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
+ simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
+ sdk "github.com/cosmos/cosmos-sdk/types"
+ authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+ banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+ govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
+ govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
+ minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
+ "github.com/stretchr/testify/require"
+ money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+)
+
+func TestP0NativeBurnRuntime(t *testing.T){
+ oldPower,oldDenom:=sdk.DefaultPowerReduction,sdk.DefaultBondDenom
+ sdk.DefaultPowerReduction=p0Amount(t,"1");sdk.DefaultBondDenom=p0Denom
+ t.Cleanup(func(){sdk.DefaultPowerReduction=oldPower;sdk.DefaultBondDenom=oldDenom})
+ require.Empty(t,GetMaccPerms()[minttypes.ModuleName],"isolated overlay required")
+ db:=dbm.NewMemDB();defer db.Close()
+ key:=storetypes.NewKVStoreKey("p0_monetary_fixture")
+ a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{
+  flags.FlagHome:t.TempDir(),"p0-monetary-key":key,"p0-burn-chain":restoreChain},
+  baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key)})
+ cfg:=money.Config{ChainID:restoreChain,Denom:p0Denom,Root:money.GenesisRoot,StartHeight:2}
+ k,err:=money.New(key,a.BankKeeper,cfg);require.NoError(t,err)
+ gateway,err:=money.NewBurnGateway(key,a.BankKeeper,cfg);require.NoError(t,err)
+ startup:=simtestutil.DefaultStartUpConfig();defer startup.DB.Close()
+ validators,err:=startup.ValidatorSet();require.NoError(t,err);require.Len(t,validators.Validators,1)
+ priv,peerKey:=secp256k1.GenPrivKey(),secp256k1.GenPrivKey()
+ owner,peer:=sdk.AccAddress(priv.PubKey().Address()),sdk.AccAddress(peerKey.PubKey().Address())
+ state,err:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),validators,
+  []authtypes.GenesisAccount{authtypes.NewBaseAccount(owner,priv.PubKey(),0,0),authtypes.NewBaseAccount(peer,peerKey.PubKey(),1,0)},
+  banktypes.Balance{Address:owner.String(),Coins:p0Coins(p0Amount(t,"10"))},
+  banktypes.Balance{Address:peer.String(),Coins:p0Coins(p0Amount(t,"10"))})
+ require.NoError(t,err)
+ var mg minttypes.GenesisState
+ a.AppCodec().MustUnmarshalJSON(state[minttypes.ModuleName],&mg);mg.Params.MintDenom=p0Denom
+ state[minttypes.ModuleName]=a.AppCodec().MustMarshalJSON(&mg)
+ var gg govv1.GenesisState
+ a.AppCodec().MustUnmarshalJSON(state[govtypes.ModuleName],&gg)
+ gg.Params.MinDeposit=p0Coins(p0Amount(t,"1"));gg.Params.ExpeditedMinDeposit=p0Coins(p0Amount(t,"4"))
+ gg.Params.MinInitialDepositRatio="0";gg.Params.MinDepositRatio="0"
+ gg.Params.ProposalCancelRatio="0.5";gg.Params.ProposalCancelDest=""
+ require.NoError(t,gg.Params.ValidateBasic())
+ state[govtypes.ModuleName]=a.AppCodec().MustMarshalJSON(&gg)
+ genesis,_:=loadProductionGenesis(t);state["pyramid"]=a.AppCodec().MustMarshalJSON(genesis)
+ raw,err:=json.Marshal(state);require.NoError(t,err)
+ start:=time.Unix(1700000000,0).UTC();params:=*simtestutil.DefaultConsensusParams
+ _,err=a.InitChain(&abci.RequestInitChain{ChainId:restoreChain,InitialHeight:1,Time:start,AppStateBytes:raw,ConsensusParams:&params})
+ require.NoError(t,err)
+ view:=func()sdk.Context{return a.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,
+  Height:a.LastBlockHeight(),Time:start.Add(time.Duration(a.LastBlockHeight())*time.Second)})}
+ step:=func(h int64,txs ...[]byte)[]*abci.ExecTxResult{
+  t.Helper()
+  res,err:=a.FinalizeBlock(&abci.RequestFinalizeBlock{Height:h,Time:start.Add(time.Duration(h)*time.Second),
+   NextValidatorsHash:validators.Hash(),Txs:txs})
+  require.NoError(t,err);_,err=a.Commit();require.NoError(t,err)
+  assertBankSupply(t,a);return res.TxResults
+ }
+ step(1);ctx:=view()
+ require.NoError(t,k.InitNative(ctx,a.AuthKeeper))
+ fee:=p0Amount(t,"0.01")
+ sign:=func(key *secp256k1.PrivKey,msg sdk.Msg)[]byte{
+  t.Helper()
+  acc:=a.AuthKeeper.GetAccount(view(),sdk.AccAddress(key.PubKey().Address()))
+  tx,err:=simtestutil.GenSignedMockTx(rand.New(rand.NewSource(11)),a.TxConfig(),[]sdk.Msg{msg},p0Coins(fee),
+   3000000,restoreChain,[]uint64{acc.GetAccountNumber()},[]uint64{acc.GetSequence()},key)
+  require.NoError(t,err);bz,err:=a.TxConfig().TxEncoder()(tx);require.NoError(t,err);return bz
+ }
+ // Authenticated proposer submits a valid governance message and a real
+ // deposit. It is never executed: the proposer will cancel the proposal.
+ action:=&banktypes.MsgUpdateParams{Authority:a.GovKeeper.GetAuthority(),Params:a.BankKeeper.GetParams(ctx)}
+ proposal,err:=govv1.NewMsgSubmitProposal([]sdk.Msg{action},p0Coins(p0Amount(t,"2")),owner.String(),"",
+  "Disposable native burn integration","Test signed cancellation with actual bank accounting",false)
+ require.NoError(t,err)
+ accepted:=step(2,sign(priv,proposal));require.Len(t,accepted,1);require.Zero(t,accepted[0].Code,accepted[0].Log)
+ ctx=view()
+ id:=gg.StartingProposalId
+ deposited,err:=a.GovKeeper.GetDeposits(ctx,id);require.NoError(t,err);require.Len(t,deposited,1)
+ require.Equal(t,p0Coins(p0Amount(t,"2")),deposited[0].Amount)
+ require.Equal(t,p0Amount(t,"2"),a.BankKeeper.GetBalance(ctx,authtypes.NewModuleAddress(govtypes.ModuleName),p0Denom).Amount)
+ // Wrong signer (a real different account) cannot cancel this proposal.
+ rejected:=step(3,sign(peerKey,govv1.NewMsgCancelProposal(id,peer.String())))
+ require.Len(t,rejected,1);require.NotZero(t,rejected[0].Code)
+ ctx=view()
+ before,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err)
+ require.True(t,before.ExternalBurned.IsZero())
+ seq,err:=gateway.Sequence(ctx);require.NoError(t,err);require.Zero(t,seq)
+ ownerBefore:=a.BankKeeper.GetBalance(ctx,owner,p0Denom).Amount
+ canceled:=step(4,sign(priv,govv1.NewMsgCancelProposal(id,owner.String())))
+ require.Len(t,canceled,1);require.Zero(t,canceled[0].Code,canceled[0].Log)
+ ctx=view()
+ after,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err)
+ require.Equal(t,before.Gross.Add(p0Amount(t,"100")),after.Gross)
+ require.Equal(t,before.ActualSupply.Add(p0Amount(t,"90")).Sub(p0Amount(t,"1")),after.ActualSupply)
+ require.Equal(t,p0Amount(t,"1"),after.ExternalBurned)
+ require.Equal(t,ownerBefore.Add(p0Amount(t,"1")).Sub(fee),a.BankKeeper.GetBalance(ctx,owner,p0Denom).Amount)
+ require.True(t,a.BankKeeper.GetBalance(ctx,authtypes.NewModuleAddress(govtypes.ModuleName),p0Denom).Amount.IsZero())
+ _,err=a.GovKeeper.Proposals.Get(ctx,id);require.Error(t,err)
+ deposits,err:=a.GovKeeper.GetDeposits(ctx,id);require.NoError(t,err);require.Empty(t,deposits)
+ seq,err=gateway.Sequence(ctx);require.NoError(t,err);require.Equal(t,uint64(1),seq)
+ audit,err:=k.AuditBurns(ctx,100);require.NoError(t,err);require.Equal(t,uint64(1),audit.PassportRecords)
+ // Retry after cancellation must not generate another burn.
+ repeated:=step(5,sign(priv,govv1.NewMsgCancelProposal(id,owner.String())))
+ require.Len(t,repeated,1);require.NotZero(t,repeated[0].Code)
+ ctx=view();seq,err=gateway.Sequence(ctx);require.NoError(t,err);require.Equal(t,uint64(1),seq)
+ preSlash,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err);require.Equal(t,after.ExternalBurned,preSlash.ExternalBurned)
+ // Also test the actual runtime-injected staking keeper (not a manually
+ // constructed replacement). No evidence authorization is asserted by
+ // this direct privileged call, and its cache is deliberately discarded.
+ trial,_:=ctx.WithExecMode(sdk.ExecModeFinalize).CacheContext()
+ residual,err:=a.StakingKeeper.Slash(trial,sdk.ConsAddress(validators.Validators[0].Address),
+  ctx.BlockHeight(),1,sdkmath.LegacyNewDecWithPrec(1,1))
+ require.NoError(t,err);require.Equal(t,p0Amount(t,"0.1"),residual)
+ postSlash,err:=k.VerifyBlockSettlement(trial);require.NoError(t,err)
+ require.Equal(t,preSlash.ActualSupply.Sub(residual),postSlash.ActualSupply)
+ require.Equal(t,preSlash.ExternalBurned.Add(residual),postSlash.ExternalBurned)
+ seq,err=gateway.Sequence(trial);require.NoError(t,err);require.Equal(t,uint64(2),seq)
+ seq,err=gateway.Sequence(ctx);require.NoError(t,err);require.Equal(t,uint64(1),seq)
+ t.Log("PASS runtime-injected SDK governance signed submit/cancel, unauthorized and replay rejected, actual staking slash via DI, raw monetary issuance intact")
+}

@@ -557,3 +557,8 @@ existing operation adapter, governance deposit charge/refund and empty
 no-op in discarded caches. Cross-source burns rejected, mint not exposed.
 Actual app dependency injection and authenticated decision paths remain
 open; CI pending. No live change.
+
+NativeBurnDI candidate registers exact staking/gov bank interfaces
+before raw bank providers in guarded runtime overlay. Signed governance
+submission/cancellation and real injected staking keeper regression,
+ordinary daemon and four-validator integration not changed. CI pending.

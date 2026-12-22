@@ -10,7 +10,8 @@ def replace_once(text,old,new):
     if text.count(old)!=1:raise ValueError("unexpected SDK app integration anchor: "+old)
     return text.replace(old,new)
 
-def run(rarity_service=False):
+def run(rarity_service=False,burn_runtime=False):
+    if rarity_service and burn_runtime:raise ValueError("choose one isolated overlay")
     config=CHAIN/"app/app_config.go"
     app=CHAIN/"app/app.go"
     with tempfile.TemporaryDirectory(prefix="inpinity-p0-overlay-") as tmp:
@@ -47,18 +48,31 @@ def run(rarity_service=False):
     app.SetAnteHandler(recorder.Ante(app.AnteHandler()))
     app.SetPostHandler(recorder.Post)
     if err := app.Load(loadLatest); err != nil {''')
+        if burn_runtime:
+            text=replace_once(text,'AppConfig(),','''p0money.NativeBurnDI(p0money.NativeBurnBindings{
+                Key:appOpts.Get("p0-monetary-key").(*storetypes.KVStoreKey),
+                Config:p0money.Config{ChainID:appOpts.Get("p0-burn-chain").(string),
+                    Denom:"uinpi",Root:p0money.GenesisRoot,StartHeight:2},
+            }),
+            AppConfig(),''')
         (tmp/"app.go").write_text(text)
         overlay=tmp/"overlay.json"
         files={str(config):str(tmp/"app_config.go"),str(app):str(tmp/"app.go")}
         tags="p0_integration"
+        selection="^TestP0NativeIntegratedBank$"
+        if burn_runtime:
+            tags+=",burn_runtime"
+            selection="^TestP0NativeBurnRuntime$"
         if rarity_service:
             from rarity_service_overlay import prepare
             prepare(tmp,files)
             tags+=",rarity_service"
         overlay.write_text(json.dumps({"Replace":files}))
-        subprocess.run(["go","test","-mod=readonly","-overlay="+str(overlay),"-tags="+tags,"-run","^TestP0Native","-count=1","-v","./app"],cwd=CHAIN,check=True)
+        subprocess.run(["go","test","-mod=readonly","-overlay="+str(overlay),"-tags="+tags,"-run",selection,"-count=1","-v","./app"],cwd=CHAIN,check=True)
 if __name__=="__main__":
     import argparse
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--rarity-service",action="store_true")
-    run(parser.parse_args().rarity_service)
+    parser.add_argument("--burn-runtime",action="store_true")
+    args=parser.parse_args()
+    run(args.rarity_service,args.burn_runtime)
