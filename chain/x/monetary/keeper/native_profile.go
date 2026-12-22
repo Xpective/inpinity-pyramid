@@ -50,5 +50,6 @@ func(k Keeper) SettleNativeBlock(ctx sdk.Context,staking VotingStaking,distribut
  cache,write:=ctx.CacheContext()
  if err:=k.EmitBlock(cache);err!=nil{return err}
  if err:=k.AllocateDecidedCommit(cache,staking,distribution);err!=nil{return err}
+ if _,err:=k.ProcessRarityExpiries(cache,NativeExpiryBatch);err!=nil{return err}
  write();return nil
 }

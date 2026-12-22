@@ -105,7 +105,9 @@ func (k Keeper) Init(ctx sdk.Context,genesis sdkmath.Int)error{
  s:=State{k.config,0,genesis,genesis,sdkmath.ZeroInt(),sdkmath.ZeroInt()}
  if err:=k.invariant(cache,s);err!=nil{return err}
  for _,b:=range buckets{if !k.balance(cache,ModuleName+"_"+b).IsZero(){return fmt.Errorf("unexpected initial reserve")}}
- if err:=k.save(cache,s);err!=nil{return err};write();return nil
+ if err:=k.save(cache,s);err!=nil{return err}
+ cache.KVStore(k.key).Set([]byte(expiryVersion),[]byte("1"))
+ write();return nil
 }
 // EmitBlock is a privileged keeper method, not a transaction endpoint.
 // Candidate mapping: first eligible committed block = ordinal 1; each

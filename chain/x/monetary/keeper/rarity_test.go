@@ -105,3 +105,52 @@ func TestCompleteRosterRejectsOmissionsAndPreservesCanonicalShare(t *testing.T){
  fund,err=k.RarityFund(ctx,1);require.NoError(t,err);require.True(t,fund.Closed)
  require.True(t,fund.Remaining.IsZero())
 }
+
+
+func TestIndexedExpiryBacklogAndLegacyRebuild(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close()
+ k,b,ctx,_:=open(t,db,false);k.bank=vaultBank{b}
+ require.NoError(t,k.Init(ctx,sdkmath.ZeroInt()))
+ for h:=int64(2);h<=5;h++{ctx=ctx.WithBlockHeight(h);require.NoError(t,k.EmitBlock(ctx))}
+ makeFund:=func(slot,expiry uint64){
+  f:=eligibility.Fund{Chain:k.config.ChainID,Root:k.config.Root,BlockHash:strings.Repeat("a",64),Policy:rarity.PolicyV1,Height:slot+1,Ordinal:slot,Slot:slot}
+  key:=secp256k1.GenPrivKey()
+  rec:=eligibility.Receipt{Fund:f,Owner:hex.EncodeToString(key.PubKey().Address()),TxIndex:0,TxHash:strings.Repeat(string(rune('b'+slot)),64)}
+  raw,err:=rec.SignBytes();require.NoError(t,err)
+  sig,err:=key.Sign(raw);require.NoError(t,err)
+  resolver:=vaultResolver{0:eligibility.Observed{Receipt:rec,PaidFee:sdkmath.OneInt(),FeeDenom:"uinpi",SingleAuthenticatedSigner:true}}
+  require.NoError(t,k.ReserveRarity(ctx,resolver,f,sdkmath.OneInt(),sdkmath.NewInt(11),expiry,[]eligibility.Signed{{Receipt:rec,PublicKey:key.PubKey().Bytes(),Signature:sig}}))
+ }
+ makeFund(1,5);makeFund(2,5);makeFund(3,6)
+ // Simulate a pre-index store, no changes to fund or admission records.
+ store:=ctx.KVStore(k.key);store.Delete([]byte(expiryVersion))
+ for _,pair:=range [][2]uint64{{5,1},{5,2},{6,3}}{store.Delete(expiryKey(pair[0],pair[1]))}
+ _,err:=k.ProcessRarityExpiries(ctx,1);require.ErrorContains(t,err,"explicit migration")
+ require.ErrorContains(t,k.RebuildRarityExpiryIndex(ctx,2),"incomplete")
+ require.False(t,store.Has([]byte(expiryVersion)))
+ require.NoError(t,k.RebuildRarityExpiryIndex(ctx,3))
+ require.Error(t,k.RebuildRarityExpiryIndex(ctx,3))
+ before,err:=k.ProcessRarityExpiries(ctx,1);require.NoError(t,err);require.Empty(t,before.Slots)
+ ctx=ctx.WithBlockHeight(6);require.NoError(t,k.EmitBlock(ctx))
+ // Corrupt a later due key: the whole batch must roll back, not release
+ // earlier funds and then silently report completion.
+ store=ctx.KVStore(k.key);store.Set(expiryKey(5,2),[]byte("bad"))
+ _,err=k.ProcessRarityExpiries(ctx,2);require.Error(t,err)
+ f,err:=k.RarityFund(ctx,1);require.NoError(t,err);require.False(t,f.Closed)
+ store.Set(expiryKey(5,2),[]byte("1"))
+ supply:=b.GetSupply(ctx,"uinpi").Amount
+ reserve:=k.balance(ctx,ModuleName+"_rarity")
+ result,err:=k.ProcessRarityExpiries(ctx,1);require.NoError(t,err)
+ require.Equal(t,[]uint64{1},result.Slots);require.Equal(t,sdkmath.NewInt(11),result.Released);require.True(t,result.MoreDue)
+ f,err=k.RarityFund(ctx,2);require.NoError(t,err)
+ require.Error(t,k.ClaimRarity(ctx,2,f.Claims[0].Owner),"expired backlog cannot pay")
+ result,err=k.ProcessRarityExpiries(ctx,1);require.NoError(t,err)
+ require.Equal(t,[]uint64{2},result.Slots);require.False(t,result.MoreDue)
+ require.Equal(t,reserve,k.balance(ctx,ModuleName+"_rarity"));require.Equal(t,supply,b.GetSupply(ctx,"uinpi").Amount)
+ held,err:=k.rarityHeld(ctx);require.NoError(t,err);require.Equal(t,sdkmath.NewInt(11),held)
+ ctx=ctx.WithBlockHeight(7);require.NoError(t,k.EmitBlock(ctx))
+ result,err=k.ProcessRarityExpiries(ctx,1);require.NoError(t,err);require.Equal(t,[]uint64{3},result.Slots)
+ held,err=k.rarityHeld(ctx);require.NoError(t,err);require.True(t,held.IsZero())
+ result,err=k.ProcessRarityExpiries(ctx,1);require.NoError(t,err);require.Empty(t,result.Slots)
+ require.False(t,result.MoreDue)
+}

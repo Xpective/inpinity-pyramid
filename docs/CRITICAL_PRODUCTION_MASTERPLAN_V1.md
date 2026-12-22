@@ -1179,3 +1179,21 @@ Original confirmed memo fixture retained as independent matrix variant.
 New CI pending; no claim that regular-msg network has passed yet, no
 production wiring or independent operator certification. F1–F6 and all
 H1–H10 gates remain binding.
+
+
+### Rarity expiry queue candidate (H4/F6)
+3388b9c repository checks SUCCESS; memo network and isolated protocol jobs
+SUCCESS; regular-msg network and remaining serial Go regression in progress
+at review. New expiry index uses canonical decimal ordinal/slot order,
+maintained atomically with fund/reserve state. Fresh initialization marks
+index complete; legacy stores require explicit bounded rebuild with full
+held-reserve reconciliation, no partial migration. ProcessRarityExpiries
+reads at most limit+1 keys, closes iterator before writes, atomically
+releases due reserves in bounded deterministic batches; native candidate
+settlement processes eight entries per block. Claims reject expired
+ordinals independently of backlog. No bank transfer or mint from expiry.
+Regression covers equal deadlines, backlog, future entry, corruption,
+legacy rebuild failure, reserve/supply conservation and idempotent empty
+sweep. Default eight/max sixteen are engineering candidates, not an
+approved economic policy. Larger legacy histories need separate paginated
+migration. CI pending. No production gate closed, no live activation.

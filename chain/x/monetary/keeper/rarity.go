@@ -42,6 +42,12 @@ func(k Keeper) saveFund(ctx sdk.Context,f RarityFund,held sdkmath.Int)error{
  store:=ctx.KVStore(k.key)
  store.Set(rarityKey(f.Fund.Slot),raw)
  store.Set([]byte("rarity-held/v1"),[]byte(held.String()))
+ // Legacy stores are not implicitly marked complete by a single write.
+ // Fresh stores and explicitly rebuilt stores maintain the full index.
+ if string(store.Get([]byte(expiryVersion)))=="1"{
+  key:=expiryKey(f.Expiry,f.Fund.Slot)
+  if f.Closed{store.Delete(key)}else{store.Set(key,[]byte("1"))}
+ }
  return nil
 }
 func(k Keeper) currentOrdinal(ctx sdk.Context,s State)bool{
