@@ -306,3 +306,11 @@ identities. Full million-digit test in CI; bounded to rows 1001–1048.
 Original artifacts remain untouched. No canonical on-chain commitment or
 reward rights activated. Previous cd0d034 both CI passed (50921376351,
 50921376101); latest local operator acceptance not yet supplied.
+
+Native denomination rehearsal --wide: separate disposable uinpi base
+candidate, inpi display exponent 18, 3-INPI allocation, 1-INPI self bond,
+1/2-INPI governance deposit candidates, real bank metadata, pool, stake,
+validator power and F1 outstanding/commission reads. Default SDK reduction
+remains 10^6; 1 INPI would have power 10^12 and cap is unsafe at that
+reduction. Does not change global SDK config or test a 10^18 reduction,
+actual F1 withdrawal or final native denom. New CI pending.

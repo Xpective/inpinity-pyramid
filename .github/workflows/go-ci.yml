@@ -66,6 +66,9 @@ jobs:
       - name: Fresh disposable INPI denomination rehearsal
         run: python -B scripts/inpi_denom_drill.py
         timeout-minutes: 8
+      - name: Disposable 18-decimal metadata and actual staking-power rehearsal
+        run: python -B scripts/inpi_denom_drill.py --wide
+        timeout-minutes: 8
       - name: Four equal-power validators, outage and catch-up
         run: python -B scripts/validator_drill.py
         timeout-minutes: 8

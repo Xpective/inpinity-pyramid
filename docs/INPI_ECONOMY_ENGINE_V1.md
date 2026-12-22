@@ -416,3 +416,8 @@ module or native denomination selection.
 SDK laboratory also tests partial final issuance of 101 base units at the
 cap and no remint after burn. Open synthetic Rarity fund survives a
 candidate halving and isolated DB restart. No live height/ordinal rule.
+
+Native wide drill is a separate disposable uinpi candidate with display
+inpi, exponent 18 and existing 10^6 SDK reduction. It observes actual
+staking and F1 reward state without choosing the production denomination
+or validating a new reduction. 10^18 reduction remains an open blocker.

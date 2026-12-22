@@ -188,7 +188,7 @@ def running(binary, home, env, network, last, peer=None, *, probe_http=False):
 
 @contextmanager
 def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=False, denom="stake", native_probe=None):
-    require(denom in ("stake", "inpi"), "Unsupported disposable native denomination")
+    require(denom in ("stake", "inpi", "uinpi"), "Unsupported disposable native denomination")
     require(native_probe is None or probe_http, "Native probe requires API listeners")
     if probe_http:
         # Distinct ephemeral listeners; never use the operator's fixed local ports.
