@@ -11,6 +11,16 @@ import (
 )
 
 func run(args []string, out io.Writer) error {
+	if len(args) == 3 && args[0] == "--study-pages" {
+		result, err := commitment.VerifyStudyPages(args[1], args[2], 4096)
+		if err != nil {
+			return err
+		}
+		return json.NewEncoder(out).Encode(result)
+	}
+	if len(args) < 1 || len(args) > 2 {
+		return fmt.Errorf("invalid knowledgeverify arguments")
+	}
 	f, err := os.Open(args[0])
 	if err != nil {
 		return err
@@ -40,8 +50,8 @@ func run(args []string, out io.Writer) error {
 }
 
 func main() {
-	if len(os.Args) < 2 || len(os.Args) > 3 {
-		fmt.Fprintln(os.Stderr, "usage: knowledgeverify PROOFS.json [RECEIPT.json]")
+	if len(os.Args) < 2 || len(os.Args) > 4 {
+		fmt.Fprintln(os.Stderr, "usage: knowledgeverify PROOFS.json [RECEIPT.json] | --study-pages ROOT EXPECTED_TAIL")
 		os.Exit(2)
 	}
 	if err := run(os.Args[1:], os.Stdout); err != nil {

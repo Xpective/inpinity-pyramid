@@ -282,3 +282,33 @@ Next: Go cross-language envelope verification, authenticated history
 index and independent chain anchors; private Genome recovery remains
 separate. No active AI state, automatic scheduler, on-chain write,
 reward or migration.
+
+
+### Independent Go study verification
+
+The existing x/ai/commitment package and knowledgeverify CLI now
+accept the Python paged study archive through --study-pages ROOT
+EXPECTED_TAIL. The Go verifier reads bounded content-addressed pages,
+checks exact canonical ASCII/integer JSON (the current study profile),
+SHA-256 domain separation, page sequence, passport reconstruction,
+100-block window arithmetic, chain/genesis identity, gaps, change
+labels and referenced content hashes. Duplicate keys, alternative
+encodings, missing or corrupted objects and rehashed forged passport
+fields fail closed. No mutable head or external network access.
+The legacy Genome V3 proof and registry receipt verifier is unchanged.
+
+**Super-Idee — Two-language verification boundary:** Go proves envelope
+integrity relative to an external archive tail. Python separately
+replays the actual celestial and Flower computations. The Go result
+explicitly sets semantic_replay_verified=false, chain_anchor_verified=false
+and stored_on_chain=false. Integrity is not a source-truth, availability
+or learning-activation claim. The current content adapter uses only
+ASCII strings and integer JSON numbers; other profiles must be versioned.
+
+A fresh Python vector generator creates three pages, four passports
+(windows 100,200,400,500), two unique contents and a historical return.
+Go CI consumes those actual files, not a manually copied fixture.
+Canonical encoding and corruption/rehashed-passport tests added.
+The Go CLI uses a 4096-page scan limit; the library accepts a bounded
+configurable limit. Linear verification remains a prototype, not
+an authenticated random-access index. No consensus or migration.

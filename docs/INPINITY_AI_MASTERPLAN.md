@@ -1254,3 +1254,8 @@ See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#genome-v3-recovery-adapter--selec
 ### Infinite Knowledge Archive V1
 
 See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#infinite-knowledge-archive-v1--paged-content-addressed-study-history). Immutable content-addressed pages retain original research passports and deduplicate unchanged content. Full-prefix linear verification and historical lookup are local only. Authenticated indexing, private Genome paging and on-chain integration remain open. No automatic training or publication.
+
+
+### Knowledge Verification Bridge
+
+Independent Go envelope verification of the Python study-page archive in the existing commitment package. Semantic research replay stays outside consensus; cross-language CI vectors are generated from actual Python code. Authenticated indexing, signer policy and active-state recovery remain open.

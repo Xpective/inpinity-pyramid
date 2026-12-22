@@ -600,3 +600,8 @@ Existing selected V3 artifacts can be captured locally, revalidated and restored
 ## 23. Infinite Knowledge Archive — content reuse
 
 Celestial and Flower study passports can be archived in linked immutable pages with separately addressed reusable research content. Historic lookup verifies the selected full prefix. Original passport hashes remain unchanged. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#infinite-knowledge-archive-v1--paged-content-addressed-study-history). No active AI restore, chain inclusion or astronomical source validation implied.
+
+
+## 24. Knowledge Verification Bridge
+
+The existing Go commitment verifier now checks the archive page chain, original passport identities and content hashes independently from Python. Semantic replay of Celestial and Flower studies remains in Python. No live chain anchor, active AI mutation or on-chain commitment. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#independent-go-study-verification).
