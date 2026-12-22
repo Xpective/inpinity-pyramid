@@ -293,7 +293,7 @@ def paid_transfer(binary,home,env,rpc,port,api,network,recipient):
     def claim(memo,success):
         tx=json.loads(cli("tx","bank","send","validator0",recipient,"1"+DENOM,"--note",memo,
                          "--chain-id",network,"--node",f"tcp://127.0.0.1:{port}","--fees",str(fee)+DENOM,
-                         "--gas","3000000","--broadcast-mode","sync","--yes","--output","json"))
+                         "--gas","30000000","--broadcast-mode","sync","--yes","--output","json"))
         require(number(tx.get("code",0))==0,"claim CheckTx")
         txid=tx["txhash"].lower();deadline=time.monotonic()+40
         while True:
@@ -445,12 +445,24 @@ def drill(tmp):
             require(number(response.get("code",0))==0 and number(response["height"])==height,"fund peer query")
             funds.append(json.loads(base64.b64decode(response["value"],validate=True)))
         require(all(f==transfer["rarity_fund"]["fund"] for f in funds),"rarity fund divergence after restart")
-        evidence=verify_headers(capture(primary,network,[block_record(primary,height,network=network)]))
+        # Compare 100 contiguous historical headers including the payout
+        # and restart window, using each validator's own block database.
+        start_height=height-99
+        require(start_height>=2,"historical native window too short")
+        rows=[block_record(primary,h,network=network) for h in range(start_height,height+1)]
+        for node in nodes[1:]:
+            require([block_record(node[-1],h,network=network) for h in range(start_height,height+1)]==rows,
+                    "historical native validator state divergence")
+        evidence=verify_headers(capture(primary,network,rows))
+        require(len(evidence["rows"])==100,"signed native historical window")
+        history_report={"first_height":start_height,"last_height":height,"matched_blocks":100,
+                        "four_local_validator_databases":True,"history_sha256":digest(rows),
+                        "following_block":evidence["following_block"],"independent_operator_test":False}
         require(evidence["app_hash_after_h"]==second["app_hash"] and evidence["total_power"]==400 and evidence["signed_power"]>266,"native signed checkpoint")
         body={"schema":"inpinity.native-network.study.v1","network":network,"genesis_root":ROOT,"denom":DENOM,
               "power_reduction":str(UNIT),"validators":4,"power":400,"checkpoints":[first,second],
               "actual_bank_supply_and_reserves_checked":True,"one_validator_restart_checked":True,
-              "range_state_proofs":[range_before,range_after],"paid_transfer":transfer,
+              "range_state_proofs":[range_before,range_after],"paid_transfer":transfer,"historical_comparison":history_report,
               "automatic_f1_distribution":True,"f1_policy":"current ordinal reward weighted by previous decided commit signers",
               "signed_power":evidence["signed_power"],"production_authorized":False,"existing_chain_mutated":False}
         return {"body":body,"report_sha256":digest(body)}

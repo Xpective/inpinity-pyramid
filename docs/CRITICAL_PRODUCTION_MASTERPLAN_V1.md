@@ -697,3 +697,11 @@ policy; memo is temporary fixture transport and not an approved interface.
 Timing-sensitive network test and latest CI pending. No production gate
 closed or live mutation. Final F3/DEC-002, regular release wiring and
 independent F5 validators still mandatory.
+
+Native rarity drill explicitly budgets 30M gas for full stored Genesis
+digit verification (two ~1MB reads at SDK gas cost 3/base byte, plus
+settlement). Test-only limit, not a normative production gas design.
+Four distinct local node databases now compare 100 consecutive native
+historical header records and verify the terminal signed H/H+1-linked
+window. This extends F5 local precursor only; independently managed nodes
+and externally retained trust anchors remain mandatory. CI pending.
