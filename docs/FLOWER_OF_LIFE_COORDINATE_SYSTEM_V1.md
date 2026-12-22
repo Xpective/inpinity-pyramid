@@ -735,3 +735,8 @@ Versioned isolated archive binds exact previous public checkpoint export bytes/p
 ### 48B. Isolated Private Genome SDK Admission (Phase 49B)
 
 Existing tagged AI protobuf services gain opaque private commitment submission, exact record/head reads and a provisional fixed admission gas charge. Correct tagged test selection and extend signed ABCI paired-state drill. New CI required; no production registration, private state proof or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49b--isolated-private-genome-sdk-admission).
+
+
+### 48C. Private Genome Cryptographic State Proofs (Phase 49C)
+
+Prefix-8 membership, same-root head and whole-prefix absence use existing IAVL and multistore verification. Signed successor/adjacent observations require retained external anchors. Extend actual ABCI proof and cold restore regression; no private opening, semantic truth or independently authenticated genesis proof. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49c--private-genome-cryptographic-state-proof-candidate).

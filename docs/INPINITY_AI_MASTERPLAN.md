@@ -1394,3 +1394,8 @@ Versioned complete keeper archive preserves existing public checkpoint archive b
 ### Phase 49B — Isolated Private Genome SDK admission
 
 Extend existing tagged KnowledgeMsg/KnowledgeQuery services with opaque signed admission, exact record/head queries and provisional deterministic gas. Include previously omitted tagged PrivateGenome tests and paired signed ABCI replay after cold recovery. New CI required; no independent state proof, live registration or migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49b--isolated-private-genome-sdk-admission).
+
+
+### Phase 49C — Private Genome state proofs
+
+Prefix-8 record membership, same-root head selection and full namespace nonmembership via existing IAVL/multistore verification. Offline signed successor and adjacent header proof modes; actual historical proof and cold recovery tests prepared. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49c--private-genome-cryptographic-state-proof-candidate). No independently authenticated anchor or private opening proof.

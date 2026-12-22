@@ -1904,3 +1904,8 @@ state or production readiness: these are same-host disposable nodes.
 The report binds verifier observations, not remote binary attestations.
 No production deployment, consensus change, live migration or F/H closure.
 New CI pending.
+
+
+### Phase 49C private state proof candidate
+
+49A f05b0e2 repository and Go CI passed (tagged private archive tests subsequently included by 49B). 49B 87d8a2d repository/ordinary Go/native jobs passed; isolated job reached final public network drill, conclusion pending at review. Add prefix-8 record/head/empty proof profiles, signed successor/adjacent CLI modes, actual ABCI historical proof and second cold recovery regression. Preserve concurrent P0 through d9279f8. New CI required. Actual private signed-header CLI and four-validator acceptance remain open. No P0 closure, production admission or migration; F1–F6 and H1–H10 remain priorities.

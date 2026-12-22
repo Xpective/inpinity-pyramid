@@ -1850,3 +1850,71 @@ The next stage must verify prefix-8 IAVL/multistore evidence and
 signed headers, then exercise actual four-validator network
 transactions and recovery. No production authorization or live
 migration; F1–F6 and H1–H10 remain binding.
+
+
+### Phase 49C — Private Genome cryptographic state proof candidate
+
+49A f05b0e2 repository and Go CI completed successfully; 49B
+87d8a2d repository, ordinary Go and native network jobs passed.
+Its isolated AI job reached the final public multi-epoch network
+drill, after tagged keeper and signed ABCI tests. Final isolated
+job conclusion still pending at review. Preserve concurrent P0
+changes through d9279f8.
+
+Three proof profiles use the existing IAVL/multistore proof runtime:
+(1) PrivateKey(window) is prefix 8 plus big-endian uint64 window;
+VerifyPrivateRecord checks membership at actual declared inclusion
+height H, expected network, root label, authority, opaque hash,
+record digest, canonical encoding, predecessor fields, bounded
+window and gap arithmetic.
+(2) PrivateHeadKey is prefix 8 plus zero uint64. VerifyPrivateHead
+binds the eight-byte pointer and its selected record to one
+retained AppHash and observation height. It does not independently
+prove the absence of newer orphan rows or a newer network tip.
+(3) PrivateEmptyPrefixKey is bare prefix 8. VerifyPrivateEmpty
+reuses the existing namespace boundary nonmembership verifier,
+including the authenticated adjacent-neighbor check. A missing
+head, missing bare key alone, unprovable empty tree, absent store,
+or unauthenticated response is insufficient. Prefix 7 public
+proofs and prefix 8 private proofs are not interchangeable.
+
+**Super-Idee — Historical Proof Continuity:** extend the real
+signed ABCI fixture to obtain actual store proofs after failed
+atomic admission at height 113, successful record at 114, and
+second private head at 202. Challenge incorrect root, wrong
+height/authority/commitment, modified bytes, missing proof,
+public-prefix substitution, old record substituted for new
+head, and bare prefix absence after population. Perform a second
+cold database recovery including both private records, reverify
+all three historical proofs, and compare the next committed
+AppHash across original, earlier restored and newly restored
+instances. These are new test expectations, not measured results.
+No state migration or network broadcasting.
+
+Two new offline checkpointverify modes use existing signed header
+and adjacent-header verification:
+```bash
+go run ./cmd/checkpointverify --private-genome-state SUCCESSOR NETWORK GENESIS AUTHORITY COMMITMENT RECORD WINDOW INCLUDED_HEIGHT < evidence.json
+go run ./cmd/checkpointverify --private-genome-head ANCHOR NETWORK GENESIS AUTHORITY AS_OF TRUST_SECONDS LAST_HEIGHT < evidence.json
+```
+Run from chain/. State input has following (existing adjacentEntry
+commit/validators format) and state (existing Evidence encoding).
+Head input has entries, head and record (explicit null for empty
+prefix). No study witness or private opening is submitted. The
+first mode checks an externally retained signed H+1 header hash;
+the second checks linked signed headers from an externally retained
+anchor with explicit verification time, bounded trust period and
+final observation height. The last header commits to state after
+H=last_height-1. The root must be independently authenticated by
+the caller; these tools do not independently establish a genesis
+state, latest network tip, first appearance, transaction inclusion,
+hidden opening, backup availability or semantic replay. Genesis
+root and authority arguments are expected identity metadata, not
+independent genesis or authority configuration proofs. CLI negative
+envelope tests added; actual private signed-header CLI integration
+is a next-step network test, not yet observed. Existing public
+proof modes unchanged except shared empty-prefix helper.
+New CI required. Next 49D: actual private signed transactions,
+externally pinned successor observations and recovery across four
+disposable validators. F1–F6 and H1–H10 remain binding; no P0
+closure, production registration or live migration.

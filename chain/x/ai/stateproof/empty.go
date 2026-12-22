@@ -22,7 +22,10 @@ func EmptyPrefixKey()[]byte{
 // A missing store, unprovable empty tree, query error, or nil proof is
 // not an empty-keeper certificate. It never authenticates the root itself.
 func VerifyEmpty(appHash []byte,stateHeight uint64,e Evidence)error{
- key:=EmptyPrefixKey()
+ return verifyEmptyPrefix(appHash,stateHeight,e,EmptyPrefixKey())
+}
+
+func verifyEmptyPrefix(appHash []byte,stateHeight uint64,e Evidence,key []byte)error{
  if len(appHash)!=32||stateHeight==0||stateHeight>uint64(1<<63-1)||
   !bytes.Equal(e.Key,key)||len(e.Value)!=0||e.Proof==nil||len(e.Proof.Ops)!=2{
   return fmt.Errorf("invalid empty checkpoint evidence")
