@@ -1497,3 +1497,8 @@ Time Navigator CI 51110933536 / 51110933469 in progress at review. Add read-only
 ### AI Celestial Explorer candidate
 
 At 5e69d85 AI Python suite passed, remaining repository and Go jobs in progress at review. Add fixed read-only same-origin AI bridge, report identity/hash check and alternative-triple display/export. New CI required. No training, promotion, P0 gate closure or migration.
+
+
+### AI Celestial hash correction and Flower symmetry candidate
+
+2a7f4ca Go CI 51112996508 passed; repository 51112996641 failed mobile browser report hash after successful 89 bridge/unit tests. Existing Python language-report domain ends in literal backslash-zero, unlike catalogue NUL. Correct browser only, preserve historical hashes. New CI needed. Add bounded read-only D6 axial symmetry study; no SDK, P0 closure or migration.

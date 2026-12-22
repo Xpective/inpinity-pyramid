@@ -151,3 +151,8 @@ isolierte native Testchain und erst nach separater Freigabe on-chain.
 ### Celestial hypothesis receipts
 
 PFCS section 18 adds a local read-only report using existing commitment primitives, fixed ratio policy and same-catalog alternative triples. No independent holdout, training or promotion. Future checkpoint evidence must distinguish descriptive results from reviewed knowledge.
+
+
+### Exact Flower symmetry evidence
+
+PFCS section 20 adds a read-only D6 pattern fingerprint and exact invariant report. Same fingerprint means equivalence under the defined origin-centered dihedral operations, not equivalence of physical or linguistic meaning. No automatic knowledge promotion or on-chain integration.

@@ -55,6 +55,11 @@ def demo():
 
 
 def run(args):
+    if args.command == "flower-symmetry":
+        from knowledge import flower_symmetry
+        if args.expected is not None:
+            raise ValueError("flower-symmetry is a read-only study")
+        return flower_symmetry.run(args.cell)
     if args.command == "celestial-lab":
         from knowledge import celestial_lab
         if args.expected is not None:
@@ -533,6 +538,8 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("visual-memory", help="local visual episode as JSON on stdin")
     commands.add_parser("visual-status")
+    flower = commands.add_parser("flower-symmetry", help="exact D6 axial symmetry study")
+    flower.add_argument("--cell", action="append", required=True, help="q,t axial coordinates; use --cell=-1,0 for negative values")
     from knowledge import celestial_lab
     sky = commands.add_parser("celestial-lab", help="read-only geometric hypotheses and alternative triples")
     sky.add_argument("--catalogue", type=Path, default=celestial_lab.CATALOG)

@@ -5,7 +5,8 @@
   let cat,pin,names=new Map(),report=null,seq=0;
   const canonical=x=>Array.isArray(x)?"["+x.map(canonical).join(",")+"]":x!==null&&typeof x==="object"?"{"+Object.keys(x).sort().map(k=>JSON.stringify(k)+":"+canonical(x[k])).join(",")+"}":JSON.stringify(x);
   async function digest(domain,bytes){
-    const pre=encoder.encode(domain+"\x00"),all=new Uint8Array(pre.length+bytes.length);
+    // Existing language-report v1 uses literal backslash + zero, unlike catalogue NUL.
+    const pre=encoder.encode(domain+(domain==="inpinity-language-report-v1"?"\\0":"\x00")),all=new Uint8Array(pre.length+bytes.length);
     all.set(pre);all.set(bytes,pre.length);
     return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",all)),x=>x.toString(16).padStart(2,"0")).join("");
   }
