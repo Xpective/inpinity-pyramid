@@ -1632,3 +1632,8 @@ a09d4f6 full CI passed (51141451705 / 51141451781), four admitted windows at 105
 ### Unified private recovery composition candidate
 
 59d2f58 model repository 51157238033 passed; model Go 51157238124 pending at review. Dictionary repository 51155848368 passed. Add fixed-slot unified manifest with five required components, optional historical Genome V3, explicit detached selection and model/dictionary dependency, ordered Merkle root and declared-row proof, full replay and isolated restore integration tests. New CI required. Private plaintext, independently captured components, unresolved source/runtime dependencies, no production authority or active-state admission. No P0 closure or migration; F1–F6 and H1–H10 remain release priorities.
+
+
+### Coordinated SQLite recovery candidate
+
+048f92b repository CI 51158691999 passed; Go 51158692062 pending at initial review. Add four-database SQLite writer barrier with bounded copy budgets, temporary copies, early reservation release, original five-component verification and separately pinned capture receipt. Actual contention/WAL/rollback and recovery tests prepared. New CI required. No independently authenticated capture time, full application transaction consistency, atomic browser capture, private encryption or native admission. No P0 closure or migration; F1–F6 and H1–H10 remain release priorities.

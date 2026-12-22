@@ -710,3 +710,8 @@ Existing Bigram and evolved NGram models are recovered with their original repor
 ## 45. Unified Private Genome Manifest
 
 Five selected private recovery components and optional historical Genome V3 retain original pins and model-to-dictionary dependency under a distinct ordered Merkle manifest. Build and verify replay the original component verifiers; isolated restore and declared-component membership proofs are provided. No atomic capture or full AI state claim, encryption or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#unified-private-genome-manifest-v1--selected-recovery-composition).
+
+
+## 46. Coordinated Private Genome Capture
+
+Four existing SQLite stores are reserved against normal writers before copying, then the five-component recovery pipeline runs on isolated copies. A separate pinned local receipt records the reported barrier interval and manifest identity. Browser/external dependencies remain separately verified; no global atomic capture, independently authenticated time, active AI admission or migration. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#coordinated-private-genome-capture-v1--sqlite-writer-barrier).

@@ -1467,3 +1467,92 @@ explicitly open. Next: coordinated cross-store capture with
 explicit consistency boundary; encrypted private package and
 reviewed native commitment later. No P0 closure or migration;
 F1–F6 and H1–H10 remain binding.
+
+
+### Coordinated Private Genome Capture V1 — SQLite writer barrier
+
+048f92b unified repository CI 51158691999 passed, including real
+five-component recovery and optional historical Genome V3 tests.
+59d2f58 model repository CI 51157238033 passed; preceding Go runs
+still pending at initial review. No original component schema or
+historical Genome root is changed.
+
+**Super-Idee — Coordinated SQLite Capture Barrier:** explicitly select
+the four existing local SQLite databases (dictionary, lessons,
+memory, visual), detached lesson head and Memory checkpoint,
+original dictionary source mapping, recall artifact directory and
+selected content-addressed model reports. Optionally select a
+previous browser export. The new coordinated_genome module
+acquires BEGIN IMMEDIATE reservations on all four databases in
+canonical absolute path order before copying any pages. Normal
+SQLite writers cannot commit changes while all reservations are
+held. A separate read connection backs up each database to a
+private staging file; no logical database mutations are made.
+Reject missing, symlink or inode-aliased input files, contention,
+copy size mismatch and failed integrity checks. Roll back and close
+all reservations on exit, including failure. Original SQLite may
+manage its ordinary journal/sidecar files. Requires write access
+for reservations and a filesystem supporting normal SQLite locks.
+
+Release every reservation before the potentially expensive
+dictionary imports, learning replay, training and manifest
+verification. Use the existing capture APIs on the frozen copies.
+Original source/evaluation/model objects are checked by their
+selected content pins and replay semantics; they are not locked
+together with the databases. Browser export is separately selected,
+not a simultaneously captured browser memory. Raw database copies
+are temporary and removed before unified manifest publication.
+The four SQLite copies share a stable interval, but this does not
+prove the application's logical multi-database transactions were
+complete at the cut. In particular a multi-step writer could have
+committed one database and not another before the reservation.
+Operator should quiesce application writers before capture; this
+is not an application-wide transactional barrier or distributed
+snapshot. No external process killing or automatic scheduling.
+
+V1 aggregate copied SQLite page budget 8 GiB. Bounded lock
+acquisition and backup progress checks target a 60-second
+reservation budget, not a hard real-time guarantee (SQLite
+integrity checks or blocking filesystem operations can exceed it).
+Expensive replay happens outside the reservation window. Output is
+a new private unified component directory with manifest.json and
+capture-receipt.json. Receipt records the reported local UTC
+interval, elapsed milliseconds, copied page bytes, fixed database
+names and manifest pin. Keep both detached capture and manifest
+pins. Historical replay validates receipt format and profile and
+the original component contents; it cannot independently attest
+that the locks were held or authenticate the recorded wall clock.
+Flags explicitly distinguish the reported barrier from independent
+verification, all-store atomic capture and application consistency.
+
+CLI:
+```bash
+python3 -B chain/ai-engine/active_coordinated_genome.py capture \
+  --dictionary-db DICTIONARY.sqlite --lessons-db LESSONS.sqlite \
+  --memory-db MEMORY.sqlite --visual-db VISUAL.sqlite \
+  --expect-lesson-head LESSON_PIN --expect-memory-checkpoint MEMORY_PIN \
+  --recall-artifacts ARTIFACT_DIRECTORY --dictionary-sources MAP.json \
+  --model-report REPORT.json --output NEW_PACKAGE
+python3 -B chain/ai-engine/active_coordinated_genome.py verify \
+  --root PACKAGE --expect CAPTURE_PIN --expect-manifest MANIFEST_PIN
+python3 -B chain/ai-engine/active_coordinated_genome.py restore \
+  --root PACKAGE --expect CAPTURE_PIN --expect-manifest MANIFEST_PIN \
+  --destination NEW_DIRECTORY
+```
+Repeat --model-report for selected dependencies. Optional
+--browser-export selects an existing export. This coordinated
+profile includes the five required components; historical Genome V3
+can still be composed separately by the existing unified tool.
+No data is uploaded or published. Output is plaintext; use private
+storage, retain independent pins, and never add private data to Git.
+An ordinary failure removes the newly created destination; a crash
+can leave a partial directory and temporary files. No live activation.
+
+Tests prepare real SQLite databases in both journal modes, challenge
+all four reservations from separate connections while copying, check
+post-release writes and isolated copies, contention/failure cleanup,
+aliased inputs, actual five-component capture/restore, wrong ledger
+pin and a rehashed receipt with a false all-store atomicity flag.
+New CI required. Next: encrypted private backup profile, then
+reviewed native commitment and scheduler admission. No production
+authorization, F1–F6 or H1–H10 closure, or live migration.

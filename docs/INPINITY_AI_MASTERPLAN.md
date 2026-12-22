@@ -1369,3 +1369,8 @@ Existing Bigram and order-2/3/4 evolved NGram reports replay against an independ
 ### Unified Private Genome Manifest V1
 
 Compose five required private recovery components and optional historical Genome V3 under a distinct ordered Merkle root, original detached component pins and explicit model-to-dictionary dependency. Full verifier replay and isolated component restore; no simultaneous capture, encryption or on-chain admission. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#unified-private-genome-manifest-v1--selected-recovery-composition).
+
+
+### Coordinated Private Genome Capture V1
+
+Four explicit SQLite writer reservations establish a stable local interval for private database copies, then the existing five-component recovery pipeline runs outside the barrier. Detached capture receipt and manifest pins; separate browser/artifact dependencies, no application transaction or independently verified capture-time claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#coordinated-private-genome-capture-v1--sqlite-writer-barrier).
