@@ -1597,3 +1597,8 @@ fa9c51c first network cycle fully green; a09d4f6 repository 51141451705 passed, 
 ### Portable knowledge evidence vault candidate
 
 a09d4f6 full CI passed (51141451705 / 51141451781), four admitted windows at 105/209/406/505, two distinct contents, 16 validator comparisons, four restarted-node proofs (job 157937969812). a6e6716 repository 51143297227 passed; Go journal replay 51143297170 pending. Add bounded portable public evidence package, strict successful direct SDK message verification, exact admission successor and full archive/journal lineage, fresh-directory restore and real fixture transaction recovery tests. New CI required. No independent trust, full active AI backup, production authorization, P0 closure or migration; F1–F6 and H1–H10 remain release priorities.
+
+
+### Private active lesson-core continuity candidate
+
+273b33f repository CI 51145218953 passed; Vault Go 51145218799 and journal network replay 51143297170 pending at review. Add actual lesson-core ordered snapshot and exact deterministic restoration with detached pins, derived state commitments and explicit local salted association to a verified public vault window. Synthetic network fixture and regression tests prepared. New CI required. Private plaintext must not be published; no full AI state, historic existence claim, on-chain association, production authority, P0 closure or migration. F1–F6 and H1–H10 remain release priorities.

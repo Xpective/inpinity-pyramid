@@ -1334,3 +1334,8 @@ Bounded content-addressed observation evidence pairs, explicit retained policy/t
 ### Knowledge Evidence Vault V1
 
 Multi-epoch network CI passed (100/200/400/500 included at 105/209/406/505). Add portable bounded public archive/journal/transaction package, exact SDK message matching to proven state, full replay and fresh-directory restore. New CI required; no active learning or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-evidence-vault-v1--portable-verified-public-history).
+
+
+### Active Lesson Core Snapshot V1
+
+Private replayable actual lesson-core snapshot, independent head and snapshot pins, derived context/review commitments, isolated SQLite restore and continued-learning tests. Separate salted local association to the verified public Vault. No historical existence claim, full AI backup, publication or live activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-lesson-core-snapshot-v1--private-recoverable-learning).

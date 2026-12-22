@@ -1029,3 +1029,64 @@ network uses actual proof tools). New CI required. Next: read-only
 verified review import in the History Center and separately reviewed
 active learning checkpoint profile. F1–F6 and H1–H10 remain release
 priorities.
+
+
+### Active Lesson Core Snapshot V1 — private recoverable learning
+
+The new knowledge/active_snapshot.py and active_knowledge_snapshot.py
+capture an explicitly selected existing lesson-core SQLite database
+using one read-only transaction and a separately retained expected
+lesson head. They preserve the ordered actual lesson payloads and
+every historical head, replay the existing Core.apply transition,
+and regenerate its state, context/review index, feature index and
+due-review commitments. No change to Core, Genome V3, old research
+passports or the public checkpoint schema. Empty existing ledgers
+are supported; a missing file is not silently treated as empty.
+A bounded 4096-lesson / 64 MiB snapshot uses a detached domain-separated
+pin, selected replay source-file hashes, Python implementation/version
+and Unicode version. It fails closed for a mismatching runtime.
+This fingerprint does not archive a full interpreter, all transitive
+dependencies, external databases or model weights.
+
+Restore requires the independent snapshot and lesson head pins,
+replays into a newly created fixed lessons.sqlite, then captures the
+restored database and demands exact snapshot equality before writing
+a recovery review. No existing directory is overwritten. Recovery is
+not crash-atomic activation of the active AI. The snapshot contains
+PLAINTEXT private lessons and source labels; keep the directory and
+file private, do not commit them to Git, upload to the public Vault
+or publish them on chain. No encryption or automatic backup service
+is provided. Unit tests prepare actual context lessons, conflicting
+labels, correction, exact prediction/history/Merkle proof/review
+reconstruction, subsequent explicit learning on both copies,
+missing ledger, changed source fingerprint, tampering and exclusive
+restore/publication tests. New CI acceptance required.
+
+**Super-Idee — Private Learning Continuity Seal:** separate the private
+replayable snapshot from the public Knowledge Evidence Vault.
+chain/scripts/active_knowledge_link.py independently reruns both
+verifiers, selects an exact admitted public window, then creates a
+local association containing the private snapshot/head/root/version,
+public vault/policy/record/passport pins and a 256-bit random nonce.
+The CLI retains the opening locally and prints only the association
+hash and public window plus explicit limitation flags. A caller can
+verify the same opening with the original snapshot/vault and pins.
+No private text or private snapshot pin is added to the public Vault.
+The salted association is a future commitment candidate, NOT a
+transaction or proof that learning existed at the earlier window.
+Never infer historical capture time from a retrospective association.
+No signing, activation, on-chain state mutation, automatic learning
+or migration. CLI: python3 -B chain/ai-engine/active_knowledge_snapshot.py
+--help; python3 -B chain/scripts/active_knowledge_link.py --help.
+
+The existing disposable multi-epoch network test is extended with a
+synthetic lesson ledger and local association to its actual verified
+window 500. No operator data is read by CI. The Python link unit test
+mocks the public verification boundary; the network candidate
+exercises the full vault verifier. Remaining work includes the
+separate Memory evidence ledger and its referenced artifacts,
+dictionary/source snapshots and model artifacts, coherent multi-store
+capture, explicit consent/authorization and privacy-preserving native
+commitment admission, recovery on a pinned compatible runtime, and
+controlled autonomous scheduling. Full active AI state is NOT yet
+covered. F1–F6 and H1–H10 remain release priorities; no P0 gate closed.

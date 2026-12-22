@@ -354,6 +354,22 @@ def drill(tmp,overlay):
         require([x["tx_hash"] for x in review["records"]]==[x[6]["tx_hash"] for x in records],
                 "vault transaction coverage")
         print("PASS portable knowledge evidence vault",json.dumps(review,sort_keys=True),flush=True)
+        # Separate synthetic private lesson core. Never capture operator data.
+        from knowledge import active_snapshot as private_snapshot, learning_core
+        import active_knowledge_link
+        lesson={"id":"fixture-1","task":"sense","language":"de","word":"Bank",
+                "sentence":"die Bank steht am Fluss","label":"seat","source":"synthetic-fixture"}
+        ledger=tmp/"fixture-lessons.sqlite"
+        core,_=learning_core.transact(ledger,[lesson])
+        private=private_snapshot.capture(ledger,core.head)
+        snapshot_pin=private["snapshot_sha256"]
+        private_snapshot.restore(private,snapshot_pin,core.head,tmp/"fixture-lesson-recovered")
+        association=active_knowledge_link.bind(private,snapshot_pin,core.head,package,package_pin,
+                  journal.check_policy(policy),"500",secrets.token_hex(32))
+        require(association["record_sha256"]==records[-1][3]["RecordSHA256"] and
+                association["historical_learning_existence_verified"] is False and
+                association["stored_on_chain"] is False,"private association boundary")
+        print("PASS private lesson replay and local verified-history association",flush=True)
         print("PASS multi-epoch knowledge continuity",json.dumps({
             "network":network,"windows":[x[0] for x in records],"inclusion_heights":[x[1] for x in records],
             "record_pins":[x[3]["RecordSHA256"] for x in records],"content_pins":content_pins,

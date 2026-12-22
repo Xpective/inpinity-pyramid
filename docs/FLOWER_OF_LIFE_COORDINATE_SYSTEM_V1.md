@@ -680,3 +680,8 @@ Immutable policy-pinned paired header/state proof segments preserve the verified
 ## 39. Knowledge Evidence Vault
 
 Multi-epoch network CI passed with four admitted checkpoints, two content identities and historical proofs after validator restart. Portable bounded public evidence package binds the selected research archive and observation journal with exact successful SDK transaction evidence at each inclusion successor. Full replay and fresh-directory recovery candidate; new CI required. No active AI claim or migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-evidence-vault-v1--portable-verified-public-history).
+
+
+## 40. Active Lesson Core Snapshot
+
+The actual existing local learning ledger can be captured with independent pins, replayed and restored into a separate SQLite database, including derived contexts, review schedules and feature-index commitments. A distinct private salted association to a verified public history window is prepared; it does not prove learning existed at that window or activate or store it on chain. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-lesson-core-snapshot-v1--private-recoverable-learning).
