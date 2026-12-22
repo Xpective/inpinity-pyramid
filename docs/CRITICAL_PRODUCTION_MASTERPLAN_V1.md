@@ -4,6 +4,8 @@
 > **P0 / RELEASE BLOCKER — HÖCHSTE ENTWICKLUNGSPRIORITÄT.**
 > Projektinhaber bestätigt am 22.12.2026 die empfohlenen Lösungsrichtungen, 18 Dezimalstellen und die fortlaufende Pyramid-/Rarity-Epochenarchitektur. Dieses Dokument ist die zentrale Pflichtliste vor Freigabe der jeweils betroffenen produktiven Funktionen. Keine ungeprüfte Live-Aktivierung. Keine neuen Ideen-IDs. Kein Abhaken ohne reproduzierbaren Nachweis.
 
+> **Zusätzliche Pflichtabnahme:** [Sechs Fundament-Gates – 24 Verbesserungen](#p0-pflichtabnahme--sechs-fundament-gates-24-verbesserungen). Alle sechs sind Mainnet-Release-Blocker; vorhandene Teilnachweise bleiben erhalten.
+
 Bestandsbasis: `a35fe89e2f85cf50106e2d23c8def0e07ed85e5a`. Ergänzt [Roadmap](PROTOCOL_ROADMAP.md), [Entscheidungen](OPEN_DECISIONS.md), [ADR-0003](ADR-0003-BLOCK-TO-SLOT.md), [Pyramid-Spezifikation](02_SPEC_PYRAMID.md), [Economy](INPI_ECONOMY_ENGINE_V1.md), [ISBP](SUBBATCH_ARCHITECTURE_V1.md), [ISBP Performance](SUBBATCH_PERFORMANCE_PLAN_V1.md), [AI Economy](AI_ECONOMIC_OBSERVATORY_V1.md), [Matrix](IDEA_TRACEABILITY_MATRIX.md). Neuere Code-/Testnachweise werden weiterverwendet, nicht durch ältere Audit-Aussagen zurückgesetzt. Historische Nachweise bleiben unverändert.
 
 ## 1. Bestätigte Projektentscheidungen und Aktivierungsgrenzen
@@ -576,3 +578,105 @@ legacy mint remains paused, distinct chain ID, no same-chain upgrade.
 CI pending. 411d770 Go tests/vet/build passed before cancellation by
 new commit; fbc672b tagged SDK ante/post payout and failed transfer
 exclusion passed in CI before this follow-up. Full latest CI still needed.
+
+
+## P0-Pflichtabnahme — sechs Fundament-Gates (24 Verbesserungen)
+
+> [!IMPORTANT]
+> **VERBINDLICH / RELEASE BLOCKER / NICHT ÜBERSPRINGEN.**
+> Vom Projektinhaber am 22.12.2026 zusätzlich als Pflichtarbeit bestätigt: alle sechs Gates und jeweils vier Verbesserungen. Vor Freigabe der jeweils betroffenen produktiven Funktionen vollständig abnehmen; alle sechs Gates sind für das öffentliche Mainnet erforderlich. Teilnachweise, lokale CI und isolierte Overlays sind keine Produktionsfreigabe. Bestehende Belege bleiben gültig für ihren jeweiligen Commit und Testumfang. Die Kennungen F1.1–F6.4 sind lokale Aufgabenreferenzen, keine neuen Ideen-IDs.
+
+Bestandsbasis: `2968833902d978ea40cb1ef21d1a65b9d46c46d9`. Die nachfolgende Pflichtabnahme ergänzt P0.1–P0.5 und die bestehenden Recovery-/Release-Gates, ersetzt keine früheren Aufgaben und erzeugt keine neue Konsensregel. Keine Änderung der laufenden stake-Testchain. Status der Kästchen bezeichnet die noch offene **abschließende Abnahme**, nicht das Fehlen sämtlicher Teilimplementierungen.
+
+| Gate | Pflichtgegenstand | Bekannter Teilnachweis vor dieser Ergänzung | Noch erforderliche Endabnahme |
+|---|---|---|---|
+| F1 | Produktions-Genesis Export/Import | App-Roundtrip mit 1 Mio. Slots; CLI-Roundtrip auf Linux-CI 091c495 und macOS 47de6f5 | Reproduzierbare unabhängige Freigabe der endgültigen Genesis und des Ziel-Binarys |
+| F2 | 100+ Blöcke, Restart und Snapshot-Restore | Cold Restore, 100 historische Header und lokaler State Sync in CI (c556da9 / 5385776 dokumentiert) | Wiederholung mit finalem Profil, unabhängigen Providern und verifizierter Fortsetzung |
+| F3 | DEC-002 Block-zu-Slot | Modell-A-Richtung bestätigt; Offline- und isolierte Kandidaten | Normativer Vertrag, gemeinsame DEC-Freigabe und deterministische Integration |
+| F4 | Merkle-Format | Go-/Python-Root, Einzel-/Multiproof- und Range-Vektoren | Formales unabhängiges Review, Versionierung und Freeze |
+| F5 | Unabhängiger AppHash | Mehrere getrennte Prozesse auf gemeinsamem CI-Host | Eigenständig berechneter State auf getrennten Rechnern und vertrauenswürdige Header |
+| F6 | Native uinpi / 18 Stellen | Isoliertes natives Vier-Validator-Netz, 10^18 Power-Reduction und F1; Import-/Withdrawal-Kandidat | Reguläre freigegebene Zielanwendung, vollständige Modul-/Supply-Abnahme und separate Mainnet-Genesis |
+
+### F1 — Produktions-Genesis Export/Import (P0 / Pflicht)
+
+Ziel: dauerhafte Reproduzierbarkeit aller 1.000.000 Genesis-Slots; spätere Fortsetzung darf den ursprünglichen Genesis-Root nicht verändern. Quellen: [GENESIS_PRODUCTION_IMPORT](GENESIS_PRODUCTION_IMPORT.md), [MERKLE_ENCODING_AUDIT](MERKLE_ENCODING_AUDIT.md), Roadmap Gates 3–4.
+
+- [ ] **F1.1 — Canonical Genesis Certificate.** Release-Manifest mit Chain-ID, initial_height, exakt 1.000 Reihen, 1.000.000 Slots, Ganzzahlteilen (3,1), kanonischen 999.999 verwendeten Nachkommastellen je Konstante, Artefakt-/Genesis-Dateihashes, Schema-/Encoding-Version, Root und Binary-Hash. Die vorhandenen vollständigen Eingabeartefakte können 1.000.000 Nachkommastellen enthalten; die ungenutzte letzte Ziffer und die Normalisierung müssen ausdrücklich spezifiziert und getestet werden. Keine stillschweigende Änderung der Leaf-Bytes.
+- [ ] **F1.2 — Full SDK Roundtrip.** Vollständige Genesis in frischem isoliertem Home validieren, importieren, alle Module inventarisieren, exportieren, erneut importieren und re-exportieren. Pyramid-Bytes, Koordinaten, Root, beide Ziffernfolgen und alle relevanten Bank-/Staking-/Modul-Invarianten prüfen. Erwartete Unterschiede bei Exporthöhe, Chain-ID und Signier-/Netzwerkkontext getrennt dokumentieren; keine pauschale AppHash-Gleichheit zwischen unterschiedlichen Chains oder Blockhistorien verlangen.
+- [ ] **F1.3 — Independent Reproduction.** Clean Checkout desselben Release-Commits auf macOS und Linux sowie mindestens einem getrennt administrierten Rechner; gepinnte Toolchain und Artefakte. Go-/Python-Root und kanonischen Pyramid-Exporthash unabhängig berechnen, Laufzeit/Spitzenspeicher protokollieren, Ergebnisse mit vollständigem Manifest und CI-Referenz verbinden. Kein Vertrauen in einen ausschließlich vom Quellnode gelieferten Root.
+- [ ] **F1.4 — Genesis Corruption & Boundary Lab.** Manipulierte Ziffern, fehlende/zusätzliche Daten, falsche Dekompressionslängen, Root/Version, Reihen-/Slot-Anzahl und Padding absichtlich testen; ungültige Daten fail-closed zurückweisen. Grenzen Slot 1, Achse, letzter Genesis-Slot und erster Range-Slot prüfen. Reproduzierbaren Restore-Bericht, freigegebenes Genesis-Manifest und unabhängigen Review hinterlegen.
+
+Endabnahme: alle vier Kriterien bestanden; unveränderter Genesis-Root, exakt identische kanonische Pyramid-Daten über den vollständigen Roundtrip und dokumentierte SDK-Invarianten. Keine Geheimnisse im Manifest.
+
+### F2 — 100+ Blöcke, kontrollierter Restart und Snapshot-Restore (P0 / Pflicht)
+
+Ziel: die Chain kann ohne Reset ihrer Historie zuverlässig weiterproduzieren. Quellen: [APP_RECOVERY_V1](APP_RECOVERY_V1.md), [RECOVERY_PROTOCOL](RECOVERY_PROTOCOL.md), Roadmap Gates 5/9.
+
+- [ ] **F2.1 — Continuous 100+ Block Certificate.** Mindestens 100 aufeinanderfolgende committed Header mit dem freizugebenden Binary und vollständiger Genesis aufzeichnen, inklusive Chain-ID, Höhe, Block-ID, Commit, DataHash, LastResultsHash und AppHash. Gemischte echte signierte erfolgreiche/fehlgeschlagene TX, Leerblöcke und nichttriviale State-Änderungen einschließen. Für einen State nach H den AppHash im Folgeheader H+1 verifizieren; das erforderliche zusätzliche Headerfenster erfassen.
+- [ ] **F2.2 — Controlled Restart.** Isolierten Validator kontrolliert stoppen, konsistente DB und Signierzustand sichern, denselben unveränderten State laden, historische Header verifizieren und mindestens 10 weitere Blöcke erfolgreich produzieren. Keine zwei Signer mit demselben Konsensschlüssel, kein Reset und kein Zurücksetzen des letzten Signierstands. Abweichungen vor weiterer Signatur fail-closed melden.
+- [ ] **F2.3 — Trusted Snapshot State Sync.** Einen tatsächlich frischen, nicht-signierenden Node über SDK-Snapshot/CometBFT-State-Sync synchronisieren. Snapshot-Format, Höhe, Prüfsummen, unabhängigen Trust-Height/Hash und mindestens zwei geeignete unabhängig betriebene RPC-Quellen prüfen. Manipulierte/fehlende Chunks und veraltete Trust-Anker testen. Synchronisierten State, Pyramid-Queries und AppHash vor und nach Catch-up vergleichen; Snapshot ist kein vollständiges Transaktionsarchiv.
+- [ ] **F2.4 — Recovery Failure Matrix.** Cold Restore und State Sync getrennt testen; beschädigte Archive, unterbrochenen Download, fehlenden Provider, falsche Binary-Version, Ausfall und wiederholten Neustart abdecken. Recovery-Zeit, Speicherbedarf und historische Datenverfügbarkeit messen. Originaldaten erhalten; Rückfall auf geprüfte Kopien ohne Überschreibung finalisierter Historie.
+
+Endabnahme: 100+ zusammenhängende Header, mindestens 10 Folgehöhen nach Restart, erfolgreicher Snapshot-Restore mit verifiziertem State und unabhängigem Vergleich; tatsächliche Fehlerfälle und Recovery-Protokolle dokumentiert. Die existierenden lokalen Tests bleiben Teilnachweise.
+
+### F3 — DEC-002 Block-zu-Slot-Semantik (P0 / Pflicht vor produktivem Hook und Creator-Zuordnung)
+
+Ziel: eine eindeutige, versionierte mathematische Referenz ohne automatische Eigentums- oder Verbrauchseffekte. Quellen: [ADR-0003](ADR-0003-BLOCK-TO-SLOT.md), [OPEN_DECISIONS](OPEN_DECISIONS.md), [Pyramid-Spezifikation](02_SPEC_PYRAMID.md).
+
+- [ ] **F3.1 — Normative Reference Contract.** Bevorzugtes Modell A als reine fortlaufende Referenz formalisieren. InitChain/Genesis, initial_height, erste slot-tragende Höhe H0, erster Reward-Ordinal, erste Epoche, leere Blöcke, Fehler und ausgeschaltete Emission ausdrücklich unterscheiden. Kandidat s=H-H0+1 nur bei freigegebenem Höhenvertrag; Verhältnis von Höhe, Reward-Ordinal und Slot-ID normativ bestimmen. Blockreferenz niemals mit Creator-Claim gleichsetzen.
+- [ ] **F3.2 — Continuous Row & Epoch Contract.** Ganzzahlige Geometrie r=isqrt(s-1)+1, p=s-(r-1)^2, Reihenende r² und fortlaufende Pi/Phi-Offsets testen. Ursprüngliches Commitment bleibt unverändert. Neue Range-Commitments verifizieren; keine erfundenen Digits, kein Wrap, kein Genesis-Reset. Halving am Reihenende mit dem Masterplan-Kandidaten B_k=ceil_isqrt(k*499320000)^2 gemeinsam mit DEC-007/008/009 abnehmen; keine eigenmächtige Aktivierung der Grenzformel.
+- [ ] **F3.3 — Deterministic Transition & Claim Separation.** Bestehende Go-/Python-Kandidaten ohne lokale Uhr/I/O zum versionierten Zustandsvertrag ausarbeiten; Explorer-/ISBP-Adressen, Blockreferenz, Rarity-Fund und Creator-Eigentum getrennt halten. Testvektoren für Anfang, Leer-/Fehlerblock, mehrere Nachrichten, doppelte Claims, 999.999/1.000.000/1.000.001, Halving, Überlauf, Restart und Upgrade. Fehlende Range-Daten dürfen betroffene Ansprüche sperren, nicht die Blockproduktion.
+- [ ] **F3.4 — ADR Freeze & Integration Gate.** Alle offenen Pflichtfragen im ADR beantworten, unabhängige technische Review und ausdrückliche Projektinhaber-Freigabe einholen, DEC-002 mit betroffenen Entscheidungen und Testnachweisen schließen. Erst danach verbindliche EndBlock-/FinalizeBlock-/Keeper-Integration und produktive Creator-Zuordnung vorbereiten; auf mindestens zwei unabhängigen Rechnern gleiche Ergebnisse und AppHashes nachweisen. Live-Aktivierung separat genehmigen.
+
+Endabnahme: normative DEC-/ADR-Version, eindeutige Start- und Übergangsregeln, bestandene Golden Vectors, deterministische State-Integration und keine neue Emission oder Eigentumsrechte durch Sub-Batches. Die vorhandene Freigabe der Entwicklungsrichtung ist noch keine Freigabe eines Hooks.
+
+### F4 — Merkle-Format einfrieren (P0 / Pflicht)
+
+Ziel: langfristig überprüfbare historische Proofs ohne Änderung des ursprünglichen Roots. Quellen: [MERKLE_ENCODING_AUDIT](MERKLE_ENCODING_AUDIT.md), [PYRAMID_PROOF_ENGINE_V1](PYRAMID_PROOF_ENGINE_V1.md), [Pyramid-Spezifikation](02_SPEC_PYRAMID.md).
+
+- [ ] **F4.1 — Byte-exact Merkle Specification.** Tatsächliche v1-Domains, Feldreihenfolge, uint64-Breiten/Endianness, numerische Ziffernbytes, row-major-Ordnung, SHA-256, Links/Rechts, Padding und Root-Interpretation normativ festhalten. Genesis: 1.000.000 echte Leaves, 1.048.576 Kapazität, 48.576 Padding-Leaves, 20 Ebenen. Leaf-Encoding-, Manifest-, Commitment- und Proof-Versionen getrennt führen. Root mit authentifizierter echter Leaf-Anzahl und Formatkontext verbinden; neuer Envelope darf bestehenden Root nicht ersetzen.
+- [ ] **F4.2 — Cross-language Golden Vectors.** Gemeinsame maschinenlesbare Preimage-/Leaf-/Internal-/Padding-/Root-Vektoren aus echten Daten in Go und Python, einschließlich asymmetrischer Zweige, 1/2/3/4/5 Leaves, Zweierpotenzgrenzen, ungültiger Koordinaten, Maximalwerte sowie Einzel-/Multiproof und Range-Proofs. Manipulierte Position/Version/Hash/Helper, Padding-Mitgliedschaft, fehlende und überzählige Elemente ablehnen.
+- [ ] **F4.3 — Independent Crypto Review & Fuzzing.** Dritte unabhängige Implementierung oder unabhängiger Reviewer; Domain-Separation, kanonische Kodierung, Proof-Bounds, Überlauf, Speicher-/CPU-DoS, externe Trust-Bindung und historischen Kompatibilitätsvertrag prüfen. Fuzzing mit dokumentierter Seed-/Toolchain-Version; keine Behauptung neuer kryptografischer Sicherheit allein aufgrund eines gleichen Roots.
+- [ ] **F4.4 — Formal Freeze Certificate.** Freigegebene Spezifikation, Vektor-Hash, unveränderter Genesis-Root, geprüfte Decoder-/Verifier-Versionen und Review-Nachweise gemeinsam versionieren. Neue Range-/ISBP-/State-Proofs separat definieren und authentifizieren. Künftige Formatänderungen nur als neue Version mit expliziter Übergangsregel; alte Proofs bleiben prüfbar. Freigabe durch Projektinhaber und unabhängigen Review erforderlich.
+
+Endabnahme: Root `ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356` bleibt unverändert; identische normative Vektoren und bestandene Negativtests; Status ausdrücklich FROZEN erst nach Freigabe. Kein Freeze allein durch diese Dokumentation.
+
+### F5 — Unabhängige AppHash-Prüfung (P0 / Pflicht)
+
+Ziel: nachweisen, dass nicht nur RPC-Ausgaben verglichen werden, sondern voneinander unabhängige SDK-Instanzen denselben committed State berechnen. Quellen: [APP_RECOVERY_V1](APP_RECOVERY_V1.md), [RECOVERY_PROTOCOL](RECOVERY_PROTOCOL.md), Masterplan P0.4 und P1.2.
+
+- [ ] **F5.1 — Independent Execution Nodes.** Mindestens zwei getrennt administrierte Rechner mit derselben freigegebenen Genesis, Protokollversion und eigenen Node-Schlüsseln; mindestens ein Node berechnet die Zustände eigenständig aus den gleichen kanonischen Blöcken. Keine gemeinsame State-DB, kein bloßes Kopieren eines AppHash und kein zweiter Prozess mit identischem Signierschlüssel. Für Mainnet zusätzlich die bestehende Anforderung unabhängiger Validator-Betreiber erfüllen.
+- [ ] **F5.2 — Authenticated Historical Comparison.** Unabhängig gepinnten Trust-Anker verwenden, Commit-Signaturen und Validator-Set-Übergänge prüfen. An vorab festgelegten Höhen H den lokal berechneten SDK-State-Hash mit dem authentifizierten AppHash im Header H+1 vergleichen, einschließlich mindestens 100 zusammenhängender Zustände, TX-/Result-Commitments und ausgewählter SDK-State-Proofs. Unterschiedliche Ketten oder Eingabeblöcke nicht als Determinismusvergleich behandeln.
+- [ ] **F5.3 — Determinism & Divergence Lab.** Gleiche Blockdaten mit unterschiedlichen Plattformen, Start-/Restart-Pfaden und Netzwerkverzögerungen ausführen; Bank, Staking, Monetary, Rarity, Range Registry und sonstige tatsächlich aktivierte Module einschließen. Kontrolliert manipulierte Werte und falsche Versionen erkennen; erste divergierende Höhe, Feld und Modul eingrenzen. Kein Zugriff auf Produktionsdatenbanken für Fehlersimulation.
+- [ ] **F5.4 — Independent Quorum & Evidence Certificate.** Vier getrennt betriebene Validatoren als Ziel der öffentlichen Netzabnahme mit gleichgewichteter und gewichteter Ausfallmatrix, sicherer Quorum-Prüfung, Restart/State-Sync und signierten Betreiberprotokollen. Nachweis bindet Release-Commit, Genesis, Binaries, Trust-Anker, Vergleichshöhen, Hashes und Prüfmethode. Bei Mismatch keine Freigabe; keine automatische Reparatur finalisierter Historie.
+
+Endabnahme: identische lokal berechnete AppHashes bei gleichem kanonischem Verlauf auf unabhängigen Rechnern; authentifizierte Header-Belege und bestandene Negativtests. Vier lokale CI-Prozesse bleiben wertvolle Vorstufe, ersetzen aber keine unabhängigen Betreiber.
+
+### F6 — Native Denomination uinpi, 18 Dezimalstellen (P0 / Pflicht)
+
+Ziel: ein eindeutiger nativer Geldstandard, der Wallet, SDK, Konsensgewichtung, Emission und übrige Module konsistent verbindet. Quellen: [INPI_ECONOMY_ENGINE_V1](INPI_ECONOMY_ENGINE_V1.md), [OPEN_DECISIONS](OPEN_DECISIONS.md), Masterplan P0.1/P0.3 und Roadmap Gates 2–3/7.
+
+- [ ] **F6.1 — Native Unit Freeze.** Ziel-Basisdenom `uinpi`, Anzeige INPI, Exponent 18; 1 INPI=10^18 uinpi, 100 INPI=10^20 uinpi, Brutto-Cap 100 Mrd.=10^29 uinpi. Tatsächliche Metadaten-/Display-Denom-Schreibweise und CLI-Parsing normativ festlegen, SDK-breite Integer/Dezimalstrings statt float oder uint64 für Geld. Die bereits bestätigte Präzision nicht erneut zur 6-/9-stelligen Auswahl machen. Fremdassets und historische Testdenoms getrennt lassen.
+- [ ] **F6.2 — Power, Staking & Distribution Contract.** Erfolgreichen 10^18-Power-Reduction-Kandidaten in regulärer Zielanwendung und über alle relevanten SDK-Pfade abnehmen: Delegation/Redelegation, Unbonding, historische Slashes, Validator-Set-Wechsel, F1, Gebühren, kleinste Stake-Beträge, Cap und Power-Grenzen. Keine doppelte Reward-Auszahlung; keine native Burn-Lücke. Bank-Supply = kumulierte Bruttoausgabe minus autorisierte native Burns; IBC-Escrow/Voucher getrennt. Nur ein autorisierter Emissionspfad.
+- [ ] **F6.3 — Native Profile Integration & Wallet Compatibility.** Bank, Staking, Mint, Distribution, Slashing, Gov, Authz, Feegrant, IBC, CLI-/REST-/gRPC, Explorer und Wallet mit eindeutiger uinpi-Semantik prüfen. Legacy-stake-Standardinflation darf im nativen Profil nicht parallel laufen. Echte signierte Testtransfers, Delegation, Claim, Fee-/Gas-Handling, Cap-/Rundungsgrenzen, Export/Re-Import, Restart und Fehlermeldungen testen. Reguläre registrierte Module und releasefähiges Binary statt ausschließlich Test-Overlay; bestehende stake-Testchain unverändert.
+- [ ] **F6.4 — Independent Native Genesis & Activation Certificate.** Neue genehmigte Mainnet-Genesis mit neuen Wallet-/Validator-Schlüsseln, korrekten Genesis-Allokationen, Bank-/Bonded-Pool-/Cap-Abgleich und vollständigem F1–F5-Nachweis vorbereiten. Separates natives Testnetz mit unabhängigen Betreibern und vollständiger Geldpolitik-/Burn-Abnahme. Kein automatischer Anspruch oder Umrechnungsfaktor für alte Test-stake-Guthaben; bestehende Import-/Upgrade-Studien als getrennte Testbelege erhalten. Endgültige DEC-008-/Geldpolitik- und Aktivierungsfreigabe ausdrücklich protokollieren.
+
+Endabnahme: reguläres Release-Binary, uinpi/18-Einheitenvertrag und Power-Parameter freigegeben, vollständige SDK-/Wallet-/Supply-Konsistenz, keine unzulässigen Alt-Denom-Pfade und unabhängig verifizierte Genesis. Keine echte Geldbewegung oder Migration allein aufgrund dieser Checkliste.
+
+### Gemeinsame Freigabekette
+
+```mermaid
+flowchart TD
+    F4["F4 Merkle-Format und unabhängiges Review"] --> F1["F1 Genesis-Roundtrip"]
+    F3["F3 DEC-002 / Reihen- und Epochensemantik"] --> I["Versionierte Zielanwendung"]
+    F6["F6 Native uinpi / 18"] --> I
+    F1 --> I
+    I --> F2["F2 100+ Blöcke / Restart / Snapshot"]
+    I --> F5["F5 Unabhängige State-Ausführung"]
+    F2 --> G["Gemeinsame Produktionsabnahme"]
+    F5 --> G
+    G --> R["Alle weiteren Masterplan-Gates und externe Sicherheitsprüfung"]
+    R --> A["Separate Mainnet-Freigabe"]
+```
+
+Arbeitspakete können parallel vorbereitet werden; der finale integrierte Abnahmelauf muss denselben gepinnten Release-Kandidaten verwenden. Alle 24 Kriterien sind Pflicht, keine optionale Ideenliste. Für jedes Kriterium Evidenz mit Commit, Pfad, Testname, CI-Lauf/Betreiberbericht, Prüfer, Abnahmestufe und ggf. offenen Abweichungen dokumentieren. Bereits bestandene Teilnachweise wiederverwenden, nicht neu erfinden. CI-Erfolg allein schließt keine unabhängigen Betreiber-, Review- oder Aktivierungsgates. Bei jedem Entwicklungsbatch diese sechs Gates zusammen mit den bisherigen P0-Blockern prüfen; offene Punkte dürfen nicht durch neue optionale Features verdrängt werden. Keine neue Ideen-ID, kein Live-Upgrade, kein Reset, keine Änderung des Konsensalgorithmus und keine Vermögensbewegung durch diesen Eintrag.
