@@ -94,7 +94,7 @@ func TestP0NativeBurnRuntime(t *testing.T){
  ctx=view()
  id:=gg.StartingProposalId
  deposited,err:=a.GovKeeper.GetDeposits(ctx,id);require.NoError(t,err);require.Len(t,deposited,1)
- require.Equal(t,p0Coins(p0Amount(t,"2")),deposited[0].Amount)
+ require.Equal(t,p0Coins(p0Amount(t,"2")),sdk.Coins(deposited[0].Amount))
  require.Equal(t,p0Amount(t,"2"),a.BankKeeper.GetBalance(ctx,authtypes.NewModuleAddress(govtypes.ModuleName),p0Denom).Amount)
  // Wrong signer (a real different account) cannot cancel this proposal.
  rejected:=step(3,sign(peerKey,govv1.NewMsgCancelProposal(id,peer.String())))

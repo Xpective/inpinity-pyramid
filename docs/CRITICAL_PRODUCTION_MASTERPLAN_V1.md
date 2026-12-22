@@ -1383,3 +1383,11 @@ CI configuration correction: 4e36d8c had a duplicate timeout-minutes
 key in the added step; restored separate 8-minute limits for both SDK
 steps. Invalid workflow was rejected before Go jobs started, not an
 application test failure. New complete CI required.
+
+CI da271c5: repository, Go unit/vet/build, existing native SDK and
+isolated protocol jobs passed, memo network SUCCESS. New runtime DI
+fixture compiled, initialized and successfully submitted signed proposal;
+failed at test line 97 comparing sdk.Coins with protobuf []sdk.Coin.
+Normalize actual slice to sdk.Coins for exact comparison, not a change
+to balances or expected amount. Cancellation and injected slash have not
+yet passed this new runtime test. Fresh CI required.
