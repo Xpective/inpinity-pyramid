@@ -1333,3 +1333,27 @@ identity, not upstream replay prevention. Universal interception, all
 other bank consumers, complete production authority and independent
 validator acceptance remain open. No live migration or ordinary daemon
 change. New CI pending.
+
+
+### SDK consumer constructor rehearsal (H2/F6)
+d9b6d56 repository CI SUCCESS and Go unit/tagged native tests passed at
+review; full network/cold-restore CI still pending. Pinned SDK gov
+DeleteAndBurnDeposits calls BurnCoins with an empty set on empty deposits.
+The gateway now accepts an empty set ONLY for permitted source, valid
+FinalizeBlock/current ordinal/native profile and reconciled ledger; no
+passport/sequence or bank mutation. Separate narrow staking and governance
+ports reject cross-source burn calls and do not expose mint methods.
+Actual SDK staking.NewKeeper with existing fixture store and hooks runs
+historical redelegation slash through restricted bank port in discarded
+cache, verifies full multi-burn accounting, and compares exact settlement
+and source/destination validator state with independently run existing
+operation adapter on same starting state. Actual gov.NewKeeper with
+restricted port executes SDK ChargeDeposit (30 base units, 15 refund,
+15 burn) and empty DeleteAndBurnDeposits on seeded disposable deposit,
+checks removed records, sequence and passport/supply reconciliation.
+This proves constructor-level consumer integration only: no authenticated
+slashing evidence or actual proposal cancellation Msg, no runtime DI
+replacement in ordinary daemon or native network yet. Scoped runtime
+binding is a distinct step; Cosmos depinject resolves other narrower
+interfaces too, so no unreviewed global bank replacement. All new tests
+require CI. No production gate closed, no live migration.

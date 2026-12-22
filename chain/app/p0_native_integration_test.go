@@ -12,6 +12,7 @@ import(
  "testing"
  "time"
 
+ "cosmossdk.io/collections"
  "cosmossdk.io/log/v2"
  sdkmath "cosmossdk.io/math"
  abci "github.com/cometbft/cometbft/abci/types"
@@ -21,6 +22,7 @@ import(
  "github.com/cosmos/cosmos-sdk/client/flags"
  "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
  "github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
+ "github.com/cosmos/cosmos-sdk/runtime"
  storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
  simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
  sdk "github.com/cosmos/cosmos-sdk/types"
@@ -30,6 +32,9 @@ import(
  banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
  stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
  govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
+ govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
+ govkeeper "github.com/cosmos/cosmos-sdk/x/gov/keeper"
+ stakingkeeper "github.com/cosmos/cosmos-sdk/x/staking/keeper"
  minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
  "github.com/stretchr/testify/require"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
@@ -344,6 +349,27 @@ func TestP0NativeIntegratedBank(t *testing.T){
  oldSrc,err:=a.StakingKeeper.GetValidator(ctx,op);require.NoError(t,err)
  oldUBD,err=a.StakingKeeper.GetUnbondingDelegation(ctx,peer,op);require.NoError(t,err)
  beforeRed,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err)
+ // Construct a genuine SDK staking keeper with the narrow bank port.
+ // Use the identical pre-slash state in a discarded cache, not both
+ // the gateway and the operation adapter on the same state.
+ routed,_:=ctx.WithExecMode(sdk.ExecModeFinalize).CacheContext()
+ routedGateway,err:=money.NewBurnGateway(key,a.BankKeeper,money.Config{ChainID:restoreChain,Denom:p0Denom,Root:money.GenesisRoot,StartHeight:2})
+ require.NoError(t,err)
+ stakeKey:=a.GetKey(stakingtypes.StoreKey);require.NotNil(t,stakeKey)
+ routedStaking:=stakingkeeper.NewKeeper(a.AppCodec(),runtime.NewKVStoreService(stakeKey),a.AuthKeeper,routedGateway.StakingPort(),
+  a.StakingKeeper.GetAuthority(),a.StakingKeeper.ValidatorAddressCodec(),a.StakingKeeper.ConsensusAddressCodec())
+ routedStaking.SetHooks(a.StakingKeeper.Hooks())
+ routeBefore,err:=k.AuditBurns(routed,1000);require.NoError(t,err)
+ routeResidual,err:=routedStaking.Slash(routed,cons,infraction,sourcePower,sdkmath.LegacyNewDecWithPrec(1,1))
+ require.NoError(t,err)
+ routeAfter,err:=k.VerifyBlockSettlement(routed);require.NoError(t,err)
+ routeAudit,err:=k.AuditBurns(routed,1000);require.NoError(t,err)
+ routeSeq,err:=routedGateway.Sequence(routed);require.NoError(t,err)
+ require.Positive(t,routeSeq)
+ require.Equal(t,routeBefore.Records+routeSeq,routeAudit.Records)
+ require.True(t,routeAudit.ExternalBurned.Sub(routeBefore.ExternalBurned).GT(routeResidual),"historical redelegation burn must also be captured")
+ routedDestination,err:=routedStaking.GetValidator(routed,destination);require.NoError(t,err)
+ routedSource,err:=routedStaking.GetValidator(routed,op);require.NoError(t,err)
  redID:=sha256.Sum256([]byte("disposable historical redelegation slash"))
  redSlash,err:=k.ApplyHistoricalSlash(ctx,hex.EncodeToString(redID[:]),a.StakingKeeper,cons,infraction,sourcePower,sdkmath.LegacyNewDecWithPrec(1,1))
  require.NoError(t,err);require.True(t,redSlash.OtherStake.IsPositive())
@@ -358,6 +384,11 @@ func TestP0NativeIntegratedBank(t *testing.T){
  require.Equal(t,beforeRed.Gross,afterRed.Gross)
  require.Equal(t,beforeRed.ActualSupply.Sub(redSlash.Total),afterRed.ActualSupply)
  require.Equal(t,beforeRed.ExternalBurned.Add(redSlash.Total),afterRed.ExternalBurned)
+ require.Equal(t,redSlash.ValidatorResidual,routeResidual)
+ require.Equal(t,afterRed,routeAfter)
+ require.Equal(t,newDst,routedDestination)
+ require.Equal(t,newSrc,routedSource)
+ t.Log("PASS actual SDK staking consumer through restricted BankKeeper port, historical multi-burn matches operation adapter")
  _,err=k.ApplyHistoricalSlash(ctx,hex.EncodeToString(redID[:]),a.StakingKeeper,cons,infraction,sourcePower,sdkmath.LegacyNewDecWithPrec(1,1));require.ErrorContains(t,err,"replay")
  accountedHistory,err=k.State(ctx);require.NoError(t,err)
  // A real BankKeeper burn outside the ledger must be detected, not
@@ -393,6 +424,11 @@ func TestP0NativeIntegratedBank(t *testing.T){
  require.NoError(t,gateway.BurnCoins(trial,govtypes.ModuleName,p0Coins(sdkmath.NewInt(10))))
  require.Error(t,gateway.BurnCoins(trial,govtypes.ModuleName,p0Coins(sdkmath.NewIntFromBigInt(beforeGateway.ActualSupply.BigInt()))))
  seq,err=gateway.Sequence(trial);require.NoError(t,err);require.Equal(t,uint64(2),seq)
+ // The two SDK consumers cannot burn each other's account funds.
+ require.ErrorContains(t,gateway.StakingPort().BurnCoins(trial,govtypes.ModuleName,sdk.NewCoins()),"source")
+ require.ErrorContains(t,gateway.GovernancePort().BurnCoins(trial,stakingtypes.BondedPoolName,sdk.NewCoins()),"source")
+ require.NoError(t,gateway.GovernancePort().BurnCoins(trial,govtypes.ModuleName,sdk.NewCoins()))
+ seq,err=gateway.Sequence(trial);require.NoError(t,err);require.Equal(t,uint64(2),seq)
  afterGateway,err:=k.VerifyBlockSettlement(trial);require.NoError(t,err)
  require.Equal(t,beforeGateway.Gross,afterGateway.Gross)
  require.Equal(t,beforeGateway.ActualSupply.SubRaw(17),afterGateway.ActualSupply)
@@ -408,6 +444,31 @@ func TestP0NativeIntegratedBank(t *testing.T){
  for _,row:=range gatewayDoc.Rows{recoveredGateway.KVStore(key).Delete(row.Key)}
  require.NoError(t,k.ImportStore(recoveredGateway,gatewayArchive,gatewayPin))
  seq,err=gateway.Sequence(recoveredGateway);require.NoError(t,err);require.Equal(t,uint64(2),seq)
+ // Construct the actual SDK governance keeper with the narrow port.
+ // Seed only a disposable deposit record/backing to exercise the SDK's
+ // real cancellation-charge/refund routine; no governance decision
+ // or public authorization is simulated by this direct keeper call.
+ govKey:=a.GetKey(govtypes.StoreKey);require.NotNil(t,govKey)
+ routedGov:=govkeeper.NewKeeper(a.AppCodec(),runtime.NewKVStoreService(govKey),a.AuthKeeper,
+  gateway.GovernancePort(),a.DistrKeeper,a.MsgServiceRouter(),govtypes.DefaultConfig(),a.GovKeeper.GetAuthority(),nil)
+ proposalID:=uint64(987654321)
+ depositKey:=collections.Join(proposalID,owner)
+ require.NoError(t,a.BankKeeper.SendCoinsFromAccountToModule(recoveredGateway,owner,govtypes.ModuleName,p0Coins(sdkmath.NewInt(30))))
+ require.NoError(t,routedGov.Deposits.Set(recoveredGateway,depositKey,govv1.Deposit{
+  ProposalId:proposalID,Depositor:owner.String(),Amount:p0Coins(sdkmath.NewInt(30))}))
+ ownerBefore:=a.BankKeeper.GetBalance(recoveredGateway,owner,p0Denom).Amount
+ require.NoError(t,routedGov.ChargeDeposit(recoveredGateway,proposalID,"","0.5"))
+ require.Equal(t,ownerBefore.AddRaw(15),a.BankKeeper.GetBalance(recoveredGateway,owner,p0Denom).Amount)
+ deposits,err:=routedGov.GetDeposits(recoveredGateway,proposalID);require.NoError(t,err);require.Empty(t,deposits)
+ require.NoError(t,routedGov.DeleteAndBurnDeposits(recoveredGateway,proposalID))
+ seq,err=gateway.Sequence(recoveredGateway);require.NoError(t,err);require.Equal(t,uint64(3),seq)
+ govAfter,err:=k.VerifyBlockSettlement(recoveredGateway);require.NoError(t,err)
+ require.Equal(t,afterGateway.ActualSupply.SubRaw(15),govAfter.ActualSupply)
+ require.Equal(t,afterGateway.ExternalBurned.AddRaw(15),govAfter.ExternalBurned)
+ require.Equal(t,afterGateway.Gross,govAfter.Gross)
+ govAudit,err:=k.AuditBurns(recoveredGateway,1000);require.NoError(t,err)
+ require.Equal(t,gatewayAudit.Records+1,govAudit.Records)
+ t.Log("PASS actual SDK governance cancellation charge/refund and empty deposit no-op through restricted BankKeeper port")
  unchangedGateway,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err);require.Equal(t,afterRed,unchangedGateway)
  t.Log("PASS restricted SDK BankKeeper burn gateway: actual gov module burns, two passports, mint/foreign/module/simulation rejection, atomic failure, archived sequence")
  // Same-chain SDK x/upgrade migration of the monetary store only. Existing

@@ -64,8 +64,8 @@ func(g BurnGateway) Sequence(ctx sdk.Context)(uint64,error){
 func(g BurnGateway) BurnCoins(c context.Context,module string,coins sdk.Coins)error{
  ctx:=sdk.UnwrapSDKContext(c)
  if ctx.ExecMode()!=sdk.ExecModeFinalize{return fmt.Errorf("burn gateway requires FinalizeBlock")}
- if !coins.IsValid()||len(coins)!=1||coins[0].Denom!=g.ledger.config.Denom||!coins[0].Amount.IsPositive(){
-  return fmt.Errorf("burn gateway requires positive native amount")
+ if !coins.IsValid()||(len(coins)!=0&&(len(coins)!=1||coins[0].Denom!=g.ledger.config.Denom||!coins[0].Amount.IsPositive())){
+  return fmt.Errorf("burn gateway requires positive native amount or empty SDK no-op")
  }
  kind:=""
  switch module{
@@ -77,6 +77,10 @@ func(g BurnGateway) BurnCoins(c context.Context,module string,coins sdk.Coins)er
  if err:=g.ledger.nativeParameters(cache);err!=nil{return err}
  state,err:=g.ledger.State(cache);if err!=nil{return err}
  if !g.ledger.currentOrdinal(cache,state){return fmt.Errorf("burn gateway ordinal mismatch")}
+ // SDK gov.DeleteAndBurnDeposits calls BurnCoins even when the
+ // proposal has no deposits. An empty set is an authorized no-op,
+ // not a zero-valued passport or sequence increment.
+ if len(coins)==0{return g.ledger.invariant(cache,state)}
  seq,err:=g.Sequence(cache);if err!=nil{return err}
  if seq==^uint64(0){return fmt.Errorf("burn gateway sequence exhausted")}
  seq++
@@ -99,4 +103,27 @@ func(g BurnGateway) BurnCoins(c context.Context,module string,coins sdk.Coins)er
  if err!=nil{return err}
  cache.KVStore(g.ledger.key).Set([]byte(gatewaySequenceKey),[]byte(strconv.FormatUint(seq,10)))
  write();return nil
+}
+
+
+// Consumer ports narrow both the method surface and burn-source scope.
+// They implement only the corresponding SDK expected-keeper interfaces.
+// They are supplied when constructing new privileged SDK keepers, not
+// installed by mutating an existing keeper or exporting its raw bank.
+type stakingBankPort interface{stakingtypes.BankKeeper}
+type governanceBankPort interface{govtypes.BankKeeper}
+type stakingPort struct{stakingBankPort}
+type governancePort struct{governanceBankPort}
+var _ stakingtypes.BankKeeper=stakingPort{}
+var _ govtypes.BankKeeper=governancePort{}
+
+func(g BurnGateway) StakingPort()stakingtypes.BankKeeper{return stakingPort{g}}
+func(g BurnGateway) GovernancePort()govtypes.BankKeeper{return governancePort{g}}
+func(p stakingPort) BurnCoins(ctx context.Context,module string,coins sdk.Coins)error{
+ if module!=stakingtypes.BondedPoolName&&module!=stakingtypes.NotBondedPoolName{return fmt.Errorf("staking burn source not allowed")}
+ return p.stakingBankPort.BurnCoins(ctx,module,coins)
+}
+func(p governancePort) BurnCoins(ctx context.Context,module string,coins sdk.Coins)error{
+ if module!=govtypes.ModuleName{return fmt.Errorf("governance burn source not allowed")}
+ return p.governanceBankPort.BurnCoins(ctx,module,coins)
 }

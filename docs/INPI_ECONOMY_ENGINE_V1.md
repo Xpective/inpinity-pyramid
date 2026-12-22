@@ -550,3 +550,10 @@ module/supply deltas, persistent accounting sequence and passports,
 atomic failure, explicit mint denial. Actual SDK bank regression and
 archive sequence preservation. Not yet injected into consumer keepers;
 not universal interception or upstream authorization. CI pending.
+
+Restricted SDK consumer bank ports and actual staking/gov constructor
+rehearsal added: historical slash through the port compared with the
+existing operation adapter, governance deposit charge/refund and empty
+no-op in discarded caches. Cross-source burns rejected, mint not exposed.
+Actual app dependency injection and authenticated decision paths remain
+open; CI pending. No live change.
