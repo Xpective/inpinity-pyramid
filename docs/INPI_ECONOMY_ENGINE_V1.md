@@ -500,3 +500,9 @@ Amounts and recipient from Keeper entitlements. CI generates outside the
 checkout and exercises two real signed transactions, omission, unauthorized
 registration, both signed claims and replay in the native ABCI fixture.
 No ordinary daemon route or policy activation.
+
+Native burn passport v2 preserves exact operation identity and supply
+conservation facts in the existing replay store. Bounded audit compares
+all present external records with ledger counters and independently
+reprojects regular emission burn. Legacy provenance stays explicitly
+incomplete. No automatic universal capture, no live route.

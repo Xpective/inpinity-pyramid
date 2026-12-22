@@ -155,13 +155,12 @@ func (k Keeper) ApplyStakingBurn(ctx sdk.Context, operationID string, execute fu
 // applyBurn is private: no caller-supplied generic supply reconciliation API.
 func (k Keeper) applyBurn(ctx sdk.Context,kind,operationID string,execute func(sdk.Context)(sdkmath.Int,error))(sdkmath.Int,error){
  zero:=sdkmath.ZeroInt()
- if execute==nil||len(operationID)!=64{return zero,fmt.Errorf("invalid staking burn operation")}
- for _,c:=range operationID{if !(c>='0'&&c<='9'||c>='a'&&c<='f'){return zero,fmt.Errorf("invalid staking burn ID")}}
+ if execute==nil||!validBurnID(operationID)||!validBurnKind(kind){return zero,fmt.Errorf("invalid burn operation")}
  cache,write:=ctx.CacheContext()
  s,err:=k.State(cache);if err!=nil{return zero,err}
  if err=k.invariant(cache,s);err!=nil{return zero,err}
  if ctx.BlockHeight()<k.config.StartHeight{return zero,fmt.Errorf("before start")}
- key:=[]byte("external-burn/v1/"+operationID)
+ key:=[]byte(burnPrefix+operationID)
  store:=cache.KVStore(k.key)
  if store.Has(key){return zero,fmt.Errorf("staking burn replay")}
  before:=k.bank.GetSupply(cache,k.config.Denom).Amount
@@ -171,7 +170,10 @@ func (k Keeper) applyBurn(ctx sdk.Context,kind,operationID string,execute func(s
  s.Burned=s.Burned.Add(burned);s.ExternalBurned=s.ExternalBurned.Add(burned)
  if err=k.invariant(cache,s);err!=nil{return zero,err}
  if err=k.save(cache,s);err!=nil{return zero,err}
- record,err:=json.Marshal(struct{Kind string;Amount sdkmath.Int;Height int64}{kind,burned,ctx.BlockHeight()});if err!=nil{return zero,err}
+ record,err:=json.Marshal(BurnPassport{Schema:BurnPassportSchema,OperationID:operationID,
+  Chain:k.config.ChainID,Root:k.config.Root,Denom:k.config.Denom,Kind:kind,Height:ctx.BlockHeight(),
+  Ordinal:s.Ordinal,Amount:burned,SupplyBefore:before,SupplyAfter:before.Sub(burned),Gross:s.Gross,
+  ExternalBefore:s.ExternalBurned.Sub(burned),ExternalAfter:s.ExternalBurned});if err!=nil{return zero,err}
  store.Set(key,record)
  write();return burned,nil
 }

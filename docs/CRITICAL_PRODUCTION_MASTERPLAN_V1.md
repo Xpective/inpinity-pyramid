@@ -1126,3 +1126,29 @@ Fix preserves the guard: old app commits H-1; pinned database image opens
 as separate app, new handler registered at H only, migration and restart
 checked on the new database. This remains a same-binary ABCI rehearsal,
 not separate old/new release binaries or live migration. CI pending.
+
+CI 7be0fa2 (51030136788) progressed through actual upgrade and checks,
+then SDK downgrade protection rejected the reopened app without the last
+completed plan handler. Pinned SDK x/upgrade/abci.go requires that handler
+on restart. Register the same migration handler with reopened keeper;
+assert it executed exactly once. No bypass or skip heights. New CI pending.
+
+H2.2/H2.4/H2.6/H2.7: BurnPassport v2 now persists operation ID, chain/root,
+denom, classification, height/ordinal and exact before/after supply and
+external-burn counters at the existing replay-protected key. AuditBurns
+is a bounded read-only full scan, fail-closed on budget/missing/invalid
+records, validates per-record deltas, recomputes regular emissions via
+monetary.Project, reconciles record sum to external burns and SDK supply.
+Legacy records remain readable and explicitly counted without invented
+provenance. Added tamper/missing/budget/legacy tests and actual tagged
+post-upgrade restart audit. Not universal bank-level interception; no
+redelegation or independent operator certification. Operation authority
+still determined by privileged caller.
+
+CI reliability: separate native network job (pinned digit dependencies,
+12-minute step timeout, stage-only safe diagnostics) no longer depends
+on serial Go tests reaching that step. Main push Go workflow concurrency
+uses commit SHA, so each active main run can finish instead of being
+cancelled by a subsequent docs/code commit; PR updates still cancel.
+Tradeoff: overlapping main runs can consume more CI minutes. No tests
+removed or production gates waived. No live migration.

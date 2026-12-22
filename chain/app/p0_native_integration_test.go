@@ -334,12 +334,17 @@ func TestP0NativeIntegratedBank(t *testing.T){
  require.Equal(t,a.LastCommitID().Hash,upgraded.LastCommitID().Hash)
  upgradedKeeper,err:=money.New(upgradeKey,upgraded.BankKeeper,money.Config{ChainID:restoreChain,Denom:p0Denom,Root:money.GenesisRoot,StartHeight:2});require.NoError(t,err)
  a=upgraded;k=upgradedKeeper;key=upgradeKey
- a.UpgradeKeeper.SetUpgradeHandler(plan.Name,func(c context.Context,p upgradetypes.Plan,from module.VersionMap)(module.VersionMap,error){
-  if p.Height!=upgradeHeight||from[money.ModuleName]!=1{return nil,fmt.Errorf("unexpected monetary version")}
-  if err:=k.MigrateV1ToV2(sdk.UnwrapSDKContext(c),p.Height);err!=nil{return nil,err}
-  next:=make(module.VersionMap,len(from));for name,v:=range from{next[name]=v};next[money.ModuleName]=2
-  return next,nil
- })
+ calls:=0
+ installHandler:=func(instance *App,keeper money.Keeper){
+  instance.UpgradeKeeper.SetUpgradeHandler(plan.Name,func(c context.Context,p upgradetypes.Plan,from module.VersionMap)(module.VersionMap,error){
+   calls++
+   if p.Height!=upgradeHeight||from[money.ModuleName]!=1{return nil,fmt.Errorf("unexpected monetary version")}
+   if err:=keeper.MigrateV1ToV2(sdk.UnwrapSDKContext(c),p.Height);err!=nil{return nil,err}
+   next:=make(module.VersionMap,len(from));for name,v:=range from{next[name]=v};next[money.ModuleName]=2
+   return next,nil
+  })
+ }
+ installHandler(a,k)
  step(upgradeHeight)
  ctx=view()
  require.False(t,ctx.KVStore(key).Has([]byte("state/v1")));require.True(t,ctx.KVStore(key).Has([]byte("state/v2")))
@@ -356,9 +361,19 @@ func TestP0NativeIntegratedBank(t *testing.T){
  newKey:=storetypes.NewKVStoreKey("p0_monetary_fixture");newReceipt:=storetypes.NewKVStoreKey("p0_receipt_fixture")
  reopened:=New(log.NewNopLogger(),upgradedDB,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir(),"p0-monetary-key":newKey},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(newKey,newReceipt)})
  require.Equal(t,a.LastCommitID().Hash,reopened.LastCommitID().Hash)
+ reopenedKeeper,err:=money.New(newKey,reopened.BankKeeper,money.Config{ChainID:restoreChain,Denom:p0Denom,Root:money.GenesisRoot,StartHeight:2});require.NoError(t,err)
+ // SDK downgrade protection requires the completed plan's handler to
+ // remain registered on all future restarts. It must not execute again.
+ installHandler(reopened,reopenedKeeper)
+ require.Equal(t,1,calls)
  step(upgradeHeight+1)
  _,err=reopened.FinalizeBlock(&abci.RequestFinalizeBlock{Height:upgradeHeight+1,Time:start.Add(time.Duration(upgradeHeight+1)*time.Second),NextValidatorsHash:validators.Hash()});require.NoError(t,err)
  _,err=reopened.Commit();require.NoError(t,err)
  require.Equal(t,a.LastCommitID().Hash,reopened.LastCommitID().Hash)
+ require.Equal(t,1,calls)
+ audit,err:=k.AuditBurns(view(),1000);require.NoError(t,err)
+ require.Equal(t,accountedHistory.ExternalBurned,audit.ExternalBurned)
+ reopenedAudit,err:=reopenedKeeper.AuditBurns(reopened.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:upgradeHeight+1}),1000);require.NoError(t,err)
+ require.Equal(t,audit,reopenedAudit)
  t.Log("PASS same-chain SDK upgrade v1 to v2 monetary state, preserved closed rarity fund, Genesis and restart AppHash")
 }

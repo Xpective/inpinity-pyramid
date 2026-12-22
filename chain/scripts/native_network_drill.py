@@ -220,6 +220,7 @@ def paid_transfer(binary,home,env,rpc,port,api,network,recipient):
                           "--node",f"tcp://127.0.0.1:{port}","--sign-mode","direct","--output","json"))
     encoded=cli("tx","encode",signed)
     raw=base64.b64decode(encoded,validate=True)
+    print("Native network: pre-signed transfer awaiting canonical fund height 109",file=sys.stderr,flush=True)
     deadline=time.monotonic()+240
     while True:
         height=number(rpc("status")["sync_info"]["latest_block_height"])
@@ -237,6 +238,7 @@ def paid_transfer(binary,home,env,rpc,port,api,network,recipient):
             require(time.monotonic()<deadline,"native transfer inclusion timeout");time.sleep(.1)
     h=number(included["height"])
     require(h==109,"fund transaction must be at actual ordinal 108")
+    print("Native network: fund height 109 confirmed; verify paid state proofs",file=sys.stderr,flush=True)
     require(number(included["tx_result"]["code"])==0 and number(included["index"])==0,"native transfer execution")
     deadline=time.monotonic()+30
     while number(rpc("status")["sync_info"]["latest_block_height"])<=h+1:
@@ -304,6 +306,7 @@ def paid_transfer(binary,home,env,rpc,port,api,network,recipient):
                 "Tx":result["tx"]}).encode(),stdout=sp.PIPE,check=True,timeout=120).stdout)
         require(proof["code"]==code and proof["tx_hash"]==txid,"claim receipt mismatch")
         return ch,proof
+    print("Native network: verify invalid signature, actual payout and replay",file=sys.stderr,flush=True)
     # Invalid detached signature, then actual payout, then replay. Failed
     # carriers retain only their ordinary ante fee; no vault side effect.
     bad=bytearray(base64.b64decode(signature));bad[-1]^=1
@@ -333,6 +336,7 @@ def paid_transfer(binary,home,env,rpc,port,api,network,recipient):
 
 def drill(tmp):
     network="inpinity-native-"+secrets.token_hex(6)
+    print("Native network: build guarded fixture and canonical ranges",file=sys.stderr,flush=True)
     binary=build(tmp,network)
     env=dict(PATH=os.environ["PATH"],HOME=str(tmp),TMPDIR=str(tmp),GOMAXPROCS="2")
     ps=ports();homes=[tmp/"nodes"/f"validator{i}" for i in range(4)]
@@ -377,6 +381,7 @@ def drill(tmp):
                 env=env,cwd=home,stdout=log,stderr=log)
             stack.callback(stop,proc)
             return home,proc,log,rpc_client(ps[i])
+        print("Native network: start four disposable validators",file=sys.stderr,flush=True)
         nodes=[start(i) for i in range(4)]
         statuses=ready(nodes,network,15);power=identities(statuses,WEIGHTS)
         require([s["node_info"]["id"] for s in statuses]==ids,"native peer identity")
@@ -408,6 +413,7 @@ def drill(tmp):
             return {"height":height,"gross":str(expected["gross"]),"burned":str(expected["burned"]),
                     "net":str(expected["net"]),"app_hash":rows[0]["prior_app_hash"],
                     "validator_outstanding":{k:str(v) for k,v in sorted(rewards.items())}}
+        print("Native network: initial historical supply and range proofs",file=sys.stderr,flush=True)
         first=compare_at(h)
         range_before=range_state(primary,network,h)
         recipient=sp.check_output([binary,"keys","show","validator1","-a","--home",homes[1],"--keyring-backend","test"],
@@ -415,6 +421,7 @@ def drill(tmp):
         transfer=paid_transfer(binary,homes[0],env,primary,ps[0],ps[8],network,recipient)
         # One validator offline with >2/3 surviving power; then restart and
         # compare new state and signing identities across all four.
+        print("Native network: outage and restart",file=sys.stderr,flush=True)
         stop(nodes[3][1])
         begin=number(primary("status")["sync_info"]["latest_block_height"])+2
         ready(nodes[:3],network,begin+5)
@@ -439,6 +446,7 @@ def drill(tmp):
         require(all(f==transfer["rarity_fund"]["fund"] for f in funds),"rarity fund divergence after restart")
         # Compare 100 contiguous historical headers including the payout
         # and restart window, using each validator's own block database.
+        print("Native network: compare 100 historical blocks",file=sys.stderr,flush=True)
         start_height=height-99
         require(start_height>=2,"historical native window too short")
         rows=[block_record(primary,h,network=network) for h in range(start_height,height+1)]

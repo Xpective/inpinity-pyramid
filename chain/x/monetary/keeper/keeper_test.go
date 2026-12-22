@@ -2,6 +2,7 @@ package keeper
 
 import (
  "context"
+ "encoding/json"
  "fmt"
  "strings"
  "testing"
@@ -120,4 +121,39 @@ func TestStakingBurnAtomicAndCap(t *testing.T){
  require.Equal(t,initial.Burned.AddRaw(9),done.Burned)
  require.Equal(t,sdkmath.NewInt(9),done.ExternalBurned)
  require.Equal(t,initialSupply.SubRaw(9),b.read(ctx,"supply"))
+}
+
+func TestBurnPassportAudit(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close()
+ k,b,ctx,_:=open(t,db,false)
+ require.NoError(t,k.Init(ctx,sdkmath.ZeroInt()))
+ ctx=ctx.WithBlockHeight(2);require.NoError(t,k.EmitBlock(ctx))
+ run:=func(id string,units int64){
+  _,err:=k.ApplyStakingBurn(ctx,id,func(c sdk.Context)(sdkmath.Int,error){
+   b.write(c,"supply",b.read(c,"supply").SubRaw(units));return sdkmath.NewInt(units),nil
+  })
+  require.NoError(t,err)
+ }
+ first,second:=strings.Repeat("a",64),strings.Repeat("b",64)
+ run(first,9);run(second,13)
+ audit,err:=k.AuditBurns(ctx,2);require.NoError(t,err)
+ require.Equal(t,uint64(2),audit.PassportRecords)
+ require.Equal(t,sdkmath.NewInt(22),audit.ExternalBurned)
+ require.Equal(t,b.read(ctx,"supply"),audit.Net)
+ _,err=k.AuditBurns(ctx,1);require.ErrorContains(t,err,"incomplete")
+ store:=ctx.KVStore(k.key)
+ // Existing V1 history remains readable without fabricated provenance.
+ legacy,err:=json.Marshal(legacyBurn{"staking",sdkmath.NewInt(9),2});require.NoError(t,err)
+ store.Set([]byte(burnPrefix+first),legacy)
+ audit,err=k.AuditBurns(ctx,2);require.NoError(t,err)
+ require.Equal(t,uint64(1),audit.LegacyRecords)
+ require.Equal(t,uint64(1),audit.PassportRecords)
+ raw:=store.Get([]byte(burnPrefix+second))
+ var pass BurnPassport;require.NoError(t,json.Unmarshal(raw,&pass))
+ pass.SupplyAfter=pass.SupplyAfter.AddRaw(1)
+ corrupt,err:=json.Marshal(pass);require.NoError(t,err);store.Set([]byte(burnPrefix+second),corrupt)
+ _,err=k.AuditBurns(ctx,2);require.ErrorContains(t,err,"delta")
+ store.Set([]byte(burnPrefix+second),raw)
+ store.Delete([]byte(burnPrefix+first))
+ _,err=k.AuditBurns(ctx,2);require.ErrorContains(t,err,"sum mismatch")
 }
