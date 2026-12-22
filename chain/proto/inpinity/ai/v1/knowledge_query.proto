@@ -8,6 +8,7 @@ option go_package = "github.com/xpective/inpinity-pyramid/chain/x/ai/types";
 service KnowledgeQuery {
   // Receipt returns a single validated record in the queried SDK state.
   rpc Receipt(QueryKnowledgeReceiptRequest) returns (QueryKnowledgeReceiptResponse);
+  rpc Checkpoint(QueryKnowledgeCheckpointRequest) returns (QueryKnowledgeCheckpointResponse);
 }
 
 // QueryKnowledgeReceiptRequest requires a positive registry version.
@@ -27,4 +28,15 @@ message QueryKnowledgeReceiptResponse {
   string proofs_sha256 = 7;
   string merkle_root = 8;
   uint64 leaf_count = 9;
+}
+
+message QueryKnowledgeCheckpointRequest {
+  uint64 window_end = 1;
+}
+
+// Exact canonical stored record; query output alone is not a state proof.
+message QueryKnowledgeCheckpointResponse {
+  bytes record = 1;
+  string record_sha256 = 2;
+  uint64 included_height = 3;
 }

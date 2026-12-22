@@ -487,3 +487,51 @@ No public transaction service, new app wiring, scheduler, on-chain
 activation or live migration. New CI required. Next: authenticated SDK
 message admission, disposable signed transaction tests, actual inclusion
 height state proof, and explicit app genesis codec integration.
+
+
+### Authenticated knowledge message candidate V1
+
+Extend the existing tagged KnowledgeMsg and KnowledgeQuery protobuf
+services with SubmitKnowledgeCheckpoint and exact-window Checkpoint.
+Keep all existing message field numbers and service names unchanged.
+The authority field has the Cosmos SDK signer annotation; the existing
+message-service descriptor and isolated app registration generate and
+register the new messages through the temporary Buf overlay. No generated
+candidate bindings are committed over the existing generated files.
+Regular production app wiring remains unchanged.
+
+The message calls the private deterministic keeper transition, returns
+its record digest and actual inclusion height. The handler rejects
+oversized proofs (64 KiB), oversized authority strings and malformed
+digest lengths before expensive verification. A provisional deterministic
+verification gas charge of 50,000 + 10 per proof byte is added to normal
+SDK/store gas. This is a candidate cost policy, not a measured or approved
+mainnet fee schedule. Actual transaction authentication must be enforced
+by SDK ante or authorized governance routing; the keeper does not infer
+authority from an arbitrary valid signature. The query checks record
+integrity, chain identity and inclusion height relative to its SDK
+context and returns canonical record bytes, digest and inclusion height.
+A query response alone is not a cryptographic state proof.
+
+**Super-Idee — Witness Admission Envelope:** bind authority, historical
+window, expected previous record, index pin and complete proof to a
+single SDK sign document. The test signs and decodes real DIRECT-mode
+transaction bytes using an ephemeral key; changing the chain or predecessor
+invalidates the signature, and a valid signature does not grant the
+default governance authority. Separate tests exercise handler gas
+exhaustion without a write, bounds, query and duplicate rejection, and
+the isolated app's registered message/query routes with cache rollback.
+These tests do not deliver signed bytes through a live node's ante
+handler or FinalizeBlock. That remains the next acceptance step.
+
+CI coverage correction: scripts/test_ai_knowledge_tx.sh previously
+selected only TestKnowledge in the keeper, excluding tagged
+TestCheckpoint recovery tests. Expand the filter to both prefixes,
+and explicitly select the new app router test. Therefore prior green
+tagged CI is not evidence that the versioned checkpoint archive
+roundtrip tests ran. New CI must confirm compilation of the regenerated
+protobufs and execution of those tests. The legacy AppModule genesis
+export guard remains active; full app recovery codec integration,
+signed transaction delivery, real inclusion-height AppHash proofs,
+gas calibration, and production authorization are still required.
+No live migration.

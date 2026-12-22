@@ -4,6 +4,7 @@ package keeper
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 
 	"cosmossdk.io/collections"
@@ -50,4 +51,24 @@ func (s knowledgeQueryServer) Receipt(ctx context.Context, req *types.QueryKnowl
 		MerkleRoot:       commitment.Root,
 		LeafCount:        uint64(commitment.Count),
 	}, nil
+}
+
+func (s knowledgeQueryServer) Checkpoint(ctx context.Context, req *types.QueryKnowledgeCheckpointRequest) (*types.QueryKnowledgeCheckpointResponse,error){
+ if req==nil||req.WindowEnd==0||req.WindowEnd%100!=0{return nil,status.Error(codes.InvalidArgument,"positive multiple of 100 required")}
+ sdkCtx:=sdk.UnwrapSDKContext(ctx)
+ record,err:=s.keeper.Checkpoint(sdkCtx,req.WindowEnd)
+ switch{
+ case errors.Is(err,collections.ErrNotFound),errors.Is(err,types.ErrNotFound):
+  return nil,status.Error(codes.NotFound,"checkpoint not found")
+ case errors.Is(err,types.ErrInvalidInput):
+  return nil,status.Error(codes.DataLoss,"invalid stored checkpoint")
+ case err!=nil:
+  return nil,status.Error(codes.Internal,"checkpoint read failed")
+ }
+ if sdkCtx.BlockHeight()<0||record.IncludedHeight>uint64(sdkCtx.BlockHeight())||record.ChainID!=sdkCtx.ChainID(){
+  return nil,status.Error(codes.DataLoss,"checkpoint context mismatch")
+ }
+ raw,err:=json.Marshal(record)
+ if err!=nil{return nil,status.Error(codes.Internal,"checkpoint encoding")}
+ return &types.QueryKnowledgeCheckpointResponse{Record:raw,RecordSha256:record.RecordSHA256,IncludedHeight:record.IncludedHeight},nil
 }

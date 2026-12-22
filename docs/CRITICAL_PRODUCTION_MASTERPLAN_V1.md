@@ -1542,3 +1542,8 @@ Signed knowledge association c78e65d passed repository 51124867768 and Go 511248
 ### Versioned checkpoint recovery candidate (isolated)
 
 13edb6f repository AI Python suite passed at review (51127433065); remaining repository/Go keeper and network tests still pending (51127433172). Add separate tagged versioned archive codec combining legacy AI state and checkpoint records, detached pin, head/lineage validation, exact roundtrip and atomic import. Tests prepared; new CI required. Original app genesis guard retained. No actual signed submission, authenticated state proof, app codec activation, P0 gate closure or migration. F1–F6 and H1–H10 remain release priorities.
+
+
+### Knowledge message and query admission candidate
+
+13edb6f repository 51127433065 passed, isolated AI candidate job in 51127433172 passed at review; 505bc93 AI Python suite passed, other jobs pending. Found tagged keeper filter omitted TestCheckpoint; fix filter to run recovery and checkpoint tests. Add signer-annotated protobuf service, provisional deterministic proof gas, exact-window query, DIRECT signature and isolated router tests. New CI required. Actual signed ante/FinalizeBlock, app genesis integration, state proofs and mainnet calibration remain open. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.

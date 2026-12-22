@@ -625,3 +625,8 @@ The existing AI keeper now has an isolated private checkpoint transition binding
 ## 28. Versioned checkpoint recovery candidate
 
 The isolated AI keeper can export a separately pinned combined state archive and stage an exact byte-for-byte roundtrip import, preserving original window and inclusion heights and legacy Genome V3 registration. The legacy AppModule genesis hook remains fail-closed for checkpoint state. Actual state-proof authentication, signed admission and production integration remain open. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#versioned-knowledge-checkpoint-recovery-v1).
+
+
+## 29. Authenticated knowledge message candidate
+
+The isolated AI service now declares a signer-annotated checkpoint submission and exact-window query, with bounded proof admission, provisional gas and expected predecessor pin. DIRECT signature and router tests are prepared; actual node transaction delivery and authenticated state proofs remain open. Tagged CI test selection now includes checkpoint recovery tests. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#authenticated-knowledge-message-candidate-v1).

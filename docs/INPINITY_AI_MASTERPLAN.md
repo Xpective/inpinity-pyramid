@@ -1279,3 +1279,8 @@ Private bounded state transition and immutable history in the existing AI keeper
 ### Versioned Knowledge Checkpoint Recovery V1
 
 Tagged keeper candidate exports a combined, separately pinned legacy-protobuf/checkpoint archive and validates its complete lineage before exact cached roundtrip restore. The existing AppModule genesis hook stays fail-closed. No migration or signed export authority yet. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#versioned-knowledge-checkpoint-recovery-v1).
+
+
+### Authenticated knowledge message candidate
+
+Tagged SDK message/query service extensions, explicit signer field, bounded witness and provisional gas charge. DIRECT sign-byte and isolated router tests prepared; no full ante/FinalizeBlock delivery yet. Fix tagged checkpoint recovery test selection. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#authenticated-knowledge-message-candidate-v1).

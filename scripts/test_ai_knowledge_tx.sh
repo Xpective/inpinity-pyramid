@@ -59,9 +59,9 @@ if sys.argv[2] == "--app":
 PY
 
 go test -mod=readonly -overlay="$stage/overlay.json" -tags=ai_knowledge_tx \
-  -count=1 -v -run '^TestKnowledge' ./x/ai/keeper
+  -count=1 -v -run '^Test(Knowledge|Checkpoint)' ./x/ai/keeper
 
 if [[ "${1:-}" == "--app" ]]; then
   go test -mod=readonly -overlay="$stage/overlay.json" -tags=ai_knowledge_tx,ai_knowledge_app \
-    -count=1 -v -run '^Test(KnowledgeAppLifecycle|KnowledgeGovernance|AppModuleGenesisCompatibilityContract)$' ./app
+    -count=1 -v -run '^Test(KnowledgeAppLifecycle|KnowledgeGovernance|KnowledgeCheckpointRouter|AppModuleGenesisCompatibilityContract)$' ./app
 fi
