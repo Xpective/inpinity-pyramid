@@ -24,7 +24,6 @@ import(
  authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
  banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
  stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
- distrtypes "github.com/cosmos/cosmos-sdk/x/distribution/types"
  minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
  "github.com/stretchr/testify/require"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
@@ -119,6 +118,7 @@ func TestP0NativeIntegratedBank(t *testing.T){
  }
  fee:=p0Amount(t,"0.01");transfer:=p0Amount(t,"1")
  balance:=a.BankKeeper.GetBalance(ctx,owner,p0Denom).Amount
+ recipientBefore:=a.BankKeeper.GetBalance(ctx,peer,p0Denom).Amount
  tx:=sign(priv,fee,banktypes.NewMsgSend(owner,peer,p0Coins(transfer)))
  results:=step(3,tx);require.Len(t,results,1);require.Zero(t,results[0].Code,results[0].Log)
  ctx=view()
@@ -138,7 +138,15 @@ func TestP0NativeIntegratedBank(t *testing.T){
  raw,err=receipt.SignBytes();require.NoError(t,err)
  sig,err:=priv.Sign(raw);require.NoError(t,err)
  claim:=eligibility.Signed{Receipt:receipt,PublicKey:priv.PubKey().Bytes(),Signature:sig}
- resolver:=p0Resolver{score,eligibility.Observed{Receipt:receipt,Code:results[0].Code,PaidFee:paid,FeeDenom:p0Denom,SingleAuthenticatedSigner:true}}
+ observation:=eligibility.TransferObservation{SenderBefore:balance,SenderAfter:a.BankKeeper.GetBalance(ctx,owner,p0Denom).Amount,
+ RecipientBefore:recipientBefore,RecipientAfter:a.BankKeeper.GetBalance(ctx,peer,p0Denom).Amount,Code:results[0].Code,TransactionCount:1}
+ observed,err:=eligibility.ObserveBankSend(a.TxConfig().TxDecoder(),tx,fund,p0Denom,observation);require.NoError(t,err)
+ require.Equal(t,receipt,observed.Receipt);require.Equal(t,fee,observed.PaidFee)
+ bad:=observation;bad.RecipientAfter=bad.RecipientAfter.AddRaw(1)
+ _,err=eligibility.ObserveBankSend(a.TxConfig().TxDecoder(),tx,fund,p0Denom,bad);require.Error(t,err)
+ bad=observation;bad.Code=5
+ _,err=eligibility.ObserveBankSend(a.TxConfig().TxDecoder(),tx,fund,p0Denom,bad);require.Error(t,err)
+ resolver:=p0Resolver{score,observed}
  admitted,err:=eligibility.AdmitOnce(ctx,receipts,resolver,fund,p0Denom,fee,[]eligibility.Signed{claim});require.NoError(t,err);require.Len(t,admitted,1)
  _,err=eligibility.AdmitOnce(ctx,receipts,resolver,fund,p0Denom,fee,[]eligibility.Signed{claim});require.Error(t,err)
  // Actual staking keeper delegation, F1 allocation and withdrawal,
@@ -154,9 +162,14 @@ func TestP0NativeIntegratedBank(t *testing.T){
  ctx=view()
  v,err=a.StakingKeeper.GetValidator(ctx,op);require.NoError(t,err)
  require.Equal(t,int64(3),v.ConsensusPower(sdk.DefaultPowerReduction))
- reward:=p0Amount(t,"3")
- require.NoError(t,a.BankKeeper.SendCoinsFromAccountToModule(ctx,owner,distrtypes.ModuleName,p0Coins(reward)))
- require.NoError(t,a.DistrKeeper.AllocateTokensToValidator(ctx,v,sdk.NewDecCoinsFromCoins(p0Coins(reward)...)))
+ // Route the actual emitted 45% share to the F1 keeper. Single-validator
+ // fixture allocation, not yet the multivalidator voting policy.
+ require.NoError(t,k.AllocateValidatorReward(ctx,func(c sdk.Context,coins sdk.Coins)error{
+  return a.DistrKeeper.AllocateTokensToValidator(c,v,sdk.NewDecCoinsFromCoins(coins...))
+ }))
+ require.ErrorContains(t,k.AllocateValidatorReward(ctx,func(c sdk.Context,coins sdk.Coins)error{return nil}),"replay")
+ allocated,err:=k.ValidatorRewardAllocated(ctx,3);require.NoError(t,err)
+ require.Equal(t,p0Amount(t,"45"),allocated)
  payout,err:=a.DistrKeeper.WithdrawDelegationRewards(ctx,peer,op);require.NoError(t,err)
  require.True(t,payout.AmountOf(p0Denom).IsPositive())
  supply:=a.BankKeeper.GetSupply(ctx,p0Denom).Amount

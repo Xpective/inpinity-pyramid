@@ -453,3 +453,7 @@ A separate four-validator native monetary network rehearsal now uses
 short-lived guarded overlay, actual native reduction, automatic MintFn,
 historical bank reserve/supply cross-check and outage/restart. This is
 not a production testnet launch or final economic policy.
+
+Native candidate adds current-ordinal validator reserve allocation to SDK
+F1 distribution through privileged atomic callback. Single-validator
+actual payout test, not yet approved multivalidator allocation policy.

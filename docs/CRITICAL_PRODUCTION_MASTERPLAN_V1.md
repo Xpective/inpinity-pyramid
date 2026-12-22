@@ -452,3 +452,18 @@ with uint64 fields as canonical decimal strings; reconstruct original
 integer manifest before hashing. Tests reject method/duplicate/malformed
 query, unverified slot and validate full manifest response. No route
 registration or independent trust bootstrap. New CI pending.
+
+65cb957 full Go and repository CI SUCCESS (51000900913,51000900902),
+including four native validators, actual SDK reserve reconciliation,
+outage/restart and signed checkpoint. Real archive receipts: 20 tx, 10
+success, 10 failure. Next candidate ObserveBankSend decodes actual SDK
+single-signer MsgSend and fee payer, rejects grants/multiple tx or msgs,
+checks both balance deltas and committed success. Trusted before/after
+snapshots and execution result are still caller inputs; no AppHash proof
+or general ante-handler witness. Isolated tagged test derives receipt
+from actual decoded signed transfer and bank reads; synthetic fund hash
+remains. AllocateValidatorReward routes exact current ordinal 45% share
+from funded reserve to SDK distribution with atomic F1 callback, replay
+key and balance invariants. Test uses actual single-validator F1 allocation
+and withdrawal. Multivalidator vote allocation policy and hooks not wired.
+New CI pending; no production gate closure.
