@@ -37,6 +37,9 @@ func TestRangeReopenAndReject(t *testing.T){
  k,ctx,ms=open(t,db);require.Equal(t,id,ms.LastCommitID())
  got,err:=k.Row(ctx,1001);require.NoError(t,err);require.Equal(t,s,got)
  require.Error(t,k.Append(ctx,Root,s.Pin,s))
+ proof,err:=k.Proof(ctx,1000002);require.NoError(t,err)
+ require.NoError(t,VerifyProof(proof,s.Pin))
+ proof.Pi=2;require.Error(t,VerifyProof(proof,s.Pin))
 }
 func TestCanonicalExtensionVector(t *testing.T){
  path:=os.Getenv("INPINITY_RANGE_VECTORS");if path==""{t.Skip("real Python vectors not supplied")}

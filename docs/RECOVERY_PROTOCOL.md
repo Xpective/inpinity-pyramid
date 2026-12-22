@@ -814,3 +814,7 @@ relaxed; actual snapshot/short-history/AppHash proof remains required.
 chunks. Enable duplicate loopback IP peers only in three disposable homes
 (CometBFT default false); retain actual restore marker, truncated history,
 AppHash equality and check provider peer identity. Fix not yet verified.
+
+New authentic block receipt report re-verifies entire pinned checkpoint
+and archive and binds exact block/tx index/hash and execution code; paid
+fees and signer authority are NOT inferred from unauthenticated events.

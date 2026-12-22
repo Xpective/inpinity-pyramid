@@ -149,6 +149,8 @@ def exercise(rpc,other,network,fingerprint,records,raw):
     try:verify_headers(corrupted)
     except subprocess.CalledProcessError:pass
     else:raise ValueError("invalid execution result accepted")
+    from authentic_receipts import exercise as receipt_exercise
+    print("PASS committed block receipts",json.dumps(receipt_exercise(bundle,a,raw)),flush=True)
     from adjacent_trust import exercise as trust_exercise
     print("PASS adjacent signed header verification relative to pinned fixture",json.dumps(trust_exercise(bundle,a)),flush=True)
     from event_index import exercise as index_exercise

@@ -418,3 +418,15 @@ recipient claims and expiry. Candidate policy budget/minimum/expiry
 remain privileged inputs, resolver authentication still required. New
 CI pending. c556da9 passed tagged MintFn and State-Sync steps;
 full cold-restore workflow still pending at observation.
+
+Block receipt candidate authentic_receipts.py reuses full externally pinned
+checkpoint verification (signed header linkage, DataHash and LastResultsHash)
+and emits exact block/tx index/hash/code records, not fee or signer claims.
+Real disposable 20-transaction drill cross-checks 10 success/10 failure.
+Range proof candidate uses same Merkle domains, pinned manifest and local
+segment index, full byte re-verification and historical slot proofs. Read-only
+unregistered HTTP handler has bounded work and explicit non-authenticated
+score/chain/economic rights; score requires row evidence beyond membership.
+Rarity vault negative tests use synthetic resolver, including rollback after
+admission, equal shares, fixed recipient, expiry, no reserve reuse. Actual
+native multivalidator economics and public Msg authorization not yet done.
