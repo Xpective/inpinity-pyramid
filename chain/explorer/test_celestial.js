@@ -38,5 +38,11 @@ const temporal=require("./temporal-view.js"),subtle=require("node:crypto").webcr
     const b=new TextEncoder().encode(temporal.canonical(m));
     await assert.rejects(temporal.verify(b,t,await temporal.manifestPin(b,subtle),subtle));
   }
+  const bom=b=>Uint8Array.from([239,187,191,...b]);
+  const bomMeta=bom(meta);
+  await assert.rejects(temporal.verify(bomMeta,table,await temporal.manifestPin(bomMeta,subtle),subtle));
+  const bomTable=bom(table),m={...a.manifest,bytes:String(bomTable.length),sha256:await temporal.sha(bomTable,subtle)};
+  const bm=new TextEncoder().encode(temporal.canonical(m));
+  await assert.rejects(temporal.verify(bm,bomTable,await temporal.manifestPin(bm,subtle),subtle));
   console.log("PASS exact-time archive pins, seven-body frames and corruption rejection");
 })().catch(e=>{console.error(e);process.exitCode=1;});

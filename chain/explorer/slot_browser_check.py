@@ -149,6 +149,26 @@ def run():
             expect(page.locator("#temporal-view")).to_be_visible()
             page.locator("#temporal-clear").click()
             expect(page.locator("#temporal-view")).to_be_hidden()
+            # Exercise the actual local-file input path with explicitly
+            # synthetic bytes. No external API or upload is used.
+            fixture = page.evaluate("""async () => {
+                const f = await TemporalStudy.demo(crypto.subtle);
+                return {meta:Array.from(f.meta),table:Array.from(f.table),pin:f.pin};
+            }""")
+            page.locator("#temporal-manifest").set_input_files(dict(
+                name="ephemeris.json", mimeType="application/json", buffer=bytes(fixture["meta"])))
+            page.locator("#temporal-csv").set_input_files(dict(
+                name="ephemeris.csv", mimeType="text/csv", buffer=bytes(fixture["table"])))
+            page.locator("#temporal-pin").fill(fixture["pin"])
+            page.locator("#temporal-load").click()
+            expect(page.locator("#temporal-status")).to_contain_text("SYNTHETIC TEST")
+            expect(page.locator("#temporal-rows tr")).to_have_count(7)
+            page.locator("#temporal-csv").set_input_files(dict(
+                name="ephemeris.csv", mimeType="text/csv", buffer=bytes(fixture["table"])+b" "))
+            expect(page.locator("#temporal-view")).to_be_hidden()
+            page.locator("#temporal-load").click()
+            expect(page.locator("#temporal-status")).to_contain_text("Archive rejected")
+            expect(page.locator("#temporal-view")).to_be_hidden()
             print("PASS temporal exact-time navigation, synthetic label and stale-frame clearing")
             assert not errors, errors
             print("PASS mobile slot link, proof, download, selection reset, wrong proof and foreign link")

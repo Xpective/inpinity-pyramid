@@ -5,7 +5,7 @@ const TemporalStudy=(()=>{
   const names=["Sun","Mercury","Venus","Moon","Mars","Jupiter","Saturn"];
   const colors=["#efc66c","#aabbd2","#e9c9b0","#eff4ff","#e58b71","#d5a77e","#c7bc91"];
   const fields=["schema","profile","dataset_id","revision","previous_sha256","source_url","source_revision","evidence","license","bytes","sha256"];
-  const MAX=2097152,encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true});
+  const MAX=2097152,encoder=new TextEncoder(),decoder=new TextDecoder("utf-8",{fatal:true,ignoreBOM:true});
   const digest=/^[0-9a-f]{64}$/;
   function text(s,n){return typeof s==="string"&&s.length>0&&s.length<=n&&s.trim()===s&&/^[\x20-\x7e]+$/.test(s);}
   function integer(s,signed=false){if(typeof s!=="string"||!(signed?/^(0|-?[1-9][0-9]{0,18})$/:/^(0|[1-9][0-9]{0,19})$/).test(s))throw Error("integer encoding");return BigInt(s);}
