@@ -35,18 +35,34 @@ def update(path,section,values):
     require(all(parsed[k]==v for k,v in expected.items()),"config roundtrip")
     path.write_text(output)
 
+def snapshot_heights(home,tip,minimum=20):
+    """Filesystem readiness only, not a proof of valid snapshot contents."""
+    root=home/"data/snapshots"
+    found=set()
+    for path in root.glob("*/*/*"):
+        if path.is_file() and path.stat().st_size>0 and path.parent.parent.name.isdigit():
+            h=int(path.parent.parent.name)
+            if h>=minimum and h+2<tip:found.add(h)
+    return found
+
+def wait_common_snapshot(sources,timeout=60):
+    # Both providers must have a common retained snapshot after the
+    # trusted anchor. Actual restoration and AppHash checks still required.
+    deadline=time.monotonic()+timeout
+    while time.monotonic()<deadline:
+        heights=[snapshot_heights(home,number(rpc("status")["sync_info"]["latest_block_height"])) for home,rpc in sources]
+        common=set.intersection(*heights)
+        if common:return max(common)
+        time.sleep(.25)
+    raise ValueError("No common retained snapshot above trust anchor")
+
 def wait_snapshot(home,log,rpc):
     deadline=time.monotonic()+40
-    root=home/"data/snapshots"
     while time.monotonic()<deadline:
         tip=number(rpc("status")["sync_info"]["latest_block_height"])
         # Snapshot store layout is height/format/chunk. Require a completed
         # snapshot directory with at least one nonempty chunk and a successor.
-        heights=[]
-        for path in root.glob("*/*/*"):
-            if path.is_file() and path.stat().st_size>0 and path.parent.parent.name.isdigit():
-                h=int(path.parent.parent.name)
-                if h>=10 and h+2<tip:heights.append(h)
+        heights=snapshot_heights(home,tip,minimum=10)
         if heights:
             return max(heights)
         time.sleep(.25)
@@ -84,13 +100,19 @@ def drill(tmp):
             # already connected providers from accepting the third peer.
             update(home/"config/config.toml","p2p",{"allow_duplicate_ip":"true"})
         for home in (source,witness):
-            update(home/"config/app.toml","state-sync",{"snapshot-interval":"10","snapshot-keep-recent":"5"})
-        with tempfile.TemporaryFile(dir=tmp) as source_log, tempfile.TemporaryFile(dir=tmp) as witness_log, restore.run_node(binary,source,env,network,31,source_log,snapshot_provider=True) as (rpc,first,p2p,port):
+            update(home/"config/app.toml","state-sync",{"snapshot-interval":"10","snapshot-keep-recent":"0"})
+        with tempfile.TemporaryFile(dir=tmp) as source_log, tempfile.TemporaryFile(dir=tmp) as witness_log, restore.run_node(binary,source,env,network,31,source_log,snapshot_provider=True,snapshot_keep_recent=0) as (rpc,first,p2p,port):
             provider=f'{first["node_info"]["id"]}@127.0.0.1:{p2p}'
             source_snapshot=wait_snapshot(source,source_log,rpc)
-            with restore.run_node(binary,witness,env,network,40,witness_log,provider,snapshot_provider=True) as (other,second,witness_p2p,port2):
+            with restore.run_node(binary,witness,env,network,40,witness_log,provider,snapshot_provider=True,snapshot_keep_recent=0) as (other,second,witness_p2p,port2):
                 witness_snapshot=wait_snapshot(witness,witness_log,other)
-                print("Snapshot chunk presence",{"provider":source_snapshot,"witness":witness_snapshot},flush=True)
+                # Accelerated blocks can rotate a five-snapshot window
+                # during discovery/chunk download. In this disposable,
+                # time-bounded test only, retain all generated snapshots.
+                # The actual failure cause was not conclusively diagnosed.
+                common=wait_common_snapshot([(source,rpc),(witness,other)])
+                print("Snapshot chunk presence",{"provider":source_snapshot,"witness":witness_snapshot,
+                      "common_retained_height":common,"keep_recent":0},flush=True)
                 anchor=block_record(rpc,20,network=network)
                 require(anchor==block_record(other,20,network=network),"trusted anchor disagreement")
                 require(first["node_info"]["id"]!=second["node_info"]["id"] and port!=port2,"distinct RPC witnesses required")
@@ -123,6 +145,7 @@ def drill(tmp):
                         require(a==b and a["prior_app_hash"]==app_hash,"state-synced AppHash mismatch")
                         body={"schema":"inpinity.state-sync-drill.v1","network":network,"genesis_root":ROOT,
                               "trust_height":20,"trust_hash":anchor["block_hash"],"earliest_block_height":earliest,
+                              "common_retained_snapshot_height":common,"temporary_keep_recent":0,
                               "verified_height":height,"app_hash":app_hash,"two_rpc_agreement":True,
                               "snapshot_restore_marker":True,"state_sync_verified_disposable":True,
                               "independent_operators_authenticated":False,"production_authorized":False,"existing_chain_mutated":False}

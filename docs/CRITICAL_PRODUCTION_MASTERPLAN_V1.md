@@ -1197,3 +1197,17 @@ legacy rebuild failure, reserve/supply conservation and idempotent empty
 sweep. Default eight/max sixteen are engineering candidates, not an
 approved economic policy. Larger legacy histories need separate paginated
 migration. CI pending. No production gate closed, no live activation.
+
+CI 3388b9c regular-msg network job 157562036463 SUCCESS: actual two-owner
+FundBlock, complete signed census, regular SDK claims, outage and 100-block
+comparison. Memo regression and repository CI also SUCCESS. Serial Go job
+157562036843 failed only at snapshot-follower restore: accepted/rejected
+snapshot and failed fetch; no proven root cause. Prior 65b0ce0 full CI
+SUCCESS. In accelerated disposable state-sync fixture retain all snapshots
+(verified pinned SDK store/v2 manager prunes only when KeepRecent>0), require
+common available snapshot height >=20 with nonempty chunks on both providers
+before discovery. Hypothesis: rotating five-snapshot retention during slow
+chunk fetch; this is a targeted mitigation, not confirmed diagnosis. All
+light-client trust, real restore marker, truncated history, dual RPC AppHash
+and HTTP proofs remain mandatory. No retries masking errors, no operator
+config changes. Additional readiness regression; fresh CI required.

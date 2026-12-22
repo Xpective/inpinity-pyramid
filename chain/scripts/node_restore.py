@@ -195,9 +195,11 @@ def running(binary, home, env, network, last, peer=None, *, probe_http=False):
 
 
 @contextmanager
-def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=False, denom="stake", native_probe=None, snapshot_provider=False):
+def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=False, denom="stake", native_probe=None, snapshot_provider=False, snapshot_keep_recent=5):
     require(denom in ("stake", "inpi", "uinpi"), "Unsupported disposable native denomination")
     require(native_probe is None or probe_http, "Native probe requires API listeners")
+    require(type(snapshot_keep_recent) is int and 0<=snapshot_keep_recent<=100,
+            "Unsupported disposable snapshot retention")
     if probe_http:
         # Distinct ephemeral listeners; never use the operator's fixed local ports.
         from contextlib import ExitStack
@@ -219,7 +221,7 @@ def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=Fal
     if peer:
         args += ["--p2p.persistent_peers", peer]
     if snapshot_provider:
-        args += ["--state-sync.snapshot-interval", "10", "--state-sync.snapshot-keep-recent", "5"]
+        args += ["--state-sync.snapshot-interval", "10", "--state-sync.snapshot-keep-recent", str(snapshot_keep_recent)]
     proc = sp.Popen(args, env=env, cwd=home, stdout=log, stderr=log)
     try:
         deadline = time.monotonic() + 150

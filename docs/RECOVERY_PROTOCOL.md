@@ -829,3 +829,9 @@ before/after sole successful native MsgSend) against linked signed header
 AppHashes. Exact SDK key and balance codec, restricted signer/fee shape,
 exact delta checks; trusted successor hash required. Does not confer
 Rarity payout authority or independent chain trust.
+
+Disposable state-sync regression now retains all snapshots during its
+bounded test and requires a common available snapshot above/equal trust
+anchor before launching follower. Filesystem readiness is not proof;
+real snapshot restore and two-RPC AppHash reconciliation remain mandatory.
+Targeted mitigation for failed chunk fetch, root cause not confirmed.
