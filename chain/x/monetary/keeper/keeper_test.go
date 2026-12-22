@@ -183,3 +183,80 @@ func TestBlockSettlementRejectsUnbookedSupplyAndOrdinal(t *testing.T){
  _,err=k.VerifyBlockSettlement(cache);require.ErrorContains(t,err,"issuance or burn drift")
  unchanged,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err);require.Equal(t,initial,unchanged)
 }
+
+
+// A deliberately faulty bank offsets an overmint with an overburn. Its
+// final supply and reserve balances could otherwise look correct.
+type compensatingBank struct{fixtureBank}
+func(b compensatingBank) MintCoins(c context.Context,m string,coins sdk.Coins)error{
+ if err:=b.fixtureBank.MintCoins(c,m,coins);err!=nil{return err}
+ b.write(c,"supply",b.read(c,"supply").AddRaw(1))
+ b.write(c,bankKey(m),b.read(c,bankKey(m)).AddRaw(1))
+ return nil
+}
+func(b compensatingBank) BurnCoins(c context.Context,m string,coins sdk.Coins)error{
+ return b.fixtureBank.BurnCoins(c,m,sdk.NewCoins(sdk.NewCoin("uinpi",coins.AmountOf("uinpi").AddRaw(1))))
+}
+
+func TestEmissionRejectsCompensatingBankMutation(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close()
+ k,b,ctx,_:=open(t,db,false)
+ require.NoError(t,k.Init(ctx,sdkmath.ZeroInt()))
+ k.bank=compensatingBank{b}
+ ctx=ctx.WithBlockHeight(2)
+ require.ErrorContains(t,k.EmitBlock(ctx),"mint delta mismatch")
+ require.True(t,b.read(ctx,"supply").IsZero())
+ s,err:=k.State(ctx);require.NoError(t,err);require.Zero(t,s.Ordinal)
+ for _,name:=range buckets{require.True(t,k.balance(ctx,ModuleName+"_"+name).IsZero())}
+ k.bank=b;require.NoError(t,k.EmitBlock(ctx))
+}
+
+func TestBurnAdapterRequiresCurrentOrdinalAndNoNestedAccounting(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close()
+ k,b,ctx,_:=open(t,db,false)
+ require.NoError(t,k.Init(ctx,sdkmath.ZeroInt()))
+ ctx=ctx.WithBlockHeight(2);require.NoError(t,k.EmitBlock(ctx))
+ id:=strings.Repeat("c",64);nested:=strings.Repeat("d",64)
+ execute:=func(c sdk.Context)(sdkmath.Int,error){
+  b.write(c,"supply",b.read(c,"supply").SubRaw(1))
+  return sdkmath.OneInt(),nil
+ }
+ before,err:=k.State(ctx);require.NoError(t,err)
+ _,err=k.ApplyStakingBurn(ctx.WithBlockHeight(3),id,execute)
+ require.ErrorContains(t,err,"ordinal mismatch")
+ _,err=k.ApplyStakingBurn(ctx,id,func(c sdk.Context)(sdkmath.Int,error){
+  return k.ApplyStakingBurn(c,nested,execute)
+ })
+ require.ErrorContains(t,err,"altered monetary accounting")
+ after,err:=k.State(ctx);require.NoError(t,err);require.Equal(t,before,after)
+ require.False(t,ctx.KVStore(k.key).Has([]byte(burnPrefix+id)))
+ require.False(t,ctx.KVStore(k.key).Has([]byte(burnPrefix+nested)))
+ require.Equal(t,before.Gross.Sub(before.Burned),b.read(ctx,"supply"))
+ _,err=k.ApplyStakingBurn(ctx,id,execute);require.NoError(t,err)
+}
+
+func TestBurnPassportRejectsHistoricalCounterDrift(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close()
+ k,b,ctx,_:=open(t,db,false)
+ require.NoError(t,k.Init(ctx,sdkmath.ZeroInt()))
+ ctx=ctx.WithBlockHeight(2);require.NoError(t,k.EmitBlock(ctx))
+ id:=strings.Repeat("e",64)
+ _,err:=k.ApplyStakingBurn(ctx,id,func(c sdk.Context)(sdkmath.Int,error){
+  b.write(c,"supply",b.read(c,"supply").SubRaw(1))
+  return sdkmath.OneInt(),nil
+ });require.NoError(t,err)
+ ctx=ctx.WithBlockHeight(3);require.NoError(t,k.EmitBlock(ctx))
+ _,err=k.AuditBurns(ctx,1);require.NoError(t,err)
+ key:=[]byte(burnPrefix+id);raw:=ctx.KVStore(k.key).Get(key)
+ for _,mutate:=range []func(*BurnPassport){
+  func(p *BurnPassport){p.Ordinal++},
+  func(p *BurnPassport){p.Gross=p.Gross.AddRaw(1)},
+  func(p *BurnPassport){p.SupplyBefore=p.SupplyBefore.SubRaw(1);p.SupplyAfter=p.SupplyAfter.SubRaw(1)},
+ }{
+  var pass BurnPassport;require.NoError(t,json.Unmarshal(raw,&pass));mutate(&pass)
+  cache,_:=ctx.CacheContext();changed,err:=json.Marshal(pass);require.NoError(t,err)
+  cache.KVStore(k.key).Set(key,changed)
+  _,err=k.AuditBurns(cache,1);require.Error(t,err)
+ }
+ _,err=k.AuditBurns(ctx,1);require.NoError(t,err)
+}

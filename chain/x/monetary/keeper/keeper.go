@@ -128,15 +128,22 @@ func (k Keeper) EmitBlock(ctx sdk.Context)error{
  if gross.GT(remaining){gross=remaining}
  if gross.IsPositive(){
   parts:=monetary.Split(gross.BigInt())
+  supplyBefore:=k.bank.GetSupply(cache,k.config.Denom).Amount
   if err=k.bank.MintCoins(cache,ModuleName,k.coins(gross));err!=nil{return err}
+  if !k.bank.GetSupply(cache,k.config.Denom).Amount.Equal(supplyBefore.Add(gross))||
+   !k.balance(cache,ModuleName).Equal(gross){return fmt.Errorf("mint delta mismatch")}
   for _,b:=range buckets{
    v:=amount(parts[b]);name:=ModuleName+"_"+b
    before:=k.balance(cache,name)
    if v.IsPositive(){if err=k.bank.SendCoinsFromModuleToModule(cache,ModuleName,name,k.coins(v));err!=nil{return err}}
    if !k.balance(cache,name).Equal(before.Add(v)){return fmt.Errorf("bucket delta mismatch")}
+   if !k.bank.GetSupply(cache,k.config.Denom).Amount.Equal(supplyBefore.Add(gross)){return fmt.Errorf("bucket supply delta mismatch")}
   }
   burn:=amount(parts["burn"])
+  if !k.balance(cache,ModuleName).Equal(burn){return fmt.Errorf("pre-burn module balance mismatch")}
   if burn.IsPositive(){if err=k.bank.BurnCoins(cache,ModuleName,k.coins(burn));err!=nil{return err}}
+  if !k.bank.GetSupply(cache,k.config.Denom).Amount.Equal(supplyBefore.Add(gross).Sub(burn))||
+   !k.balance(cache,ModuleName).IsZero(){return fmt.Errorf("regular burn delta mismatch")}
   s.Gross=s.Gross.Add(gross);s.Burned=s.Burned.Add(burn)
  }
  s.Ordinal=ordinal
@@ -162,11 +169,22 @@ func (k Keeper) applyBurn(ctx sdk.Context,kind,operationID string,execute func(s
  s,err:=k.State(cache);if err!=nil{return zero,err}
  if err=k.invariant(cache,s);err!=nil{return zero,err}
  if ctx.BlockHeight()<k.config.StartHeight{return zero,fmt.Errorf("before start")}
+ if !k.currentOrdinal(cache,s){return zero,fmt.Errorf("burn ordinal mismatch")}
+ projected:=monetary.Project(s.Ordinal,s.Genesis.BigInt())
+ if !amount(projected.Gross).Equal(s.Gross)||!amount(projected.Burned).Add(s.ExternalBurned).Equal(s.Burned){
+  return zero,fmt.Errorf("burn issuance counter drift")
+ }
  key:=[]byte(burnPrefix+operationID)
  store:=cache.KVStore(k.key)
  if store.Has(key){return zero,fmt.Errorf("staking burn replay")}
  before:=k.bank.GetSupply(cache,k.config.Denom).Amount
  burned,err:=execute(cache);if err!=nil{return zero,err}
+ // A privileged adapter may execute bank operations, but cannot also
+ // update the Monetary counters or book the same operation recursively.
+ after,err:=k.State(cache);if err!=nil{return zero,err}
+ if after.Config!=s.Config||after.Ordinal!=s.Ordinal||!after.Genesis.Equal(s.Genesis)||
+  !after.Gross.Equal(s.Gross)||!after.Burned.Equal(s.Burned)||!after.ExternalBurned.Equal(s.ExternalBurned)||
+  store.Has(key){return zero,fmt.Errorf("burn adapter altered monetary accounting")}
  if burned.IsNil()||burned.IsNegative()||burned.GT(before)||
  !k.bank.GetSupply(cache,k.config.Denom).Amount.Equal(before.Sub(burned)){return zero,fmt.Errorf("staking burn supply delta mismatch")}
  s.Burned=s.Burned.Add(burned);s.ExternalBurned=s.ExternalBurned.Add(burned)

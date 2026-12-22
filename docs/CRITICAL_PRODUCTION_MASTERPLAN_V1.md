@@ -1751,3 +1751,27 @@ relayed IBC packet, not full trace authentication, channel/timeout proof,
 remote backing verification or universal interception. Exact pinned
 IBC-Go type and regular app constructor reviewed. CI pending. Ordinary
 daemon and existing live test home unchanged; H2.5/H2.7 remain open.
+
+
+### P0 Supply integrity — operation checkpoints and historical passport replay
+
+Base 0ceca34 retains scoped IBC voucher firewall and actual SDK escrow
+regression. At review 325cfd2 and afdf099 repository checks passed;
+their Go CI pending. Three changes to H1/H2/F6: (1) check native bank
+supply and central module balance immediately after mint, require supply
+unchanged after each reserve transfer, exact remaining burn balance and
+post-burn supply/zero balance; catches compensating overmint/overburn
+at operation boundaries in the existing atomic cache. (2) external
+burn adapter requires current emitted ordinal and projected accounting,
+rejects nested ledger mutations or duplicate operation-key writes.
+(3) V2 burn passport audit verifies exact historical height/ordinal,
+projected gross and supply before the operation including scheduled
+burns and prior external burns. V1 legacy records still readable without
+invented provenance. Tests cover compensating fake bank, stale height,
+nested accounting rollback and altered historical passport counters.
+Existing guarded SDK/network tests also exercise the changed keeper.
+No state encoding change, new public Msg, permission expansion or
+ordinary daemon activation. These checks are not a complete bank call
+graph or proof that arbitrary raw-bank mint/burn pairs cannot occur
+inside one operation. All runtime paths and independent operator review
+remain required; H1/H2/F6 stay open. New CI pending. No live migration.

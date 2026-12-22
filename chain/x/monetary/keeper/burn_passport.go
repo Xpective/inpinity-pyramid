@@ -74,7 +74,8 @@ func(k Keeper) AuditBurns(ctx sdk.Context,maxRecords uint64)(BurnAudit,error){
    if err=json.Unmarshal(it.Value(),&r);err!=nil{return out,err}
    if r.Schema!=BurnPassportSchema||r.OperationID!=key[len(burnPrefix):]||
     r.Chain!=k.config.ChainID||r.Root!=k.config.Root||r.Denom!=k.config.Denom||
-    !validBurnKind(r.Kind)||r.Height<k.config.StartHeight||r.Height>ctx.BlockHeight()||r.Ordinal>s.Ordinal{
+    !validBurnKind(r.Kind)||r.Height<k.config.StartHeight||r.Height>ctx.BlockHeight()||r.Ordinal>s.Ordinal||
+    r.Ordinal!=uint64(r.Height-k.config.StartHeight)+1{
     return fail("passport identity")
    }
    for _,v:=range []sdkmath.Int{r.Amount,r.SupplyBefore,r.SupplyAfter,r.Gross,r.ExternalBefore,r.ExternalAfter}{
@@ -84,6 +85,12 @@ func(k Keeper) AuditBurns(ctx sdk.Context,maxRecords uint64)(BurnAudit,error){
     !r.SupplyBefore.Sub(r.Amount).Equal(r.SupplyAfter)||
     !r.ExternalBefore.Add(r.Amount).Equal(r.ExternalAfter)||r.ExternalAfter.GT(s.ExternalBurned){
     return fail("passport delta")
+   }
+   historical:=monetary.Project(r.Ordinal,s.Genesis.BigInt())
+   expectedGross,regular:=amount(historical.Gross),amount(historical.Burned)
+   if !r.Gross.Equal(expectedGross)||r.ExternalBefore.GT(expectedGross.Sub(regular))||
+    !expectedGross.Sub(regular).Sub(r.ExternalBefore).Equal(r.SupplyBefore){
+    return fail("passport historical supply mismatch")
    }
    n=r.Amount;out.PassportRecords++
   }
