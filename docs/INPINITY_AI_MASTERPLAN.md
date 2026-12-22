@@ -1274,3 +1274,8 @@ Reuse portable study membership and existing CometBFT H/H+1 verification for a s
 ### Native Knowledge Keeper candidate V1
 
 Private bounded state transition and immutable history in the existing AI keeper, with separate inclusion/window heights and existing Merkle membership verification. No authenticated message service, scheduler or production wiring. Legacy genesis export refuses nonempty checkpoint state until a versioned codec exists. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#native-knowledge-keeper-v1--isolated-storage-transition).
+
+
+### Versioned Knowledge Checkpoint Recovery V1
+
+Tagged keeper candidate exports a combined, separately pinned legacy-protobuf/checkpoint archive and validates its complete lineage before exact cached roundtrip restore. The existing AppModule genesis hook stays fail-closed. No migration or signed export authority yet. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#versioned-knowledge-checkpoint-recovery-v1).

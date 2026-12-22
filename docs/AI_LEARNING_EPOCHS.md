@@ -438,3 +438,52 @@ windows, stale predecessor, gaps, rollback, record/head corruption,
 legacy receipt coexistence and export refusal. Tests use synthetic
 membership witnesses; real signed transaction and application-state
 proofs are not yet exercised by this change. New CI required.
+
+
+### Versioned Knowledge Checkpoint Recovery V1
+
+The tagged AI keeper candidate now has separate ExportCheckpointGenesis
+and InitCheckpointGenesis methods. They use canonical Go JSON with an
+explicit archive schema, chain identity, configured Pyramid genesis
+slot root, export height, existing validated KnowledgeGenesis protobuf
+bytes (base64 in JSON), ordered checkpoint records and final record pin.
+A detached domain-separated SHA-256 pin must be retained independently.
+The old record digest, storage keys, original inclusion/window heights
+and Genome V3 receipt are unchanged. The old AppModule genesis hook
+still refuses populated checkpoint state; this is a separate candidate
+codec, not an activated migration or replacement app genesis format.
+
+**Super-Idee — Roundtrip Recovery Seal:** check full predecessor lineage,
+window and inclusion height ordering, exact missing-window arithmetic,
+record digests, fixed authority, network/root identity and final head.
+Export validates the actual store head against its final ordered row;
+orphan/stale heads are rejected. Import checks the expected archive
+pin and canonical bytes, validates legacy state and all records,
+requires an empty destination, and stages writes in a single cache.
+Before committing, export the staged state at the ORIGINAL export
+height and require byte-for-byte identity and the same detached pin.
+No synthetic learning/checkpoint events are created during restoration.
+A later import height is allowed on the same chain, never an earlier
+height or a changed chain identity. Height resets, authority changes
+and cross-chain migrations remain separate policies.
+
+Limits: 100,000 checkpoint records / 64 MiB combined archive; the
+existing legacy row budget also applies. These are candidate operational
+limits, not long-term retention guarantees. This format restores
+previously admitted state relative to an externally trusted export pin.
+It does not retain the original membership witnesses, independently
+authenticate the export against AppHash, or restore underlying research
+archives, model weights, private learning stores or runtime dependencies.
+A rehashed internally consistent counterfeit with a newly trusted pin
+is not an independently proven state. Future authenticated state proof
+and signed export authority remain mandatory.
+
+Tests prepared for exact export/import/export, preserved legacy receipt,
+historical heights, continuation after recovery, wrong pin/identity,
+earlier import height, duplicate/missing/out-of-order rows, forged
+predecessor/authority/height with recalculated digests, corrupt legacy
+protobuf, stale/missing head and outer rollback. Empty archive supported.
+No public transaction service, new app wiring, scheduler, on-chain
+activation or live migration. New CI required. Next: authenticated SDK
+message admission, disposable signed transaction tests, actual inclusion
+height state proof, and explicit app genesis codec integration.

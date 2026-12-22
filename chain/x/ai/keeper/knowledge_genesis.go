@@ -118,6 +118,11 @@ func (k Keeper) ExportKnowledgeGenesis(ctx sdk.Context) (*types.KnowledgeGenesis
 	}); err != nil {
 		return nil, err
 	}
+	return k.exportLegacyKnowledgeGenesis(ctx)
+}
+
+// Only the versioned combined codec may call this helper with checkpoints present.
+func (k Keeper) exportLegacyKnowledgeGenesis(ctx sdk.Context) (*types.KnowledgeGenesis, error) {
 	g := types.DefaultGenesis()
 	state := &types.KnowledgeGenesis{Registry: g}
 	rows := 0

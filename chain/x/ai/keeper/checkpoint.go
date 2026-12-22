@@ -57,21 +57,28 @@ func (k Keeper) Checkpoint(ctx context.Context,window uint64)(KnowledgeCheckpoin
  if err!=nil{return r,err}
  if len(raw)>4096||json.Unmarshal(raw,&r)!=nil{return KnowledgeCheckpoint{},types.ErrInvalidInput}
  canonical,err:=json.Marshal(r)
- if err!=nil||!bytes.Equal(raw,canonical)||r.Schema!=checkpointSchema||r.WindowEnd!=window||
-  r.GenesisRoot!=checkpointGenesis||r.IncludedHeight<=window||r.ChainID==""||
+ if err!=nil||!bytes.Equal(raw,canonical)||k.validateCheckpointRecord(r,window)!=nil{
+  return KnowledgeCheckpoint{},types.ErrInvalidInput
+ }
+ return r,nil
+}
+
+func (k Keeper) validateCheckpointRecord(r KnowledgeCheckpoint,window uint64)error{
+ if window==0||window%100!=0||r.Schema!=checkpointSchema||r.WindowEnd!=window||
+  r.GenesisRoot!=checkpointGenesis||r.IncludedHeight<=window||r.IncludedHeight>uint64(1<<63-1)||r.ChainID==""||len(r.ChainID)>96||
   r.PreviousWindow>=window||r.PreviousWindow%100!=0||
   r.MissingWindows!=(window-r.PreviousWindow)/100-1||
   (r.PreviousWindow==0&&r.PreviousRecordSHA256!="")||
   (r.PreviousWindow!=0&&!checkpointHash(r.PreviousRecordSHA256))||
   r.RecordSHA256!=checkpointDigest(r){
-  return KnowledgeCheckpoint{},types.ErrInvalidInput
+  return types.ErrInvalidInput
  }
  for _,h:=range []string{r.IndexSHA256,r.PassportSHA256,r.ContentSHA256,r.PageSHA256,r.TailPageSHA256}{
-  if !checkpointHash(h){return KnowledgeCheckpoint{},types.ErrInvalidInput}
+  if !checkpointHash(h){return types.ErrInvalidInput}
  }
  actor,err:=k.checkAuthority(r.Authority)
- if err!=nil||actor!=r.Authority{return KnowledgeCheckpoint{},types.ErrInvalidInput}
- return r,nil
+ if err!=nil||actor!=r.Authority{return types.ErrInvalidInput}
+ return nil
 }
 
 // checkpointHead uses reserved window 0 only for the head pointer.

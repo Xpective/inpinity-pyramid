@@ -1537,3 +1537,8 @@ cb0ae4b Python AI suite and Python-to-Go Merkle witness cross-check passed at re
 ### Native knowledge checkpoint keeper candidate
 
 Signed knowledge association c78e65d passed repository 51124867768 and Go 51124867805; Merkle index cb0ae4b also fully green. Add private SDK keeper transition at reserved new prefix 7, authority comparison, membership witness, expected predecessor and separate window/inclusion heights. Tests prepared; new CI required. Legacy genesis export intentionally fails closed for populated checkpoint state. No message routing, actual signed submission, full codec, app-state proof, production activation or migration. No P0 gate closed; F1–F6 and H1–H10 remain release priorities.
+
+
+### Versioned checkpoint recovery candidate (isolated)
+
+13edb6f repository AI Python suite passed at review (51127433065); remaining repository/Go keeper and network tests still pending (51127433172). Add separate tagged versioned archive codec combining legacy AI state and checkpoint records, detached pin, head/lineage validation, exact roundtrip and atomic import. Tests prepared; new CI required. Original app genesis guard retained. No actual signed submission, authenticated state proof, app codec activation, P0 gate closure or migration. F1–F6 and H1–H10 remain release priorities.

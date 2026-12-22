@@ -620,3 +620,8 @@ A separate offline association binds a portable Celestial/Flower study witness t
 ## 27. Native Knowledge Keeper candidate
 
 The existing AI keeper now has an isolated private checkpoint transition binding a portable study witness and actual SDK inclusion height into an immutable historical record. The original study window remains separate; gaps do not stop block production. No message service, scheduler, active learning or production wiring. Legacy genesis export rejects populated checkpoint state until a versioned codec exists. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#native-knowledge-keeper-v1--isolated-storage-transition).
+
+
+## 28. Versioned checkpoint recovery candidate
+
+The isolated AI keeper can export a separately pinned combined state archive and stage an exact byte-for-byte roundtrip import, preserving original window and inclusion heights and legacy Genome V3 registration. The legacy AppModule genesis hook remains fail-closed for checkpoint state. Actual state-proof authentication, signed admission and production integration remain open. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#versioned-knowledge-checkpoint-recovery-v1).
