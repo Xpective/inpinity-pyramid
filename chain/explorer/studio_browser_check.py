@@ -209,6 +209,10 @@ def check(browser, port):
     # Standalone generator, after reload, without an open original image.
     page.click("#studio-mobile")
     page.click('#studio-nav a[href="#ai-generate"]')
+    # Direct entry must survive a reload at the exact same origin.
+    page.goto(f"http://127.0.0.1:{port}/explorer/ai.html#ai-generate")
+    page.wait_for_selector("#ai-generate", state="visible")
+    assert page.get_by_role("link", name="InpImage · Bild generieren", exact=True).is_visible()
     page.fill("#generate-word", "UnbekanntesMotiv")
     page.click("#generate-form button")
     assert "Kein bestätigtes Bildmodell" in page.inner_text("#generate-status")

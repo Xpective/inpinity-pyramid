@@ -37,7 +37,7 @@ class LocalServicesTest(unittest.TestCase):
         self.ports = {"testchain": ports[:4], "explorer": ports[4:]}
         self.explorer_port = ports[4]
 
-    def invoke(self, action, success=True):
+    def invoke(self, action, success=True, extra=()):
         # Override ports only inside this test subprocess. Production shell
         # wrappers and their fixed ports remain unchanged.
         harness = (
@@ -46,7 +46,7 @@ class LocalServicesTest(unittest.TestCase):
             "svc.build=lambda: None; svc.main()"
         )
         result = subprocess.run([sys.executable, "-B", "-c", harness,
-                                 json.dumps(self.ports), action],
+                                 json.dumps(self.ports), action, *extra],
                                 cwd=Path(__file__).resolve().parent,
                                 env=self.env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                 text=True, timeout=20)
@@ -160,6 +160,19 @@ except KeyboardInterrupt:
                                            before, "explorer"))
         self.assertFalse(svc.same_identity(after + " --different", before, "explorer"))
         self.assertFalse(svc.same_identity(None, before, "explorer"))
+
+    def test_visual_memory_explicit_opt_in(self):
+        self.addCleanup(self.invoke, "stop_explorer")
+        self.assertIn("Bildgedächtnis aus", self.invoke("start_explorer"))
+        self.assertIn("Zuerst stop_explorer.sh", self.invoke("start_explorer", False,
+                                                           ("--enable-visual-memory",)))
+        self.invoke("stop_explorer")
+        self.assertIn("Bildgedächtnis aktiv", self.invoke("start_explorer", True,
+                                                        ("--enable-visual-memory",)))
+        self.assertIn("Bildgedächtnis aktiv", self.invoke("status_testchain"))
+        self.assertIn("beendet", self.invoke("stop_explorer"))
+        self.assertIn("requires start_explorer", self.invoke("status_testchain", False,
+                                                            ("--enable-visual-memory",)))
 
     def test_lifecycle(self):
         self.fixture()

@@ -1149,3 +1149,8 @@ backup profile. A future native privacy-preserving commitment needs
 separate admission and network evidence. No automatic publication,
 on-chain mutation, live migration or P0 closure. F1–F6 and H1–H10
 remain release priorities.
+
+
+### Local visual knowledge continuity preflight
+
+Before further private Genome components, restore access to the existing InpImage/Vision Studio and make the optional server visual-memory service explicitly selectable. Browser examples and Python visual episodes are separate state stores. Neither is included in the public Vault or the current Lesson Core/Memory snapshots. See [Explorer Live V1](EXPLORER_LIVE_V1.md#local-inpimage-access-and-image-memory-continuity).

@@ -119,3 +119,59 @@ Celestial Explorer now has a read-only three-star study with local AI bridge, si
 ### Knowledge History Center
 
 `/explorer/knowledge-history.html` is a read-only, browser-local view of a bounded complete research archive prefix. Select page/content JSON files and enter the independently retained tail pin. Optional index witness verification requires the separately retained manifest pin. No upload, automatic signing, live chain or semantic replay claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-history-center-v1--local-evidence-inspection).
+
+
+### Local InpImage access and image-memory continuity
+
+Review of main 3347934 against historical 16cd180 confirms the
+existing advanced generator has not been deleted. Actual Studio
+assets live in explorer/ai.html and explorer/modules/ (not
+chain/explorer/). Keep TriPixel, Vision, Perspective DNA, original
+construction, InpImage styles and the existing export/import formats.
+The ordinary managed start previously omitted the opt-in
+--enable-visual-memory flag, disabling the Python descriptor/review
+service and server-side motif lookup, but not browser-local rendering.
+A different scheme, hostname, port or browser profile selects a
+different localStorage origin; old examples may still exist there.
+No operator browser or database was inspected, so the exact reason
+for an empty local motif list remains to be verified.
+
+Add a direct InpImage link to the Explorer and persistent shortcuts
+in AI Studio. The managed local service helper now accepts the
+explicit optional flag through start_explorer.sh:
+
+```bash
+bash chain/scripts/stop_explorer.sh
+bash chain/scripts/start_explorer.sh --enable-visual-memory
+python3 -B chain/explorer/check_image_studio.py --port 8001 --require-visual-memory
+```
+
+The previous start command without the flag remains supported.
+Process identity/stop recognizes both exact managed command variants
+without accepting arbitrary arguments; an already running nonvisual
+instance requires an explicit stop before switching. No node restart
+or migration is required for Explorer-only changes. Python visual
+memory is opt-in because it stores descriptors and reviewed notes
+locally in plaintext, not original image files. No forced process
+termination, origin migration, deletion, or automatic training.
+
+**Super-Idee — Image Studio Continuity Check:** the read-only local
+checker compares SHA-256 and exact bytes of seven served Studio assets
+to the current checkout and reports the server capability flags.
+It does not read browser localStorage or claim private visual examples
+were recovered. Open http://127.0.0.1:8001/explorer/ai.html#ai-generate
+in the original browser/profile; if the previous origin was different,
+use the existing Bildwerkstatt export/import to transfer confirmed
+examples explicitly. Keep the original data. The focused mobile
+Chrome test uses a synthetic local motif, exercises direct routing,
+four distinct style renders, PNG export and unchanged local examples,
+with private API requests simulated. The fuller existing studio
+browser test remains available for local isolated integration; a new
+direct-route regression and local lifecycle opt-in test are prepared.
+
+Latest acceptance at review: 273b33f Vault and 54f95a5 private
+Lesson Core repository/Go CI passed; 3347934 Memory repository and
+ordinary Go/native jobs passed, extended network test still running.
+New Explorer CI required. Visual-memory/dictionary/model snapshots,
+encrypted private backup, multi-store consistency and native
+commitment admission remain open. No P0 closure or live migration.

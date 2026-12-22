@@ -1344,3 +1344,8 @@ Private replayable actual lesson-core snapshot, independent head and snapshot pi
 ### Active Knowledge Memory Snapshot V1
 
 Private ordered evidence ledger recovery with original checkpoint, recall evaluation/curriculum dependency closure and reconstructed adaptive plans. Other evidence is retained but its external dependencies are unresolved. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-knowledge-memory-snapshot-v1--evidence-and-recall-continuity).
+
+
+### Image Studio continuity repair
+
+Existing advanced InpImage/Vision assets retained; direct navigation, explicit managed Python visual-memory opt-in, read-only served-asset check and focused browser regression added. Browser-origin storage remains separate; no automatic recovery of private examples or live migration. See [Explorer Live V1](EXPLORER_LIVE_V1.md#local-inpimage-access-and-image-memory-continuity).

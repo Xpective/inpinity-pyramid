@@ -71,7 +71,7 @@ def build():
         temp.unlink(missing_ok=True)
 
 
-def command(service):
+def command(service, visual=False):
     if service == "testchain":
         rpc, p2p, api, grpc = PORTS[service]
         return [str(BINARY), "start", "--home", str(HOME),
@@ -81,7 +81,15 @@ def command(service):
     venv = Path.home() / ".inpinity-ai/venv/bin/python"
     return [str(venv) if venv.is_file() else sys.executable, "-B",
             str(CHAIN / "explorer/server.py"), "--port", str(PORTS[service][0]), "--enable-word-coach",
-            "--enable-research-review", "--enable-answer-inbox"]
+            "--enable-research-review", "--enable-answer-inbox"] + (["--enable-visual-memory"] if visual else [])
+
+
+def service_suffixes(service):
+    # Recognize the original managed command and the explicit visual opt-in.
+    # Do not broaden identity matching to arbitrary server flags.
+    modes = (False, True) if service == "explorer" else (False,)
+    return [" ".join(args if service == "testchain" else args[1:])
+            for args in (command(service, visual) for visual in modes)]
 
 
 def identity(pid, service):
@@ -94,9 +102,7 @@ def identity(pid, service):
         return None
     result.check_returncode()
     line = result.stdout.strip()
-    args = command(service)
-    expected = " ".join(args if service == "testchain" else args[1:])
-    if not line or line.split()[0] != str(os.getuid()) or not line.endswith(" " + expected):
+    if not line or line.split()[0] != str(os.getuid()) or not any(line.endswith(" " + suffix) for suffix in service_suffixes(service)):
         return None
     return line
 
@@ -107,9 +113,8 @@ def same_identity(current, recorded, service):
     # arguments, UID and process birth time. Old records remain readable.
     if not isinstance(current, str) or not isinstance(recorded, str):
         return False
-    args = command(service)
-    expected = " ".join(args if service == "testchain" else args[1:])
-    if not all(line.endswith(" " + expected) for line in (current, recorded)):
+    if not any(all(line.endswith(" " + suffix) for line in (current, recorded))
+               for suffix in service_suffixes(service)):
         return False
     a, b = current.split(maxsplit=6), recorded.split(maxsplit=6)
     return (len(a) == len(b) == 7 and a[:6] == b[:6]
@@ -135,7 +140,7 @@ def listeners(port):
     return {int(i) for i in result.stdout.split()}
 
 
-def probe(service):
+def probe(service, visual=False):
     port = PORTS[service][0]
     conn = http.client.HTTPConnection(HOST, port, timeout=1)
     try:
@@ -146,7 +151,9 @@ def probe(service):
             return None
         obj = json.loads(response.read(1024 * 1024))
         if service == "explorer":
-            return explorer_url() if all(obj[k] is True for k in ("coach", "research", "inbox")) else None
+            if not all(obj[k] is True for k in ("coach", "research", "inbox")) or (visual and obj.get("visual") is not True):
+                return None
+            return explorer_url() + (" · Bildgedächtnis aktiv" if obj.get("visual") is True else " · Bildgedächtnis aus")
         node = obj["result"]
         require(node["node_info"]["network"] == NETWORK, "Unerwartetes RPC-Netzwerk.")
         sync = node["sync_info"]
@@ -188,8 +195,12 @@ def ensure_free(service):
                 raise RuntimeError(f"Port {port} nicht verfügbar: {exc}") from exc
 
 
-def start(service):
-    if record(service):
+def start(service, visual=False):
+    existing = record(service)
+    if existing:
+        if service == "explorer" and visual:
+            require(existing["identity"].endswith(" --enable-visual-memory"),
+                    "Explorer läuft ohne Bildgedächtnis. Zuerst stop_explorer.sh, dann start_explorer.sh --enable-visual-memory.")
         status(service)
         return
     ensure_free(service)
@@ -200,7 +211,7 @@ def start(service):
     log = RUN / (service + ".log")
     print(f"{service} · Log: {log}", flush=True)
     with log.open("ab") as output:
-        child = subprocess.Popen(command(service), cwd=CHAIN, start_new_session=True,
+        child = subprocess.Popen(command(service, visual), cwd=CHAIN, start_new_session=True,
                                  stdin=subprocess.DEVNULL, stdout=output, stderr=output)
     path = RUN / (service + ".json")
     try:
@@ -222,7 +233,7 @@ def start(service):
         if child.poll() is not None:
             path.unlink(missing_ok=True)
             raise RuntimeError(f"Start fehlgeschlagen. Siehe {log}")
-        info = probe(service)
+        info = probe(service, visual)
         if info and listeners(PORTS[service][0]) == {child.pid}:
             settled = identity(child.pid, service)
             require(same_identity(settled, signature, service),
@@ -262,7 +273,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["start_testchain", "stop_testchain", "status_testchain",
                                            "start_explorer", "stop_explorer"])
-    action, service = parser.parse_args().action.split("_")
+    parser.add_argument("--enable-visual-memory", action="store_true",
+                        help="explicit local opt-in: persist image descriptors and reviewed notes, not original image files")
+    args = parser.parse_args()
+    action, service = args.action.split("_")
+    if args.enable_visual_memory and args.action != "start_explorer":
+        parser.error("--enable-visual-memory requires start_explorer")
     os.umask(0o077)
     RUN.mkdir(mode=0o700, exist_ok=True)
     require(not RUN.is_symlink() and RUN.stat().st_uid == os.getuid()
@@ -274,7 +290,7 @@ def main():
             for name in PORTS:
                 status(name)
         elif action == "start":
-            start(service)
+            start(service, args.enable_visual_memory)
         else:
             stop(service)
 

@@ -1607,3 +1607,8 @@ a09d4f6 full CI passed (51141451705 / 51141451781), four admitted windows at 105
 ### Private Memory evidence and recall continuity candidate
 
 54f95a5 repository CI 51146651096 passed; Go/network 51146651200 pending at review. 273b33f repository and ordinary Go/native jobs passed; full vault network 51145218799 pending. Add existing Memory ledger replay with original checkpoint, exact review links, two recall artifact profiles and adaptive plan reconstruction, exclusive local restore and synthetic integration tests. New CI required. Other evidence dependencies, coherent multi-store snapshot, source provenance, encryption, native privacy commitment and production authorization remain open. No P0 closure or migration; F1–F6 and H1–H10 remain release priorities.
+
+
+### Image Studio continuity and local acceptance
+
+273b33f and 54f95a5 full CI passed; 3347934 repository/ordinary Go/native jobs passed, full Memory network pending at review. Existing generator assets confirmed present in main, local launcher omitted visual-memory opt-in. Preserve original image code, add direct route, explicit optional managed start flag, exact served-asset/capability diagnostic and synthetic Chrome regression. New CI required. Owner browser state not inspected; no private data migration or reset. Dictionary/model recovery and F1–F6/H1–H10 remain open; no P0 closure or live migration.
