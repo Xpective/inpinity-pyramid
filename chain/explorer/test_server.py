@@ -47,6 +47,28 @@ class BridgeTests(unittest.TestCase):
             self.assertIn("javascript", headers["Content-Type"])
             self.assertTrue(body)
 
+    def test_pinned_extension_route(self):
+        import range_registry as registry
+        import range_observation
+        path=self.root/"ranges.sqlite"
+        initial=registry.create(path)
+        fixture=registry.fixture_segment(registry.audit(path,initial)["cursor"],1001)
+        pin=registry.append(path,initial,*fixture)
+        self.assertEqual(self.request("/api/v1/ranges/slot/1000002")[0],503)
+        self.server.range_database=path;self.server.range_pin=pin
+        status,raw,_=self.request("/api/v1/ranges/slot/1000002")
+        self.assertEqual(status,200)
+        doc=json.loads(raw);self.assertEqual(doc["score"],195)
+        self.assertEqual(doc,range_observation.inspect_slot(path,pin,1000002))
+        self.assertFalse(doc["onchain_registered"])
+        self.assertFalse(doc["score_authenticated_by_path"])
+        self.assertEqual(len(doc["proof"]),11)
+        self.assertEqual(json.loads(self.request("/api/v1/ranges/slot/1002002")[1])["status"],"UNVERIFIED")
+        self.assertEqual(self.request("/api/v1/ranges/slot/1000002","POST")[0],405)
+        self.server.range_pin="0"*64
+        self.assertEqual(self.request("/api/v1/ranges/slot/1000002")[0],503)
+        self.assertEqual(self.calls,[])
+
     def test_allowed_routes(self):
         self.assertEqual(self.request("/api/v1/status")[0], 200)
         self.assertEqual(self.request("/api/v1/genesis")[0], 200)

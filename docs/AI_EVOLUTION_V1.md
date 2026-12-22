@@ -35,3 +35,7 @@ SQLite-Test mit 101/1000 und anschließend vollständigem 1000/1000-Fenster;
 abweichender Parent-Head abgelehnt. Disposable-Daemon-HTTP-Probe prüft
 Rarity-Lab am realen Census, Basis >190 exakt 378, Summe 1 Mio., keine
 Aktivierung. KI-Pin- und Klassifikationstest ergänzt. CI noch offen.
+
+AI range-observation command reads an explicitly pinned local range archive,
+returns membership path and separately evaluated score. No learning,
+reward or consensus mutation; source identity not authenticated.

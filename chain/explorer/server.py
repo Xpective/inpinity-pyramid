@@ -31,6 +31,8 @@ import event_index
 import economy_advanced
 import governance_study
 import lending_study
+import range_observation
+import threading
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
@@ -166,6 +168,18 @@ class Handler(BaseHTTPRequestHandler):
             except (OSError, EOFError, http.client.HTTPException, ValueError, TypeError,
                     KeyError, AttributeError, IndexError, OverflowError):
                 self.reply_json(503, {"error": "ISBP observation unavailable"})
+            return
+        extension = re.fullmatch(r"/api/v1/ranges/slot/([1-9][0-9]{0,19})", path)
+        if extension:
+            if self.server.range_database is None or not self.server.range_gate.acquire(blocking=False):
+                self.reply_json(503, {"error":"range archive disabled or busy"})
+                return
+            try:
+                self.reply_json(200, range_observation.inspect_slot(self.server.range_database,self.server.range_pin,int(extension.group(1))))
+            except (OSError,ValueError,KeyError,TypeError,sqlite3.Error):
+                self.reply_json(503, {"error":"range evidence unavailable or invalid"})
+            finally:
+                self.server.range_gate.release()
             return
         if path == "/api/v1/events":
             try:
@@ -445,13 +459,17 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False, word_coach_enabled=False, visual_memory_enabled=False, event_database=None):
+    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False, word_coach_enabled=False, visual_memory_enabled=False, event_database=None, range_database=None, range_pin=None):
         self.visual_memory_enabled = visual_memory_enabled is True
         self.word_coach_enabled = word_coach_enabled is True
         self.root = root.resolve()
         self.audit = slot_audit.Audit()
         self.batches = live_batches.Observer()
         self.event_database = event_database
+        if (range_database is None)!=(range_pin is None):raise ValueError("range database and pin must be paired")
+        self.range_database=range_database
+        self.range_pin=range_pin
+        self.range_gate=threading.Lock()
         self.reader = reader
         self.ai_reader = ai_reader
         self.answer_inbox = inbox
@@ -469,8 +487,10 @@ def main() -> None:
     parser.add_argument("--enable-visual-memory", action="store_true",
                         help="save local image descriptors and reviewed notes in private SQLite")
     parser.add_argument("--event-database", type=Path, default=event_index.DEFAULT_DB)
+    parser.add_argument("--range-database",type=Path)
+    parser.add_argument("--range-pin")
     args = parser.parse_args()
-    with Server(args.port, event_database=args.event_database, inbox=answer_inbox.default() if args.enable_answer_inbox else None,
+    with Server(args.port, event_database=args.event_database, range_database=args.range_database, range_pin=args.range_pin, inbox=answer_inbox.default() if args.enable_answer_inbox else None,
                 research_review_enabled=args.enable_research_review,
                 word_coach_enabled=args.enable_word_coach, visual_memory_enabled=args.enable_visual_memory) as server:
         print(f"INPINITY Explorer: http://127.0.0.1:{server.server_port}/explorer/", flush=True)

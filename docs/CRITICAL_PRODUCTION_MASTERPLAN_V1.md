@@ -467,3 +467,11 @@ from funded reserve to SDK distribution with atomic F1 callback, replay
 key and balance invariants. Test uses actual single-validator F1 allocation
 and withdrawal. Multivalidator vote allocation policy and hooks not wired.
 New CI pending; no production gate closure.
+
+Local range observer now replays external pinned SQLite cursor within one
+read transaction, derives full historical manifest/path/score, labels
+source method and missing slots. Explorer rarity page GET endpoint opt-in
+via explicit --range-database and --range-pin; no live registration. AI
+range-observation CLI reads same archive, never mutates learning or reward.
+Negative route/pin tests use synthetic fixture; real digits via existing
+canonical_digits pipeline. No automatic archive selection.

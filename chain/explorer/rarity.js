@@ -24,3 +24,16 @@ function page(start){
 el("search").addEventListener("submit",e=>{e.preventDefault();if(!busy){const min=Number(el("min").value),max=Number(el("max").value);if(min>max){el("results").textContent="Minimum exceeds maximum";return;}filter=[el("tier").value,el("feature").value,min,max].join("/");page(0);}});
 el("next").addEventListener("click",()=>{if(cursor!==null)page(cursor);});
 el("census").addEventListener("click",()=>read("census",el("total"),r=>JSON.stringify(r,null,2)));
+
+el("extension").addEventListener("submit",async e=>{
+ e.preventDefault();const target=el("extension-detail"),slot=el("extension-slot").value;
+ if(!/^[1-9][0-9]{0,19}$/.test(slot)||BigInt(slot)<=1000000n){target.textContent="Extension slot required";return;}
+ target.textContent="Reading pinned archive…";
+ try{
+  const res=await fetch("/api/v1/ranges/slot/"+slot,{cache:"no-store"});
+  if(!res.ok)throw Error("HTTP "+res.status);
+  const doc=await res.json();
+  if(doc.schema!=="inpinity.range-observation.study.v1"||doc.slot!==slot||doc.onchain_registered!==false||doc.economic_rights!==false)throw Error("unexpected range profile");
+  target.textContent=JSON.stringify(doc,null,2);
+ }catch(e){target.textContent="Unavailable: "+e.message;}
+});

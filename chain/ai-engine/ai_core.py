@@ -343,6 +343,13 @@ def run(args):
         if args.expected is not None:
             raise ValueError("pyramid-controls is read-only research")
         return pyramid_controls.run(args.trials)
+    if args.command == "range-observation":
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+        import range_observation
+        if args.expected is not None:
+            raise ValueError("range-observation is read-only research")
+        return range_observation.inspect_slot(args.database,args.cursor_pin,args.slot)
     if args.command == "chain-evolution":
         from knowledge import chain_evolution
         if args.expected is not None:
@@ -521,6 +528,10 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("visual-memory", help="local visual episode as JSON on stdin")
     commands.add_parser("visual-status")
+    range_read = commands.add_parser("range-observation")
+    range_read.add_argument("--database",type=Path,required=True)
+    range_read.add_argument("--cursor-pin",required=True)
+    range_read.add_argument("--slot",type=int,required=True)
     evolution = commands.add_parser("chain-evolution")
     evolution.add_argument("--report", type=Path, required=True)
     evolution.add_argument("--report-sha256", required=True)
