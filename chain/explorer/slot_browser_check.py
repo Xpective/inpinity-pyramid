@@ -111,7 +111,26 @@ def run():
             assert study["view_slots"] == "5256000000"
             page.locator("#reset").click()
             expect(page.locator("#slot")).to_have_text("22")
-            print("PASS offline celestial navigation, growth, rotation, filter and export")
+            page.locator("#zoom").fill("8")
+            expect(page.locator("#zoom-value")).to_have_text("8×")
+            page.locator("#focus").check()
+            page.locator("#flower-density").fill("8")
+            expect(page.locator("#flower-count")).to_have_text("8")
+            expect(page.locator("#slot")).to_have_text("22")
+            page.locator("#reset").click()
+            expect(page.locator("#zoom-value")).to_have_text("1×")
+            expect(page.locator("#solid-status")).to_contain_text("Five local exact-coordinate")
+            for name,counts in [("tetrahedron","4 / 6 / 4"),("cube","8 / 12 / 6"),
+                                ("octahedron","6 / 12 / 8"),("dodecahedron","20 / 30 / 12"),
+                                ("icosahedron","12 / 30 / 20")]:
+                page.locator("#solid").select_option(name)
+                expect(page.locator("#solid-counts")).to_have_text(counts)
+            before = page.locator("#solid-canvas").evaluate("(c) => c.toDataURL()")
+            page.locator("#solid-yaw").fill("75")
+            after = page.locator("#solid-canvas").evaluate("(c) => c.toDataURL()")
+            assert before != after
+            expect(page.locator("#slot")).to_have_text("22")
+            print("PASS offline celestial navigation, growth, rotation, zoom, solids, filter and export")
             assert not errors, errors
             print("PASS mobile slot link, proof, download, selection reset, wrong proof and foreign link")
         finally:

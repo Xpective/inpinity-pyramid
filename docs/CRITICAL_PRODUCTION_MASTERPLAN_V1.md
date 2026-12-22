@@ -1477,3 +1477,8 @@ Corrected Horizons CI 51096012263 accepted workflow and passed Go tests and Pyth
 ### Celestial Explorer candidate (non-consensus)
 
 Full Go and repository CI passed at 2ec2db8 and 42c8adb. PFCS section 15 adds local read-only Explorer view, allowlisted source assets, exact BigInt projection, model extent and study export with explicit evidence limits. New tests and CI required. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.
+
+
+### Celestial Explorer V2 candidate (non-consensus)
+
+7454658 repository-checks 51100836095 passed including mobile Celestial navigation/export. Its full Go workflow remains in progress at review. Add separate camera/solid rotation, exact-coordinate wireframe artifact and reference tests; CI required. No P0 gate closed, no migration, no live state claim.

@@ -6,3 +6,13 @@ for(const x of cat.stars){assert.equal(s.project("1000000",x.ra_mas,x.dec_mas).s
 assert.equal(s.extent("1002000").rows,1000n);assert.equal(s.extent("1002001").rows,1001n);assert.equal(s.extent("18446744073709551615").rows,4294967295n);
 assert.equal(s.project("1000000","1295999999","324000000").slot,"1");assert.throws(()=>s.extent("18446744073709551616"));assert.throws(()=>s.project("1000000","1296000000","0"));
 assert.equal(s.regions(fs.readFileSync(path.join(root,"data/constellation_names.dat"),"utf8")).length,88);console.log("PASS celestial growth, exact integer addressing, regions and input bounds");
+
+const wire=require("./platonic-view.js");
+const mesh=wire.validate(JSON.parse(fs.readFileSync(path.join(root,"../geometry/testdata/platonic_wireframes_v1.json"),"utf8")));
+for(const m of mesh.meshes){
+  const a=wire.project(m,0,0),b=wire.project(m,73,28);
+  assert.notDeepEqual(a,b);
+  for(let i=0;i<a.length;i++)assert.ok(Math.abs(Math.hypot(...a[i])-Math.hypot(...b[i]))<1e-10);
+}
+const bad=JSON.parse(JSON.stringify(mesh));bad.meshes[0].edges[0]=[0,0];assert.throws(()=>wire.validate(bad));
+console.log("PASS exact wireframe validation and independent display rotation");

@@ -32,14 +32,19 @@ if(typeof document!=="undefined")(async()=>{
   function render(){
     const view=el("extent").value,ex=CelestialStudy.extent(view),star=cat.stars.find(s=>s.id===el("star").value&&s.active),points=new Map();
     ctx.fillStyle="#080f21";ctx.fillRect(0,0,720,720);
+    const zoom=Number(el("zoom").value),density=Number(el("flower-density").value);
+    const target=zoom>1&&el("focus").checked?xy(CelestialStudy.project(view,star.ra_mas,star.dec_mas),ex):[C,C];
+    ctx.save();ctx.translate(C,C);ctx.scale(zoom,zoom);ctx.translate(-target[0],-target[1]);
+    el("zoom-value").textContent=zoom+"×";el("flower-count").textContent=String(density);
     for(let i=1;i<=8;i++)circle(C,C,R*i/8,"#263d5d");
     if(el("sectors").checked)for(let i=0;i<360;i++){const a=i*Math.PI/180;ctx.beginPath();ctx.moveTo(C,C);ctx.lineTo(C+R*Math.sin(a),C-R*Math.cos(a));ctx.strokeStyle=i%30===0?"#53769e":"#162a43";ctx.stroke();}
-    if(el("flower").checked)for(let q=-3;q<=3;q++)for(let t=-3;t<=3;t++)if(Math.max(Math.abs(q),Math.abs(t),Math.abs(q+t))<=3)circle(C+75*(q+t/2),C+75*t*Math.sqrt(3)/2,75,"#816e43");
+    if(el("flower").checked){const step=300/(density+1);for(let q=-density;q<=density;q++)for(let t=-density;t<=density;t++)if(Math.max(Math.abs(q),Math.abs(t),Math.abs(q+t))<=density)circle(C+step*(q+t/2),C+step*t*Math.sqrt(3)/2,step,"#816e43");}
     for(const s of cat.stars.filter(s=>s.active))points.set(s.id,xy(CelestialStudy.project(view,s.ra_mas,s.dec_mas),ex));
     if(el("pattern").checked)for(const p of cat.patterns)for(const [a,b] of p.edges){ctx.beginPath();ctx.moveTo(...points.get(a));ctx.lineTo(...points.get(b));ctx.strokeStyle="#8bbaf7";ctx.lineWidth=2;ctx.stroke();}
     ctx.font="20px system-ui";ctx.fillStyle="#e9c879";ctx.beginPath();ctx.arc(C,C,5,0,Math.PI*2);ctx.fill();ctx.fillText("Polaris anchor · 1",C+12,C+26);
     for(const s of cat.stars.filter(s=>s.active)){const [x,y]=points.get(s.id);circle(x,y,s.id===star.id?10:4,"#d1e6ff",2);ctx.fillStyle="#d1e6ff";ctx.fillText(s.name,x+10,y-10);}
     circle(C,C,R,"#6487b6",2);
+    ctx.restore();
     const p=CelestialStudy.project(view,star.ra_mas,star.dec_mas);
     el("slots").textContent=ex.slots.toString();el("rings").textContent=ex.rows.toString();el("partial").textContent=ex.partial.toString();el("slot").textContent=p.slot;el("coords").textContent="RA "+star.ra_mas+" · Dec "+star.dec_mas+" mas";el("error").textContent=p.radial+" radial · "+(p.azDefined?p.azimuth:"undefined")+" azimuth";el("angle").textContent=el("rotation").value+"°";
   }
@@ -51,8 +56,8 @@ if(typeof document!=="undefined")(async()=>{
     catalogSHA=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",joined)),x=>x.toString(16).padStart(2,"0")).join("");
     for(const s of cat.stars.filter(s=>s.active))el("star").add(new Option(s.name,s.id));
     el("star").value="hip:11767";if(!el("star").value)el("star").selectedIndex=0;
-    for(const id of ["extent","rotation","flower","sectors","pattern","star"])el(id).addEventListener("input",render);
-    el("reset").onclick=()=>{el("rotation").value=0;el("extent").value="1000000";render();};
+    for(const id of ["extent","rotation","flower","sectors","pattern","star","zoom","focus","flower-density"])el(id).addEventListener("input",render);
+    el("reset").onclick=()=>{el("rotation").value=0;el("extent").value="1000000";el("zoom").value=1;el("focus").checked=false;el("flower-density").value=3;render();};
     el("export").onclick=()=>{const view=el("extent").value,report={schema:"inpinity.celestial.explorer-study.v1",evidence:"unverified-offline-study",profile:CelestialStudy.PROFILE,catalog_sha256:catalogSHA,view_slots:view,rotation:Number(el("rotation").value),stars:cat.stars.filter(s=>s.active).map(s=>({id:s.id,...CelestialStudy.project(view,s.ra_mas,s.dec_mas)}))};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="celestial-study.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
     render();el("view").hidden=false;el("status").textContent="Local catalogue · J2000.0 · unverified study · "+catalogSHA.slice(0,12);
   }catch(e){el("view").hidden=true;el("status").textContent="Catalogue unavailable: "+e.message;}

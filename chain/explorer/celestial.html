@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>INPINITY · Celestial Flower</title><link rel="stylesheet" href="./celestial.css"><script defer src="./celestial.js"></script></head>
+<title>INPINITY · Celestial Flower</title><link rel="stylesheet" href="./celestial.css"><script defer src="./celestial.js"></script><script defer src="./platonic-view.js"></script></head>
 <body><main><nav><a href="./">← Pyramid Explorer</a> · <a href="./ai.html">AI Studio</a> · <a href="./symmetry.html">Symmetry</a></nav>
 <p class="eyebrow">INPINITY ∞ · OFFLINE STUDY</p><h1>Celestial Flower</h1><p>Explore the growing polar projection. Polaris is the symbolic origin (π integer digit 3, φ integer digit 1). The catalogue position is separate.</p>
 <p id="status" role="status">Loading local catalogue…</p>
@@ -9,8 +9,12 @@
 <div class="panel controls"><label>Study extent <select id="extent"><option value="1000000">Genesis reference</option><option value="52560000">10-year model</option><option value="525600000">100-year model</option><option value="5256000000">1,000-year model</option></select></label>
 <dl><dt>Model slots</dt><dd id="slots"></dd><dt>Complete rings</dt><dd id="rings"></dd><dt>Partial slots</dt><dd id="partial"></dd></dl>
 <label>Display rotation <output id="angle">0°</output><input id="rotation" type="range" min="0" max="360" value="0"></label>
+<label>Map zoom <output id="zoom-value">1×</output><input id="zoom" type="range" min="1" max="8" value="1" step="1"></label>
+<label><input id="focus" type="checkbox"> Center selected star when zoomed</label>
+<label>Flower sample rings <output id="flower-count">3</output><input id="flower-density" type="range" min="1" max="8" value="3"></label>
 <label><input id="flower" type="checkbox" checked> Flower of Life</label><label><input id="sectors" type="checkbox" checked> 360 sectors</label><label><input id="pattern" type="checkbox" checked> Summer Triangle</label>
 <label>Catalogue star <select id="star"></select></label><dl><dt>Selected slot (1-based)</dt><dd id="slot"></dd><dt>Catalogue angles</dt><dd id="coords"></dd><dt>Grid error ceiling (mas)</dt><dd id="error"></dd></dl>
 <button id="reset" type="button">Reset display</button><button id="export" type="button">Export study JSON</button></div></section>
+<section class="panel"><h2>Platonic Geometry · exact Φ coordinates</h2><p id="solid-status" role="status">Loading local wireframes…</p><div id="solid-view" class="layout" hidden><div><canvas id="solid-canvas" width="640" height="420" aria-label="Rotatable Platonic wireframe"></canvas></div><div class="controls"><label>Solid <select id="solid"><option value="tetrahedron">Tetrahedron</option><option value="cube">Cube</option><option value="octahedron">Octahedron</option><option value="dodecahedron">Dodecahedron</option><option value="icosahedron">Icosahedron</option></select></label><label>Yaw <input id="solid-yaw" type="range" min="0" max="360" value="35"></label><label>Pitch <input id="solid-pitch" type="range" min="-90" max="90" value="25"></label><dl><dt>Vertices / edges / faces (Euler)</dt><dd id="solid-counts"></dd><dt>Exact squared edge length</dt><dd id="solid-edge"></dd></dl><button id="solid-reset" type="button">Reset solid rotation</button></div></div><p class="muted">Orthographic display of algebraic wireframes. Independent of celestial positions, ownership and consensus. Display rotation does not alter exact geometry.</p></section>
 <section class="panel"><h2>Constellation reference</h2><p id="region-status">Loading regions…</p><label>Filter by name or code <input id="filter" type="search" maxlength="64"></label><ul id="regions"></ul><p class="muted">B1875 region names only. ICRS transformation, exact boundaries, live ephemerides and on-chain passports are not enabled.</p></section>
 </main></body></html>

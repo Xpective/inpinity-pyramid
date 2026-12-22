@@ -99,3 +99,8 @@ steht noch aus.
 ## Celestial Explorer V1
 
 Open Celestial in the local bridge navigation. Offline model-only map, four J2000 stars, Summer Triangle, Flower grid, 360 sectors, growth presets, rotation, region-name filter and JSON study export. No node writes, external requests, authenticated extent or time-dependent positions. See [PFCS section 15](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#15-celestial-explorer-v1--offline-study). CI pending.
+
+
+## Celestial Explorer V2
+
+Local Celestial view gains map zoom, selected-star camera focus, adjustable sampled Flower density and five rotatable exact-coordinate wireframes. Offline rendering only. Restart the Explorer process after Git sync to load new allowlisted routes; do not restart or reset the node. New tests pending.
