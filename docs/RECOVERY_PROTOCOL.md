@@ -791,3 +791,8 @@ validator hash pin, no inferred trusted source. The build describes the
 reviewed binary, not a historically authenticated block executable. No
 state sync or release is authorized. Persistent range registry SQLite is
 separate from existing event journals and node homes.
+
+Adjacent verifier follows a caller-retained trusted header hash through
+signed consecutive headers, validates next validator-set commitment and
+strict time/height links. Explicit time and bounded candidate trust period.
+No automatic trust bootstrap, bisection, network state-sync or release.

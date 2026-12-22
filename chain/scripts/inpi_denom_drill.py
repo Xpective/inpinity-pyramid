@@ -53,7 +53,8 @@ def native_probe(port,rpc,denom=DENOM,bonded=100000000,wide=False):
         meta=read("/cosmos/bank/v1beta1/denoms_metadata/"+denom)["metadata"]
         restore.require(meta["base"]==denom and meta["display"]=="inpi" and meta["symbol"]=="INPI"
                         and {x["denom"]:int(x["exponent"]) for x in meta["denom_units"]}=={denom:0,"inpi":18},"metadata mismatch")
-        gov=read("/cosmos/gov/v1/params/deposit")["deposit_params"]
+        gov_response=read("/cosmos/gov/v1/params/deposit")
+        gov=gov_response.get("params") or gov_response["deposit_params"]
         restore.require(gov["min_deposit"]==[{"denom":denom,"amount":str(10**18)}],"governance fixture")
         validators=rpc("validators",height=height,page=1,per_page=100)["validators"]
         powers={x["address"].upper():restore.number(x["voting_power"]) for x in validators}

@@ -328,3 +328,13 @@ verified rarity and committed transaction resolver, success, actual paid
 fee, single signer, one owner/tx/index per batch. Resolver must be backed
 by authenticated committed execution; synthetic test resolver is not that
 implementation. No Sybil identity proof, real payout or consensus change.
+
+Adjacent trust laboratory: checkpointverify --adjacent verifies every
+consecutive signed header (bounded 129 headers), explicit trusted block
+hash, validator-set hash transitions, last block/commit links, monotonic
+time, explicit verification time and max 14-day candidate trusting period.
+Existing real signed checkpoint drill adds anchor, repeated height and
+expired trust negative cases. adjacent_trust.py re-verifies saved
+checkpoint before optional 32 historical additional headers; no skipping,
+independent trust, adversarial validator-set transition drill or actual
+snapshot download/SDK state-sync yet. All P0 acceptance boxes open.
