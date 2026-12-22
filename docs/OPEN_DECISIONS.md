@@ -388,3 +388,10 @@ production source implementation or group identity authentication yet.
 Range Keeper candidate remains unregistered. Real mathematical bytes and
 manifest verification do not yet define consensus authority to admit a
 range; no change to Genesis root or historical Rarity policy.
+
+Native migration alternatives: 10^12 factor under assumed 6-decimal
+legacy interpretation preserves old voting power when changing reduction
+10^6 to 10^18; 10^18 factor under whole-unit interpretation does not.
+Neither assumption is a policy decision. Materialized copy is a draft,
+no startup or upgrade authorization; exact SDK import/replay and opaque
+state review required.

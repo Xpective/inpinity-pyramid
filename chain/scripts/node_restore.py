@@ -361,6 +361,13 @@ def roundtrip(tmp, binary, env, network, stopped, cli, pyramid, identity, checkp
         modules=module_projection(json.loads(raw),factor,18)
         require(not modules["upgrade_ready"], "Module projection must not authorize upgrade")
         print("PASS read-only module projection (not migration)", json.dumps(modules), flush=True)
+    from native_migration_draft import draft as conversion_draft
+    for factor in (10**12,10**18):
+        candidate,report=conversion_draft(json.loads(raw),factor)
+        require(report["body"]["bank_owner_reconciled"] and candidate["app_state"]["pyramid"]==json.loads(raw)["app_state"]["pyramid"],
+                "draft conversion mismatch")
+        require(not report["body"]["sdk_import_verified"] and not report["body"]["upgrade_authorized"],"draft authority")
+        print("PASS materialized native migration draft on actual disposable export",json.dumps(report),flush=True)
     from production_readiness import build as readiness
     compiled=json.loads(sp.check_output([binary,"architecture-profile"],cwd=tmp,env=env,timeout=60))
     review=readiness(compiled,json.loads(raw))

@@ -475,3 +475,18 @@ via explicit --range-database and --range-pin; no live registration. AI
 range-observation CLI reads same archive, never mutates learning or reward.
 Negative route/pin tests use synthetic fixture; real digits via existing
 canonical_digits pipeline. No automatic archive selection.
+
+Materialized migration draft native_migration_draft.py explicitly transforms
+a deep copy of known bank, staking, mint, distribution and governance
+fields. uinpi target, exponent 18, exact integer/decimal conversions,
+unchanged delegation shares/historical reward ratios, source owner and
+pool reconciliation, preserved Pyramid. Two scenarios 10^12 (assumed
+6-decimal legacy precision; preserves 10^6 -> 10^18 validator power) and
+10^18 (assumes old units whole tokens; power changes). Neither is approved.
+Actual disposable SDK export drill now constructs both in-memory copies;
+no runnable Genesis or SDK import/migration claim. Opaque state, historical
+gross issuance, F1 rounding and same-chain index conversion still blocked.
+production_upgrade_review.py binds exact source/master/draft/package/spec
+pins and target binary bytes, recomputes draft, future height, predecessor
+revision; all execution, recovery and governance gates remain blocked.
+New CI tests include tampering and source identity, no live writes.
