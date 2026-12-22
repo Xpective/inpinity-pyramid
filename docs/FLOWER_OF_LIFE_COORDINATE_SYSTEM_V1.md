@@ -645,3 +645,8 @@ A fixed AI-store proof binds a canonical checkpoint record and portable witness 
 ## 32. Gap-aware Knowledge Scheduler
 
 Explicit offline planning identifies eligible 100-block study windows, captures only the latest eligible window, prioritizes existing pending archive evidence and exports a replay-checked unsigned work envelope. Observations are supplied, not authenticated. No retroactive fabricated snapshots, automatic transaction or active learning. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-scheduler-v1--explicit-offline-work-planning).
+
+
+## 33. Proof-backed Knowledge Observation
+
+The scheduler can receive an advisory plan from a verified historical signed-header sequence and a nonempty keeper head/record proven against one AppHash. Locally replayed passport/content must agree with the keeper record or reconciliation is required. No empty-head proof, global tip freshness, autonomous submission or active AI claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#proof-backed-knowledge-observation-v1--nonempty-keeper-head).

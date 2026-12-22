@@ -128,14 +128,15 @@ func TestKnowledgeCheckpointSignedABCI(t *testing.T){
  root105:=bytes.Clone(a.LastCommitID().Hash)
  stateKey,err:=stateproof.Key(100);require.NoError(t,err)
  require.Equal(t, "070000000000000064",hex.EncodeToString(stateKey))
- stateQuery:=func(instance *App,height int64)(stateproof.Evidence,error){
+ queryKey:=func(instance *App,height int64,key []byte)(stateproof.Evidence,error){
   response,e:=instance.Query(context.Background(),&abci.RequestQuery{
-   Path:"/store/ai/key",Data:stateKey,Height:height,Prove:true})
+   Path:"/store/ai/key",Data:key,Height:height,Prove:true})
   if e!=nil{return stateproof.Evidence{},e}
   require.Zero(t,response.Code,response.Log)
   require.Equal(t,height,response.Height)
   return stateproof.Evidence{Key:response.Key,Value:response.Value,Proof:response.ProofOps},nil
  }
+ stateQuery:=func(instance *App,height int64)(stateproof.Evidence,error){return queryKey(instance,height,stateKey)}
  evidence,err:=stateQuery(a,105);require.NoError(t,err)
  require.Equal(t,got.Record,evidence.Value)
  identity:=stateproof.Identity{Network:restoreChain,GenesisRoot:"ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356",
@@ -160,6 +161,21 @@ func TestKnowledgeCheckpointSignedABCI(t *testing.T){
  require.Equal(t,sequence+1,a.AuthKeeper.GetAccount(view(a),owner).GetSequence())
  require.NotZero(t,step(a,107,sign(key,restoreChain,gas,msg))[0].Code)
  again,err:=query(a);require.NoError(t,err);require.Equal(t,got.Record,again.Record)
+ // Verify the head at a later committed root, not just at admission.
+ root107:=bytes.Clone(a.LastCommitID().Hash)
+ headKey,err:=stateproof.HeadKey();require.NoError(t,err)
+ require.Equal(t,"070000000000000000",hex.EncodeToString(headKey))
+ head,err:=queryKey(a,107,headKey);require.NoError(t,err)
+ latest,err:=stateQuery(a,107);require.NoError(t,err)
+ observed,err:=stateproof.VerifyHead(root107,107,restoreChain,identity.GenesisRoot,owner.String(),head,latest,proof)
+ require.NoError(t,err);require.Equal(t,uint64(105),observed.IncludedHeight)
+ require.Equal(t,got.RecordSha256,observed.RecordSHA256)
+ _,err=stateproof.VerifyHead(root107,107,restoreChain,identity.GenesisRoot,owner.String(),head,evidence,proof);require.Error(t,err)
+ badHead:=head;badHead.Value=bytes.Clone(head.Value);badHead.Value[7]^=1
+ _,err=stateproof.VerifyHead(root107,107,restoreChain,identity.GenesisRoot,owner.String(),badHead,latest,proof);require.Error(t,err)
+ _,err=stateproof.VerifyHead(root107,107,restoreChain,identity.GenesisRoot,owner.String(),latest,latest,proof);require.Error(t,err)
+ _,err=stateproof.VerifyHead(root107,104,restoreChain,identity.GenesisRoot,owner.String(),head,latest,proof);require.Error(t,err)
+ t.Log("PASS nonempty knowledge head and selected record share retained AppHash at 107")
  image:=recoveryImage(t,db)
  fresh,err:=restoreImage(image,sha256.Sum256(image));require.NoError(t,err);defer fresh.Close()
  restored:=open(fresh)

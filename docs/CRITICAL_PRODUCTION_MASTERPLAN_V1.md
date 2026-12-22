@@ -1562,3 +1562,8 @@ Signed knowledge association c78e65d passed repository 51124867768 and Go 511248
 ### Gap-aware knowledge scheduler candidate
 
 1caeca3 full Go CI jobs 51130508433 succeeded, including signed ABCI admission and cold restore; repository 51130508517 succeeded. fe2bac7 repository 51131585886 succeeded, Go/state-proof tests 51131585852 pending at review. Add explicit local scheduler plan/capture/prepare with supplied observed tip/head, independent archive/index pins, missing-window handling and unsigned work output. New CI required. No authenticated head acquisition, automatic broadcast, background process, active AI mutation, P0 gate closure or migration. F1–F6 and H1–H10 remain release priorities.
+
+
+### Proof-backed scheduler observation candidate
+
+1caeca3 full CI passed; fe2bac7 repository and isolated tagged state-proof tests passed (51131585886 / 51131585852), remaining Go jobs pending at review. 6544346 scheduler Python AI tests passed (51132720192). Add same-root nonempty head/record verification, signed adjacent observation CLI, bounded loopback capture and archive reconciliation. New CI required. Empty-head proof, positive real-network combined observation, independent trust and production authorization remain open. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.

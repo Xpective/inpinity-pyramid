@@ -668,3 +668,55 @@ authenticated observation adapter, proof-backed keeper reconciliation,
 operator approval and a local Explorer history/outbox view. Actual
 scheduler polling, authority assignment, transaction inclusion and
 signed network state proof require further acceptance.
+
+
+### Proof-backed Knowledge Observation V1 — nonempty keeper head
+
+The existing stateproof package verifies a nonempty keeper head
+pointer (reserved key 070000000000000000) and its selected record
+against the SAME retained AppHash. The fixed eight-byte head pointer
+selects a positive 100-block window; record identity is derived from
+proven state, and the original witness, record digest, expected
+chain/genesis/authority and lineage fields are checked. The existing
+inclusion-height-only Verify API is unchanged. The new head verifier
+also permits a later state height, without altering the recorded
+inclusion height. Empty/absent head is deliberately unsupported
+until authenticated nonmembership is implemented.
+
+**Super-Idee — Twin-root Reconciliation Gate:** use the existing
+adjacent signed-header verifier with an independently retained
+starting hash, explicit verification time/trusting period and
+expected last height T (2–129 headers, up to 128 transitions).
+Verify the keeper head and record against the AppHash of T,
+representing application state after T-1. Compare the locally
+replayed archive's passport and content at the proven keeper
+window. If missing, behind or conflicting, override the proposed
+scheduler action with reconcile_archive, without altering the
+original scheduler plan digest or deleting any data. This is a
+passport/content comparison, not page-lineage equivalence or
+full active-genome verification. The plan remains advisory.
+
+checkpointverify --knowledge-head ANCHOR NETWORK GENESIS AUTHORITY
+AS_OF TRUST_SECONDS LAST_HEIGHT accepts entries/head/record/witness.
+chain/scripts/knowledge_observation.py --help supports an offline
+evidence envelope or read-only loopback RPC capture for explicitly
+requested historical heights and a supplied witness. The same Go
+verification is mandatory in both paths; RPC status is only a
+capture preflight. Evidence and observation plan hashes are reported,
+no mutable cursor or automatic actions. The operator must independently
+retain the anchor, verify actual freshness/time policy and archive
+tail, and supply the correct authorized identity. No proof of the
+latest global network tip, independent genesis state, absent head,
+historical scientific truth, or authorization to execute a plan.
+A stale but valid historical observation does not authorize submission.
+No automatic signing, polling, broadcast or migration.
+
+Tests extend the isolated signed ABCI drill to actual IAVL/multistore
+head and record membership at height 107 (record included at 105),
+rejecting altered pointers, mixed roots, record-as-head and earlier
+state height. New CLI rejection tests and Python mocked RPC/
+reconciliation tests wired into CI. Positive combined signed
+network observation and fresh independent trust acquisition remain
+open; new CI required. Next: read-only Knowledge History Explorer
+with explicit evidence labels, authenticated empty-head handling
+and full real-network proof-backed observation acceptance.

@@ -1299,3 +1299,8 @@ Fixed AI-store membership verification, portable witness cross-check and actual 
 ### Knowledge Scheduler V1
 
 Explicit local 100-block work planning, latest-only study capture, pending-archive priority and unsigned witness outbox with replay checks. No autonomous signing, polling or authenticated head reconciliation yet. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-scheduler-v1--explicit-offline-work-planning).
+
+
+### Proof-backed Knowledge Observation V1
+
+Nonempty keeper head and record membership at one AppHash, bounded signed adjacent-header observation and local passport/content reconciliation gate. Explicit retained anchor, no latest-tip or absence proof, no automatic execution. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#proof-backed-knowledge-observation-v1--nonempty-keeper-head).

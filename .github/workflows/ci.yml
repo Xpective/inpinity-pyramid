@@ -53,6 +53,7 @@ jobs:
       - name: Local block evidence tests
         run: |
           python -B -m unittest discover -s chain/scripts -p test_block_evidence.py -v
+          python -B -m unittest discover -s chain/scripts -p test_knowledge_observation.py -v
           python -B -m unittest discover -s chain/scripts -p test_recovery_checkpoint.py -v
           python -B -m unittest discover -s chain/scripts -p test_guardian_attestation.py -v
           python -B -m unittest discover -s chain/scripts -p test_witness_external.py -v
