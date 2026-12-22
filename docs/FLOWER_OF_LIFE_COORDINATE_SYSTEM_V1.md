@@ -730,3 +730,8 @@ A private random-nonce opening binds verified encrypted recovery to network, aut
 ### 48A. Complete Private Genome Genesis Archive (Phase 49A)
 
 Versioned isolated archive binds exact previous public checkpoint export bytes/pin, original model and receipt state, and private opaque history with original heights, gaps and predecessors. Cached import commits only after byte-identical complete re-export. No live migration or actual private SDK admission; new CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49a--complete-private-genome-genesis-archive-candidate).
+
+
+### 48B. Isolated Private Genome SDK Admission (Phase 49B)
+
+Existing tagged AI protobuf services gain opaque private commitment submission, exact record/head reads and a provisional fixed admission gas charge. Correct tagged test selection and extend signed ABCI paired-state drill. New CI required; no production registration, private state proof or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49b--isolated-private-genome-sdk-admission).

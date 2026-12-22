@@ -1853,3 +1853,8 @@ private AI archive coverage, independent providers or production scale
 (the current bounded archive limits remain). File publication requires
 same-filesystem hard-link support; not power-loss durability certification.
 No live migration, consensus changes or P0 closure. New CI required.
+
+
+### Phase 49B private genome SDK candidate
+
+1fd3c68 repository/Go CI passed; f05b0e2 repository CI passed, Go pending at review. Correct isolated test filter to execute tagged PrivateGenome archive/genesis tests previously omitted. Add signed opaque private message to existing temporary protobuf overlay, read-only record/head queries, provisional 25000 admission gas and paired signed ABCI regression after public-state recovery. Preserve concurrent P0 changes through 9308b60. New CI required, no independent state proof or actual private four-validator network result, production authority, P0 closure or migration. F1–F6 and H1–H10 remain binding.

@@ -1799,3 +1799,54 @@ No actual SDK private message, state-proof or network test in this
 step. New Go CI required. Next 49B: isolated SDK signer admission,
 query/read and gas profile, then state proofs and signed four-node
 network acceptance. F1–F6 and H1–H10 remain binding; no P0 closure.
+
+
+### Phase 49B — Isolated Private Genome SDK admission
+
+Phase 48 1fd3c68 repository 51168625395 and Go 51168625594
+completed successfully. Phase 49A f05b0e2 repository 51170227089
+passed; Go 51170227049 remained in progress at review. Important
+coverage correction: the isolated keeper runner previously selected
+only TestKnowledge and TestCheckpoint names; explicitly include
+TestPrivateGenome so tagged archive and genesis guard tests are
+actually executed. Prior green runs do not establish acceptance of
+those previously excluded tagged tests. Preserve concurrent P0
+changes through 9308b60.
+
+Three changes: add MsgSubmitPrivateGenome to the existing isolated
+KnowledgeMsg protobuf service (SDK signer annotation authority),
+add exact-window and head reads to KnowledgeQuery, and add explicit
+deterministic admission charge of 25000 gas in addition to SDK ante
+and metered store gas. This provisional gas value requires production
+calibration; it is not a fixed fee or measured cost. Only authority,
+window, expected predecessor and opaque SHA-256 are accepted by
+the write message. Strict hash/length checks and the existing keeper
+window, authority and predecessor guards apply. No private opening,
+URI, backup pin or source payload. The read responses expose only
+canonical public record bytes, record digest, inclusion height and
+explicit empty/nonempty head status. Missing records, malformed
+requests, corrupt state and wrong height/network are distinguished.
+Query results are not state proofs, and consensus cannot verify
+the hidden opening or recovery availability. Existing governance
+authority remains the default; signed test overlay alone uses the
+public test account. Existing temporary protobuf generation is
+extended through the original service files; no generated source
+or app registration in regular mainnet builds.
+
+**Super-Idee — Twin-State Admission Drill:** extend the existing
+signed ABCI fixture after its public checkpoint cold recovery,
+applying identical private transactions to original and restored
+app instances. Check actual SDK signer derivation, wrong signed
+chain, unauthorized account, future window, insufficient gas,
+failed duplicate-message atomicity, successful window 100 at
+planned fixture height 114, fee/sequence, replay, stale predecessor,
+and window 200 at planned height 202. Compare execution codes,
+gas and committed AppHash on the paired transaction blocks;
+public checkpoint bytes must remain unchanged. Unit tests cover
+invalid requests, head status, historical context and corrupted
+pointer. These are new test expectations, not observed results.
+No private state proof or independent validator admission yet.
+The next stage must verify prefix-8 IAVL/multistore evidence and
+signed headers, then exercise actual four-validator network
+transactions and recovery. No production authorization or live
+migration; F1–F6 and H1–H10 remain binding.

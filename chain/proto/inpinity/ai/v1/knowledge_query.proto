@@ -9,6 +9,8 @@ service KnowledgeQuery {
   // Receipt returns a single validated record in the queried SDK state.
   rpc Receipt(QueryKnowledgeReceiptRequest) returns (QueryKnowledgeReceiptResponse);
   rpc Checkpoint(QueryKnowledgeCheckpointRequest) returns (QueryKnowledgeCheckpointResponse);
+  rpc PrivateGenome(QueryPrivateGenomeRequest) returns (QueryPrivateGenomeResponse);
+  rpc PrivateGenomeHead(QueryPrivateGenomeHeadRequest) returns (QueryPrivateGenomeHeadResponse);
 }
 
 // QueryKnowledgeReceiptRequest requires a positive registry version.
@@ -39,4 +41,21 @@ message QueryKnowledgeCheckpointResponse {
   bytes record = 1;
   string record_sha256 = 2;
   uint64 included_height = 3;
+}
+
+message QueryPrivateGenomeRequest {
+  uint64 window_end = 1;
+}
+
+// Exact canonical public metadata, not an authenticated state proof.
+message QueryPrivateGenomeResponse {
+  bytes record = 1;
+  string record_sha256 = 2;
+  uint64 included_height = 3;
+}
+message QueryPrivateGenomeHeadRequest {}
+
+message QueryPrivateGenomeHeadResponse {
+  bool exists = 1;
+  QueryPrivateGenomeResponse checkpoint = 2;
 }

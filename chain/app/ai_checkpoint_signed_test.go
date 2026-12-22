@@ -223,4 +223,80 @@ func TestKnowledgeCheckpointSignedABCI(t *testing.T){
  require.True(t,bytes.Equal(a.LastCommitID().Hash,restored.LastCommitID().Hash))
  assertBankSupply(t,a);assertBankSupply(t,restored)
  t.Logf("PASS signed checkpoint ABCI admission at 105, gas=%d, fee, replay, rollback, cold restore and matching AppHash",res.GasUsed)
+ // Both instances now share the same committed public history at 108.
+ // Exercise actual SDK ante authentication and atomic private admission
+ // on both, never use a real wallet or a private opening in this fixture.
+ privateQuery:=func(instance *App,window uint64)(types.QueryPrivateGenomeResponse,error){
+  var out types.QueryPrivateGenomeResponse
+  route:=instance.GRPCQueryRouter().Route("/inpinity.ai.v1.KnowledgeQuery/PrivateGenome")
+  require.NotNil(t,route)
+  result,e:=route(view(instance),&abci.RequestQuery{Data:instance.AppCodec().MustMarshal(&types.QueryPrivateGenomeRequest{WindowEnd:window})})
+  if e!=nil{return out,e}
+  e=instance.AppCodec().Unmarshal(result.Value,&out);return out,e
+ }
+ privateHead:=func(instance *App)types.QueryPrivateGenomeHeadResponse{
+  var out types.QueryPrivateGenomeHeadResponse
+  route:=instance.GRPCQueryRouter().Route("/inpinity.ai.v1.KnowledgeQuery/PrivateGenomeHead")
+  require.NotNil(t,route)
+  result,e:=route(view(instance),&abci.RequestQuery{Data:instance.AppCodec().MustMarshal(&types.QueryPrivateGenomeHeadRequest{})})
+  require.NoError(t,e);require.NoError(t,instance.AppCodec().Unmarshal(result.Value,&out))
+  return out
+ }
+ require.False(t,privateHead(a).Exists)
+ private:=&types.MsgSubmitPrivateGenome{Authority:owner.String(),WindowEnd:100,CommitmentSha256:index}
+ signers,_,err:=a.AppCodec().GetMsgV1Signers(private)
+ require.NoError(t,err);require.Equal(t,[][]byte{[]byte(owner)},signers)
+ both:=func(h int64,wire []byte,success bool){
+  t.Helper()
+  x,y:=step(a,h,wire)[0],step(restored,h,wire)[0]
+  require.Equal(t,x.Code,y.Code);require.Equal(t,x.GasUsed,y.GasUsed)
+  if success{require.Zero(t,x.Code,x.Log)}else{require.NotZero(t,x.Code,x.Log)}
+  require.Equal(t,a.LastCommitID().Hash,restored.LastCommitID().Hash)
+ }
+ rejectPrivate:=func(h int64,wire []byte){
+  both(h,wire,false)
+  _,e:=privateQuery(a,100);require.Error(t,e)
+  require.False(t,privateHead(a).Exists)
+ }
+ rejectPrivate(109,sign(key,"wrong-chain",gas,private))
+ untrusted:=*private;untrusted.Authority=other.String()
+ rejectPrivate(110,sign(peer,restoreChain,gas,&untrusted))
+ invalidWindow:=*private;invalidWindow.WindowEnd=200
+ rejectPrivate(111,sign(key,restoreChain,gas,&invalidWindow))
+ rejectPrivate(112,sign(key,restoreChain,1,private))
+ rejectPrivate(113,sign(key,restoreChain,gas,private,private))
+ privateSeq:=a.AuthKeeper.GetAccount(view(a),owner).GetSequence()
+ privateBalance:=a.BankKeeper.GetBalance(view(a),owner,sdk.DefaultBondDenom)
+ privateWire:=sign(key,restoreChain,gas,private)
+ both(114,privateWire,true)
+ require.Equal(t,privateSeq+1,a.AuthKeeper.GetAccount(view(a),owner).GetSequence())
+ require.Equal(t,privateBalance.Sub(sdk.NewInt64Coin(sdk.DefaultBondDenom,1)),a.BankKeeper.GetBalance(view(a),owner,sdk.DefaultBondDenom))
+ first,err:=privateQuery(a,100);require.NoError(t,err)
+ require.Equal(t,uint64(114),first.IncludedHeight)
+ var privateRecord map[string]any
+ require.NoError(t,json.Unmarshal(first.Record,&privateRecord))
+ require.Equal(t,index,privateRecord["CommitmentSHA256"])
+ require.Equal(t,first.RecordSha256,privateRecord["RecordSHA256"])
+ require.Len(t,privateRecord,11)
+ require.Equal(t,first.Record,privateHead(a).Checkpoint.Record)
+ both(115,privateWire,false)
+ both(116,sign(key,restoreChain,gas,private),false)
+ againPrivate,err:=privateQuery(restored,100);require.NoError(t,err)
+ require.Equal(t,first.Record,againPrivate.Record)
+ // A second independent window, with the original predecessor.
+ for h:=int64(117);h<=200;h++{
+  step(a,h);step(restored,h)
+ }
+ nextPrivate:=&types.MsgSubmitPrivateGenome{Authority:owner.String(),WindowEnd:200,
+  ExpectedPreviousRecordSha256:first.RecordSha256,CommitmentSha256:first.RecordSha256}
+ stale:=*nextPrivate;stale.ExpectedPreviousRecordSha256=""
+ both(201,sign(key,restoreChain,gas,&stale),false)
+ both(202,sign(key,restoreChain,gas,nextPrivate),true)
+ second,err:=privateQuery(a,200);require.NoError(t,err)
+ require.Equal(t,uint64(202),second.IncludedHeight)
+ require.Equal(t,second.Record,privateHead(restored).Checkpoint.Record)
+ publicAfter,err:=query(a);require.NoError(t,err);require.Equal(t,got.Record,publicAfter.Record)
+ assertBankSupply(t,a);assertBankSupply(t,restored)
+ t.Log("PASS isolated private SDK admission, signer/fee/rollback/replay, two windows and matching restored app hashes")
+
 }

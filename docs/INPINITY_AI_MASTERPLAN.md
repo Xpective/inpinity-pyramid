@@ -1389,3 +1389,8 @@ Local verified encrypted recovery opening with private random nonce, cross-langu
 ### Phase 49A — Complete Private Genome Genesis candidate
 
 Versioned complete keeper archive preserves existing public checkpoint archive bytes and pin, original model/receipt history and separate opaque private record lineage. Full validation and cached exact re-export before import commit; old public-only codecs remain fail-closed. No SDK registration or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49a--complete-private-genome-genesis-archive-candidate).
+
+
+### Phase 49B — Isolated Private Genome SDK admission
+
+Extend existing tagged KnowledgeMsg/KnowledgeQuery services with opaque signed admission, exact record/head queries and provisional deterministic gas. Include previously omitted tagged PrivateGenome tests and paired signed ABCI replay after cold recovery. New CI required; no independent state proof, live registration or migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49b--isolated-private-genome-sdk-admission).
