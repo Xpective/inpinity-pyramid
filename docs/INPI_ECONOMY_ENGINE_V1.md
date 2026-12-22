@@ -532,3 +532,9 @@ calls existing atomic settlement and verifies final supply. ModuleManager
 negative test rejects unbooked burn. Version map and observations checked
 on all peers. Full monetary export/import, universal burn interception
 and separate release activation remain open; CI pending.
+
+Bounded exact monetary store export/import candidate preserves canonical
+KV bytes and requires independently retained archive pin, identical
+height/chain/denom and existing bank backing, empty target, burn and
+rarity-reserve audit and byte-identical re-export. It is not a full SDK
+Genesis export or independent AppHash proof. No live migration.

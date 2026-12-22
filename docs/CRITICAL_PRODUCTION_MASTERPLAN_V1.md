@@ -1271,3 +1271,25 @@ allows time for sequential signing without extending archival window.
 No automatic resubmission or weakened evidence. Added regression mocks.
 Also account for SDK baseapp.endBlock automatically appended mode=EndBlock
 attribute when comparing native module settlement event. New CI pending.
+
+
+### Monetary store archive / recovery boundary (H2/H9/F6)
+a23c5fb repository SUCCESS, memo network with actual registered native
+AppModule and EndBlock SUCCESS, isolated protocol SUCCESS at review;
+regular-msg and serial cold-restore still running. New bounded exact
+monetary KV archive preserves both ledger schema versions, fund state,
+expiry index, observations, replay markers, validator-reward records,
+burn passports. Domain-separated external SHA256 pin, canonical ordered
+rows, known key namespaces, explicit size limits and empty-target-only
+atomic import at identical chain/denom/height with matching SDK bank
+supply and all monetary account balances. Validates monetary invariants,
+external burn audit and exact held-reserve/expiry reconciliation, then
+byte-identical re-export. Independent fixture database tests tamper,
+wrong backing, replay and next-block equivalence; actual SDK tagged test
+reimports monetary history into discarded cache after V2 upgrade,
+retains closed fund and historical slash replay protection. Does NOT
+export the complete SDK application, authenticate a canonical AppHash,
+validate all receipt provenance independently, or implement arbitrary
+height InitGenesis/production migration. Limits 16 MiB encoded archive,
+20k rows, 10k burn records; paginated large-state protocol remains open.
+No live state, genesis or ordinary daemon changes. New CI pending.

@@ -436,4 +436,20 @@ func TestP0NativeIntegratedBank(t *testing.T){
  reopenedAudit,err:=reopenedKeeper.AuditBurns(reopened.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:upgradeHeight+1}),1000);require.NoError(t,err)
  require.Equal(t,audit,reopenedAudit)
  t.Log("PASS same-chain SDK upgrade v1 to v2 monetary state, preserved closed rarity fund, Genesis and restart AppHash")
+ // Preserve exact monetary history independently of the SDK DB image.
+ // This test reimports only the dedicated store into a discarded cache
+ // over identical actual SDK bank backing; no live store is cleared.
+ ctx=view()
+ archive,pin,err:=k.ExportStore(ctx);require.NoError(t,err)
+ var doc money.StoreArchive;require.NoError(t,json.Unmarshal(archive,&doc))
+ empty,_:=ctx.CacheContext()
+ for _,row:=range doc.Rows{empty.KVStore(key).Delete(row.Key)}
+ require.NoError(t,k.ImportStore(empty,archive,pin))
+ recovered,recoveredPin,err:=k.ExportStore(empty);require.NoError(t,err)
+ require.Equal(t,archive,recovered);require.Equal(t,pin,recoveredPin)
+ recoveredFund,err:=k.RarityFund(empty,slot);require.NoError(t,err);require.Equal(t,record,recoveredFund)
+ recoveredBurns,err:=k.AuditBurns(empty,1000);require.NoError(t,err);require.Equal(t,audit,recoveredBurns)
+ _,err=k.ApplyHistoricalSlash(empty,hex.EncodeToString(redID[:]),a.StakingKeeper,cons,infraction,sourcePower,sdkmath.LegacyNewDecWithPrec(1,1));require.ErrorContains(t,err,"replay")
+ require.Error(t,k.ClaimRarity(empty,slot,record.Claims[0].Owner))
+ t.Log("PASS pinned complete monetary store archive with closed fund, receipts, expiry, replay and burn history")
 }
