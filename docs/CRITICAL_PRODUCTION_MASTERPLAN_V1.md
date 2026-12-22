@@ -1727,3 +1727,27 @@ fixture-only Msg/receipt routes still come from the guarded overlay.
 No ordinary native release binary, production activation, live migration,
 or F/H gate closure. New CI required. Continue regular Genesis lifecycle,
 configuration and independent release tests before any native release.
+
+
+### IBC supply separation (H2.5/H2.7)
+Base 325cfd2 retained. d8386e4 regular-msg network job
+158025142024 SUCCESS (actual governance cancellation proof with six
+historical memberships); serial Go and memo network SUCCESS, isolated
+AI still running at review. fd41f75 repository SUCCESS, supply path
+inventory step passed as serial job reached later SDK steps; remaining
+network and recovery CI pending. Pinned IBC-Go v11.2.0 transfer
+expected_keepers.go and relay.go reviewed at upstream lfdt-ibc/ibc-go.
+New IBCTransferBank restricted port implements exact transfer bank
+interface. Only transfer module can mint/burn single positive canonical
+ibc/<uppercase SHA256> vouchers, with atomic bank delta and unchanged
+native uinpi supply checks. No native mint/burn, no Monetary passport for
+foreign voucher activity. Ordinary transfer/escrow APIs remain SDK
+operations. Guarded --burn-runtime overlay constructs the actual IBC
+transfer keeper with this port; regression uses actual native escrow and
+unescrow and checks total escrow, bank and unchanged Monetary ledger;
+actual voucher mint/transfer/burn, failed burn rollback, local denom and
+cross-module rejection. This is local SDK accounting, not an actual
+relayed IBC packet, not full trace authentication, channel/timeout proof,
+remote backing verification or universal interception. Exact pinned
+IBC-Go type and regular app constructor reviewed. CI pending. Ordinary
+daemon and existing live test home unchanged; H2.5/H2.7 remain open.

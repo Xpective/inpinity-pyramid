@@ -578,3 +578,10 @@ Supply-path review candidate: run from chain/ with go run -mod=readonly
 in pinned daemon dependencies and untagged monetary candidate, grouped
 for review, source digest and explicit exclusions. Not a complete call
 graph or runtime coverage proof. H2.5/H2.7 remain open; CI pending.
+
+Guarded native IBC transfer bank port candidate separates canonical voucher
+mint/burn from native supply, with actual SDK escrow/unescrow and voucher
+accounting regression in temporary runtime overlay. No native mint/burn
+through ICS-20 port, no gross-cap changes or voucher burn passport.
+Real cross-chain packets, trace/timeout proofs and production wiring remain
+open; CI pending.

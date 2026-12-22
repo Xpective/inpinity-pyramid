@@ -24,6 +24,7 @@ import(
  govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
  govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
  minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
+ transfertypes "github.com/cosmos/ibc-go/v11/modules/apps/transfer/types"
  "github.com/stretchr/testify/require"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
@@ -135,4 +136,42 @@ func TestP0NativeBurnRuntime(t *testing.T){
  seq,err=gateway.Sequence(trial);require.NoError(t,err);require.Equal(t,uint64(2),seq)
  seq,err=gateway.Sequence(ctx);require.NoError(t,err);require.Equal(t,uint64(1),seq)
  t.Log("PASS runtime-injected SDK governance signed submit/cancel, unauthorized and replay rejected, actual staking slash via DI, raw monetary issuance intact")
+ // The actual transfer keeper in the guarded runtime uses the restricted
+ // bank port. This is a local SDK accounting test, not a relayed packet.
+ ibc,_:=ctx.CacheContext()
+ bank:=a.TransferKeeper.BankKeeper
+ nativeCoin:=sdk.NewCoin(p0Denom,p0Amount(t,"2"))
+ escrow:=transfertypes.GetEscrowAddress("transfer","channel-0")
+ ownerStart:=a.BankKeeper.GetBalance(ibc,owner,p0Denom).Amount
+ escrowStart:=a.BankKeeper.GetBalance(ibc,escrow,p0Denom).Amount
+ totalStart:=a.TransferKeeper.GetTotalEscrowForDenom(ibc,p0Denom).Amount
+ require.NoError(t,a.TransferKeeper.EscrowCoin(ibc,owner,escrow,nativeCoin))
+ require.Equal(t,ownerStart.Sub(nativeCoin.Amount),a.BankKeeper.GetBalance(ibc,owner,p0Denom).Amount)
+ require.Equal(t,escrowStart.Add(nativeCoin.Amount),a.BankKeeper.GetBalance(ibc,escrow,p0Denom).Amount)
+ require.Equal(t,totalStart.Add(nativeCoin.Amount),a.TransferKeeper.GetTotalEscrowForDenom(ibc,p0Denom).Amount)
+ escrowed,err:=k.VerifyBlockSettlement(ibc);require.NoError(t,err);require.Equal(t,preSlash,escrowed)
+ require.NoError(t,a.TransferKeeper.UnescrowCoin(ibc,escrow,owner,nativeCoin))
+ require.Equal(t,totalStart,a.TransferKeeper.GetTotalEscrowForDenom(ibc,p0Denom).Amount)
+ require.Equal(t,ownerStart,a.BankKeeper.GetBalance(ibc,owner,p0Denom).Amount)
+ // Denom separation is checked even when an IBC trace's base is uinpi.
+ voucher:=transfertypes.NewDenom(p0Denom,transfertypes.NewHop("transfer","channel-1")).IBCDenom()
+ vc:=sdk.NewCoins(sdk.NewInt64Coin(voucher,17))
+ require.ErrorContains(t,bank.MintCoins(ibc,transfertypes.ModuleName,p0Coins(sdkmath.OneInt())),"firewall")
+ require.ErrorContains(t,bank.BurnCoins(ibc,transfertypes.ModuleName,p0Coins(sdkmath.OneInt())),"firewall")
+ require.ErrorContains(t,bank.MintCoins(ibc,govtypes.ModuleName,vc),"firewall")
+ require.ErrorContains(t,bank.MintCoins(ibc,transfertypes.ModuleName,sdk.NewCoins(sdk.NewInt64Coin("stake",1))),"firewall")
+ require.NoError(t,bank.MintCoins(ibc,transfertypes.ModuleName,vc))
+ require.Equal(t,sdkmath.NewInt(17),a.BankKeeper.GetSupply(ibc,voucher).Amount)
+ require.NoError(t,bank.SendCoinsFromModuleToAccount(ibc,transfertypes.ModuleName,peer,vc))
+ // Enough total voucher supply but no module balance: failed bank burn
+ // must leave supply and native accounting unchanged.
+ require.Error(t,bank.BurnCoins(ibc,transfertypes.ModuleName,vc))
+ require.Equal(t,sdkmath.NewInt(17),a.BankKeeper.GetSupply(ibc,voucher).Amount)
+ require.NoError(t,bank.SendCoinsFromAccountToModule(ibc,peer,transfertypes.ModuleName,vc))
+ require.NoError(t,bank.BurnCoins(ibc,transfertypes.ModuleName,vc))
+ require.True(t,a.BankKeeper.GetSupply(ibc,voucher).Amount.IsZero())
+ finalIBC,err:=k.VerifyBlockSettlement(ibc);require.NoError(t,err);require.Equal(t,preSlash,finalIBC)
+ seq,err=gateway.Sequence(ibc);require.NoError(t,err);require.Equal(t,uint64(1),seq)
+ t.Log("PASS guarded actual IBC transfer keeper native escrow/unescrow, foreign voucher mint/burn, native and cross-module denial, failed burn rollback")
+
 }
