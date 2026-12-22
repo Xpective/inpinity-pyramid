@@ -1931,3 +1931,24 @@ timeout-height verification, duplicate packet protection or a relayer.
 No claim of real relayed packet or independent chain trust. Next require
 core end-to-end proofs with independently progressing chains. No ordinary
 app wiring, live state, genesis or production policy change. CI pending.
+
+
+### P0 Control Center — existing Explorer navigation and evidence boundaries
+
+Base 20290b4 preserves AI private-genome state proof work. Recovery
+9308b60 full CI succeeded; Migration and Validator repository checks
+passed; Go CI pending at review. Three improvements: (1) integrate a
+responsive basic/advanced Control Center into existing explorer/index.html
+without replacing geometry, diagnostics, subbatch or AI pages. (2) add
+public-account-only local SDK balance observation with Bech32 checksum,
+fixed loopback routes, bounded complete coin inventory, RPC network/node
+checks before and after, exact decimal strings; no keys, signing,
+height-pinned proof or claim eligibility. Offline economy/Rarity model
+remains explicitly separate. (3) expose existing InpImage generator and
+workshop directly, local studio capabilities, reference evidence and
+security/archives with distinct source labels and unavailable states.
+Existing bridge Host/CSP/GET boundaries retained. Bridge regression and
+existing mobile generator browser test extended to cover new entry.
+No public deployment, wallet custody, live native supply or consensus
+activation. Cross-port SDK identity/state proof remains unverified;
+public address may appear in local logs. New CI pending; no gate closure.

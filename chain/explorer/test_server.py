@@ -88,6 +88,40 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/api/v1/ranges/slot/1000002")[0],503)
         self.assertEqual(self.calls,[])
 
+    def test_control_center_and_wallet(self):
+        self.server.root = Path(__file__).resolve().parents[2]
+        for name in ("control-center.css","modules/control-center.js"):
+            self.assertEqual(self.request("/explorer/"+name)[0],200)
+        page=self.request("/explorer/")[1]
+        self.assertIn(b'id="control-center"',page)
+        self.assertIn(b'id="control-image"',page)
+        self.assertIn(b'./ai.html#ai-generate',page)
+        address="inpi1qqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq79lxj5"
+        def reader(port,path):
+            self.calls.append((port,path))
+            if port==26657:
+                return {"result":{"node_info":{"id":"a"*40,"network":"inpinity-pyramid-1"},
+                    "sync_info":{"latest_block_height":"12","catching_up":False}}}
+            self.assertEqual(path,"/cosmos/bank/v1beta1/balances/"+address+"?pagination.limit=100")
+            return {"balances":[{"denom":"stake","amount":"9007199254740993"}],"pagination":{"next_key":None}}
+        self.server.reader=reader
+        self.assertEqual(self.request("/api/v1/wallet/"+address[:-1]+"x")[0],400)
+        self.assertEqual(self.request("/api/v1/wallet/"+address+"?url=bad")[0],400)
+        self.assertEqual(self.request("/api/v1/wallet/"+address,"POST")[0],405)
+        self.assertEqual(self.calls,[])
+        status,raw,_=self.request("/api/v1/wallet/"+address)
+        self.assertEqual(status,200)
+        doc=json.loads(raw)
+        self.assertEqual(doc["balances"][0]["amount"],"9007199254740993")
+        self.assertFalse(doc["proof_verified"])
+        self.assertFalse(doc["sdk_height_pinned"])
+        self.assertEqual(len(self.calls),3)
+        def partial(port,path):
+            if port==26657:return reader(port,path)
+            return {"balances":[],"pagination":{"next_key":"more"}}
+        self.server.reader=partial
+        self.assertEqual(self.request("/api/v1/wallet/"+address)[0],503)
+
     def test_allowed_routes(self):
         self.assertEqual(self.request("/api/v1/status")[0], 200)
         self.assertEqual(self.request("/api/v1/genesis")[0], 200)

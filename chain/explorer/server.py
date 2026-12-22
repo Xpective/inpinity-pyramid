@@ -18,6 +18,7 @@ import followup_dialogue
 import sqlite3
 import slot_audit
 import live_batches
+import wallet_observation
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -36,6 +37,8 @@ import threading
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
+    "/explorer/control-center.css": ("explorer/control-center.css", "text/css; charset=utf-8"),
+    "/explorer/modules/control-center.js": ("explorer/modules/control-center.js", "text/javascript; charset=utf-8"),
     "/explorer/knowledge-history.html": ("chain/explorer/knowledge-history.html", "text/html; charset=utf-8"),
     "/explorer/knowledge-history.js": ("chain/explorer/knowledge-history.js", "text/javascript; charset=utf-8"),
     "/explorer/knowledge-history.css": ("chain/explorer/knowledge-history.css", "text/css; charset=utf-8"),
@@ -192,6 +195,16 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply_json(503, {"error":"range evidence unavailable or invalid"})
             finally:
                 self.server.range_gate.release()
+            return
+        if path.startswith("/api/v1/wallet/"):
+            address=path.removeprefix("/api/v1/wallet/")
+            if not wallet_observation.valid_address(address):
+                self.reply_json(400,{"error":"invalid public account address"})
+                return
+            try:
+                self.reply_json(200,wallet_observation.observe(self.server.reader,address))
+            except (OSError, EOFError, http.client.HTTPException, ValueError, TypeError, KeyError, AttributeError):
+                self.reply_json(503,{"error":"wallet observation unavailable"})
             return
         if path == "/api/v1/events":
             try:

@@ -1,0 +1,15 @@
+.control-center{margin-block:1.2rem;padding:clamp(1rem,3vw,2rem);min-width:0}
+.control-center p{line-height:1.5;overflow-wrap:anywhere}
+.control-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,225px),1fr));gap:.8rem;margin-block:1rem}
+.control-grid article{min-width:0;border:1px solid #394356;border-radius:12px;padding:1rem;background:rgba(127,140,165,.06)}
+.control-grid h3{margin:.65rem 0 .4rem;font-size:1.1rem}
+.control-grid a,.control-links a,.control-center>a{color:#e7c783;text-decoration:underline;text-underline-offset:.2em;overflow-wrap:anywhere}
+.control-tag{font-size:.76rem;letter-spacing:.04em;text-transform:uppercase;color:#b9c3d6}
+.control-center summary{cursor:pointer;padding:.6rem 0;font-weight:600}
+.control-links{display:flex;flex-wrap:wrap;gap:.8rem 1.2rem;padding:.7rem 0}
+.control-input{display:flex;flex-wrap:wrap;gap:.6rem;margin-block:.6rem}
+.control-input input{flex:1 1 260px;min-width:0;max-width:100%;padding:.7rem;border:1px solid #657189;border-radius:8px;background:#111827;color:#f8fafc;font:inherit}
+.control-center dl{display:grid;gap:.5rem}
+.control-center dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.35rem 1rem;border-bottom:1px solid #394356;padding:.5rem 0}
+.control-center dd{margin:0;overflow-wrap:anywhere;min-width:0}
+.control-center a:focus-visible,.control-center button:focus-visible,.control-center summary:focus-visible{outline:2px solid #e7c783;outline-offset:3px}

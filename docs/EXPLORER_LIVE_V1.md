@@ -180,3 +180,20 @@ commitment admission remain open. No P0 closure or live migration.
 ### Visual memory recovery and mobile layout regression
 
 9eb7fdb focused generator test rendered four styles and exported PNG but failed 390px viewport width. Bound intrinsic grid/form/canvas layout, retain strict overflow checks and add diagnostics and geometric construction regression. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#active-visual-memory-snapshot-v1--private-dual-store-recovery) for explicit private server/browser snapshot and restore.
+
+
+## Control Center V1 (local candidate)
+
+Open the existing /explorer/ via the loopback bridge. Basic cards link
+to existing workspaces; Advanced workspace exposes sub-batches, events,
+symmetry, celestial lab and knowledge archive. The direct InpImage link
+opens ai.html#ai-generate; no model is created or activated by navigation.
+Refresh overview checks the existing RPC, offline distribution model,
+local studio flags and local Genesis reference separately. The public
+Wallet view accepts only a checksummed inpi account address and returns
+exact base-unit balances from fixed local SDK GET routes; no signing,
+delegated/locked rewards or Rarity entitlement inference. RPC heights
+bracket the query, not a proof of the SDK response height or identity.
+Addresses may be visible in local server logs. Static-only hosting can
+show navigation but bridge-specific views report unavailable. No public
+gateway or production deployment is authorized.

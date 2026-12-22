@@ -6,13 +6,38 @@
   <meta name="description" content="Explore the deterministic geometry and verified Pi/Phi genesis digits of the Inpinity Pyramid.">
   <title>INPinity Pyramid Explorer</title>
   <link rel="icon" type="image/png" href="./assets/logo.png">
-  <link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./live.css"><script src="./modules/research-path.js" defer></script><script src="./modules/slot-audit.js" defer></script><script src="./app.js" defer></script><script src="./modules/live.js" defer></script>
+  <link rel="stylesheet" href="./styles.css"><link rel="stylesheet" href="./live.css"><link rel="stylesheet" href="./control-center.css"><script defer src="./modules/control-center.js"></script><script src="./modules/research-path.js" defer></script><script src="./modules/slot-audit.js" defer></script><script src="./app.js" defer></script><script src="./modules/live.js" defer></script>
 </head>
 <body>
 <header class="topbar"><a class="brand" href="./"><img class="brand-logo" src="./assets/logo.png" alt=""><span>INPINITY <small>PYRAMID EXPLORER</small></span></a><div class="top-meta"><span class="network-dot"></span><span id="data-status" role="status" aria-live="polite">Checking genesis data…</span></div></header>
 <main class="shell">
 <section class="hero"><div class="eyebrow">DETERMINISTIC GEOMETRY · PI / PHI GENESIS</div><h1>Explore the <span>Pyramid.</span></h1><p class="hero-copy">Every row has an odd number of positions. The centre is the axis; every position has a mathematically defined mirror.</p><div class="hero-facts"><div><strong>2n − 1</strong><span>positions per row</span></div><div><strong>n²</strong><span>total positions through row n</span></div><div><strong>2n − p</strong><span>mirror position</span></div></div></section>
-<nav class="explorer-nav" aria-label="Explorer navigation"><a href="#live-overview">Overview</a><a href="#pyramid-view">Pyramid</a><a href="./ai.html">AI Studio</a><a href="./ai.html#ai-generate">InpImage</a><a href="#live-diagnostics">Diagnostics</a><a href="#reference-vectors">Reference vectors</a></nav>
+<nav class="explorer-nav" aria-label="Explorer navigation"><a href="#control-center">Control Center</a><a href="#live-overview">Overview</a><a href="#pyramid-view">Pyramid</a><a href="./ai.html">AI Studio</a><a href="./ai.html#ai-generate">InpImage</a><a href="#live-diagnostics">Diagnostics</a><a href="#reference-vectors">Reference vectors</a></nav>
+<section id="control-center" class="panel control-center" aria-labelledby="control-title">
+  <div class="live-header"><div><div class="eyebrow">INPINITY ∞ · LOCAL CONTROL CENTER</div><h2 id="control-title">Your workspace</h2></div>
+    <button id="control-refresh" class="live-refresh" type="button">Refresh overview</button></div>
+  <p id="control-status" role="status">Read-only workspace. Checking local services…</p>
+  <div class="control-grid">
+    <article><span class="control-tag">RPC observation</span><h3>Overview</h3><p id="control-network">Network unavailable</p><a href="#live-overview">Open network details</a></article>
+    <article><span class="control-tag">Genesis reference</span><h3>Pyramid</h3><p>Pi, Phi, geometry and slot proofs.</p><a href="#pyramid-view">Explore geometry</a></article>
+    <article><span class="control-tag">Read only</span><h3>Wallet</h3><p>Look up public account balances. No signer.</p><a href="#wallet-view">Inspect public account</a></article>
+    <article><span class="control-tag">Offline candidate</span><h3>Economy &amp; Rarity</h3><p id="control-economy">No live native reward or claim is asserted.</p><a href="./tokenomics.html">Explore monetary model</a> · <a href="./rarity.html">Inspect rarity</a></article>
+    <article><span class="control-tag">Local software</span><h3>AI Studio</h3><p id="control-ai">Local capabilities not yet observed.</p><a href="./ai.html">Open learning workspace</a></article>
+    <article><span class="control-tag">Local image model</span><h3>Creator &amp; InpImage</h3><p>Generate from confirmed examples; not an on-chain mint.</p><a id="control-image" href="./ai.html#ai-generate">Open image generator</a> · <a href="./ai.html#ai-image">Open image workshop</a></article>
+    <article><span class="control-tag">Evidence</span><h3>Security &amp; Recovery</h3><p id="control-security">Reference integrity not yet checked.</p><a href="#live-diagnostics">Inspect diagnostics</a> · <a href="./creator-security.html">Creator security study</a></article>
+  </div>
+  <details id="control-advanced"><summary>Advanced workspace</summary><div class="control-links">
+    <a href="./subbatch.html">Transaction sub-batch viewer</a><a href="./events.html">Event journal</a><a href="./symmetry.html">Symmetry research</a><a href="./celestial.html">Celestial lab</a><a href="./knowledge-history.html">Knowledge archive</a><a href="#reference-vectors">Genesis reference data</a>
+  </div><p>Local reference checks, RPC observations, and independent consensus proofs are different evidence levels. None of these links authorizes production activation.</p></details>
+</section>
+<section id="wallet-view" class="panel control-center" aria-labelledby="wallet-title">
+  <div class="eyebrow">PUBLIC ADDRESS LOOKUP · NO SIGNING</div><h2 id="wallet-title">Wallet overview</h2>
+  <p>Enter only a public INPINITY account address. Never enter a seed phrase or private key. The address is sent to the local bridge and may appear in local request logs.</p>
+  <form id="control-wallet-form"><label for="control-wallet-address">Public inpi address</label><div class="control-input"><input id="control-wallet-address" type="text" autocomplete="off" spellcheck="false" maxlength="43" pattern="inpi1[a-z0-9]{38}" required placeholder="inpi1…"><button class="live-refresh" type="submit">Read balances</button></div></form>
+  <p id="control-wallet-status" role="status">No account queried.</p><dl id="control-wallet-balances"></dl>
+  <p class="live-note">Amounts are exact base units, not converted INPI. The local SDK response is not a historical membership proof or a claim entitlement. Delegated, locked and pending rewards are not shown.</p>
+  <a href="./rarity.html">Rarity classifications and archive proofs</a> · <a href="./tokenomics.html">Offline economy scenarios</a>
+</section>
 <section id="live-overview" class="panel live-panel" aria-labelledby="live-title">
   <div class="live-header"><div><div class="eyebrow">LOCAL CHAIN · READ ONLY</div><h2 id="live-title">Network overview</h2></div><button type="button" class="live-refresh" id="live-refresh">Refresh now</button></div>
   <p id="live-status" class="live-status" role="status">Checking local API bridge…</p>
