@@ -314,3 +314,66 @@ historische Darstellungen gegen denselben Atlas prüfen.
 Dateien: flower_lattice.go, platonic.go, flower_atlas_test.go
 unter chain/x/pyramid/geometry. Keine Anwendungseinbindung,
 keine Geometrie-basierten Rewards. Neue Go-CI erforderlich.
+
+
+## 10. Celestial Registry V1 und Sommerdreieck
+
+Erster offline-Katalog mit vier realen Sternen. Manuelle Übertragung
+aus SIMBAD (CDS, Strasbourg, gespiegelt bei Harvard), 22.12.2026,
+ICRS Positionen zur Epoche J2000.0, Bibcode 2007A&A...474..653V.
+Nur numerische Ausgangspositionen und Quellenverweise, keine
+vollständigen Quelldateien, keine neu verifizierte Messung oder
+Lizenzfreigabe eines Gesamtkatalogs. RA-Zeitsekunden mal 15000,
+Dec-Bogensekunden mal 1000 ergeben mas, nächster Integer, Halbwert
+aufwärts (diese vier Dec-Werte sind positiv).
+
+| Stern | ID | RA mas | Dec mas | Quelle |
+|---|---|---:|---:|---|
+| Deneb | hip:102098 | 1117288727 | 163009220 | [SIMBAD](https://simbad.cfa.harvard.edu/simbad/sim-id?Ident=Deneb) |
+| Polaris | hip:11767 | 136636418 | 321350792 | [SIMBAD](https://simbad.harvard.edu/simbad/sim-id?Ident=Polaris) |
+| Vega | hip:91262 | 1005245045 | 139621280 | [SIMBAD](https://simbad.cfa.harvard.edu/simbad/sim-id?Ident=Vega) |
+| Altair | hip:97649 | 1071704978 | 31925956 | [SIMBAD](https://simbad.harvard.edu/simbad/sim-id?Ident=Altair) |
+
+Rohwerte (h m s / d m s):
+- Polaris: 2 31 49.09456 / +89 15 50.7923
+- Vega: 18 36 56.33635 / +38 47 01.2802
+- Deneb: 20 41 25.91514 / +45 16 49.2197
+- Altair: 19 50 46.99855 / +8 52 05.9563
+
+Sommerdreieck (Vega, Deneb, Altair) ist ein Asterismus, kein
+offizielles IAU-Sternbild. [IAU-Definition und Beispiel](https://www.iau.org/IAU/Astronomy-FAQs/Constellations.aspx).
+Keine offiziellen Grenzpolygone implementiert.
+
+Go-Katalogprofil: ASCII-Text, feste Struct-Feldordnung, kompakte JSON
+Bytes ohne LF, uint64/int64 als Dezimalstrings, sortierte IDs und
+Kanten, Größenbudgets, eindeutige aktive Kantenendpunkte, strikte
+kanonische Dekodierung. SHA-256 mit Schema + NUL als Domain-Präfix.
+Nachfolger muss extern gepinnten Vorgänger und laufende Revision
+referenzieren, bestehende Stern-IDs erhalten; Deaktivierung explizit.
+Quelle und Bibcode pro Objekt. Noch kein eigenständiger
+signierter Quellenregister- oder Raw-Artifact-Nachweis.
+
+Projektionsprofil ICRS-Nordpol: Radius = 90° minus Dec, Azimut = RA
+(im Explorer im Uhrzeigersinn zu zeichnen). Dies ist keine genaue
+Polaris-zentrierte astronomische Transformation. Symbolischer
+Polaris-Anker Slot 1 bleibt getrennt vom tatsächlichen Katalogpunkt.
+Die Karte nutzt vollständige Ringe aus GrowingSkyExtent.
+Sternbildkanten referenzieren IDs statt wechselnder Slots.
+
+**Super-Idee — Celestial Map Passport:** ein zusätzlicher Hash bindet
+den Katalogpin, das Projektionsprofil, die gespeicherte historische
+Extent und die deterministisch neu berechnete Karte. Der Pin wird
+aus Originaldaten erzeugt, nicht aus behaupteten Slot-Koordinaten.
+Externe Chain-/Range-Anker, Quelle, Freigabe und Archive fehlen
+noch als authentifizierte Integration. Die historische Extent muss
+bei Wiederholung exakt erhalten bleiben. Ein Katalogpin bleibt bei
+Wachstum gleich, der Kartenpin ändert sich. Keine astronomische
+Messgenauigkeitssteigerung aus einem feineren Slot-Raster ableiten.
+
+Nächste Schritte: reproduzierbare Quellenaufnahme mit Originalbytes,
+Quellen-/Lizenzrevision, unabhängige Python-Referenzvektoren,
+offizielle IAU-Grenzen, separate JPL-Horizons-Ephemeriden mit
+Beobachter, Zeitstandard und Referenzrahmen
+(https://ssd.jpl.nasa.gov/horizons/manual.html), Explorer-Integration.
+Keine Zeitfortschreibung der J2000-Positionen ohne Eigenbewegungsmodell.
+Neue Go-CI erforderlich. Keine Konsensintegration.

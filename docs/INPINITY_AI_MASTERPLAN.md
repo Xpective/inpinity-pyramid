@@ -1209,3 +1209,8 @@ IDs oder produktiven Rechte.
 ### Geometry Atlas Passport
 
 [PFCS section 9](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#9-flower-lattice-und-exakter-geometry-atlas) adds exact algebraic geometry templates and an offline atlas pin candidate for future AI evaluation and recovery. No training or checkpoint activation implied.
+
+
+### Celestial Map Passport
+
+[PFCS section 10](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#10-celestial-registry-v1-und-sommerdreieck) adds a source-transcribed four-star catalog, immutable object identities, revision checks and a deterministic map pin candidate for future AI evidence. No semantic training, source authentication or on-chain checkpoint activation implied.

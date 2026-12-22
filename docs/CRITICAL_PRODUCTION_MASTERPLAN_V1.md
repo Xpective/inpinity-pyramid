@@ -1445,3 +1445,8 @@ Owner confirms growing post-Genesis geometry. Section 8 of [PFCS/CAF](FLOWER_OF_
 ### Geometry Atlas follow-up (non-consensus)
 
 PFCS baseline 4dbc214 full Go and repository CI passed. Progressive resolution 3c3035a repository and Go test/vet/build passed; remaining network jobs pending at review. New independent axial lattice and exact Platonic templates with topology tests and offline atlas pin, see PFCS section 9. No application activation, no production gate closed; P0 F1–F6 and H1–H10 remain release priorities.
+
+
+### Celestial registry follow-up (non-consensus)
+
+Full Go and repository CI passed at 3c3035a and eebe483. PFCS section 10 adds bounded offline catalog, lineage, four source-transcribed ICRS stars and Summer Triangle asterism, growing projection and map digest. No independent source artifact authentication, no SDK wiring, new CI required. F1–F6 and H1–H10 remain release blockers; no migration.
