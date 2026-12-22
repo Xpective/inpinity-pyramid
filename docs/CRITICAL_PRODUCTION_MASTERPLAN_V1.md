@@ -2051,3 +2051,8 @@ Reihengrenze und Merkle-Freeze; (4) F1/F2/F5/H8 unabhängige
 Reproduktion, State Sync, echte Daemon-Upgrades und Betreiberabnahme.
 H7/H10 und private AI-Software können getrennt weiterentwickelt werden;
 keine ungeprüften konsensrelevanten Rechte. Keine Live-Migration.
+
+
+### Phase 49E private knowledge outbox candidate
+
+49C full CI passed (51174121461 / 51174121781). 49D dc2add9 repository CI passed; Go 51175862956 pending at review. Preserve concurrent P0 through 6500aac. Add explicit two-evidence signed-head verification, conservative window plan, encrypted recovery-gated private outbox, immutable retry nonce and anchor-linked reconciliation. New repository CI required; mock unit boundaries are not combined encrypted-to-network evidence. No unattended execution, current-tip proof, production registration, P0 closure or migration. F1–F6 and H1–H10 remain binding.

@@ -745,3 +745,8 @@ Prefix-8 membership, same-root head and whole-prefix absence use existing IAVL a
 ### 48D. Four-Validator Private Genome Network (Phase 49D)
 
 Extend the existing disposable network with actual signed opaque private transactions, independent parallel lineage, skipped window, prefix-8 state and signed-header proof checks and validator restart recovery. Synthetic opening fixtures only; no real private archive or independent chain trust in this drill. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49d--four-validator-private-genome-continuity-drill).
+
+
+### 48E. Proof-backed Private Knowledge Cycle (Phase 49E)
+
+Explicit signed-head observations select the next eligible window and bind a private recovery opening to exclusive outbox work. Reconcile against a later linked observation, retaining the original nonce and rejecting conflicting or expired work. No unattended signing, broadcasting or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49e--proof-backed-private-knowledge-outbox-candidate).

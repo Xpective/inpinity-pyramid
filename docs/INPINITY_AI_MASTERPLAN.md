@@ -1404,3 +1404,8 @@ Prefix-8 record membership, same-root head selection and full namespace nonmembe
 ### Phase 49D — Parallel private/public network drill
 
 Extend existing disposable four-validator knowledge runner with real signed opaque private admissions at 100/200/400, independent private predecessor/gap history, signed successor and rolling head/empty proof verification, negative transactions and historical proof replay after validator restart. Synthetic openings only; no private archive replay or independent network trust implied. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49d--four-validator-private-genome-continuity-drill).
+
+
+### Phase 49E — Proof-backed private knowledge outbox
+
+Two actual Go signed-head verifications per explicit action, conservative eligible-window planning, detached plan/work pins and exclusive per-window private opening. Reconcile from the original observation hash without changing the nonce; expired, conflicting or historically unresolved work stops. No signing or broadcast. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49e--proof-backed-private-knowledge-outbox-candidate).

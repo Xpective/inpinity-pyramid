@@ -1980,3 +1980,98 @@ or P0 closure. Next 49E: explicit private capture/seal/prepare
 outbox, proof-backed scheduling/reconciliation, and separate
 signing approval; no unattended production submission.
 F1–F6 and H1–H10 remain binding.
+
+
+### Phase 49E — Proof-backed private knowledge outbox candidate
+
+49C 20290b4 repository/Go CI passed (51174121461 / 51174121781),
+including the tagged signed ABCI historical proof and cold recovery
+drill. 49D dc2add9 repository 51175862960 passed; Go 51175862956
+remained in progress at review. Preserve concurrent P0 changes
+through 6500aac. No live chain registration or migration.
+
+**Super-Idee — Persistent Nonce Outbox:** private_genome_cycle.py
+combines existing signed-head verification with explicit local
+encrypted backup preparation. Every invocation requires two
+selected evidence files, independently retained starting header
+hash and height, expected network and authority, verification
+time, trust duration, and expected final height. Execute the
+existing Go private head verifier for both inputs (up to 128
+adjacent headers); compare all reported identity, proof and
+limitation fields. Peer comparison is not independent trust,
+and the signed historical observation is not the latest tip.
+No input report is accepted as evidence by the CLI.
+
+Plan uses an explicitly acknowledged local predecessor hash
+(empty for no prior head). A mismatch yields reconcile_head.
+The latest eligible window is floor(max(0,H-2)/100)*100 for
+observed signed header H; only plan a positive newer window
+when H < window+100, because the next possible block must
+still fit admission. Idle at the conservative boundary until
+the next eligible successor is available. Report gaps rather
+than fabricate backfill. Pin the exact plan including observed
+header, AppHash, target, predecessor and public identity.
+
+Prepare requires that same detached plan pin and an existing
+encrypted archive, its three private pins and an identity file.
+Run the existing actual age recovery and semantic replay before
+creating the private opening and strictly allowlisted unsigned
+SDK message body. Use a private, pre-existing outbox directory
+(one root per network/authority), an exclusive subdirectory per
+window and private opening.json/work.json files. Return detached
+work pin; never expose nonce or archive pins in public output.
+Existing work refuses replacement even if another preparation
+is requested. An ordinary failure removes the new directory;
+a process crash can leave incomplete work that requires operator
+inspection. No automatic cleanup or key rotation.
+
+Reconcile replays the original work pin and opening, plus two
+new cryptographic head observations. A later observation must
+link from the original work header hash and height, not merely
+share a network label. Same-height conflicts and rollback fail.
+Match exact target, opaque hash and predecessor at the observed
+head; conflicting commitment, changed predecessor, expired
+window or a newer head (historical record proof required) must
+not expose an actionable message body. Pending work may expose
+the original unsigned message for manual review, never a signed
+transaction or execution authorization. Reconciliation checks
+the opening binding, not current encrypted archive availability.
+It does not establish transaction inclusion. Beyond the bounded
+header range use separate historical proof/reconciliation;
+there is no automatic trust-anchor rollover in this tool.
+
+CLI:
+```bash
+python3 -B chain/scripts/private_genome_cycle.py \
+  --evidence PEER1.json --evidence PEER2.json \
+  --network CHAIN --authority ADDRESS --anchor ANCHOR_PIN \
+  --anchor-height A --last-height H --as-of UTC_TIME \
+  --trusting-seconds 86400 plan --known-record PREVIOUS_PIN
+```
+For first window pass --known-record "". With identical observation
+parameters replace plan with:
+```text
+prepare --known-record PREVIOUS_PIN --expect-plan PLAN_PIN
+  --outbox PRIVATE_DIRECTORY --archive BACKUP.age --identity KEYFILE
+  --ciphertext CIPHER_PIN --capture CAPTURE_PIN --manifest MANIFEST_PIN
+```
+For later reconciliation provide a new observation beginning at
+the original work header and use:
+```text
+reconcile --work PRIVATE_DIRECTORY/WINDOW --expect-work WORK_PIN
+```
+Keep original detached pins and private outbox separately protected.
+Do not place opening files in Git or a public evidence vault.
+Preparation is explicit; capture and encryption still use the
+existing coordinated/age CLI tools. No autonomous scheduler,
+daemon, live signing, fee payment, transaction broadcasting,
+independently authenticated latest tip, or full application
+consistency claim. Tests exercise scheduling boundaries, verifier
+output guards, retry prevention, exact pending message, expiry,
+conflict, head advance, rollback, unrelated anchor and modified
+work. Unit tests mock subprocess/recovery boundaries; the existing
+actual age and signed-network tests remain separate evidence.
+New repository CI required. Next: integrated real encrypted
+fixture-to-signed transaction drill and a public read-only
+Knowledge Evolution Dashboard, then production admission review.
+F1–F6 and H1–H10 remain binding; no P0 closure.
