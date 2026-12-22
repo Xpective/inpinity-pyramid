@@ -1637,3 +1637,7 @@ a09d4f6 full CI passed (51141451705 / 51141451781), four admitted windows at 105
 ### Coordinated SQLite recovery candidate
 
 048f92b repository CI 51158691999 passed; Go 51158692062 pending at initial review. Add four-database SQLite writer barrier with bounded copy budgets, temporary copies, early reservation release, original five-component verification and separately pinned capture receipt. Actual contention/WAL/rollback and recovery tests prepared. New CI required. No independently authenticated capture time, full application transaction consistency, atomic browser capture, private encryption or native admission. No P0 closure or migration; F1–F6 and H1–H10 remain release priorities.
+
+### P0 Protocol Freeze — gemeinsame Kandidatenprüfung
+
+1a439b7 repository-checks und go-ci erfolgreich bei Abruf. Drei zusammenhängende Verbesserungen: (1) expliziter gemeinsamer Block-/Slot-/Reward-Startvertrag, (2) durchgängige Epochen- und Gross-Cap-Projektion über vorhandene Arithmetik, (3) identische feste Go/Python-Grenzvektoren und Abgleich mit der endlichen Genesis-Referenz. Details im [ADR-0003](ADR-0003-BLOCK-TO-SLOT.md); Bezug 1C, 3A, 3C, F3, F6, H1, H5. Neue CI und unabhängige Abnahme erforderlich; keine Checkbox geschlossen. F1–F6 und H1–H10 bleiben verbindlich. Keine aktive Policy, kein SDK-Wiring, keine Live-Migration.

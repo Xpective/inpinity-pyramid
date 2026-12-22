@@ -72,3 +72,32 @@ class NativeP0Test(unittest.TestCase):
         with self.assertRaises(ValueError):r.advance(cursor,n.digest(cursor),second,second_pi,second_phi,head)
         with self.assertRaises(ValueError):r.advance(first,n.digest(first),manifest,pi,phi,pin)
         self.assertEqual(r.genesis_score(1)["score"],0)
+
+
+    def test_joint_protocol_vectors(self):
+        import json
+        from pathlib import Path
+        import protocol_candidate as protocol
+        import block_slot_study as study
+        fixture = json.loads((Path(__file__).resolve().parents[1] /
+                              "offchain/monetary/testdata/protocol_v1.json").read_text())
+        self.assertEqual(fixture["schema"], protocol.SCHEMA)
+        self.assertEqual(len(fixture["points"]), 17)
+        for vector in reversed(fixture["points"]):
+            h, i, start, g = (int(vector[k]) for k in ("height", "initial", "start", "genesis"))
+            result = protocol.protocol_at(h, i, start, g)
+            self.assertEqual({k: str(v) for k, v in result.items()},
+                             {k: vector[k] for k in result})
+            if result["status"] == "genesis_reference":
+                old = study.reference_range(h, i, start, 1)["first"]
+                self.assertEqual((old["slot_index"], old["row"], old["position"]),
+                                 (result["ordinal"], result["row"], result["position"]))
+            self.assertEqual(result, protocol.protocol_at(h, i, start, g))
+
+    def test_joint_protocol_invalid_inputs(self):
+        import protocol_candidate as protocol
+        for args in ((0,1,1,0), (1,0,1,0), (1,2,1,0), (1,1,3,0),
+                     (True,1,1,0), (2**63,1,1,0), (1,1,1,-1),
+                     (1,1,1,n.CAP+1)):
+            with self.assertRaises(ValueError):
+                protocol.protocol_at(*args)

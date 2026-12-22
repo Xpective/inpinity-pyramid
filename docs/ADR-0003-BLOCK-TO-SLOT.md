@@ -135,3 +135,33 @@ Projektinhaber-Freigabe und unabhängige technische Prüfung erforderlich.
 ## 9. Bestätigte Entwicklungsrichtung 22.12.2026
 
 [**P0 / RELEASE BLOCKER — Critical Production Masterplan**](CRITICAL_PRODUCTION_MASTERPLAN_V1.md). Reine fortlaufende Blockreferenz (Modell A als bevorzugte Richtung), separate Creator-Claims, globale Reihen-/Slot-/Ziffernfortsetzung ohne Reset, geprüfte Erweiterungscommitments, unveränderte Genesis und Rarity V1. Epoche 1 nach Genesis, folgende Halvings am Reihenabschluss. Der konkrete Startblock, Leerblock-/Reward-Ordinal-Vertrag, Reihen-/Halving-Grenzformel und alle Pflichtfragen müssen noch normativ beantwortet und unabhängig getestet werden. Die früheren Aussagen über eine völlig ungewählte Entwicklungsrichtung sind insoweit historisch; die Implementierungssperre bis zur konkreten ADR-Abnahme bleibt unverändert.
+
+
+### Gemeinsamer DEC-002/007/008 Offline-Vertrag (P0-Kandidat)
+
+`inpinity.protocol.candidate.v1` verbindet die vorhandene Modell-A-Geometrie
+mit der vorhandenen Row-Economy. Zwei explizite Startprofile werden verglichen:
+H0 = normalisierte positive CometBFT initial_height oder H0 = initial_height + 1
+(historischer Verzögerungskandidat). Keine automatische Auswahl; Empfehlung
+für die gesonderte Entscheidung: erster tatsächlich committed Block.
+Für den Kandidaten gilt ab H0: s = reward_ordinal = H - H0 + 1,
+unabhängig von TX-Anzahl, Erfolg, Uhrzeit und Neustart. Vor H0 keine Referenz
+oder Emission. Genesis/InitChain selbst ist kein Block. Nach Slot 1.000.000
+läuft die Geometrie weiter, aber ohne verifizierte Erweiterungsziffern oder
+automatischen Claim. Auch bei Cap-Erschöpfung oder Reward null läuft das
+Ordinal weiter. Epochenende bleibt B_k = ceil_isqrt(k * 499320000)^2;
+B_k gehört zur alten Epoche. Geldbeträge ganzzahlig in 10^18 Basiseinheiten;
+simulierter Block-Gross = min(scheduled, Cap - vorheriger kumulierter Gross).
+Burns öffnen keine neue Kapazität. Keine Berechtigung aus Referenz oder
+Achsenposition. SDK-Höhen sind positiv und maximal 2^63-1; keine Wrap-around.
+Diese Projektion authentifiziert keinen Block und keine Range.
+
+Code: `chain/offchain/monetary/protocol.go`,
+`chain/scripts/protocol_candidate.py`. Gemeinsame 17 feste Dezimalstring-
+Vektoren in `chain/offchain/monetary/testdata/protocol_v1.json`, Python-
+Regression über bestehendes test_native_p0.py und Go über
+TestJointProtocolVectors / TestJointProtocolRejectsInvalidInputs.
+Vergleich mit der bestehenden endlichen Genesis-Referenz, Startverschiebung,
+Genesis-Ende, zwei Halvings, Teilreward, erschöpftem Cap und int64-Grenze.
+Neue CI-Abnahme erforderlich. Keine Konsensregistrierung, kein Claim,
+keine Denom-Änderung, keine Migration. Alle DEC- und F/H-Gates bleiben offen.

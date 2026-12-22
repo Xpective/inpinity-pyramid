@@ -400,3 +400,5 @@ Isolated SDK import candidate uses power-preserving 10^12 factor solely
 as a test assumption; legacy mint paused, distinct chain ID, signed blocks
 and re-export reconciliation required. No same-chain or live migration,
 no final approval of old unit interpretation.
+
+Gemeinsamer DEC-002/007/008 Offline-Kandidat: siehe [ADR-0003](ADR-0003-BLOCK-TO-SLOT.md). Expliziter Vergleich H0=initial_height bzw. H0=initial_height+1, gemeinsamer Slot-/Reward-Ordinal und Cap-begrenzte Projektion. Keine Auswahl, keine DEC-Schließung oder Aktivierung; neue CI und unabhängige Abnahme erforderlich.
