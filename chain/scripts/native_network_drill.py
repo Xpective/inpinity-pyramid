@@ -79,22 +79,14 @@ def build(tmp,network):
                     })
                     if err != nil {return err}
                     if ctx.BlockHeight() == 1 {
-                        // Explicit deterministic account order, never map iteration.
-                        for _, name := range []string{'''+",".join(json.dumps(n) for n in names)+'''} {
-                            if app.AuthKeeper.GetModuleAccount(ctx,name)==nil {return fmt.Errorf("missing module account")}
-                        }
-                        if err=k.Init(ctx,app.BankKeeper.GetSupply(ctx,"uinpi").Amount);err!=nil{return err}
+                        if err=k.InitNative(ctx,app.AuthKeeper);err!=nil{return err}
                         rk,err:=p0range.New(p0Range,ctx.ChainID());if err!=nil{return err}
                         pi,phi:='''+json.dumps(segment["Pi"])+''','''+json.dumps(segment["Phi"])+'''
                         m,err:=p0range.Build(1000001,1004004,pi,phi,p0range.Root,'''+json.dumps(segment["Manifest"]["source_sha256"])+''')
                         if err!=nil{return err}
                         return rk.Append(ctx,p0range.Root,'''+json.dumps(segment["Pin"])+''',p0range.Segment{Manifest:m,Pi:pi,Phi:phi,Pin:'''+json.dumps(segment["Pin"])+'''})
                     }
-                    cache, write := ctx.CacheContext()
-                    if err = k.EmitBlock(cache); err != nil {return err}
-                    if err = k.AllocateDecidedCommit(cache, app.StakingKeeper, app.DistrKeeper); err != nil {return err}
-                    write()
-                    return nil
+                    return k.SettleNativeBlock(ctx,app.StakingKeeper,app.DistrKeeper)
                 }),'''
     text=replace_once(text,'appOpts, // supply app options',hook)
     text=replace_once(text,'if err := app.Load(loadLatest); err != nil {','''recorder,err:=p0receipt.NewRecorder(p0Key,app.BankKeeper,p0money.GenesisRoot,"uinpi",2)
@@ -115,13 +107,13 @@ def build(tmp,network):
         // by the same participant. A third party cannot create a fund.
         carrier,err:=p0receipt.ReadObserved(out,p0Key,uint64(ctx.BlockHeight()),uint64(ctx.TxIndex()))
         if err!=nil||carrier.Receipt.Owner!=fund.Receipt.Owner{return out,fmt.Errorf("fixture claim owner")}
-        resolver:=p0receipt.CommittedResolver{Context:out,Key:p0Key,ScoreOf:func(c sdk.Context,f p0receipt.Fund)(uint32,error){
+        score:=func(c sdk.Context,f p0receipt.Fund)(uint32,error){
             if f.Height!=109||f.Slot!=108||f.Ordinal!=108{return 0,fmt.Errorf("fixture fund slot")}
             snapshot,err:=app.PyramidKeeper.ReadSlotSnapshot(c);if err!=nil{return 0,err}
             if _,err=snapshot.Descriptor();err!=nil{return 0,err}
             if f.Root!=hex.EncodeToString(snapshot.Root[:])||f.Slot>snapshot.Count{return 0,fmt.Errorf("fixture root mismatch")}
             dna,err:=p0rarity.AnalyzeV1(f.Slot-1,snapshot.Pi,snapshot.Phi);return dna.Score,err
-        }}
+        }
         k,err:=p0money.New(p0Key,app.BankKeeper,p0money.Config{ChainID:ctx.ChainID(),Denom:"uinpi",Root:p0money.GenesisRoot,StartHeight:2})
         if err!=nil{return out,err}
         cache,write:=out.CacheContext()
@@ -129,7 +121,7 @@ def build(tmp,network):
         budget:=p0math.NewInt(2000000000000000000)
         min:=p0math.NewInt(10000000000000000)
         claim:=p0receipt.Signed{Receipt:fund.Receipt,PublicKey:raw[:33],Signature:raw[33:]}
-        if err=k.ReserveRarity(cache,resolver,fund.Receipt.Fund,min,budget,1000,[]p0receipt.Signed{claim});err!=nil{return out,err}
+        if err=k.ReserveCompleteRarity(cache,score,fund.Receipt.Fund,min,budget,1000,[]p0receipt.Signed{claim});err!=nil{return out,err}
         if err=k.ClaimRarity(cache,108,fund.Receipt.Owner);err!=nil{return out,err}
         write();return out,nil
     })

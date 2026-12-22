@@ -56,15 +56,31 @@ func (k Keeper) checkContext(ctx sdk.Context)error{
 func (k Keeper) State(ctx sdk.Context)(State,error){
  var s State
  if err:=k.checkContext(ctx);err!=nil{return s,err}
- raw:=ctx.KVStore(k.key).Get([]byte("state/v1"))
- if raw==nil{return s,fmt.Errorf("uninitialized monetary state")}
- if err:=json.Unmarshal(raw,&s);err!=nil{return s,err}
+ store:=ctx.KVStore(k.key)
+ raw,updated:=store.Get([]byte("state/v1")),store.Get([]byte("state/v2"))
+ if raw!=nil&&updated!=nil{return s,fmt.Errorf("ambiguous monetary state version")}
+ if updated!=nil{
+  var env stateEnvelope
+  if err:=json.Unmarshal(updated,&env);err!=nil{return s,err}
+  if env.Schema!=StateSchemaV2{return s,fmt.Errorf("unknown monetary state schema")}
+  s=env.State
+ }else{
+  if raw==nil{return s,fmt.Errorf("uninitialized monetary state")}
+  if err:=json.Unmarshal(raw,&s);err!=nil{return s,err}
+ }
  if s.Config!=k.config||s.Genesis.IsNil()||s.Gross.IsNil()||s.Burned.IsNil()||s.ExternalBurned.IsNil(){return State{},fmt.Errorf("stored configuration or amount mismatch")}
  return s,nil
 }
 func (k Keeper) save(ctx sdk.Context,s State)error{
- raw,err:=json.Marshal(s);if err!=nil{return err}
- ctx.KVStore(k.key).Set([]byte("state/v1"),raw);return nil
+ store:=ctx.KVStore(k.key)
+ var value any=s
+ key:=[]byte("state/v1")
+ if store.Has([]byte("state/v2")){
+  if store.Has(key){return fmt.Errorf("ambiguous monetary state version")}
+  key=[]byte("state/v2");value=stateEnvelope{StateSchemaV2,s}
+ }
+ raw,err:=json.Marshal(value);if err!=nil{return err}
+ store.Set(key,raw);return nil
 }
 func amount(n *big.Int)sdkmath.Int{return sdkmath.NewIntFromBigInt(n)}
 func capAmount()sdkmath.Int{v,_:=monetary.Parse("100000000000");return amount(v)}
@@ -85,7 +101,7 @@ func (k Keeper) Init(ctx sdk.Context,genesis sdkmath.Int)error{
  if err:=k.checkContext(ctx);err!=nil{return err}
  if ctx.BlockHeight()<0||ctx.BlockHeight()>=k.config.StartHeight||genesis.IsNil(){return fmt.Errorf("initialization height or amount")}
  cache,write:=ctx.CacheContext()
- if cache.KVStore(k.key).Has([]byte("state/v1")){return fmt.Errorf("already initialized")}
+ if cache.KVStore(k.key).Has([]byte("state/v1"))||cache.KVStore(k.key).Has([]byte("state/v2")){return fmt.Errorf("already initialized")}
  s:=State{k.config,0,genesis,genesis,sdkmath.ZeroInt(),sdkmath.ZeroInt()}
  if err:=k.invariant(cache,s);err!=nil{return err}
  for _,b:=range buckets{if !k.balance(cache,ModuleName+"_"+b).IsZero(){return fmt.Errorf("unexpected initial reserve")}}

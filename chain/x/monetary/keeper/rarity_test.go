@@ -3,6 +3,7 @@ package keeper
 import(
  "context"
  "encoding/hex"
+ "encoding/json"
  "strings"
  "testing"
 
@@ -66,4 +67,41 @@ func TestRarityVaultAtomicLifecycle(t *testing.T){
  held,err=k.rarityHeld(ctx);require.NoError(t,err);require.True(t,held.IsZero())
  fund,err:=k.RarityFund(ctx,1);require.NoError(t,err);require.True(t,fund.Closed)
  require.True(t,fund.Claims[0].Claimed);require.False(t,fund.Claims[1].Claimed)
+}
+
+func TestCompleteRosterRejectsOmissionsAndPreservesCanonicalShare(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close()
+ k,b,ctx,_:=open(t,db,false);k.bank=vaultBank{b}
+ require.NoError(t,k.Init(ctx,sdkmath.ZeroInt()))
+ require.NoError(t,k.EmitBlock(ctx.WithBlockHeight(2)))
+ ctx=ctx.WithBlockHeight(3);require.NoError(t,k.EmitBlock(ctx))
+ f:=eligibility.Fund{Chain:k.config.ChainID,Root:k.config.Root,BlockHash:strings.Repeat("a",64),Policy:rarity.PolicyV1,Height:2,Ordinal:1,Slot:1}
+ keys:=[]*secp256k1.PrivKey{secp256k1.GenPrivKey(),secp256k1.GenPrivKey(),secp256k1.GenPrivKey()}
+ signed:=[]eligibility.Signed{}
+ for i,owner:=range []int{0,1,0,2}{
+  key:=keys[owner]
+  receipt:=eligibility.Receipt{Fund:f,Owner:hex.EncodeToString(key.PubKey().Address()),TxIndex:uint64(i),TxHash:strings.Repeat(string(rune('b'+i)),64)}
+  raw,err:=receipt.SignBytes();require.NoError(t,err)
+  sig,err:=key.Sign(raw);require.NoError(t,err)
+  paid:=sdkmath.NewInt(2);if i==3{paid=sdkmath.OneInt()}
+  observed,err:=json.Marshal(eligibility.Observed{Receipt:receipt,PaidFee:paid,FeeDenom:"uinpi",SingleAuthenticatedSigner:true});require.NoError(t,err)
+  ctx.KVStore(k.key).Set(eligibility.ObservationKey(2,uint64(i)),observed)
+  signed=append(signed,eligibility.Signed{Receipt:receipt,PublicKey:key.PubKey().Bytes(),Signature:sig})
+ }
+ min,budget:=sdkmath.NewInt(2),sdkmath.NewInt(11)
+ roster,err:=k.CompleteRarityReceipts(ctx,f,min);require.NoError(t,err)
+ require.Equal(t,[]eligibility.Receipt{signed[0].Receipt,signed[1].Receipt},roster)
+ score:=func(sdk.Context,eligibility.Fund)(uint32,error){return 195,nil}
+ require.ErrorContains(t,k.ReserveCompleteRarity(ctx,score,f,min,budget,4,signed[:1]),"incomplete")
+ require.Error(t,k.ReserveCompleteRarity(ctx,score,f,min,budget,4,[]eligibility.Signed{signed[2],signed[1]}))
+ require.Error(t,k.ReserveCompleteRarity(ctx,score,f,min,budget,4,[]eligibility.Signed{signed[0],signed[3]}))
+ require.NoError(t,k.ReserveCompleteRarity(ctx,score,f,min,budget,4,[]eligibility.Signed{signed[1],signed[0]}))
+ fund,err:=k.RarityFund(ctx,1);require.NoError(t,err)
+ require.Equal(t,signed[0].Receipt.Owner,fund.Claims[0].Owner)
+ require.Equal(t,sdkmath.NewInt(6),fund.Claims[0].Amount)
+ require.Equal(t,sdkmath.NewInt(5),fund.Claims[1].Amount)
+ require.NoError(t,k.ClaimRarity(ctx,1,signed[1].Receipt.Owner))
+ require.NoError(t,k.ClaimRarity(ctx,1,signed[0].Receipt.Owner))
+ fund,err=k.RarityFund(ctx,1);require.NoError(t,err);require.True(t,fund.Closed)
+ require.True(t,fund.Remaining.IsZero())
 }

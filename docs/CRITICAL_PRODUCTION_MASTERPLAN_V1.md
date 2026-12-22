@@ -1053,3 +1053,42 @@ Alle 70 bei der Planung berücksichtigen. Pflicht vor Mainnet: F1–F6, native E
 | Citizen | 1.000 INPI / 365 Tage als bisheriger Kandidat | Wirtschaftlich erneut simulieren; genaue Policy offen |
 
 **Abnahmeprozess:** Für jede lokale H-Referenz vorhandene Idee-/DEC-/F-Gates zuordnen, tatsächlichen Codepfad und Testname, Commit, CI/Betreiberbeleg, Abnahmestufe und Restabweichung dokumentieren. Eine bestandene Fixture ist kein Nachweis für eine produktive Schnittstelle. Neue Erkenntnisse zuerst gegen die neuesten main-Nachweise abgleichen. Keine Live-Migration, kein Reset, keine Geldbewegung, keine Konsensänderung durch diesen Eintrag. Ziel: Immutable Origin, Infinite Continuity, Monetary Conservation, Verifiable Intelligence, Generational Security.
+
+
+### Entwicklungsnachweis — vollständiger Census, Burn und Store-Version
+
+F1–F6 und H1–H10 (70 Architekturpunkte, ed10f106) bleiben verbindlich.
+CI fb79824 repository-checks SUCCESS, Go unit/Vet/Build, native SDK,
+State Sync und Cold Restore SUCCESS; letzte native network step cancelled
+by documentation commit, not a confirmed test failure. ed10f106 repository
+SUCCESS, Go still in progress at review. No completed singleton network
+settlement evidence claimed yet.
+
+- H3.3/H4.2/H4.3: eligibility.CompleteReceipts enumerates all committed
+  observations for the historical block in canonical index order, earliest
+  eligible receipt per owner, below-minimum excluded, duplicate or corrupted
+  entries and bounded overflow fail closed. ReserveCompleteRarity requires
+  exactly all canonical signed participants; omission, duplicate owner,
+  under-fee and order-neutral split tests. Existing isolated SDK and network
+  reserve callers now use strict path. Missing signatures may block fund;
+  independent signature collection and final liveness/budget policy open.
+- H2.3/H2.6: typed ApplyHistoricalSlash invokes the actual SDK staking
+  operation in a cache and reconciles total supply decrease with both pool
+  balances; SDK residual return is only one part. New tagged test actually
+  undelegates then slashes earlier infraction, checks unbonding balance,
+  replay and gross conservation. Redelegation and universal bank-level
+  capture remain open.
+- H9.2/H9.4: State schema v1->v2 migration moves exact monetary state into
+  a versioned envelope with both-version and replay guards. Actual SDK
+  x/upgrade handler in tagged test, version map, retained closed fund,
+  genesis root, subsequent emission and same-chain restart AppHash.
+  This is a storage migration rehearsal, not a stake->uinpi conversion,
+  separate release binaries or live upgrade.
+- H1.1/H1.3/H1.4/H1.7/F6: shared InitNative / SettleNativeBlock validate
+  uinpi, 10^18 reduction and exact seven-account permissions, absent
+  legacy mint authority; atomic issuance/F1. Guarded network overlay now
+  consumes shared keeper adapter instead of duplicating integration logic.
+  Regular release module registration and activation remain open.
+
+All new tests require CI. No production gate closed. Normal daemon, live
+Genesis, consensus, economic policy and operator state unchanged.

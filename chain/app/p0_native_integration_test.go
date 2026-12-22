@@ -3,6 +3,7 @@
 package app
 
 import(
+ "context"
  "crypto/sha256"
  "encoding/hex"
  "encoding/json"
@@ -22,6 +23,8 @@ import(
  storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
  simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
  sdk "github.com/cosmos/cosmos-sdk/types"
+ "github.com/cosmos/cosmos-sdk/types/module"
+ upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
  authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
  banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
  stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
@@ -273,7 +276,7 @@ func TestP0NativeIntegratedBank(t *testing.T){
  _,err=resolver2.Transaction(forged,0);require.Error(t,err)
  beforeClaim:=a.BankKeeper.GetBalance(ctx,owner,p0Denom).Amount
  supplyBefore:=a.BankKeeper.GetSupply(ctx,p0Denom).Amount
- require.NoError(t,k.ReserveRarity(ctx,resolver2,actualFund,fee,p0Amount(t,"2"),slot+10,[]eligibility.Signed{signed}))
+ require.NoError(t,k.ReserveCompleteRarity(ctx,scoreOf,actualFund,fee,p0Amount(t,"2"),slot+10,[]eligibility.Signed{signed}))
  require.NoError(t,k.ClaimRarity(ctx,slot,actual.Receipt.Owner))
  require.Error(t,k.ClaimRarity(ctx,slot,actual.Receipt.Owner))
  require.Error(t,k.ReserveRarity(ctx,resolver2,actualFund,fee,p0Amount(t,"2"),slot+10,[]eligibility.Signed{signed}))
@@ -292,4 +295,61 @@ func TestP0NativeIntegratedBank(t *testing.T){
  _,err=a.Commit();require.NoError(t,err)
  _,err=eligibility.ReadObserved(view(),key,uint64(failedHeight),0);require.Error(t,err)
  t.Log("PASS actual SDK bank rarity payout at real Genesis slot 108 / ordinal 108 with committed ante/post receipt; failed send excluded; ABCI block hash fixture")
+ // Historical slash: create a real unbonding entry, then slash an earlier
+ // infraction. SDK Slash returns only the validator residual; the adapter
+ // must book the actual unbonding burn too.
+ ctx=view()
+ delegation,err:=a.StakingKeeper.GetDelegation(ctx,peer,op);require.NoError(t,err)
+ _,unbonded,err:=a.StakingKeeper.Undelegate(ctx,peer,op,delegation.Shares.Quo(sdkmath.LegacyNewDec(4)));require.NoError(t,err)
+ require.True(t,unbonded.IsPositive())
+ step(failedHeight+1);ctx=view()
+ oldUBD,err:=a.StakingKeeper.GetUnbondingDelegation(ctx,peer,op);require.NoError(t,err);require.Len(t,oldUBD.Entries,1)
+ before,err:=k.State(ctx);require.NoError(t,err)
+ historicalID:=sha256.Sum256([]byte("disposable historical unbonding slash"))
+ slashResult,err:=k.ApplyHistoricalSlash(ctx,hex.EncodeToString(historicalID[:]),a.StakingKeeper,cons,failedHeight-1,2,sdkmath.LegacyNewDecWithPrec(1,1))
+ require.NoError(t,err);require.True(t,slashResult.OtherStake.IsPositive())
+ newUBD,err:=a.StakingKeeper.GetUnbondingDelegation(ctx,peer,op);require.NoError(t,err)
+ require.Equal(t,oldUBD.Entries[0].Balance.Sub(newUBD.Entries[0].Balance),slashResult.OtherStake)
+ accountedHistory,err:=k.State(ctx);require.NoError(t,err)
+ require.Equal(t,before.Gross,accountedHistory.Gross)
+ require.Equal(t,before.Burned.Add(slashResult.Total),accountedHistory.Burned)
+ _,err=k.ApplyHistoricalSlash(ctx,hex.EncodeToString(historicalID[:]),a.StakingKeeper,cons,failedHeight-1,2,sdkmath.LegacyNewDecWithPrec(1,1));require.ErrorContains(t,err,"replay")
+ t.Log("PASS actual historical SDK slash with unbonding burn and conserved gross cap")
+ // Same-chain SDK x/upgrade migration of the monetary store only. Existing
+ // native balances, receipts, closed fund and Pyramid root are preserved.
+ upgradeHeight:=a.LastBlockHeight()+2
+ plan:=upgradetypes.Plan{Name:"p0-monetary-state-v2",Height:upgradeHeight}
+ vm,err:=a.UpgradeKeeper.GetModuleVersionMap(ctx);require.NoError(t,err)
+ vm[money.ModuleName]=1
+ require.NoError(t,a.UpgradeKeeper.SetModuleVersionMap(ctx,vm))
+ require.NoError(t,a.UpgradeKeeper.ScheduleUpgrade(ctx,plan))
+ a.UpgradeKeeper.SetUpgradeHandler(plan.Name,func(c context.Context,p upgradetypes.Plan,from module.VersionMap)(module.VersionMap,error){
+  if p.Height!=upgradeHeight||from[money.ModuleName]!=1{return nil,fmt.Errorf("unexpected monetary version")}
+  if err:=k.MigrateV1ToV2(sdk.UnwrapSDKContext(c),p.Height);err!=nil{return nil,err}
+  next:=make(module.VersionMap,len(from));for name,v:=range from{next[name]=v};next[money.ModuleName]=2
+  return next,nil
+ })
+ step(upgradeHeight-1)
+ preUpgrade,err:=k.State(view());require.NoError(t,err)
+ step(upgradeHeight)
+ ctx=view()
+ require.False(t,ctx.KVStore(key).Has([]byte("state/v1")));require.True(t,ctx.KVStore(key).Has([]byte("state/v2")))
+ postUpgrade,err:=k.State(ctx);require.NoError(t,err)
+ require.Equal(t,preUpgrade.Ordinal+1,postUpgrade.Ordinal)
+ require.Equal(t,preUpgrade.Gross.Add(p0Amount(t,"100")),postUpgrade.Gross)
+ require.Equal(t,preUpgrade.Burned.Add(p0Amount(t,"10")),postUpgrade.Burned)
+ versions,err:=a.UpgradeKeeper.GetModuleVersionMap(ctx);require.NoError(t,err);require.Equal(t,uint64(2),versions[money.ModuleName])
+ done,err:=a.UpgradeKeeper.GetDoneHeight(ctx,plan.Name);require.NoError(t,err);require.Equal(t,upgradeHeight,done)
+ require.Error(t,k.MigrateV1ToV2(ctx,upgradeHeight))
+ closed,err:=k.RarityFund(ctx,slot);require.NoError(t,err);require.Equal(t,record,closed)
+ snapshot,err:=a.PyramidKeeper.ReadSlotSnapshot(ctx);require.NoError(t,err);require.Equal(t,money.GenesisRoot,hex.EncodeToString(snapshot.Root[:]))
+ upgradedImage:=recoveryImage(t,db);upgradedDB,err:=restoreImage(upgradedImage,sha256.Sum256(upgradedImage));require.NoError(t,err);defer upgradedDB.Close()
+ newKey:=storetypes.NewKVStoreKey("p0_monetary_fixture");newReceipt:=storetypes.NewKVStoreKey("p0_receipt_fixture")
+ reopened:=New(log.NewNopLogger(),upgradedDB,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir(),"p0-monetary-key":newKey},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(newKey,newReceipt)})
+ require.Equal(t,a.LastCommitID().Hash,reopened.LastCommitID().Hash)
+ step(upgradeHeight+1)
+ _,err=reopened.FinalizeBlock(&abci.RequestFinalizeBlock{Height:upgradeHeight+1,Time:start.Add(time.Duration(upgradeHeight+1)*time.Second),NextValidatorsHash:validators.Hash()});require.NoError(t,err)
+ _,err=reopened.Commit();require.NoError(t,err)
+ require.Equal(t,a.LastCommitID().Hash,reopened.LastCommitID().Hash)
+ t.Log("PASS same-chain SDK upgrade v1 to v2 monetary state, preserved closed rarity fund, Genesis and restart AppHash")
 }

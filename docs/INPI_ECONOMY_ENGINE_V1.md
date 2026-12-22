@@ -487,3 +487,9 @@ pre-signed transfer, detached receipt signature, atomic singleton
 reservation and payout, failed signature/replay and signed AppHash fund
 proof. Fixture-only memo carrier is not a public claim message or approved
 fund selection policy. CI required, production unchanged.
+
+Strict historical receipt census, complete signed batch reservation,
+actual historical-slash adapter (supply and both staking pools),
+versioned monetary state migration and shared native block settlement
+adapter added as candidates. No final budget, liveness or general Msg
+policy approval; no live migration. See Masterplan H1–H4/H9.
