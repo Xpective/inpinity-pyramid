@@ -92,6 +92,26 @@ def run():
             expect(page.locator("#view")).to_be_hidden()
             expect(page.locator("#digest")).to_be_empty()
             print("PASS sub-batch navigation, execution status and stale report removal")
+            page.goto(address + "celestial.html")
+            expect(page.locator("#status")).to_contain_text("Local catalogue")
+            expect(page.locator("#rings")).to_have_text("1000")
+            expect(page.locator("#slot")).to_have_text("22")
+            page.locator("#extent").select_option("5256000000")
+            expect(page.locator("#rings")).to_have_text("72498")
+            expect(page.locator("#slot")).to_have_text("87976")
+            page.locator("#rotation").fill("180")
+            expect(page.locator("#angle")).to_have_text("180°")
+            expect(page.locator("#slot")).to_have_text("87976")
+            page.locator("#filter").fill("Orion")
+            expect(page.locator("#regions li")).to_have_count(1)
+            with page.expect_download() as info:
+                page.locator("#export").click()
+            study = json.loads(info.value.path().read_text())
+            assert study["evidence"] == "unverified-offline-study"
+            assert study["view_slots"] == "5256000000"
+            page.locator("#reset").click()
+            expect(page.locator("#slot")).to_have_text("22")
+            print("PASS offline celestial navigation, growth, rotation, filter and export")
             assert not errors, errors
             print("PASS mobile slot link, proof, download, selection reset, wrong proof and foreign link")
         finally:

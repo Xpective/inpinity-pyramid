@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INPINITY · Celestial Flower</title><link rel="stylesheet" href="./celestial.css"><script defer src="./celestial.js"></script></head>
+<body><main><nav><a href="./">← Pyramid Explorer</a> · <a href="./ai.html">AI Studio</a> · <a href="./symmetry.html">Symmetry</a></nav>
+<p class="eyebrow">INPINITY ∞ · OFFLINE STUDY</p><h1>Celestial Flower</h1><p>Explore the growing polar projection. Polaris is the symbolic origin (π integer digit 3, φ integer digit 1). The catalogue position is separate.</p>
+<p id="status" role="status">Loading local catalogue…</p>
+<section class="layout" id="view" hidden><div class="panel"><canvas id="sky" width="720" height="720" aria-label="Polar projection of catalogue stars and geometric grid"></canvas>
+<p class="muted">North-polar ICRS projection, J2000.0 catalogue, not a local visible-sky prediction. Rotation is display only. Model growth is not authenticated chain state.</p></div>
+<div class="panel controls"><label>Study extent <select id="extent"><option value="1000000">Genesis reference</option><option value="52560000">10-year model</option><option value="525600000">100-year model</option><option value="5256000000">1,000-year model</option></select></label>
+<dl><dt>Model slots</dt><dd id="slots"></dd><dt>Complete rings</dt><dd id="rings"></dd><dt>Partial slots</dt><dd id="partial"></dd></dl>
+<label>Display rotation <output id="angle">0°</output><input id="rotation" type="range" min="0" max="360" value="0"></label>
+<label><input id="flower" type="checkbox" checked> Flower of Life</label><label><input id="sectors" type="checkbox" checked> 360 sectors</label><label><input id="pattern" type="checkbox" checked> Summer Triangle</label>
+<label>Catalogue star <select id="star"></select></label><dl><dt>Selected slot (1-based)</dt><dd id="slot"></dd><dt>Catalogue angles</dt><dd id="coords"></dd><dt>Grid error ceiling (mas)</dt><dd id="error"></dd></dl>
+<button id="reset" type="button">Reset display</button><button id="export" type="button">Export study JSON</button></div></section>
+<section class="panel"><h2>Constellation reference</h2><p id="region-status">Loading regions…</p><label>Filter by name or code <input id="filter" type="search" maxlength="64"></label><ul id="regions"></ul><p class="muted">B1875 region names only. ICRS transformation, exact boundaries, live ephemerides and on-chain passports are not enabled.</p></section>
+</main></body></html>

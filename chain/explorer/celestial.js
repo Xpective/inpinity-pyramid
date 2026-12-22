@@ -1,0 +1,60 @@
+"use strict";
+const CelestialStudy=(()=>{
+  const H=648000000n,T=1296000000n,P=324000000n,MAX=(1n<<64n)-1n;
+  const PROFILE="icrs-north-polar-ra-clockwise-v1";
+  function uint(s){if(typeof s!=="string"||!/^(0|[1-9][0-9]{0,19})$/.test(s))throw Error("integer");const n=BigInt(s);if(n>MAX)throw Error("bound");return n;}
+  function sint(s){if(typeof s!=="string"||!/^(0|-?[1-9][0-9]{0,18})$/.test(s))throw Error("signed integer");return BigInt(s);}
+  function extent(s){const n=uint(s);if(!n)throw Error("empty view");let lo=0n,hi=1n<<32n;while(lo+1n<hi){const m=(lo+hi)/2n;if(m*m<=n)lo=m;else hi=m;}return {slots:n,rows:lo,complete:lo*lo,partial:n-lo*lo};}
+  const abs=n=>n<0n?-n:n,ceil=(n,d)=>(n+d-1n)/d;
+  function project(s,ra,dec){
+    const ex=extent(s),a=uint(ra),d=P-sint(dec);if(a>=T||d<0n||d>H)throw Error("angle");
+    const k=(d*(ex.rows-1n)+H/2n)/H,r=k+1n,w=2n*r-1n,phase=((a*w+T/2n)/T)%w,pos=phase<=r-1n?r+phase:r-(w-phase);
+    const radial=ex.rows===1n?d:ceil(abs(d*(ex.rows-1n)-k*H),ex.rows-1n),defined=k!==0n&&d!==0n&&d!==H,delta=abs(a*w-phase*T);
+    return {slot:(k*k+pos).toString(),row:r.toString(),position:pos.toString(),ring:k.toString(),phase:phase.toString(),width:w.toString(),sector:Number(360n*phase/w),radial:radial.toString(),azimuth:(defined?ceil(delta<T*w-delta?delta:T*w-delta,w):0n).toString(),azDefined:defined};
+  }
+  function catalogue(c){
+    if(c?.schema!=="inpinity.celestial.catalog.v1"||c.frame!=="ICRS"||c.epoch!=="J2000.0"||c.evidence!=="manual-source-transcription"||!Array.isArray(c.stars)||!c.stars.length||c.stars.length>10000||!Array.isArray(c.patterns)||c.patterns.length>256)throw Error("catalogue profile");
+    const ids=new Set();let prev="",edges=0;
+    for(const s of c.stars){if(typeof s.id!=="string"||!/^[a-z0-9][a-z0-9:._-]{0,95}$/.test(s.id)||s.id<=prev||typeof s.name!=="string"||!s.name.length||s.name.length>96||typeof s.active!=="boolean")throw Error("star identity");project("1000000",s.ra_mas,s.dec_mas);prev=s.id;if(s.active)ids.add(s.id);}
+    if(!ids.size)throw Error("no active stars");
+    for(const p of c.patterns){if(p.kind!=="asterism"||!Array.isArray(p.edges)||(edges+=p.edges.length)>4096)throw Error("pattern");for(const e of p.edges)if(!Array.isArray(e)||e.length!==2||e[0]>=e[1]||!ids.has(e[0])||!ids.has(e[1]))throw Error("edge");}
+    return c;
+  }
+  function regions(raw){const out=raw.split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!x.startsWith("#")).map(x=>{const m=/^([A-Za-z]{3})\s+(.+)$/.exec(x);if(!m)throw Error("region");return {code:m[1],name:m[1]==="Cha"?"Chamaeleon":m[1]==="Oph"?"Ophiuchus":m[2]};});if(out.length!==88||new Set(out.map(x=>x.code)).size!==88)throw Error("region count");return out;}
+  return {extent,project,catalogue,regions,PROFILE};
+})();
+if(typeof module!=="undefined")module.exports=CelestialStudy;
+if(typeof document!=="undefined")(async()=>{
+  const el=id=>document.getElementById(id),ctx=el("sky").getContext("2d"),C=360,R=320;
+  let cat,names=[],catalogSHA;
+  function circle(x,y,r,color,width=1){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
+  function xy(p,ex){const rr=ex.rows===1n?0:Number(BigInt(p.ring))/Number(ex.rows-1n)*R,a=Number(BigInt(p.phase))/Number(BigInt(p.width))*Math.PI*2+Number(el("rotation").value)*Math.PI/180;return [C+rr*Math.sin(a),C-rr*Math.cos(a)];}
+  function render(){
+    const view=el("extent").value,ex=CelestialStudy.extent(view),star=cat.stars.find(s=>s.id===el("star").value&&s.active),points=new Map();
+    ctx.fillStyle="#080f21";ctx.fillRect(0,0,720,720);
+    for(let i=1;i<=8;i++)circle(C,C,R*i/8,"#263d5d");
+    if(el("sectors").checked)for(let i=0;i<360;i++){const a=i*Math.PI/180;ctx.beginPath();ctx.moveTo(C,C);ctx.lineTo(C+R*Math.sin(a),C-R*Math.cos(a));ctx.strokeStyle=i%30===0?"#53769e":"#162a43";ctx.stroke();}
+    if(el("flower").checked)for(let q=-3;q<=3;q++)for(let t=-3;t<=3;t++)if(Math.max(Math.abs(q),Math.abs(t),Math.abs(q+t))<=3)circle(C+75*(q+t/2),C+75*t*Math.sqrt(3)/2,75,"#816e43");
+    for(const s of cat.stars.filter(s=>s.active))points.set(s.id,xy(CelestialStudy.project(view,s.ra_mas,s.dec_mas),ex));
+    if(el("pattern").checked)for(const p of cat.patterns)for(const [a,b] of p.edges){ctx.beginPath();ctx.moveTo(...points.get(a));ctx.lineTo(...points.get(b));ctx.strokeStyle="#8bbaf7";ctx.lineWidth=2;ctx.stroke();}
+    ctx.font="20px system-ui";ctx.fillStyle="#e9c879";ctx.beginPath();ctx.arc(C,C,5,0,Math.PI*2);ctx.fill();ctx.fillText("Polaris anchor · 1",C+12,C+26);
+    for(const s of cat.stars.filter(s=>s.active)){const [x,y]=points.get(s.id);circle(x,y,s.id===star.id?10:4,"#d1e6ff",2);ctx.fillStyle="#d1e6ff";ctx.fillText(s.name,x+10,y-10);}
+    circle(C,C,R,"#6487b6",2);
+    const p=CelestialStudy.project(view,star.ra_mas,star.dec_mas);
+    el("slots").textContent=ex.slots.toString();el("rings").textContent=ex.rows.toString();el("partial").textContent=ex.partial.toString();el("slot").textContent=p.slot;el("coords").textContent="RA "+star.ra_mas+" · Dec "+star.dec_mas+" mas";el("error").textContent=p.radial+" radial · "+(p.azDefined?p.azimuth:"undefined")+" azimuth";el("angle").textContent=el("rotation").value+"°";
+  }
+  function showRegions(){const f=el("filter").value.trim().toLowerCase();el("regions").replaceChildren(...names.filter(x=>(x.code+" "+x.name).toLowerCase().includes(f)).map(x=>{const li=document.createElement("li");li.textContent=x.code+" · "+x.name;return li;}));}
+  async function get(url,max){const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);const b=await r.arrayBuffer();if(b.byteLength>max)throw Error("file size");return b;}
+  try{
+    const b=await get("/api/v1/celestial/catalog",4*1024*1024);cat=CelestialStudy.catalogue(JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(b)));
+    const pre=new TextEncoder().encode(cat.schema+"\x00"),joined=new Uint8Array(pre.length+b.byteLength);joined.set(pre);joined.set(new Uint8Array(b),pre.length);
+    catalogSHA=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",joined)),x=>x.toString(16).padStart(2,"0")).join("");
+    for(const s of cat.stars.filter(s=>s.active))el("star").add(new Option(s.name,s.id));
+    el("star").value="hip:11767";if(!el("star").value)el("star").selectedIndex=0;
+    for(const id of ["extent","rotation","flower","sectors","pattern","star"])el(id).addEventListener("input",render);
+    el("reset").onclick=()=>{el("rotation").value=0;el("extent").value="1000000";render();};
+    el("export").onclick=()=>{const view=el("extent").value,report={schema:"inpinity.celestial.explorer-study.v1",evidence:"unverified-offline-study",profile:CelestialStudy.PROFILE,catalog_sha256:catalogSHA,view_slots:view,rotation:Number(el("rotation").value),stars:cat.stars.filter(s=>s.active).map(s=>({id:s.id,...CelestialStudy.project(view,s.ra_mas,s.dec_mas)}))};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="celestial-study.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+    render();el("view").hidden=false;el("status").textContent="Local catalogue · J2000.0 · unverified study · "+catalogSHA.slice(0,12);
+  }catch(e){el("view").hidden=true;el("status").textContent="Catalogue unavailable: "+e.message;}
+  try{names=CelestialStudy.regions(new TextDecoder("utf-8",{fatal:true}).decode(await get("/api/v1/celestial/regions",16384)));el("region-status").textContent=names.length+" region identities · reference only";el("filter").addEventListener("input",showRegions);showRegions();}catch(e){el("region-status").textContent="Region reference unavailable: "+e.message;}
+})();

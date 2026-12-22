@@ -536,3 +536,23 @@ Beispielvektoren sind aus der Tabelle abgeleitet, kein unabhängiger
 astronomischer Wahrheitsnachweis. Neue CI erforderlich. ICRS-Transform,
 Delporte-Polygone, historische Figuren, echte Horizons-Daten, Explorer
 und On-chain-Integration offen. Keine Migration.
+
+
+## 15. Celestial Explorer V1 — Offline Study
+
+Lokale Bridge /explorer/celestial.html, Navigation Celestial, strikt
+allowlisted lokale Katalog-/Namensdateien. Kein Node-/Netzwerkzugriff,
+keine Schreibroute. Canvas mit 360 Sektoren, Flower-Gitter, vier
+Katalogsternen, Sommerdreieck, symbolischem Polaris-Anker, Sternwahl,
+Rotation, Genesis/10/100/1000-Jahre-Modell, 88 Regionsnamen mit Suche.
+BigInt-Projektion nach PFCS-Formeln; Rendering-Floats nur visuell.
+Browser prüft Eingaben, berechnet Katalog-Bytepin und kennzeichnet
+alles unverified study. Kein authentifizierter Slot-Präfix, keine
+ICRS→B1875-Klassifikation, keine realen Ephemeriden. Flower-Gitter
+exemplarisch, nicht alle Ringe materialisiert. Platonic-3D-Viewer offen.
+
+**Super-Idee — Celestial Study Export:** lokaler JSON-Export bindet
+Katalog-Bytepin, Projektionsprofil, Modell-Extent, reine Anzeigerotation
+und berechnete Sternslots. Kein Recovery-Passport, keine Signatur oder
+On-chain-Evidenz; dient später als überprüfbarer AI-Eingang.
+Neue CI erforderlich; keine Migration.

@@ -1472,3 +1472,8 @@ CI correction: 4b398a5 Go workflow 51095831470 was rejected before any job start
 ### Constellation atlas candidate (non-consensus)
 
 Corrected Horizons CI 51096012263 accepted workflow and passed Go tests and Python-to-Go Horizons step at review; full network workflow pending. PFCS section 14 archives actual Roman 1987 identification data from pinned Astropy upstream, 357 rows / 88 IDs, B1875-only integer classifier with explicit rounded edge convention and SHA-256 atlas pin. New Go tests pending. No P0 gate closed, no ICRS transform, no production activation or migration.
+
+
+### Celestial Explorer candidate (non-consensus)
+
+Full Go and repository CI passed at 2ec2db8 and 42c8adb. PFCS section 15 adds local read-only Explorer view, allowlisted source assets, exact BigInt projection, model extent and study export with explicit evidence limits. New tests and CI required. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.

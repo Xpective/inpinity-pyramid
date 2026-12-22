@@ -36,6 +36,11 @@ import threading
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
+    "/explorer/celestial.html": ("chain/explorer/celestial.html", "text/html; charset=utf-8"),
+    "/explorer/celestial.js": ("chain/explorer/celestial.js", "text/javascript; charset=utf-8"),
+    "/explorer/celestial.css": ("chain/explorer/celestial.css", "text/css; charset=utf-8"),
+    "/api/v1/celestial/catalog": ("chain/x/pyramid/celestial/testdata/bright_stars_v1.json", "application/json; charset=utf-8"),
+    "/api/v1/celestial/regions": ("chain/x/pyramid/celestial/data/constellation_names.dat", "text/plain; charset=utf-8"),
     "/explorer/events.html": ("chain/explorer/events.html", "text/html; charset=utf-8"),
     "/explorer/events.js": ("chain/explorer/events.js", "text/javascript; charset=utf-8"),
     "/explorer/creator-security.html": ("chain/explorer/creator-security.html", "text/html; charset=utf-8"),
@@ -339,7 +344,7 @@ class Handler(BaseHTTPRequestHandler):
             if relative == "explorer/index.html":
                 # Only this loopback bridge serves the drill viewer.
                 link = b'<a href="./ai.html">AI Studio</a>'
-                data = data.replace(link, link + b'<a href="./subbatch.html">Sub-batches</a><a href="./symmetry.html">Symmetry</a><a href="./rarity.html">Rarity</a><a href="./tokenomics.html">Tokenomics</a><a href="./creator-security.html">Creator Security</a><a href="./events.html">Events</a>', 1)
+                data = data.replace(link, link + b'<a href="./celestial.html">Celestial</a><a href="./subbatch.html">Sub-batches</a><a href="./symmetry.html">Symmetry</a><a href="./rarity.html">Rarity</a><a href="./tokenomics.html">Tokenomics</a><a href="./creator-security.html">Creator Security</a><a href="./events.html">Events</a>', 1)
             self.respond(200, data, kind)
             return
         self.reply_json(404, {"error": "route not allowed"})

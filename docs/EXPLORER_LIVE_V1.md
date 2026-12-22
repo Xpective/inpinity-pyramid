@@ -94,3 +94,8 @@ Die letzte erreichte 10.000er-Grenze ist eine Erinnerung. Die Funktion
 bestätigten Testhöhe, wie viele Termine offen sind. Sie ändert keine
 Knotendaten. Eine automatische Ausführung mit unabhängiger Bestätigung
 steht noch aus.
+
+
+## Celestial Explorer V1
+
+Open Celestial in the local bridge navigation. Offline model-only map, four J2000 stars, Summer Triangle, Flower grid, 360 sectors, growth presets, rotation, region-name filter and JSON study export. No node writes, external requests, authenticated extent or time-dependent positions. See [PFCS section 15](FLOWER_OF_LIFE_COORDINATE_SYSTEM_V1.md#15-celestial-explorer-v1--offline-study). CI pending.
