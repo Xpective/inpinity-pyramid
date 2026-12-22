@@ -660,3 +660,8 @@ Local Explorer now imports public research page/content objects, reconstructs hi
 ## 35. Authenticated Empty Keeper
 
 Whole-prefix IAVL nonmembership and AI multistore proof establish the absence of checkpoint keys at an externally anchored historical state, rather than assuming a missing head pointer means empty. Explicit absence observation and advisory first-cycle planning are added. No automatic signing, global freshness claim or migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#authenticated-empty-keeper-v1--namespace-nonmembership).
+
+
+## 36. Real Network Knowledge Cycle candidate
+
+The disposable four-validator AI overlay drill connects authenticated empty checkpoint namespace, actual 100-block scheduler planning, public study capture and Merkle witness, signed SDK submission and successor-root transaction/state proofs with local archive reconciliation. New network CI acceptance required. No live migration or active AI claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#real-network-knowledge-cycle-v1--disposable-four-validator-drill).

@@ -1314,3 +1314,8 @@ Local browser inspection of bounded complete public study archives and optional 
 ### Authenticated Empty Keeper V1
 
 Whole checkpoint namespace nonmembership using IAVL adjacent boundaries and the AI multistore AppHash. Explicit empty observation mode and advisory first-cycle planning; no fallback from missing evidence or unprovable empty store. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#authenticated-empty-keeper-v1--namespace-nonmembership).
+
+
+### Real Network Knowledge Cycle V1
+
+Disposable four-validator tagged AI network drill joins empty-namespace observation, scheduler, public study archive/index, actual signed SDK broadcast, successor-root transaction/state verification and reconciliation. Test-only account authority, no production deployment. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#real-network-knowledge-cycle-v1--disposable-four-validator-drill).

@@ -207,6 +207,9 @@ jobs:
       - name: Staged native Rarity protobuf Msg routing and complete two-participant settlement
         run: python -B chain/scripts/p0_sdk_overlay.py --rarity-service
         timeout-minutes: 12
+      - name: Four-validator signed knowledge cycle (disposable AI overlay)
+        run: bash scripts/test_ai_knowledge_tx.sh --network
+        timeout-minutes: 18
       - name: Verify checkout unchanged
         if: always()
         run: |

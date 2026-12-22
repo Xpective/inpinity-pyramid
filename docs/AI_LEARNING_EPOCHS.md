@@ -807,3 +807,50 @@ specific retained state root, not global latest tip, genesis identity,
 independent anchor trust, or future emptiness. The positive combined
 signed network observation, actual first network transaction and
 production admission remain open. No P0 gate closed.
+
+
+### Real Network Knowledge Cycle V1 — disposable four-validator drill
+
+The isolated AI protobuf/app overlay driver now supports --network.
+It builds a disposable tagged chaind with an additional exact-home
+constructor guard, and a separate ordinary checkpointverify binary.
+The new chain/scripts/knowledge_network_drill.py creates four
+equal-power validators, a unique fixture chain ID, temporary homes,
+loopback ports and the canonical Pyramid genesis fixture. It reuses
+the existing publicly known test-only scalar 1 account authority in
+the signed overlay, funded only in that disposable genesis. Never
+use this account in production. No operator home, RPC, key or
+external network target accepted by the drill. Temporary files,
+processes and binaries are removed on exit. The regular app, default
+governance authority, genesis artifacts and native monetary tests
+remain unchanged.
+
+**Super-Idee — End-to-End Knowledge Evidence Circuit:** use a signed
+legacy registration to make the AI IAVL store provable before the
+first checkpoint, observe the empty checkpoint namespace through
+signed historical headers 101/102 and compare two nodes. Run the
+actual scheduler and semantic research replay, build the local
+archive and Merkle index, then prepare the unsigned work envelope.
+The fixture explicitly signs and broadcasts the corresponding SDK
+message through the real node CLI and RPC. Record actual inclusion
+height H rather than force H=100. Verify transaction inclusion/code
+and committed AI store membership against the signed successor H+1,
+then verify the keeper head with an adjacent header sequence back to
+the initial retained fixture anchor. Compare reports from two
+validators, reconcile the local passport/content, reject a newly
+signed duplicate and a distinct unauthorized signer, and compare
+unchanged record bytes on all four nodes. Output the actual receipt,
+record/index/work pins and state proof report only on success.
+
+The fixture uses the existing single-transaction receipt profile
+(one isolated transaction in each relevant block), bounded adjacent
+header verification and explicit temporary trust anchors acquired
+from two local processes. These are not independently administered
+validators or independent trust roots. CI adds a bounded 18-minute
+step after the isolated app tests. Execution evidence is still
+required; the test source is not proof of success. No autonomous
+production signing or submission, persistent service, active Genome
+checkpoint, signed export authority, live migration or P0 closure.
+The next acceptance step is actual green network CI and preservation
+of the resulting evidence before extending to multiple 100-block
+cycles or active knowledge recovery.

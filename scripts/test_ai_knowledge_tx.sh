@@ -2,8 +2,8 @@
 # Compile the candidate services with generated bindings outside the checkout.
 set -euo pipefail
 cd "$(dirname "$0")/../chain"
-if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "--app" ) ]]; then
-  echo "usage: bash scripts/test_ai_knowledge_tx.sh [--app]" >&2
+if [[ $# -gt 1 || ( $# -eq 1 && "$1" != "--app" && "$1" != "--network" ) ]]; then
+  echo "usage: bash scripts/test_ai_knowledge_tx.sh [--app|--network]" >&2
   exit 2
 fi
 export GOMAXPROCS="${GOMAXPROCS:-2}"
@@ -32,7 +32,7 @@ for name in ("knowledge_tx.pb.go", "knowledge_query.pb.go", "knowledge_genesis.p
     if target.is_symlink() or (target.exists() and target.read_bytes() != source.read_bytes()):
         raise SystemExit(f"conflicting local service {name}")
     files[str(target)] = str(source)
-if sys.argv[2] == "--app":
+if sys.argv[2] in ("--app","--network"):
     config = Path("app/app_config.go").resolve()
     text = config.read_text()
     # Mirror the existing Pyramid wiring only in the temporary Go overlay.
@@ -90,6 +90,11 @@ if sys.argv[2] == "--app":
     (stage/"signed_overlay.json").write_text(json.dumps({"Replace":signed_files}))
 (stage / "overlay.json").write_text(json.dumps({"Replace": files}))
 PY
+
+if [[ "${1:-}" == "--network" ]]; then
+  python3 -B scripts/knowledge_network_drill.py "$stage/signed_overlay.json"
+  exit 0
+fi
 
 go test -mod=readonly -overlay="$stage/overlay.json" -tags=ai_knowledge_tx \
   -count=1 -v -run '^Test(Knowledge|Checkpoint)' ./x/ai/keeper
