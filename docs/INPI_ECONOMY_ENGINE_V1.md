@@ -562,3 +562,8 @@ NativeBurnDI candidate registers exact staking/gov bank interfaces
 before raw bank providers in guarded runtime overlay. Signed governance
 submission/cancellation and real injected staking keeper regression,
 ordinary daemon and four-validator integration not changed. CI pending.
+
+Monetary archive page transport candidate adds ordered row segments with
+separate manifest pin, previous-page links, exact V1 reconstruction and
+existing atomic import checks. V1 aggregate limits remain; streaming
+large-state export/import remains open. CI pending.

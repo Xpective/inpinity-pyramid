@@ -1391,3 +1391,18 @@ failed at test line 97 comparing sdk.Coins with protobuf []sdk.Coin.
 Normalize actual slice to sdk.Coins for exact comparison, not a change
 to balances or expected amount. Cancellation and injected slash have not
 yet passed this new runtime test. Fresh CI required.
+
+
+### Monetary archive row-page transport (H9/F6)
+New archive_pages.go adds deterministic ordered row pages over the
+already validated bounded V1 export, domain-separated SHA256 previous
+links, page index and original archive identity, externally pinned
+manifest (header, row/page count, final link). Bounded reconstruction
+rejects missing/reordered/tampered pages, changed manifest backing and
+wrong pin; reconstructs exact V1 archive and delegates atomic import to
+existing empty-store/bank-backing and invariant checks. Go regression
+extends independent store recovery and next-block equivalence test.
+Engineering limits: 256 rows / 1 MiB per page; original V1 20k rows,
+16 MiB encoded archive and 10k burn audit limit remain. This is segmented
+transport, not yet streaming/paginated reads from a large SDK database,
+not an AppHash proof or complete SDK backup. CI pending. No live change.
