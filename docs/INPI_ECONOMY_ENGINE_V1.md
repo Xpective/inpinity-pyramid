@@ -443,3 +443,8 @@ Test-only overlay now replaces the SDK MintFn rather than manually
 calling emission between blocks. Genesis/init height 1, start at 2 in
 fixture, single-block emission, restart and gross/net counters checked.
 This does not register the candidate in the regular daemon.
+
+Shared external burn accounting now includes explicit privileged voluntary,
+Humanity and approved governance/fee module burn methods. New Rarity
+vault reserves funded signed admissions atomically, permanent slot keys,
+fixed recipient and expiry. No public or live policy wiring.

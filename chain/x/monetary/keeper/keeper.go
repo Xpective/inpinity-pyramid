@@ -76,6 +76,8 @@ func (k Keeper) invariant(ctx sdk.Context,s State)error{
  s.Gross.LT(s.Genesis)||s.Gross.GT(capAmount())||s.Burned.IsNegative()||s.Burned.GT(s.Gross)||s.ExternalBurned.IsNil()||s.ExternalBurned.IsNegative()||s.ExternalBurned.GT(s.Burned)||
  !k.bank.GetSupply(ctx,k.config.Denom).Amount.Equal(s.Gross.Sub(s.Burned))||
  !k.balance(ctx,ModuleName).IsZero(){return fmt.Errorf("monetary invariant")}
+ held,err:=k.rarityHeld(ctx)
+ if err!=nil||held.GT(k.balance(ctx,ModuleName+"_rarity")){return fmt.Errorf("rarity reserve invariant")}
  return nil
 }
 func (k Keeper) coins(v sdkmath.Int)sdk.Coins{return sdk.NewCoins(sdk.NewCoin(k.config.Denom,v))}
@@ -131,6 +133,11 @@ func (k Keeper) EmitBlock(ctx sdk.Context)error{
 // require a dedicated adapter that reports ALL actual burns; mismatch aborts.
 // This is not a public Msg, arbitrary supply reconciliation or mint authority.
 func (k Keeper) ApplyStakingBurn(ctx sdk.Context, operationID string, execute func(sdk.Context)(sdkmath.Int,error))(sdkmath.Int,error){
+ return k.applyBurn(ctx,"staking",operationID,execute)
+}
+
+// applyBurn is private: no caller-supplied generic supply reconciliation API.
+func (k Keeper) applyBurn(ctx sdk.Context,kind,operationID string,execute func(sdk.Context)(sdkmath.Int,error))(sdkmath.Int,error){
  zero:=sdkmath.ZeroInt()
  if execute==nil||len(operationID)!=64{return zero,fmt.Errorf("invalid staking burn operation")}
  for _,c:=range operationID{if !(c>='0'&&c<='9'||c>='a'&&c<='f'){return zero,fmt.Errorf("invalid staking burn ID")}}
@@ -138,7 +145,7 @@ func (k Keeper) ApplyStakingBurn(ctx sdk.Context, operationID string, execute fu
  s,err:=k.State(cache);if err!=nil{return zero,err}
  if err=k.invariant(cache,s);err!=nil{return zero,err}
  if ctx.BlockHeight()<k.config.StartHeight{return zero,fmt.Errorf("before start")}
- key:=[]byte("staking-burn/v1/"+operationID)
+ key:=[]byte("external-burn/v1/"+operationID)
  store:=cache.KVStore(k.key)
  if store.Has(key){return zero,fmt.Errorf("staking burn replay")}
  before:=k.bank.GetSupply(cache,k.config.Denom).Amount
@@ -148,6 +155,7 @@ func (k Keeper) ApplyStakingBurn(ctx sdk.Context, operationID string, execute fu
  s.Burned=s.Burned.Add(burned);s.ExternalBurned=s.ExternalBurned.Add(burned)
  if err=k.invariant(cache,s);err!=nil{return zero,err}
  if err=k.save(cache,s);err!=nil{return zero,err}
- store.Set(key,[]byte(burned.String()))
+ record,err:=json.Marshal(struct{Kind string;Amount sdkmath.Int;Height int64}{kind,burned,ctx.BlockHeight()});if err!=nil{return zero,err}
+ store.Set(key,record)
  write();return burned,nil
 }

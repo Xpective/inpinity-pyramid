@@ -406,3 +406,15 @@ current-height slash accounting and post-reopen next-block AppHash
 identity. Store key is injected only via test AppOptions. No production
 app.go or app_config.go edit, no production authority or height mapping
 approval. Actual hook and restart CI pending.
+
+Unified burn/vault follow-up: private shared accounting path with global
+operation replay key, direct privileged voluntary, Humanity 90/10, and
+approved gov/fee-account burns. Actual isolated SDK overlay exercises
+all four paths plus current-height slash. No automatic fee/deposit
+forfeiture rules or public message authorization. Native Rarity vault
+uses signed admission in same cache as fully funded equal-share reserve,
+exact height/ordinal/slot binding, one permanent fund per slot, fixed
+recipient claims and expiry. Candidate policy budget/minimum/expiry
+remain privileged inputs, resolver authentication still required. New
+CI pending. c556da9 passed tagged MintFn and State-Sync steps;
+full cold-restore workflow still pending at observation.
