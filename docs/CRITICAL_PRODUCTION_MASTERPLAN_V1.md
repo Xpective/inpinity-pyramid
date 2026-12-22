@@ -6,6 +6,8 @@
 
 > **Zusätzliche Pflichtabnahme:** [Sechs Fundament-Gates – 24 Verbesserungen](#p0-pflichtabnahme--sechs-fundament-gates-24-verbesserungen). Alle sechs sind Mainnet-Release-Blocker; vorhandene Teilnachweise bleiben erhalten.
 
+> **Ergänzende Architektur-Pflichtliste:** [70 harmonisierte Sicherheits- und Architekturverbesserungen](#p0p1--70-harmonisierte-sicherheits--und-architekturverbesserungen) (H1.1–H10.7); mit F1–F6 und bestehenden P0-Aufgaben abgleichen.
+
 Bestandsbasis: `a35fe89e2f85cf50106e2d23c8def0e07ed85e5a`. Ergänzt [Roadmap](PROTOCOL_ROADMAP.md), [Entscheidungen](OPEN_DECISIONS.md), [ADR-0003](ADR-0003-BLOCK-TO-SLOT.md), [Pyramid-Spezifikation](02_SPEC_PYRAMID.md), [Economy](INPI_ECONOMY_ENGINE_V1.md), [ISBP](SUBBATCH_ARCHITECTURE_V1.md), [ISBP Performance](SUBBATCH_PERFORMANCE_PLAN_V1.md), [AI Economy](AI_ECONOMIC_OBSERVATORY_V1.md), [Matrix](IDEA_TRACEABILITY_MATRIX.md). Neuere Code-/Testnachweise werden weiterverwendet, nicht durch ältere Audit-Aussagen zurückgesetzt. Historische Nachweise bleiben unverändert.
 
 ## 1. Bestätigte Projektentscheidungen und Aktivierungsgrenzen
@@ -705,3 +707,349 @@ Four distinct local node databases now compare 100 consecutive native
 historical header records and verify the terminal signed H/H+1-linked
 window. This extends F5 local precursor only; independently managed nodes
 and externally retained trust anchors remain mandatory. CI pending.
+
+
+## P0/P1 — 70 harmonisierte Sicherheits- und Architekturverbesserungen
+
+> [!IMPORTANT]
+> **Pflicht zur Berücksichtigung in jedem Entwicklungsbatch.** Vollständige Sicherung der 70 Vorschläge aus dem Architekturreview vom 22.12.2026 auf Wunsch des Projektinhabers. Die sechs P0-Fundament-Gates F1–F6 und alle bisherigen Masterplan-Aufgaben bleiben verbindlich. Diese Liste konkretisiert und harmonisiert vorhandene Arbeit, erzeugt keine neuen kanonischen Ideen-IDs. H1.1–H10.7 sind lokale Referenzen. Empfehlungen sind keine endgültige DEC-/Aktivierungsfreigabe. Bereits nachgewiesene Teilimplementierungen übernehmen und anhand des neuesten main/CI abgleichen; kein Abhaken ohne Evidenz. Optionale externe Anker/Signer und spätere Ecosystem-Features werden nicht zu unnötigen Mainnet-Blockern erklärt.
+
+## Übersicht der 70 Vorschläge
+
+| Bereich | Anzahl | Priorität | Bezug |
+|---|---:|---|---|
+| 1. Production Monetary Keeper | 7 | P0 | F6; P0.1/P0.3 |
+| 2. Universal Burn Accounting Protocol | 7 | P0 | F6; P0.3 |
+| 3. Rarity Network Settlement Protocol | 7 | P0 | F3/F4/F5/F6; P0.2/P0.3/P0.4 |
+| 4. Rarity Fairness, Budget und Manipulationsschutz | 7 | P0 | F3/F6; P0.2 Rarity-Lifecycle |
+| 5. Pyramid Epoch Constitution | 7 | P0 | F3/F6; DEC-002/007/008/009 |
+| 6. INPINITY Trust Anchor Network | 7 | P0 | F4/F5; P0.4 |
+| 7. Infinite Pi/Phi Production Pipeline | 7 | P1 | F1/F3/F4; P0.2/P1.1 |
+| 8. Independent Validator and State Sync Network | 7 | P1 | F2/F5; P1.1/P1.2 |
+| 9. INPINITY Generational Upgrade Protocol | 7 | P1 | F1/F2/F5/F6; P0.5 |
+| 10. Native Citizen, Creator and Tokenfactory Economy | 7 | P1 | F3/F6; P1.3 |
+| Gesamt | 70 | P0/P1 | bestehende Gates |
+
+### H1 — Production Monetary Keeper (P0)
+
+**Schwachstelle:** Isolierte native Geldpolitik ist noch kein reguläres Release-Modul.
+
+**Referenzen:** [Cosmos SDK v0.55.2 MintFn](https://pkg.go.dev/github.com/cosmos/cosmos-sdk%40v0.55.2/x/mint), [WithMintFn](https://pkg.go.dev/github.com/cosmos/cosmos-sdk%40v0.55.2/x/mint/keeper).
+
+- [ ] **H1.1 — Single Monetary Authority.** Ein autorisierter nativer Mint-Pfad; Standardinflation im nativen Profil ersetzen. Kein zweiter INPI-Minter.
+- [ ] **H1.2 — Monetary Constitution.** Versionierter Vertrag für Genesis-Root, uinpi/18, Brutto-Cap, Reward-Ordinal, Split und Halving; Aktivierung getrennt freigeben.
+- [ ] **H1.3 — Seven-Account Architecture.** Ein Emissionskonto und sechs logisch getrennte Reward-Reserven (Validator/Delegator, Creator, Rarity, Chain Creator, Community, Humanity); vorhandene SDK-Distributionkonten wiederverwenden, minimale Berechtigungen; Burn ist kein dauerhaftes Guthaben.
+- [ ] **H1.4 — Atomic Block Settlement.** Mint, Zuweisung, F1-Verteilung und regulärer Burn im gemeinsamen atomaren SDK-Zustandsübergang; Rollback bei Fehler.
+- [ ] **H1.5 — Native Liability Ledger.** Offene Rewards, reservierte Rarity-Ansprüche, verfügbare und ausgezahlte Bestände getrennt, gedeckt und ohne Doppelzählung führen.
+- [ ] **H1.6 — Dual Monetary Verification.** Exakte Go- und unabhängige Python-Referenzberechnungen, gemeinsame Golden Vectors; KI nur lesend außerhalb des Konsenses.
+- [ ] **H1.7 — Versioned Activation Gate.** Reguläre registrierte Module mit deaktiviertem nativen Profil vorbereiten; genehmigte Genesis bzw. koordinierter Upgrade, niemals bloßer Test-Overlay als Release.
+
+**Abnahme und Empfehlung:** Identischer AppHash und identische Pool-/Supply-Bestände auf unabhängigen Nodes nach Restart, Halving und Upgrade. Fehler in jeder Teilbuchung testen. Alle sieben empfohlen.
+
+### H2 — Universal Burn Accounting Protocol (P0)
+
+**Schwachstelle:** Historische Slashes, Unbondings und sonstige SDK-Burn-Pfade müssen vollständig erfasst werden.
+
+**Referenzen:** [Cosmos Staking](https://github.com/cosmos/cosmos-sdk/blob/main/x/staking/README.md), [Slashing](https://github.com/cosmos/cosmos-sdk/blob/main/x/slashing/README.md), [EIP-1559](https://eips.ethereum.org/EIPS/eip-1559), [ICS-20](https://github.com/cosmos/ibc/blob/main/spec/app/ics-020-fungible-token-transfer/README.md).
+
+- [ ] **H2.1 — Universal Burn Gateway.** Sämtliche autorisierten nativen Burn-Pfade auf BankKeeper-Ebene im selben SDK-Cache erfassen; indirekte Aufrufe und Rollback prüfen.
+- [ ] **H2.2 — Burn Classification.** Emission, Humanity, Slashing, Governance, freiwillige und nur ausdrücklich genehmigte Gebühren-Burns eindeutig unterscheiden.
+- [ ] **H2.3 — Historical Slashing Adapter.** Historische Verstöße einschließlich betroffener Unbondings und Redelegationen abnehmen; nur tatsächlich vernichtete Beträge buchen.
+- [ ] **H2.4 — Immutable Burn Passport.** Kanonische Operations-ID, Höhe, TX-/Msg-/Hook-Position, Denom, Betrag und authentifizierbare Herkunft; kein Doppelzählungs-/Replay-Pfad.
+- [ ] **H2.5 — IBC Supply Separation.** Native INPI, Escrow und Voucher getrennt abrechnen; Transfer/Lock ist kein nativer Burn, Voucher-Burn kein nativer Supply-Verlust.
+- [ ] **H2.6 — Gross Cap Firewall.** Burn reduziert niemals kumulierte Bruttoausgabe oder öffnet neue Mint-Kapazität.
+- [ ] **H2.7 — Burn Coverage Laboratory.** Alle Mint-/Burn-Aufrufpfade inventarisieren, Rollback, Replay, Rundung, Fremd-Denom und historische Slashes testen. Keine administrative Umdeklaration beliebiger Abweichungen.
+
+**Abnahme und Empfehlung:** Native Bank-Supply = kumulierte Bruttoausgabe inkl. Genesis minus autorisierte native Burns; lückenlose Herkunft jeder Änderung. Alle sieben empfohlen.
+
+### H3 — Rarity Network Settlement Protocol (P0)
+
+**Schwachstelle:** Rarity-Settlement, tatsächliche Netzwerk-TX und authentifizierte Teilnehmer-/Gebührennachweise müssen in einem freigegebenen Pfad zusammenlaufen. Neuere Receipt-Recorder und Netzwerk-Fixtures als Teilnachweise übernehmen.
+
+**Referenzen:** [Ethereum State-/Receipt-Roots, EIP-1767](https://eips.ethereum.org/EIPS/eip-1767), [ICS-07 mit ICS-23-Proofs](https://github.com/cosmos/ibc/blob/main/spec/client/ics-007-tendermint-client/README.md). SDK-Ante-/PostHandler gemäß gepinnter App-Version.
+
+- [ ] **H3.1 — Native Execution Receipt.** Deterministischer Datensatz aus committed Höhe, TX-Index, Hash, Signern, Gebührenzahler, tatsächlich bezahlter Gebühr und Ausführungscode; fehlgeschlagene TX unterscheiden.
+- [ ] **H3.2 — Authenticated Fee Proof.** Gebühr im tatsächlichen SDK-Ante-/Post-Ausführungspfad beobachten, committed State authentifizieren; keine bloße RPC-Behauptung, keine fehlerhaften Balance-Differenzannahmen bei komplexen TX.
+- [ ] **H3.3 — Multi-Transaction Rarity Engine.** Alle TX und explizit unterstützte Nachrichtentypen im Fundblock verarbeiten; Mehrfachsignatur, Feegrant, Refund, Fehler und nicht unterstützte Fälle normieren.
+- [ ] **H3.4 — Sub-Batch Receipt Binding.** ISBP-ID deterministisch aus kanonischer TX-Reihenfolge und versionierter Gruppierung ableiten; kein Einfluss lokaler Empfangszeit oder zusätzliche Emission.
+- [ ] **H3.5 — Historical Fund Settlement.** Fund erst nach Commit und eindeutigem Abschluss des Teilnehmerfensters abrechnen; authentifizierte H/H+1-Verknüpfung, feste Fund-ID.
+- [ ] **H3.6 — Native Rarity Claim Message.** Autorisierte SDK-Msg, festgelegter Empfänger, Ablauf, Nonce/Replay und atomare Zahlung aus gedeckter Reserve; keine Fixture-Memo-Schnittstelle als Produktions-API.
+- [ ] **H3.7 — Full Network Rarity Laboratory.** Echter Fundblock mit mehreren bezahlten signierten TX, Ausfällen, Restart, Recovery, negativen Claims und identischem Settlement auf vier Validatoren.
+
+**Abnahme und Empfehlung:** Identische vollständige Teilnehmerliste, Kosten, Ansprüche und Auszahlungen auf allen Nodes; keine Auszahlung durch Explorer/KI/Admin-Auswahl. Alle sieben empfohlen.
+
+### H4 — Rarity Fairness, Budget und Manipulationsschutz (P0)
+
+**Schwachstelle:** Vorhersagbare seltene Slots sind kein Zufall; Farming, Sybil, Proposer-Zensur und Gebührenerstattungen müssen berücksichtigt werden.
+
+**Referenzen:** [CoW Batch-Auktionen](https://docs.cow.fi/cow-protocol/concepts/introduction/fair-combinatorial-auction), [Penumbra Batch Swaps](https://protocol.penumbra.zone/main/dex/swap.html). Reihenfolgeneutralität ist Inspiration, keine Garantie gegen Sybil/MEV.
+
+- [ ] **H4.1 — Deterministic Rarity Budget.** Öffentliche feste Budgetformel aus tatsächlich verfügbarer zweckgebundener Reserve; keine privilegierte spontane Fundhöhe.
+- [ ] **H4.2 — Complete Participant Census.** Alle nach Policy berechtigten Teilnehmer des Fundblocks deterministisch ermitteln; keine willkürliche Teilmenge.
+- [ ] **H4.3 — One Identity – One Entitlement.** Mehrfach-TX je Konto zusammenfassen; zusätzliche Citizen-/Identitätsnachweise nur nach genehmigter Policy. Ein Wallet/Passport beweist keinen einzigartigen Menschen.
+- [ ] **H4.4 — Order-Neutral Settlement.** Keine höheren Rechte aufgrund TX-/MicroBatch-Position; exakte kanonische Rundungsrestregel.
+- [ ] **H4.5 — Economic Anti-Farming Guard.** Angriffskosten, Mehrfachkonten, Gebührenrückfluss, Validator-Kollusion, Zensur und künstliche Aktivität simulieren. Begrenzung auf nachweislich nicht rückgewinnbare Teilnahmekosten als Kandidat, kein behaupteter absoluter Sybil-Schutz.
+- [ ] **H4.6 — Rarity Reserve Protection.** Cap je Fund/Teilnehmer/Periode, atomare Reservierung und Ablauf; nicht beanspruchte Mittel bleiben zweckgebunden, kein Remint.
+- [ ] **H4.7 — AI Rarity Fraud Observatory.** KI beobachtet Wallet-Muster, ungewöhnliches Volumen und Validator-Konzentration; nachvollziehbare Hinweise zur Prüfung, keine automatischen Sanktionen oder Entitlements.
+
+**Abnahme und Empfehlung:** Drei Auszahlungsmodelle und adversarielle Wirtschaftsszenarien prüfen. Empfehlung A (Gleichverteilung mit Schutz und Caps), C parallel simulieren; finale Formel offen. Rarity V1 und >190 unverändert.
+
+### H5 — Pyramid Epoch Constitution (P0)
+
+**Schwachstelle:** Exakter Start-, Slot-, Reward- und Reihenübergangsvertrag ist noch normativ abzunehmen.
+
+**Referenzen:** [Bitcoin BIP-42](https://github.com/bitcoin/bips/blob/master/bip-0042.mediawiki): endliche ganzzahlige Subsidy; keine Übernahme eines fremden Halving-Kalenders.
+
+- [ ] **H5.1 — Genesis Origin Contract.** Genesis/InitChain von erster reward-tragender Höhe, H0 und Ordinal unterscheiden; Block 1 vs Block 2 ausdrücklich freigeben.
+- [ ] **H5.2 — Global Pyramid Ordinal.** Fortlaufende globale Slot-IDs ohne Reset/Wrap; unabhängig von TX-Anzahl und Sub-Batches. Blockreferenz ist kein Creator-Eigentum.
+- [ ] **H5.3 — Row-Aligned Halving.** Halving am vollständigen Reihenabschluss nach gemeinsamer Normierung; bisheriger Kandidat B_k=ceil_isqrt(k*499320000)^2, Abschlussblock alter Reward, Folgeblock neuer Reward.
+- [ ] **H5.4 — Integer Monetary Precision.** Exakte breite Integer mit 18 Stellen, definierte Pool-Rundung und letzter Cap-/Reward-Basiseinheit.
+- [ ] **H5.5 — Epoch Continuity Manifest.** Anfang, Ende, globale Reihen, Reward, Rarity-Version und zugehörige Range-Commitments dokumentieren; mehrere Ranges je Reward-Epoche.
+- [ ] **H5.6 — Millennium Conservation Proof.** 4/20/250/1000 Jahre und bis zum letzten nichtnull Reward nachrechnen; Cap inkl. Genesis, Rundung und alte vs neue Vektoren prüfen.
+- [ ] **H5.7 — Post-Emission Economy.** Null-Reward/Cap-Ende ohne Chain-Halt; langfristiges Gebühren-/Validator-Sicherheitsbudget, finanzierte Creator- und Rarity-Verbindlichkeiten sowie Handel getrennt untersuchen.
+
+**Abnahme und Empfehlung:** Alle sieben empfohlen; Startblock und konkrete Grenzformel weiterhin freigabepflichtig. Ende der Million-Slot-Genesis löst kein zusätzliches Halving aus.
+
+### H6 — INPINITY Trust Anchor Network (P0)
+
+**Schwachstelle:** Ein intern gültiger Proof braucht einen unabhängig authentifizierten kanonischen Vertrauensanker.
+
+**Referenzen:** [ICS-07 Tendermint Client](https://github.com/cosmos/ibc/blob/main/spec/client/ics-007-tendermint-client/README.md), [Ethereum Weak Subjectivity](https://ethereum.org/developers/docs/consensus-mechanisms/pos/weak-subjectivity/).
+
+- [ ] **H6.1 — Genesis Identity Passport.** Chain-ID, Genesis-Dateihash, ursprünglichen Pyramid-Root, initialen Validatorensatz und genehmigte Protokollversion binden.
+- [ ] **H6.2 — Native Light Client.** Geprüften CometBFT-Light-Client statt nur Adjacent-Verifier verwenden; Set-Transitions, Trusting Period und authentifizierte Header.
+- [ ] **H6.3 — Independent Trust Witnesses.** Unabhängige Betreiber publizieren geprüfte Checkpoints; Schlüssel, Quellen und Ausfallbereiche getrennt.
+- [ ] **H6.4 — Checkpoint Trust Rotation.** Vertrauensanker mit Trusting-/Unbonding-Perioden aktualisieren, Konflikte und Ablauf prüfen; kein stiller Reset des Trusts.
+- [ ] **H6.5 — Misbehaviour and Conflict Registry.** Widersprüche, ungültige Signaturen und abgelaufenen Trust erkennen; betroffene Proof-Clients fail-closed, kein automatisches Konsens-Veto.
+- [ ] **H6.6 — Multichain Witness Anchoring.** Optional Bitcoin/Ethereum-Commitments mit geprüfter Inklusion, Finalität und Kosten; kein externer Broadcast ohne Freigabe.
+- [ ] **H6.7 — Universal Proof Passport.** Gemeinsame versionierte Nachweise für Wallet, Explorer, Creator, Rarity, ISBP, AI; Vertrauensstufe und Proof-Grenzen explizit.
+
+**Abnahme und Empfehlung:** 6.1–6.5 und 6.7 zuerst. 6.6 optional später. Externe Verankerung beweist Veröffentlichung, nicht die gesamte State-Korrektheit oder Datenverfügbarkeit.
+
+### H7 — Infinite Pi/Phi Production Pipeline (P1)
+
+**Schwachstelle:** Neue tatsächliche Pi-/Phi-Daten müssen skalierbar berechnet, geprüft und verfügbar gemacht werden.
+
+**Referenzen:** [y-cruncher](https://www.numberworld.org/y-cruncher/), [Google Cloud: 100 Billionen Pi-Nachkommastellen (2022)](https://cloud.google.com/blog/products/compute/calculating-100-trillion-digits-of-pi-on-google-cloud?hl=en).
+
+- [ ] **H7.1 — Canonical Digit Foundry.** Eigenständige reproduzierbare Pipeline mit mathematischen Fehlergrenzen, Checkpoints, Wiederaufnahme und deterministischen Outputs.
+- [ ] **H7.2 — Independent Mathematical Verification.** Mindestens zwei Berechnungsverfahren sowie möglichst unabhängige Betreiber, exakt übereinstimmende Ziffernbereiche.
+- [ ] **H7.3 — Complete Row Manifest.** Vollständige Reihen, Ziffernoffsets, Manifest-/Encoding-Version, Vorgängercommitment und Root authentifizieren.
+- [ ] **H7.4 — Predictive Range Buffer.** Neue vollständige Ranges mit gemessener Sicherheitsreserve vorbereiten, bevor Referenzen sie erreichen; KI prognostiziert nur Bedarf.
+- [ ] **H7.5 — Compact Digit Storage.** Zwei numerische Dezimalziffern in einem Byte (4 Bit je Ziffer), kanonische Dekompression prüfen; unveränderte historische Merkle-Preimages.
+- [ ] **H7.6 — Hierarchical Range Proofs.** Begrenzte Slot-/Reihen-/Segment-Proofs, ohne vollständiges Archiv je Abfrage; versionierte Range-Commitments.
+- [ ] **H7.7 — Mathematical Availability Guard.** Fehlende oder ungeprüfte Ziffern als UNVERIFIED; nur abhängige Rarity-/Creator-Rechte zurückstellen, niemals MacroBlock-Produktion stoppen.
+
+**Abnahme und Empfehlung:** Alle sieben empfohlen. 10 Mio. Ziffernpaare als erstes Messziel, danach 100 Mio./1 Mrd. anhand realer Kosten. Keine Annahme effizienter beliebiger dezimaler Sprünge.
+
+### H8 — Independent Validator and State Sync Network (P1)
+
+**Schwachstelle:** Getrennte CI-Prozesse auf einem Rechner sind keine unabhängigen Betreiber.
+
+**Referenzen:** [CometBFT ABCI++ State Sync](https://github.com/cometbft/cometbft/blob/main/spec/abci/abci%2B%2B_app_requirements.md), [Bitcoin AssumeUTXO](https://github.com/bitcoin/bitcoin/blob/master/doc/design/assumeutxo.md). Snapshot-Modelle sind verschieden.
+
+- [ ] **H8.1 — Independent Genesis Operators.** Mindestens vier getrennt administrierte Validatoren mit eigenen Keys, ausgewogener Power und unabhängigen Ausfallbereichen für öffentliche Abnahme.
+- [ ] **H8.2 — Geographic Network Laboratory.** WAN-Latenz, Paketverlust, verschiedene Serverleistung und geografische Trennung; gewichtete Quorum-Ausfälle testen.
+- [ ] **H8.3 — Sentry Protection Layer.** Öffentliche RPC/REST/P2P-/Explorer-Dienste vom Validator trennen; Firewall, Limits, private Peers und Monitoring.
+- [ ] **H8.4 — Secure Signer Architecture.** Operator-Wallet, Consensus-Key und P2P-Key trennen; Remote-/Threshold-Signer erst nach Versions-, Sicherheits- und Double-Sign-Tests; Seed bleibt offline.
+- [ ] **H8.5 — Verified Snapshot Marketplace.** Unabhängiger Snapshot-Katalog mit Höhe, AppHash, Format, Prüfsummen, Anbieter und vertrauenswürdigem Anchor; kein Zwang zu einem kommerziellen Markt.
+- [ ] **H8.6 — Quorum Risk Observatory.** Voting-Power-Konzentration, Betreiber-/Provider-Abhängigkeit, Ausfälle und >2/3-Quorum beobachten, keine AI-Konsensrechte.
+- [ ] **H8.7 — Independent Recovery Certification.** State Sync, Cold Restore, Archiv-Wiederaufbau, Ausfall und fortgesetzte Blockproduktion unabhängig nachweisen.
+
+**Abnahme und Empfehlung:** Alle sieben als Entwicklungsrichtungen empfohlen. Threshold-Signer bleibt optional. Persönlichen VPS schrittweise aufbauen; mindestens vier unabhängige Betreiber für Mainnet-Gate.
+
+### H9 — INPINITY Generational Upgrade Protocol (P1)
+
+**Schwachstelle:** Isolierter Import mit neuer Chain-ID ist kein Same-Chain-Binary-Upgrade.
+
+**Referenzen:** [Cosmovisor](https://pkg.go.dev/cosmossdk.io/tools/cosmovisor), [Cosmos SDK Cosmovisor README](https://github.com/cosmos/cosmos-sdk/blob/main/tools/cosmovisor/README.md). x/upgrade und StoreLoader gemäß gepinnter SDK-Version.
+
+- [ ] **H9.1 — Versioned Protocol Releases.** Commit, Binary-Hash, Go/SDK/Comet-Version, Modulversionen und eindeutige Release-Identität.
+- [ ] **H9.2 — Native Upgrade Handler.** SDK x/upgrade, StoreLoader und Modulmigrationen nutzen; kein zweites Upgrade-System.
+- [ ] **H9.3 — Complete Migration Inventory.** Bank, Staking, Distribution, Gov, Vesting, Authz, Feegrant, IBC und interne Indizes/opaque State vollständig inventarisieren.
+- [ ] **H9.4 — Historical Liability Preservation.** Validator-Rewards, Creator-Ansprüche, Rarity-Reservierungen, Unbondings, Treasury und sonstige Verbindlichkeiten korrekt erhalten.
+- [ ] **H9.5 — Same-Chain Digital Twin.** Isolierte echte alte/neue Binaries, identische Chain-ID und feste Upgrade-Höhe, verifizierter Vor-/Nach-State und Replay.
+- [ ] **H9.6 — Coordinated Cosmovisor Deployment.** Vorab geprüfte Binaries mit gepinnten Hashes und genehmigtem Upgrade-Plan; keine ungeprüften automatischen Downloads.
+- [ ] **H9.7 — Generational Recovery Protocol.** Fehlerhafte Migration, verspätete Validatoren, Abbruch und Wiederanlauf testen. Nach Finalisierung keine Historie zurücksetzen; koordinierte Korrektur.
+
+**Abnahme und Empfehlung:** Alle sieben empfohlen. Lokale stake-Testchain erhalten, Upgrade-Lab isoliert, Mainnet neue genehmigte Genesis und Keys. Faktor 10^12 bleibt nur Testannahme alter sechsstelliger Basiseinheiten.
+
+### H10 — Native Citizen, Creator and Tokenfactory Economy (P1)
+
+**Schwachstelle:** Isolierte Citizen-/Creator-/Tokenfactory-Kandidaten müssen mit der nativen Ökonomie integriert werden.
+
+**Referenzen:** [Osmosis Token Factory](https://docs.osmosis.zone/build/chain/tokenfactory/). SDK Vesting, x/authz und Collections nach gepinnter Version prüfen. Osmosis-Admin-Rechte nicht ungeprüft übernehmen.
+
+- [ ] **H10.1 — Native Citizen Escrow.** Vorgesehenes 1.000-INPI-/365-Tage-Modell tatsächlich bank-backed abbilden; Rückzahlung, erneute Bindung, kein doppeltes Validator-Stake. Parameter noch final abnehmen.
+- [ ] **H10.2 — Pyramid Origin Passport.** Chain-ID, Genesis-Identität, globale Slot-ID, nachgewiesene Berechtigung und Projekt-ID kryptografisch binden.
+- [ ] **H10.3 — Unified Creator Registry.** Einzelne indexierte Projekte, Teamrollen, Werke, Lizenzen und Revisionen; begrenzte Abfragen, kein wachsender Gesamt-JSON-Rewrite.
+- [ ] **H10.4 — Native Tokenfactory.** Eindeutiger Creator-Namensraum, eigene Denoms, Caps, Metadaten, begrenzte Mint-Rechte, unwiderrufliches Mint-Close; keine native INPI-Emission oder unautorisierter Zugriff auf Nutzerbestände.
+- [ ] **H10.5 — Funded Creator Reward Settlement.** 13%-Reserve zweckgebunden; nachgewiesene, genehmigte und vollständig gedeckte Ansprüche, Wash-Trading-/Replay-Schutz.
+- [ ] **H10.6 — Creator Lifecycle and Vesting.** Projektentwicklung, Milestones, Teamwechsel, Eigentumsübertragungen, finanzierte Vesting-Regeln, Revision und Einspruch.
+- [ ] **H10.7 — Verified Ecosystem Integration.** Creator-Assets mit Wallet, Explorer, ISBP, DEX-Kandidaten, Inpinity City und AI-Herkunftsnachweisen verbinden. Kein ungeprüfter Transfer realer Assets.
+
+**Abnahme und Empfehlung:** Alle sieben empfohlen; konkrete Citizen-, Claim-, Reward- und Transferregeln vor Aktivierung freigeben. Signierter End-to-End-Test Wallet → Escrow → Claim → Registry → Tokenfactory → gedeckter Reward.
+
+### Gemeinsame wirtschaftliche und mathematische Regeln
+
+Bestätigtes Ziel: uinpi/18, 100 Mrd. Brutto-Cap inkl. Genesis und Burns, Epoche 1 mit 100 INPI je Reward-MacroBlock, 45 Validator/Delegator, 13 Creator, 2 Rarity, 10 Chain Creator, 10 Community, 10 Humanity, 10 regulärer Burn. Netto 90 vor weiteren Burns; Sub-Batches 0. Humanity bei endgültig genehmigter Abwicklung 90/10. Keine zweite Emission; kein Burn-Remint. Beispiele sind keine aktive Geldpolitik.
+
+```mermaid
+flowchart TD
+  B["MacroBlock / Reward-Ordinal"] --> M["Monetary Constitution / einziger Mint"]
+  M --> R["Sechs finanzierte Reserven"]
+  M --> U["Universal Burn Gateway"]
+  H["Humanity / Slashing / genehmigte Burns"] --> U
+  R --> L["Liability Ledger"]
+  U --> C["Gross Cap / Supply Audit"]
+  L --> C
+  C --> A["Committed State / AI lesend"]
+```
+
+Burn-Beispiel: 10 Mio. Brutto, 1 Mio. regulärer Burn, 500.000 genehmigte Humanity-Abwicklung (50.000 Burn), 10.000 Slashing, 50.000 freiwillig = 1.110.000 Burn und 8.890.000 Supply. Verbleibende Brutto-Cap-Kapazität 99.990.000.000; zusätzlich Halving begrenzt.
+
+```mermaid
+flowchart TD
+  T["Signierte TX"] --> E["Ante/Post Execution Receipt"]
+  E --> B["Committed MacroBlock"]
+  B --> I["ISBP deterministischer Index"]
+  B --> P["Authentifizierter State-Proof"]
+  I --> C["Vollständiger Teilnehmer-Census"]
+  P --> C
+  S["Verifizierter Rarity V1 Score >190"] --> C
+  C --> F["Fund und deterministisches Budget"]
+  R["Rarity Reserve"] --> F
+  F --> W["Autorisierter Claim / Replay-Schutz"]
+```
+
+40 TX bei 16 TX je MicroBatch ergeben Gruppen 16/16/8; beispielhaft 34 erfolgreich, 6 fehlgeschlagen. Erfolg allein genügt nicht für einen Claim. Bei 100 INPI Beispielbudget und qualifizierten Gebühren 1/2/7/10 INPI: A Gleichverteilung 25/25/25/25; B Gebührengewichtung 5/10/35/50; C 50% gleich + 50% gewichtet = 15/17,5/30/37,5. Alle vor Caps/Kostenprüfung; keine beschlossene Auszahlung.
+
+| Epochen-Kandidat | Letzte Reihe | Letzter Reward-Ordinal | Reward/Block |
+|---|---:|---:|---:|
+| 1 | 22.346 | 499.343.716 | 100 |
+| 2 | 31.602 | 998.686.404 | 50 |
+| 3 | 38.704 | 1.497.999.616 | 25 |
+| 20 | 99.932 | 9.986.404.624 | ca. 0,000190734863 |
+
+Reward-Epoche = zwischen Halvings; Reihe = 2n−1 Slots; Range-Commitment = geprüfter Bereich vollständiger Reihen. Genesis-Commitment-Grenze ist kein Halving. 6 s Zielintervall, kein Kalenderzeitversprechen. Rarity-Finanzierung 2% des Rewards mit festgelegter Integer-Rundung. Alle Werte Kandidat linearer Ordinal-Zuordnung.
+
+### Trust, mathematische Pipeline und Infrastruktur
+
+```mermaid
+flowchart TD
+  G["Genesis Passport"] --> T["Unabhängiger Trust Anchor"]
+  T --> L["Light Client"]
+  L --> H["Authentifizierte Header H/H+1"]
+  H --> A["AppHash / State-Proof"]
+  H --> D["DataHash / TX-Proof"]
+  H --> R["LastResultsHash / Result-Proof"]
+  A --> P["Universal Proof Passport"]
+  D --> P
+  R --> P
+  P --> W["Wallet / Explorer / AI"]
+  P -.-> X["Optionale externe Verankerung"]
+```
+
+T0 beobachtet; T1 Proof relativ zu übergebenem Root; T2 authentifizierter Light-Client-Root; T3 zusätzliche unabhängige Witness-Nachweise. Guardians keine zusätzlichen Konsensrechte.
+
+```mermaid
+flowchart TD
+  N["Bedarf zukünftiger Reihen"] --> A["Berechnung A"]
+  N --> B["Unabhängige Berechnung B"]
+  A --> C["Exakter Byte-Vergleich"]
+  B --> C
+  C --> R["Vollständige Reihen / Range Manifest"]
+  R --> V["Genehmigte Registry"]
+  V --> P["Slot-Proofs / Rarity V1"]
+  V --> AR["Unabhängige Archive"]
+```
+
+Reiner Ziffernspeicher in dezimalen MB bei konstant 6 s und linearer Referenz, ohne Merkle-/Archiv-/TX-Overhead:
+
+| Zeitraum | ASCII | Zwei Ziffern je Byte |
+|---|---:|---:|
+| 4 Jahre | 42,048 | 21,024 |
+| 20 Jahre | 210,24 | 105,12 |
+| Erstes Halving Kandidat | 998,687432 | 499,343716 |
+| 250 Jahre | 2.628 | 1.314 |
+
+Vier gleichgewichtete Validatoren: 25% je Betreiber, bei einem Ausfall 75% und rechnerisch Quorum möglich (>2/3); keine Garantie für Liveness. Schlüsseltrennung, Sentry, Snapshot/Archive und unabhängige Betreiber bleiben Pflicht gemäß F2/F5.
+
+```mermaid
+flowchart TD
+  A["Altes Binary / State"] --> T["Same-Chain Digital Twin"]
+  T --> M["SDK Migrationen / Liability Preservation"]
+  M --> G{"Invarianten und Replay bestanden?"}
+  G -->|Nein| T
+  G -->|Ja| R["Unabhängige Abnahme / Release Manifest"]
+  R --> U["Genehmigter Upgrade-Plan"]
+  U --> N["Neue Version an definierter Höhe"]
+```
+
+```mermaid
+flowchart TD
+  W["Wallet"] --> C["Citizen Escrow"]
+  C --> S["Autorisierter Pyramid Claim"]
+  S --> P["Origin Passport / Creator Registry"]
+  P --> T["Tokenfactory"]
+  P --> A["Digitale Assets / Werkhistorie / Teamrollen"]
+  P --> V["Finanziertes Vesting / Rewards"]
+  T --> E["Exchange-Kandidat"]
+  A --> CI["Inpinity City"]
+  P --> AI["AI Evidence"]
+```
+
+### Sieben gemeinsame Datenverträge und KI
+
+| Vertrag | Verantwortlichkeit |
+|---|---|
+| Monetary State | Supply, Emission, Burns, Reserven und Liability |
+| Pyramid Identity | globale Slots, Reihen, Range-Commitments |
+| Execution Receipt | Signaturen, Gebühren und TX-Ergebnis |
+| Entitlement Record | Berechtigung, Betrag, Empfänger, Claim-Status |
+| Trust Certificate | authentifizierte Header/State-Proofs |
+| Release Manifest | Versionen, Migrationen, Aktivierung |
+| AI Evidence Record | Herkunft, Verifizierung, Interpretation |
+
+Keine konkurrierenden Keeper oder Wissensarchitekturen. Rarity-Claims benötigen Pyramid Identity, Execution Receipt, Entitlement Record und Monetary State; Upgrades erhalten/migrieren alle Verträge. KI übernimmt nur authentifizierte oder klar als synthetisch klassifizierte Evidenz; keine selbstständige Änderung von Emission, Konsens, Rarity-Gewichten, Sanktionen oder eigenen Berechtigungen.
+
+```mermaid
+flowchart TD
+  M["Monetary State / Burn / Rarity / Creator"] --> E["Economic Observatory"]
+  P["Pi/Phi Pipeline"] --> MP["Mathematical Observatory"]
+  R["Rarity Settlement"] --> F["Fraud Observatory"]
+  V["Validator / Trust Proofs / Recovery"] --> S["Security Observatory"]
+  U["Upgrade Reports"] --> D["Development Observatory"]
+  E --> EV["Evidence Engine"]
+  MP --> EV
+  F --> EV
+  S --> EV
+  D --> EV
+  EV --> CM["Counter-Mind / Holdout"]
+  CM --> K["Memory Pyramid"]
+  K --> DT["Digital Twin / schlecht-normal-super"]
+  DT --> HR["Verbesserungsvorschläge / menschliche Freigabe"]
+```
+
+### Arbeitspakete und Entscheidungsvorlage
+
+| Paket | Umfang | Priorität |
+|---|---:|---|
+| Monetary Integrity H1–H2 | 14 | P0 |
+| Pyramid Economy H3–H5 | 21 | P0 |
+| Mathematical Trust H6–H7 | 14 | P0/P1 |
+| Production Infrastructure H8–H9 | 14 | P1, notwendige Sicherheitsvorbereitung parallel P0 |
+| Creator Ecosystem H10 | 7 | P1 |
+
+Alle 70 bei der Planung berücksichtigen. Pflicht vor Mainnet: F1–F6, native Einheiten, deterministische Geldpolitik, vollständige Burn-Abrechnung, Trust, unabhängige Betreiber, Recovery und Upgrades. Rarity/Creator jeweils vor eigener Aktivierung vollständig abnehmen. Externe Anker, Threshold-Signer und volle autonome Wirtschaft sind optional bzw. spätere Funktionen. P0-Blocker nicht durch optionale Erweiterungen verdrängen.
+
+| Offene Auswahl | Empfohlener Kandidat | Alternativen / Vorbehalt |
+|---|---|---|
+| Rarity-Auszahlung | Gleichverteilung mit Manipulationsschutz | Gebührengewichtung; 50/50-Hybrid simulieren |
+| Fundbudget | Begrenzte Reserve nach fester Formel | Nur Blockanteil; Kopplung an nicht rückgewinnbare Kosten |
+| Reward-Beginn | Block 1 im Mainnet als Vorschlag | Block 2 wie Testprofil; DEC-002/007 explizit abnehmen |
+| Halving | Nächster vollständiger Reihenabschluss | Vorheriger Reihenabschluss; exakte Formel freigeben |
+| Trust | Light Client und unabhängige Witnesses zuerst | Bitcoin, später Ethereum optional |
+| Citizen | 1.000 INPI / 365 Tage als bisheriger Kandidat | Wirtschaftlich erneut simulieren; genaue Policy offen |
+
+**Abnahmeprozess:** Für jede lokale H-Referenz vorhandene Idee-/DEC-/F-Gates zuordnen, tatsächlichen Codepfad und Testname, Commit, CI/Betreiberbeleg, Abnahmestufe und Restabweichung dokumentieren. Eine bestandene Fixture ist kein Nachweis für eine produktive Schnittstelle. Neue Erkenntnisse zuerst gegen die neuesten main-Nachweise abgleichen. Keine Live-Migration, kein Reset, keine Geldbewegung, keine Konsensänderung durch diesen Eintrag. Ziel: Immutable Origin, Infinite Continuity, Monetary Conservation, Verifiable Intelligence, Generational Security.
