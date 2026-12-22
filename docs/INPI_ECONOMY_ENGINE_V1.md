@@ -519,3 +519,8 @@ bounded deterministic per-block release of held (not paid) reserves,
 legacy explicit bounded rebuild and no payout after expiry even with
 backlog. Fresh isolated native settlement calls the bounded sweep.
 Supply and bank balance unchanged by release. CI pending.
+
+Historical redelegation slash SDK regression and bounded read-only
+VerifyBlockSettlement added. Source/destination slash deltas, old unbonding
+exclusion and exact net/gross conservation; detects unbooked net supply
+changes, but does not replace universal bank interception. CI pending.

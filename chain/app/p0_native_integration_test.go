@@ -20,6 +20,7 @@ import(
  "github.com/cosmos/cosmos-sdk/baseapp"
  "github.com/cosmos/cosmos-sdk/client/flags"
  "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
+ "github.com/cosmos/cosmos-sdk/crypto/keys/ed25519"
  storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
  simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
  sdk "github.com/cosmos/cosmos-sdk/types"
@@ -315,6 +316,56 @@ func TestP0NativeIntegratedBank(t *testing.T){
  require.Equal(t,before.Burned.Add(slashResult.Total),accountedHistory.Burned)
  _,err=k.ApplyHistoricalSlash(ctx,hex.EncodeToString(historicalID[:]),a.StakingKeeper,cons,failedHeight-1,2,sdkmath.LegacyNewDecWithPrec(1,1));require.ErrorContains(t,err,"replay")
  t.Log("PASS actual historical SDK slash with unbonding burn and conserved gross cap")
+ // Exercise the SDK's real redelegation route. Create a distinct second
+ // validator via an authenticated Msg, not by inserting fabricated entries.
+ destination:=sdk.ValAddress(owner)
+ rates:=stakingtypes.NewCommissionRates(sdkmath.LegacyNewDecWithPrec(1,1),sdkmath.LegacyOneDec(),sdkmath.LegacyNewDecWithPrec(1,1))
+ create,err:=stakingtypes.NewMsgCreateValidator(destination.String(),ed25519.GenPrivKey().PubKey(),
+  sdk.NewCoin(p0Denom,p0Amount(t,"1")),stakingtypes.Description{Moniker:"disposable-redelegation"},rates,sdkmath.OneInt())
+ require.NoError(t,err)
+ created:=step(a.LastBlockHeight()+1,sign(priv,fee,create))
+ require.Len(t,created,1);require.Zero(t,created[0].Code,created[0].Log)
+ ctx=view()
+ source,err:=a.StakingKeeper.GetValidator(ctx,op);require.NoError(t,err);require.True(t,source.IsBonded())
+ dst,err:=a.StakingKeeper.GetValidator(ctx,destination);require.NoError(t,err);require.True(t,dst.IsBonded())
+ sourcePower:=source.ConsensusPower(sdk.DefaultPowerReduction);require.Positive(t,sourcePower)
+ // The earlier unbonding predates this infraction, so it must not be
+ // slashed again. The new redelegation does contribute to this infraction.
+ infraction:=ctx.BlockHeight()
+ remainingDelegation,err:=a.StakingKeeper.GetDelegation(ctx,peer,op);require.NoError(t,err)
+ _,err=a.StakingKeeper.BeginRedelegation(ctx,peer,op,destination,remainingDelegation.Shares.Quo(sdkmath.LegacyNewDec(4)))
+ require.NoError(t,err)
+ red,err:=a.StakingKeeper.GetRedelegation(ctx,peer,op,destination);require.NoError(t,err);require.Len(t,red.Entries,1)
+ require.True(t,red.Entries[0].InitialBalance.IsPositive())
+ step(a.LastBlockHeight()+1);ctx=view()
+ oldDst,err:=a.StakingKeeper.GetValidator(ctx,destination);require.NoError(t,err)
+ oldSrc,err:=a.StakingKeeper.GetValidator(ctx,op);require.NoError(t,err)
+ oldUBD,err=a.StakingKeeper.GetUnbondingDelegation(ctx,peer,op);require.NoError(t,err)
+ beforeRed,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err)
+ redID:=sha256.Sum256([]byte("disposable historical redelegation slash"))
+ redSlash,err:=k.ApplyHistoricalSlash(ctx,hex.EncodeToString(redID[:]),a.StakingKeeper,cons,infraction,sourcePower,sdkmath.LegacyNewDecWithPrec(1,1))
+ require.NoError(t,err);require.True(t,redSlash.OtherStake.IsPositive())
+ newDst,err:=a.StakingKeeper.GetValidator(ctx,destination);require.NoError(t,err)
+ newSrc,err:=a.StakingKeeper.GetValidator(ctx,op);require.NoError(t,err)
+ require.Equal(t,oldDst.Tokens.Sub(newDst.Tokens),redSlash.OtherStake)
+ require.Equal(t,oldSrc.Tokens.Sub(newSrc.Tokens),redSlash.ValidatorResidual)
+ require.Equal(t,redSlash.Total,redSlash.OtherStake.Add(redSlash.ValidatorResidual))
+ unchangedUBD,err:=a.StakingKeeper.GetUnbondingDelegation(ctx,peer,op);require.NoError(t,err)
+ require.Equal(t,oldUBD,unchangedUBD)
+ afterRed,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err)
+ require.Equal(t,beforeRed.Gross,afterRed.Gross)
+ require.Equal(t,beforeRed.ActualSupply.Sub(redSlash.Total),afterRed.ActualSupply)
+ require.Equal(t,beforeRed.ExternalBurned.Add(redSlash.Total),afterRed.ExternalBurned)
+ _,err=k.ApplyHistoricalSlash(ctx,hex.EncodeToString(redID[:]),a.StakingKeeper,cons,infraction,sourcePower,sdkmath.LegacyNewDecWithPrec(1,1));require.ErrorContains(t,err,"replay")
+ accountedHistory,err=k.State(ctx);require.NoError(t,err)
+ // A real BankKeeper burn outside the ledger must be detected, not
+ // silently reconciled. Use a disposable cache that is never committed.
+ stray,_:=ctx.CacheContext()
+ require.NoError(t,a.BankKeeper.SendCoinsFromAccountToModule(stray,owner,money.ModuleName,p0Coins(sdkmath.OneInt())))
+ require.NoError(t,a.BankKeeper.BurnCoins(stray,money.ModuleName,p0Coins(sdkmath.OneInt())))
+ _,err=k.VerifyBlockSettlement(stray);require.ErrorContains(t,err,"monetary invariant")
+ unchanged,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err);require.Equal(t,afterRed,unchanged)
+ t.Log("PASS actual historical SDK redelegation slash: source/destination delta, old unbonding unchanged, gross conservation, unbooked burn rejected")
  // Same-chain SDK x/upgrade migration of the monetary store only. Existing
  // native balances, receipts, closed fund and Pyramid root are preserved.
  upgradeHeight:=a.LastBlockHeight()+2

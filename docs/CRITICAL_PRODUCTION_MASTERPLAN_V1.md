@@ -1211,3 +1211,23 @@ chunk fetch; this is a targeted mitigation, not confirmed diagnosis. All
 light-client trust, real restore marker, truncated history, dual RPC AppHash
 and HTTP proofs remain mandatory. No retries masking errors, no operator
 config changes. Additional readiness regression; fresh CI required.
+
+
+### Historical redelegation and block-settlement boundary (H2/F6)
+473695d repository CI SUCCESS, tagged native SDK integration and memo
+network SUCCESS; final regular-msg and serial Go regression in progress
+at review. New real SDK fixture creates a second validator through a
+signed MsgCreateValidator, calls BeginRedelegation, and applies the
+existing historical slash adapter to an infraction at redelegation height.
+Verifies actual source and destination token deltas separately, older
+unbonding unchanged, gross preserved, external burn and supply equal,
+replay rejected; existing versioned upgrade/restart follows this state.
+VerifyBlockSettlement is a bounded read-only check of current ordinal,
+SDK supply, cap, derived gross/regular burn, external burn and held
+Rarity reserve. Tests unbooked actual BankKeeper burn in a discarded
+cache, synthetic unexpected mint/burn, and balanced counter drift.
+This is a precursor to the universal burn gateway, NOT interception of
+all bank calls: offsetting unapproved mint/burn can evade net checks,
+external authority and real module wiring still required. New tests
+require CI; no production gate closed. Ordinary daemon and live state
+unchanged.

@@ -157,3 +157,29 @@ func TestBurnPassportAudit(t *testing.T){
  store.Delete([]byte(burnPrefix+first))
  _,err=k.AuditBurns(ctx,2);require.ErrorContains(t,err,"sum mismatch")
 }
+
+
+func TestBlockSettlementRejectsUnbookedSupplyAndOrdinal(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close()
+ k,b,ctx,_:=open(t,db,false)
+ require.NoError(t,k.Init(ctx,sdkmath.ZeroInt()))
+ ctx=ctx.WithBlockHeight(2);require.NoError(t,k.EmitBlock(ctx))
+ initial,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err)
+ require.Equal(t,initial.Net,initial.ActualSupply)
+ require.Equal(t,initial.Gross,initial.Net.Add(initial.RegularBurned).Add(initial.ExternalBurned))
+ _,err=k.VerifyBlockSettlement(ctx.WithBlockHeight(3));require.ErrorContains(t,err,"ordinal")
+ _,err=k.VerifyBlockSettlement(ctx.WithChainID("foreign"));require.Error(t,err)
+ for _,delta:=range []int64{-1,1}{
+  cache,_:=ctx.CacheContext()
+  b.write(cache,"supply",b.read(cache,"supply").AddRaw(delta))
+  _,err=k.VerifyBlockSettlement(cache);require.ErrorContains(t,err,"monetary invariant")
+ }
+ // Even a balanced but invented issuance/burn counter pair must fail
+ // independently derived projection, not just net supply reconciliation.
+ cache,_:=ctx.CacheContext()
+ state,err:=k.State(cache);require.NoError(t,err)
+ state.Gross=state.Gross.AddRaw(1);state.Burned=state.Burned.AddRaw(1)
+ require.NoError(t,k.save(cache,state))
+ _,err=k.VerifyBlockSettlement(cache);require.ErrorContains(t,err,"issuance or burn drift")
+ unchanged,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err);require.Equal(t,initial,unchanged)
+}
