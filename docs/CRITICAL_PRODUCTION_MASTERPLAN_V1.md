@@ -2082,3 +2082,8 @@ regular persistent native daemon release. SDK globals require a
 dedicated process or serial test. No public Rarity Msg or general
 native Genesis import/export, no actual operator network, no F6.3 or
 other gate closure. No live migration or authorization.
+
+
+### Phase 49F encrypted recovery-to-network candidate
+
+49D dc2add9 full repository/Go CI passed; 49E 6fdaf0d repository CI passed, Go pending at review. Preserve concurrent F6.3/P0 through 1199db1. Extend disposable four-validator test with actual synthetic five-component capture, native age dual recipients and replica, proof-backed outbox preparation/retry, signed window-100 admission and anchored reconciliation. Remove generated originals; require replica opening replay and restored component files after validator restart. New Go CI required. Later windows remain random opening fixtures. No owner data, independent validator trust, production scheduler, production registration, P0 closure or migration. F1–F6 and H1–H10 remain release priorities.

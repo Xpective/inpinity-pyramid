@@ -51,6 +51,8 @@ def drill(tmp,overlay):
     binary,verifier=build(tmp,overlay)
     network="inpinity-knowledge-"+secrets.token_hex(6)
     env=dict(PATH=os.environ["PATH"],HOME=str(tmp),TMPDIR=str(tmp),GOMAXPROCS="2")
+    from private_genome_network_fixture import EncryptedNetworkFixture
+    encrypted_fixture=EncryptedNetworkFixture(tmp)
     ports=free_ports()
     homes=[tmp/"nodes"/f"validator{i}" for i in range(4)]
     with ExitStack() as stack:
@@ -149,7 +151,7 @@ def drill(tmp,overlay):
         from private_genome_network import PrivateDrill
         private_drill=PrivateDrill(network=network,actor=actor,recipient=recipient,nodes=nodes,
             anchor=anchor,verify=verify,verifier=verifier,submit=submit,
-            wait=lambda h:ready(nodes,network,h))
+            wait=lambda h:ready(nodes,network,h),encrypted_fixture=encrypted_fixture)
         private_drill.observe(102,empty=True)
         first,evidence,args=observe(rpc,102,None,True)
         other,_,_=observe(peer,102,None,True)

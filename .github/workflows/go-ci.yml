@@ -241,6 +241,12 @@ jobs:
       - name: Staged native Rarity protobuf Msg routing and complete two-participant settlement
         run: python -B chain/scripts/p0_sdk_overlay.py --rarity-service
         timeout-minutes: 12
+      - name: Install native age for encrypted network recovery fixture
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y age
+          age --version
+          command -v age-keygen
       - name: Four-validator multi-epoch knowledge cycle (disposable AI overlay)
         run: bash scripts/test_ai_knowledge_tx.sh --network
         timeout-minutes: 32

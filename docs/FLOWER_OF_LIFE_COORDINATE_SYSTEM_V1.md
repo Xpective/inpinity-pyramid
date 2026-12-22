@@ -750,3 +750,8 @@ Extend the existing disposable network with actual signed opaque private transac
 ### 48E. Proof-backed Private Knowledge Cycle (Phase 49E)
 
 Explicit signed-head observations select the next eligible window and bind a private recovery opening to exclusive outbox work. Reconcile against a later linked observation, retaining the original nonce and rejecting conflicting or expired work. No unattended signing, broadcasting or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49e--proof-backed-private-knowledge-outbox-candidate).
+
+
+### 48F. Encrypted-to-Network Recovery Integration (Phase 49F)
+
+The first private network commitment is prepared from an actual encrypted synthetic coordinated Genome through the immutable outbox. After signed admission and validator restart, the recovery identity and encrypted replica must restore the five supported components and match the original authenticated opaque record. Later test windows retain random opening fixtures. New CI required; no owner data or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49f--encrypted-to-network-recovery-integration).

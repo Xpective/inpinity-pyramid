@@ -1,6 +1,7 @@
 """Private commitment extension of the disposable four-validator drill.
 
-Only synthetic openings: no owner archive, no real backup assertion.
+Synthetic knowledge fixtures only: first opening uses a real encrypted
+archive; later openings remain synthetic random fixtures. No owner data.
 The actual SDK transactions and IAVL/CometBFT verification are real.
 """
 import base64
@@ -43,13 +44,14 @@ def capture(source,network,start,last,empty):
 
 
 class PrivateDrill:
-    def __init__(self,*,network,actor,recipient,nodes,anchor,verify,verifier,submit,wait):
+    def __init__(self,*,network,actor,recipient,nodes,anchor,verify,verifier,submit,wait,encrypted_fixture):
         self.network=network;self.actor=actor;self.recipient=recipient
         self.nodes=nodes;self.verify=verify;self.verifier=verifier
         self.submit=submit;self.wait=wait
         self.height=101;self.anchor=anchor;self.records=[]
         self.head=None;self.empty_evidence=None;self.empty_args=None
         self.segments=[]
+        self.encrypted_fixture=encrypted_fixture;self.last_report=None
 
     def reject(self,mode,evidence,*args):
         result=sp.run([self.verifier,mode,*map(str,args)],input=cp.canonical(evidence),
@@ -75,6 +77,7 @@ class PrivateDrill:
             self.empty_evidence=pair[0];self.empty_args=args
             self.reject("--private-genome-head",pair[0],"0"*64,*args[1:])
         self.segments.append((self.height,last,r["last_block"]))
+        self.last_report=dict(r,anchor_height=self.height)
         self.height=last;self.anchor=r["last_block"]
         return r
 
@@ -93,14 +96,17 @@ class PrivateDrill:
     def admit(self,window):
         previous=self.head["RecordSHA256"] if self.head else ""
         previous_window=self.head["WindowEnd"] if self.head else 0
-        # These pins are synthetic random fixtures, not a backup capture.
-        # The real cross-language opening algorithm binds window and chain.
-        fields=[opening.SCHEMA,self.network,ROOT,self.actor,str(window),previous,
-                *[secrets.token_hex(32) for _ in range(4)]]
-        opaque=opening.commitment(fields)
-        msg={"@type":"/inpinity.ai.v1.MsgSubmitPrivateGenome","authority":self.actor,
-             "window_end":str(window),"expected_previous_record_sha256":previous,
-             "commitment_sha256":opaque}
+        if window==100:
+            msg=self.encrypted_fixture.prepare(self.last_report)
+            opaque=msg["commitment_sha256"]
+        else:
+            # Other windows exercise lineage/gaps, not new archive captures.
+            fields=[opening.SCHEMA,self.network,ROOT,self.actor,str(window),previous,
+                    *[secrets.token_hex(32) for _ in range(4)]]
+            opaque=opening.commitment(fields)
+            msg={"@type":"/inpinity.ai.v1.MsgSubmitPrivateGenome","authority":self.actor,
+                 "window_end":str(window),"expected_previous_record_sha256":previous,
+                 "commitment_sha256":opaque}
         if self.head:
             self.submit(0,"knowledge-fixture",dict(msg,expected_previous_record_sha256=""),False)
         at,successor,tx=self.submit(0,"knowledge-fixture",msg,True)
@@ -131,6 +137,7 @@ class PrivateDrill:
         require(observed["last_block"]==successor,"private successor mismatch")
         self.records.append((window,at,successor,record,stored["Value"],tx["tx_hash"]))
         if window==100:
+            self.encrypted_fixture.admitted(self.last_report)
             self.submit(0,"knowledge-fixture",msg,False)
             self.submit(1,"validator1",dict(msg,authority=self.recipient),False)
         print("PASS private genome epoch",window,"included",at,"missing",record["MissingWindows"],flush=True)
@@ -157,11 +164,13 @@ class PrivateDrill:
             obs.state_query(node[-1],b"\x08"+(300).to_bytes(8,"big"),final_height,allow_absence=True)
         final=self.observe(final_height+1)
         require(final["record"]==self.head,"private final head")
+        recovery=self.encrypted_fixture.recover(self.records[0][3])
+        print("PASS encrypted fixture to signed network and private recovery",json.dumps(recovery,sort_keys=True),flush=True)
         print("PASS four-validator private genome continuity",json.dumps({
             "windows":[r[0] for r in self.records],"inclusion_heights":[r[1] for r in self.records],
             "record_pins":[r[3]["RecordSHA256"] for r in self.records],"transaction_hashes":[r[5] for r in self.records],
             "missing_windows":[300],"validator_record_comparisons":comparisons,
             "restarted_validator_historical_proofs":len(self.records)+1,
-            "header_segments":self.segments,"synthetic_openings":True,
-            "private_archive_replay_verified":False,"independent_chain_trust":False,
+            "header_segments":self.segments,"synthetic_fixture_data":True,"random_opening_windows":[200,400],
+            "encrypted_fixture_window":100,"private_archive_replay_verified":True,"independent_chain_trust":False,
             "production_authorized":False},sort_keys=True),flush=True)

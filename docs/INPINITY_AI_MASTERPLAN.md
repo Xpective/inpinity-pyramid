@@ -1409,3 +1409,8 @@ Extend existing disposable four-validator knowledge runner with real signed opaq
 ### Phase 49E — Proof-backed private knowledge outbox
 
 Two actual Go signed-head verifications per explicit action, conservative eligible-window planning, detached plan/work pins and exclusive per-window private opening. Reconcile from the original observation hash without changing the nonce; expired, conflicting or historically unresolved work stops. No signing or broadcast. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49e--proof-backed-private-knowledge-outbox-candidate).
+
+
+### Phase 49F — Encrypted-to-network recovery integration
+
+The existing disposable signed network drill now prepares its first private window from a genuine encrypted synthetic five-component recovery package through the private outbox. Require exact admission reconciliation, remove generated originals, then verify the private opening and restore the encrypted replica with the separate recovery identity after validator restart. Later windows still exercise synthetic lineage. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49f--encrypted-to-network-recovery-integration).

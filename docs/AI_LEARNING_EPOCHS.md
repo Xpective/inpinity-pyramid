@@ -2075,3 +2075,72 @@ New repository CI required. Next: integrated real encrypted
 fixture-to-signed transaction drill and a public read-only
 Knowledge Evolution Dashboard, then production admission review.
 F1–F6 and H1–H10 remain binding; no P0 closure.
+
+
+### Phase 49F — Encrypted-to-network recovery integration
+
+49D dc2add9 full repository and Go CI passed (51175862960 /
+51175862956), including real private network admissions and
+historical proofs on the restarted validator. 49E 6fdaf0d
+repository CI 51177668480 passed; Go 51177668579 remained
+in progress at review. Preserve concurrent P0 and F6.3 changes
+through 1199db1. No regular application registration or migration.
+
+**Super-Idee — Recovery Recipient Network Continuity:** extend
+the existing disposable four-validator test, not the user-facing
+node. Before starting validators, construct real synthetic lesson,
+memory, visual, dictionary and trained model state using the
+existing coordinated capture fixture. Capture and replay all five
+components, generate two temporary native age identities, seal
+the verified package, retain a byte-for-byte encrypted replica
+and an exclusive private outbox. No operator paths or user data
+accepted. The isolated Go CI installs age and requires the actual
+encryption commands; no skip path for this network exercise.
+
+Use the actual dual-peer signed empty private namespace observation
+at header 102 as the first-window plan input. The existing private
+cycle planner, encrypted recovery-gated prepare and reconciliation
+functions create the unsigned message for window 100. Verify the
+exact original work pin and message, reject a second preparation
+of the same window and require unchanged retry output. The guarded
+network fixture (not the outbox) explicitly signs and submits the
+message with the public TEST-ONLY account. The existing signed
+transaction result, private record and head verification must
+succeed. Reconcile from the original work observation header to
+the signed inclusion successor and require the exact opaque hash
+and predecessor at the head. No actionable message may remain.
+
+After first admission, remove only the locally generated plaintext
+fixture, original ciphertext file and primary age key. Retain the
+private opening, encrypted replica, second recipient and detached
+pins inside the disposable test directory. This is a simulated
+loss of generated input, not secure deletion. Private windows
+200 and 400 continue to use synthetic random opening fields to
+test independent lineage and skipped window 300. They do not
+represent independently captured encrypted learning states.
+
+After the existing fourth-validator restart, verify the original
+window-100 private record under its retained signed successor
+and compare its public opaque commitment to the retained private
+opening and exact outbox message. Verify the original encrypted
+replica using the recovery key, recover its full coordinated
+package, restore the actual supported databases/model files to a
+fresh directory and require matching component coverage. The
+existing component verifiers perform exact replay of their
+respective states and hashes. The network report emits only
+booleans/counts for private recovery, not nonce, archive pins,
+keys, private data or source paths. Public record and transaction
+identities remain available in the existing network report.
+
+These are new integration-test requirements, not observed CI
+results. Real cryptography, genuine SDK transactions and actual
+synthetic model training are used; the single-host fixture is
+not an independently governed validator deployment. The test
+cannot prove historical learning existence, general private
+backup availability, full AI state, or an independently trusted
+network tip. The production outbox remains unsigned and explicit;
+capture/encryption are separate operator actions. No unattended
+production scheduler, migration or P0 closure. Next: read-only
+Knowledge Evolution Dashboard with honest distinctions between
+public research checkpoints, opaque private commitments and
+locally verified recovery. F1–F6 and H1–H10 remain binding.
