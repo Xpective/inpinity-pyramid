@@ -740,3 +740,8 @@ Existing tagged AI protobuf services gain opaque private commitment submission, 
 ### 48C. Private Genome Cryptographic State Proofs (Phase 49C)
 
 Prefix-8 membership, same-root head and whole-prefix absence use existing IAVL and multistore verification. Signed successor/adjacent observations require retained external anchors. Extend actual ABCI proof and cold restore regression; no private opening, semantic truth or independently authenticated genesis proof. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49c--private-genome-cryptographic-state-proof-candidate).
+
+
+### 48D. Four-Validator Private Genome Network (Phase 49D)
+
+Extend the existing disposable network with actual signed opaque private transactions, independent parallel lineage, skipped window, prefix-8 state and signed-header proof checks and validator restart recovery. Synthetic opening fixtures only; no real private archive or independent chain trust in this drill. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49d--four-validator-private-genome-continuity-drill).

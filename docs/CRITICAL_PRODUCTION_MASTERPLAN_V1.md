@@ -1975,3 +1975,8 @@ Proposed 30-day observation is a candidate, not an approved launch date.
 All readiness/authorization flags remain false. Tests in existing
 archive/deployment suite. No live migration, node start, new Genesis
 creation or public exposure. The existing stake testchain remains intact.
+
+
+### Phase 49D private genome network candidate
+
+49B 87d8a2d full repository/Go CI passed; 49C 20290b4 repository passed and Go pending at review. Extend existing disposable four-validator runner with signed private windows 100/200/400, negative admissions, prefix-8 empty/record/head proofs, rolling signed header trust, gap observation, four-node record comparisons and restarted-node historical proofs. Synthetic openings, no actual private archive replay in network; no independently administered validator trust. Preserve concurrent P0 through 77906d7. New CI required; no production admission, migration or P0 closure. F1–F6 and H1–H10 remain priorities.

@@ -1399,3 +1399,8 @@ Extend existing tagged KnowledgeMsg/KnowledgeQuery services with opaque signed a
 ### Phase 49C — Private Genome state proofs
 
 Prefix-8 record membership, same-root head selection and full namespace nonmembership via existing IAVL/multistore verification. Offline signed successor and adjacent header proof modes; actual historical proof and cold recovery tests prepared. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49c--private-genome-cryptographic-state-proof-candidate). No independently authenticated anchor or private opening proof.
+
+
+### Phase 49D — Parallel private/public network drill
+
+Extend existing disposable four-validator knowledge runner with real signed opaque private admissions at 100/200/400, independent private predecessor/gap history, signed successor and rolling head/empty proof verification, negative transactions and historical proof replay after validator restart. Synthetic openings only; no private archive replay or independent network trust implied. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-49d--four-validator-private-genome-continuity-drill).

@@ -1918,3 +1918,65 @@ New CI required. Next 49D: actual private signed transactions,
 externally pinned successor observations and recovery across four
 disposable validators. F1–F6 and H1–H10 remain binding; no P0
 closure, production registration or live migration.
+
+
+### Phase 49D — Four-validator private Genome continuity drill
+
+49B 87d8a2d full repository/Go CI passed (51171778888 /
+51171779078), including corrected tagged PrivateGenome test
+selection and signed paired ABCI admissions. 49C 20290b4
+repository CI 51174121461 passed; Go 51174121781 remained
+in progress at review. Preserve concurrent P0 changes through
+77906d7.
+
+Extend the existing disposable four-validator knowledge network
+runner, not the regular chain application. The new
+private_genome_network.py shares its existing guarded temporary
+binary, local validator homes, actual signed SDK transactions,
+transaction inclusion/result verifier and original fixture
+anchor. No separate chain, real wallet, operator backup, live
+migration or private material in the public reports.
+
+**Super-Idee — Parallel Knowledge Lineage Drill:** prove the empty
+prefix-8 namespace from two peers at observed state 101 before
+the first private admission. Submit real SDK private commitments
+for windows 100, 200 and 400 alongside public windows 100, 200,
+400 and 500. Generate synthetic random private opening fields
+using the original commitment algorithm; these deliberately do
+not represent actual encrypted recovery packages. Verify actual
+transaction inclusion and execution codes with the existing
+single-transaction verifier. Reject duplicate, unauthorized and
+stale predecessor submissions. Verify each private record under
+the signed successor hash, compare peer results, and roll forward
+the private head from the originally retained fixture anchor via
+bounded adjacent signed-header segments. Reject wrong external
+anchor, wrong opaque commitment and a misleading bare-prefix
+absence proof after population. Observe the unchanged private
+head during window 300 and reuse the existing fourth-validator
+stop/restart procedure. After the subsequent public window 500,
+compare all three private record values across all four validator
+RPCs; reverify the original private inclusion proofs and the
+initial empty-prefix proof on the restarted node. Query the
+skipped window's absence on all four nodes (these individual
+RPC absence responses are not separately cryptographically
+verified); the gap count and predecessor linkage are authenticated
+by the record proofs. Verify the final private head under the
+rolling retained anchor. Public history and existing portable
+research evidence vault tests remain intact.
+
+The network test must still execute successfully in CI: all
+heights, comparisons and proof outcomes above are expectations,
+not completed evidence. Three opaque commitments are test
+fixtures, not actual private learning checkpoints. The separate
+local encrypted recovery tests remain the evidence for real
+private archive replay; this drill does not verify a private
+opening or backup availability. No external independent
+administrators or trust anchors: four validator processes are
+on one disposable host. Real CometBFT signatures and proof
+verification do not establish an independently trusted mainnet.
+The historical private proof modes are exercised end-to-end.
+No new regular-app registration, gas calibration, live migration,
+or P0 closure. Next 49E: explicit private capture/seal/prepare
+outbox, proof-backed scheduling/reconciliation, and separate
+signing approval; no unattended production submission.
+F1–F6 and H1–H10 remain binding.

@@ -146,6 +146,11 @@ def drill(tmp,overlay):
             evidence=obs.capture(source,network,101,last,witness,empty=empty)
             args=(anchor,network,ROOT,actor,datetime.now(timezone.utc).isoformat(),86400,last)
             return verify("--knowledge-head",evidence,*args),evidence,args
+        from private_genome_network import PrivateDrill
+        private_drill=PrivateDrill(network=network,actor=actor,recipient=recipient,nodes=nodes,
+            anchor=anchor,verify=verify,verifier=verifier,submit=submit,
+            wait=lambda h:ready(nodes,network,h))
+        private_drill.observe(102,empty=True)
         first,evidence,args=observe(rpc,102,None,True)
         other,_,_=observe(peer,102,None,True)
         require(first==other and first["checkpoint_prefix_empty_verified_relative_to_anchor"] is True,
@@ -191,6 +196,7 @@ def drill(tmp,overlay):
         duplicate,_,dup=submit(0,"knowledge-fixture",msg,False)
         denied,_,unauth=submit(1,"validator1",dict(msg,authority=recipient),False)
         require(duplicate<denied,"negative transaction order")
+        private_drill.admit(100)
         for node in nodes:
             final=obs.state_query(node[-1],record_key,denied)
             require(final["Value"]==state["Value"],"checkpoint overwritten")
@@ -244,6 +250,7 @@ def drill(tmp,overlay):
                 # The chain keeps progressing while the study worker is
                 # intentionally inactive at 300. Only advance trust.
                 skipped=advance(302,current_witness)
+                private_drill.observe(302)
                 require(skipped["record"]==last_record,"unexpected submission during gap")
                 require(obs.local_plan(skipped,archive,tail)["scheduler_plan"]["target_window"]=="300",
                         "expected skipped opportunity")
@@ -304,6 +311,7 @@ def drill(tmp,overlay):
             last_record=record;content_pins.append(record["ContentSHA256"])
             records.append((window,included,stored["Value"],record,current_witness,successor_pin,tx_receipt))
             print("PASS knowledge epoch",window,"included",included,"change",change,"missing",missing,flush=True)
+            if window in (200,400):private_drill.admit(window)
         require(content_pins[0]==content_pins[1]==content_pins[3]!=content_pins[2],"content reuse mismatch")
         full=pages.verify(archive,tail)
         require(full["passports"]==4 and full["pages"]==4 and len(list((archive/"content").glob("*.json")))==2,
@@ -314,6 +322,7 @@ def drill(tmp,overlay):
         # Every validator must retain every admitted record. The restarted
         # node also re-verifies historical proofs against original roots.
         final_height=records[-1][1]
+        private_drill.finish(final_height)
         for window,at,value,record,old_witness,old_successor,tx_receipt in records:
             key=b"\x07"+window.to_bytes(8,"big")
             for node in nodes:
