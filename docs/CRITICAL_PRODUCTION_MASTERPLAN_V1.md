@@ -1909,3 +1909,25 @@ New CI pending.
 ### Phase 49C private state proof candidate
 
 49A f05b0e2 repository and Go CI passed (tagged private archive tests subsequently included by 49B). 49B 87d8a2d repository/ordinary Go/native jobs passed; isolated job reached final public network drill, conclusion pending at review. Add prefix-8 record/head/empty proof profiles, signed successor/adjacent CLI modes, actual ABCI historical proof and second cold recovery regression. Preserve concurrent P0 through d9279f8. New CI required. Actual private signed-header CLI and four-validator acceptance remain open. No P0 closure, production admission or migration; F1–F6 and H1–H10 remain priorities.
+
+
+### Two-app ICS-20 callback lifecycle (H2.5/H2.7/F6)
+Base 20290b4 retained, including the separate SDK migration
+binary rehearsal if present. e46eec0 and 0ceca34 all seven CI jobs SUCCESS
+(51170717402/51170717336 and 51169321620/51169321401). At review 2964bd0
+repository and memo network SUCCESS, remaining Go/AI/network pending.
+Extend existing guarded --burn-runtime regression with a second SDK app
+and separate in-memory database, distinct fixture chain ID, cloned test
+genesis and the actual IBC transfer port. Use real ICS-20 SendTransfer,
+OnRecvPacket, OnAcknowledgementPacket and OnTimeoutPacket callbacks;
+canonical traced voucher, successful native send 100 base units, return
+30, native timeout 20/error ack 15, voucher return timeout 10/error
+ack 5, final return 70. Compare native ledger snapshots on both apps,
+actual escrow/module-independent bank balances, total escrow, remote
+voucher supply and pending coverage at each transition. Both working
+caches discarded. This exercises the actual application accounting,
+NOT IBC core client/channel handshake, packet membership/nonmembership,
+timeout-height verification, duplicate packet protection or a relayer.
+No claim of real relayed packet or independent chain trust. Next require
+core end-to-end proofs with independently progressing chains. No ordinary
+app wiring, live state, genesis or production policy change. CI pending.

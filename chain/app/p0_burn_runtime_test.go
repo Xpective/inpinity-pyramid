@@ -173,5 +173,8 @@ func TestP0NativeBurnRuntime(t *testing.T){
  finalIBC,err:=k.VerifyBlockSettlement(ibc);require.NoError(t,err);require.Equal(t,preSlash,finalIBC)
  seq,err=gateway.Sequence(ibc);require.NoError(t,err);require.Equal(t,uint64(1),seq)
  t.Log("PASS guarded actual IBC transfer keeper native escrow/unescrow, foreign voucher mint/burn, native and cross-module denial, failed burn rollback")
+ t.Run("TwoSDKAppsICS20Callbacks",func(t *testing.T){
+  rehearseIBCTransferCallbacks(t,a,k,ctx,owner,peer,raw,start,validators.Hash())
+ })
 
 }

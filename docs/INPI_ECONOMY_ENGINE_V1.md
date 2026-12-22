@@ -591,3 +591,9 @@ every lexical reference, with related test paths and explicit outstanding
 obligations. No automatic coverage claim, all entries open; CI retains
 full per-revision JSON artifact. Real packet lifecycle and production
 supply certification remain open. No live change.
+
+Two independent disposable SDK app databases now have an ICS-20 callback
+lifecycle regression candidate: actual transfer/receive/ack/timeout
+accounting, trace, partial/full return, both native and voucher refund
+branches, invariant conservation on both sides. Direct callbacks are
+not relayed IBC packets or core proof/replay verification. CI pending.
