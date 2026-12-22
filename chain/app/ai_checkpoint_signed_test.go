@@ -4,6 +4,8 @@ package app
 
 import (
  "bytes"
+ "context"
+ "github.com/xpective/inpinity-pyramid/chain/x/ai/stateproof"
  "crypto/sha256"
  "encoding/json"
  "encoding/hex"
@@ -121,6 +123,39 @@ func TestKnowledgeCheckpointSignedABCI(t *testing.T){
  require.Equal(t,expected["content_sha256"],record["ContentSHA256"])
  require.Equal(t,index,record["IndexSHA256"])
  require.Equal(t,got.RecordSha256,record["RecordSHA256"])
+ // Obtain actual IAVL + multistore membership from the committed app.
+ // The local commit root is retained independently from the proof response.
+ root105:=bytes.Clone(a.LastCommitID().Hash)
+ stateKey,err:=stateproof.Key(100);require.NoError(t,err)
+ require.Equal(t, "070000000000000064",hex.EncodeToString(stateKey))
+ stateQuery:=func(instance *App,height int64)(stateproof.Evidence,error){
+  response,e:=instance.Query(context.Background(),&abci.RequestQuery{
+   Path:"/store/ai/key",Data:stateKey,Height:height,Prove:true})
+  if e!=nil{return stateproof.Evidence{},e}
+  require.Zero(t,response.Code,response.Log)
+  require.Equal(t,height,response.Height)
+  return stateproof.Evidence{Key:response.Key,Value:response.Value,Proof:response.ProofOps},nil
+ }
+ evidence,err:=stateQuery(a,105);require.NoError(t,err)
+ require.Equal(t,got.Record,evidence.Value)
+ identity:=stateproof.Identity{Network:restoreChain,GenesisRoot:"ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356",
+  Authority:owner.String(),IndexSHA256:index,RecordSHA256:got.RecordSha256,WindowEnd:100,IncludedHeight:105}
+ stored,err:=stateproof.Verify(root105,105,identity,evidence,proof);require.NoError(t,err)
+ require.Equal(t,got.RecordSha256,stored.RecordSHA256)
+ bad:=evidence;bad.Value=bytes.Clone(evidence.Value);bad.Value[0]^=1
+ _,err=stateproof.Verify(root105,105,identity,bad,proof);require.Error(t,err)
+ bad=evidence;bad.Key=bytes.Clone(evidence.Key);bad.Key[0]^=1
+ _,err=stateproof.Verify(root105,105,identity,bad,proof);require.Error(t,err)
+ bad=evidence;bad.Proof=nil
+ _,err=stateproof.Verify(root105,105,identity,bad,proof);require.Error(t,err)
+ _,err=stateproof.Verify(make([]byte,32),105,identity,evidence,proof);require.Error(t,err)
+ _,err=stateproof.Verify(root105,104,identity,evidence,proof);require.Error(t,err)
+ changed:=identity;changed.Authority=other.String()
+ _,err=stateproof.Verify(root105,105,changed,evidence,proof);require.Error(t,err)
+ changed=identity;changed.WindowEnd=200
+ _,err=stateproof.Verify(root105,105,changed,evidence,proof);require.Error(t,err)
+ _,err=stateproof.Verify(root105,105,identity,evidence,[]byte("{}"));require.Error(t,err)
+ t.Log("PASS checkpoint IAVL/multistore proof relative to retained app root at actual inclusion height 105")
  require.NotZero(t,step(a,106,wire)[0].Code)
  require.Equal(t,sequence+1,a.AuthKeeper.GetAccount(view(a),owner).GetSequence())
  require.NotZero(t,step(a,107,sign(key,restoreChain,gas,msg))[0].Code)
@@ -130,6 +165,8 @@ func TestKnowledgeCheckpointSignedABCI(t *testing.T){
  restored:=open(fresh)
  require.Equal(t,a.LastCommitID(),restored.LastCommitID())
  restoredRecord,err:=query(restored);require.NoError(t,err);require.Equal(t,got.Record,restoredRecord.Record)
+ restoredEvidence,err:=stateQuery(restored,105);require.NoError(t,err)
+ _,err=stateproof.Verify(root105,105,identity,restoredEvidence,proof);require.NoError(t,err)
  step(a,108);step(restored,108)
  require.True(t,bytes.Equal(a.LastCommitID().Hash,restored.LastCommitID().Hash))
  assertBankSupply(t,a);assertBankSupply(t,restored)

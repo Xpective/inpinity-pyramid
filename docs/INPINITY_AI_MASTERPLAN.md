@@ -1289,3 +1289,8 @@ Tagged SDK message/query service extensions, explicit signer field, bounded witn
 ### Signed Knowledge Transaction Drill V1
 
 Separate temporary app overlay with disposable explicit account authority, real Python witness, signed ABCI transactions, rejected/accepted admission and cold DB replay tests. No production config changes or live CometBFT broadcast. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#signed-knowledge-transaction-drill-v1).
+
+
+### Knowledge State Proof V1
+
+Fixed AI-store membership verification, portable witness cross-check and actual inclusion-height successor binding. Prepared committed ABCI store-query and cold-recovery tests; positive real-network signed knowledge proof still open. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-state-proof-v1--exact-committed-record).

@@ -1552,3 +1552,8 @@ Signed knowledge association c78e65d passed repository 51124867768 and Go 511248
 ### Signed knowledge ABCI transaction candidate
 
 046b682 repository jobs 51129375640 succeeded at review; tagged recovery/message/router and remaining Go tests 51129375806 pending. 505bc93 legacy tagged job passed but its filter did not select the new archive tests. Add separately configured temporary account-authority overlay and signed ABCI transaction drill with actual Python index witness, negative ante/admission tests, duplicate rollback, paid fee, committed record and cold restore/continuation. New CI required. No independently signed network header/state proof, production authority or app genesis codec activation. No P0 gate closed, no migration; F1–F6 and H1–H10 remain release priorities.
+
+
+### Knowledge state proof candidate (isolated)
+
+505bc93 full CI succeeded; 046b682 tagged AI message and recovery suite succeeded (51129375806), remaining jobs pending at review. Signed ABCI drill 1caeca3 still awaiting execution evidence (51130508433). Add fixed AI store/key proof verification, record digest and witness binding, signed actual-inclusion successor CLI, and extend signed ABCI test to committed historical query proofs and restore. New CI required. No positive real-network signed state-proof acceptance yet; no P0 gate closed, production wiring or migration. F1–F6 and H1–H10 remain release priorities.

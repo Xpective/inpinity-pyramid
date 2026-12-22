@@ -635,3 +635,8 @@ The isolated AI service now declares a signer-annotated checkpoint submission an
 ## 30. Signed Knowledge Transaction Drill
 
 The isolated AI app test harness now prepares real Python window-100 evidence and a separate test-account authority overlay for signed SDK ABCI admission, rejection, atomic rollback, committed storage and cold DB recovery with matching next AppHash. Not live CometBFT broadcast or authenticated state proof. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#signed-knowledge-transaction-drill-v1).
+
+
+## 31. Knowledge State Proof V1
+
+A fixed AI-store proof binds a canonical checkpoint record and portable witness to the AppHash after its actual inclusion height, distinct from its historical 100-block window. Signed successor verification is relative to an external pin. Prepared ABCI committed-store and recovery proof tests; real-network positive proof and independent trust remain open. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#knowledge-state-proof-v1--exact-committed-record).

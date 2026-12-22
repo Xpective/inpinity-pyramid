@@ -573,3 +573,46 @@ calibration, committed store-key/ICS23 membership proof against a
 signed H+1 header, explicit application genesis codec integration and
 multi-node recovery remain open. No automatic knowledge scheduler,
 activation or live migration.
+
+
+### Knowledge State Proof V1 — exact committed record
+
+The new x/ai/stateproof package derives the exact collections key from
+the existing checkpoint prefix and Uint64Key codec. Window 100 uses
+070000000000000064 in the fixed AI store. It checks IAVL and multistore
+membership against a separately retained 32-byte AppHash, fixed
+store/key, bounded value and proof operations. It decodes the canonical
+stored KnowledgeCheckpoint record, verifies its existing digest and
+basic lineage fields, matches explicit expected network, genesis root,
+authority, index/record pins, window and inclusion height, and verifies
+the portable study witness against the stored passport/content/page
+and tail pins. Original record digests and store layout are unchanged.
+
+**Super-Idee — Inclusion Height Evidence Seal:** distinguish historical
+study window W from actual inclusion height H. A proof of committed
+state after H is rooted in the AppHash carried by signed block H+1.
+The existing checkpointverify command now offers --knowledge-state
+SUCCESSOR NETWORK GENESIS AUTHORITY INDEX RECORD WINDOW INCLUDED_HEIGHT
+with a JSON evidence envelope (following, state, witness). It checks
+the existing CometBFT signed-header verifier, external successor pin
+and exact successor height before verifying the committed record.
+The signer/authority, index and record pins are explicit expected
+inputs, not identities learned from the untrusted envelope.
+
+The signed ABCI drill is extended to query /store/ai/key with proof
+at actual inclusion height 105, retain the committed root separately,
+validate exact raw record bytes, reject altered key/value/root/height/
+authority/window/witness and absent proof, and verify historical state
+again after cold database restore. This is a prepared test of actual
+application store membership, not yet successful CI execution evidence.
+The signed-successor CLI has rejection tests; a positive real-network
+knowledge submission and signed successor proof are still open.
+The association-only verifier for window H/H+1 remains unchanged.
+
+Membership establishes record existence in state relative to the
+trusted root. It does not prove first appearance, earlier absence,
+transaction inclusion or success, independent chain trust, a proven
+genesis state, semantic truth, actual knowledge existence at W, or
+active AI restoration. App genesis codec integration, actual network
+governance/authority policy, scheduler, and long-term retention
+remain separate. No migration or production wiring. New CI required.
