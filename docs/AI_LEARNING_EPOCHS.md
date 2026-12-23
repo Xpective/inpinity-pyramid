@@ -3742,3 +3742,65 @@ network peers, integrate proof-backed review with the existing
 local outbox, then scalable policy-aware segmented recovery
 and autonomous scheduler. F1–F6 and H1–H10 remain binding.
 No live migration.
+
+
+### Phase 52D.5E — Two-peer policy observations and outbox context binding
+
+Previously staged 52D.5D was safely integrated on main as
+995cddf, preserving concurrent work through 939c11f, without
+force-push. 52D.5C repository workflow 51422001540 passed.
+In Go workflow 51422001526 the isolated candidate passed its
+earlier stages and was running the expanded network drill;
+native networks and snapshots passed. Ordinary Go failed
+in the persistent native validator drill at nativegenesisbuild:
+missing artifacts/genesis/manifest.json. Set the fixture
+builder working directory explicitly to chain/ according to
+its documented relative artifact path. No Genesis values,
+validator identities or production configuration change.
+New complete CI required.
+
+**Super-Idee — Two-Peer Same-State Authority Witness:** add
+bounded read-only Python capture for prefix 9, exact head
+pointer and selected revision plus immediate predecessor.
+For an unconfigured namespace capture the bare prefix absence
+proof, not just missing pointer. All queries at H-1, all
+headers in the explicit bounded adjacent range. Require both
+raw peer bundles to pass the existing local Go --policy-head
+verifier using one retained anchor, independently supplied
+identity/time and expected terminal height; compare complete
+reports and reject unexpected authority flags. The executable
+adapter must be trusted by the caller. A separate same-state
+comparison binds fresh policy and private head observations
+by network, genesis, anchor, header, height and AppHash.
+This is context binding only, not a permission decision
+or approval to sign. No imported report is trusted as proof.
+
+Extend the guarded existing cold-successor network test,
+AFTER its original record recovery and continuation checks.
+Use the existing public test-only signer to initialize policy,
+grant the existing fixture recipient a private-only future
+window, pause and unpause. For each of five states (absence,
+initial pause, grant, pause, unpause), capture two signed
+policy observations and two private head observations at
+the same committed root. Verify expected policy revisions,
+grant payload, original private head unchanged, and no
+grant resurrection. Reject a predecessor proof substituted
+from the older grant root. The actual network test changes
+policy using signed SDK messages, but does NOT execute a
+delegated network admission. The previous signed ABCI fixture
+covers that path subject to CI. No operator secrets are
+added, no new signing tool, no live system interaction.
+The independent peer evidence remains a same-host fixture,
+not an independent operator trust certificate.
+
+Add unit regressions for exact key selection, two-report
+disagreement, unexpected authority flags and mismatched state
+root/height. New CI needed for the expanded actual test.
+The outbox context binding helper is groundwork only:
+manual review still needs explicit scoped authorization,
+fresh evidence, revision and expiry binding and separate
+signer review before emitting a scoped unsigned message.
+No new execution privilege, no change to 180-second/12-block
+review budgets. Policy-aware segmented archives, independent
+validators, production governance cadence, F1–F6 and H1–H10
+remain open/binding as before. No live migration.

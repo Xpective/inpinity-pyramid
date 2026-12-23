@@ -860,3 +860,8 @@ Typed isolated SDK messages separate stable governance administration from authe
 ### 52D.5D. Same-Root Authority Observation
 
 Policy head and immediate predecessor can be checked against one authenticated AppHash; exact initial pause or last transition replay, separate whole-prefix absence proof. Signed-header CLI requires explicit external anchor/time/height. No complete-history or execution authorization. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5d--cryptographic-authority-observations).
+
+
+### 52D.5E. Two-Peer Same-State Authority Witness
+
+Collect and independently check raw policy and private head evidence from two disposable RPC peers at one retained state root. Same-state binding is not execution permission. Signed policy transitions and mixed-root rejection added to guarded network test. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5e--two-peer-policy-observations-and-outbox-context-binding).

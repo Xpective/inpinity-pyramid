@@ -529,6 +529,77 @@ def drill(tmp,overlay):
               continued_inclusion=fresh_at,successor_record_verified=True,
               extra_opaque_fixture_only=True),sort_keys=True),flush=True)
 
+        # Policy changes use the guarded fixture signer only, after cold
+        # successor acceptance. Observe two peers at each committed root.
+        import knowledge_policy_observation as policy_obs
+        # Decode the payload of the locally generated SDK fixture addresses.
+        # This is not a general Bech32 validator; the SDK already checks
+        # canonical addresses on the signed messages.
+        def fixture_hex(address):
+            chars="qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+            require(re.fullmatch("inpi1["+chars+"]{38}",address) is not None,"fixture address profile")
+            value=0
+            for ch in address[5:-6]:value=value*32+chars.index(ch)
+            return value.to_bytes(20,"big").hex()
+        principal=fixture_hex(actor)
+        policy_anchor=fresh_successor;policy_start=fresh_at+1
+        observations=[]
+        def policy_at(last,revision,paused,empty=False):
+            nonlocal policy_anchor,policy_start
+            ready(nodes,network,last+1)
+            evidence=[policy_obs.capture(n[-1],network,policy_start,last,empty=empty) for n in nodes[:2]]
+            now=datetime.now(timezone.utc).isoformat()
+            report=policy_obs.verify_pair(evidence,verify,anchor=policy_anchor,network=network,genesis=ROOT,
+                       principal=principal,as_of=now,trusting_seconds=86400,last_height=last,empty=empty)
+            private=[verify("--private-genome-head",capture_private(n[-1],network,policy_start,last,False),
+                       policy_anchor,network,ROOT,actor,now,86400,last) for n in nodes[:2]]
+            require(private[0]==private[1] and private[0]["record"]==fresh_record,"private state disagreement")
+            policy_obs.same_state(report,private[0])
+            if not empty:
+                state=report["record"]["State"]
+                require(state["Revision"]==revision and state["Paused"] is paused,"policy transition mismatch")
+                if revision==2:
+                    require(state["Grant"]["Operator"]==fixture_hex(recipient) and
+                            state["Grant"]["Window"]==grant_window and state["Grant"]["Scope"]==2,
+                            "operator grant mismatch")
+                else:
+                    require(state["Grant"]["Operator"]=="" and state["Grant"]["Scope"]==0,"unexpected grant")
+            observations.append({"revision":revision,"header":last,"paused":paused,
+                                 "same_state_private_head":True,"empty":empty})
+            # Reuse the newly verified terminal header as the next anchor.
+            policy_anchor=report["last_block"];policy_start=last
+            return evidence,report
+        empty_evidence,_=policy_at(fresh_at+2,0,False,True)
+        init_at,_,_=submit(0,"knowledge-fixture",{"@type":"/inpinity.ai.v1.MsgInitAdmissionPolicy",
+                                                 "authority":actor},True)
+        policy_at(init_at+1,1,True)
+        tip=number(rpc("status")["sync_info"]["latest_block_height"])
+        grant_window=((tip+30+99)//100)*100
+        grant_at,_,_=submit(0,"knowledge-fixture",{"@type":"/inpinity.ai.v1.MsgUpdateAdmissionPolicy",
+             "authority":actor,"expected_revision":"1","operator":recipient,"scope":2,
+             "window_end":str(grant_window),"from_height":str(grant_window+1),
+             "through_height":str(grant_window+88)},True)
+        grant_evidence,_=policy_at(grant_at+1,2,False)
+        pause_at,_,_=submit(0,"knowledge-fixture",{"@type":"/inpinity.ai.v1.MsgUpdateAdmissionPolicy",
+             "authority":actor,"expected_revision":"2","paused":True},True)
+        pause_anchor,pause_start=policy_anchor,policy_start
+        pause_evidence,_=policy_at(pause_at+1,3,True)
+        # Replacing a predecessor by a proof from a different AppHash must
+        # fail even though it concerns the correct revision number.
+        stale=dict(pause_evidence[0],previous=grant_evidence[0]["current"])
+        rejected=sp.run([verifier,"--policy-head",pause_anchor,network,ROOT,principal,
+                         datetime.now(timezone.utc).isoformat(),"86400",str(pause_at+1)],
+                        input=cp.canonical(stale),capture_output=True,timeout=40)
+        require(rejected.returncode!=0 and not rejected.stdout,"mixed-root policy predecessor accepted")
+        resume_at,_,_=submit(0,"knowledge-fixture",{"@type":"/inpinity.ai.v1.MsgUpdateAdmissionPolicy",
+             "authority":actor,"expected_revision":"3"},True)
+        policy_at(resume_at+1,4,False)
+        print("PASS two-peer signed policy observations",json.dumps({
+              "observations":observations,"peer_reports":10,"private_head_reports":10,
+              "mixed_root_predecessor_rejected":True,"same_host_fixture":True,
+              "delegated_network_admission_executed":False,"latest_network_tip_verified":False,
+              "production_authorized":False},sort_keys=True),flush=True)
+
         print("PASS multi-epoch knowledge continuity",json.dumps({
             "network":network,"windows":[x[0] for x in records],"inclusion_heights":[x[1] for x in records],
             "record_pins":[x[3]["RecordSHA256"] for x in records],"content_pins":content_pins,

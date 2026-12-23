@@ -43,7 +43,7 @@ def main():
         spec={"network":"inpinity-testnet-review-"+hashlib.sha256(tmp.encode()).hexdigest()[:12],
               "genesis_time":time.strftime("%Y-%m-%dT%H:%M:%SZ",time.gmtime()),
               "validators":[{"consensus_key_hex":i["ConsensusKey"],"account":address(i["Slot"])} for i in ids]}
-        genesis=root/"genesis.json";genesis.write_bytes(sp.check_output([builder],input=json.dumps(spec).encode(),timeout=60))
+        genesis=root/"genesis.json";genesis.write_bytes(sp.check_output([builder],input=json.dumps(spec).encode(),cwd=Path(__file__).resolve().parents[1],timeout=60))
         gp,rp=sha(genesis),sha(roster)
         run("bind",1,genesis,roster,"0"*64,rp,ok=False)
         for i in range(1,5):run("bind",i,genesis,roster,gp,rp)

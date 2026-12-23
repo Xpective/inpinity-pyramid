@@ -1519,3 +1519,8 @@ Four typed staged SDK messages connect persisted policy to signer-annotated admi
 ### Phase 52D.5D — Same-Root Authority Observation
 
 Corrected full cold successor isolated network passed (36 exact record comparisons, fresh start 615, later admission 703). Add read-only policy head/current/predecessor state proof and whole-prefix absence, explicit signed-header CLI anchor contract, signed ABCI proof regressions. No latest-tip, complete-history or execution authority claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5d--cryptographic-authority-observations).
+
+
+### Phase 52D.5E — Two-Peer Same-State Authority Witness
+
+52D.5D integrated on main. Bounded policy evidence collection, dual Go verification, exact same-state private head binding and signed disposable policy transition drill. Manual scoped outbox authorization not yet integrated. Correct native Genesis builder fixture cwd; new CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5e--two-peer-policy-observations-and-outbox-context-binding).

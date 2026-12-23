@@ -4169,3 +4169,8 @@ not an independent security audit or closure of any formal gate;
 release scope and order are proposed, not owner-approved. No AI or
 optional ecosystem feature gains economic rights or launch authority.
 Python and JS fail-closed coverage tests added. CI still pending.
+
+
+### Phase 52D.5E two-peer policy evidence
+
+52D.5D integrated as 995cddf. 52D.5C repository 51422001540 passed; native network/snapshot jobs passed, isolated AI network pending. Ordinary Go failed nativegenesisbuild artifact path; fix explicit chain cwd. Add dual verified policy observation and private head same-state binding, five signed disposable policy states, mixed-root rejection. New CI required. No manual scoped outbox authorization, independent trust, production activation or migration. F1–F6 and H1–H10 binding.
