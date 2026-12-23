@@ -353,6 +353,11 @@ def run(args):
         if args.expected is not None:
             raise ValueError("pyramid-controls is read-only research")
         return pyramid_controls.run(args.trials)
+    if args.command == "mathematical-cycle":
+        if args.expected is not None:raise ValueError("research cycle uses explicit pins")
+        from knowledge import mathematical_cycle
+        return mathematical_cycle.run(args.home,args.action,args.selection,args.selection_pin,args.request,args.request_pin,
+                                      args.journal,args.head,args.cycle_pin,args.reason,args.confirm)
     if args.command == "mathematical-hypothesis":
         if args.expected is not None:raise ValueError("hypotheses use explicit pins")
         from knowledge import mathematical_hypotheses
@@ -602,6 +607,11 @@ def main():
     sky.add_argument("--catalogue-pin", required=True)
     sky.add_argument("--star", action="append", required=True)
     sky.add_argument("--slots", type=int, default=1000000)
+    mc=commands.add_parser("mathematical-cycle",help="review, explicitly record or replay versioned mathematical findings")
+    mc.add_argument("action",choices=("review","record","verify"))
+    for name in ("selection","request","journal"):mc.add_argument("--"+name,type=Path)
+    for name in ("selection-pin","request-pin","head","cycle-pin","reason"):mc.add_argument("--"+name)
+    mc.add_argument("--confirm",action="store_true")
     mh=commands.add_parser("mathematical-hypothesis",help="review a bounded mathematical question")
     mh.add_argument("--selection",type=Path,required=True)
     mh.add_argument("--selection-pin",required=True)

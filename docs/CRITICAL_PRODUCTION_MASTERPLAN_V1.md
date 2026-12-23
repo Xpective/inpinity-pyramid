@@ -3410,3 +3410,41 @@ inspection.
 ### T1.1/T1.2 — bounded hybrid study and independent annual fixtures (23.12.2026)
 
 See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). Offline module and tests reuse existing Pool, actual validator allocation and bounded zero-bonus budget ladder; 15 JS/Go/Python integer vectors and 140 independently generated annual accounting rows (51,100 daily reconciliations), four previous scenarios across five ceilings. Public LP excluded in pilot; fixture gates assumed, not authenticated. No-buy stress unchanged; growth maximum ceiling falls to Phi on six days. New repository/Go CI pending. No new mint/keeper wiring, no economic activation, no formal gate closure. Full adaptive risk controller, adversarial matrix and T2/T3 remain open. Prior adaptive-planning CI 51358743821/51358743819 successful.
+
+
+### Certification 27 — portable Pi/Phi worker recovery and reviewed finding revisions
+
+Certification 26 2bcae46 passed both workflows (51359543831 and
+51359543908). AI keeper boundary correction 3dc1663 also passed both
+workflows. Preserve parallel offline zero-bonus Pi/Phi liquidity
+settlement and seven-year model on main.
+
+Changes 109–111:
+- Extend existing mathematical age sidecar with v2 portable worker
+  inventory (v1 source-free format retained). Embed plan, roster,
+  assignment, ordered signed contributions and pinned review history.
+  Reconstruct work parts from the signed envelopes, then replay
+  signatures, complete arithmetic, history and certificate through
+  the existing protocol. Bound worker source inventory to 32 MiB,
+  sidecar plaintext to 40 MiB; no private keys or arbitrary archived
+  paths extracted. Paired recovery rebases worker source references.
+  Test actual age recovery after deleting original sources, using
+  a 100-digit fixture; full two-million-digit portable recovery not
+  measured. No new registered ranges or production authority.
+- Append-only finding journal (16 revisions) with retained external
+  head, explicit reason, exact report replay from prior pinned
+  selections, stable question identity and immutable previous
+  evidence. Fibonacci primality can gain stronger prime coverage
+  under the same question. Contradictory decisive results or rollback
+  fail closed rather than silently rewrite mathematics. Single local
+  coordinator; prior input files must remain available.
+- Explicit mathematical-cycle review/record/verify CLI. Review may
+  propose a larger bounded prime-list task after insufficient coverage;
+  no automatic task execution, signing, certificate admission or model
+  training. Record requires exact cycle pin and confirmation; replays
+  historical revisions. New tasks use existing quorum/admission flow.
+  Regression checks inconclusive to established, tampering, stale head,
+  no-op and decisive regression. New CI pending.
+
+No live migration, rewards, autonomous learning, production activation
+or formal F/H gate closure.
