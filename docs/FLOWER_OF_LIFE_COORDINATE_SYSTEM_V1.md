@@ -805,3 +805,8 @@ Four private admitted windows capture actual evolving synthetic lesson state thr
 ## 52. Production Admission Review (52A)
 
 Source-specific read-only release inventory identifies regular app registration, complete application archive, historical authority and long-horizon record capacity as blockers. Fix the 51E disposable interval allowlist failure without changing live timing. No production authorization. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52a--production-readiness-and-release-blockers).
+
+
+### 52B. Budget Telemetry Without Authority
+
+Measure actual selected local knowledge stages and observed block margins in disposable integration, plus candidate Go handler gas. Measurement output is diagnostic, not consensus input or admission authority. No timing or gas policy change, no live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52b--measured-admission-and-recovery-budgets).

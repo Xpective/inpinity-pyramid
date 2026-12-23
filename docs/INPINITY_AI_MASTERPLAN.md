@@ -1464,3 +1464,8 @@ Every admitted private window 100/200/400/500 now uses the actual orchestrator, 
 ## Phase 52A — AI Release Boundary Inventory
 
 Read-only source review and exact archive capacity forecast; ten blocked/open gates. Normal app wiring, complete SDK Genesis codec, historical authority compatibility and scalable archives remain production blockers. 51E isolated drill failed before validator start because 1s interval was not allowlisted; fix and regression included. No activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52a--production-readiness-and-release-blockers).
+
+
+### Phase 52B — Budget Telemetry Without Authority
+
+Instrument real disposable orchestration, replica, evidence, both reviews and restore, retaining actual block margins and inclusion heights; add metered candidate Go handler samples and independent local orchestrator timing. No timings claimed until CI produces them, no production fee/deadline decision. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52b--measured-admission-and-recovery-budgets).

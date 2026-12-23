@@ -48,7 +48,11 @@ class OrchestratorTests(unittest.TestCase):
         return g.run(report(),"",self.plan,**options)
 
     def test_real_cycle_and_no_overwrite(self):
-        result=self.run_cycle()
+        from knowledge_cycle_timing import Timing
+        timing=Timing()
+        with timing.measure("orchestrate"):
+            result=self.run_cycle()
+        print("AI_LOCAL_CAPTURE_SEAL_REPLAY_MS", (timing.values["orchestrate"]+999999)//1000000, flush=True)
         self.assertTrue(result["dual_recipient_replay_verified"])
         self.assertTrue(result["fresh_reconciliation_required"])
         self.assertFalse(result["execution_authorized"])

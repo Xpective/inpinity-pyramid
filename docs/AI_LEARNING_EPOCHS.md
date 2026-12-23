@@ -2971,3 +2971,57 @@ python3 -B -m unittest discover -s chain/scripts -p test_disposable_interval.py 
 ```
 New CI required. Source checks and diagnostic regression do not
 remove the identified release blockers.
+
+
+### Phase 52B — Measured admission and recovery budgets
+
+52A de9ee49 repository CI 51285330810 passed, including source
+inventory and explicit disposable interval regression. Its Go
+workflow 51285330802 remains in progress; native P2P follower,
+native memo fixture and independent SDK snapshot recovery jobs
+passed. The corrected 51E four-cycle drill is still running in
+the examined workflows. No end-to-end pass inferred from local
+tests. Preserve concurrent P0 changes through e52bf02.
+
+**Super-Idee — Budget Telemetry Without Authority:** use a
+fixed-stage monotonic timer in the existing disposable network
+fixture. Record actual completed orchestration (capture/seal/
+dual replay/outbox), replica export, fresh evidence collection,
+first review, repeated review/message export, and isolated
+restore durations, with integer ceiling milliseconds. Per-window
+report also includes verified observation header, RPC tip
+observed immediately before test signing, actual inclusion
+height, remaining block margin and observation-to-inclusion
+distance. Measured pre-sign stage sum excludes intermediate
+work, source lesson mutation, signing and broadcasting; it is
+not full elapsed wall time. It does not derive a time deadline
+from the nominal block interval. Failed/incomplete stages do
+not emit a successful complete timing report. The aggregate
+network report contains no keys, private pins, source paths or
+learning content. A local real capture/seal/replay/outbox test
+also prints the measured orchestrator duration independently
+of network test success.
+
+Add tagged Go diagnostic TestKnowledgeAdmissionGasStudy: use
+fresh SDK context meters for first and second valid public
+and private message-handler calls, log proof bytes, explicit
+candidate gas charge and consumed gas, and exercise a malformed
+maximum-sized 65,536-byte witness with no head change. This is
+handler/store gas, excludes ante/signature and complete
+transaction overhead, and is not a worst-case valid witness
+benchmark. Existing charges 50,000+10 per witness byte and
+25,000 private remain unchanged. No fee decision or gas limit
+increase. The test only runs under the existing candidate tag.
+No clock or performance value enters consensus state.
+
+Exact timer regressions check rounding, incomplete/failed
+stages and admission height consistency. Network and Go tests
+must actually run before quoting measurements. No fabricated
+latency, extrapolated TPS or production deadline guarantee.
+The provisional 180-second signed header age and 12-block
+margin remain unchanged. Next: evaluate measured sample
+results, include larger valid witness/storage workloads and
+independent slower machines, then stable governance/delegation
+design (52C). Complete app genesis/streaming archive and
+upgrade migration remain blocked (52D). F1–F6 and H1–H10
+remain binding. No production authorization or live migration.

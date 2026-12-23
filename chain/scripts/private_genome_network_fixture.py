@@ -14,6 +14,7 @@ import knowledge_cycle_orchestrator as orchestrator
 import knowledge_cycle_replica as replica
 import knowledge_cycle_admission as admission
 from knowledge import learning_core
+from knowledge_cycle_timing import Timing
 from test_active_coordinated_genome import fixture_args
 
 WINDOWS=(100,200,400,500)
@@ -51,34 +52,40 @@ class EncryptedNetworkFixture:
             core,_=learning_core.transact(self.args["databases"]["lessons"],[item],
                                            expected=self.args["expected_lesson_head"])
             self.args["expected_lesson_head"]=core.head
+        timing=Timing()
         config=json.loads(json.dumps(self.args,default=str))
         config_pin=orchestrator.c.pin(orchestrator.SCHEMA+".config",config)
-        result=orchestrator.run(report,previous,plan["plan_sha256"],root=self.cycles,config=config,
-                                expected_config=config_pin,primary=self.keys[0],recovery=self.keys[1])
+        with timing.measure("orchestrate"):
+            result=orchestrator.run(report,previous,plan["plan_sha256"],root=self.cycles,config=config,
+                                    expected_config=config_pin,primary=self.keys[0],recovery=self.keys[1])
         require(result["dual_recipient_replay_verified"] and not result["execution_authorized"],
                 "orchestrator profile")
         source=self.cycles/str(window);target=self.replicas/str(window)
-        proof=replica.create(source,target,result["cycle_sha256"],*self.keys,allow_same_device=True)
+        with timing.measure("replicate"):
+            proof=replica.create(source,target,result["cycle_sha256"],*self.keys,allow_same_device=True)
         require(proof["two_recipient_replays_verified"],"replica export replay")
         health=json.loads((source/"health.json").read_bytes())
         version=health["components"]["lessons"]["version"]
         require(version==str(len(self.epochs)+1),"actual lesson progression")
         # Use a real fresh observation from both peers linked to the plan
         # header, not a simulated report or arbitrary RPC-advertised anchor.
-        drill.wait(plan["observed_header"]+2)
-        tips=[number(node[-1]("status")["sync_info"]["latest_block_height"]) for node in drill.nodes[:2]]
-        last=min(tips)-1
-        require(plan["observed_header"]<last<=window+88,"fixture admission margin")
-        evidence=[capture(node[-1],drill.network,plan["observed_header"],last,drill.head is None)
-                  for node in drill.nodes[:2]]
+        with timing.measure("collect_evidence"):
+            drill.wait(plan["observed_header"]+2)
+            tips=[number(node[-1]("status")["sync_info"]["latest_block_height"]) for node in drill.nodes[:2]]
+            last=min(tips)-1
+            require(plan["observed_header"]<last<=window+88,"fixture admission margin")
+            evidence=[capture(node[-1],drill.network,plan["observed_header"],last,drill.head is None)
+                      for node in drill.nodes[:2]]
         kwargs=dict(source=source,replica_dir=target,expected_cycle=result["cycle_sha256"],
                     expected_replica=proof["replica_sha256"],primary=self.keys[0],recovery=self.keys[1],
                     network=drill.network,authority=drill.actor,anchor=plan["observed_block"],
                     anchor_height=plan["observed_header"],last_height=last,trusting_seconds=86400,
                     allow_same_device_test=True)
-        reviewed=admission.review(evidence,**kwargs)
+        with timing.measure("review"):
+            reviewed=admission.review(evidence,**kwargs)
         require("unsigned_message" not in reviewed and not reviewed["execution_authorized"],"first review profile")
-        released=admission.review(evidence,expected_review=reviewed["review_sha256"],**kwargs)
+        with timing.measure("export"):
+            released=admission.review(evidence,expected_review=reviewed["review_sha256"],**kwargs)
         work_dir=source/"outbox"/str(window)
         work=cycle.load_work(work_dir,result["work_sha256"])
         require(released["unsigned_message"]==work["message"] and not released["signed"] and not released["broadcast"],
@@ -86,6 +93,7 @@ class EncryptedNetworkFixture:
         current=max(number(node[-1]("status")["sync_info"]["latest_block_height"]) for node in drill.nodes[:2])
         require(current<=window+88,"test signing margin exhausted after replay")
         self.epochs[window]={"source":source,"replica":target,"result":result,"replica_pin":proof["replica_sha256"],
+                "timing":timing,"observed_header":last,"pre_sign_tip":current,
                 "version":version,"lesson_head":self.args["expected_lesson_head"],
                 "message":work["message"],"original_opening":(work_dir/"opening.json").read_bytes(),
                 "original_work":(work_dir/"work.json").read_bytes(),"admitted":False}
@@ -105,15 +113,16 @@ class EncryptedNetworkFixture:
         require(list(self.epochs)==list(WINDOWS) and [r[0] for r in records]==list(WINDOWS),
                 "multi-epoch recovery coverage")
         self.keys[0].unlink()
-        versions=[]
-        for window,_,_,record,_,_ in records:
+        versions=[];timings=[]
+        for window,at,_,record,_,_ in records:
             epoch=self.epochs[window];result=epoch["result"]
             require(epoch["admitted"] and not epoch["source"].exists() and
                     record["CommitmentSHA256"]==epoch["message"]["commitment_sha256"] and
                     record["PreviousRecordSHA256"]==epoch["message"]["expected_previous_record_sha256"],
                     "authenticated record differs from recovered epoch")
             dest=self.root/("restored-"+str(window))
-            checked=replica.verify(epoch["replica"],epoch["replica_pin"],result["cycle_sha256"],self.keys[1],dest)
+            with epoch["timing"].measure("restore"):
+                checked=replica.verify(epoch["replica"],epoch["replica_pin"],result["cycle_sha256"],self.keys[1],dest)
             require(checked["archive_replay_verified"] and checked["encrypted_metadata_verified"] and
                     checked["commitment_sha256"]==record["CommitmentSHA256"],"replica record binding")
             require((dest/"work/opening.json").read_bytes()==epoch["original_opening"] and
@@ -125,10 +134,11 @@ class EncryptedNetworkFixture:
                 require((dest/"state"/path).is_file(),"missing restored component")
             require(any((dest/"state/models/models").glob("*.json")),"missing recovered model")
             versions.append(epoch["version"])
+            timings.append(epoch["timing"].report(window,epoch["observed_header"],epoch["pre_sign_tip"],at))
         require(versions==["1","2","3","4"] and len({e["lesson_head"] for e in self.epochs.values()})==4,
                 "distinct restored learning states")
         return {"encrypted_fixture_replay_verified":True,"recovery_recipient_verified":True,
                 "original_cycles_removed":4,"outbox_nonce_retained":True,"private_openings_match_authenticated_records":True,
-                "restored_lesson_versions":versions,"restored_components_per_window":5,
+                "cycle_timings":timings,"restored_lesson_versions":versions,"restored_components_per_window":5,
                 "same_device_fixture_mode":True,"historical_learning_existence_verified":False,
                 "owner_data_used":False,"production_authorized":False}

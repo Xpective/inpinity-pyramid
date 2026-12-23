@@ -2868,3 +2868,8 @@ uses inpinity-native-release-review, not the older overlay Genesis test ID. Keep
 bilateral chain identity check, no relaxed acceptance. 2362ffe job
 158420216641 also completed scheduled migration step 23 SUCCESS.
 New CI required for certificate artifact.
+
+
+### Phase 52B admission and recovery measurement candidate
+
+52A de9ee49 repository 51285330810 passed; Go pending, native P2P follower/memo/snapshot jobs passed. Corrected 51E network drill pending. Preserve e52bf02. Add fixed-stage monotonic timings and observed block margins in actual disposable drill, local orchestrator duration and tagged SDK handler gas samples including maximum-size malformed witness. New CI required; no worst-case guarantee, consensus clock, fee change, production authority, P0 closure or migration. F1–F6 and H1–H10 remain binding.

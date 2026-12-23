@@ -60,6 +60,7 @@ jobs:
           python -B -m unittest discover -s chain/scripts -p test_private_genome_cycle.py -v
           python -B -m unittest discover -s chain/scripts -p test_ai_production_review.py -v
           python -B chain/scripts/ai_production_review.py
+          python -B -m unittest discover -s chain/scripts -p test_knowledge_cycle_timing.py -v
           python -B -m unittest discover -s chain/scripts -p test_disposable_interval.py -v
           python -B -m unittest discover -s chain/scripts -p test_knowledge_evolution_dashboard.py -v
           python -B -m unittest discover -s chain/scripts -p test_knowledge_evolution_collect.py -v
