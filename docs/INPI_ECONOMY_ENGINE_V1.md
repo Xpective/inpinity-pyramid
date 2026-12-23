@@ -680,3 +680,10 @@ committed client/consensus-state proofs and six source Monetary proofs
 cross loopback HTTP. Full packet lifecycle remains the existing same-
 process HTTP regression; separate-process packet relay and standalone
 relayer not yet claimed. New CI pending; no live change.
+
+Separate-process IBC handshake candidate extends the proven committed
+bilateral client regression with eight signed connection/channel
+transitions, eight source memberships, sixteen client/consensus and
+twelve Monetary memberships. No connected controller SDK app; actual
+remote Msg execution and signed historical proofs. Full packet lifecycle
+across OS processes and standalone relayer remain open; CI pending.

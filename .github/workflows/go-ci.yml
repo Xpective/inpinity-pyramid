@@ -132,8 +132,22 @@ jobs:
       - name: Bilateral native IBC clients across separate OS processes
         env:
           INPINITY_NATIVE_IBC_PROCESS_REPORT: ${{ runner.temp }}/native-ibc-process-review.json
-        run: go test -mod=readonly -tags=native_ibc_process_review -count=1 -timeout 4m -v -run '^TestNativeIBCTwoProcessClients$' ./app
-        timeout-minutes: 5
+        run: |
+          go test -mod=readonly -tags=native_ibc_process_review -count=1 -timeout 5m -v -run '^TestNativeIBCTwoProcessClients$' ./app
+          python - "$INPINITY_NATIVE_IBC_PROCESS_REPORT" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          h=r["handshake"]
+          assert len(set(r["worker_pids"]+[r["controller_pid"]]))==3
+          assert r["separate_os_processes"] is True
+          assert len(h["Receipts"])==8 and h["ClientUpdates"]==8 and h["StateMemberships"]==8
+          assert h["ClientConsensusMemberships"]==16 and h["MonetaryMemberships"]==12
+          assert all(h[k] is True for k in ("BothConnectionsOpen","BothChannelsOpen",
+              "WrongConnectionPathRejected","WrongChannelVersionRejected","ReplayRejected",
+              "NativeLedgerConserved","InitialSendSequencesVerified"))
+          assert h["PacketRelayCompleted"] is False and h["ProductionAuthorized"] is False
+          PY
+        timeout-minutes: 6
       - name: Retain separate-process IBC evidence
         uses: actions/upload-artifact@v4
         with:

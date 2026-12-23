@@ -111,7 +111,7 @@ func TestNativeIBCProcessWorker(t *testing.T){
  n.network=s.Network;n.genesisPin=reviewSHA(doc.AppState)
  require.NoError(t,withNativeReviewOptions(n,db,func(a *App)(retErr error){
   require.Zero(t,a.LastBlockHeight(),"fresh worker database required")
-  ctx,cancel:=context.WithTimeout(context.Background(),150*time.Second);defer cancel()
+  ctx,cancel:=context.WithTimeout(context.Background(),210*time.Second);defer cancel()
   node,err:=cmtnode.NewNodeWithContext(ctx,cfg,signer,nk,
    proxy.NewLocalClientCreator(server.NewCometABCIWrapper(a)),cmtnode.DefaultGenesisDocProviderFunc(cfg),
    cmtcfg.DefaultDBProvider,cmtnode.DefaultMetricsProvider(cfg.Instrumentation),cmtlog.NewNopLogger())
@@ -149,12 +149,12 @@ type ibcProcessDirection struct{
 }
 
 // This independent regression crosses the process boundary for the
-// bilateral signed client phase. The existing same-process HTTP test
-// remains responsible for complete handshake and packet lifecycle.
+// bilateral signed client and handshake phases. The existing same-process
+// HTTP test remains responsible for the complete packet lifecycle.
 // Parent's SDK app is only an empty codec/signing context, never a
 // connected node or a reader of worker databases.
 func TestNativeIBCTwoProcessClients(t *testing.T){
- ctx,cancel:=context.WithTimeout(context.Background(),120*time.Second);defer cancel()
+ ctx,cancel:=context.WithTimeout(context.Background(),180*time.Second);defer cancel()
  root,err:=os.MkdirTemp("",ibcProcessPrefix);require.NoError(t,err)
  t.Cleanup(func(){_ = os.RemoveAll(root)})
  root,err=filepath.EvalSymlinks(root);require.NoError(t,err)
@@ -186,7 +186,7 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
   t.Helper()
   raw,err:=json.Marshal(s.spec);require.NoError(t,err)
   logs,err:=os.OpenFile(filepath.Join(s.home,"worker.log"),os.O_CREATE|os.O_EXCL|os.O_WRONLY,0600);require.NoError(t,err)
-  cmd:=exec.Command(exe,"-test.run=^TestNativeIBCProcessWorker$","-test.v","-test.timeout=3m")
+  cmd:=exec.Command(exe,"-test.run=^TestNativeIBCProcessWorker$","-test.v","-test.timeout=4m")
   cmd.Env=append(os.Environ(),ibcProcessEnv+"=1")
   cmd.Stdin=bytes.NewReader(raw);cmd.Stdout=logs;cmd.Stderr=logs
   require.NoError(t,reservation.Close())
@@ -248,7 +248,7 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
  require.NoError(t,withNativeRelease(func(codec *App)error{
   require.Zero(t,codec.LastBlockHeight())
   cdc:=codec.AppCodec()
-  proof:=func(s *ibcRemoteSide,h int64,store string,key,root []byte)[]byte{
+  capture:=func(s *ibcRemoteSide,h int64,store string,key,root []byte)(money.MonetaryStateValue,[]byte){
    t.Helper()
    result,err:=s.rpc.ABCIQueryWithOptions(ctx,"/store/"+store+"/key",key,cmtclient.ABCIQueryOptions{Height:h,Prove:true})
    require.NoError(t,err);require.NotNil(t,result)
@@ -259,7 +259,12 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
    require.NoError(t,mp.VerifyMembership(commitmenttypes.GetSDKSpecs(),commitmenttypes.NewMerkleRoot(root),path,q.Value))
    bad:=bytes.Clone(q.Value);bad[0]^=1
    require.Error(t,mp.VerifyMembership(commitmenttypes.GetSDKSpecs(),commitmenttypes.NewMerkleRoot(root),path,bad))
-   return q.Value
+   raw,err:=cdc.Marshal(&mp);require.NoError(t,err)
+   require.NotEmpty(t,raw);require.LessOrEqual(t,len(raw),1024*1024)
+   return money.MonetaryStateValue{Key:q.Key,Value:q.Value,Proof:q.ProofOps},raw
+  }
+  proof:=func(s *ibcRemoteSide,h int64,store string,key,root []byte)[]byte{
+   v,_:=capture(s,h,store,key,root);return v.Value
   }
   send:=func(s *ibcRemoteSide,msg sdk.Msg,ok bool)(int64,string){
    t.Helper()
@@ -331,11 +336,12 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
    return ibcProcessDirection{src.spec.Network,dst.spec.Network,ct,ut,hex.EncodeToString(next.AppHash),hex.EncodeToString(dest.AppHash),h,uh,3,true,true}
   }
   ab,ba:=relay(a,b),relay(b,a);require.NotEqual(t,ab.SourceAppHash,ba.SourceAppHash)
+  handshake:=rehearseIBCProcessHandshake(t,codec,a,b,send,wait,header,capture)
   require.Zero(t,codec.LastBlockHeight())
   binary,err:=executablePin();require.NoError(t,err)
   raw,err:=json.Marshal(map[string]any{"schema":"inpinity.native-ibc-process-review.v1","test_binary_sha256":binary,"genesis_root":money.GenesisRoot,
    "worker_pids":[]int{a.pid,b.pid},"controller_pid":os.Getpid(),"genesis_sha256":[]string{a.spec.GenesisPin,b.spec.GenesisPin},
-   "directions":[]ibcProcessDirection{ab,ba},"separate_os_processes":true,"relay_transport":"loopback_http_jsonrpc",
+   "directions":[]ibcProcessDirection{ab,ba},"handshake":handshake,"separate_os_processes":true,"relay_transport":"loopback_http_jsonrpc",
    "public_rpc_enabled":false,"packet_relay_completed":false,"external_relayer":false,"independent_operators_authenticated":false,"production_authorized":false})
   require.NoError(t,err)
   if output:=os.Getenv("INPINITY_NATIVE_IBC_PROCESS_REPORT");output!=""{require.NoError(t,localExclusive(output,raw))}

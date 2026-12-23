@@ -3126,3 +3126,24 @@ Three changes:
 
 New CI pending; no new registered digits, production authority, live
 migration, token rewards or formal gate closure.
+
+
+### Separate-process signed IBC handshake candidate (H2.5/H2.7/F6)
+758c9b4 and cddf5b1 all nine CI jobs SUCCESS (51330851324/51330851376
+and 51331151237/51331151177). Separate-process signed bilateral clients,
+full same-process HTTP packet lifecycle, migration and supply review
+passed. Base 9be381d retained, including persistent range worker
+checkpoints and historical proof export; latest base CI still running
+at review. Extend the existing tagged two-worker/controller fixture with
+actual signed Connection and Channel INIT/TRY/ACK/CONFIRM. Read all
+states over loopback HTTP RPC against real signed successor roots;
+controller keeps only an empty SDK codec/signing app. Eight transitions,
+eight client updates, eight source memberships, sixteen destination
+client and consensus memberships and twelve initial/final Monetary
+memberships with exact native emission reconciliation. Reject wrong
+connection path, channel version, and repeated ACK/CONFIRM; both
+channels OPEN and initial send sequence proved. Bounded extended
+worker/test timeouts; CI validates report fields. Same-process HTTP
+suite retained; cross-process packet relay, durable standalone relayer,
+independent operators and formal release approval still open. No live
+migration, ordinary daemon or Genesis changes. New CI pending.
