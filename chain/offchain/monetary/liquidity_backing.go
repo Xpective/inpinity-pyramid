@@ -1,0 +1,77 @@
+package monetary
+
+import (
+ "fmt"
+ "math/big"
+)
+
+// Review-only accounting. The caller must independently verify the reward
+// receipt and obtain the before/after balances from the same atomic bank
+// context. No credit from a projection alone, no mint or transfer authority.
+type LiquidityFundingBalances struct {
+ Validators, LongTerm, Hybrid, Matching, Supply string
+}
+type LiquidityFundingState struct {
+ Budget LiquidityBudgetState
+ LongFunded, MatchingFunded string
+ RemainingCapacity string
+}
+func NewLiquidityFundingState(capacity string)(LiquidityFundingState,error){
+ n,e:=budgetInt(capacity)
+ if e!=nil{return LiquidityFundingState{},e}
+ // 15B cumulative ceiling, with the original 100M principal counted.
+ limit,_:=new(big.Int).SetString("14900000000000000000000000000",10)
+ if n.Cmp(limit)>0{return LiquidityFundingState{},fmt.Errorf("capacity exceeds review ceiling")}
+ return LiquidityFundingState{NewLiquidityBudget(),"0","0",capacity},nil
+}
+
+// ReconcileLiquidityFunding computes the existing A/70-20-10 split from
+// the scheduled validator allocation in a completed reward receipt.
+// Before is AFTER that issuance, but before the candidate transfers.
+// This narrow candidate allows no LongTerm/Matching withdrawals.
+func ReconcileLiquidityFunding(p LiquidityBudgetPolicy,s LiquidityFundingState,ordinal uint64,
+ validatorAllocation string,before,after LiquidityFundingBalances)(LiquidityFundingState,error){
+ if _,e:=s.Budget.validate(p);e!=nil{return s,e}
+ raw:=[]string{s.LongFunded,s.MatchingFunded,s.RemainingCapacity,validatorAllocation,
+  before.Validators,before.LongTerm,before.Hybrid,before.Matching,before.Supply,
+  after.Validators,after.LongTerm,after.Hybrid,after.Matching,after.Supply}
+ v:=make([]*big.Int,len(raw))
+ for i,value:=range raw{n,e:=budgetInt(value);if e!=nil{return s,e};v[i]=n}
+ limit,_:=new(big.Int).SetString("14900000000000000000000000000",10)
+ funded,_:=budgetInt(s.Budget.Funded)
+ total:=budgetAdd(budgetAdd(v[0],v[1]),budgetAdd(funded,v[2]))
+ if total.Cmp(limit)>0||v[0].Cmp(v[5])!=0||v[1].Cmp(v[7])!=0||
+  before.Hybrid!=s.Budget.Balance||v[4].Cmp(v[3])<0||v[8].Cmp(v[13])!=0{
+  return s,fmt.Errorf("unbacked funding or capacity")
+ }
+ for _,b:=range [][]*big.Int{v[4:8],v[9:13]}{
+  sum:=new(big.Int)
+  for _,n:=range b{sum.Add(sum,n)}
+  if sum.Cmp(v[8])>0{return s,fmt.Errorf("balances exceed supply")}
+ }
+ allocation:=budgetMin(v[2],new(big.Int).Quo(new(big.Int).Mul(v[3],big.NewInt(5)),big.NewInt(100)))
+ hybrid:=new(big.Int).Quo(new(big.Int).Mul(allocation,big.NewInt(20)),big.NewInt(100))
+ matching:=new(big.Int).Quo(new(big.Int).Mul(allocation,big.NewInt(10)),big.NewInt(100))
+ long:=budgetSub(budgetSub(allocation,hybrid),matching)
+ if budgetSub(v[4],allocation).Cmp(v[9])!=0||budgetAdd(v[5],long).Cmp(v[10])!=0||
+  budgetAdd(v[6],hybrid).Cmp(v[11])!=0||budgetAdd(v[7],matching).Cmp(v[12])!=0{
+  return s,fmt.Errorf("actual reward transfer delta mismatch")
+ }
+ next,e:=s.Budget.Fund(p,ordinal,hybrid.String());if e!=nil{return s,e}
+ if next.Balance!=after.Hybrid{return s,fmt.Errorf("hybrid bank balance mismatch")}
+ return LiquidityFundingState{next,v[10].String(),v[12].String(),budgetSub(v[2],allocation).String()},nil
+}
+
+// ReviewLiquidityLPCoverage reconciles actual LP token supply and custody
+// balance with a recorded snapshot. Equal custody and supply do NOT prove
+// a permanent lock; a separate enforced withdrawal restriction is required.
+// A public share or a record/actual balance mismatch cannot enable hybrid.
+func ReviewLiquidityLPCoverage(snapshot LiquidityPoolSnapshot,supply,custody string)(bool,error){
+ if _,e:=LiquiditySnapshotPin(snapshot);e!=nil{return false,e}
+ s,e:=budgetInt(supply);if e!=nil{return false,e}
+ c,e:=budgetInt(custody);if e!=nil{return false,e}
+ if s.Sign()==0||c.Cmp(s)>0||supply!=snapshot.Shares||custody!=snapshot.LockedShares{
+  return false,fmt.Errorf("LP supply or custody mismatch")
+ }
+ return s.Cmp(c)==0,nil
+}
