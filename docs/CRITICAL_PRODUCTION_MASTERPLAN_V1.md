@@ -3821,3 +3821,38 @@ No live migration, standalone relayer or release gate closure; CI pending.
 ### Phase 52D.4B full AI Genesis cold successor candidate
 
 52D.4A repository 51409253363 passed; Go 51409253282 native networks and snapshots passed, ordinary/AI jobs pending. Preserve 7019b5c. Add disposable full SDK export and fresh four-node Genesis startup, all old processes stopped, moved unchanged signing files, start strictly above prior signatures (explicit at most two-height gap), exact nine-record comparison, new anchor head proof and later signed fixture. No cross-genesis signed history proof, full semantic module certification, production migration or gate closure. New CI required. F1–F6 and H1–H10 binding.
+
+
+### Certification 34 — scoped native mint firewall and deterministic four-operator Genesis rehearsal
+
+Certification 33 6244a00 repository checks passed (51408273312);
+Go 51408273298 running at initial review. Certification 32 Go
+51406146788 failed separate-process IBC journal wire decoding,
+not the native monetary single-process tests. Later relay wire
+correction and parallel AI export / IBC recovery work preserved.
+
+Changes 130–132:
+- Install scoped SDK mint restriction on native App.BankKeeper
+  before manual monetary/IBC assembly. One-use private in-process
+  ticket binds exact coin set, chain and height. Only monetary
+  scheduled issuance and restricted ICS20 voucher mint supply
+  the ticket. Earlier DI-resolved copies and raw SDK BurnCoins
+  (no symmetric restriction hook) remain open H2 obligations.
+  Regression probes direct raw mint denial, valid voucher mint
+  and burn, and detected raw native burn in discarded cache.
+  Key-rotation fee-pool behavior remains an open runtime question.
+- Public-only nativegenesisbuild constructs a separate review
+  chain from four consensus public keys, four account addresses
+  and explicit UTC time. Sort identities, distinct delegations,
+  fixed synthetic 10 liquid + 1 bonded per operator. Existing
+  canonical artifact and account validation reused. No private
+  key generation/import by builder or allocation approval.
+- Existing isolated tagged four-process CometBFT network test
+  now consumes exact builder-produced Genesis for distinct
+  review chain, checks byte reproducibility under reversed
+  input order, four auth accounts/delegations, supply 44 INPI;
+  retains signed checkpoints, independent stores, full restart,
+  one/two-validator outage and state sync anchor checks.
+  All processes remain disposable, loopback-only on one host.
+New CI pending. No formal F/H gate closure, production or
+migration authorization, or change to existing live chain.

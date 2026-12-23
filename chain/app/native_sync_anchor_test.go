@@ -32,7 +32,7 @@ func nativeStateSyncAnchor(genesis []byte,pin string,expectedHeight int64,expect
  if len(genesis)==0||len(genesis)>64*1024*1024||reviewSHA(genesis)!=pin||expectedHeight<2||
   !localPinPattern.MatchString(expectedHash)||len(witnesses)<2||len(witnesses)>4{return out,fmt.Errorf("state sync anchor identity")}
  doc,err:=cmttypes.GenesisDocFromJSON(genesis);if err!=nil{return out,err}
- if doc.ChainID!=nativeReleaseNetwork||doc.InitialHeight!=1||len(doc.Validators)!=4{return out,fmt.Errorf("state sync review genesis")}
+ if (doc.ChainID!=nativeReleaseNetwork&&!nativeTestnetReviewPattern.MatchString(doc.ChainID))||doc.InitialHeight!=1||len(doc.Validators)!=4{return out,fmt.Errorf("state sync review genesis")}
  list:=[]*cmttypes.Validator{};signers:=map[string]bool{}
  for _,v:=range doc.Validators{
   if v.PubKey==nil||v.Power!=1||!bytes.Equal(v.Address,v.PubKey.Address())||signers[string(v.Address)]{return out,fmt.Errorf("state sync genesis validators")}

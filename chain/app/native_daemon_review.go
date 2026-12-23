@@ -256,12 +256,14 @@ func daemonPoint(ctx context.Context,a *App,rpc *cmtlocal.Local,h int64,vals *cm
   hex.EncodeToString(following.AppHash),pin,hex.EncodeToString(p.Root[:]),s,3,ibc},nil
 }
 
-func waitNativeHeight(ctx context.Context,rpc *cmtlocal.Local,h int64)error{
+func waitNativeHeight(ctx context.Context,rpc *cmtlocal.Local,h int64,network ...string)error{
+ expected:=nativeReleaseNetwork
+ if len(network)==1{expected=network[0]}
  ticker:=time.NewTicker(100*time.Millisecond);defer ticker.Stop()
  for{
   s,err:=rpc.Status(ctx)
   if err!=nil{return err}
-  if s.NodeInfo.Network!=nativeReleaseNetwork{return fmt.Errorf("unexpected native review chain")}
+  if s.NodeInfo.Network!=expected{return fmt.Errorf("unexpected native review chain")}
   if s.SyncInfo.LatestBlockHeight>=h&&!s.SyncInfo.CatchingUp{return nil}
   select{case <-ctx.Done():return ctx.Err();case <-ticker.C:}
  }

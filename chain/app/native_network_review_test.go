@@ -18,6 +18,8 @@ import (
  "time"
 
  sdkmath "cosmossdk.io/math"
+ "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
+ sdk "github.com/cosmos/cosmos-sdk/types"
  cmtcfg "github.com/cometbft/cometbft/config"
  cmtlog "github.com/cometbft/cometbft/libs/log"
  cmtjson "github.com/cometbft/cometbft/libs/json"
@@ -37,7 +39,7 @@ import (
 const networkWorkerEnv="INPINITY_DISPOSABLE_NATIVE_WORKER"
 
 type networkReviewSpec struct{
- Root,GenesisPin string
+ Root,GenesisPin,Network string
  IDs,Addresses []string
  Ports []int
  Index,Phase int
@@ -57,7 +59,9 @@ type networkReviewHeartbeat struct{ Height,Tick int64 }
 
 // The worker exists only in this explicitly tagged test binary. It never
 // accepts a user home, external network endpoints, or an imported signer.
+func networkReviewChain(s networkReviewSpec)string{if s.Network==""{return nativeReleaseNetwork};return s.Network}
 func workerConfig(s networkReviewSpec)(*cmtcfg.Config,error){
+ if s.Network!=""&&!nativeTestnetReviewPattern.MatchString(s.Network){return nil,fmt.Errorf("invalid testnet review network")}
  temp,err:=filepath.EvalSymlinks(os.TempDir());if err!=nil{return nil,err}
  real,err:=filepath.EvalSymlinks(s.Root)
  if err!=nil||real!=s.Root||filepath.Dir(real)!=temp||!strings.HasPrefix(filepath.Base(real),"inpinity-native-network-review-"){
@@ -116,10 +120,12 @@ func TestNativeNetworkReviewWorker(t *testing.T){
  genesisBytes,err:=boundedReviewRead(cfg.GenesisFile(),64*1024*1024);require.NoError(t,err)
  require.Equal(t,s.GenesisPin,reviewSHA(genesisBytes))
  doc,err:=cmttypes.GenesisDocFromJSON(genesisBytes);require.NoError(t,err)
- require.Equal(t,nativeReleaseNetwork,doc.ChainID);require.Equal(t,int64(1),doc.InitialHeight);require.Len(t,doc.Validators,4)
+ require.Equal(t,networkReviewChain(s),doc.ChainID);require.Equal(t,int64(1),doc.InitialHeight);require.Len(t,doc.Validators,4)
  list:=[]*cmttypes.Validator{}
- for i,v:=range doc.Validators{
-  require.Equal(t,int64(1),v.Power);require.Equal(t,s.Addresses[i],hex.EncodeToString(v.PubKey.Address()))
+ seen:=map[string]bool{}
+ for _,v:=range doc.Validators{
+  require.Equal(t,int64(1),v.Power);address:=hex.EncodeToString(v.PubKey.Address())
+  require.Contains(t,s.Addresses,address);require.False(t,seen[address]);seen[address]=true
   list=append(list,cmttypes.NewValidator(v.PubKey,v.Power))
  }
  vals:=cmttypes.NewValidatorSet(list)
@@ -130,7 +136,7 @@ func TestNativeNetworkReviewWorker(t *testing.T){
  pub,err:=signer.GetPubKey();require.NoError(t,err);require.Equal(t,s.Addresses[s.Index],hex.EncodeToString(pub.Address()))
  nk,err:=p2p.LoadNodeKey(cfg.NodeKeyFile());require.NoError(t,err);require.Equal(t,s.IDs[s.Index],string(nk.ID()))
  db,err:=dbm.NewGoLevelDB("application",filepath.Join(cfg.RootDir,"data"),nil);require.NoError(t,err);defer db.Close()
- n,err:=newNativeReleaseOptions(cfg.RootDir);require.NoError(t,err);n.genesisPin=reviewSHA(doc.AppState)
+ n,err:=newNativeReleaseOptions(cfg.RootDir);require.NoError(t,err);n.genesisPin=reviewSHA(doc.AppState);n.network=doc.ChainID
  var options []func(*baseapp.BaseApp)
  if s.SnapshotHeight!=0{options=append(options,networkSnapshotOption(t,cfg.RootDir))}
  require.NoError(t,withNativeReviewOptions(n,db,func(a *App)(retErr error){
@@ -148,7 +154,7 @@ func TestNativeNetworkReviewWorker(t *testing.T){
   stopped:=false
   defer func(){if !stopped{if e:=node.Stop();retErr==nil&&e!=nil{retErr=e}}}()
   rpc:=cmtlocal.New(node)
-  if err=waitNativeHeight(ctx,rpc,s.Target+2);err!=nil{return err}
+  if err=waitNativeHeight(ctx,rpc,s.Target+2,doc.ChainID);err!=nil{return err}
   if s.Prior!=nil{
    prior,err:=daemonPoint(ctx,a,rpc,s.Prior.Height,vals);if err!=nil{return err}
    require.Equal(t,*s.Prior,prior,"historical state changed on process restart")
@@ -161,7 +167,7 @@ func TestNativeNetworkReviewWorker(t *testing.T){
   signed,err:=cmtjson.Marshal(commit.SignedHeader);if err!=nil{return err}
   if err=writeReviewFile(reviewFile(s,"sync-witness.json"),nativeSyncWitness{s.IDs[s.Index],signed});err!=nil{return err}
   if s.SnapshotHeight!=0{
-   if err=waitNativeHeight(ctx,rpc,s.SnapshotHeight+4);err!=nil{return err}
+   if err=waitNativeHeight(ctx,rpc,s.SnapshotHeight+4,doc.ChainID);err!=nil{return err}
    snap,err:=daemonPoint(ctx,a,rpc,s.SnapshotHeight,vals);if err!=nil{return err}
    next,err:=daemonPoint(ctx,a,rpc,s.SnapshotHeight+2,vals);if err!=nil{return err}
    if _,err=a.SnapshotManager().Create(uint64(s.SnapshotHeight));err!=nil{return err}
@@ -188,8 +194,8 @@ func TestRegularNativeFourProcessNetwork(t *testing.T){
  root,err:=os.MkdirTemp("","inpinity-native-network-review-");require.NoError(t,err)
  t.Cleanup(func(){os.RemoveAll(root)})
  root,err=filepath.EvalSymlinks(root);require.NoError(t,err)
- specs:=networkReviewSpec{Root:root,Phase:1,Target:2}
- validators:=[]cmttypes.GenesisValidator{}
+ specs:=networkReviewSpec{Root:root,Phase:1,Target:2,Network:"inpinity-testnet-review-"+reviewSHA([]byte(root))[:12]}
+ spec:=NativeTestnetGenesisSpec{Network:specs.Network,GenesisTime:time.Now().UTC().Truncate(time.Second).Format(time.RFC3339)}
  listeners:=[]net.Listener{}
  for i:=0;i<4;i++{
   listener,err:=net.Listen("tcp","127.0.0.1:0");require.NoError(t,err);listeners=append(listeners,listener)
@@ -199,16 +205,23 @@ func TestRegularNativeFourProcessNetwork(t *testing.T){
   pv:=privval.GenFilePV(cfg.PrivValidatorKeyFile(),cfg.PrivValidatorStateFile());pv.Save()
   pub,err:=pv.GetPubKey();require.NoError(t,err)
   nk,err:=p2p.LoadOrGenNodeKey(cfg.NodeKeyFile());require.NoError(t,err)
-  validators=append(validators,cmttypes.GenesisValidator{Address:pub.Address(),PubKey:pub,Power:1})
+  account:=sdk.AccAddress(secp256k1.GenPrivKey().PubKey().Address())
+  spec.Validators=append(spec.Validators,NativeTestnetPublicValidator{ConsensusKey:hex.EncodeToString(pub.Bytes()),Account:account.String()})
   specs.IDs=append(specs.IDs,string(nk.ID()));specs.Addresses=append(specs.Addresses,hex.EncodeToString(pub.Address()))
  }
- state,err:=nativeDaemonGenesisSet(validators,productionGenesisArtifactsDir(t));require.NoError(t,err)
- doc:=cmttypes.GenesisDoc{GenesisTime:time.Now().UTC(),ChainID:nativeReleaseNetwork,InitialHeight:1,
-  ConsensusParams:cmttypes.DefaultConsensusParams(),Validators:validators,AppState:state}
- require.NoError(t,doc.ValidateAndComplete())
+ genesisBytes,err:=BuildNativeTestnetGenesis(spec,productionGenesisArtifactsDir(t));require.NoError(t,err)
+ reversed:=spec;reversed.Validators=append([]NativeTestnetPublicValidator(nil),spec.Validators...)
+ for i,j:=0,len(reversed.Validators)-1;i<j;i,j=i+1,j-1{reversed.Validators[i],reversed.Validators[j]=reversed.Validators[j],reversed.Validators[i]}
+ same,err:=BuildNativeTestnetGenesis(reversed,productionGenesisArtifactsDir(t));require.NoError(t,err);require.Equal(t,genesisBytes,same)
+ accounts,err:=InspectNativeGenesisAccounts(genesisBytes);require.NoError(t,err)
+ require.Equal(t,"44000000000000000000",accounts.Supply);require.Equal(t,"4000000000000000000",accounts.Bonded)
+ require.Equal(t,4,accounts.Accounts);require.Equal(t,4,accounts.Validators)
+ bad:=spec;bad.Network="inpinity-pyramid-1";_,err=BuildNativeTestnetGenesis(bad,productionGenesisArtifactsDir(t));require.Error(t,err)
+ bad=spec;bad.Validators=append([]NativeTestnetPublicValidator(nil),spec.Validators...);bad.Validators[1].Account=bad.Validators[0].Account
+ _,err=BuildNativeTestnetGenesis(bad,productionGenesisArtifactsDir(t));require.Error(t,err)
  for i:=0;i<4;i++{
   cfg:=reviewNodeConfig(filepath.Join(root,fmt.Sprintf("node%d",i)))
-  require.NoError(t,doc.SaveAs(cfg.GenesisFile()))
+  require.NoError(t,os.WriteFile(cfg.GenesisFile(),genesisBytes,0600))
   raw,err:=boundedReviewRead(cfg.GenesisFile(),64*1024*1024);require.NoError(t,err)
   if i==0{specs.GenesisPin=reviewSHA(raw)}else{require.Equal(t,specs.GenesisPin,reviewSHA(raw))}
  }
@@ -344,7 +357,7 @@ func TestRegularNativeFourProcessNetwork(t *testing.T){
  _,err=nativeStateSyncAnchor(genesis,specs.GenesisPin,q.Height+1,strings.Repeat("0",64),witnesses,now);require.Error(t,err)
  _,err=nativeStateSyncAnchor(genesis,specs.GenesisPin,q.Height+1,q.FollowingBlockHash,witnesses,now.Add(2*time.Hour));require.Error(t,err)
  report:=map[string]any{"schema":"inpinity.native-four-process-review.v1","state_sync_anchor":syncAnchor,"genesis_sha256":specs.GenesisPin,
-  "before":before,"outage_start":after,"after":recovered,"all_peers_agree":true,"all_processes_restarted":true,
+  "before":before,"outage_start":after,"after":recovered,"all_peers_agree":true,"all_processes_restarted":true,"public_spec_reproduced_exact_genesis":true,"genesis_account_review":accounts,"review_network":specs.Network,
   "three_validator_progress_blocks":threeProgress,"two_validator_halt_height":twoHalt,"halt_observation_seconds":5,
   "independent_operators_authenticated":false,"public_daemon_started":false,"production_authorized":false}
  raw,err:=json.Marshal(report);require.NoError(t,err);t.Log(string(raw))
