@@ -54,3 +54,44 @@ func ProtocolAt(height, initialHeight, startHeight int64, genesis *big.Int) (Pro
 	}
 	return out, nil
 }
+
+const MaxProtocolWindow = 4096
+
+// ProtocolWindowReview is a bounded, read-only projection of an inclusive
+// height range. It is not a committed-block proof, payout, or replay journal.
+type ProtocolWindowReview struct {
+ Blocks, GenesisReferences, ExtensionReferences, RewardBlocks uint64
+ GrossBefore, GrossAfter, Issued *big.Int
+}
+
+// ProtocolWindow uses exactly one candidate point per height, without any
+// transaction, sub-batch, or caller-provided reward count as an input.
+func ProtocolWindow(first, last, initialHeight, startHeight int64, genesis *big.Int) (ProtocolWindowReview, error) {
+ if first < 1 || last < first || first < initialHeight || last-first >= MaxProtocolWindow {
+  return ProtocolWindowReview{}, fmt.Errorf("invalid protocol window")
+ }
+ begin, err := ProtocolAt(first, initialHeight, startHeight, genesis)
+ if err != nil { return ProtocolWindowReview{}, err }
+ beforeOrdinal := begin.Ordinal
+ if beforeOrdinal > 0 { beforeOrdinal-- }
+ out := ProtocolWindowReview{GrossBefore: Project(beforeOrdinal, genesis).Gross, Issued: new(big.Int)}
+ for h := first; ; h++ {
+  p, err := ProtocolAt(h, initialHeight, startHeight, genesis)
+  if err != nil { return ProtocolWindowReview{}, err }
+  out.Blocks++
+  switch p.Status {
+  case "genesis_reference": out.GenesisReferences++
+  case "extension_unverified": out.ExtensionReferences++
+  }
+  if p.Issued.Sign() > 0 { out.RewardBlocks++ }
+  out.Issued.Add(out.Issued, p.Issued)
+  if h == last {
+   out.GrossAfter = Project(p.Ordinal, genesis).Gross
+   break // avoid signed height overflow at MaxInt64
+  }
+ }
+ if new(big.Int).Sub(out.GrossAfter, out.GrossBefore).Cmp(out.Issued) != 0 {
+  return ProtocolWindowReview{}, fmt.Errorf("protocol window gross delta mismatch")
+ }
+ return out, nil
+}

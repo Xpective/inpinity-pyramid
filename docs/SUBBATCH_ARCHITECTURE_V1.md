@@ -156,3 +156,8 @@ hashverketteten Headern durch CometBFT NewResults/LastResultsHash
 geprüft; vorheriger Abschnitt beschreibt den ersten Zwischencommit.
 Das Archivformat bleibt V0. Events/Logs außerhalb des deterministischen
 Commitments und unabhängige Chain-Trust-Verankerung bleiben offen.
+
+
+### P0 cross-domain regression: ISBP does not define the reward ordinal
+
+The existing offline protocol window is derived solely from explicit SDK heights, start profile and Genesis gross. The Python regression in test_native_p0.py varies all five ISBP groups, three synthetic inclusion sequences and two heights at the Genesis boundary (30 distinct roots expected). The reward window is unchanged. Raw transaction bytes do not prove execution success; this is a projection separation regression, not evidence that every native mint path is protected. No replay payout or second finality is introduced. CI execution pending.

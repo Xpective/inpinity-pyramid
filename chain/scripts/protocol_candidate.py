@@ -26,3 +26,28 @@ def protocol_at(height, initial, start, genesis):
                 row=coordinate["row"], position=coordinate["position"],
                 epoch=n.epoch(ordinal), scheduled=scheduled,
                 issued=min(scheduled, remaining))
+
+MAX_WINDOW = 4096
+
+
+def protocol_window(first, last, initial, start, genesis):
+    """Bounded inclusive height projection; no proof, state writes or payout."""
+    for value in (first, last, initial, start):
+        n.e.integer(value, 1, MAX_HEIGHT, "SDK height")
+    if last < first or first < initial or last - first >= MAX_WINDOW:
+        raise ValueError("invalid protocol window")
+    begin = protocol_at(first, initial, start, genesis)
+    before = n.project(max(0, begin["ordinal"] - 1), genesis)["gross"]
+    out = dict(blocks=0, genesis_references=0, extension_references=0,
+               reward_blocks=0, gross_before=before, issued=0)
+    for height in range(first, last + 1):
+        p = protocol_at(height, initial, start, genesis)
+        out["blocks"] += 1
+        out["genesis_references"] += int(p["status"] == "genesis_reference")
+        out["extension_references"] += int(p["status"] == "extension_unverified")
+        out["reward_blocks"] += int(p["issued"] > 0)
+        out["issued"] += p["issued"]
+    out["gross_after"] = n.project(p["ordinal"], genesis)["gross"]
+    if out["gross_after"] - before != out["issued"]:
+        raise ValueError("protocol window gross delta mismatch")
+    return out

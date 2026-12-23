@@ -165,3 +165,10 @@ Vergleich mit der bestehenden endlichen Genesis-Referenz, Startverschiebung,
 Genesis-Ende, zwei Halvings, Teilreward, erschöpftem Cap und int64-Grenze.
 Neue CI-Abnahme erforderlich. Keine Konsensregistrierung, kein Claim,
 keine Denom-Änderung, keine Migration. Alle DEC- und F/H-Gates bleiben offen.
+
+
+### Bounded Block/Slot/Reward Window Review (P0 candidate)
+
+The existing Go/Python point functions now expose a bounded inclusive window (1–4096 SDK heights; first >= initial). The caller must explicitly supply the start profile and Genesis gross; no transaction count, group size, wall clock, or mutable cursor is an input. For every height there is at most one candidate gross delta. The sum of per-height deltas must equal the difference of cumulative gross projections at the window boundaries. A window may include the pre-start block, the Genesis boundary, a halving, partial cap exhaustion or MaxInt64. Replay re-derives a report; split windows must meet at the same gross boundary. Reports are not additive across overlapping windows and never authorize payout. No authentication of committed heights or current bank state is implied.
+
+Two start profiles remain explicit. New matching Go/Python boundary cases (9), invalid inputs and split-window regressions, plus synthetic ISBP grouping independence test. Independent JavaScript BigInt arithmetic checked all 17 prior point vectors and all 9 new expected window cases; Go/Python repository test execution still pending. No new consensus hook, no state writes, no DEC-002/007/008 acceptance.

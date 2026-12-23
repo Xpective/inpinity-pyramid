@@ -101,3 +101,55 @@ class NativeP0Test(unittest.TestCase):
                      (1,1,1,n.CAP+1)):
             with self.assertRaises(ValueError):
                 protocol.protocol_at(*args)
+
+    def test_protocol_window_boundaries_and_split_replay(self):
+        import protocol_candidate as protocol
+        b = n.boundary(1)
+        m = protocol.MAX_HEIGHT
+        cases = (
+            (100, 102, 100, 100, 0, 3, 0, 3, 3*n.INITIAL),
+            (100, 102, 100, 101, 0, 2, 0, 2, 2*n.INITIAL),
+            (999999, 1000002, 1, 1, 0, 2, 2, 4, 4*n.INITIAL),
+            (1000000, 1000003, 1, 2, 0, 2, 2, 4, 4*n.INITIAL),
+            (b, b+1, 1, 1, 0, 0, 2, 2, 3*n.INITIAL//2),
+            (1, 3, 1, 1, n.CAP-n.INITIAL-1, 3, 0, 2, n.INITIAL+1),
+            (1, 3, 1, 1, n.CAP, 3, 0, 0, 0),
+            (m-1, m, 1, 1, 0, 0, 2, 0, 0),
+            (m-1, m, m-1, m, 0, 1, 0, 1, n.INITIAL),
+        )
+        for first, last, initial, start, g, refs, ext, rewards, issued in cases:
+            with self.subTest(first=first, last=last, start=start, genesis=g):
+                p = protocol.protocol_window(first, last, initial, start, g)
+                self.assertEqual((p["blocks"], p["genesis_references"],
+                                  p["extension_references"], p["reward_blocks"], p["issued"]),
+                                 (last-first+1, refs, ext, rewards, issued))
+                self.assertEqual(p, protocol.protocol_window(first, last, initial, start, g))
+                left = protocol.protocol_window(first, first, initial, start, g)
+                right = protocol.protocol_window(first+1, last, initial, start, g)
+                self.assertEqual(left["gross_after"], right["gross_before"])
+                self.assertEqual(left["issued"] + right["issued"], p["issued"])
+
+    def test_protocol_window_invalid(self):
+        import protocol_candidate as protocol
+        for args in ((0,1,1,1,0), (2,1,1,1,0), (1,2,2,2,0),
+                     (1,protocol.MAX_WINDOW+1,1,1,0), (1,2,1,3,0),
+                     (1,2,0,1,0), (True,2,1,1,0), (1,2,1,1,None)):
+            with self.subTest(args=args), self.assertRaises(ValueError):
+                protocol.protocol_window(*args)
+
+    def test_protocol_window_independent_of_subbatch_layout(self):
+        import protocol_candidate as protocol
+        import subbatch_study as isbp
+        first, last = 1000000, 1000001
+        expected = protocol.protocol_window(first, last, 1, 1, 0)
+        self.assertEqual(expected["issued"], 2*n.INITIAL)
+        roots = set()
+        # Synthetic raw inclusion only: labels are not execution receipts.
+        for group in isbp.GROUPS:
+            for txs in ([], [b"repeat", b"failed", b"repeat"], [b"other"]*33):
+                for height in (first, last):
+                    ctx = isbp.Context("review-1", "11"*32, height, "22"*32, group)
+                    root, _, _ = isbp.build(ctx, txs)
+                    roots.add(root)
+                self.assertEqual(protocol.protocol_window(first,last,1,1,0), expected)
+        self.assertEqual(len(roots), 30)
