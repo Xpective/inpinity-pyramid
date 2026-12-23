@@ -152,7 +152,7 @@ func ReplayPassport(c PassportContext, events []PassportEvent)(PassportResult,er
 	if out.OpenAppeal{out.Status="APPEAL_PENDING";return out,nil}
 	if current==nil||!evaluated.HasScore{return out,nil}
 	if current.Revision!=c.Revision||c.LockedSince>c.Start||c.LockedUntil<=c.Now||
-		current.LockedUntil<=c.Now||c.LockedSince!=current.LockedSince{
+		current.LockedUntil<=c.Now||c.LockedSince!=current.LockedSince||c.LockedUntil<current.LockedUntil{
 		out.Status="STALE_REVIEW"
 		return out,nil
 	}

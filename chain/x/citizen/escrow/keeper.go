@@ -66,8 +66,13 @@ func (k Keeper) Eligible(ctx sdk.Context, owner sdk.AccAddress) (lock.History, e
 	if len(owner) != 20 {
 		return lock.History{}, fmt.Errorf("invalid citizen address")
 	}
-	raw := ctx.KVStore(k.Key).Get(owner)
-	if len(raw)%16 != 8 || k.Bank.GetBalance(ctx, Vault(owner), sdk.DefaultBondDenom).Amount.LT(Deposit().Amount) {
+	kv := ctx.KVStore(k.Key)
+	vault := Vault(owner)
+	if !owner.Equals(sdk.AccAddress(kv.Get(vault))) {
+		return lock.History{}, fmt.Errorf("missing or inconsistent vault binding")
+	}
+	raw := kv.Get(owner)
+	if len(raw)%16 != 8 || k.Bank.GetBalance(ctx, vault, sdk.DefaultBondDenom).Amount.LT(Deposit().Amount) {
 		return lock.History{}, fmt.Errorf("missing or underfunded citizen deposit")
 	}
 	h := lock.History{

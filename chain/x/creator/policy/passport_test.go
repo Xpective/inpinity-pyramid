@@ -70,3 +70,18 @@ func TestFundingReviewWindow(t *testing.T){
 	r.RestrictionObservedAt=101
 	if _,_,err=FundingReview("p",101,[]FundingObservation{r});err==nil{t.Fatal("future evidence")}
 }
+
+func TestPassportLockCannotShortenReviewedCommitment(t *testing.T){
+ c,e:=passportFixture()
+ original:=c.LockedUntil
+ for _,until:=range []int64{c.Now+1,original-1}{
+  c.LockedUntil=until
+  r,err:=ReplayPassport(c,[]PassportEvent{e})
+  if err!=nil||r.HasScore||r.Status!="STALE_REVIEW"||r.BonusCandidatePercent!=0||r.ReviewSecondProject{t.Fatal(r,err)}
+ }
+ for _,until:=range []int64{original,original+Day}{
+  c.LockedUntil=until
+  r,err:=ReplayPassport(c,[]PassportEvent{e})
+  if err!=nil||!r.HasScore||r.Score!=100||r.BonusCandidatePercent!=5{t.Fatal(r,err)}
+ }
+}

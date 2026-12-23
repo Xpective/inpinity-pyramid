@@ -121,3 +121,6 @@ Projekt mit signierten Dateirevisionen und externen Belegen. Der Test
 verwendet die Slot-ID und die bestehende Projektbindung. Der vollständige
 Herkunftsnachweis aus Idee 398 bleibt offen, insbesondere der unabhängige
 Nachweis des aktuellen Chain-Zustands. Es wird kein NFT erzeugt.
+
+### P7 — funded token charter review
+Existing citizen escrow now requires reverse vault binding during Eligible in addition to recorded mature deposit and bank coverage. Missing/substituted binding tests are staged in the existing real SDK bank fixture. Store reviewTokenAuthority checks an active bound project, no pending rotation, original claim owner = controller = actor, matching charter denom and registry indexes and nonstale context. Keeper.ReviewTokenAuthority additionally rechecks current escrow eligibility. This is a read-only review of the existing charter, NOT permission to create/mint; future signed SDK message and actual factory/bank state must still be checked atomically. No new registry or store. Original token admin rights do not follow a project rotation automatically; review fails closed until an explicit token-admin migration protocol. No production activation; CI pending.

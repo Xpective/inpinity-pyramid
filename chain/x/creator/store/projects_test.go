@@ -132,3 +132,43 @@ func TestProjectTwoCreators(t *testing.T) {
 	require.Error(t, k.Manage(ctx, bob, action("pause")))
 	require.Error(t, k.Manage(ctx, alice, ProjectAction{Kind: "activate", Project: "nova"}))
 }
+
+func TestTokenAuthorityRegistryBoundary(t *testing.T){
+ s,ctx,alice,bob:=projectFixture(t)
+ ctx=ctx.WithChainID("fixture").WithBlockHeight(100)
+ require.NoError(t,s.Manage(ctx,alice,bindAtlas()))
+ v,err:=s.Project(ctx,"atlas");require.NoError(t,err)
+ denom:=v.Project.Charter.Denom
+ _,err=s.reviewTokenAuthority(ctx,alice,"atlas",denom);require.Error(t,err)
+ require.NoError(t,s.Manage(ctx,alice,action("activate")))
+ before,err:=s.ExportGenesis(ctx);require.NoError(t,err)
+ out,err:=s.reviewTokenAuthority(ctx,alice,"atlas",denom)
+ require.NoError(t,err)
+ require.Equal(t,denom,out.Denom)
+ require.Equal(t,owner,out.Owner)
+ require.Equal(t,v.Project.Slot,out.Slot)
+ require.Equal(t,AssetRoot,out.Root)
+ after,err:=s.ExportGenesis(ctx);require.NoError(t,err);require.Equal(t,before,after)
+ for _,x:=range []struct{actor sdk.AccAddress;project,denom string}{
+  {bob,"atlas",denom},{alice,"nova",denom},{alice,"atlas",denom+"x"},
+ }{_,err=s.reviewTokenAuthority(ctx,x.actor,x.project,x.denom);require.Error(t,err)}
+ _,err=s.reviewTokenAuthority(ctx.WithBlockTime(time.Unix(now-1,0)),alice,"atlas",denom);require.Error(t,err)
+ require.NoError(t,s.Manage(ctx,alice,action("pause")))
+ _,err=s.reviewTokenAuthority(ctx,alice,"atlas",denom);require.Error(t,err)
+ require.NoError(t,s.Manage(ctx,alice,action("resume")))
+ nom:=action("nominate");nom.Member="2222222222222222222222222222222222222222"
+ require.NoError(t,s.Manage(ctx,alice,nom))
+ _,err=s.reviewTokenAuthority(ctx,alice,"atlas",denom);require.Error(t,err)
+ later:=ctx.WithBlockTime(time.Unix(now+RotationDelay,0))
+ require.NoError(t,s.Manage(later,bob,action("accept")))
+ for _,actor:=range []sdk.AccAddress{alice,bob}{
+  _,err=s.reviewTokenAuthority(later,actor,"atlas",denom);require.Error(t,err)
+ }
+ raw,err:=s.ExportGenesis(later);require.NoError(t,err)
+ restored,next,_:=mount(t,dbm.NewMemDB())
+ next=next.WithChainID("fixture").WithBlockHeight(101).WithBlockTime(later.BlockTime())
+ require.NoError(t,restored.InitGenesis(next,raw))
+ _,err=restored.reviewTokenAuthority(next,bob,"atlas",denom);require.Error(t,err)
+ require.NoError(t,restored.Manage(next,bob,action("pause"),action("archive")))
+ _,err=restored.reviewTokenAuthority(next,bob,"atlas",denom);require.Error(t,err)
+}

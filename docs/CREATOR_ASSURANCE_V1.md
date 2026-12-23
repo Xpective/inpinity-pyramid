@@ -191,3 +191,6 @@ Reputation und Liquiditäts-/Scam-Prüfsignale bleiben im vorhandenen
 Passport/Monitor. Echte Claim-/Ownership-/Reputationsbindung und NFT-
 Standard, Revocation und Live-Issuance bleiben offen. Merkle-Recovery
 nutzt vorhandene Proof-/Archive-Verifier; kein neuer State-Recovery-Pfad.
+
+### P7 — reviewed lock commitment
+ReplayPassport no longer returns a current score or bonus candidate when the currently reported LP lock end is shorter than the end committed to in the reviewed record, even if it is still in the future. Same or extended end remains eligible subject to the existing checks. This is a conservative review-only rule; a new independently verified review is required for a shortened commitment. Tests authored for same, extended and shortened end. No asset restriction or automatic reward.

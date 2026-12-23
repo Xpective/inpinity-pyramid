@@ -9,6 +9,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 
 	"github.com/xpective/inpinity-pyramid/chain/x/creator/registry"
+ "github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
 )
 
 var (
@@ -238,4 +239,51 @@ func (s Store) Project(ctx sdk.Context, name string) (ProjectView, error) {
 		return *v, nil
 	}
 	return ProjectView{}, fmt.Errorf("unknown project")
+}
+
+// TokenAuthorityReview binds an active registered charter to the current
+// original claimant/controller. It is not a tokenfactory record, mint
+// permission, or bank-supply statement. The future atomic SDK handler must
+// independently authenticate the signer and enforce denom uniqueness and
+// the actual tokenfactory state. Rotation does not transfer token rights.
+type TokenAuthorityReview struct {
+ ChainID, Root, Project, Owner, Denom, Cap string
+ Slot uint64
+ Decimals uint8
+ Height int64
+}
+
+// reviewTokenAuthority checks the existing registry and claim history; it
+// deliberately rejects rotated controllers until token-admin migration has
+// its own approved protocol. No changes to the project or claim store.
+func(s Store) reviewTokenAuthority(ctx sdk.Context, actor sdk.AccAddress, project,denom string)(TokenAuthorityReview,error){
+ var empty TokenAuthorityReview
+ if len(actor)!=20||ctx.ChainID()==""||ctx.BlockHeight()<=0||!handle.MatchString(project){
+  return empty,fmt.Errorf("invalid token review context")
+ }
+ g,err:=s.load(ctx);if err!=nil{return empty,err}
+ if ctx.BlockTime().Unix()<g.Evidence.Now{return empty,fmt.Errorf("stale token review context")}
+ d,err:=g.directory();if err!=nil{return empty,err}
+ v:=d.projects[project]
+ id:=hex.EncodeToString(actor)
+ if v==nil||v.Project.Status!="active"||v.ArchivedAt!=0||v.Nominee!=""||
+  v.Controller!=id||v.Project.Charter.Creator!=id||v.Project.Charter.Denom!=denom||
+  g.Registry.ByOwner[id]!=denom||g.Registry.ByDenom[denom]!=v.Project.Slot{
+  return empty,fmt.Errorf("token charter not eligible")
+ }
+ claims,err:=g.validate();if err!=nil{return empty,err}
+ if claim,ok:=claims[v.Project.Slot];!ok||claim.Owner!=id{return empty,fmt.Errorf("token claim mismatch")}
+ return TokenAuthorityReview{ChainID:ctx.ChainID(),Root:AssetRoot,Project:project,Owner:id,
+  Denom:denom,Cap:v.Project.Charter.Cap,Slot:v.Project.Slot,Decimals:v.Project.Charter.Decimals,
+  Height:ctx.BlockHeight()},nil
+}
+
+// ReviewTokenAuthority is the funded read-only fixture bridge. Rechecks
+// current escrow coverage, rather than treating historical claims as
+// perpetual authorization. The actor is authenticated by the future host,
+// not by this method. No Create/Mint/Send or store writes occur here.
+func(k Keeper) ReviewTokenAuthority(ctx sdk.Context,deposits escrow.Keeper,actor sdk.AccAddress,project,denom string)(TokenAuthorityReview,error){
+ var empty TokenAuthorityReview
+ if _,err:=deposits.Eligible(ctx,actor);err!=nil{return empty,err}
+ return k.Store.reviewTokenAuthority(ctx,actor,project,denom)
 }

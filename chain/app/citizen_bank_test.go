@@ -155,6 +155,23 @@ func TestCitizenBankClaim(t *testing.T) {
 	damaged.Bank = shortBank{deposits.Bank}
 	require.ErrorContains(t, claims.ClaimFundedBlock(short, damaged, batch), "underfunded")
 	require.ErrorContains(t, damaged.Release(short, owner), "underfunded")
+	// A restored owner history and sufficient bank balance are not enough
+	// if the reverse vault binding is absent or points to another owner.
+	for _, binding := range [][]byte{nil, peer} {
+		broken, _ := ctx.CacheContext()
+		kv := broken.KVStore(deposits.Key)
+		if binding == nil {
+			kv.Delete(vault)
+		} else {
+			kv.Set(vault, binding)
+		}
+		_, err := deposits.Eligible(broken, owner)
+		require.ErrorContains(t, err, "vault binding")
+		require.ErrorContains(t, claims.ClaimFundedBlock(broken, deposits, batch), "vault binding")
+		require.ErrorContains(t, deposits.Release(broken, owner), "vault binding")
+	}
+	_, err = deposits.Eligible(ctx, owner)
+	require.NoError(t, err)
 	batch[0].Signature = nil
 	require.Error(t, claims.ClaimFundedBlock(ctx, deposits, batch))
 	require.Equal(t, m.DefaultGenesis(nil), m.ExportGenesis(ctx, nil))
