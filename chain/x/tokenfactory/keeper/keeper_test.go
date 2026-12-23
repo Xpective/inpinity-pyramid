@@ -4,6 +4,7 @@ import (
  "bytes"
  "context"
  "encoding/hex"
+ "encoding/json"
  "fmt"
  "testing"
 
@@ -148,4 +149,39 @@ func TestFactoryPitroneAtomicLifecycleAndRecovery(t *testing.T){
  b.put(damaged,"supply/"+denom,sdkmath.NewInt(1))
  _,e=k.State(damaged,denom);require.Error(t,e)
  _,e=k.State(ctx.WithChainID("wrong"),denom);require.Error(t,e)
+}
+
+func TestFactoryCloseBeforeCapAndReceiptCorruption(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close()
+ k,b,_,ctx,_:=open(t,db)
+ _,e:=k.Register(ctx,alice,operation(1),"pitrone","pitrone");require.NoError(t,e)
+ minted,e:=k.Execute(ctx,alice,operation(2),denom,"mint","100");require.NoError(t,e)
+ _,e=k.Execute(ctx,alice,operation(3),denom,"close","");require.NoError(t,e)
+ state,e:=k.State(ctx,denom);require.NoError(t,e)
+ require.True(t,state.Record.MintClosed)
+ require.Equal(t,"100",state.Record.GrossMinted)
+ _,e=k.Execute(ctx,alice,operation(4),denom,"mint","1");require.Error(t,e)
+ _,e=k.Operation(ctx,operation(4));require.Error(t,e)
+ _,e=k.Execute(ctx,alice,operation(4),denom,"burn","25");require.NoError(t,e)
+ require.Equal(t,"75",b.GetSupply(ctx,denom).Amount.String())
+ // A historical mint receipt remains valid after a later holder burn.
+ got,e:=k.Operation(ctx,operation(2));require.NoError(t,e);require.Equal(t,minted,got)
+ for _,mutate:=range []func(*Receipt){
+  func(r *Receipt){r.Units="101"},
+  func(r *Receipt){r.Units="01"},
+  func(r *Receipt){r.Units="0"},
+  func(r *Receipt){r.SupplyBefore="101"},
+  func(r *Receipt){r.SupplyAfter="1000000000001"},
+  func(r *Receipt){r.Actor=hex.EncodeToString(bob)},
+  func(r *Receipt){r.Action="unknown"},
+  func(r *Receipt){r.Action="register"},
+  func(r *Receipt){r.Denom="uinpi"},
+  func(r *Receipt){r.Height=2},
+ }{
+  child,_:=ctx.CacheContext();bad:=minted;mutate(&bad)
+  raw,e:=json.Marshal(bad);require.NoError(t,e)
+  child.KVStore(k.key).Set(receiptKey(operation(2)),raw)
+  _,e=k.Operation(child,operation(2));require.Error(t,e,"corrupt receipt %+v",bad)
+ }
+ got,e=k.Operation(ctx,operation(2));require.NoError(t,e);require.Equal(t,minted,got)
 }

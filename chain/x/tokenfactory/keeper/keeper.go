@@ -96,12 +96,49 @@ func (k Keeper) State(ctx sdk.Context,denom string)(State,error){
  if !k.moduleBalance(ctx,denom).IsZero(){return State{},fmt.Errorf("unsettled factory module balance")}
  return s,nil
 }
+// validateReceipt checks canonical receipt fields and exact local supply
+// deltas, not an inclusion proof or a complete authenticated journal.
+// The current bank supply can differ from a historical receipt.
+func(k Keeper) validateReceipt(ctx sdk.Context,id string,out Receipt)error{
+ if !operationPattern.MatchString(id)||out.Operation!=id||out.ChainID!=k.chainID||out.Height<=0||out.Height>ctx.BlockHeight(){
+  return fmt.Errorf("receipt identity mismatch")
+ }
+ s,err:=k.State(ctx,out.Denom);if err!=nil{return err}
+ actor,err:=hex.DecodeString(out.Actor)
+ if err!=nil||len(actor)!=20||hex.EncodeToString(actor)!=out.Actor{return fmt.Errorf("receipt actor")}
+ // Use the existing SDK integer bound and require canonical decimals.
+ // NewIntFromString alone accepts representations we do not persist.
+ values:=[]string{out.Units,out.SupplyBefore,out.SupplyAfter,s.Record.Cap}
+ n:=make([]sdkmath.Int,len(values))
+ for i,value:=range values{
+  if len(value)==0||len(value)>78{return fmt.Errorf("receipt amount")}
+  v,ok:=sdkmath.NewIntFromString(value)
+  if !ok||v.IsNegative()||v.String()!=value{return fmt.Errorf("receipt amount")}
+  n[i]=v
+ }
+ units,before,after,cap:=n[0],n[1],n[2],n[3]
+ if before.GT(cap)||after.GT(cap){return fmt.Errorf("receipt supply exceeds cap")}
+ switch out.Action{
+ case "register":
+  if out.Actor!=s.Record.Creator||!units.IsZero()||!before.IsZero()||!after.IsZero(){return fmt.Errorf("registration receipt delta")}
+ case "mint":
+  // Compare subtraction after ordering so malicious receipts cannot
+  // trigger an SDK integer overflow during validation.
+  if out.Actor!=s.Record.Creator||!units.IsPositive()||after.LT(before)||!after.Sub(before).Equal(units){return fmt.Errorf("mint receipt delta")}
+ case "burn":
+  if !units.IsPositive()||before.LT(after)||!before.Sub(after).Equal(units){return fmt.Errorf("burn receipt delta")}
+ case "close":
+  if out.Actor!=s.Record.Creator||!units.IsZero()||!before.Equal(after)||!s.Record.MintClosed{return fmt.Errorf("closure receipt delta")}
+ default:return fmt.Errorf("unknown receipt action")
+ }
+ return nil
+}
 func(k Keeper) Operation(ctx sdk.Context,id string)(Receipt,error){
  var out Receipt
  if err:=k.checkContext(ctx);err!=nil{return out,err}
  if !operationPattern.MatchString(id){return out,fmt.Errorf("invalid operation id")}
  if err:=canonical(ctx.KVStore(k.key).Get(receiptKey(id)),&out);err!=nil{return Receipt{},err}
- if out.Operation!=id||out.ChainID!=k.chainID||out.Height<=0||out.Height>ctx.BlockHeight(){return Receipt{},fmt.Errorf("receipt identity mismatch")}
+ if err:=k.validateReceipt(ctx,id,out);err!=nil{return Receipt{},err}
  return out,nil
 }
 func(k Keeper) begin(ctx sdk.Context,actor sdk.AccAddress,id string)error{
@@ -148,7 +185,7 @@ func(k Keeper) Register(ctx sdk.Context,actor sdk.AccAddress,id,project,subdenom
   a.Owner!=owner||a.Denom!=denom||a.Height!=cache.BlockHeight(){return State{},fmt.Errorf("factory charter authority mismatch")}
  receipt:=Receipt{k.chainID,id,"register",denom,owner,"0","0","0",cache.BlockHeight()}
  if err=k.save(cache,s,receipt);err!=nil{return State{},err}
- if _,err=k.State(cache,denom);err!=nil{return State{},err}
+ if _,err=k.Operation(cache,id);err!=nil{return State{},err}
  publish();return s,nil
 }
 
@@ -202,6 +239,6 @@ func(k Keeper) Execute(ctx sdk.Context,actor sdk.AccAddress,id,denom,action,unit
  s.Record=next
  receipt:=Receipt{k.chainID,id,action,denom,owner,units,before.String(),after.String(),cache.BlockHeight()}
  if err=k.save(cache,s,receipt);err!=nil{return empty,err}
- if _,err=k.State(cache,denom);err!=nil{return empty,err}
+ if _,err=k.Operation(cache,id);err!=nil{return empty,err}
  publish();return receipt,nil
 }
