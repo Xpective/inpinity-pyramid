@@ -4,6 +4,7 @@
 package ai
 
 import (
+	"bytes"
 	"encoding/json"
 	"fmt"
 	"math"
@@ -94,7 +95,47 @@ func (AppModule) DefaultGenesis(cdc codec.JSONCodec) json.RawMessage {
 	return cdc.MustMarshalJSON(&types.KnowledgeGenesis{Registry: types.DefaultGenesis()})
 }
 
+// The wrapper pin checks integrity, not independent provenance. The
+// operator must independently authenticate the complete chain genesis.
+// Keep the original protobuf JSON profile for registry-only state.
+const completeGenesisSchema = "inpinity.ai.app-genesis.candidate.v1"
+const maxCompleteGenesisBytes = 129 * 1024 * 1024
+
+type completeGenesis struct {
+ Schema string
+ Archive json.RawMessage
+ ArchiveSHA256 string
+}
+
+// Compact tolerates SDK pretty-printing, but not alternate key order,
+// duplicate fields, unknown fields or re-encoded archive values.
+func parseCompleteGenesis(raw json.RawMessage)(*completeGenesis,error){
+ if len(raw)==0 || len(raw)>maxCompleteGenesisBytes{return nil,fmt.Errorf("AI genesis size")}
+ var probe map[string]json.RawMessage
+ if err:=json.Unmarshal(raw,&probe);err!=nil || probe==nil{return nil,fmt.Errorf("AI genesis object required")}
+ if _,ok:=probe["Schema"];!ok{
+  // Reject partially formed or case-altered versioned envelopes instead
+  // of falling back to protobuf's legacy JSON handling.
+  for key:=range probe{
+   if key!="registry" && key!="knowledge" {return nil,fmt.Errorf("unknown legacy AI genesis field")}
+  }
+  return nil,nil
+ }
+ var compact bytes.Buffer
+ if err:=json.Compact(&compact,raw);err!=nil{return nil,err}
+ var a completeGenesis
+ if err:=json.Unmarshal(compact.Bytes(),&a);err!=nil{return nil,err}
+ canonical,err:=json.Marshal(a)
+ if err!=nil || a.Schema!=completeGenesisSchema || !bytes.Equal(canonical,compact.Bytes()){
+  return nil,fmt.Errorf("invalid complete AI genesis envelope")
+ }
+ return &a,nil
+}
+
 func (m AppModule) ValidateGenesis(cdc codec.JSONCodec, _ client.TxEncodingConfig, raw json.RawMessage) error {
+	archive,err:=parseCompleteGenesis(raw)
+	if err!=nil{return err}
+	if archive!=nil{return m.k.ValidatePrivateGenomeGenesisEnvelope(archive.Archive,archive.ArchiveSHA256)}
 	var state types.KnowledgeGenesis
 	if err := cdc.UnmarshalJSON(raw, &state); err != nil {
 		return err
@@ -104,6 +145,12 @@ func (m AppModule) ValidateGenesis(cdc codec.JSONCodec, _ client.TxEncodingConfi
 }
 
 func (m AppModule) InitGenesis(ctx sdk.Context, cdc codec.JSONCodec, raw json.RawMessage) {
+	archive,err:=parseCompleteGenesis(raw)
+	if err!=nil{panic(fmt.Errorf("decode AI genesis: %w",err))}
+	if archive!=nil{
+	 if err=m.k.InitPrivateGenomeGenesis(ctx,archive.Archive,archive.ArchiveSHA256);err!=nil{panic(fmt.Errorf("init complete AI genesis: %w",err))}
+	 return
+	}
 	var state types.KnowledgeGenesis
 	cdc.MustUnmarshalJSON(raw, &state)
 	if err := m.k.InitKnowledgeGenesis(ctx, &state); err != nil {
@@ -113,8 +160,12 @@ func (m AppModule) InitGenesis(ctx sdk.Context, cdc codec.JSONCodec, raw json.Ra
 
 func (m AppModule) ExportGenesis(ctx sdk.Context, cdc codec.JSONCodec) json.RawMessage {
 	state, err := m.k.ExportKnowledgeGenesis(ctx)
-	if err != nil {
-		panic(fmt.Errorf("export AI genesis: %w", err))
-	}
-	return cdc.MustMarshalJSON(state)
+	if err == nil {return cdc.MustMarshalJSON(state)}
+	// The legacy export deliberately rejects populated checkpoint maps.
+	// The full codec revalidates every supported map and also fails on corruption.
+	raw,pin,err:=m.k.ExportPrivateGenomeGenesis(ctx)
+	if err!=nil{panic(fmt.Errorf("export complete AI genesis: %w",err))}
+	wrapped,err:=json.Marshal(completeGenesis{Schema:completeGenesisSchema,Archive:raw,ArchiveSHA256:pin})
+	if err!=nil || len(wrapped)>maxCompleteGenesisBytes{panic("complete AI genesis encoding or size")}
+	return wrapped
 }

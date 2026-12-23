@@ -1474,3 +1474,8 @@ Instrument real disposable orchestration, replica, evidence, both reviews and re
 ### Phase 52C — Stable Principal / Rotating Operator
 
 52B full CI passed including four actual encrypted test windows and recovery of lesson versions 1–4. Pure deterministic candidate policy: stable governance principal, exact one-window scoped operator grant, revision-bound rotation/revocation and pause. Test-only composition verifies unchanged historic keeper records; no authenticated/persisted SDK delegation, production routing or activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52c--stable-governance-and-restricted-operator-policy).
+
+
+### Phase 52D.1 — Genesis Continuity Envelope
+
+Tagged AppModule complete archive codec joins public/private checkpoint state and legacy registry with a versioned integrity envelope; legacy registry-only compatibility preserved. Actual context-bound import and exact same-height re-export regression. Bounded codec and full daemon upgrade acceptance remain open. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d1--complete-tagged-appmodule-genesis-codec).

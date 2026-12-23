@@ -3,7 +3,9 @@
 package app
 
 import(
+ "bytes"
  "crypto/sha256"
+ "os"
  "encoding/hex"
  "encoding/json"
  "strings"
@@ -50,4 +52,48 @@ func TestKnowledgeCheckpointRouter(t *testing.T){
  require.NotEmpty(t,got.Record)
  _,err=route(ctx,request);require.Error(t,err)
  _,err=handler(cached,msg);require.Error(t,err)
+
+ // Test the actual tagged AppModule codec with both checkpoint maps
+ // and the original registry receipt populated, not just keeper exports.
+ private:=&types.MsgSubmitPrivateGenome{Authority:msg.Authority,WindowEnd:100,CommitmentSha256:strings.Repeat("d",64)}
+ ph:=a.MsgServiceRouter().Handler(private);require.NotNil(t,ph)
+ _,err=ph(cached,private);require.NoError(t,err)
+ receipt,err:=os.ReadFile("../cmd/knowledgeverify/testdata/00000001.json");require.NoError(t,err)
+ reg:=&types.MsgRegisterKnowledge{Authority:msg.Authority,Receipt:receipt}
+ _,err=a.MsgServiceRouter().Handler(reg)(cached,reg);require.NoError(t,err)
+ mod:=a.ModuleManager.Modules[types.ModuleName].(moduleGenesisCompatibilityContract)
+ exported:=mod.ExportGenesis(cached,a.AppCodec())
+ require.Contains(t,string(exported),"inpinity.ai.app-genesis.candidate.v1")
+ require.NoError(t,mod.ValidateGenesis(a.AppCodec(),a.TxConfig(),exported))
+ var pretty bytes.Buffer
+ require.NoError(t,json.Indent(&pretty,exported,"","  "))
+ require.NoError(t,mod.ValidateGenesis(a.AppCodec(),a.TxConfig(),pretty.Bytes()))
+ var envelope map[string]json.RawMessage
+ require.NoError(t,json.Unmarshal(exported,&envelope))
+ bad:=bytes.Replace(exported,envelope["ArchiveSHA256"],[]byte(`"`+strings.Repeat("0",64)+`"`),1)
+ require.Error(t,mod.ValidateGenesis(a.AppCodec(),a.TxConfig(),bad))
+ unknown:=append(append([]byte(nil),exported[:len(exported)-1]...),[]byte(`,"Extra":true}`)...)
+ require.Error(t,mod.ValidateGenesis(a.AppCodec(),a.TxConfig(),unknown))
+ b,_:=newPyramidGenesisTestApp(t)
+ restore:=b.ModuleManager.Modules[types.ModuleName].(moduleGenesisCompatibilityContract)
+ dst:=b.NewContextLegacy(true,cmtproto.Header{Height:101,ChainID:ctx.ChainID()})
+ require.Panics(t,func(){restore.InitGenesis(dst.WithBlockHeight(100),b.AppCodec(),exported)})
+ require.Panics(t,func(){restore.InitGenesis(dst.WithChainID("wrong-network"),b.AppCodec(),exported)})
+ require.Panics(t,func(){restore.InitGenesis(dst,b.AppCodec(),bad)})
+ restore.InitGenesis(dst,b.AppCodec(),pretty.Bytes())
+ require.Equal(t,[]byte(exported),[]byte(restore.ExportGenesis(dst,b.AppCodec())))
+ require.Panics(t,func(){restore.InitGenesis(dst,b.AppCodec(),exported)})
+ require.Equal(t,[]byte(exported),[]byte(restore.ExportGenesis(dst,b.AppCodec())))
+ // Original query payloads and historical inclusion heights survive.
+ restored,err:=b.GRPCQueryRouter().Route("/inpinity.ai.v1.KnowledgeQuery/Checkpoint")(dst,request)
+ require.NoError(t,err);require.Equal(t,out.Value,restored.Value)
+ privateReq:=&abci.RequestQuery{Data:a.AppCodec().MustMarshal(&types.QueryPrivateGenomeRequest{WindowEnd:100})}
+ privateRoute:="/inpinity.ai.v1.KnowledgeQuery/PrivateGenome"
+ originalPrivate,err:=a.GRPCQueryRouter().Route(privateRoute)(cached,privateReq);require.NoError(t,err)
+ restoredPrivate,err:=b.GRPCQueryRouter().Route(privateRoute)(dst,privateReq);require.NoError(t,err)
+ require.Equal(t,originalPrivate.Value,restoredPrivate.Value)
+ var previous types.QueryPrivateGenomeResponse
+ require.NoError(t,b.AppCodec().Unmarshal(restoredPrivate.Value,&previous))
+ next:=&types.MsgSubmitPrivateGenome{Authority:msg.Authority,WindowEnd:200,ExpectedPreviousRecordSha256:previous.RecordSha256,CommitmentSha256:strings.Repeat("e",64)}
+ _,err=b.MsgServiceRouter().Handler(next)(dst.WithBlockHeight(201),next);require.NoError(t,err)
 }

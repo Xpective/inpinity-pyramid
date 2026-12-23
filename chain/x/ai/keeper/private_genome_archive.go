@@ -2,12 +2,13 @@
 
 package keeper
 
-// Complete isolated candidate archive; not registered with AppModule.
+// Complete bounded candidate archive, also used by the tagged AppModule.
 // Preserve the exact existing checkpoint archive as a nested projection.
 import (
  "bytes"
  "encoding/binary"
  "encoding/json"
+ "math"
 
  sdk "github.com/cosmos/cosmos-sdk/types"
  "github.com/xpective/inpinity-pyramid/chain/x/ai/commitment"
@@ -100,16 +101,29 @@ func(k Keeper) ExportPrivateGenomeGenesis(ctx sdk.Context)([]byte,string,error){
  return raw,privateGenesisPin(raw),nil
 }
 
+func decodePrivateGenesis(raw []byte,expected string)(privateGenesisArchive,error){
+ var a privateGenesisArchive
+ if len(raw)==0||len(raw)>maxPrivateGenesisBytes||!checkpointHash(expected)||
+  privateGenesisPin(raw)!=expected{return a,badGenesis("external private archive pin")}
+ if json.Unmarshal(raw,&a)!=nil{return a,badGenesis("private archive encoding")}
+ canonical,err:=json.Marshal(a)
+ if err!=nil||!bytes.Equal(raw,canonical){return a,badGenesis("noncanonical private archive")}
+ return a,nil
+}
+
+// ValidatePrivateGenomeGenesisEnvelope is the stateless SDK validation
+// hook. The declared network and height are not authenticated here;
+// InitPrivateGenomeGenesis checks actual context and destination state.
+func(k Keeper) ValidatePrivateGenomeGenesisEnvelope(raw []byte,expected string)error{
+ a,err:=decodePrivateGenesis(raw,expected);if err!=nil{return err}
+ return k.validatePrivateGenesis(sdk.Context{}.WithChainID(a.ChainID).WithBlockHeight(math.MaxInt64),a)
+}
+
 // InitPrivateGenomeGenesis preserves original heights, opaque commitments
 // and both lineages. Nested import requires an empty keeper. Nothing is
 // written to the parent cache until exact complete re-export succeeds.
 func(k Keeper) InitPrivateGenomeGenesis(ctx sdk.Context,raw []byte,expected string)error{
- if len(raw)==0||len(raw)>maxPrivateGenesisBytes||!checkpointHash(expected)||
-  privateGenesisPin(raw)!=expected{return badGenesis("external private archive pin")}
- var a privateGenesisArchive
- if json.Unmarshal(raw,&a)!=nil{return badGenesis("private archive encoding")}
- canonical,err:=json.Marshal(a)
- if err!=nil||!bytes.Equal(raw,canonical){return badGenesis("noncanonical private archive")}
+ a,err:=decodePrivateGenesis(raw,expected);if err!=nil{return err}
  if err=k.validatePrivateGenesis(ctx,a);err!=nil{return err}
  cache,write:=ctx.CacheContext()
  if err=k.InitCheckpointGenesis(cache,a.PublicArchive,a.PublicArchiveSHA256);err!=nil{return err}

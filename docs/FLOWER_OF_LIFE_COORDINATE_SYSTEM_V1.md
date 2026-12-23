@@ -815,3 +815,8 @@ Measure actual selected local knowledge stages and observed block margins in dis
 ### 52C. Stable Knowledge Principal
 
 The proposed admission policy separates immutable historical governance identity from a narrowly scoped, replaceable operator and revision-bound pause. Pure deterministic candidate and test-only keeper composition preserve original record bytes. No persistent policy or authenticated routing yet. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52c--stable-governance-and-restricted-operator-policy).
+
+
+### 52D.1. Genesis Continuity Envelope
+
+Versioned complete bounded archive through tagged AppModule genesis hooks, preserving original legacy registry and both checkpoint lineages. Exact same-height re-export and original query payload tests; no independently authenticated genesis or unlimited archive capacity claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d1--complete-tagged-appmodule-genesis-codec).

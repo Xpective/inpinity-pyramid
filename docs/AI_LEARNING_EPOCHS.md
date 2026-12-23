@@ -3109,3 +3109,69 @@ H1–H10 remain binding; no production gate closure or migration.
 Next 52D: versioned complete AppModule genesis and segmented
 archive design, then authenticated persisted policy integration
 before any normal app wiring.
+
+
+### Phase 52D.1 — Complete tagged AppModule genesis codec
+
+52C ffce28b repository CI 51315997015 and ordinary Go/native
+jobs passed. Its isolated AI job failed at the staged Pyramid
+protobuf comparison. Subsequent unchanged-AI main e0d8422
+full repository/Go CI passed (51316385943 / 51316385892).
+Preserve concurrent range lifecycle and liquidity work through
+a51297d. No regular AI wiring, migration or gate closure.
+
+**Super-Idee — Genesis Continuity Envelope:** integrate the
+existing bounded complete private/public/legacy archive into
+the tagged AppModule hooks, without rewriting historical record
+bytes or changing the consensus store schema. Registry-only
+state retains the legacy protobuf JSON export/default and
+import. If legacy export rejects populated checkpoint maps,
+attempt the complete private genome export; this revalidates
+all supported maps, and corruption must still fail closed.
+Use explicit schema inpinity.ai.app-genesis.candidate.v1,
+Archive (exact nested canonical private genesis archive object)
+and ArchiveSHA256 (existing private archive domain pin).
+The wrapper is bounded to 129 MiB including whitespace.
+Canonical complete envelopes permit JSON pretty-print whitespace
+via compaction, but reject unknown fields, duplicates, reordered
+fields, alternate schema or invalid archive digest. Legacy
+protobuf JSON handling remains for the registry/knowledge object.
+
+Stateless ValidateGenesis validates the complete archive
+envelope, nested public and legacy state and lineages against
+the archive-declared chain and maximal allowed context height.
+It cannot authenticate the actual target chain or import
+height. InitGenesis checks the actual SDK context, original
+authority, root and export height, empty destination, and
+existing cached full re-export before committing. The embedded
+pin is integrity only, NOT an independent state proof: the
+operator must independently authenticate the entire proposed
+chain genesis/export and its expected pin. An attacker can
+recompute a new pin for an arbitrary structurally valid archive.
+No height reset, chain ID change, authority rotation, live
+upgrade or private plaintext included. Module consensus version
+and regular app configuration unchanged.
+
+Extend tagged AppModule router regression with real public and
+private checkpoint maps and original knowledge receipt, complete
+module export/validation, pretty JSON, invalid pin and unknown
+field rejection, wrong chain/lower-height import rejection,
+exact same-height re-export, populated destination rejection,
+original query responses and next private checkpoint continuity.
+These are new test expectations, not accepted CI evidence yet.
+Existing isolated keeper archive tests continue to exercise
+model registry histories, both lineages and rollback. This is
+not a full daemon exported-genesis restart test: real SDK
+initial-height/export path and independent certification remain
+open. Update source-specific production review to recognize both
+module codec branches while retaining AI-P0-02 as blocked until
+the full daemon/height-preserving upgrade acceptance exists.
+The complete bounded codec still caps each checkpoint namespace
+at 100,000 rows and byte budgets; the 129 MiB wrapper limit can
+bind earlier after pretty printing. No unlimited history claim.
+Next 52D.2: bounded segmented archive transport with independently
+retained manifest, exact ordered record identities, streaming
+validation and explicit import boundary. It must not bypass SDK
+state or claim unlimited genesis capacity. Persisted authenticated
+operator policy from 52C also remains open. F1–F6 and H1–H10
+remain binding.

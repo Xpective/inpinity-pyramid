@@ -62,6 +62,7 @@ def inspect(root=ROOT,seconds=6,years=95):
     require("/chain/x/ai" not in text["app"],"regular AI wiring changed; new review required")
     require(text["module"].startswith("//go:build ai_knowledge_app && ai_knowledge_tx"),"module build profile changed")
     for marker in ("m.k.ExportKnowledgeGenesis(ctx)","m.k.InitKnowledgeGenesis(ctx",
+                   "m.k.ExportPrivateGenomeGenesis(ctx)","m.k.InitPrivateGenomeGenesis(ctx",
                    "authtypes.NewModuleAddress(types.GovModuleName)"):
         require(marker in text["module"],"module integration changed")
     for kind in ("public","private"):
@@ -77,7 +78,7 @@ def inspect(root=ROOT,seconds=6,years=95):
     private_rows=constant(text["private_archive"],"maxPrivateGenesisRows")
     gates=[
         ("AI-P0-01","regular_registration","blocked","tagged adapter only; compiled regular profile and store upgrade required"),
-        ("AI-P0-02","complete_app_genesis","blocked","legacy AppModule hooks reject populated checkpoint namespaces"),
+        ("AI-P0-02","complete_app_genesis","blocked","tagged complete AppModule codec added; full daemon export/import and height-preserving upgrade acceptance required"),
         ("AI-P0-03","historical_authority","blocked","current authority validates historical records; rotation history and proof compatibility required"),
         ("AI-P0-04","long_horizon_storage","blocked","bounded complete archives; streaming migration and state growth policy required"),
         ("AI-P0-05","admission_budgets","open","measure actual worst-case gas, wall time and memory; public delayed admission policy differs"),
