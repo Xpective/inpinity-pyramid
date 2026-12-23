@@ -20,7 +20,7 @@ func TestLiquidityBudgetAccumulation(t *testing.T){
  s,e=s.Fund(p,7002,"22");if e!=nil||s.Credit!="116685"{t.Fatal(s,e)}
 }
 func TestLiquidityBudgetPeriods(t *testing.T){
- p:=LiquidityBudgetPolicy{"100","100"};s:=LiquidityBudgetState{LiquidityBudgetYear,"1000","900","100","100","90","1000","900"}
+ p:=LiquidityBudgetPolicy{"100","100"};s:=LiquidityBudgetState{Ordinal:LiquidityBudgetYear,Funded:"1000",Spent:"900",Balance:"100",Credit:"100",DayFunded:"100",DaySpent:"90",YearFunded:"1000",YearSpent:"900"}
  var e error;s,e=s.Fund(p,LiquidityBudgetYear+1,"5");if e!=nil{t.Fatal(e)}
  if s.DaySpent!="0"||s.YearSpent!="0"||s.DayFunded!="5"||s.YearFunded!="5"||s.Credit!="100"{t.Fatal(s)}
  if _,e=s.Spend(p,s.Ordinal,"6");e==nil{t.Fatal("new period cap")}
