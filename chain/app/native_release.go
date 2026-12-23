@@ -32,6 +32,7 @@ type nativeReleaseOptions struct {
  rarityAuthority sdk.AccAddress // explicit private fixture only
  genesisPin string // optional exact app-state hash for pinned persistent rehearsal
  reviewInitHook func(sdk.Context) error // private test fixture only, never populated by a CLI
+ reviewRangeKey *storetypes.KVStoreKey // private test fixture only; no public module or Msg
 }
 
 func (n *nativeReleaseOptions) Get(key string) any {
@@ -94,6 +95,10 @@ func (a *App) installNativeRelease() error {
   return fmt.Errorf("invalid native release assembly")
  }
  if err:=a.RegisterStores(n.key);err!=nil{return err}
+ if n.reviewRangeKey!=nil{
+  if n.network!=nativeReleaseNetwork||n.reviewRangeKey.Name()!="native_range_review"||n.reviewInitHook==nil{return fmt.Errorf("invalid range review fixture")}
+  if err:=a.RegisterStores(n.reviewRangeKey);err!=nil{return err}
+ }
  if err:=a.registerNativeMonetary(n.key,n.network);err!=nil{return err}
  // Record only successful supported SDK transfers. No public settlement
  // message is registered; the historical roster policy remains a candidate.

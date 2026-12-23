@@ -139,6 +139,25 @@ func TestRegularNativeSDKSnapshotRestore(t *testing.T){
  changed:=append([][]byte(nil),chunks...);changed[0]=bytes.Clone(changed[0]);changed[0][0]^=1
  require.Error(t,verifyInventory(changed))
  require.Error(t,verifyInventory(chunks[:len(chunks)-1]))
+ // Separate local replicas: manifest-only A, corrupted B, valid
+ // manifest-less C/D with alternating fragments. No source DB copy.
+ replicas:=[]string{t.TempDir(),t.TempDir(),t.TempDir(),t.TempDir()}
+ for i,p:=range replicas{replicas[i],err=filepath.EvalSymlinks(p);require.NoError(t,err)}
+ rawManifest,err:=json.Marshal(manifest);require.NoError(t,err)
+ require.NoError(t,os.WriteFile(filepath.Join(replicas[0],"manifest.json"),rawManifest,0600))
+ require.NoError(t,os.WriteFile(filepath.Join(replicas[1],"0000.part"),changed[0],0600))
+ for i,b:=range chunks{
+  require.NoError(t,os.WriteFile(filepath.Join(replicas[2+i%2],fmt.Sprintf("%04d.part",i)),b,0600))
+ }
+ recovered,selected,err:=recoverNativeSnapshot(replicas,expected,descriptor,point,pin)
+ require.NoError(t,err);require.Equal(t,chunks,recovered)
+ for i,k:=range selected{require.Equal(t,2+i%2,k)}
+ _,_,err=recoverNativeSnapshot(replicas[:2],expected,descriptor,point,pin);require.Error(t,err)
+ _,_,err=recoverNativeSnapshot(replicas,"0000000000000000000000000000000000000000000000000000000000000000",descriptor,point,pin);require.Error(t,err)
+ require.NoError(t,os.Remove(filepath.Join(replicas[2],"0000.part")))
+ _,_,err=recoverNativeSnapshot(replicas,expected,descriptor,point,pin);require.Error(t,err)
+ // Restore from the reconstructed bytes, not original in-memory source.
+ chunks=recovered
  verifyRestored:=func(a *App){
   t.Helper()
   info,err:=a.Info(&abci.RequestInfo{});require.NoError(t,err)
@@ -175,7 +194,7 @@ func TestRegularNativeSDKSnapshotRestore(t *testing.T){
  // The target has never initialized consensus or possessed a signing key.
  _,err=os.Stat(filepath.Join(target,"config","priv_validator_key.json"));require.True(t,os.IsNotExist(err))
  report:=map[string]any{"manifest":manifest,"manifest_sha256":expected,"restored_app_hash":point.AppHash,
-  "sdk_restore_verified":true,"corrupt_chunk_retried":true,"reopened":true,"target_signer_created":false,
+  "sdk_restore_verified":true,"archive_reconstructed":true,"selected_replica_indices":selected,"corrupt_chunk_retried":true,"reopened":true,"target_signer_created":false,
   "p2p_state_sync_verified":false,"production_authorized":false}
  encoded,err:=json.Marshal(report);require.NoError(t,err);t.Log(string(encoded))
 }

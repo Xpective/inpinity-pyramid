@@ -1,4 +1,33 @@
-(() => {
+const FrontierOverview=(()=>{
+  "use strict";
+  const hash=v=>typeof v==="string"&&/^[a-f0-9]{64}$/.test(v);
+  function summarize(n,c){
+    let native="Native checkpoint unavailable",canonical="Mathematical review unavailable",gap="No on-chain extension asserted.";
+    let ordinal=null,last=null;
+    if(n?.schema==="inpinity.explorer.native-local.v1"&&/^inpinity-local-[a-f0-9]{24}$/.test(n.network)&&hash(n.genesis_sha256)&&hash(n.app_hash)&&
+       Number.isSafeInteger(n.height)&&n.height>=2&&n.ordinal===n.height-1&&typeof n.independently_verified==="boolean"&&n.production_authorized===false){
+      ordinal=BigInt(n.ordinal);native="Height "+n.height+" · ordinal "+ordinal+" · "+(n.independently_verified?"local monetary proof verified":"node-reported");
+    }
+    const b=c?.review?.body,limits=["onchain_registered","economic_rights","learning_mutated","production_authorized"];
+    if(c?.schema==="inpinity.canonical-range-context.v1"&&c.evidence==="local-mathematical-recomputation"&&b?.schema==="inpinity.canonical-prefix-review.v1"&&
+       b.genesis_root==="ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"&&hash(c.review.report_sha256)&&hash(b.manifest_head)&&
+       b.mathematical_interval_verified===true&&b.separate_implementation_agreement===true&&b.external_source_authenticated===false&&
+       limits.every(k=>c[k]===false&&b[k]===false)&&typeof b.last_verified_slot==="string"&&/^[1-9][0-9]{0,6}$/.test(b.last_verified_slot)&&
+       typeof b.complete_rows==="string"&&/^[1-9][0-9]{0,3}$/.test(b.complete_rows)){
+      const v=BigInt(b.last_verified_slot),r=BigInt(b.complete_rows);
+      if(v>1000000n&&v<=1100001n&&v===r*r){last=v;canonical=r+" rows · "+v+" slots · local mathematical review · "+c.review.report_sha256.slice(0,12);}
+    }
+    if(ordinal!==null&&last!==null){
+      const target=ordinal>1000000n?ordinal:1000000n;
+      gap=(last>=target?"Mathematical coverage ahead by "+(last-target)+" slots":"Candidate geometry exceeds reviewed digits by "+(target-last)+" slots")+
+        " · separate sources; no on-chain extension or rights implied.";
+    }
+    return {native,canonical,gap};
+  }
+  return {summarize};
+})();
+if(typeof module!=="undefined")module.exports=FrontierOverview;
+if(typeof document!=="undefined")(() => {
   "use strict";
   const el=id=>document.getElementById(id);
   const put=(id,v)=>{el(id).textContent=v;};
@@ -17,8 +46,11 @@
     put("control-ai","Checking local options…");
     put("control-economy","Checking offline model…");
     put("control-security","Checking reference archive…");
+    put("control-native-frontier","Checking native checkpoint…");put("control-canonical-frontier","Checking mathematical review…");put("control-frontier-gap","Separate evidence sources.");
     try{
-      const [node,model,studio,ref]=await Promise.allSettled([get("status"),get("tokenomics/distribution"),get("ai/studio",true),get("reference")]);
+      const [node,model,studio,ref,native,canonical]=await Promise.allSettled([get("status"),get("tokenomics/distribution"),get("ai/studio",true),get("reference"),get("native/monetary"),get("ranges/canonical")]);
+      const f=FrontierOverview.summarize(native.status==="fulfilled"?native.value:null,canonical.status==="fulfilled"?canonical.value:null);
+      put("control-native-frontier",f.native);put("control-canonical-frontier",f.canonical);put("control-frontier-gap",f.gap);
       let count=0;
       if(node.status==="fulfilled"){
         const s=node.value.result;

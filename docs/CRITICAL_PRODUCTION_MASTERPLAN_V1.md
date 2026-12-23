@@ -2752,3 +2752,39 @@ No live migration or formal F/H gate closure.
 ### Phase 52A AI production admission audit
 
 51E repository 51282811462 passed; isolated AI job 158414375520 failed before validator start (unsupported 1s disposable interval). Add exact allowlist correction and regression, new CI required. Native profiles and independent snapshot job passed; ordinary Go pending at review. Preserve e56e33b. Source-specific AI release inventory records ten open/blocked gates: regular wiring, complete AppModule genesis, historical authority, long-horizon storage, budgets, governance, independent recovery, runtime isolation, upgrade and acceptance. Diagnostic Go rotation regression, exact 100k-record archive capacity forecast; no blocker closure. F1–F6 and H1–H10 binding; no live migration.
+
+
+### Certification 16 — native snapshot replicas, private committed range and frontier overview
+
+Base de9ee49 preserves parallel AI release diagnostics. Certification
+14 cb955f2 complete CI passed (51282153545 / 51282153600).
+Certification 15 repository checks passed (51284783798); native
+P2P state sync independent job 158420929291 step 4 and SDK snapshot
+job 158420928592 passed. Full Go CI was still running at review.
+
+Three changes:
+1. Extend actual SDK snapshot restoration to rebuild the original
+   descriptor's ordered chunks from bounded local replicas using
+   the externally pinned transport manifest. Manifest-only replica,
+   corrupt fragment and valid manifest-less sources, missing
+   fragment and wrong pin rejection; restore actual reconstructed
+   bytes and reverify signed AppHash. Not independent providers or
+   IPFS upload, no operator data writes.
+2. Private native_range_review tagged test mounts the existing
+   range keeper only in the native review app. Test-only InitChain
+   callback registers the real Python vector selected by an explicit
+   fixture manifest pin, rejects incorrect approval/replay, verifies
+   committed cursor and slot memberships against signed H+1 AppHash,
+   reopens same application DB and rechecks. Ordinary, local
+   operator and standard native profiles remain unchanged. No
+   public Msg, governance admission, economic rights, post-genesis
+   append lifecycle or final consensus rule. The fixture pin is
+   generated from the same CI vector, not an external authority.
+3. Existing Control Center displays native ordinal and separate
+   canonical mathematical frontier, their coverage gap and links to
+   the Celestial/AI workspaces. Distinct local evidence labels,
+   no on-chain extension inferred; browser summary does not verify
+   cryptography itself. Tests cover disabled, invalid and differing
+   frontier observations. No AI learning mutation.
+
+New CI pending. No live migration or formal F/H gate closure.
