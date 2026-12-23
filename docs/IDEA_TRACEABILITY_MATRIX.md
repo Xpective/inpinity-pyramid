@@ -458,3 +458,5 @@ Die Nummerierung 1–391 bleibt erhalten; [AIC-001–072](AI_CITIZEN_IDEAS_001-0
 | CA22 | Creator Graduation | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
 
 CA02 Klarstellung: 365 Tage; 7/13 des individuellen Rewards maximaler Abzug, 6/13 Tilgung, 1/13 Liquidität, nicht 7% des Creator-Anteils. Alle 22 CA offen; Vertical Slice zuerst.
+
+**Struktureller Teilnachweis (23.12.2026):** `chain/scripts/documentation_audit.py` kontrolliert zusätzlich die vier kanonischen ID-Listen L01–L20, LV01–LV49, CA01–CA22 (Spezifikation und diese Matrix) auf fehlende, doppelte und unerwartete IDs. Negative Fixtures in `chain/scripts/test_documentation_audit.py`; vollständige CI für die Änderung ausstehend. Die Marker PROPOSED und bestehende numerische Evidenzstufen bleiben unverändert; ID-Abdeckung ist keine Implementierungs- oder Produktionsabnahme.

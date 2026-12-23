@@ -9,7 +9,7 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 > [!IMPORTANT]
 > [**P0 / RELEASE BLOCKER — Critical Production Masterplan**](CRITICAL_PRODUCTION_MASTERPLAN_V1.md) — vor jedem Entwicklungsbatch zuerst prüfen.
 
-251 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
+252 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
 
 ## Testchain · 26
 
@@ -242,7 +242,7 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 - [docs/REPOSITORY_AUDIT.md](REPOSITORY_AUDIT.md)
 - [docs/SECURITY_AND_OPERATIONS.md](SECURITY_AND_OPERATIONS.md)
 
-## Nachträge · 35
+## Nachträge · 36
 
 - [docs/AI_INPIMAGE_READING.md](AI_INPIMAGE_READING.md)
 - [docs/AI_VISUAL_MEMORY_V2.md](AI_VISUAL_MEMORY_V2.md)
@@ -264,6 +264,7 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 - [docs/INPI_LIQUIDITY_BOOTSTRAP_V1.md](INPI_LIQUIDITY_BOOTSTRAP_V1.md)
 - [docs/INPI_EXCHANGE_GROWTH_VAULT_V1.md](INPI_EXCHANGE_GROWTH_VAULT_V1.md)
 - [docs/INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md)
+- [docs/INPI_CREATOR_ATTRACTIVENESS_V1.md](INPI_CREATOR_ATTRACTIVENESS_V1.md)
 - [docs/INPI_STAKING_MULTI_ASSET_AI_TREASURY_V1.md](INPI_STAKING_MULTI_ASSET_AI_TREASURY_V1.md)
 - [docs/NATIVE_TOKENFACTORY_V1.md](NATIVE_TOKENFACTORY_V1.md)
 - [docs/CREATOR_ASSURANCE_V1.md](CREATOR_ASSURANCE_V1.md)

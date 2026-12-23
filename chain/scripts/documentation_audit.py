@@ -50,6 +50,8 @@ DECISIONS = "docs/OPEN_DECISIONS.md"
 MATRIX = "docs/IDEA_TRACEABILITY_MATRIX.md"
 SUPPLEMENT = "docs/IDEENKATALOG_ERWEITERUNG_392-393.md"
 PRODUCTION_MASTER = "docs/CRITICAL_PRODUCTION_MASTERPLAN_V1.md"
+LIQUIDITY_REQUIREMENTS = "docs/INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md"
+CREATOR_REQUIREMENTS = "docs/INPI_CREATOR_ATTRACTIVENESS_V1.md"
 PRODUCTION_GATES = [f"F{i}.{j}" for i in range(1,7) for j in range(1,5)] + [
     f"H{i}.{j}" for i in range(1,11) for j in range(1,8)]
 
@@ -116,20 +118,26 @@ def original_backlog(markdown):
     return rows
 
 
+def unfenced_lines(markdown):
+    """Yield original line numbers and text outside Markdown fenced examples."""
+    fence = None
+    for line, text in enumerate(markdown.splitlines(), 1):
+        if fence:
+            if re.fullmatch(r" {0,3}" + re.escape(fence[0]) + "{" + str(len(fence)) + r",}\s*", text):
+                fence = None
+            continue
+        start = re.match(r" {0,3}(`{3,}|~{3,})", text)
+        if start:
+            fence = start[1]
+            continue
+        yield line, text
+
+
 def checklist(documents):
     """Inventory Markdown task lines, including historical lists, outside fenced examples."""
     states = {"x": "checked", " ": "open", "~": "partial"}
     for path in sorted(documents):
-        fence = None
-        for line, text in enumerate(documents[path].splitlines(), 1):
-            if fence:
-                if re.fullmatch(r" {0,3}" + re.escape(fence[0]) + "{" + str(len(fence)) + r",}\s*", text):
-                    fence = None
-                continue
-            start = re.match(r" {0,3}(`{3,}|~{3,})", text)
-            if start:
-                fence = start[1]
-                continue
+        for line, text in unfenced_lines(documents[path]):
             task = re.match(r"^\s*(?:[-*+]|\d+[.)])\s+\[([ xX~])\]\s+(.+)$", text)
             if task:
                 yield dict(path=path, line=line, status=states[task[1].lower()], text=task[2])
@@ -152,6 +160,29 @@ def production_gates(markdown):
     if set(rows) != set(PRODUCTION_GATES):
         raise ValueError("Missing production gates: "+", ".join(sorted(set(PRODUCTION_GATES)-set(rows))))
     return [rows[k] for k in PRODUCTION_GATES]
+
+
+def economic_requirements(documents, problems):
+    """Verify canonical requirement IDs, not implementation or release acceptance."""
+    def table_ids(path, pattern):
+        return [match[1] for _, line in unfenced_lines(documents.get(path, ""))
+                if (match := re.match(pattern, line))]
+
+    liquidity = table_ids(LIQUIDITY_REQUIREMENTS, r"^\|\s*(L\d+)\s*\|")
+    vault = [match[1] for task in checklist(
+        {LIQUIDITY_REQUIREMENTS: documents.get(LIQUIDITY_REQUIREMENTS, "")})
+        if (match := re.match(r"^\*\*(LV\d+)\s+[–—-]\s+", task["text"]))]
+    creator = table_ids(CREATOR_REQUIREMENTS, r"^\|\s*(CA\d+)(?=\s|\|)")
+    creator_matrix = table_ids(MATRIX, r"^\|\s*(CA\d+)\s*\|")
+    for label, ids, prefix, count in (
+        (LIQUIDITY_REQUIREMENTS + " L", liquidity, "L", 20),
+        (LIQUIDITY_REQUIREMENTS + " LV", vault, "LV", 49),
+        (CREATOR_REQUIREMENTS, creator, "CA", 22),
+        (MATRIX + " CA", creator_matrix, "CA", 22),
+    ):
+        coverage(label, ids, [f"{prefix}{n:02}" for n in range(1, count + 1)], problems)
+    return {"liquidity_ids": len(set(liquidity)), "vault_ids": len(set(vault)),
+            "creator_ids": len(set(creator)), "creator_matrix_ids": len(set(creator_matrix))}
 
 
 def audit(documents):
@@ -218,7 +249,8 @@ def audit(documents):
     except (ValueError, KeyError) as err:
         gates = []
         problems.append({"source":PRODUCTION_MASTER,"error":str(err)})
-    return {"production_gate_inventory":{"fundament":sum(x["id"].startswith("F") for x in gates),
+    economy = economic_requirements(documents, problems)
+    return {"economic_requirement_inventory": economy, "production_gate_inventory":{"fundament":sum(x["id"].startswith("F") for x in gates),
                                         "harmonized":sum(x["id"].startswith("H") for x in gates),
                                         "document_checked":sum(x["document_checked"] for x in gates),
                                         "formal_acceptance_verified":0},"original_matrix_evidence": dict(evidence), "markdown_count": len(documents), "indexed_count": len(set(listed)),

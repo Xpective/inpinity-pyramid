@@ -41,6 +41,10 @@ class DocumentationAuditTest(unittest.TestCase):
         docs[a.AI_MASTER] += "## 6. INPINITY_META_ARCHITECT\nM01\n"
         docs[a.DECISIONS] = "".join(f"### DEC-{n:03} — draft\n" for n in range(1, 32))
         docs[a.PRODUCTION_MASTER] = "".join(f"- [ ] **{gate} — fixture**\n" for gate in a.PRODUCTION_GATES)
+        docs[a.LIQUIDITY_REQUIREMENTS] = "".join(f"| L{n:02} | idea |\n" for n in range(1, 21))
+        docs[a.LIQUIDITY_REQUIREMENTS] += "".join(f"- [ ] **LV{n:02} — idea**\n" for n in range(1, 50))
+        docs[a.CREATOR_REQUIREMENTS] = "".join(f"| CA{n:02} idea | scope |\n" for n in range(1, 23))
+        docs[a.MATRIX] += "".join(f"| CA{n:02} | idea | PROPOSED |\n" for n in range(1, 23))
         docs[a.INDEX] = ""
         docs[a.INDEX] = "".join(f"- [{p}](target)\n" for p in docs)
         return docs
@@ -75,6 +79,39 @@ class DocumentationAuditTest(unittest.TestCase):
         self.assertEqual(result["chain_ids"], 427)
         self.assertEqual(result["ai_master_ids"], 43)
         self.assertEqual(result["governance_ids"], 70)
+
+    def test_economic_requirements_complete_and_fenced_examples(self):
+        docs = self.fixtures()
+        docs[a.LIQUIDITY_REQUIREMENTS] += "\n~~~markdown\n| L99 | example |\n- [x] **LV99 — example**\n~~~\n"
+        docs[a.CREATOR_REQUIREMENTS] += "\n" + "\x60"*3 + "\n| CA99 example | scope |\n" + "\x60"*3 + "\n"
+        result = a.audit(docs)
+        self.assertEqual(result["problems"], [])
+        self.assertEqual(result["economic_requirement_inventory"],
+                         {"liquidity_ids": 20, "vault_ids": 49, "creator_ids": 22,
+                          "creator_matrix_ids": 22})
+
+    def test_economic_requirements_missing_duplicate_extra(self):
+        for path, suffix, last, first, extra in (
+            (a.LIQUIDITY_REQUIREMENTS, " L", "L20", "L01", "L21"),
+            (a.LIQUIDITY_REQUIREMENTS, " LV", "LV49", "LV01", "LV50"),
+            (a.CREATOR_REQUIREMENTS, "", "CA22", "CA01", "CA23"),
+            (a.MATRIX, " CA", "CA22", "CA01", "CA23"),
+        ):
+            for replacement, category in ((first, "duplicate"), (extra, "extra")):
+                with self.subTest(path=path, suffix=suffix, category=category):
+                    docs = self.fixtures()
+                    docs[path] = docs[path].replace(last, replacement, 1)
+                    problem = next(x for x in a.audit(docs)["problems"]
+                                   if x["source"] == path + suffix)
+                    self.assertEqual(problem["missing"], [last])
+                    self.assertEqual(problem[category], [replacement])
+
+    def test_economic_requirements_missing_source(self):
+        docs = self.fixtures()
+        del docs[a.CREATOR_REQUIREMENTS]
+        problem = next(x for x in a.audit(docs)["problems"]
+                       if x["source"] == a.CREATOR_REQUIREMENTS)
+        self.assertEqual(len(problem["missing"]), 22)
 
     def test_production_gate_inventory(self):
         docs=self.fixtures()

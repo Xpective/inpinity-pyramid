@@ -144,3 +144,19 @@ Das vorhandene `chain/x/chain` ist weiterhin ein generisches Scaffold und derzei
 unter chain/x/tokenfactory/policy, kein registriertes SDK-Modul.
 Cap-/Burn-/Admin-/Namespace-Regeln als Entwurf, x/creator und x/bank
 bleiben die vorgesehenen Autoritäten. Keine Konsensaktivierung.
+
+## App-Wiring-Readback (23.12.2026, P0-Teilprüfung)
+
+Quelle: `03b2b504aa593f76c96a29525027f1cd76a6ea3b`, `chain/app/app.go`, `chain/app/app_config.go`, `NATIVE_TOKENFACTORY_V1.md`, `CREATOR_REGISTRY_V1.md`. Historischer Zielplan oben bleibt erhalten; dies ist ein Quelltextabgleich, keine Runtime-Abnahme.
+
+| Domäne | Beobachtete Quelle / Zielautorität | Offene Grenze |
+|---|---|---|
+| Bank / Supply | SDK BankKeeper ist im App-Wiring eingebunden | Alle tatsächlichen Mint-/Burn-Aufrufer und Module-Accounts pro Release-Profil abgleichen |
+| Native Emission | SDK Mint und Distribution eingebunden; app.go setzt im nativen Pfad NativeMintRestriction | Vollständiger Supply-Pfad, Emissions-/Burn-/Reward-Konservation und atomarer Settlement-Nachweis |
+| Pyramid | PyramidKeeper und Pyramid-Modul im App-Wiring | Genesis unveränderlich; DEC-002/007/008 normative Auswahl und Freigabe offen |
+| Creator / Tokenfactory | In diesen beiden App-Dateien keine entsprechende App-Modulregistrierung; Tokenfactory Policy laut Spezifikation isoliert | Persistenter Creator-State, authentifizierte Claim-/Projektberechtigung, native Msg-/Query-/Bank-Wiring |
+| Generisches x/chain | ChainKeeper und Modul-Lifecycle weiterhin eingebunden | Nicht löschen oder durch zweites Modul ersetzen ohne vollständige Abhängigkeitsprüfung |
+| Vault / LP / Credit | Kandidaten und getrennte Zielzuständigkeiten; Bank bleibt Bestandsautorität | Keine doppelte Budgetbuchung oder ungesicherte LP-/Kreditansprüche; tatsächliches Wiring separat abnehmen |
+| KI / Indexer | Kein Ersatz für Bank-, Claim- oder Konsensautorität | Signierte Evidenz ist keine alleinige Finanzfreigabe |
+
+Nächster Schritt: tatsächliche Store-/Keeper-/Msg-/Module-Account-Lesepfade pro Profil inventarisieren, dann normative DEC-002-Freigabe und Integrationstests. Keine Aktivierung aus dieser Tabelle ableiten.
