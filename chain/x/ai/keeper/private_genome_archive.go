@@ -68,10 +68,15 @@ func(k Keeper) validatePrivateGenesis(ctx sdk.Context,a privateGenesisArchive)er
 // ExportPrivateGenomeGenesis is a versioned projection of all existing
 // AI keeper maps. Never use as an independently authenticated state proof.
 func(k Keeper) ExportPrivateGenomeGenesis(ctx sdk.Context)([]byte,string,error){
+ if err:=k.rejectPolicyExport(ctx);err!=nil{return nil,"",err}
+ return k.projectPrivateGenomeGenesis(ctx)
+}
+
+func(k Keeper) projectPrivateGenomeGenesis(ctx sdk.Context)([]byte,string,error){
  fail:=func(err error)([]byte,string,error){return nil,"",err}
  if ctx.BlockHeight()<0{return fail(badGenesis("negative export height"))}
  actor,err:=k.addressCodec.BytesToString(k.authority);if err!=nil{return fail(err)}
- public,pin,err:=k.exportCheckpointGenesis(ctx);if err!=nil{return fail(err)}
+ public,pin,err:=k.projectCheckpointGenesis(ctx);if err!=nil{return fail(err)}
  a:=privateGenesisArchive{Schema:privateGenesisSchema,ChainID:ctx.ChainID(),
   GenesisRoot:checkpointGenesis,Authority:actor,ExportHeight:uint64(ctx.BlockHeight()),
   PublicArchive:public,PublicArchiveSHA256:pin,Records:[]PrivateGenomeRecord{}}

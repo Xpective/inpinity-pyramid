@@ -3943,3 +3943,8 @@ individual reporter authenticity or proof of the archive pin. Default
 local file comparison remains unchanged. CI drill now also exercises
 the actual optional verifier path and requires orderly process exits.
 New CI pending; no public node deployment or live action.
+
+
+### Phase 52D.5B governance archive candidate
+
+52D.5A repository passed; untagged badGenesis reference broke ordinary build/native verifier, fix included. 52D.4B reached cold successor proof but CLI stderr was shadowed by lesson snapshot, fix included. Add bounded complete v2 policy-aware genesis and exact cached recovery, historical policy replay and tamper tests. Prior codecs reject policy state, segmented policy transport and authenticated routes remain open. New CI required; no release closure or migration. F1–F6 and H1–H10 binding.

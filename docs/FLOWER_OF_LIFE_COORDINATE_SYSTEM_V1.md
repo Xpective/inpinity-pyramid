@@ -845,3 +845,8 @@ Full disposable application Genesis export with preserved historical AI record i
 ### 52D.5A. Revision-Sealed Governance Ledger
 
 Independent persistent policy receipt history with stable governance principal and scoped internal checkpoint admission. Legacy checkpoint routes fail closed once configured; existing complete archives reject policy state until a complete codec is implemented. No live initialization or delegated SDK signature claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5a--persistent-admission-policy-candidate).
+
+
+### 52D.5B. Governance Continuity Envelope
+
+Versioned complete tagged archive preserves original checkpoint identities and every bounded policy revision. Full transition replay and exact atomic restore retain pause and revocation. No authenticated signer or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5b--complete-governance-history-recovery-candidate).

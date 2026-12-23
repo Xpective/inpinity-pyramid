@@ -3532,3 +3532,72 @@ handler denial and complete export denial. No claim of actual
 authenticated delegated transaction until the new SDK route and
 signature tests exist. New CI required. F1–F6 and H1–H10 remain
 binding. No live migration or production authorization.
+
+
+### Phase 52D.5B — Complete governance history recovery candidate
+
+52D.5A 25cde99 repository CI 51415154235 passed, but ordinary
+Go job 158869180014 failed because untagged admission_policy.go
+referenced tagged badGenesis. Native drills subsequently failed
+when compiling checkpointverify. Correct the untagged error to
+wrap types.ErrInvalidGenesis directly. Tagged keeper tests passed
+before the isolated network failed. 52D.4B isolated AI job
+158856394420 reached the fresh successor proof and failed at the
+fixture key import because a local lesson snapshot overwrote the
+CLI stderr file variable. Rename the snapshot variable, retain
+the log handle. No successful full cold successor claim until
+the corrected integration passes. Native snapshot jobs passed.
+
+**Super-Idee — Governance Continuity Envelope:** add a complete
+bounded policy-aware archive that nests the exact prior private
+genome archive, including public checkpoints and legacy registry,
+with its existing pin, all original policy revision receipts and
+policy head digest. Domain inpinity.ai.policy-genesis.candidate.v1.
+Only this new complete export may use the internal projection
+helpers that include the old maps without the policy exclusion
+guard. All old complete codecs and legacy SDK checkpoint routes
+continue to reject configured policy. Validate canonical bytes,
+independently retained expected envelope pin, actual chain/root/
+authority and original export height; validate every historical
+transition from the original paused revision 1 by replaying the
+deterministic policy model. Require contiguous revisions, exact
+predecessor digests, valid original heights and final head pointer.
+Reject forged transitions even when all digests are recomputed.
+The embedded pin is integrity, not external authentication of
+source state or the original signers.
+
+Import into an empty keeper through a child SDK cache: restore
+the nested complete archive using the existing validated import,
+then restore exact policy receipts and head, without synthesizing
+authorization events. Re-export at original height and compare
+exact bytes and pin before publication. Pause and revoked operator
+state survive unchanged. The tagged AppModule now recognizes
+schema inpinity.ai.app-genesis.candidate.v2 for this envelope;
+legacy registry and v1 remain valid. No regular app registration,
+policy initialization or authenticated operator message route.
+A policy-bearing segmented complete codec remains open: old
+segmented genesis continues to reject policy rather than omit it.
+Standalone checkpoint segments are still checkpoint-only.
+
+Bounds: 16,384 policy revisions, 16 MiB canonical policy array,
+existing 128 MiB nested private archive, combined archive cap
+144 MiB + 4096 bytes; AppModule wrapper cap 146 MiB. These
+are candidate limits, not indefinite history capacity or a
+constant-memory importer. At one revision per 100 blocks and
+six seconds/block the row limit corresponds to about 113.8 days;
+more frequent revisions reach the limit sooner. A scalable
+policy history transport is necessary before production.
+The new import validates historical policy transitions but
+does not reconstruct an independently authenticated association
+of every historic commitment with its authorizing operator;
+the existing record formats intentionally remain unchanged.
+
+Add regression with populated original registry/checkpoints,
+three policy revisions including pause, wrong height/network/pin,
+fully rehashed invalid initial policy, empty target after failure,
+exact complete re-export and unchanged original archive projection,
+no revival of revoked grant after unpause, earlier corrupt revision
+rejected by complete export. New CI required. Next 52D.5C:
+dedicated typed SDK messages, signer binding, gas and real signed
+authorization/rejection tests, after these CI corrections pass.
+F1–F6 and H1–H10 remain binding; no live migration.

@@ -99,7 +99,8 @@ func (AppModule) DefaultGenesis(cdc codec.JSONCodec) json.RawMessage {
 // operator must independently authenticate the complete chain genesis.
 // Keep the original protobuf JSON profile for registry-only state.
 const completeGenesisSchema = "inpinity.ai.app-genesis.candidate.v1"
-const maxCompleteGenesisBytes = 129 * 1024 * 1024
+const policyCompleteGenesisSchema = "inpinity.ai.app-genesis.candidate.v2"
+const maxCompleteGenesisBytes = 146 * 1024 * 1024
 
 type completeGenesis struct {
  Schema string
@@ -126,7 +127,7 @@ func parseCompleteGenesis(raw json.RawMessage)(*completeGenesis,error){
  var a completeGenesis
  if err:=json.Unmarshal(compact.Bytes(),&a);err!=nil{return nil,err}
  canonical,err:=json.Marshal(a)
- if err!=nil || a.Schema!=completeGenesisSchema || !bytes.Equal(canonical,compact.Bytes()){
+ if err!=nil || (a.Schema!=completeGenesisSchema && a.Schema!=policyCompleteGenesisSchema) || !bytes.Equal(canonical,compact.Bytes()){
   return nil,fmt.Errorf("invalid complete AI genesis envelope")
  }
  return &a,nil
@@ -135,7 +136,10 @@ func parseCompleteGenesis(raw json.RawMessage)(*completeGenesis,error){
 func (m AppModule) ValidateGenesis(cdc codec.JSONCodec, _ client.TxEncodingConfig, raw json.RawMessage) error {
 	archive,err:=parseCompleteGenesis(raw)
 	if err!=nil{return err}
-	if archive!=nil{return m.k.ValidatePrivateGenomeGenesisEnvelope(archive.Archive,archive.ArchiveSHA256)}
+	if archive!=nil{
+ if archive.Schema==policyCompleteGenesisSchema{return m.k.ValidatePolicyGenesisEnvelope(archive.Archive,archive.ArchiveSHA256)}
+ return m.k.ValidatePrivateGenomeGenesisEnvelope(archive.Archive,archive.ArchiveSHA256)
+ }
 	var state types.KnowledgeGenesis
 	if err := cdc.UnmarshalJSON(raw, &state); err != nil {
 		return err
@@ -148,6 +152,10 @@ func (m AppModule) InitGenesis(ctx sdk.Context, cdc codec.JSONCodec, raw json.Ra
 	archive,err:=parseCompleteGenesis(raw)
 	if err!=nil{panic(fmt.Errorf("decode AI genesis: %w",err))}
 	if archive!=nil{
+  if archive.Schema==policyCompleteGenesisSchema{
+   if err=m.k.InitPolicyGenesis(ctx,archive.Archive,archive.ArchiveSHA256);err!=nil{panic(fmt.Errorf("init policy AI genesis: %w",err))}
+   return
+  }
 	 if err=m.k.InitPrivateGenomeGenesis(ctx,archive.Archive,archive.ArchiveSHA256);err!=nil{panic(fmt.Errorf("init complete AI genesis: %w",err))}
 	 return
 	}
@@ -164,8 +172,13 @@ func (m AppModule) ExportGenesis(ctx sdk.Context, cdc codec.JSONCodec) json.RawM
 	// The legacy export deliberately rejects populated checkpoint maps.
 	// The full codec revalidates every supported map and also fails on corruption.
 	raw,pin,err:=m.k.ExportPrivateGenomeGenesis(ctx)
-	if err!=nil{panic(fmt.Errorf("export complete AI genesis: %w",err))}
-	wrapped,err:=json.Marshal(completeGenesis{Schema:completeGenesisSchema,Archive:raw,ArchiveSHA256:pin})
+ schema:=completeGenesisSchema
+ if err!=nil{
+  raw,pin,err=m.k.ExportPolicyGenesis(ctx)
+  if err!=nil{panic(fmt.Errorf("export complete AI genesis: %w",err))}
+  schema=policyCompleteGenesisSchema
+ }
+	wrapped,err:=json.Marshal(completeGenesis{Schema:schema,Archive:raw,ArchiveSHA256:pin})
 	if err!=nil || len(wrapped)>maxCompleteGenesisBytes{panic("complete AI genesis encoding or size")}
 	return wrapped
 }

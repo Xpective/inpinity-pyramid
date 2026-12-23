@@ -126,6 +126,12 @@ func (k Keeper) ExportKnowledgeGenesis(ctx sdk.Context) (*types.KnowledgeGenesis
 func (k Keeper) exportLegacyKnowledgeGenesis(ctx sdk.Context) (*types.KnowledgeGenesis, error) {
 	// Never silently omit the new policy namespace from any existing codec.
 	if err := k.rejectPolicyExport(ctx); err != nil { return nil, err }
+	return k.projectLegacyKnowledgeGenesis(ctx)
+}
+
+// Only the complete policy-aware archive may project this namespace
+// without the policy exclusion guard.
+func (k Keeper) projectLegacyKnowledgeGenesis(ctx sdk.Context) (*types.KnowledgeGenesis,error) {
 	g := types.DefaultGenesis()
 	state := &types.KnowledgeGenesis{Registry: g}
 	rows := 0

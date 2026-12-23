@@ -77,9 +77,14 @@ func(k Keeper) ExportCheckpointGenesis(ctx sdk.Context)([]byte,string,error){
 
 // Internal projection used by the complete private-genome codec only.
 func(k Keeper) exportCheckpointGenesis(ctx sdk.Context)([]byte,string,error){
+ if err:=k.rejectPolicyExport(ctx);err!=nil{return nil,"",err}
+ return k.projectCheckpointGenesis(ctx)
+}
+
+func(k Keeper) projectCheckpointGenesis(ctx sdk.Context)([]byte,string,error){
  fail:=func(err error)([]byte,string,error){return nil,"",err}
  if ctx.BlockHeight()<0{return fail(badGenesis("negative export height"))}
- legacy,err:=k.exportLegacyKnowledgeGenesis(ctx);if err!=nil{return fail(err)}
+ legacy,err:=k.projectLegacyKnowledgeGenesis(ctx);if err!=nil{return fail(err)}
  legacyRaw,err:=proto.Marshal(legacy);if err!=nil{return fail(err)}
  a:=checkpointGenesisArchive{Schema:checkpointGenesisSchema,ChainID:ctx.ChainID(),
   GenesisRoot:checkpointGenesis,ExportHeight:uint64(ctx.BlockHeight()),

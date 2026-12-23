@@ -1504,3 +1504,8 @@ Extend disposable four-validator drill with full SDK export, all source processe
 ### Phase 52D.5A — Revision-Sealed Governance Ledger
 
 Persist scoped policy revisions in an independent SDK collection with canonical hash-linked receipts and atomic internal scoped checkpoint dispatch. Existing handlers reject any configured policy namespace; complete legacy export fails closed until policy-aware recovery exists. No authenticated delegate route or automatic initialization. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5a--persistent-admission-policy-candidate).
+
+
+### Phase 52D.5B — Governance Continuity Envelope
+
+Complete bounded v2 tagged genesis nests original registry/checkpoint archive and full policy receipt history. Replay every original revision and atomically restore exact bytes and pause state; old codecs still reject policy state. Fix untagged error reference and cold-successor log-variable collision. New CI required; authenticated SDK routes and scalable policy history remain open. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5b--complete-governance-history-recovery-candidate).
