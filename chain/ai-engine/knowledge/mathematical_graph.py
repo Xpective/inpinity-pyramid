@@ -27,13 +27,7 @@ def build(home,selection,selection_pin):
     require(all(type(row) is dict and set(row)==FIELDS for row in selection),"math selection fields")
     ids=[row["task_pin"] for row in selection]
     require(all(p.c.hexkey(x) for x in ids) and ids==sorted(set(ids)),"math selection order")
-    nodes=[];edges=[];bounds=[];fib=[];primes=[];records=[]
-    def add(task,kind,value):
-        node={"task_sha256":task,"kind":kind,"value":value}
-        key=digest(node);nodes.append({"id":key,**node});return key
-    def add_bound(task,subject,lo,hi):
-        row=interval(subject,lo,hi);key=add(task,"strict-interval",row)
-        bounds.append((key,subject,lo,hi));return key
+    verified=[]
     for row in selection:
         require(all(p.c.hexkey(row[k]) for k in ("task_pin","authority_pin","certificate_pin")),"math selection pins")
         require(all(type(row[k]) is str and 0<len(row[k])<=4096 for k in ("task","authority"))
@@ -41,7 +35,22 @@ def build(home,selection,selection_pin):
         tp=row["task_pin"]
         checked=evidence.run(home,"read",Path(row["task"]),tp,Path(row["authority"]),row["authority_pin"],None,row["certificate_pin"],
                              None if row["sources"] is None else Path(row["sources"]))
-        report=checked["verified_result"];v=report["result"];kind=report["kind"]
+        verified.append((row,checked["verified_result"]))
+    return derive(verified,selection_pin)
+
+
+def derive(verified,selection_pin):
+    # Internal pure derivation; callers must first replay every certificate.
+    p=_scripts();require=p.require;digest=p.digest
+    nodes=[];edges=[];bounds=[];fib=[];primes=[];records=[]
+    def add(task,kind,value):
+        node={"task_sha256":task,"kind":kind,"value":value}
+        key=digest(node);nodes.append({"id":key,**node});return key
+    def add_bound(task,subject,lo,hi):
+        row=interval(subject,lo,hi);key=add(task,"strict-interval",row)
+        bounds.append((key,subject,lo,hi));return key
+    for row,report in verified:
+        tp=row["task_pin"];v=report["result"];kind=report["kind"]
         records.append({"task_sha256":tp,"authority_sha256":row["authority_pin"],"certificate_sha256":row["certificate_pin"],"result_sha256":digest(report)})
         key=add(tp,kind,v)
         if kind=="fibonacci-v1":

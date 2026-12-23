@@ -131,6 +131,7 @@ jobs:
           node --check chain/explorer/growth-economy.js
           node chain/explorer/test_range_history.js
           node chain/explorer/test_research_center.js
+          node chain/explorer/test_mathematical_knowledge.js
           node --check chain/explorer/creator-security.js
           node --check chain/explorer/events.js
           node chain/explorer/test_celestial.js

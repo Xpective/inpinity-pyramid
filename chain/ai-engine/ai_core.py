@@ -353,6 +353,20 @@ def run(args):
         if args.expected is not None:
             raise ValueError("pyramid-controls is read-only research")
         return pyramid_controls.run(args.trials)
+    if args.command == "mathematical-hypothesis":
+        if args.expected is not None:raise ValueError("hypotheses use explicit pins")
+        from knowledge import mathematical_hypotheses
+        return mathematical_hypotheses.run(args.home,args.selection,args.selection_pin,args.request,args.request_pin)
+    if args.command == "mathematical-archive":
+        if args.expected is not None:raise ValueError("archive uses explicit pins")
+        from knowledge import mathematical_archive as archive
+        if args.action=="seal":
+            if args.selection is None or args.selection_pin is None or not args.recipient or args.identity is not None or args.ciphertext_pin is not None or args.destination is not None:
+                raise ValueError("seal requires selection and recipients only")
+            return archive.seal(args.home,args.selection,args.selection_pin,args.base,args.base_pin,args.companion_pin,args.recipient,args.archive)
+        if args.identity is None or args.ciphertext_pin is None or args.selection is not None or args.selection_pin is not None or args.recipient:
+            raise ValueError("open requires identity and ciphertext pin")
+        return archive.open_sidecar(args.archive,args.ciphertext_pin,args.base,args.base_pin,args.companion_pin,args.identity,args.destination)
     if args.command == "mathematical-graph":
         if args.expected is not None:raise ValueError("mathematical-graph uses an explicit selection pin")
         from knowledge import mathematical_graph
@@ -583,6 +597,23 @@ def main():
     sky.add_argument("--catalogue-pin", required=True)
     sky.add_argument("--star", action="append", required=True)
     sky.add_argument("--slots", type=int, default=1000000)
+    mh=commands.add_parser("mathematical-hypothesis",help="review a bounded mathematical question")
+    mh.add_argument("--selection",type=Path,required=True)
+    mh.add_argument("--selection-pin",required=True)
+    mh.add_argument("--request",type=Path,required=True)
+    mh.add_argument("--request-pin",required=True)
+    ma=commands.add_parser("mathematical-archive",help="seal or replay a source-free mathematical Genome sidecar")
+    ma.add_argument("action",choices=("seal","open"))
+    ma.add_argument("--archive",type=Path,required=True)
+    ma.add_argument("--base",type=Path,required=True)
+    ma.add_argument("--base-pin",required=True)
+    ma.add_argument("--companion-pin",required=True)
+    ma.add_argument("--selection",type=Path)
+    ma.add_argument("--selection-pin")
+    ma.add_argument("--recipient",action="append")
+    ma.add_argument("--identity",type=Path)
+    ma.add_argument("--ciphertext-pin")
+    ma.add_argument("--destination",type=Path)
     mathgraph=commands.add_parser("mathematical-graph",help="recompute selected mathematical evidence relations")
     mathgraph.add_argument("--selection",type=Path,required=True)
     mathgraph.add_argument("--selection-pin",required=True)

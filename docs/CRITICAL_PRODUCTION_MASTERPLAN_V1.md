@@ -3337,3 +3337,38 @@ Do not weaken diagnostics boundary or enable AI consensus wiring.
 Preserve base 59edec5 exact arithmetic and verified math evidence
 work. No live change. New Go and tagged AI CI required before expanding
 separate-process timeout/error-ack integration.
+
+
+### Certification 26 — encrypted mathematical recovery, Knowledge Explorer, bounded hypotheses
+
+Certification 25 repository checks 51355314890 passed, including
+new arithmetic and Genome tests. Go CI 51355315072 failed in parallel
+AI keeper boundary and tagged tests; subsequent 3dc1663 moves the
+filesystem adapter outside the keeper and repairs tagged tests.
+Newer Go CI still running at review. Preserve concurrent work.
+
+Three changes (106–108):
+- Native age-encrypted mathematical companion sidecar binds the exact
+  base Genome manifest and companion pins. Replay each selected
+  source-free certificate and graph, using the existing unified
+  Genome verifier, and recover only into a fresh directory with
+  hash-named artifacts and relocated selection. Existing base
+  encrypted archive schema unchanged; decrypt base with the existing
+  tool first. Pi/Phi source-dependent certificates explicitly excluded
+  until complete portable worker archive recovery is supported.
+  No signing secrets included, no live AI restoration, no claim of
+  atomic capture. Test includes actual age seal/open and relocated
+  graph replay. Original graph identity retains the original selection
+  pin; relocated paths yield a new selection pin.
+- Mathematical Knowledge Explorer links from Research Center;
+  import pinned graph JSON, verify digest/node IDs and structural
+  references, filter nodes and navigate connected relations. Browser
+  does not verify signatures or arithmetic.
+- AI mathematical-hypothesis command recomputes selected certificates
+  and evaluates allowlisted constant-order or Fibonacci primality
+  questions. Exact disjoint bounds, divisor witnesses, sufficient
+  prime coverage or explicit inconclusive; no universal conjecture
+  proof or arbitrary code. Test covers positive, refuted and
+  inconclusive cases. No automatic knowledge mutation.
+
+New CI pending; no deployment, live migration, rewards or formal gate closure.

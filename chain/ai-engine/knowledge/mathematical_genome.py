@@ -12,6 +12,10 @@ def assemble(home,selection_file,selection_pin,base_root,base_pin):
     p=graph._scripts()
     verified=base.verify(base_root,base_pin)
     g=graph.run(home,selection_file,selection_pin)
+    return bind(verified,g,selection_pin,base_pin)
+
+def bind(verified,g,selection_pin,base_pin):
+    p=graph._scripts()
     records=[[SCHEMA,"base-genome",base_pin,verified["merkle"]["root"]],
              [SCHEMA,"mathematical-graph",g["graph_sha256"],selection_pin]]
     records.extend([SCHEMA,"certificate",c["task_sha256"],c["certificate_sha256"],c["authority_sha256"],c["result_sha256"]] for c in g["body"]["certificates"])
