@@ -20,6 +20,7 @@ import (
  sdkmath "cosmossdk.io/math"
  cmtcfg "github.com/cometbft/cometbft/config"
  cmtlog "github.com/cometbft/cometbft/libs/log"
+ cmtjson "github.com/cometbft/cometbft/libs/json"
  cmtnode "github.com/cometbft/cometbft/node"
  "github.com/cometbft/cometbft/p2p"
  "github.com/cometbft/cometbft/privval"
@@ -140,6 +141,11 @@ func TestNativeNetworkReviewWorker(t *testing.T){
   }
   point,err:=daemonPoint(ctx,a,rpc,s.Target,vals);if err!=nil{return err}
   observation:=networkReviewObservation{s.IDs[s.Index],s.Addresses[s.Index],s.GenesisPin,os.Getpid(),s.Phase,point,s.Prior!=nil}
+  // Export the actual signed successor, not a reported AppHash alone.
+  following:=s.Target+1
+  commit,err:=rpc.Commit(ctx,&following);if err!=nil{return err}
+  signed,err:=cmtjson.Marshal(commit.SignedHeader);if err!=nil{return err}
+  if err=writeReviewFile(reviewFile(s,"sync-witness.json"),nativeSyncWitness{s.IDs[s.Index],signed});err!=nil{return err}
   if err=writeReviewFile(reviewFile(s,"observation.json"),observation);err!=nil{return err}
   ticker:=time.NewTicker(100*time.Millisecond);defer ticker.Stop()
   tick:=int64(0)
@@ -298,7 +304,25 @@ func TestRegularNativeFourProcessNetwork(t *testing.T){
  require.Equal(t,unit.MulRaw(10*delta),q.Settlement.RegularBurned.Sub(p.Settlement.RegularBurned))
  require.Equal(t,unit.MulRaw(2*delta),q.Settlement.RarityReserve.Sub(p.Settlement.RarityReserve))
  require.True(t,q.Settlement.ExternalBurned.IsZero())
- report:=map[string]any{"schema":"inpinity.native-four-process-review.v1","genesis_sha256":specs.GenesisPin,
+ // Derive a future P2P state-sync anchor from all four recovered
+ // processes. Independently reverify the actual signatures against
+ // the exact common Genesis and expected successor hash.
+ genesis,err:=boundedReviewRead(filepath.Join(root,"node0","config","genesis.json"),64*1024*1024);require.NoError(t,err)
+ witnesses:=[]nativeSyncWitness{}
+ for i:=0;i<4;i++{
+  sub:=specs;sub.Index=i
+  raw,err:=boundedReviewRead(reviewFile(sub,"sync-witness.json"),256*1024);require.NoError(t,err)
+  var witness nativeSyncWitness;require.NoError(t,json.Unmarshal(raw,&witness))
+  require.Equal(t,specs.IDs[i],witness.NodeID);witnesses=append(witnesses,witness)
+ }
+ now:=time.Now()
+ syncAnchor,err:=nativeStateSyncAnchor(genesis,specs.GenesisPin,q.Height+1,q.FollowingBlockHash,witnesses,now)
+ require.NoError(t,err);require.Equal(t,q.AppHash,syncAnchor.AppHash)
+ require.Equal(t,4,syncAnchor.Witnesses)
+ _,err=nativeStateSyncAnchor(genesis,specs.GenesisPin,q.Height+1,q.FollowingBlockHash,[]nativeSyncWitness{witnesses[0],witnesses[0]},now);require.Error(t,err)
+ _,err=nativeStateSyncAnchor(genesis,specs.GenesisPin,q.Height+1,strings.Repeat("0",64),witnesses,now);require.Error(t,err)
+ _,err=nativeStateSyncAnchor(genesis,specs.GenesisPin,q.Height+1,q.FollowingBlockHash,witnesses,now.Add(2*time.Hour));require.Error(t,err)
+ report:=map[string]any{"schema":"inpinity.native-four-process-review.v1","state_sync_anchor":syncAnchor,"genesis_sha256":specs.GenesisPin,
   "before":before,"outage_start":after,"after":recovered,"all_peers_agree":true,"all_processes_restarted":true,
   "three_validator_progress_blocks":threeProgress,"two_validator_halt_height":twoHalt,"halt_observation_seconds":5,
   "independent_operators_authenticated":false,"public_daemon_started":false,"production_authorized":false}

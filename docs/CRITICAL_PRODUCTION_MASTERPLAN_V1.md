@@ -2585,3 +2585,36 @@ failed two-binary test is not accepted.
 ### Phase 51D recovery-gated unsigned review candidate
 
 51C repository 51278787127 passed; 51B isolated AI and native network jobs passed, overall bilateral IBC failure separately corrected by 82027e0 (acceptance pending). 51C ordinary Go job failed in concurrent native upgrade boundary (sealed BaseApp); fix ae12b0c on main. Preserve concurrent P0 through ae12b0c. Add explicit two-step review with original and replica encrypted replay, distinct devices/identities, fresh signed evidence relative to original plan, provisional 180s/12-block bounds and detached review pin. Second call reveals original unsigned message only after full revalidation. Actual local age fixture tests with mocked signed boundary; new CI required. No independent tip, physical independence, execution authority, live signing, P0 closure or migration. F1–F6 and H1–H10 remain binding.
+
+
+### Certification 13 — native sync anchor, contiguous range prefix and historical sky comparison
+
+Base ae12b0c; the corrected upgrade and new snapshot CI were still
+running, not accepted. Three related changes:
+1. Extend the existing four-process native test to retain actual
+   signed successor headers from every recovered node. Reverify all
+   four against the exact Genesis fixed validator set, retained
+   successor hash and one-hour trust period; reject duplicate witness,
+   wrong hash and expired anchor. Produce a future state-sync anchor
+   in the CI report. This does NOT enable P2P snapshot transport or
+   restore a consensus follower; no operator config is written.
+2. Add bounded Go VerifyPrefix and VerifyCommittedPrefix in the
+   existing rangestore, reconstruct complete contiguous segments from
+   Genesis, bind exact supplied digit hashes and global-coordinate
+   Merkle roots through every manifest pin, verify exact committed
+   cursor membership against a separately authenticated AppHash.
+   Actual isolated store test includes two synthetic complete rows
+   and mutation, fork, gap, truncation and wrong-root rejection.
+   Not independent mathematical digit verification, no native store
+   registration, no new admission authority or rewards. The existing
+   Python range study and real-vector tests remain unchanged.
+3. Existing Celestial Flower page compares Genesis or the previous
+   native checkpoint with the current extent using the same catalogue
+   angles. Partial rings preserve the projection; exact complete-ring
+   change and quantization ceilings displayed. In-session last anchor
+   remains available for regression checks after a failed request;
+   a manual reset explicitly clears history. Export includes previous
+   anchor only with current valid observation. Tests use synthetic
+   boundary observations; no new astronomical source or commitment.
+New CI pending. Full P2P state sync and authenticated real extension
+admission remain open. No live migration or F/H gate closure.

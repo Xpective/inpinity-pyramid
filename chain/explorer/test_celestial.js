@@ -17,7 +17,11 @@ assert.equal(s.nativeExtent({...growth,height:1002001,ordinal:1002000}).complete
 assert.throws(()=>s.nativeExtent({...growth,ordinal:2}));
 assert.throws(()=>s.nativeExtent({...growth,geometry_status:"genesis_reference"}));
 assert.throws(()=>s.nativeExtent({...growth,production_authorized:true}));
-console.log("PASS native candidate frontier, complete ring boundary and evidence separation");
+const star=cat.stars[0],same=s.compareExtents("1000000","1002000",star),next=s.compareExtents("1002000","1002001",star);
+assert.equal(same.ring_changed,false);assert.equal(same.before_slot,same.after_slot);
+assert.equal(next.ring_changed,true);assert.equal(next.after_rows,"1001");
+assert.throws(()=>s.compareExtents("1002001","1000000",star));
+console.log("PASS native candidate frontier, complete ring boundary and historical geometry comparison");
 
 const wire=require("./platonic-view.js");
 const mesh=wire.validate(JSON.parse(fs.readFileSync(path.join(root,"../geometry/testdata/platonic_wireframes_v1.json"),"utf8")));

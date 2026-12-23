@@ -107,3 +107,32 @@ func TestFullRangeStateMembership(t *testing.T){
  value.Value=append(bytes.Clone(value.Value),' ')
  _,err=VerifyStateRange(id.Hash,"range_fixture",1000002,index,value);require.Error(t,err)
 }
+
+func TestCommittedContiguousPrefix(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close();k,ctx,ms:=open(t,db)
+ prior:=Root;segments:=[]Segment{}
+ for _,row:=range []uint64{1001,1002}{
+  pi:=strings.Repeat("1",int(2*row-1));phi:=strings.Repeat("2",int(2*row-1))
+  m,err:=Build((row-1)*(row-1)+1,row*row,pi,phi,prior,strings.Repeat("a",64));require.NoError(t,err)
+  s:=Segment{m,pi,phi,m.Pin()};require.NoError(t,k.Append(ctx,prior,s.Pin,s))
+  segments=append(segments,s);prior=s.Pin
+ }
+ id:=ms.Commit()
+ q:=ms.(storetypes.Queryable)
+ key:=[]byte("cursor/v1")
+ r,err:=q.Query(&storetypes.RequestQuery{Path:"/range_fixture/key",Data:key,Height:id.Version,Prove:true})
+ require.NoError(t,err)
+ v:=StateValue{Key:key,Value:r.Value,Proof:r.ProofOps}
+ c,err:=VerifyCommittedPrefix(id.Hash,"range_fixture",segments,prior,v)
+ require.NoError(t,err);require.Equal(t,Cursor{1004004,prior,2},c)
+ for _,bad:=range [][]Segment{segments[1:],segments[:1],{segments[1],segments[0]},{segments[0],segments[0]}}{
+  _,err=VerifyCommittedPrefix(id.Hash,"range_fixture",bad,prior,v);require.Error(t,err)
+ }
+ _,err=VerifyCommittedPrefix(id.Hash,"range_fixture",segments[:1],segments[0].Pin,v);require.Error(t,err)
+ changed:=append([]Segment(nil),segments...);changed[1].Phi="3"+changed[1].Phi[1:]
+ _,err=VerifyPrefix(changed,prior);require.Error(t,err)
+ _,err=VerifyCommittedPrefix(make([]byte,32),"range_fixture",segments,prior,v);require.Error(t,err)
+ _,err=VerifyCommittedPrefix(id.Hash,"foreign_store",segments,prior,v);require.Error(t,err)
+ v.Value=append(bytes.Clone(v.Value),' ')
+ _,err=VerifyCommittedPrefix(id.Hash,"range_fixture",segments,prior,v);require.Error(t,err)
+}
