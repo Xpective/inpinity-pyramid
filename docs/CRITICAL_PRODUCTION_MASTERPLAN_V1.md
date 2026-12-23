@@ -2439,3 +2439,22 @@ unverified on configured verification failure. No live upgrade,
 identity change or migration. The portable proof can support a later
 upgrade rehearsal; actual two-binary persistent daemon activation
 remains open. New CI pending.
+
+
+### Signed bilateral network handshake (H2.5/H2.7/F6)
+Base 6670774 retained. b56ff65 CI job 158390216145 failed on
+named HexBytes versus []byte assertion before client creation. Corrected
+06102f8 passed Repository CI and Go job 158391396288 step 15: actual
+bilateral committed clients, six source memberships, destination state
+proofs and tamper rejection. Full latest Go CI still running at review.
+New tagged native_bilateral_handshake_test.go extends the SAME two
+running consensus engines with eight signed connection/channel Msg
+transitions via local RPC, eight real signed successor header updates,
+eight committed IBC store memberships checked by destination clients.
+Fresh client/connection/channel identifiers; wrong path/version and
+repeated ACK/CONFIRM must fail. Bilateral OPEN checks, initial sequence,
+ordinary emission and native supply reconciliation. Uses fixed fixture
+validator sets for skipping header updates. No synthetic header or
+direct keeper mutation. Same process, no external relayer, independent
+operator trust or packet transfer. CI pending. No P0 gate closed, no
+live migration or Genesis/ordinary daemon changes.

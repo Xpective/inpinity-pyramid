@@ -66,7 +66,7 @@ type liveIBCObservation struct{
 // transfers yet. Construct both apps before starting either node because
 // the review helpers temporarily set SDK process-global denomination units.
 func TestNativeBilateralCommittedIBCClients(t *testing.T){
- ctx,cancel:=context.WithTimeout(context.Background(),90*time.Second);defer cancel()
+ ctx,cancel:=context.WithTimeout(context.Background(),180*time.Second);defer cancel()
  prepare:=func(network string)*liveIBCSide{
   t.Helper()
   cfg:=reviewNodeConfig(t.TempDir());cmtcfg.EnsureRoot(cfg.RootDir)
@@ -228,8 +228,9 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
   wait(a,4);wait(b,4)
   ab:=relay(a,b);ba:=relay(b,a)
   require.NotEqual(t,ab.SourceAppHash,ba.SourceAppHash)
+  handshake:=rehearseLiveIBCHandshake(t,a,b,send,wait,header,query,proof)
   raw,err:=json.Marshal(map[string]any{"schema":"inpinity.native-bilateral-client-review.v1",
-   "directions":[]liveIBCObservation{ab,ba},"separate_consensus_engines":true,
+   "directions":[]liveIBCObservation{ab,ba},"handshake":handshake,"separate_consensus_engines":true,
    "separate_os_processes":false,"independent_operators_authenticated":false,
    "packet_relay_completed":false,"production_authorized":false})
   require.NoError(t,err);t.Log(string(raw));return nil

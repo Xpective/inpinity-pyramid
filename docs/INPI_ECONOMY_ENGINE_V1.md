@@ -636,3 +636,8 @@ with distinct chain IDs and keys, signed client creation/update via
 local RPC in both directions, committed three source Monetary proofs
 and destination consensus-state membership. No packet relay or
 independent operators. CI pending.
+
+Bilateral native handshake candidate extends the committed-client test
+with signed connection/channel transactions, real successor proofs and
+client updates, both OPEN states and native supply conservation. Same
+isolated process and fixed validator sets; no packet relay yet. CI pending.
