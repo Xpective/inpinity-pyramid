@@ -3064,3 +3064,31 @@ Three improvements:
    payout or live-supply claims. New CI pending.
 
 No live migration, economic changes, public activation or F/H gate closure.
+
+
+### Certification 21 — persistent computation work, worker review and range history explorer
+
+Certification 20 cddf5b1 both workflows succeeded (51331151177,
+51331151237). Three changes:
+- Persistent explicit local work plan pinned by SHA256, immutable
+  per-interval files, bounded resume after interruption, no automatic
+  registry append. Reuse existing exact Chudnovsky splitter; final
+  assembly rechecks every triple and compares mpmath. The higher
+  experimental ceiling remains 2M, no claim of a full 2M run.
+- Separate local process workers (up to four), standalone interval
+  export/import, external part pin and exact arithmetic recomputation,
+  duplicate/mutated part rejection. This is portable work exchange,
+  not a remote network scheduler, authenticated worker identity or
+  demonstrated speedup. Rechecking all triples intentionally costs
+  compute; resume avoids losing stored results but not final review.
+- Existing native range fixture exports portable row, admission and
+  authority lineage memberships for four slots. checkpointverify
+  --range-history CHAIN GENESIS_SHA256 APPHASH BOOTSTRAP_PIN HEIGHT
+  verifies them against externally supplied identity. CI produces a
+  bundle and summary artifact, with SHA256 of exact summary bytes;
+  CI fixture identity is not an independent production trust anchor.
+  New read-only range-history page imports the pinned summary,
+  navigates epochs and slots and clearly labels external AppHash
+  trust and absent economic rights. Browser does not verify proofs.
+New CI pending. No new registered digits, production governance,
+economic changes, live migration or formal gate closure.

@@ -100,6 +100,7 @@ jobs:
           python -B -m unittest discover -s chain/scripts -p test_economy_millennium.py -v
           node --check chain/explorer/tokenomics.js
           node --check chain/explorer/growth-economy.js
+          node chain/explorer/test_range_history.js
           node --check chain/explorer/creator-security.js
           node --check chain/explorer/events.js
           node chain/explorer/test_celestial.js
@@ -124,6 +125,7 @@ jobs:
         run: |
           python -m pip install gmpy2==2.2.1
           python -B -m unittest discover -s chain/scripts -p test_canonical_digits.py -v
+          python -B -m unittest discover -s chain/scripts -p test_canonical_work.py -v
       - name: Synthetic liquidity candidate tests
         run: python -B -m unittest discover -s chain/scripts -p test_liquidity_study.py -v
       - name: Synthetic liquidity growth budget tests

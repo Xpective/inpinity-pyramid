@@ -16,12 +16,9 @@ MAX_DIGITS=1100000
 def integer_prefix(n):
     return _integer_prefix(n,MAX_DIGITS)
 
-def _integer_prefix(n,budget,batch=None,record=None):
+def chudnovsky_split(start,end):
     import gmpy2 as g
-    require(type(n) is int and 3<=n<=budget<=2000000,"digit budget")
-    # Chudnovsky binary splitting. Alternating terms decrease in magnitude:
-    # P(k)/Q(k) < 1e-14 and the linear coefficient ratio <= 42.
-    # The exact partial sums with nterms and nterms+1 bound the true sum.
+    require(type(start) is int and type(end) is int and 0<=start<end<=150000,"term interval")
     C=g.mpz(640320)**3//24
     A=13591409;B=545140134
     def split(a,b):
@@ -34,14 +31,24 @@ def _integer_prefix(n,budget,batch=None,record=None):
         m=(a+b)//2
         p,q,t=split(a,m);p2,q2,t2=split(m,b)
         return p*p2,q*q2,t*q2+p*t2
+    return split(start,end)
+
+def _integer_prefix(n,budget,batch=None,record=None,provider=None):
+    import gmpy2 as g
+    require(type(n) is int and 3<=n<=budget<=2000000,"digit budget")
+    # Chudnovsky binary splitting. Alternating terms decrease in magnitude:
+    # P(k)/Q(k) < 1e-14 and the linear coefficient ratio <= 42.
+    # The exact partial sums with nterms and nterms+1 bound the true sum.
     terms=(n+40)//14+4
     if batch is None:
-        p,q,t=split(0,terms)
+        require(provider is None,"provider requires partition")
+        p,q,t=chudnovsky_split(0,terms)
     else:
         require(type(batch) is int and 1<=batch<=32768 and (terms+batch-1)//batch<=256,"term partition budget")
         parts=[]
         for start in range(0,terms,batch):
-            end=min(start+batch,terms);triple=split(start,end)
+            end=min(start+batch,terms)
+            triple=chudnovsky_split(start,end) if provider is None else provider(start,end)
             if record is not None:record(start,end,triple)
             parts.append(triple)
         while len(parts)>1:
@@ -52,7 +59,7 @@ def _integer_prefix(n,budget,batch=None,record=None):
                 combined.append((p*p2,q*q2,t*q2+p*t2))
             parts=combined
         p,q,t=parts[0]
-    pn,qn,tn=split(terms,terms+1)
+    pn,qn,tn=chudnovsky_split(terms,terms+1)
     q2=q*qn;t2=t*qn+p*tn
     scale=g.mpz(10)**n;guard=g.mpz(10)**(n+32)
     sqrt=g.isqrt(10005*guard*guard)

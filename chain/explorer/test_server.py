@@ -268,6 +268,12 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/explorer/events.html")[0],200)
         self.assertEqual(self.request("/explorer/events.js")[0],200)
 
+    def test_range_history_static(self):
+        self.server.root=Path(__file__).resolve().parents[2]
+        self.assertEqual(self.request("/explorer/range-history.html")[0],200)
+        self.assertEqual(self.request("/explorer/range-history.js")[0],200)
+        self.assertEqual(self.calls,[])
+
     def test_rarity_routes(self):
         self.assertEqual(self.request("/api/v1/rarity/slot/0")[0], 200)
         self.assertEqual(self.request("/api/v1/rarity/search/rare/PI_MIRROR/50/225/0")[0], 200)

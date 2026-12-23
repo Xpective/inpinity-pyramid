@@ -70,7 +70,27 @@ jobs:
           python -B scripts/canonical_digits.py --rows 1002 --database "$DIR/ranges.sqlite" --vectors "$DIR/range.json"
           INPINITY_RANGE_VECTORS="$DIR/range.json" go test -mod=readonly ./x/pyramid/rangestore -run '^TestCanonicalExtensionVector$' -count=1 -v
           PIN="$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["Segment"]["Pin"])' "$DIR/range.json")"
-          INPINITY_RANGE_VECTORS="$DIR/range.json" INPINITY_RANGE_REVIEW_PIN="$PIN" go test -mod=readonly -tags=native_range_review -run '^TestRegularNativeRangeCommitment$' -count=1 -timeout 3m -v ./app
+          OUT="$RUNNER_TEMP/native-range-history"
+          mkdir "$OUT"
+          INPINITY_RANGE_HISTORY_OUTPUT="$OUT/bundle.json" INPINITY_RANGE_VECTORS="$DIR/range.json" INPINITY_RANGE_REVIEW_PIN="$PIN" go test -mod=readonly -tags=native_range_review -run '^TestRegularNativeRangeCommitment$' -count=1 -timeout 3m -v ./app
+          go build -mod=readonly -o "$DIR/checkpointverify" ./cmd/checkpointverify
+          python - "$OUT" "$DIR/checkpointverify" <<'PY'
+          import json,sys,subprocess,hashlib,pathlib
+          p=pathlib.Path(sys.argv[1]);raw=(p/"bundle.json").read_bytes();b=json.loads(raw)
+          args=[sys.argv[2],"--range-history",b["Chain"],b["GenesisSHA256"],b["AppHash"],b["BootstrapPin"],str(b["Height"])]
+          result=subprocess.check_output(args,input=raw)
+          summary=json.loads(result)
+          assert summary["MembershipsVerified"] and len(summary["Slots"])==4 and not summary["AppHashAuthenticatedByVerifier"]
+          (p/"summary.json").write_bytes(result)
+          (p/"summary.sha256").write_text(hashlib.sha256(result).hexdigest()+"\n")
+          args[4]="0"*64
+          assert subprocess.run(args,input=raw,capture_output=True).returncode!=0
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native-range-history-review
+          path: ${{ runner.temp }}/native-range-history
+          if-no-files-found: error
       - name: Run go vet
         run: go vet -mod=readonly ./...
 

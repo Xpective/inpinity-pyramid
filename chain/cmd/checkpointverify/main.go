@@ -171,7 +171,8 @@ func run(in io.Reader,out io.Writer)error{
 
 func main(){
  var err error
- if len(os.Args)==4&&os.Args[1]=="--native-local"{err=runNativeLocal(os.Stdin,os.Stdout,os.Args[2],os.Args[3])
+ if len(os.Args)==7&&os.Args[1]=="--range-history"{err=runRangeHistory(os.Stdin,os.Stdout,os.Args[2:])
+ }else if len(os.Args)==4&&os.Args[1]=="--native-local"{err=runNativeLocal(os.Stdin,os.Stdout,os.Args[2],os.Args[3])
  }else if len(os.Args)==3&&os.Args[1]=="--knowledge-tx"{err=runKnowledgeTx(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==9&&os.Args[1]=="--private-genome-head"{err=runPrivateHead(os.Stdin,os.Stdout,os.Args[2:])
  }else if len(os.Args)==10&&os.Args[1]=="--private-genome-state"{err=runPrivateState(os.Stdin,os.Stdout,os.Args[2:])
