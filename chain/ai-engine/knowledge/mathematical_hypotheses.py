@@ -41,12 +41,30 @@ def evaluate(g,request,pin):
             if divisor is not None:verdict="refuted";witness={"value":str(n),"divisor":str(divisor),"quotient":str(n//divisor)}
             elif isqrt(n)<=q["value"]["limit"]:verdict="established";witness={"value":str(n),"trial_division_through":str(isqrt(n))}
             else:witness={"value":str(n),"tested_prime_limit":q["value"]["limit"],"reason":"insufficient-prime-coverage"}
+    elif kind=="fibonacci-divisible-v1":
+        require(set(request)=={"kind","fibonacci_task","divisor"} and type(request["divisor"]) is int
+                and 2<=request["divisor"]<=10000,"Fibonacci divisibility question")
+        f=result(request["fibonacci_task"],"fibonacci-v1")
+        value=int(f["value"]["value"]);divisor=request["divisor"]
+        remainder=value%divisor
+        verdict="established" if remainder==0 else "refuted"
+        witness={"value":str(value),"divisor":str(divisor),"remainder":str(remainder)};used=[f["id"]]
+    elif kind=="all-listed-primes-odd-v1":
+        require(set(request)=={"kind","prime_task"},"prime parity question")
+        q=result(request["prime_task"],"prime-list-v1")
+        counter=next((x for x in q["value"]["primes"] if x%2==0),None)
+        verdict="refuted" if counter is not None else "established"
+        witness={"counterexample":counter,"checked_count":q["value"]["count"],"limit":q["value"]["limit"]};used=[q["id"]]
     else:raise ValueError("unsupported hypothesis")
     out={"schema":"inpinity.mathematical-hypothesis.review.v1","graph_sha256":g["graph_sha256"],"request_sha256":pin,
          "request":request,"verdict":verdict,"witness":witness,"evidence_nodes":used,
          "bounded_question_only":True,"automatic_learning":False,"economic_rights":False,"production_authorized":False}
     return {"body":out,"report_sha256":p.digest(out)}
 
-def run(home,selection,selection_pin,request,request_pin):
+def run(home,selection,selection_pin,request,request_pin,report=None,report_pin=None):
     p=graph._scripts()
-    return evaluate(graph.run(home,selection,selection_pin),p.w.read(request,65536),request_pin)
+    rebuilt=evaluate(graph.run(home,selection,selection_pin),p.w.read(request,65536),request_pin)
+    if report is not None or report_pin is not None:
+        p.require(report is not None and p.c.hexkey(report_pin),"detached hypothesis report pin required")
+        p.require(rebuilt["report_sha256"]==report_pin and p.w.read(report,512*1024)==rebuilt,"hypothesis report replay mismatch")
+    return rebuilt

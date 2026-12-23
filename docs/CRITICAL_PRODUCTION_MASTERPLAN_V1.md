@@ -3377,3 +3377,31 @@ New CI pending; no deployment, live migration, rewards or formal gate closure.
 ### Adaptive Pi-Phi Liquidity Protocol — LV26–LV49 (23.12.2026)
 
 Projektinhaber bestätigt Aufnahme von 24 zusätzlichen Liquiditätsanforderungen (LV26–LV49) in die [zentrale MD](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md#14-adaptive-pi-phi-liquidity-protocol--lv26lv49), insgesamt 69 lokale L/LV-Referenzen. Bestehende Ideen 399/400, F/H-Gates und T1–T3 wiederverwenden. Variante A unverändert, fünf adaptive Faktorobergrenzen, 70/20/10 als Testkandidat, Zero-Bonus-Settlement (identischer normaler Referenzoutput), echte Bucket-/TX-/Block-/Periodencaps, unabhängige Price-/Depth-Gates, Fee-Parität, LP-Benefit-Firewall, Proofs, Recovery und autorisierte Policy-Versionen. 15 offline Integer-Vektoren mit unmittelbarem Rückverkauf geprüft, kein Beweis allgemeiner Arbitragesicherheit. Vollständige siebenjährige Hybrid-Stressmatrix, unabhängige Go/Python-Vektoren, SDK-Integration und unabhängige Sicherheits-/Rechts-/Wirtschaftsabnahme offen. Keine Garantie eines INPI-Preises. Hybrid Default OFF und gesondert freizugeben; keine Mainnet-Foundation-Blockade durch optional nicht aktivierte Funktion. Keine Live-Änderung oder Gate-Schließung durch Dokumentation.
+
+
+### Certification 26 follow-through — paired recovery and hypothesis evidence navigation
+
+A concurrent main commit already implemented the three base Certification 26
+items. Reuse mathematical_archive, mathematical_hypotheses and the existing
+Knowledge Explorer rather than adding duplicate modules. Preserve adaptive
+liquidity LV26–LV49 planning. Repository checks for 59edec5 passed; Go keeper
+boundary correction 3dc1663 repository checks passed, full Go CI pending at
+inspection.
+
+- Extend the existing archive with mathematical-recovery: both original age
+  ciphertexts, detached base ciphertext/capture/manifest and companion pins,
+  optional separate identities. Decrypt and replay both in private staging,
+  publish only a fresh verified recovery directory. Rebase relocated task
+  paths to the final destination and issue a new selection pin. Regression
+  deletes original plaintext base/math home/task files and replays recovered
+  graph; wrong pins, corruption and destination reuse rejected. Still
+  source-free certificates only, no Pi/Phi worker archive recovery, no
+  cross-store atomic capture claim, no new archive format.
+- Extend existing bounded hypotheses with exact Fibonacci divisibility
+  witnesses and prime-list parity counterexample (2); optional reverified
+  report import against externally retained report pin, exact replay.
+  No general theorem proof, autonomous learning or economic rights.
+- Existing Knowledge Explorer adds pinned hypothesis report import, checks
+  graph/request/report hashes and evidence-node links, exposes witness and
+  navigates supporting nodes. Browser does not repeat CLI proofs.
+  New tests pending. No new public writes, live migration or F/H gate closure.

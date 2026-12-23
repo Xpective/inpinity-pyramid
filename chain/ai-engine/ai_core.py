@@ -356,7 +356,12 @@ def run(args):
     if args.command == "mathematical-hypothesis":
         if args.expected is not None:raise ValueError("hypotheses use explicit pins")
         from knowledge import mathematical_hypotheses
-        return mathematical_hypotheses.run(args.home,args.selection,args.selection_pin,args.request,args.request_pin)
+        return mathematical_hypotheses.run(args.home,args.selection,args.selection_pin,args.request,args.request_pin,args.report,args.report_pin)
+    if args.command == "mathematical-recovery":
+        if args.expected is not None:raise ValueError("paired recovery uses explicit archive pins")
+        from knowledge import mathematical_archive as archive
+        return archive.open_pair(args.base_archive,args.base_ciphertext_pin,args.capture_pin,args.base_pin,args.base_identity,
+                                 args.math_archive,args.math_ciphertext_pin,args.companion_pin,args.math_identity,args.destination)
     if args.command == "mathematical-archive":
         if args.expected is not None:raise ValueError("archive uses explicit pins")
         from knowledge import mathematical_archive as archive
@@ -602,6 +607,14 @@ def main():
     mh.add_argument("--selection-pin",required=True)
     mh.add_argument("--request",type=Path,required=True)
     mh.add_argument("--request-pin",required=True)
+    mh.add_argument("--report",type=Path)
+    mh.add_argument("--report-pin")
+    mr=commands.add_parser("mathematical-recovery",help="verify both encrypted Genome archives and optionally recover a fresh package")
+    for field in ("base-archive","base-identity","math-archive","math-identity"):
+        mr.add_argument("--"+field,type=Path,required=True)
+    for field in ("base-ciphertext-pin","capture-pin","base-pin","math-ciphertext-pin","companion-pin"):
+        mr.add_argument("--"+field,required=True)
+    mr.add_argument("--destination",type=Path)
     ma=commands.add_parser("mathematical-archive",help="seal or replay a source-free mathematical Genome sidecar")
     ma.add_argument("action",choices=("seal","open"))
     ma.add_argument("--archive",type=Path,required=True)

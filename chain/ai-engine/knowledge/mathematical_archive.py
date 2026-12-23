@@ -120,3 +120,59 @@ def open_sidecar(path,pin,base_root,base_pin,companion_pin,identity,destination=
             "age_authenticated":True,"mathematical_certificates_recomputed":True,"base_replayed":True,
             "restored_to_new_directory":dest is not None,"relocated_selection_sha256":relocated_pin,
             "source_free_tasks_only":True,"base_archive_format_changed":False,"stored_on_chain":False,"live_activation":False}
+
+
+def open_pair(base_archive,base_ciphertext_pin,capture_pin,base_pin,base_identity,
+              math_archive,math_ciphertext_pin,companion_pin,math_identity,destination=None):
+    """Recover two independently pinned ciphertexts as one local package.
+
+    No dependency on an already decrypted base or original math paths.
+    Stage both verified packages before publishing a fresh destination.
+    The original formats, signatures and manifest pins stay unchanged.
+    """
+    p=graph._scripts();require=p.require
+    require(all(p.c.hexkey(x) for x in (base_ciphertext_pin,capture_pin,base_pin,math_ciphertext_pin,companion_pin)),
+            "detached paired recovery pins")
+    require(Path(base_archive).resolve()!=Path(math_archive).resolve(),"distinct ciphertexts required")
+    dest=None if destination is None else Path(destination).absolute()
+    if dest is not None:
+        require(dest.parent.resolve()==dest.parent and not os.path.lexists(dest),"fresh canonical recovery destination")
+    with tempfile.TemporaryDirectory(prefix=".math-paired-recovery-",dir=dest.parent if dest is not None else None) as tmp:
+        staged=Path(tmp)/"package";staged.mkdir(mode=0o700)
+        base_root=staged/"base"
+        base_result=age.open_vault(base_archive,base_ciphertext_pin,capture_pin,base_pin,base_identity,base_root)
+        require(base_result["age_authenticated"] is True and base_result["component_replay_verified"] is True,"base recovery required")
+        math_root=staged/"mathematical"
+        result=open_sidecar(math_archive,math_ciphertext_pin,base_root,base_pin,companion_pin,math_identity,
+                            math_root if dest is not None else None)
+        relocated=None
+        if dest is not None:
+            selection=math_root/"selection.json";rows=p.w.read(selection,65536)
+            require(p.digest(rows)==result["relocated_selection_sha256"],"staged selection pin")
+            checked=graph.build(math_root/"ai",rows,result["relocated_selection_sha256"])
+            # The sidecar restore created absolute staged paths. Rebase only
+            # our own staged selection to the final, reserved destination.
+            # A new selection digest is intentional, not the original pin.
+            final=dest/"mathematical"
+            rebased=[dict(row,task=str(final/(row["task_pin"]+"-task.json")),
+                          authority=str(final/(row["task_pin"]+"-authority.json")),sources=None) for row in rows]
+            relocated=p.digest(rebased)
+            selection.unlink();p.w.write_new(selection,rebased)
+            require(checked["body"]["all_selected_certificates_recomputed"] is True,"restored graph replay")
+        body={"schema":"inpinity.mathematical-genome.paired-recovery.v1",
+              "base_ciphertext_sha256":base_ciphertext_pin,"base_capture_sha256":capture_pin,
+              "base_manifest_sha256":base_pin,"mathematical_ciphertext_sha256":math_ciphertext_pin,
+              "companion_sha256":companion_pin,"relocated_selection_sha256":relocated,
+              "both_age_archives_authenticated":True,"base_components_replayed":True,
+              "mathematical_certificates_recomputed":True,"source_free_tasks_only":True,
+              "restored_to_new_directory":dest is not None,"cross_store_atomic_capture":False,
+              "full_ai_state":False,"stored_on_chain":False,"live_activation":False}
+        report={"body":body,"recovery_sha256":p.digest(body)}
+        if dest is not None:
+            p.w.write_new(staged/"RECOVERY_VERIFIED.json",report)
+            age.sync_directory(math_root);age.sync_directory(staged)
+            dest.mkdir(mode=0o700,parents=False,exist_ok=False)
+            try:os.rename(staged,dest)
+            except BaseException:dest.rmdir();raise
+            age.sync_directory(dest.parent)
+        return report

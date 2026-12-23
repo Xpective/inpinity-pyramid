@@ -22,12 +22,24 @@ const MathKnowledge=(()=>{
   return b;
  }
  function connected(b,id){return b.edges.filter(e=>e.from===id||e.to===id);}
- return {canonical,inspect,connected};
+ function inspectHypothesis(v,b,graphPin){
+  const r=v?.body;
+  if(!hash(v?.report_sha256)||r?.schema!=="inpinity.mathematical-hypothesis.review.v1"||r.graph_sha256!==graphPin||!hash(r.request_sha256)||
+    r.bounded_question_only!==true||["automatic_learning","economic_rights","production_authorized"].some(k=>r[k]!==false)||
+    !["established","refuted","inconclusive"].includes(r.verdict)||
+    !["constant-less-than-v1","fibonacci-prime-v1","fibonacci-divisible-v1","all-listed-primes-odd-v1"].includes(r.request?.kind)||
+    !r.witness||typeof r.witness!=="object"||Array.isArray(r.witness)||
+    !Array.isArray(r.evidence_nodes)||r.evidence_nodes.length>2||new Set(r.evidence_nodes).size!==r.evidence_nodes.length||
+    r.evidence_nodes.some(id=>!b.nodes.some(n=>n.id===id))||(r.verdict!=="inconclusive"&&r.evidence_nodes.length===0))throw Error("hypothesis scope or graph mismatch");
+  return r;
+ }
+ return {canonical,inspect,connected,inspectHypothesis};
 })();
 if(typeof module!=="undefined")module.exports=MathKnowledge;
 if(typeof document!=="undefined")(()=>{
- const el=x=>document.getElementById("math-"+x);let b=null;
- function clear(){b=null;el("node").replaceChildren();el("filter").replaceChildren(new Option("All",""));el("detail").textContent="";el("edges").replaceChildren();}
+ const el=x=>document.getElementById("math-"+x);let b=null,graphPin=null,generation=0;
+ function clearHyp(){el("hyp-detail").textContent="";el("hyp-nodes").replaceChildren();el("hyp-status").textContent="No report loaded."}
+ function clear(){generation++;b=null;graphPin=null;clearHyp();el("hyp-load").disabled=true;el("node").replaceChildren();el("filter").replaceChildren(new Option("All",""));el("detail").textContent="";el("edges").replaceChildren();}
  function render(){
   el("edges").replaceChildren();const n=b?.nodes.find(x=>x.id===el("node").value);
   el("detail").textContent=n?JSON.stringify(n,null,2):"";
@@ -42,6 +54,22 @@ if(typeof document!=="undefined")(()=>{
  }
  function fill(id){el("node").replaceChildren();for(const n of b.nodes.filter(n=>!el("filter").value||n.kind===el("filter").value))el("node").add(new Option(n.kind+" · "+n.id.slice(0,12),n.id));if(id)el("node").value=id;render();}
  el("filter").onchange=()=>{if(b)fill();};el("node").onchange=render;
+ const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(MathKnowledge.canonical(x)))),v=>v.toString(16).padStart(2,"0")).join("");
+ el("hyp-load").onclick=async()=>{
+  if(!b)return;
+  clearHyp();el("hyp-load").disabled=true;const observed=generation,loaded=b,pinned=graphPin;
+  try{
+   const f=el("hyp-file").files[0],pin=el("hyp-pin").value.trim();
+   if(!f||f.size>524288||!(/^[a-f0-9]{64}$/).test(pin))throw Error("report and retained digest required");
+   const v=JSON.parse(await f.text()),r=MathKnowledge.inspectHypothesis(v,loaded,pinned);
+   if(await sha(r)!==pin||v.report_sha256!==pin||await sha(r.request)!==r.request_sha256)throw Error("hypothesis digest mismatch");
+   if(observed!==generation)return;
+   el("hyp-detail").textContent=JSON.stringify({verdict:r.verdict,request:r.request,witness:r.witness},null,2);
+   for(const id of r.evidence_nodes){const button=document.createElement("button");button.type="button";button.textContent="Evidence "+id.slice(0,12);button.onclick=()=>{el("filter").value="";fill(id);};el("hyp-nodes").append(button);}
+   el("hyp-status").textContent="Pinned hypothesis report · "+r.verdict+" · matches graph; CLI arithmetic not repeated here.";
+  }catch(e){if(observed===generation){clearHyp();el("hyp-status").textContent="Rejected: "+e.message;}}
+  finally{if(observed===generation)el("hyp-load").disabled=false;}
+ };
  el("load").onclick=async()=>{
   clear();el("load").disabled=true;
   try{
@@ -51,7 +79,7 @@ if(typeof document!=="undefined")(()=>{
    const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(MathKnowledge.canonical(x)))),v=>v.toString(16).padStart(2,"0")).join("");
    if(await sha(body)!==pin||v.graph_sha256!==pin)throw Error("graph digest mismatch");
    for(const n of body.nodes){const {id,...value}=n;if(await sha(value)!==id)throw Error("node digest mismatch");}
-   b=body;for(const k of [...new Set(b.nodes.map(n=>n.kind))].sort())el("filter").add(new Option(k,k));fill();
+   b=body;graphPin=pin;el("hyp-load").disabled=false;for(const k of [...new Set(b.nodes.map(n=>n.kind))].sort())el("filter").add(new Option(k,k));fill();
    el("status").textContent=b.nodes.length+" nodes · "+b.edges.length+" relations · digest matched; arithmetic verification remains in CLI.";
   }catch(e){clear();el("status").textContent="Rejected: "+e.message;}
   finally{el("load").disabled=false;}
