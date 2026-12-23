@@ -23,6 +23,21 @@ const MainnetReadiness=(()=>{
    g.gates.forEach((r,j)=>{if(r.id!==id+"."+(j+1)||typeof r.document_checked!=="boolean"||r.acceptance_verified!==false)throw Error("gate scope");checked+=Number(r.document_checked);});
   });
   if(checked!==b.document_checked)throw Error("gate counts");
+  // Older v1 reports may not contain the advisory review queue.
+  if(b.review_priorities!==undefined){
+   const p=b.review_priorities;
+   if(p?.schema!=="inpinity.production-review-priorities.v1"||p.priority_order_proposed!==true||
+      ["release_scope_approved","formal_acceptance_verified","automatic_activation"].some(k=>p[k]!==false)||
+      !Array.isArray(p.queue)||p.queue.length!==16)throw Error("review priority scope");
+   const seen=new Set();
+   for(const q of p.queue){
+    const g=b.groups.find(g=>g.id===q.group);
+    if(!g||seen.has(q.group)||!["decision","security","runtime","operator","release"].includes(q.review_kind)||
+       q.status!=="REVIEW_REQUIRED"||q.formal_acceptance_verified!==false||typeof q.next_acceptance!=="string"||q.next_acceptance.length<1||q.next_acceptance.length>500||
+       !Array.isArray(q.gate_ids)||q.gate_ids.length!==g.gates.length||q.gate_ids.some((x,i)=>x!==g.gates[i].id))throw Error("review priority coverage");
+    seen.add(q.group);
+   }
+  }
   let success=0;
   b.ci.forEach((r,i)=>{
    const name=["repository-checks","go-ci"][i],c=r.reported;
@@ -46,6 +61,9 @@ if(typeof document!=="undefined")(()=>{
   el("gates").replaceChildren();if(!current)return;
   const g=current.groups[Number(el("group").value)];
   row(el("gates"),g.tracked_path_count+" matching tracked paths (overlapping source inventory, not acceptance).");
+  const q=current.review_priorities?.queue.find(x=>x.group===g.id);
+  if(q)row(el("gates"),"Proposed review priority "+(current.review_priorities.queue.indexOf(q)+1)+"/16 · "+q.review_kind+" · "+q.next_acceptance);
+  else row(el("gates"),"No review priority recorded in this report.");
   for(const r of g.gates)row(el("gates"),r.id+" · "+(r.document_checked?"document checked":"document open")+" · formal acceptance not verified");
  }
  el("group").onchange=render;

@@ -14,7 +14,7 @@ ROOT_DIR=Path(__file__).resolve().parents[2]
 SCHEMA="inpinity.mainnet-readiness.review.v1"
 # Prefix inventory only, not a call graph or compiled module inventory.
 AREAS={
- "F1":("Genesis","chain/artifacts/genesis/","chain/scripts/","chain/x/pyramid/"),
+ "F1":("Genesis","artifacts/genesis/","chain/scripts/","chain/x/pyramid/"),
  "F2":("Recovery","chain/app/","chain/scripts/"),
  "F3":("Block-slot contract","chain/x/pyramid/","chain/offchain/monetary/"),
  "F4":("Merkle protocol","chain/x/pyramid/merkle/"),
@@ -31,6 +31,46 @@ AREAS={
  "H9":("Upgrades","chain/app/","chain/scripts/"),
  "H10":("Creator ecosystem","chain/x/creator/","chain/x/citizen/","chain/x/tokenfactory/"),
 }
+# Review priorities summarize the existing normative gate groups; they
+# neither create new gate IDs nor decide activation. In particular,
+# optional AI and ecosystem features are not implicitly mandatory for
+# an earlier limited release: a scope decision needs separate approval.
+REVIEW_PRIORITIES={
+ "F1":("release","Independent canonical Genesis reproduction and approved allocation",["F1.1","F1.2","F1.3","F1.4"]),
+ "F2":("runtime","Release-binary history of 100+ blocks, independent snapshot trust and measured recovery failures",["F2.1","F2.2","F2.3","F2.4"]),
+ "F3":("decision","Owner-approved DEC-002 height/slot/claim and epoch contract before activation",["F3.1","F3.2","F3.3","F3.4"]),
+ "F4":("decision","Independent byte-level proof review, fuzzing and signed Merkle format freeze",["F4.1","F4.2","F4.3","F4.4"]),
+ "F5":("operator","Independent execution on separate machines and authenticated same-chain comparison",["F5.1","F5.2","F5.3","F5.4"]),
+ "F6":("release","Regular native release and complete staking, wallet and activation acceptance",["F6.1","F6.2","F6.3","F6.4"]),
+ "H1":("decision","Approve monetary constitution, single authority and funded liability settlement",["H1.1","H1.2","H1.3","H1.4","H1.5","H1.6","H1.7"]),
+ "H2":("security","Eliminate unmediated native bank paths; signed slashing, rotation and IBC coverage",["H2.1","H2.2","H2.3","H2.4","H2.5","H2.6","H2.7"]),
+ "H3":("runtime","Approve and exercise ordinary native rarity messages and complete actual fee receipts",["H3.1","H3.2","H3.3","H3.4","H3.5","H3.6","H3.7"]),
+ "H4":("decision","Approve fairness, budgets, anti-farming economics and participant rules",["H4.1","H4.2","H4.3","H4.4","H4.5","H4.6","H4.7"]),
+ "H5":("decision","Approve first reward height and row-aligned epoch transitions; long-horizon safety",["H5.1","H5.2","H5.3","H5.4","H5.5","H5.6","H5.7"]),
+ "H6":("security","Dynamic validator-set light client and independent, renewable trust anchors",["H6.1","H6.2","H6.3","H6.4","H6.5","H6.6","H6.7"]),
+ "H7":("runtime","Independently verified digit ranges and availability without consensus halt",["H7.1","H7.2","H7.3","H7.4","H7.5","H7.6","H7.7"]),
+ "H8":("operator","Four independently administered validators, WAN/sentry isolation and signer recovery",["H8.1","H8.2","H8.3","H8.4","H8.5","H8.6","H8.7"]),
+ "H9":("runtime","Production-equivalent old/new daemon migration with preserved liabilities and recovery",["H9.1","H9.2","H9.3","H9.4","H9.5","H9.6","H9.7"]),
+ "H10":("decision","Approved creator/citizen/tokenfactory rights, settlement and ecosystem boundaries",["H10.1","H10.2","H10.3","H10.4","H10.5","H10.6","H10.7"]),
+}
+REVIEW_ORDER=("F3","F4","H1","H2","H5","F1","F6","F2","F5","H8","H6","H9","H7","H3","H4","H10")
+
+def priority_review(gates,files):
+    require(set(REVIEW_PRIORITIES)==set(AREAS)==set(REVIEW_ORDER) and len(REVIEW_ORDER)==16,"review group inventory")
+    known={g["id"] for g in gates}
+    assigned=[]
+    queue=[]
+    for group in REVIEW_ORDER:
+        kind,reason,ids=REVIEW_PRIORITIES[group]
+        require(set(ids)=={g for g in known if g.split(".")[0]==group} and len(ids)==len(set(ids)),"review gate coverage")
+        assigned.extend(ids)
+        queue.append({"group":group,"review_kind":kind,"next_acceptance":reason,"gate_ids":ids,
+                      "status":"REVIEW_REQUIRED","formal_acceptance_verified":False})
+    require(len(assigned)==len(known)==94 and set(assigned)==known,"review gate coverage")
+    return {"schema":"inpinity.production-review-priorities.v1","queue":queue,
+            "priority_order_proposed":True,"release_scope_approved":False,"formal_acceptance_verified":False,
+            "automatic_activation":False}
+
 def git(root,*args):
     return subprocess.check_output(["git","-C",str(root),*args],timeout=10)
 def checkout(root):
@@ -65,7 +105,7 @@ def build(masterplan,revision,clean,files,ci,ai_review,compiled=None):
     body={"schema":SCHEMA,"genesis_root":ROOT,"revision":revision,"tracked_checkout_clean":clean,
           "masterplan_sha256":hashlib.sha256(masterplan.encode("utf-8")).hexdigest(),
           "gate_count":len(gates),"document_checked":sum(x["document_checked"] for x in gates),"formal_acceptance_verified":0,
-          "groups":groups,"tracked_module_directories":module_names,"compiled_legacy_profile":profile,
+          "groups":groups,"review_priorities":priority_review(gates,files),"tracked_module_directories":module_names,"compiled_legacy_profile":profile,
           "ci":observations,"reported_successful_workflows":success,"ci_source_authenticated":False,
           "ai_source_review_sha256":digest(ai_review),"ai_gates":ai_rows,
           "status":"REVIEW_REQUIRED","public_testnet_authorized":False,"mainnet_authorized":False,
@@ -78,7 +118,7 @@ def inspect(root=ROOT_DIR,ci=None,compiled=None):
     path=root/PRODUCTION_MASTER
     require(path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(root),"masterplan file")
     raw=path.read_bytes();require(len(raw)<=4*1024*1024,"masterplan size")
-    files=sorted(filter(None,git(root,"ls-files","-z","chain","explorer").decode("utf-8").split(chr(0))))
+    files=sorted(filter(None,git(root,"ls-files","-z","chain","explorer","artifacts/genesis").decode("utf-8").split(chr(0))))
     result=build(raw.decode("utf-8"),revision,clean,files,[] if ci is None else ci,ai.inspect(root),compiled)
     require(checkout(root)==(revision,clean) and path.read_bytes()==raw,"checkout changed during review")
     return result

@@ -30,3 +30,20 @@ class MainnetReadinessTest(unittest.TestCase):
         self.assertTrue(review["groups"][0]["gates"][0]["document_checked"])
         self.assertFalse(review["groups"][0]["gates"][0]["acceptance_verified"])
         self.assertFalse(review["production_authorized"])
+
+
+    def test_priority_review_covers_all_existing_gates(self):
+        report=m.inspect()["body"]
+        p=report["review_priorities"];queue=p["queue"]
+        self.assertEqual(len(queue),16)
+        self.assertEqual(queue[0]["group"],"F3")
+        expected={g["id"] for group in report["groups"] for g in group["gates"]}
+        assigned=[g for q in queue for g in q["gate_ids"]]
+        self.assertEqual(len(assigned),94);self.assertEqual(set(assigned),expected)
+        self.assertFalse(p["release_scope_approved"]);self.assertFalse(p["automatic_activation"])
+        self.assertTrue(all(q["status"]=="REVIEW_REQUIRED" and not q["formal_acceptance_verified"] for q in queue))
+        broken=copy.deepcopy(m.REVIEW_PRIORITIES)
+        kind,reason,ids=broken["F1"];broken["F1"]=(kind,reason,ids[:-1])
+        from unittest.mock import patch
+        with patch.object(m,"REVIEW_PRIORITIES",broken):
+            with self.assertRaises(ValueError):m.inspect()

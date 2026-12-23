@@ -4154,3 +4154,18 @@ Retain loopback and private reports in CI. Cleanup only created
 namespaces. No real external host, no WAN or firewall certification;
 requires Linux CI sudo/iproute2, and actual execution remains pending.
 No production authorization, migration or formal gate closure.
+
+
+Certification 40 change 150 — existing Mainnet readiness review:
+map each of the 16 F/H groups to one advisory next acceptance
+obligation, preserving all 94 normative IDs exactly once. Prioritize
+height/slot and Merkle decisions, monetary constitution and full
+native bank-path coverage, epoch decisions, then release Genesis,
+native wallet/staking, recovery, independent operators and trust,
+upgrades and remaining ecosystem scope. The existing Control Center
+shows this guidance for the selected group. Correct root artifacts
+inventory path. This is a conservative source-based planning review,
+not an independent security audit or closure of any formal gate;
+release scope and order are proposed, not owner-approved. No AI or
+optional ecosystem feature gains economic rights or launch authority.
+Python and JS fail-closed coverage tests added. CI still pending.
