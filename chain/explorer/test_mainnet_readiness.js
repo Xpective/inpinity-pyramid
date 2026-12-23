@@ -1,0 +1,11 @@
+"use strict";
+const assert=require("node:assert/strict"),c=require("./mainnet-readiness.js"),crypto=require("node:crypto");
+const v=JSON.parse(require("node:fs").readFileSync(0,"utf8"));
+const b=c.inspect(v);
+assert.equal(crypto.createHash("sha256").update(c.canonical(b)).digest("hex"),v.report_sha256);
+assert.equal(b.gate_count,94);
+assert.throws(()=>c.inspect({...v,body:{...b,mainnet_authorized:true}}));
+assert.throws(()=>c.inspect({...v,body:{...b,groups:b.groups.slice(1)}}));
+const groups=structuredClone(b.groups);groups[0].gates[0].acceptance_verified=true;
+assert.throws(()=>c.inspect({...v,body:{...b,groups}}));
+console.log("PASS actual readiness report and fail-closed browser scope");

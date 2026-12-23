@@ -35,6 +35,7 @@ import governance_study
 import lending_study
 import range_observation
 import frontier_pair
+import mainnet_readiness
 import growth_economy
 import native_row_economy
 import threading
@@ -69,6 +70,8 @@ STATIC = {
     "/explorer/native-review.js": ("chain/explorer/native-review.js", "text/javascript; charset=utf-8"),
     "/explorer/mathematical-knowledge.html": ("chain/explorer/mathematical-knowledge.html", "text/html; charset=utf-8"),
     "/explorer/mathematical-knowledge.js": ("chain/explorer/mathematical-knowledge.js", "text/javascript; charset=utf-8"),
+    "/explorer/mainnet-readiness.html": ("chain/explorer/mainnet-readiness.html", "text/html; charset=utf-8"),
+    "/explorer/mainnet-readiness.js": ("chain/explorer/mainnet-readiness.js", "text/javascript; charset=utf-8"),
     "/explorer/research-center.html": ("chain/explorer/research-center.html", "text/html; charset=utf-8"),
     "/explorer/research-center.js": ("chain/explorer/research-center.js", "text/javascript; charset=utf-8"),
     "/explorer/range-history.html": ("chain/explorer/range-history.html", "text/html; charset=utf-8"),
@@ -183,6 +186,10 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.scheme or parsed.netloc or parsed.query or parsed.fragment or path != parsed.path:
             self.reply_json(400, {"error": "unsupported request target"})
+            return
+        if path == "/api/v1/mainnet-readiness":
+            try:self.reply_json(200,mainnet_readiness.inspect(self.server.root))
+            except (OSError,ValueError,TypeError,KeyError,UnicodeError,subprocess.SubprocessError):self.reply_json(503,{"error":"local readiness review unavailable"})
             return
         if path == "/api/v1/frontier":
             # Pair two independently scoped local observations. An absent

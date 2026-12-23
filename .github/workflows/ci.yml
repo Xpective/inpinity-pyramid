@@ -143,6 +143,8 @@ jobs:
           python -B -m unittest discover -s chain/scripts -p test_governance_study.py -v
           python -B -m unittest discover -s chain/scripts -p test_chain_evolution.py -v
           python -B -m unittest discover -s chain/scripts -p test_production_readiness.py -v
+          python -B -m unittest discover -s chain/scripts -p test_mainnet_readiness.py -v
+          python -B chain/scripts/mainnet_readiness.py | node chain/explorer/test_mainnet_readiness.js
           python -B -m unittest discover -s chain/scripts -p test_master_integration.py -v
           python -B -m unittest discover -s chain/scripts -p test_native_p0.py -v
           python -B -m unittest discover -s chain/scripts -p test_persistent_p0.py -v

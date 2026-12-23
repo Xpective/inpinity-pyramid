@@ -54,7 +54,10 @@ if(typeof document!=="undefined")(() => {
     frontierReport=null;el("control-frontier-export").disabled=true;put("control-frontier-pin","No paired checkpoint.");
     put("control-native-frontier","Checking native checkpoint…");put("control-canonical-frontier","Checking mathematical review…");put("control-frontier-gap","Separate evidence sources.");
     try{
-      const [node,model,studio,ref,paired]=await Promise.allSettled([get("status"),get("tokenomics/distribution"),get("ai/studio",true),get("reference"),get("frontier")]);
+      const [node,model,studio,ref,paired,readiness]=await Promise.allSettled([get("status"),get("tokenomics/distribution"),get("ai/studio",true),get("reference"),get("frontier"),get("mainnet-readiness")]);
+      const p=readiness.status==="fulfilled"?readiness.value?.body:null;
+      if(p?.schema==="inpinity.mainnet-readiness.review.v1"&&p.gate_count===94&&p.formal_acceptance_verified===0&&p.mainnet_authorized===false&&p.production_authorized===false&&/^[a-f0-9]{40}$/.test(p.revision))put("control-production","Review required · 0 / 94 formal acceptances verified · "+p.revision.slice(0,7)+" · no launch approval");
+      else put("control-production","Local review unavailable · no launch approval");
       const envelope=paired.status==="fulfilled"?paired.value:null,b=envelope?.body;
       const valid=b?.schema==="inpinity.frontier-pair.study.v1"&&/^[a-f0-9]{64}$/.test(envelope.checkpoint_sha256)&&
         ["atomic_consensus_snapshot","extension_admitted","learning_mutated","economic_rights","production_authorized"].every(k=>b[k]===false);

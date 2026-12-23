@@ -274,6 +274,21 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/explorer/mathematical-knowledge.js")[0],200)
         self.assertEqual(self.calls,[])
 
+    def test_mainnet_readiness_local_only(self):
+        self.assertEqual(self.request("/api/v1/mainnet-readiness")[0],503)
+        self.server.root=Path(__file__).resolve().parents[2]
+        status,raw,_=self.request("/api/v1/mainnet-readiness")
+        self.assertEqual(status,200)
+        b=json.loads(raw)["body"]
+        self.assertEqual(b["gate_count"],94)
+        self.assertFalse(b["mainnet_authorized"])
+        self.assertEqual(b["reported_successful_workflows"],0)
+        self.assertEqual(self.request("/explorer/mainnet-readiness.html")[0],200)
+        self.assertEqual(self.request("/explorer/mainnet-readiness.js")[0],200)
+        self.assertEqual(self.request("/api/v1/mainnet-readiness?ci=success")[0],400)
+        self.assertEqual(self.request("/api/v1/mainnet-readiness","POST")[0],405)
+        self.assertEqual(self.calls,[])
+
     def test_research_center_static(self):
         self.server.root=Path(__file__).resolve().parents[2]
         self.assertEqual(self.request("/explorer/research-center.html")[0],200)

@@ -3586,3 +3586,38 @@ Changes 118–120:
    Research Center validators and canonical digest checks (not a
    browser automation test). No synthetic proof of operator independence.
    New tests pending. No live migration, monetary change or F/H closure.
+
+
+### Certification 31 — research acceptance and cross-module Mainnet readiness
+
+Certification 29 6f57b55 both workflows passed (51396239499 /
+51396239665). Parallel portable IBC journal 5a51f0e both passed
+(51396585767 / 51396585972). Certification 30 c01cc2d repository
+checks 51401285767 passed including AI Python integration job
+158821001333 (persistent execution and research-to-Genome/JS
+regression); Go 51401285835 still running at inspection.
+No new research architecture. Preserve parallel IBC work.
+
+Changes 121–123:
+- Consolidate the actual research acceptance above; distinguish
+  green development CI from formal release approval.
+- Read-only mainnet_readiness.py reuses the 94 F/H gates in this
+  masterplan and existing AI source review (10 separate AI gates).
+  Report groups all 16 F/H areas, overlapping tracked path counts,
+  tracked module directories (not compiled registration), exact
+  checkout revision, tracked cleanliness and masterplan digest.
+  Optional externally supplied exact-revision CI observations and
+  existing legacy compiled architecture report are explicitly
+  unauthenticated/not reexecuted; no inference from green CI,
+  source presence or document markers. Mainnet/public testnet,
+  migration and formal gate acceptance remain false.
+  This is a source/checklist composition, not a fresh binary,
+  consensus, independent operator, security or live-state audit.
+- Existing Control Center links to the read-only local review and
+  dedicated production evidence page. Fixed local GET endpoint
+  exposes no user-controlled file paths or upstream RPC; optional
+  CLI report imported against an independently retained hash.
+  Browser checks inventory, scope and digest; test pipes actual
+  Python report into Node validator. No live CI polling, external
+  trust authentication or deployment action. New CI pending.
+No new gate closure, monetary policy, migration or public activation.
