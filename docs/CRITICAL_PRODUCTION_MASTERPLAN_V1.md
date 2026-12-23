@@ -3209,3 +3209,37 @@ across OS processes; timeout/error ack paths remain in existing passing
 same-process HTTP fixture. Standalone persistent relay journal, recovery,
 independent operators and formal supply certificate inclusion still open.
 No live migration, ordinary daemon or Genesis changes. New CI pending.
+
+
+### Certification 24 — threshold research review, typed tasks, explicit AI evidence admission
+
+Certification 22 9be381d both workflows succeeded (51349697751,
+51349697754). Certification 23 repository checks 51350705944
+succeeded; remaining Go CI running at review. Base 75e35a7 includes
+parallel signed ICS20 round-trip process work; repository checks green.
+
+Three changes (100–102):
+- Bounded task-specific Ed25519 reviewer authority, externally retained
+  pin, at least two distinct registered reviewers, threshold
+  signatures over task/authority/result. Each explicit attest and
+  certify call recomputes the actual result. For Pi/Phi reviewers
+  must be disjoint from the worker roster. Reject wrong result,
+  duplicate signers, insufficient threshold, wrong pin or signature.
+  This is review-key quorum, not independent operators or blockchain
+  consensus, and never grants rewards.
+- Versioned allowlisted task protocol supports existing Pi/Phi
+  pipeline (requires complete signed assigned history and matching
+  finalized work archive) and bounded Fibonacci (exact iteration
+  and fast doubling, n<=10000). No arbitrary code dispatch,
+  new digit limits or automatic registry write. Small real prefix
+  and Fibonacci test fixtures.
+- Explicit AI mathematical-evidence admit/read command: independently
+  retained task, authority and certificate pins, recomputation,
+  explicit confirm, exclusive immutable per-task certificate in
+  the existing AI home. Lookup rechecks the full evidence and source
+  paths, if required. This is typed local research evidence, not
+  lexical lesson injection, model training, autonomous learning,
+  genome inclusion or proof of human identity. Tests cover
+  tampered certificate, wrong pin, replay and read-only lookup.
+New CI pending; no public deployment, migration, monetary change
+or formal F/H gate closure.

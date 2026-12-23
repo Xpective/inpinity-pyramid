@@ -353,6 +353,11 @@ def run(args):
         if args.expected is not None:
             raise ValueError("pyramid-controls is read-only research")
         return pyramid_controls.run(args.trials)
+    if args.command == "mathematical-evidence":
+        if args.expected is not None:raise ValueError("mathematical-evidence uses explicit certificate and authority pins")
+        from knowledge import mathematical_evidence
+        return mathematical_evidence.run(args.home,args.action,args.task,args.task_pin,args.authority,args.authority_pin,
+                                         args.certificate,args.certificate_pin,args.sources,args.confirm)
     if args.command == "mathematical-contributions":
         if args.expected is not None:raise ValueError("mathematical-contributions is read-only research")
         from knowledge import mathematical_contributions
@@ -570,6 +575,16 @@ def main():
     sky.add_argument("--catalogue-pin", required=True)
     sky.add_argument("--star", action="append", required=True)
     sky.add_argument("--slots", type=int, default=1000000)
+    evidence=commands.add_parser("mathematical-evidence",help="explicit admission or reverified lookup of typed research evidence")
+    evidence.add_argument("action",choices=("admit","read"))
+    evidence.add_argument("--task",type=Path,required=True)
+    evidence.add_argument("--task-pin",required=True)
+    evidence.add_argument("--authority",type=Path,required=True)
+    evidence.add_argument("--authority-pin",required=True)
+    evidence.add_argument("--certificate",type=Path)
+    evidence.add_argument("--certificate-pin",required=True)
+    evidence.add_argument("--sources",type=Path)
+    evidence.add_argument("--confirm",action="store_true")
     contributions=commands.add_parser("mathematical-contributions",help="read-only signed mathematical contribution context")
     contributions.add_argument("--job",type=Path,required=True)
     contributions.add_argument("--pin",required=True)

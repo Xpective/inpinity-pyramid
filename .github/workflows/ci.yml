@@ -158,6 +158,7 @@ jobs:
           python -m pip install cryptography==46.0.3
           python -B -m unittest discover -s chain/scripts -p test_canonical_contributions.py -v
           python -B -m unittest discover -s chain/scripts -p test_research_history.py -v
+          python -B -m unittest discover -s chain/scripts -p test_research_protocol.py -v
           python -B -m unittest discover -s chain/scripts -p test_canonical_work_benchmark.py -v
       - name: Synthetic liquidity candidate tests
         run: python -B -m unittest discover -s chain/scripts -p test_liquidity_study.py -v
