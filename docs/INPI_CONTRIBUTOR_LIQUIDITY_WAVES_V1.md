@@ -8,6 +8,8 @@ Projektinhaber wünscht 20.000 USDC externe Start-Gegenreserve, gleichwertige IN
 
 > **Aktualisierung 23.12.2026:** [Permanent Liquidity Growth Vault — bestätigte Variante A](#12-permanent-liquidity-growth-vault--bestätigte-variante-a) ergänzt L01–L20 um LV01–LV22. 5 % innerhalb der 45%-Validator-Allokation; 42 Anforderungen insgesamt. Historische Szenarien bleiben als Basis erhalten. Keine Aktivierung.
 
+> **Erweiterung 23.12.2026:** Abschnitt 13 ergänzt LV23–LV25 (Creator-Liquidität, getrennte Validator-Sicherheitsreserve, optionales Auktionslabor). Aktuell 45 Anforderungen; frühere 42er-Angaben sind historischer Stand. Keine Live-Freigabe.
+
 ## 1. Bestehende Architektur und Einheiten
 
 Wiederverwenden: [Liquidity Bootstrap](INPI_LIQUIDITY_BOOTSTRAP_V1.md), [Growth Vault](INPI_EXCHANGE_GROWTH_VAULT_V1.md), [Economy Engine](INPI_ECONOMY_ENGINE_V1.md), [Economic Observatory](AI_ECONOMIC_OBSERVATORY_V1.md), [Critical Masterplan](CRITICAL_PRODUCTION_MASTERPLAN_V1.md). Bestandsprüfung ab Commit 880392cf. Bestehende Sale-/Matching-Tranchen bleiben getrennt; dieses Modell ist **kein Reserveverkauf**. Community Treasury, AMM und Creator Reward Vault sind unterschiedliche State-/Budgetbereiche.
@@ -389,3 +391,87 @@ T2 Native Testassets: tatsächliche SDK-Monetary-Zuweisung vor F1, 18/6-Einheite
 T3 Independent Acceptance: F1–F6 und relevante H-Gates bleiben zwingend, separate Rechts-/Verwahrungs-/Marktfreigabe und finanzierter Betrieb, tatsächliche unabhängige Validatoren, externes Security Review, unabhängige Quote-/LP-/Liability-Zertifizierung, beobachtete Nutzungs- und Markttiefekriterien, genehmigte 1–2-Mio.-Pilottranche. Keine reale Annahme von Klasse-3-Beiträgen vor qualifizierter Rechtsprüfung. 7%-Anspruch ist wirtschaftliche Gegenleistung; Einstufung als Finanzinstrument nicht pauschal behaupten oder ausschließen. Keine feste Rendite, kein Kapitalwert, keine Preis-/TVL-Garantie. Nicht aus dem Spotwert des Vaults persönliche Ausgaben finanzieren. Externe Kostenschätzungen und Community-Prognosen sind keine verifizierten Angebote oder Zusagen.
 
 **Abnahme und Reihenfolge:** Variante A als Entwicklungsrichtung bestätigt. 20k Bootstrap, 50k/100-Nutzer-Zusatzgate, 1–2 Mio. Pilot, Cap-Zählvertrag und genauer Akkumulationsbeginn sind zu normierende Kandidaten. Alle 42 L/LV-Anforderungen mit bestehenden Idee-399-/H-/F-Referenzen und Testevidenz verbinden. Kein Abhaken aufgrund dieser MD. Mainnet Foundation nicht von späterer DEX-Aktivierung abhängig machen. Produkt, Community, unabhängig finanzierter Betrieb und Rechtsfreigabe vor echtem Kapital. Kein automatischer Preishebel, keine erzwungene Reserveausschöpfung, keine Änderungen der bestehenden Geldpolitik durch diesen Nachtrag.
+
+
+## 13. Produktfinanzierte Liquidität, Validator-Sicherheit und Auktionen — LV23–LV25
+
+> [!IMPORTANT]
+> Bestätigte Erweiterung der Entwicklungsplanung am 23.12.2026. **45 lokale Anforderungen: L01–L20 und LV01–LV25** (teilweise überlappend). Variante A bleibt unverändert: 5 % innerhalb der 45%-Validator-Emissionsallokation, 2,25 INPI Permanent Vault und 42,75 INPI F1 bei 100 INPI Reward. Die 7%-Contributor-Zuweisung innerhalb des Chain-Creator-Vaults bleibt separat. Keine produktive Aktivierung. Diese drei Anforderungen sind verbindlich zu berücksichtigen; Kredite und öffentliche Token-Auktionen bleiben optionale, separat freizugebende spätere Funktionen. Kein Anspruch auf deren Aktivierung. Die bisherigen 42 Anforderungen und T1–T3 bleiben erhalten.
+
+### 13.1 LV23 — Creator-Funded Liquidity / Dual Creator Liquidity
+
+- [ ] **LV23 — Creator-Funded Liquidity:** Produktnutzung mit realer externer Liquidität verbinden, ohne Creator-Token-Erstellung von einer verpflichtenden Investition abhängig zu machen.
+
+Creator-Registry, Citizen-/Origin-Nachweis, Tokenfactory (Idee 400), Growth Vault und vorhandene AMM-Studien wiederverwenden. Erst die tatsächlichen SDK-Schnittstellen prüfen; keine Annahme eines bereits registrierten x/gamm oder einer produktiven Tokenfactory. Kein neues Mint-Recht für native INPI.
+
+Zwei getrennte Poolpfade:
+1. INPI/USDC-Hauptpool: Creator bringt echte, final verfügbare USDC ein; Protokoll stellt genehmigtes INPI-Matching aus vorhandener Reserve. Bei 200 USDC und hypothetischem Spot 0,0005 sind dies 400.000 INPI. Beide Assets und LP-Zuweisungen atomar, gleiche geprüfte Wertanteile können je 50 % der **neu erzeugten** LP-Anteile begründen; kein Anspruch auf 50 % des gesamten bestehenden Pools. Eigentum, Lock, Gebühren, Ausstieg, Rundung und Risiken vorher vereinbaren.
+2. Creator-X/INPI-Pool: benötigt tatsächlich vorhandene Creator-X-Token und separat finanzierte INPI. Die 400.000 INPI aus Pfad 1 dürfen nicht nochmals verwendet werden. Router kann später beide Pools verbinden; keine automatische Wertgleichheit oder USDC-Deckung von X. Creator-X/USDC wäre ein weiteres separat finanziertes Paar.
+
+100 Creator mit je 200 USDC ergäben hypothetisch 20.000 USDC externe Einlage und 40 Mio. INPI Matching bei unverändertem Modellspot. Variante A benötigt für diese INPI allein etwa 3,38 aktive Modelljahre, ohne andere Zuweisungen; Genesis-Matching nur innerhalb der bestehenden Caps. LP-Quote ist kein Umsatz und keine frei verfügbare Treasury-Quote. Nur tatsächlich vereinnahmte, dem Protokoll zustehende freie Netto-Gebühren dürfen nach Abzug von Kosten und Verpflichtungen reinvestiert werden.
+
+Reine Token-/Projekt-Erstellung ohne geförderten Handel bleibt möglich, vorbehaltlich der allgemeinen Creator-Regeln. Mindestkapital 50–500 USDC ist lediglich ein zu prüfender Pilotkandidat für geförderte Pools, keine beschlossene Zugangshürde. Begrenztes Matching pro Creator und Zeitraum, Prüfung verbundener Konten und Eigenhandel, keine automatische Förderung künstlicher Projekte, keine Verpflichtung zu neuen Contributor-Einlagen.
+
+LV17 wird dadurch konkretisiert: Creator-Launchpad (optionale Serviceleistung), Creator-Analytics, InpImage, Inpinity City und API-/Hosting-Dienste als mögliche getrennt kalkulierte Einnahmequellen. Je Dienst vor Freigabe Zahler, konkrete Leistung, Preis, tatsächliche Zahlungswährung, Kosten, Rückerstattungen, Steuern, Nettoquote und Nutzungskennzahl erfassen. INPI-Zahlungen sind keine USDC-Einnahmen; ein späterer Tausch wäre eine eigene Markttransaktion mit Kosten und Risiken. Beispiel nur zur Kalkulation: 100 bezahlte Services à 10 USDC = 1.000 USDC Bruttoumsatz; bei 600 USDC Gesamtkosten bleiben maximal 400 USDC vor weiteren Verpflichtungen, nicht 1.000 USDC für Liquidität. Nachfrage und Kosten sind unbewiesen. Nullumsatz ist Pflicht-Stressfall.
+
+Abnahme: getrennte Asset-/LP-Bilanzen, kein doppeltes Matching, falsche Denom/Ratio/Authority, Eigenhandel, unzureichende Reserve, Claim/Exit/Refund, Recovery, 1/100/1.000 Creator-Profile, Gebühren-Nettoquote und echte Nutzungsnachweise. Creator-Sicherheits- und Rechtsfreigaben vor realem Angebot.
+
+### 13.2 LV24 — Validator Sustainability Backstop
+
+- [ ] **LV24 — Validator Security Reserve:** eigenständigen, tatsächlich gedeckten Sicherheitsfonds spezifizieren und wirtschaftliche Auswirkungen der Variante A nachweisen; Darlehen nur als späterer optionaler Kandidat.
+
+Der Permanent Liquidity Vault bleibt zweckgebundene Liquiditätsreserve, keine Kredit- oder Versicherungsdeckung. Getrennte Konten für verfügbare Quote, genehmigte Infrastrukturunterstützung, offene Verpflichtungen und mögliche spätere Darlehen. Finanzierung nur aus ausdrücklich genehmigten freien Einnahmen oder gesonderten gedeckten Budgets; keine automatische Umlenkung der anderen Rewards, keine Kundengelder, keine LP-Quote, keine neue native Emission. Kein garantierter Zuschuss oder Versicherungsschutz.
+
+Reihenfolge: (1) Sicherheits-Floor und prospektive Pause der 5%-Abzweigung gemäß genehmigter Policy, (2) finanzierte, begrenzte Infrastrukturzuschüsse mit offengelegten Kriterien und Interessenkonflikten, (3) optionale Darlehensstudie erst nach eigener Rechts-/Sicherheits-/Governance-Freigabe. Kein Eingriff in bereits entstandene F1-Rewards oder fremde Delegatoransprüche. Eine mögliche Rückzahlung darf nur rechtlich und technisch autorisierte eigene zukünftige Betreiberansprüche betreffen; kein vorausgesetztes x/streaming-Modul, kein automatisches Darlehen aus der Liquiditätsreserve. Uptime, unabhängige Betreiber, tatsächlicher Bedarf, Slashing-Risiko, Kostenbelege, Höchstbudget und Befristung normieren; keine willkürliche automatische Sperrung einzelner Validatoren.
+
+Modell: 42,75 INPI × 14.400 Reward-Blöcke/Tag = 615.600 INPI für das gesamte Validator-/Delegator-Set. 30 Tage, 100 gleichgewichtete Validator-Pools, Spot 0,0005: 92,34 USD je Pool, bei 10 % Kommission und ohne Eigenstake ca. 9,234 USD Betreiberkommission; bei Spot 0,0001 nur 1,8468 USD. Tatsächlicher Betreiberertrag hängt zusätzlich von Eigenstake, Gebühren, Voting Power, Teilnahme und real erzielbaren Preisen ab. Weder Kostenannahmen noch Spotwerte sind nachgewiesene Einnahmen. Bei 50 USD Modellkosten entsteht im ersten Beispiel eine Lücke von 40,766 USD; keine automatische Deckung. Die 5%-Kürzung ist keine messbare 5%-Sicherheitsreduktion. Eine Auszahlung in INPI garantiert keine Kostendeckung in Fiat.
+
+Abnahme: 4/20/100 Betreiber, ungleiche Voting Power, Kommission/Eigenstake, Gebühren, Preissturz, Halving, Nullumsatz, gleichzeitige Unterstützungsanträge, Budgeterschöpfung, Interessenkonflikte, Ausfälle, Pause und Recovery. Keine unfinanzierte Verbindlichkeit. Darlehenssimulation separat mit Ausfall, freiwillig autorisierter Rückzahlung und Verlustgrenzen, ohne Produktionsanspruch. LV03/LV22 bleiben maßgeblich.
+
+### 13.3 LV25 — Time-Locked Liquidity Auction (optionales P2-Labor)
+
+- [ ] **LV25 — Sealed Batch Auction:** spätere rechtlich geprüfte Token-Verkaufsstudie mit begrenzter Tranche, gedeckten Geboten, einheitlicher nachvollziehbarer Abrechnung und Rückerstattungen; zunächst ausschließlich Testassets. Keine Verpflichtung zum späteren Verkauf.
+
+Eine Auktion ist ein gesonderter Verkauf vorhandener INPI, keine Spende, kein normales LP-Matching und keine garantierte Kursentdeckung. Abweichung vom bisherigen reinen Matching-Modell nur nach ausdrücklicher zusätzlicher Freigabe. Verkaufsbestand und Matching-Bestand vorab trennen; dieselben INPI dürfen nicht zugleich verkauft und als Matching reserviert werden. Erlös erst nach finaler Abrechnung, Refunds, Kosten und sonstigen Verpflichtungen als freie Quote ausweisen. Keine Verwendung zum Bezahlen alter Contributor-Verbindlichkeiten aus neuen Käufergeldern. Keine zusätzliche Mint-Operation, keine Umgehung des kumulativen 15-Mrd.-Prinzipal-Caps.
+
+Korrektur des externen Beispiels: 500.000 INPI und vollständig angenommene Gebote von 5.000/3.000/2.500 USDC ergeben 10.500 USDC / 500.000 = **0,021 USDC je INPI**, nicht 0,0021. Illustrative reine Budget-Pro-rata-Zuteilung: 238.095,238... / 142.857,142... / 119.047,619... INPI. Exakte Integer-Zuteilung in uinpi mit deterministischem Rundungsrest muss Summe 500.000 exakt einhalten. Das ist nur ein Rechenbeispiel einer vollständig angenommenen Budgetrunde, kein validierter Clearing-Algorithmus und keine Prognose. Der Beispielpreis ist 42-mal der bisherige Modellspot. Eine echte einheitliche Preisauktion braucht Mengen-/Limitpreisgebote, deterministische Clearing-/Tie-Break-/Refund-Regeln sowie Mindestbedingungen und Umgang mit Unterzeichnung. Nicht vorgeben, dass alle Gebote vollständig angenommen werden. 90-Tage-Abstand und 7-Tage-Fenster sind Testkandidaten, keine automatische Freigabe.
+
+Preisfindung nicht mit garantierter Preisstabilität gleichsetzen; Käufer können später verkaufen, Arbitrage und indirekter AMM-Druck bleiben möglich. Ausschluss von Eigengeboten/Wash Trading, Schutz vor Front-Running, verbindliche Bieter-/Tranche-/Budgetgrenzen, abgelaufenen Geboten, Replay, falscher Quote und fehlender Deckung. Ein Auktionspreis ersetzt keinen unabhängig geprüften Matching-Preis (LV19). Kein künstlicher Preisfloor im AMM, kein Renditeversprechen und keine Nutzung als Kursstützung. Mindestannahmepreis einer später genehmigten Auktion getrennt von Marktpreisregeln. Vor jedem öffentlichen Angebot gesonderte Rechtsprüfung, insbesondere tatsächliche Rechte, MiCA/MiFID-Einordnung, Verwahrung, Handelszulassung und Angebotsvolumen; keine automatische Ausnahme durch neue Waves.
+
+Abnahme: Nullgebote, Unter-/Überzeichnung, gleiche Grenzgebote, Rundung, Refunds, fehlende Reveal-/Settlement-Nachweise, Sybil-/Eigengebotsrisiken, niedrige Markttiefe, anschließender Verkaufsdruck, Restart und Migration. Keine echte Auktion ohne gesonderte Entscheidung.
+
+### 13.4 Mathematisches Depth-Gate statt unbewiesener Kapitalgrenze
+
+Für einen Constant-Product-AMM mit Gebührenfaktor a=0,997, Spot-Notional N und Quote-Reserve Q gilt out=Q*a*N/(Q+a*N). Für maximalen durchschnittlichen Gesamtabschlag d (inkl. Gebühren) folgt Q >= (1-d)*a*N/(a-(1-d)), sofern d>1-a. Bei d<=0,003 gibt es für N>0 keine endliche ausreichende Reserve. Immer auf nächste USDC-Basiseinheit aufrunden. Nur ideales Modell ohne weitere Trades, Depeg, Gas oder Routing-Kosten.
+
+| Notional 10.000 USDC | Max. Abschlag | Mindestreserve, auf volle USDC aufgerundet |
+|---|---:|---:|
+| 10.000 | 10 % | 92.506 |
+| 10.000 | 5 % | 201.522 |
+| 10.000 | 2 % | 574.742 |
+| 10.000 | 1 % | 1.410.043 |
+
+50.000 USDC bleiben ein Zwischenziel-Kandidat, kein hinreichender Sicherheitsbeweis; bei 10.000 USDC Notional beträgt der modellierte Abschlag ca. 16,88 %, nicht 7 %. Tradegrößen und Risikolimits vor Freigabe aus realen Anforderungen ableiten. Kein willkürlicher Stopp genehmigter Benutzertransaktionen aufgrund des Protokoll-Matching-Gates.
+
+Worst-Case Variante A: 82.782.000 INPI kumulierte Siebenjahres-Zuweisung ergäbe, falls vollständig ungebraucht gehalten, bei 0,0005 / 0,0001 / 0,00001 USDC nur 41.391 / 8.278,20 / 827,82 USDC rechnerischen Spotwert. Kein tatsächlicher USDC-Bestand, keine garantierte Veräußerbarkeit. Reines Halten ist keine gehebelte Position, sofern keine Kredit-/Derivateverbindlichkeiten bestehen. Quote-Reserve, Kosten und Verpflichtungen unabhängig davon bilanzieren.
+
+### 13.5 Umsetzungsreihenfolge und drei bestehende Testphasen
+
+| Reihenfolge | Aufgabe | Priorität / Abhängigkeit |
+|---:|---|---|
+| 1 | Foundation: F1–F6, relevante H-Gates, Protocol Freeze, native Supply-/Upgrade-/Recovery-Abnahme | P0 Mainnet |
+| 2 | Variante A, getrennte Vaults, Cap- und Liability-Buchung | P0 vor jeweiliger Aktivierung |
+| 3 | Atomare Matching Engine, Price/Depth Guard, Proof Passport | P0 vor Protokoll-Liquidität |
+| 4 | LV23 Creator-Liquidity mit tatsächlichen Creator-/Tokenfactory-Schnittstellen | P1 nach deren Abnahme |
+| 5 | LV17 echte Serviceeinnahmen / Quote Reserve | P1; off-chain Produktversuche parallel möglich |
+| 6 | LV24 gedeckter Security Reserve Fund; Security-Floor bereits in 2 | P1 nach Budget-/Governance-Abnahme |
+| 7 | LV25 Auktionslabor | P2, optional, zusätzliche Freigabe |
+| 8 | Optionale Darlehensstudien und weitere Multi-Asset-Pools | P2, getrennte Sicherheits-/Rechtsprüfung |
+
+T1: exakte 18/6-Integer-Modelle, getrennte LP-/Sale-/Revenue-Budgets, Depth-Golden-Vectors, siebenjährige Stresspfade inkl. Nullumsatz/Preisverfall, Validator-Kosten-/Kommission-/Eigenstake-Modell, Auktions-Clearing-/Refund-Kandidaten. Die obigen Rechenbeispiele sind Offline-Teilnachweise, keine vollständigen Tests.
+T2: nur native Testassets; SDK-Schnittstellen, autorisierte Settlement-/Refund-Pfade, Supply-/Quote-/LP-/Liability-Invarianten, Recovery und tatsächlicher Upgrade-Drill. Alle bestehenden T2-Pflichten bleiben.
+T3: unabhängige Betreiber- und Sicherheitsabnahme, nachgewiesene tatsächliche Einnahmen/Nutzung und gedeckte Budgets, Rechtsprüfung vor echtem Kapital, getrennte Freigabe jeder optionalen Funktion. Kein Mainnet-Foundation-Blocker allein aufgrund nicht aktivierter optionaler Auktionen/Darlehen/Creator-Pools.
+
+KI liest Evidence, Gebühren, tatsächliche Nutzung, Validator-Kosten, Deckung, Risiken und Versionen; keine selbständige Preis-, Kredit-, Treasury-, Handels- oder Mint-Autorität. Control Center zeigt getrennt LP-Eigentum, freie Quote, gebundene Mittel, offene Verpflichtungen, Test-/Live-Profile und Proof-Vertrauensstufen. Historische Ansprüche bei jeder Migration erhalten.
+
+**Status:** Entwicklungsplanung bestätigt, 45 Anforderungen dokumentiert, keine neue Implementierung oder wirtschaftliche Freigabe. Keine feste Rendite, keine vorhergesagte Nachfrage und keine Zusage künftiger USDC-Einnahmen. Variante A, Genesis-Waves und Contributor-Budget bleiben unverändert als genehmigungsabhängige Entwicklungskandidaten.
