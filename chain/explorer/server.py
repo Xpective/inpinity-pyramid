@@ -191,7 +191,7 @@ class Handler(BaseHTTPRequestHandler):
             self.reply_json(400, {"error": "unsupported request target"})
             return
         if path == "/api/v1/local-validator-monitor":
-            self.reply_json(200,native_validator_monitor.inspect(verifier=self.validator_verifier));return
+            self.reply_json(200,native_validator_monitor.inspect(verifier=self.server.validator_verifier));return
         if path == "/api/v1/mainnet-readiness":
             try:self.reply_json(200,mainnet_readiness.inspect(self.server.root))
             except (OSError,ValueError,TypeError,KeyError,UnicodeError,subprocess.SubprocessError):self.reply_json(503,{"error":"local readiness review unavailable"})
