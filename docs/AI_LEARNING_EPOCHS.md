@@ -2880,3 +2880,94 @@ Phase 51E CI correction: the requested disposable 1s commit interval was
 missing from the existing helper allowlist (job 158414375520). Add that
 exact literal and test strict rejection/unchanged default. No relaxation
 of admission margin or freshness, no live block-time change. CI pending.
+
+
+### Phase 52A — Production readiness and release blockers
+
+51E 7af019e repository CI 51282811462 passed. The isolated AI
+network job 158414375520 in Go workflow 51282811382 failed
+before validator start: node_restore.configure rejected the
+new 1s disposable interval. Correct the explicit allowlist to
+accept exactly 150ms, 400ms and 1s, with regression checking
+all three and rejecting arbitrary intervals without modifying
+the configuration. No live node configuration changed. The
+51E four-cycle end-to-end acceptance remains open. Both native
+network profiles and independent SDK snapshot recovery job in
+that workflow passed; ordinary Go job still running at review.
+Preserve concurrent IBC error-ack and native work through e56e33b.
+
+**Super-Idee — AI Release Boundary Inventory:** add read-only
+ai_production_review.py with source fingerprints, explicit
+candidate profile checks, ten named open/blocked release gates
+and exact integer capacity calculations. Run in repository CI.
+This is source-specific diagnostic evidence, not a compiled
+binary observation, a semantic static analyzer, or a release
+certificate. Unexpected checked source changes require review;
+unchecked changes may also affect safety. No gate may become
+approved from this report, and no activation option exists.
+
+Concrete code findings:
+1. Normal app_config.go does not register x/ai. The adapter
+   requires both candidate build tags. Production store wiring,
+   consensus version, signed routing and independent binary/
+   upgrade acceptance remain open. No regular registration now.
+2. AppModule.ExportGenesis and InitGenesis use the legacy
+   KnowledgeGenesis codec. The export fails closed with public
+   or private checkpoint state. The separate complete nested
+   private archive codec works in isolated keeper tests but is
+   not the SDK AppModule export format. Require a versioned
+   complete SDK export/import path, actual populated app round
+   trip, original height preservation, independent export pin
+   handling and coordinated upgrade rehearsal before registration.
+3. Both checkpoint validators use k.checkAuthority(record.Authority)
+   for historical reads, and legacy genesis validates against
+   one actor. Changing the configured authority can make old
+   records unreadable and block subsequent submissions. Add
+   a diagnostic Go regression reproducing this without changing
+   the underlying store. Prefer stable governance address with
+   explicitly restricted operator delegation; assess historical
+   authority intervals, proofs, record validation and archive
+   compatibility before accepting direct rotation. Do not rewrite
+   old record authority or hash. No authority change in this phase.
+4. Both complete checkpoint archive profiles cap records at
+   100,000 per namespace (public 64 MiB archive, private 128 MiB
+   including public). At hypothetical six-second cadence and one
+   record per 100 blocks, the row budget is reached after
+   60,000,000 seconds (694 whole days); byte budgets can bind
+   earlier. 95 years at 365 days/year gives 499,320,000 blocks
+   and 4,993,200 windows per namespace. Current full archive
+   format cannot represent that full-cadence history. Plan
+   authenticated streaming/chunked export and bounded verification,
+   with exact historical membership and no silent pruning or
+   altered historical identities. This is a forecast, not measured
+   growth, and not a mandatory write quota.
+5. The public checkpoint candidate accepts historical windows
+   older than 100 blocks; private admission requires inclusion
+   in window+1..window+100. Do not silently harmonize the two
+   policies; review public late admission/backfill separately.
+   Both candidate gas charges need actual measurement. Models
+   and events require separate state-growth and governance review.
+6. No external runtime, training, encryption, or network access
+   belongs in consensus transitions. No new BeginBlocker or
+   EndBlocker dependency is permitted in the proposed design.
+   Off-chain failure may create gaps, not stop consensus.
+   Demonstrate this in the regular application before activation.
+
+Next 52B measure real capture/recovery/review and Go gas budgets
+and evaluate observed block cadence. 52C design stable governance
+and delegated authority policy; 52D complete versioned application
+archive and upgrade/migration path with forward corrections.
+52E local bounded scheduler, 52F independent production-like
+network/recovery acceptance. Candidate phase order may change
+based on failures. F1–F6 and H1–H10 remain binding; no production
+activation, live migration, authority change or gate closure.
+
+Local source diagnostic:
+```bash
+python3 -B chain/scripts/ai_production_review.py
+python3 -B -m unittest discover -s chain/scripts -p test_ai_production_review.py -v
+python3 -B -m unittest discover -s chain/scripts -p test_disposable_interval.py -v
+(cd chain && GOMAXPROCS=2 go test ./x/ai/keeper -run TestPrivateGenomeProductionAuthorityBoundary -count=1)
+```
+New CI required. Source checks and diagnostic regression do not
+remove the identified release blockers.

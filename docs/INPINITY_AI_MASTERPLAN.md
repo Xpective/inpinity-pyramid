@@ -1459,3 +1459,8 @@ Original cycle plus selected replica replay, distinct recovery identities, fresh
 ### Phase 51E — Evolving Ledger Recovery Drill
 
 Every admitted private window 100/200/400/500 now uses the actual orchestrator, encrypted replica and two-step admission review against real signed evidence in the existing guarded four-validator drill. The synthetic lesson ledger advances 1–4; after source-cycle loss, restore each exact original opening/work and selected state. Same-device fixture, provisional 1s test interval, no production daemon. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51e--multi-epoch-recovery-gated-signed-knowledge-drill).
+
+
+## Phase 52A — AI Release Boundary Inventory
+
+Read-only source review and exact archive capacity forecast; ten blocked/open gates. Normal app wiring, complete SDK Genesis codec, historical authority compatibility and scalable archives remain production blockers. 51E isolated drill failed before validator start because 1s interval was not allowlisted; fix and regression included. No activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52a--production-readiness-and-release-blockers).
