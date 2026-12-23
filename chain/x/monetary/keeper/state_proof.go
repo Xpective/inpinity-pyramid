@@ -1,0 +1,57 @@
+package keeper
+
+import (
+ "bytes"
+ "encoding/json"
+ "fmt"
+ "cosmossdk.io/collections"
+ sdkmath "cosmossdk.io/math"
+ cmtmerkle "github.com/cometbft/cometbft/crypto/merkle"
+ cmtcrypto "github.com/cometbft/cometbft/proto/tendermint/crypto"
+ "github.com/cosmos/cosmos-sdk/store/v2/rootmulti"
+ storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
+ sdk "github.com/cosmos/cosmos-sdk/types"
+ authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+ banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+ "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
+)
+type MonetaryStateValue struct{ Key,Value []byte; Proof *cmtcrypto.ProofOps }
+type MonetaryStateProof struct{ Ledger,Supply,Rarity MonetaryStateValue }
+func NativeMonetaryProofKeys()(ledger,supply,rarity []byte,err error){
+ ledger=[]byte("state/v1")
+ supply,err=collections.EncodeKeyWithPrefix(banktypes.SupplyKey.Bytes(),collections.StringKey,"uinpi");if err!=nil{return}
+ rarity,err=collections.EncodeKeyWithPrefix(banktypes.BalancesPrefix.Bytes(),collections.PairKeyCodec(sdk.AccAddressKey,collections.StringKey),collections.Join(authtypes.NewModuleAddress(ModuleName+"_rarity"),"uinpi"))
+ return
+}
+func monetaryMembership(root []byte,store string,key []byte,v MonetaryStateValue,max int)error{
+ if len(root)!=32||!bytes.Equal(key,v.Key)||len(v.Value)==0||len(v.Value)>max||v.Proof==nil||len(v.Proof.Ops)!=2{return fmt.Errorf("invalid monetary membership")}
+ if v.Proof.Ops[0].Type!=storetypes.ProofOpIAVLCommitment||v.Proof.Ops[1].Type!=storetypes.ProofOpSimpleMerkleCommitment{return fmt.Errorf("monetary proof type")}
+ for _,op:=range v.Proof.Ops{if len(op.Data)>4*1024*1024{return fmt.Errorf("monetary proof budget")}}
+ path:=cmtmerkle.KeyPath{}.AppendKey([]byte(store),cmtmerkle.KeyEncodingURL).AppendKey(key,cmtmerkle.KeyEncodingHex)
+ return rootmulti.DefaultProofRuntime().VerifyValue(v.Proof,root,path.String(),v.Value)
+}
+// VerifyNativeMonetaryMemberships authenticates three V1 values against
+// a separately authenticated AppHash; not V2 absence, held claims,
+// zero central balance or universal coverage of bank paths.
+func VerifyNativeMonetaryMemberships(root []byte,c Config,height int64,p MonetaryStateProof)(BlockSettlement,error){
+ var out BlockSettlement
+ if c.ChainID==""||c.Denom!="uinpi"||c.Root!=GenesisRoot||c.StartHeight!=2||height<2{return out,fmt.Errorf("native proof identity")}
+ lk,sk,rk,err:=NativeMonetaryProofKeys();if err!=nil{return out,err}
+ if err=monetaryMembership(root,ModuleName,lk,p.Ledger,4096);err!=nil{return out,err}
+ if err=monetaryMembership(root,banktypes.StoreKey,sk,p.Supply,1024);err!=nil{return out,err}
+ if err=monetaryMembership(root,banktypes.StoreKey,rk,p.Rarity,1024);err!=nil{return out,err}
+ var s State
+ if err=json.Unmarshal(p.Ledger.Value,&s);err!=nil{return out,err}
+ if s.Config!=c||s.Ordinal!=uint64(height-1){return out,fmt.Errorf("native proof height or chain mismatch")}
+ cap:=capAmount()
+ for _,v:=range []sdkmath.Int{s.Genesis,s.Gross,s.Burned,s.ExternalBurned}{
+  if v.IsNil()||v.IsNegative()||v.GT(cap){return out,fmt.Errorf("native proof amount")}
+ }
+ if s.Gross.LT(s.Genesis)||s.Burned.GT(s.Gross)||s.ExternalBurned.GT(s.Burned){return out,fmt.Errorf("native proof accounting")}
+ supply,err:=sdk.IntValue.Decode(p.Supply.Value);if err!=nil{return out,err}
+ reserve,err:=banktypes.BalanceValueCodec.Decode(p.Rarity.Value);if err!=nil{return out,err}
+ expected:=monetary.Project(s.Ordinal,s.Genesis.BigInt());regular:=amount(expected.Burned)
+ if supply.IsNil()||reserve.IsNil()||supply.IsNegative()||!reserve.IsPositive()||reserve.GT(supply)||
+  !s.Gross.Equal(amount(expected.Gross))||!s.Burned.Equal(regular.Add(s.ExternalBurned))||!supply.Equal(s.Gross.Sub(s.Burned)){return out,fmt.Errorf("native proof supply mismatch")}
+ return BlockSettlement{Height:height,Ordinal:s.Ordinal,Gross:s.Gross,RegularBurned:regular,ExternalBurned:s.ExternalBurned,Net:supply,ActualSupply:supply,RarityReserve:reserve},nil
+}

@@ -59,6 +59,7 @@ STATIC = {
     "/api/v1/creator/security/demo": ("chain/explorer/creator-security-demo.json", "application/json; charset=utf-8"),
     "/explorer/tokenomics.html": ("chain/explorer/tokenomics.html", "text/html; charset=utf-8"),
     "/explorer/tokenomics.js": ("chain/explorer/tokenomics.js", "text/javascript; charset=utf-8"),
+    "/explorer/native-review.js": ("chain/explorer/native-review.js", "text/javascript; charset=utf-8"),
     "/explorer/rarity.html": ("chain/explorer/rarity.html", "text/html; charset=utf-8"),
     "/explorer/rarity.js": ("chain/explorer/rarity.js", "text/javascript; charset=utf-8"),
     "/explorer/symmetry.html": ("chain/explorer/symmetry.html", "text/html; charset=utf-8"),

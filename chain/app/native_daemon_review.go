@@ -42,6 +42,7 @@ type nativeDaemonPoint struct{
  Height int64
  BlockHash,FollowingBlockHash,AppHash,ArchivePin,GenesisRoot string
  Settlement money.BlockSettlement
+ MonetaryMembershipsVerified int
 }
 
 type NativeDaemonReview struct{
@@ -191,10 +192,31 @@ func daemonPoint(ctx context.Context,a *App,rpc *cmtlocal.Local,h int64,vals *cm
  q=q.WithChainID(nativeReleaseNetwork)
  k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());if err!=nil{return out,err}
  s,err:=k.VerifyBlockSettlement(q);if err!=nil{return out,err}
+ lk,sk,rk,err:=money.NativeMonetaryProofKeys();if err!=nil{return out,err}
+ read:=func(store string,key []byte)(money.MonetaryStateValue,error){
+  var value money.MonetaryStateValue
+  r,err:=a.Query(ctx,&abci.RequestQuery{Path:"/store/"+store+"/key",Data:key,Height:h,Prove:true})
+  if err!=nil{return value,err}
+  if r.Code!=0||r.Height!=h||!bytes.Equal(r.Key,key){return value,fmt.Errorf("historical membership unavailable")}
+  return money.MonetaryStateValue{Key:r.Key,Value:r.Value,Proof:r.ProofOps},nil
+ }
+ ledger,err:=read(money.ModuleName,lk);if err!=nil{return out,err}
+ supply,err:=read(banktypes.StoreKey,sk);if err!=nil{return out,err}
+ reserve,err:=read(banktypes.StoreKey,rk);if err!=nil{return out,err}
+ proofs:=money.MonetaryStateProof{Ledger:ledger,Supply:supply,Rarity:reserve}
+ verified,err:=money.VerifyNativeMonetaryMemberships(following.AppHash,a.nativeRelease.monetaryConfig(),h,proofs)
+ if err!=nil{return out,err}
+ if verified.Ordinal!=s.Ordinal||!verified.Gross.Equal(s.Gross)||!verified.Net.Equal(s.Net)||
+  !verified.RegularBurned.Equal(s.RegularBurned)||!verified.ExternalBurned.Equal(s.ExternalBurned)||
+  !verified.RarityReserve.Equal(s.RarityReserve){return out,fmt.Errorf("proof and SDK settlement disagree")}
+ wrongRoot:=bytes.Clone(following.AppHash);wrongRoot[0]^=1
+ if _,err=money.VerifyNativeMonetaryMemberships(wrongRoot,a.nativeRelease.monetaryConfig(),h,proofs);err==nil{return out,fmt.Errorf("foreign AppHash accepted")}
+ bad:=proofs;bad.Supply.Value=append(bytes.Clone(proofs.Supply.Value),0)
+ if _,err=money.VerifyNativeMonetaryMemberships(following.AppHash,a.nativeRelease.monetaryConfig(),h,bad);err==nil{return out,fmt.Errorf("mutated supply accepted")}
  _,pin,err:=k.ExportStore(q);if err!=nil{return out,err}
  p,err:=a.PyramidKeeper.ReadSlotSnapshot(q);if err!=nil{return out,err}
  return nativeDaemonPoint{h,hex.EncodeToString(first.Hash()),hex.EncodeToString(following.Hash()),
-  hex.EncodeToString(following.AppHash),pin,hex.EncodeToString(p.Root[:]),s},nil
+  hex.EncodeToString(following.AppHash),pin,hex.EncodeToString(p.Root[:]),s,3},nil
 }
 
 func waitNativeHeight(ctx context.Context,rpc *cmtlocal.Local,h int64)error{

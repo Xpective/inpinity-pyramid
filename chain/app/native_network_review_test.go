@@ -49,6 +49,7 @@ type networkReviewObservation struct{
  PriorReverified bool
 }
 type networkReviewExit struct{ Height int64 }
+type networkReviewHeartbeat struct{ Height,Tick int64 }
 
 // The worker exists only in this explicitly tagged test binary. It never
 // accepts a user home, external network endpoints, or an imported signer.
@@ -60,8 +61,8 @@ func workerConfig(s networkReviewSpec)(*cmtcfg.Config,error){
  }
  info,err:=os.Stat(real);if err!=nil||!info.IsDir()||info.Mode().Perm()!=0700{return nil,fmt.Errorf("private network root required")}
  if len(s.IDs)!=4||len(s.Addresses)!=4||len(s.Ports)!=4||s.Index<0||s.Index>=4||
-  (s.Phase!=1&&s.Phase!=2)||s.Target<2||s.Target>200||
-  (s.Phase==1&&s.Prior!=nil)||(s.Phase==2&&(s.Prior==nil||s.Prior.Height>=s.Target)){
+  (s.Phase<1||s.Phase>3)||s.Target<2||s.Target>200||
+  (s.Phase==1&&s.Prior!=nil)||(s.Phase>1&&(s.Prior==nil||s.Prior.Height>=s.Target)){
   return nil,fmt.Errorf("invalid network review inventory")
  }
  seenID,seenAddr,seenPort:=map[string]bool{},map[string]bool{},map[int]bool{}
@@ -120,7 +121,7 @@ func TestNativeNetworkReviewWorker(t *testing.T){
  db,err:=dbm.NewGoLevelDB("application",filepath.Join(cfg.RootDir,"data"),nil);require.NoError(t,err);defer db.Close()
  n,err:=newNativeReleaseOptions(cfg.RootDir);require.NoError(t,err);n.genesisPin=reviewSHA(doc.AppState)
  require.NoError(t,withNativeReviewOptions(n,db,func(a *App)(retErr error){
-  if s.Phase==1&&a.LastBlockHeight()!=0||s.Phase==2&&a.LastBlockHeight()<s.Prior.Height{
+  if s.Phase==1&&a.LastBlockHeight()!=0||s.Phase>1&&a.LastBlockHeight()<s.Prior.Height{
    return fmt.Errorf("unexpected worker database height")
   }
   ctx,cancel:=context.WithTimeout(context.Background(),100*time.Second);defer cancel()
@@ -141,7 +142,11 @@ func TestNativeNetworkReviewWorker(t *testing.T){
   observation:=networkReviewObservation{s.IDs[s.Index],s.Addresses[s.Index],s.GenesisPin,os.Getpid(),s.Phase,point,s.Prior!=nil}
   if err=writeReviewFile(reviewFile(s,"observation.json"),observation);err!=nil{return err}
   ticker:=time.NewTicker(100*time.Millisecond);defer ticker.Stop()
+  tick:=int64(0)
   for{
+   tick++
+   status,err:=rpc.Status(ctx);if err!=nil{return err}
+   if err=writeReviewFile(reviewFile(s,"heartbeat.json"),networkReviewHeartbeat{status.SyncInfo.LatestBlockHeight,tick});err!=nil{return err}
    _,err=os.Stat(reviewFile(s,"stop"))
    if err==nil{break}
    if !os.IsNotExist(err){return err}
@@ -182,6 +187,7 @@ func TestRegularNativeFourProcessNetwork(t *testing.T){
  }
  for _,l:=range listeners{require.NoError(t,l.Close())}
  exe,err:=os.Executable();require.NoError(t,err)
+ var threeProgress,twoHalt int64
  // A full stop and fresh process for every validator between phases.
  // Waiting for all reports before stopping avoids premature quorum loss.
  phase:=func(s networkReviewSpec)([]networkReviewObservation,int64){
@@ -217,23 +223,58 @@ func TestRegularNativeFourProcessNetwork(t *testing.T){
    require.Equal(t,c.cmd.Process.Pid,o.PID);require.Equal(t,s.IDs[c.spec.Index],o.NodeID)
    require.Equal(t,s.Addresses[c.spec.Index],o.ValidatorAddress);require.Equal(t,s.GenesisPin,o.GenesisPin)
    require.Equal(t,s.Phase,o.Phase);require.Equal(t,s.Target,o.Point.Height)
-   require.Equal(t,s.Phase==2,o.PriorReverified)
+   require.Equal(t,s.Phase>1,o.PriorReverified)
+   require.Equal(t,3,o.Point.MonetaryMembershipsVerified)
    require.Equal(t,observations[0].Point,o.Point,"four peer historical observations diverged")
   }
-  for _,c:=range children{require.NoError(t,os.WriteFile(reviewFile(c.spec,"stop"),[]byte("stop"),0600))}
   maxHeight:=int64(0)
-  for _,c:=range children{
+  signal:=func(c child){require.NoError(t,os.WriteFile(reviewFile(c.spec,"stop"),[]byte("stop"),0600))}
+  exited:=func(c child)int64{
    select{case e:=<-c.done:if e!=nil{fail(c,e)};case <-ctx.Done():fail(c,ctx.Err())}
    raw,err:=os.ReadFile(reviewFile(c.spec,"exit.json"));require.NoError(t,err)
    var exit networkReviewExit;require.NoError(t,json.Unmarshal(raw,&exit))
    require.GreaterOrEqual(t,exit.Height,s.Target+2)
-   if exit.Height>maxHeight{maxHeight=exit.Height}
+   if exit.Height>maxHeight{maxHeight=exit.Height};return exit.Height
+  }
+  heartbeat:=func(c child)networkReviewHeartbeat{
+   for{
+    raw,err:=os.ReadFile(reviewFile(c.spec,"heartbeat.json"))
+    if err==nil{var hb networkReviewHeartbeat;require.NoError(t,json.Unmarshal(raw,&hb));return hb}
+    if !os.IsNotExist(err){fail(c,err)}
+    select{case e:=<-c.done:fail(c,e);case <-ctx.Done():fail(c,ctx.Err());case <-time.After(100*time.Millisecond):}
+   }
+  }
+  if s.Phase==2{
+   signal(children[3]);stoppedAt:=exited(children[3])
+   for{
+    min:=heartbeat(children[0]).Height
+    for i:=1;i<3;i++{if h:=heartbeat(children[i]).Height;h<min{min=h}}
+    if min>=stoppedAt+3{threeProgress=min-stoppedAt;break}
+    select{case <-ctx.Done():t.Fatal("three-validator quorum did not progress");case <-time.After(200*time.Millisecond):}
+   }
+   signal(children[2]);exited(children[2])
+   select{case <-ctx.Done():t.Fatal(ctx.Err());case <-time.After(4*time.Second):}
+   a,b:=heartbeat(children[0]),heartbeat(children[1])
+   select{case <-ctx.Done():t.Fatal(ctx.Err());case <-time.After(5*time.Second):}
+   aa,bb:=heartbeat(children[0]),heartbeat(children[1])
+   require.Greater(t,aa.Tick,a.Tick);require.Greater(t,bb.Tick,b.Tick)
+   require.Equal(t,a.Height,aa.Height,"first survivor committed without quorum")
+   require.Equal(t,b.Height,bb.Height,"second survivor committed without quorum")
+   twoHalt=aa.Height;if bb.Height>twoHalt{twoHalt=bb.Height}
+   for _,c:=range children[:2]{signal(c)}
+   for _,c:=range children[:2]{exited(c)}
+  }else{
+   for _,c:=range children{signal(c)}
+   for _,c:=range children{exited(c)}
   }
   return observations,maxHeight
  }
  before,last:=phase(specs)
  specs.Phase=2;specs.Target=last+3;specs.Prior=&before[0].Point
- after,_:=phase(specs)
+ after,outageLast:=phase(specs)
+ specs.Phase=3;specs.Target=outageLast+3;specs.Prior=&after[0].Point
+ recovered,_:=phase(specs)
+ require.Positive(t,threeProgress);require.Positive(t,twoHalt)
  unit:=sdkmath.NewInt(1000000000000000000)
  delta:=specs.Target-before[0].Point.Height
  for i:=range before{
@@ -241,7 +282,7 @@ func TestRegularNativeFourProcessNetwork(t *testing.T){
   require.Equal(t,before[i].NodeID,after[i].NodeID)
   require.Equal(t,before[i].ValidatorAddress,after[i].ValidatorAddress)
  }
- p,q:=before[0].Point,after[0].Point
+ p,q:=before[0].Point,recovered[0].Point
  require.Equal(t,money.GenesisRoot,p.GenesisRoot);require.Equal(t,p.GenesisRoot,q.GenesisRoot)
  require.Equal(t,uint64(p.Height-1),p.Settlement.Ordinal);require.Equal(t,uint64(q.Height-1),q.Settlement.Ordinal)
  require.Equal(t,unit.MulRaw(100*delta),q.Settlement.Gross.Sub(p.Settlement.Gross))
@@ -250,7 +291,12 @@ func TestRegularNativeFourProcessNetwork(t *testing.T){
  require.Equal(t,unit.MulRaw(2*delta),q.Settlement.RarityReserve.Sub(p.Settlement.RarityReserve))
  require.True(t,q.Settlement.ExternalBurned.IsZero())
  report:=map[string]any{"schema":"inpinity.native-four-process-review.v1","genesis_sha256":specs.GenesisPin,
-  "before":before,"after":after,"all_peers_agree":true,"all_processes_restarted":true,
+  "before":before,"outage_start":after,"after":recovered,"all_peers_agree":true,"all_processes_restarted":true,
+  "three_validator_progress_blocks":threeProgress,"two_validator_halt_height":twoHalt,"halt_observation_seconds":5,
   "independent_operators_authenticated":false,"public_daemon_started":false,"production_authorized":false}
  raw,err:=json.Marshal(report);require.NoError(t,err);t.Log(string(raw))
+ if path:=os.Getenv("INPINITY_NATIVE_REVIEW_REPORT");path!=""{
+  f,err:=os.OpenFile(path,os.O_CREATE|os.O_EXCL|os.O_WRONLY,0600);require.NoError(t,err)
+  _,err=f.Write(raw);require.NoError(t,err);require.NoError(t,f.Close())
+ }
 }

@@ -2271,3 +2271,27 @@ CI correction: the initial four-process workflow at 42be50c was rejected before 
 ### Phase 50C knowledge evolution visualization candidate
 
 50B f44fbb8 repository 51269797119 passed; ordinary Go and both native network jobs passed, isolated AI network still running at review. Extend existing integrity-checked dashboard with bounded exact BigInt timeline, observed/referenced/declared-gap/unknown classification, selected hash details and cumulative observed-only counts. Add Node and mobile browser regression. New CI required. No independently authenticated browser proofs, backup status, production admission, P0 closure or migration. F1–F6 and H1–H10 remain binding.
+
+
+### F6.3P-R — native quorum outage, historical memberships and Explorer evidence
+
+Base 17621d1. Existing four-process regular native restart step on
+acba6af (51271669688, job 158377681267 step 14) completed success;
+remaining workflow steps still running. Three related changes:
+(1) extend the same four-node process test with a third restart phase:
+stop one validator, require three remaining to progress at least three
+blocks beyond its exit height; stop a second, allow in-flight delivery
+to settle, require stable heights for five seconds with advancing
+worker heartbeat counters, then restart all and compare again.
+This is a finite outage rehearsal, not universal liveness proof.
+(2) verify three actual IAVL/multistore historical memberships (V1
+ledger, native supply, positive Rarity reserve) against H+1 signed
+AppHash in the existing daemonPoint, compare exact SDK settlement,
+reject changed root and supply. Held claims, zero central balance,
+V2 absence and universal mint/burn coverage are NOT proven by these
+three memberships. (3) retain actual local CI observations as
+a JSON artifact and add local file import to existing Tokenomics page,
+exact BigInt accounting and peer consistency checks, explicit imported
+untrusted report label. Browser does not replay cryptographic proofs,
+connect to live native RPC or authenticate report origin. No new
+production service, no live migration, no gate closure. New CI pending.
