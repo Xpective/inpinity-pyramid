@@ -31,7 +31,7 @@ def profile(plan,pin,acks,addr):
           "manifest_sha256":b["manifest_sha256"],"chain_id":b["chain_id"],"genesis_sha256":b["genesis_sha256"],
           "binary_sha256":b["binary_sha256"],"validator_address":addr,"node_id":n["node_id"],
           "local_private_ipv4":n["private_ipv4"],"peers":peers,"expected_config":cfg,"expected_app":app,
-          "required_external_recovery_policy":True,"current_nativevalidator_supports_multi_host":False,
+          "required_external_recovery_policy":True,"private_runtime_available_in_source":True,"supplied_binary_runtime_verified":False,
           "installation_authorized":False,"production_authorized":False}
     return {"body":body,"profile_sha256":digest(body)}
 
@@ -54,7 +54,7 @@ def preflight(p,pin,genesis,binary,config,app,probe=False,confirm=False,connect=
     b=p["body"]
     require(candidate.pin(pin) and pin==p["profile_sha256"]==digest(b),"installation profile pin")
     require(b["schema"]=="inpinity.testnet.private-installation-profile.v1" and b["installation_authorized"] is False and b["production_authorized"] is False
-            and b["current_nativevalidator_supports_multi_host"] is False,"profile scope")
+            and b["private_runtime_available_in_source"] is True and b["supplied_binary_runtime_verified"] is False,"profile scope")
     require(type(probe) is bool and type(confirm) is bool and probe==confirm,"TCP probe requires explicit confirmation")
     require(candidate.sha(candidate.read(genesis,64*1024*1024))==b["genesis_sha256"],"Genesis bytes mismatch")
     require(not binary.is_symlink() and candidate.binary_hash(binary)[0]==b["binary_sha256"],"binary bytes mismatch")

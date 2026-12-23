@@ -4104,3 +4104,16 @@ Do not declare full lifecycle acceptance before a green workflow.
   operator independence, OS firewall or source route attestation.
   Private runtime is new and not yet tested on separate machines.
 Full CI pending; no F/H gate closure, migration or monetary change.
+
+Certification 39 follow-up:
+- Unit tests cover the actual ABCI query filter and four signed topology
+  acknowledgments, foreign pins, wrong review key, public addresses and
+  signature mutation. Existing preflight now distinguishes private runtime
+  availability in source from unverified capability of a supplied binary.
+- testnet_peer_evidence.py prepares a challenge-bound four-operator
+  report, all twelve directed peer claims, same historical checkpoint,
+  separately pinned checkpointverify verification and detached review
+  signatures. Signatures attest reported connections, not independent
+  proof of live sockets, current freshness or organizational independence.
+  Synthetic tests inject a fixture proof verifier; CLI reuses real
+  checkpointverify. No external hosts contacted or keys read.

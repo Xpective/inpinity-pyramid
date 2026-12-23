@@ -75,7 +75,7 @@ class RecoveryTopologyTest(unittest.TestCase):
             ack=[self.sign(t.DOMAIN,t.statement(plan,n),n) for n in plan["body"]["nodes"]]
             profile=f.profile(plan,plan["plan_sha256"],ack,self.rows[0]["validator_address"])
             b=profile["body"];pin=profile["profile_sha256"]
-            self.assertFalse(b["current_nativevalidator_supports_multi_host"])
+            self.assertTrue(b["private_runtime_available_in_source"]);self.assertFalse(b["supplied_binary_runtime_verified"])
             def write(path,sections):
                 path.write_text("\n".join("["+name+"]\n"+"\n".join(k+" = "+json.dumps(v) for k,v in values.items()) for name,values in sections.items()))
             config=root/"config.toml";app=root/"app.toml"
@@ -94,3 +94,37 @@ class RecoveryTopologyTest(unittest.TestCase):
             self.assertEqual(len(calls),3)
             write(config,b["expected_config"]);binary.write_bytes(b"changed")
             with self.assertRaises(ValueError):f.preflight(*args)
+
+
+    def test_signed_peer_observations(self):
+        import testnet_peer_evidence as p
+        hosts=[{"validator_address":row["validator_address"],"private_ipv4":"10.20.0."+str(i+1),"p2p_port":27660} for i,row in enumerate(self.rows)]
+        plan=t.build(self.manifest,self.mp,self.rows,self.rp,self.att,hosts);pin=plan["plan_sha256"]
+        ack=[self.sign(t.DOMAIN,t.statement(plan,n),n) for n in plan["body"]["nodes"]]
+        nodes=plan["body"]["nodes"]
+        point={"Height":10,"BlockHash":"a"*64,"FollowingBlockHash":"b"*64,"AppHash":"c"*64}
+        verified={"Schema":"inpinity.four-native-verified.v1","Network":self.b["chain_id"],"GenesisSHA256":self.b["genesis_sha256"],
+                  "MembershipsVerified":3,"ProductionAuthorized":False,**point}
+        observations=[]
+        for i,n in enumerate(nodes):
+            observations.append({"Schema":"inpinity.local-validator-observation.v1","Network":self.b["chain_id"],
+               "GenesisSHA256":self.b["genesis_sha256"],"ValidatorAddress":n["validator_address"].lower(),"NodeID":n["node_id"],
+               "PeerPolicySHA256":pin,"PrivateTopology":True,"Running":True,"CatchingUp":False,"ProductionAuthorized":False,
+               "IndependentOperatorsAuthenticated":False,"PublicRPCEnabled":False,"Slot":i+1,"RosterSHA256":"d"*64,"LatestHeight":12,
+               "AuthenticatedPeers":[{"NodeID":other["node_id"],"RemoteIP":other["private_ipv4"],"Outbound":True,"IdentityAndAddressMatch":True}
+                                     for other in nodes if other!=n],"Point":point,"Proof":verified})
+        def fixture_verify(proof):return proof
+        args=(self.manifest,self.mp,self.rows,self.rp,self.att,hosts,pin,ack,"e"*64)
+        statements=p.build(*args,observations,fixture_verify)
+        sigs=[self.sign(p.DOMAIN,s,next(x for x in self.rows if x["validator_address"]==s["validator_address"])) for s in statements]
+        report=p.signed_review(statements,self.rows,sigs)["body"]
+        self.assertEqual(report["reported_authenticated_peer_links"],12)
+        self.assertFalse(report["live_peer_connections_independently_verified"])
+        self.assertFalse(report["production_authorized"])
+        with self.assertRaises(ValueError):p.signed_review(statements,self.rows,sigs[:3])
+        bad=copy.deepcopy(observations);bad[0]["AuthenticatedPeers"][0]["RemoteIP"]="8.8.8.8"
+        with self.assertRaises(ValueError):p.build(*args,bad,fixture_verify)
+        bad=copy.deepcopy(observations);bad[0]["Proof"]["AppHash"]="0"*64
+        with self.assertRaises(ValueError):p.build(*args,bad,fixture_verify)
+        modified=copy.deepcopy(statements);modified[0]["challenge"]="0"*64
+        with self.assertRaises(ValueError):p.signed_review(modified,self.rows,sigs)
