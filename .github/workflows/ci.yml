@@ -173,6 +173,10 @@ jobs:
           python -B -m unittest discover -s chain/scripts -p test_canonical_work_benchmark.py -v
       - name: Synthetic liquidity candidate tests
         run: python -B -m unittest discover -s chain/scripts -p test_liquidity_study.py -v
+
+      - name: Hybrid liquidity integer, seven-year and risk policy tests
+        run: |
+          python -B -m unittest discover -s chain/scripts -p 'test_hybrid_liquidity*.py' -v
       - name: Synthetic liquidity growth budget tests
         run: python -B -m unittest discover -s chain/scripts -p test_liquidity_growth_study.py -v
       - name: Synthetic funded rewards and treasury risk tests
