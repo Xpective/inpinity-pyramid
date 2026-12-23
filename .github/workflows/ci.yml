@@ -106,6 +106,7 @@ jobs:
           node chain/explorer/test_knowledge_health.js
           python -B -m unittest discover -s chain/scripts -p test_economy_distribution.py -v
           python -B -m unittest discover -s chain/scripts -p test_economy_advanced.py -v
+          python -B -m unittest discover -s chain/scripts -p test_growth_economy.py -v
           python -B -m unittest discover -s chain/scripts -p test_governance_study.py -v
           python -B -m unittest discover -s chain/scripts -p test_chain_evolution.py -v
           python -B -m unittest discover -s chain/scripts -p test_production_readiness.py -v

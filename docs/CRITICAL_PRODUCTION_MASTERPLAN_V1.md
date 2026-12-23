@@ -2944,3 +2944,40 @@ No ordinary daemon changes, no live migration, no gate closure. CI pending.
 ## Permanent Liquidity Growth Vault — Variante A (23.12.2026) — Pflicht vor wirtschaftlicher Aktivierung
 
 Projektinhaber bestätigt Variante A als Entwicklungsrichtung. Zentraler Vertrag: [Contributor Liquidity Waves / Permanent Vault](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md#12-permanent-liquidity-growth-vault--bestätigte-variante-a). Alle L01–L20 und LV01–LV22 (42 lokale Anforderungen, teilweise überlappend) in vorhandene Idee 399, F1–F6, H1/H2/H8/H9/H10 und T1–T3 einordnen. 5 % der bestehenden Validator-Emissionsallokation, kein zusätzlicher Mint; bei 100 INPI Reward 42,75 F1, 2,25 Permanent Vault. Bestehende F1-Ansprüche, Gebühren, Stake und Slashing unberührt. 15 Mrd. INPI absolute Obergrenze als zu normierender Cap-Vertrag; keine erzwungene Ausschöpfung. 7 % des 10%-Chain-Creator-Vaults separat. Aktivierung der Akkumulation und Matching-Freigabe getrennt, standardmäßig deaktiviert. Reale Quote und LP-Rechte atomar buchen, keine einseitige INPI-Zufuhr oder doppelte USDC-Buchung. 50k/100-Nutzer und 1–2 Mio. Pilottranche sind zu validierende Kandidaten, nicht beschlossene Live-Schwellen. Budgetmodell bis 10.000 Jahre gerechnet; vollständige neue Stressläufe, Go/Python-Vektoren, SDK-Integration, unabhängige Betreiber-, Sicherheits- und Rechtsabnahme offen. Mainnet Foundation nicht von späterer AMM-Aktivierung abhängig machen. Kein Live-Upgrade, keine Vermögensbewegung, keine automatische Änderung der Geldpolitik.
+
+
+### Certification 19 — authority lifecycle, historical review proof, long-horizon growth economics
+
+Base e0d8422 preserves confirmed liquidity variant A documentation.
+Certification 18 c1474ac repository checks passed. Its regular-msgs
+network job 158525245809 failed at remote Buf generation deadline,
+not at the range implementation. On e0d8422 the regular-msgs job
+158528248771 and real canonical range SDK step in 158528248931 passed;
+remaining Go CI was still running at review.
+
+Three changes:
+1. Isolated keeper lifecycle with explicit bootstrap Genesis/authority
+   pin, threshold-signed staged proposal, pending/ready/expired/stale/
+   superseded/executed states and atomic execution. Rotation requires
+   old AND new threshold signatures, next epoch and exact activation
+   height. Prior proposals remain historical and cannot execute under
+   the new authority; the same manifest can be proposed in a new
+   epoch. Native H=2 stages, H=3 executes; unit test rehearses
+   rotation, expiry, replay and re-proposal. No public Msg/elections,
+   real committee, emergency recovery or production integration.
+2. Historical review verifier binds existing row/segment and admission
+   certificate memberships at one externally authenticated AppHash,
+   exact chain, Genesis and historical authority pin. Recompute
+   complete-row score and candidate height, reject altered receipt or
+   wrong authority; native test compares historical proof to keeper
+   read before and after reopen. Does not independently prove the
+   entire authority rotation lineage, entitlement or public admission.
+3. growth_economy.py reuses existing integer monetary/row model to
+   report complete-row digit demand, budget exhaustion, epoch,
+   scheduled/actual issuance, gross/net/burn and Rarity allocations
+   at explicit ordinals, including halving and cap exhaustion.
+   Reviewed frontier is an input assumption, not authenticated.
+   No market forecast, game-resource policy or claim simulation
+   invented; resource production explicitly null. No economic change.
+
+New CI pending. No live migration, public activation or formal gate closure.

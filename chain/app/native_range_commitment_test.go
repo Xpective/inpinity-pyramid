@@ -81,8 +81,8 @@ func nativeRangeCommitment(t *testing.T,scheduled bool){
    if scheduled{
     bad:=cert;bad.Signatures=cert.Signatures[:1]
     if err=k.AppendReviewed(ctx,authority,authorityPin,bad,seg);err==nil{return fmt.Errorf("minority approval accepted")}
-    if err=k.AppendReviewed(ctx,authority,authorityPin,cert,seg);err!=nil{return err}
-    if err=k.AppendReviewed(ctx,authority,authorityPin,cert,seg);err==nil{return fmt.Errorf("certificate replay accepted")}
+    if err=k.ExecuteReviewProposal(ctx,seg);err!=nil{return err}
+    if err=k.ExecuteReviewProposal(ctx,seg);err==nil{return fmt.Errorf("certificate replay accepted")}
    }else{
     if err=k.Append(ctx,rangestore.Root,approved,seg);err!=nil{return err}
     if err=k.Append(ctx,rangestore.Root,approved,seg);err==nil{return fmt.Errorf("replay accepted")}
@@ -96,6 +96,10 @@ func nativeRangeCommitment(t *testing.T,scheduled bool){
   }
   if scheduled{
    n.reviewRangeBlockHook=func(ctx sdk.Context)error{
+    if ctx.BlockHeight()==height-1{
+     if err:=k.BootstrapReviewAuthority(ctx,authority,authorityPin,reviewSHA(genesis));err!=nil{return err}
+     return k.StageReviewProposal(ctx,cert)
+    }
     if ctx.BlockHeight()!=height{return nil}
     return admit(ctx)
    }
@@ -124,10 +128,18 @@ func nativeRangeCommitment(t *testing.T,scheduled bool){
   if scheduled{
    receipt,err:=k.ReadReviewAdmission(q,approved,authorityPin);require.NoError(t,err);require.Equal(t,height,receipt.Height)
    score,err:=k.ReviewRarityAt(q,1000001,authorityPin);require.NoError(t,err);require.False(t,score.EconomicRights);require.Equal(t,"future_candidate_no_entitlement",score.Status)
+   _,status,err:=k.ReviewProposal(q,approved,authorityPin);require.NoError(t,err);require.Equal(t,"executed",status)
+   index,value,admission:=read("row/00000000000000001001"),read(fmt.Sprintf("segment/%020d",seg.Manifest.First)),read("review-admission/v1/"+approved)
+   verified,err:=rangestore.VerifyHistoricalReview(root,"native_range_review",nativeReleaseNetwork,reviewSHA(genesis),authorityPin,height,1000001,index,value,admission)
+   require.NoError(t,err);require.Equal(t,score,verified)
+   _,err=rangestore.VerifyHistoricalReview(root,"native_range_review",nativeReleaseNetwork,reviewSHA(genesis),rangestore.Root,height,1000001,index,value,admission);require.Error(t,err)
+   admission.Value=append(admission.Value,' ')
+   _,err=rangestore.VerifyHistoricalReview(root,"native_range_review",nativeReleaseNetwork,reviewSHA(genesis),authorityPin,height,1000001,index,value,admission);require.Error(t,err)
    before,err:=a.CreateQueryContext(height-1,false);require.NoError(t,err);before=before.WithChainID(nativeReleaseNetwork)
    cursor,err:=k.Cursor(before);require.NoError(t,err);require.Equal(t,rangestore.Cursor{Last:1000000,Head:rangestore.Root},cursor)
    _,err=k.Score(before,1000001);require.Error(t,err)
    _,err=k.ReadReviewAdmission(before,approved,authorityPin);require.Error(t,err)
+   _,status,err=k.ReviewProposal(before,approved,authorityPin);require.NoError(t,err);require.Equal(t,"pending",status)
    require.Equal(t,"100000000000000000000",point.Settlement.Gross.Sub(prior.Settlement.Gross).String())
    require.Equal(t,"90000000000000000000",point.Settlement.Net.Sub(prior.Settlement.Net).String())
   }
