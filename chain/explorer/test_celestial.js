@@ -7,6 +7,18 @@ assert.equal(s.extent("1002000").rows,1000n);assert.equal(s.extent("1002001").ro
 assert.equal(s.project("1000000","1295999999","324000000").slot,"1");assert.throws(()=>s.extent("18446744073709551616"));assert.throws(()=>s.project("1000000","1296000000","0"));
 assert.equal(s.regions(fs.readFileSync(path.join(root,"data/constellation_names.dat"),"utf8")).length,88);console.log("PASS celestial growth, exact integer addressing, regions and input bounds");
 
+const observation={schema:"inpinity.explorer.native-local.v1",network:"inpinity-local-"+"a".repeat(24),
+  genesis_sha256:"b".repeat(64),app_hash:"c".repeat(64),height:2,ordinal:1,
+  production_authorized:false,independently_verified:true,geometry_status:"genesis_reference"};
+assert.equal(s.nativeExtent(observation).view_slots,"1000000");
+const growth={...observation,height:1002002,ordinal:1002001,geometry_status:"extension_unverified"};
+assert.equal(s.nativeExtent(growth).complete_rows,"1001");
+assert.equal(s.nativeExtent({...growth,height:1002001,ordinal:1002000}).complete_rows,"1000");
+assert.throws(()=>s.nativeExtent({...growth,ordinal:2}));
+assert.throws(()=>s.nativeExtent({...growth,geometry_status:"genesis_reference"}));
+assert.throws(()=>s.nativeExtent({...growth,production_authorized:true}));
+console.log("PASS native candidate frontier, complete ring boundary and evidence separation");
+
 const wire=require("./platonic-view.js");
 const mesh=wire.validate(JSON.parse(fs.readFileSync(path.join(root,"../geometry/testdata/platonic_wireframes_v1.json"),"utf8")));
 for(const m of mesh.meshes){

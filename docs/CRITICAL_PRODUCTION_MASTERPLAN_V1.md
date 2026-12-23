@@ -2538,3 +2538,37 @@ Separate the eight handshake receipts/proofs from the nine packet
 send/receive/ack receipts and six packet commitment/ack memberships
 in the bilateral test report. Retain all evidence; no new authorization
 claim. New CI pending.
+
+
+### Certification 12 — native SDK snapshot identity, restore and live sky frontier
+
+Base e3dcf38 includes the parallel encrypted AI recovery work.
+0fc8773 and 06102f8 full CI succeeded; 6670774 portable proof step
+passed. New two-binary scheduled migration workflow 51278522906 was
+still pending its specific migration test at review, so no acceptance
+is inferred.
+
+Three related changes:
+1. Explicit SDK snapshot at historical H=4 on a real single-validator
+   regular native CometBFT chain. Bind SDK descriptor/metadata,
+   bounded ordered chunk hashes, exact genesis SHA256, signed H+1
+   AppHash, historical Monetary archive pin and root in a deterministic
+   transport manifest. The manifest pin is not a consensus signature.
+2. Transfer actual SDK chunks through OfferSnapshot/ApplySnapshotChunk
+   into a separate empty application DB, require corrupt-chunk RETRY,
+   verify exact restored committed AppHash, Monetary settlement, archive
+   pin, Pyramid root and three historical memberships; reopen the DB
+   and repeat. No consensus key created for the target; no live data
+   copied. This is native SDK state restoration, NOT P2P CometBFT
+   state sync or proof of follower catch-up. Existing legacy state-sync
+   drill stays unchanged. Native network state sync remains open.
+3. Existing Celestial Flower page can explicitly select/follow the
+   local native bridge's candidate ordinal. Extent = max(1M,ordinal)
+   for the existing Model A candidate, not an approved consensus
+   rule. Reproject original catalogue angles on complete-ring changes;
+   partial rings do not move stars. Show source evidence and separate
+   monetary verification from unverified extension digits. Manual
+   model selection and native unavailability remain explicit; exported
+   study carries a native anchor only when available. No astronomy
+   source, consensus, economics or learning changes.
+New CI pending, no migration, public deployment or F/H gate closure.

@@ -122,11 +122,12 @@ func withNativeReviewDB(home string, db dbm.DB, fn func(*App)error) error {
  return withNativeReviewOptions(n,db,fn)
 }
 
-func withNativeReviewOptions(n *nativeReleaseOptions,db dbm.DB,fn func(*App)error)error{
+func withNativeReviewOptions(n *nativeReleaseOptions,db dbm.DB,fn func(*App)error,options ...func(*baseapp.BaseApp))error{
  oldDenom,oldPower:=sdk.DefaultBondDenom,sdk.DefaultPowerReduction
  sdk.DefaultBondDenom="uinpi";sdk.DefaultPowerReduction=sdkmath.NewInt(1000000000000000000)
  defer func(){sdk.DefaultBondDenom=oldDenom;sdk.DefaultPowerReduction=oldPower}()
- a:=New(log.NewNopLogger(),db,true,n,baseapp.SetChainID(n.network))
+ options=append([]func(*baseapp.BaseApp){baseapp.SetChainID(n.network)},options...)
+ a:=New(log.NewNopLogger(),db,true,n,options...)
  return fn(a)
 }
 

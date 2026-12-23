@@ -21,12 +21,24 @@ const CelestialStudy=(()=>{
     return c;
   }
   function regions(raw){const out=raw.split(/\r?\n/).map(x=>x.trim()).filter(x=>x&&!x.startsWith("#")).map(x=>{const m=/^([A-Za-z]{3})\s+(.+)$/.exec(x);if(!m)throw Error("region");return {code:m[1],name:m[1]==="Cha"?"Chamaeleon":m[1]==="Oph"?"Ophiuchus":m[2]};});if(out.length!==88||new Set(out.map(x=>x.code)).size!==88)throw Error("region count");return out;}
-  return {extent,project,catalogue,regions,PROFILE};
+  function nativeExtent(v){
+    if(v?.schema!=="inpinity.explorer.native-local.v1"||!/^inpinity-local-[a-f0-9]{24}$/.test(v.network)||
+       !/^[a-f0-9]{64}$/.test(v.genesis_sha256)||!/^[a-f0-9]{64}$/.test(v.app_hash)||
+       v.production_authorized!==false||typeof v.independently_verified!=="boolean"||
+       !Number.isSafeInteger(v.height)||v.height<2||v.ordinal!==v.height-1||
+       v.geometry_status!==(v.ordinal<=1000000?"genesis_reference":"extension_unverified"))throw Error("native frontier identity");
+    const ordinal=BigInt(v.ordinal),slots=ordinal>1000000n?ordinal:1000000n,ex=extent(slots.toString());
+    return {network:v.network,genesis_sha256:v.genesis_sha256,app_hash:v.app_hash,height:v.height,
+      ordinal:ordinal.toString(),view_slots:slots.toString(),complete_rows:ex.rows.toString(),
+      independently_verified:v.independently_verified,geometry_status:v.geometry_status,
+      evidence:"candidate-model-a-frontier-not-digit-commitment"};
+  }
+  return {extent,project,catalogue,regions,nativeExtent,PROFILE};
 })();
 if(typeof module!=="undefined")module.exports=CelestialStudy;
 if(typeof document!=="undefined")(async()=>{
   const el=id=>document.getElementById(id),ctx=el("sky").getContext("2d"),C=360,R=320;
-  let cat,names=[],catalogSHA;
+  let cat,names=[],catalogSHA,nativeAnchor=null,nativeBusy=false,nativeApplying=false,nativeGeneration=0;
   function circle(x,y,r,color,width=1){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
   function xy(p,ex){const rr=ex.rows===1n?0:Number(BigInt(p.ring))/Number(ex.rows-1n)*R,a=Number(BigInt(p.phase))/Number(BigInt(p.width))*Math.PI*2+Number(el("rotation").value)*Math.PI/180;return [C+rr*Math.sin(a),C-rr*Math.cos(a)];}
   function render(){
@@ -57,8 +69,41 @@ if(typeof document!=="undefined")(async()=>{
     for(const s of cat.stars.filter(s=>s.active))el("star").add(new Option(s.name,s.id));
     el("star").value="hip:11767";if(!el("star").value)el("star").selectedIndex=0;
     for(const id of ["extent","rotation","flower","sectors","pattern","star","zoom","focus","flower-density"])el(id).addEventListener("input",render);
-    el("reset").onclick=()=>{el("rotation").value=0;el("extent").value="1000000";el("zoom").value=1;el("focus").checked=false;el("flower-density").value=3;render();};
-    el("export").onclick=()=>{const view=el("extent").value,report={schema:"inpinity.celestial.explorer-study.v1",evidence:"unverified-offline-study",profile:CelestialStudy.PROFILE,catalog_sha256:catalogSHA,view_slots:view,rotation:Number(el("rotation").value),stars:cat.stars.filter(s=>s.active).map(s=>({id:s.id,...CelestialStudy.project(view,s.ra_mas,s.dec_mas)}))};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="celestial-study.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+    const nativeStatus=el("native-sky-status"),nativeFollow=el("native-sky-follow");
+    function clearNative(){
+      nativeGeneration++;nativeFollow.checked=false;nativeAnchor=null;
+      nativeStatus.textContent="Manual model extent; no native anchor.";
+    }
+    el("extent").addEventListener("input",()=>{if(!nativeApplying)clearNative();});
+    async function readNative(){
+      if(nativeBusy)return;
+      nativeBusy=true;el("native-sky-refresh").disabled=true;
+      const generation=nativeGeneration;
+      nativeStatus.textContent="Reading native frontier…";
+      try{
+        const r=await fetch("/api/v1/native/monetary",{cache:"no-store",signal:AbortSignal.timeout(12000)});
+        if(!r.ok)throw Error("native bridge unavailable");
+        const a=CelestialStudy.nativeExtent(await r.json());
+        if(generation!==nativeGeneration)return;
+        if(nativeAnchor&&(a.genesis_sha256!==nativeAnchor.genesis_sha256||a.network!==nativeAnchor.network||
+           a.height<nativeAnchor.height||(a.height===nativeAnchor.height&&a.app_hash!==nativeAnchor.app_hash)))throw Error("native anchor changed or regressed");
+        let opt=el("native-sky-option");
+        if(!opt){opt=new Option("Native candidate frontier",a.view_slots);opt.id="native-sky-option";el("extent").add(opt);}
+        opt.value=a.view_slots;opt.textContent="Native candidate · "+a.view_slots+" slots";
+        el("extent").value=a.view_slots;
+        nativeAnchor=a;nativeApplying=true;
+        try{el("extent").dispatchEvent(new Event("input",{bubbles:true}));}finally{nativeApplying=false;}
+        nativeStatus.textContent="Height "+a.height+" · emission ordinal "+a.ordinal+" · "+a.complete_rows+" complete rings · "+
+          (a.independently_verified?"local monetary proof verified by separate process":"node-reported monetary state")+
+          " · candidate geometry, not a digit commitment.";
+      }catch(e){if(generation===nativeGeneration){nativeAnchor=null;nativeStatus.textContent="Native frontier unavailable: "+e.message+" · displayed extent is a model only.";}}
+      finally{nativeBusy=false;el("native-sky-refresh").disabled=false;}
+    }
+    el("native-sky-refresh").onclick=readNative;
+    nativeFollow.addEventListener("change",()=>{if(nativeFollow.checked)readNative();else nativeGeneration++;});
+    setInterval(()=>{if(nativeFollow.checked&&!document.hidden)readNative();},10000);
+    el("reset").onclick=()=>{clearNative();el("rotation").value=0;el("extent").value="1000000";el("zoom").value=1;el("focus").checked=false;el("flower-density").value=3;render();};
+    el("export").onclick=()=>{const view=el("extent").value,report={schema:"inpinity.celestial.explorer-study.v1",evidence:"unverified-offline-study",native_anchor:nativeAnchor,profile:CelestialStudy.PROFILE,catalog_sha256:catalogSHA,view_slots:view,rotation:Number(el("rotation").value),stars:cat.stars.filter(s=>s.active).map(s=>({id:s.id,...CelestialStudy.project(view,s.ra_mas,s.dec_mas)}))};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="celestial-study.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
     render();el("view").hidden=false;el("status").textContent="Local catalogue · J2000.0 · unverified study · "+catalogSHA.slice(0,12);
   }catch(e){el("view").hidden=true;el("status").textContent="Catalogue unavailable: "+e.message;}
   try{names=CelestialStudy.regions(new TextDecoder("utf-8",{fatal:true}).decode(await get("/api/v1/celestial/regions",16384)));el("region-status").textContent=names.length+" region identities · reference only";el("filter").addEventListener("input",showRegions);showRegions();}catch(e){el("region-status").textContent="Region reference unavailable: "+e.message;}

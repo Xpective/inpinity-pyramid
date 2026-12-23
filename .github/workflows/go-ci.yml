@@ -166,6 +166,10 @@ jobs:
       - name: Regular native CometBFT two-binary scheduled migration
         run: python -B scripts/native_daemon_upgrade_drill.py
         timeout-minutes: 12
+      - name: Regular native SDK snapshot restore at signed historical AppHash
+        run: |
+          go test -mod=readonly -tags=native_snapshot_review -count=1 -timeout 4m -v -run '^TestRegularNativeSDKSnapshotRestore$' ./app
+        timeout-minutes: 6
       - name: Native runtime scoped bank DI and signed governance cancellation
         run: python -B scripts/p0_sdk_overlay.py --burn-runtime
         timeout-minutes: 8
