@@ -285,6 +285,47 @@ def run():
             expect(page.locator("#ke-status")).to_contain_text("Report rejected")
             expect(page.locator("#ke-view")).to_be_hidden()
             print("PASS Knowledge Evolution report import, same-root view and tamper rejection")
+            # Extended synthetic observation timeline: 200 is a referenced
+            # public predecessor but a declared private gap. 400 is unknown
+            # in the private namespace, not a proven missing checkpoint.
+            private_first=dict(record,record="3"*64)
+            private_next=dict(record,window="300",included="314",previous_window="100",
+                              previous_record="3"*64,missing_before="1",record="4"*64)
+            public_next=dict(record,window="400",included="414",previous_window="200",
+                             previous_record="5"*64,missing_before="1",record="6"*64)
+            body["rows"] += [
+                dict(header="243",state_height="242",block="7"*64,app_hash="8"*64,public=record,private=private_first),
+                dict(header="371",state_height="370",block="9"*64,app_hash="a"*64,public=record,private=private_next),
+                dict(header="415",state_height="414",block="b"*64,app_hash="c"*64,public=public_next,private=private_next)]
+            raw=json.dumps(body,sort_keys=True,separators=(",",":")).encode()
+            pin=hashlib.sha256(schema.encode()+b"\x00"+raw).hexdigest()
+            page.locator("#ke-file").set_input_files(dict(name="timeline.json",mimeType="application/json",buffer=raw))
+            page.locator("#ke-pin").fill(pin)
+            page.locator("#ke-load").click()
+            expect(page.locator("#ke-view")).to_be_visible()
+            expect(page.locator("#ke-timeline tr")).to_have_count(4)
+            expect(page.locator("#ke-chart .ke-chart-row")).to_have_count(5)
+            expect(page.locator("#ke-public")).to_have_text("2")
+            expect(page.locator("#ke-private")).to_have_text("2")
+            page.get_by_role("button",name="public window 200: Referenced predecessor",exact=True).click()
+            expect(page.locator("#ke-detail")).to_contain_text("5"*64)
+            page.get_by_role("button",name="private window 200: Declared gap",exact=True).click()
+            expect(page.locator("#ke-detail")).to_contain_text("Declared gap")
+            page.get_by_role("button",name="private window 400: Not observed",exact=True).click()
+            expect(page.locator("#ke-detail")).to_contain_text("Not observed")
+            page.locator("#ke-window-input").fill("101")
+            page.locator("#ke-jump").click()
+            expect(page.locator("#ke-jump-status")).to_contain_text("select a closed")
+            page.locator("#ke-window-input").fill("100")
+            page.locator("#ke-jump").click()
+            expect(page.locator("#ke-detail")).to_contain_text("Record SHA-256")
+            expect(page.locator("#ke-jump-status")).to_have_text("")
+            page.locator("#ke-pin").fill("0"*64)
+            expect(page.locator("#ke-view")).to_be_hidden()
+            expect(page.locator("#ke-detail")).to_be_empty()
+            expect(page.locator("#ke-chart")).to_be_empty()
+            print("PASS mobile knowledge timeline, detail selection, cumulative bars and stale data removal")
+
 
             assert not errors, errors
             print("PASS mobile slot link, proof, download, selection reset, wrong proof and foreign link")

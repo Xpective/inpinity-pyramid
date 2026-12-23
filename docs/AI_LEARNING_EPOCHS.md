@@ -2295,3 +2295,57 @@ latest tip or migration. Next: 50C actual explorer timeline and
 head-detail view using these collected reports; then local
 recovery status and explicitly reviewed scheduling. F1–F6 and
 H1–H10 remain binding.
+
+
+### Phase 50C — Exact Knowledge Evolution Timeline
+
+50B f44fbb8 repository CI 51269797119 passed. Its ordinary Go
+build/test/vet and both native network jobs passed; isolated AI
+network job 51269796769 still running at review. Preserve all
+prior P0 work. No live migration.
+
+**Super-Idee — Sparse Epoch Lens:** extend the existing Knowledge
+Evolution section, without changing its report schema or adding
+an RPC or private archive dependency. Only after canonical report
+and detached pin verification, classify each selected closed
+100-block window separately for public and private namespaces:
+observed record (included in a selected report row), referenced
+predecessor (pin asserted by a later observed record, not its own
+membership proof), declared gap (strictly inside an observed
+record's predecessor interval), or unknown/not observed. The
+first-record predecessor zero describes gaps before that record;
+a null head at an observed height is not extended to a perpetual
+absence claim. Declared gaps inherit the report's trust boundary;
+the browser has not independently authenticated the underlying
+chain. No inferred missing backup or learning loss.
+
+A page contains at most twelve windows. Exact BigInt page
+arithmetic and direct jump avoid iterating over potentially huge
+historical gaps, including heights above JavaScript's safe integer
+range. Latest closed window uses the last observed state height,
+not the local wall clock or unverified RPC tip. Selection shows
+available original hashes, previous window, inclusion height,
+observation header, block and AppHash, or the referring/declaring
+record for non-observed entries. Unknown entries have no fabricated
+hashes. Buttons are labelled, keyboard-accessible and distinguish
+states by text, not color alone. A separate bar view counts
+distinct observed public/private records cumulatively per report
+row. Equal row spacing represents observation order, not elapsed
+block time, throughput, full history or intelligence growth.
+No interpolation of skipped records. Report file or pin changes
+immediately clear all derived timeline, chart and detail state.
+The previous research archive interface remains unchanged.
+
+New Node tests replay a canonical pinned synthetic report, verify
+all four classifications, predecessor and gap links, deduplication,
+invalid jumps, empty range and exact bounded pagination at heights
+above 2^53. The existing actual mobile Chromium check is extended
+with four windows, detail selection, cumulative bars, invalid jump
+and stale-state removal. These are new CI test expectations, not
+yet measured results. Local: open /explorer/knowledge-history.html,
+import dashboard.json and its independently retained pin; no new
+server endpoint. No automatic live data feed, private backup
+verification, production scheduling or independently verified
+latest tip. Next 50D: separately labelled local recovery and
+learning status with actual local evidence and privacy boundary.
+F1–F6 and H1–H10 remain binding; no P0 closure.

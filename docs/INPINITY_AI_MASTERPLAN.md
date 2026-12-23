@@ -1424,3 +1424,8 @@ Local signed public/private head replay at identical successor/AppHash, bounded 
 ### Phase 50B — Shared Header Collector
 
 Two explicit loopback RPC sources supply shared signed headers and exact public/private state proofs; discover heads, require matching public index witness or whole-prefix absence, replay both namespaces at one root and publish exclusive evidence/report/receipt files. No inferred trust or unattended polling. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-50b--automatic-local-knowledge-evidence-acquisition).
+
+
+### Phase 50C — Sparse Epoch Lens
+
+Existing Knowledge Evolution explorer gains bounded exact 12-window pages, direct jumps, four evidence-relative statuses, selected record/predecessor details and cumulative distinct observed-head bars. No changed report schema, interpolated history or inferred learning progress. Node and mobile browser regression tests added; new CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-50c--exact-knowledge-evolution-timeline).

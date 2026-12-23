@@ -96,6 +96,7 @@ jobs:
           node --check chain/explorer/creator-security.js
           node --check chain/explorer/events.js
           node chain/explorer/test_celestial.js
+          node chain/explorer/test_knowledge_evolution.js
           python -B -m unittest discover -s chain/scripts -p test_economy_distribution.py -v
           python -B -m unittest discover -s chain/scripts -p test_economy_advanced.py -v
           python -B -m unittest discover -s chain/scripts -p test_governance_study.py -v

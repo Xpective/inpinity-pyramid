@@ -765,3 +765,8 @@ Public and private heads observed at the same signed root are projected by a loc
 ### 50B. Automatic Knowledge Evidence Acquisition
 
 Collect shared signed headers and both namespace proofs from two selected local RPC ports at a bounded common historical height, using an externally retained anchor and matching public witness. Replay existing proof verifiers before publishing original evidence, dashboard projection and detached pins. No private opening, autonomous signing or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-50b--automatic-local-knowledge-evidence-acquisition).
+
+
+### 50C. Sparse Knowledge Epoch Lens
+
+Exact paged 100-block windows, observed records versus referenced predecessors, declared gap intervals and unknown entries; detail selection and distinct observed-head bars. The view inherits the existing report integrity-only browser boundary and never fabricates full history or learning progress. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-50c--exact-knowledge-evolution-timeline).
