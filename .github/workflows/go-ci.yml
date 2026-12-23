@@ -109,6 +109,18 @@ jobs:
           INPINITY_NATIVE_IBC_REPORT: ${{ runner.temp }}/native-ibc-review.json
         run: go test -mod=readonly -tags=native_ibc_review -count=1 -timeout 4m -v -run '^TestNativeBilateralCommittedIBCClients$' ./app
         timeout-minutes: 5
+      - name: Bilateral native IBC clients across separate OS processes
+        env:
+          INPINITY_NATIVE_IBC_PROCESS_REPORT: ${{ runner.temp }}/native-ibc-process-review.json
+        run: go test -mod=readonly -tags=native_ibc_review -count=1 -timeout 4m -v -run '^TestNativeIBCTwoProcessClients$' ./app
+        timeout-minutes: 5
+      - name: Retain separate-process IBC evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-ibc-process-review
+          path: ${{ runner.temp }}/native-ibc-process-review.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Retain native network review evidence
         uses: actions/upload-artifact@v4
         with:

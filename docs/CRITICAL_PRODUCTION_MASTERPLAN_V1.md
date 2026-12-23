@@ -2981,3 +2981,27 @@ Three changes:
    invented; resource production explicitly null. No economic change.
 
 New CI pending. No live migration, public activation or formal gate closure.
+
+
+### Bilateral IBC separate OS process boundary (H2.5/H2.7/F6)
+Base a51297d retained, including e0d8422 permanent liquidity
+variant A documentation (no financial activation). faee391 Go job
+158526111726 SUCCESS including HTTP bilateral lifecycle, scheduled
+migration and supply certificate; separate AI protobuf comparison failed.
+e0d8422 repository CI SUCCESS and Go 158528248931 bilateral/migration/
+certificate SUCCESS; corrected protobuf stage passed, full CI pending
+at review (51316385892/51316385943). Add independent tagged two-process
+client regression, not a rewrite of the accepted full HTTP packet suite.
+Fresh private temp root, two distinct child PIDs, network IDs, Genesis
+hashes, node/validator keys and databases; exact pins and bounded worker
+spec, loopback-only RPC, no funded owner key in worker input. Parent's
+empty SDK app used only for encoding/signing. Historical account query
+via RPC; actual signed CreateClient/UpdateClient in each direction,
+modified root rejected, prior/updated client state and consensus state
+proved against real signed destination AppHash. Three source Monetary
+memberships per direction checked against committed client root (raw
+ICS23 in parent, not another destination VerifyMembership call). Child
+shutdown and bounded test report; distinct CI artifact. Full packet
+relay across OS processes, standalone relayer, independent operators
+and supply certificate inclusion of this new artifact remain open.
+No ordinary daemon or live state change. New CI pending.

@@ -673,3 +673,10 @@ endpoints for signed transactions, header/proof transport and receipt
 events. Direct SDK reads remain test assertions. Supply certificate
 records that restricted transport; external relayer and independent
 processes remain open. No public RPC or live change; CI pending.
+
+Separate-process IBC client candidate runs two real disposable consensus
+workers and a distinct signing controller. Signed client creation/update,
+committed client/consensus-state proofs and six source Monetary proofs
+cross loopback HTTP. Full packet lifecycle remains the existing same-
+process HTTP regression; separate-process packet relay and standalone
+relayer not yet claimed. New CI pending; no live change.
