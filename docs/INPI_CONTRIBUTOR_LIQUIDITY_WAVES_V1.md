@@ -10,6 +10,8 @@ Projektinhaber wünscht 20.000 USDC externe Start-Gegenreserve, gleichwertige IN
 
 > **Erweiterung 23.12.2026:** Abschnitt 13 ergänzt LV23–LV25 (Creator-Liquidität, getrennte Validator-Sicherheitsreserve, optionales Auktionslabor). Aktuell 45 Anforderungen; frühere 42er-Angaben sind historischer Stand. Keine Live-Freigabe.
 
+> **Aktualisierung Adaptive Pi-Phi (23.12.2026):** Abschnitt 14 ergänzt LV26–LV49. Aktuell 69 lokale Anforderungen insgesamt; die früheren 42/45 sind historische Entwicklungsstände. Alle fünf Faktoren und 70/20/10 als Testkandidaten, Default OFF, kein Käuferbonus und keine Preisgarantie.
+
 ## 1. Bestehende Architektur und Einheiten
 
 Wiederverwenden: [Liquidity Bootstrap](INPI_LIQUIDITY_BOOTSTRAP_V1.md), [Growth Vault](INPI_EXCHANGE_GROWTH_VAULT_V1.md), [Economy Engine](INPI_ECONOMY_ENGINE_V1.md), [Economic Observatory](AI_ECONOMIC_OBSERVATORY_V1.md), [Critical Masterplan](CRITICAL_PRODUCTION_MASTERPLAN_V1.md). Bestandsprüfung ab Commit 880392cf. Bestehende Sale-/Matching-Tranchen bleiben getrennt; dieses Modell ist **kein Reserveverkauf**. Community Treasury, AMM und Creator Reward Vault sind unterschiedliche State-/Budgetbereiche.
@@ -475,3 +477,132 @@ T3: unabhängige Betreiber- und Sicherheitsabnahme, nachgewiesene tatsächliche 
 KI liest Evidence, Gebühren, tatsächliche Nutzung, Validator-Kosten, Deckung, Risiken und Versionen; keine selbständige Preis-, Kredit-, Treasury-, Handels- oder Mint-Autorität. Control Center zeigt getrennt LP-Eigentum, freie Quote, gebundene Mittel, offene Verpflichtungen, Test-/Live-Profile und Proof-Vertrauensstufen. Historische Ansprüche bei jeder Migration erhalten.
 
 **Status:** Entwicklungsplanung bestätigt, 45 Anforderungen dokumentiert, keine neue Implementierung oder wirtschaftliche Freigabe. Keine feste Rendite, keine vorhergesagte Nachfrage und keine Zusage künftiger USDC-Einnahmen. Variante A, Genesis-Waves und Contributor-Budget bleiben unverändert als genehmigungsabhängige Entwicklungskandidaten.
+
+
+## 14. Adaptive Pi-Phi Liquidity Protocol — LV26–LV49
+
+> [!IMPORTANT]
+> Bestätigte Erweiterung der Entwicklungsplanung, 23.12.2026. **69 lokale Anforderungen insgesamt: L01–L20 und LV01–LV49.** 24 neue Anforderungen (LV26–LV42 aus dem letzten Review plus LV43–LV49 als zusätzliche Absicherungen), teilweise überlappend mit vorhandenen Anforderungen. Keine neuen kanonischen Ideen-IDs. Abschnitt 14 ergänzt, ersetzt aber nicht die historischen Szenarien und T1–T3. Variante A, Genesis-Waves und Contributor-Budget bleiben unverändert. Hybrid-Modus ist eine neu zu prüfende Ausnahme von der reinen proportionalen Matching-Strategie aus Abschnitt 12: keine allgemeine Freigabe zur Vault-Veräußerung, keine produktive Aktivierung. Default OFF. Keine Kursziele, kein Renditeversprechen, keine künstliche Kursstützung, keine Pflicht zur Ausgabe des Budgets.
+
+Bestandsbasis: 3dc166335a7af1dd4cd40410a221d33425c7203e. Wiederverwenden: Monetary Keeper, vorhandene AMM-Integer-Studien, Growth Vault, Supply Guard, Proof Passports, Creator-/Security-Reserve-Plan und Economic Observatory. Keine konkurrierende AMM-/Treasury- oder AI-Konsenslogik. Vor Realisierung tatsächliche SDK- und Gebührenpfade prüfen. F1–F6 und relevante H-Gates bleiben unverändert; eine nicht aktivierte optionale Hybrid-Funktion blockiert nicht allein die sichere Mainnet-Foundation.
+
+### 14.1 Ziel und bestätigte Modellrichtung
+
+Alle fünf Faktoren als deterministische **Obergrenzen** vorbereiten, nicht als zugesicherte Käufervergünstigung oder automatische Preissteuerung. Protokollsubvention bestehender LP-Reserven nur nach gesonderter Rechts-/Governance-/Security-Freigabe. Kursniveau allein wählt keinen Faktor. Bei fehlender unabhängiger Bewertungsgrundlage (insbesondere neuem/dünnem Markt) bleibt Hybrid OFF.
+
+| Modus | Faktor | Exakter ppm-Wert | Auswahlkandidat |
+|---|---:|---:|---|
+| Security | 0 % | 0 | Kein Hybrid oder Sicherheits-/Budgetgate nicht erfüllt |
+| Pi Low | 0,3141 % | 3141 | Kleine genehmigte Pilotstufe, alle Gates erfüllt |
+| Standard | 1 % | 10000 | Regulärer genehmigter Betrieb mit Budget und Markttiefe |
+| Phi Growth | 1,618 % | 16180 | Nachhaltige echte Aktivität und höhere nachgewiesene Deckung |
+| Pi Maximum | 3,141 % | 31410 | Nur separat genehmigte Maximalstufe bei bestandenen Stress-/LP-Gates |
+
+Bei geringer oder hoher Bewertung, Preisverfall, Kaufboom, Depeg, Volatilität oder Verkaufsdruck zählen objektive Risikogrenzen statt gewünschtem INPI-Kurs. Die Stufen dürfen wegen tatsächlichem Budget auf eine kleinere zulässige Stufe oder 0 zurückfallen. Kein automatischer Verkauf, Buyback oder Sell-Support. Höhere Faktoren dämpfen in der Modellformel den unmittelbaren Kaufpreisimpuls geringfügig, garantieren jedoch weder ein Kursniveau noch eine positive Rendite. Sie bringen gegenüber dem normalen Kauf kein zusätzliches externes Kapital in den Pool; es werden vorhandene INPI aus dem Vault verbraucht. Freigabeentscheidung anhand Markttiefe, Deckung, Kosten und überprüfbarer Nutzung, nicht anhand eines gewünschten Preises.
+
+### 14.2 Zero-Bonus-Settlement und Fee Accounting
+
+Für eine vor der Transaktion fixierte Poolreserve X (uinpi) und Y (Quote-Basiseinheiten), Kaufbetrag N>0 und Faktor r in ppm: q=floor(N*r/1_000_000). Illustratives Modell mit 0,30 % Gebühr vollständig im AMM (wie bestehende liquidity_study.py):
+F(n)=floor(X*n*9970/(Y*10000+n*9970)).
+Normaler Referenzoutput B=F(N), AMM-Anteil A=F(N-q), Vault-Anteil V=B-A. Käufer erhält B exakt; nicht A+q/Spot. Neuer Pool X'=X-A, Y'=Y+N, Hybrid-Bucket'=Hybrid-Bucket-V. Kein zusätzliches LP-Minting im Hybrid selbst, kein Mint nativer INPI. V ist ökonomisch ein Protokolltransfer zugunsten bestehender LPs. Die zugehörigen q Quote-Basiseinheiten verbleiben im Pool, keine zweite Gutschrift an Treasury. Käuferbonus = 0. Normale Sells bleiben unverändert. X/Y beziehen sich auf dieselbe vorab geprüfte Reserve, nicht auf einen nach dem Teilswap geänderten Spot.
+
+Reale Gebührenpolicy (z. B. 25/5 bps) separat normieren: identische vom Nutzer zu zahlende Gesamtgebühren und denselben regulären Referenzoutput als Vergleich verwenden, tatsächlich ausgezahlte Protokollgebühr aus Pool-Quote herausrechnen, keine doppelte Fee-Buchung und kein versteckter Gebührennachlass. Obige Formel ist ausdrücklich nur das 30-bps-all-in-pool-Testfixture, keine allgemeine produktive Fee-Regel. Bei unzureichendem V-Budget nur kleinere zugelassene Stufe oder regulärer AMM gemäß signiertem minOut/deadline; kein Teilsettlement.
+
+Konservation: A+V=B; X+V=X'+B; Y'=Y+N im genannten Fixture; X'*Y'>=X*Y; sämtliche Nutzer-, Vault-, Fee- und Pool-Bankbestände müssen zur tatsächlichen Buchung passen. Aggregate native Supply und gross cap unverändert. Überflows, Nulloutput, unzulässige Denoms, fehlerhafte Pool-Invarianten und unautorisierte Auszahlungen fail-closed. Nullmodus darf nur zur normalen, ohnehin gültigen AMM-Transaktion führen, nicht Fehler der normalen Ausführung ignorieren.
+
+Altes Bonusmodell A+q/Spot ausdrücklich verwerfen. Es ergab bei 40 Mio. INPI/20k USDC, 3,141 %, 10.000 USDC Kauf und sofortigem Verkauf im Modell +61,30 USDC (ohne Gas). Das neue B-Modell eliminiert diesen zusätzlichen Käuferbonus, beweist aber keine allgemeine Arbitrage-/MEV-Sicherheit; insbesondere LP-Eigentümer, die am Transfer profitieren, können einen wirtschaftlichen Anreiz zu künstlichen Umsätzen haben.
+
+### 14.3 Triple Reserve Protection — 70/20/10-Kandidat
+
+Von der tatsächlich gebuchten Permanent-Vault-Zuweisung L (2,25 INPI pro Anfangsreward) max. 20 % Hybrid-Bucket H=floor(L*20/100), 10 % separat geschütztes Matching-Budget M=floor(L*10/100), Rest R=L-H-M langfristige Reserve. Ganzzahlige Rundungsreste schützen, nie als Zusatzbudget ausgeben. Diese Aufteilung ist Entwicklungs-/Testkandidat, noch keine produktive Parameterfreigabe. Keine Rückübertragung aus R/M, Genesis-Reserve, Contributor-Claims, Validator- oder Humanity-Beständen in automatischen Hybrid. Kein Zugriff auf zukünftige Emission. Nicht verbrauchte H-Bestände dürfen ohne neue explizite Policy nicht automatisch den periodischen Ausgabecap erhöhen. Rückflüsse/Migration nicht als neue Emission oder neues Budget zählen.
+
+| Budget | pro Anfangsblock INPI | pro Modelljahr INPI |
+|---|---:|---:|
+| Langfristig 70 % | 1,575 | 8.278.200 |
+| Hybrid maximal 20 % | 0,45 | 2.365.200 |
+| Matching 10 % | 0,225 | 1.182.600 |
+| Gesamt | 2,25 | 11.826.000 |
+
+Bei 6 s Zielintervall: Hybrid-Zuweisung 270 INPI/Stunde, 6.480/Tag, 194.400/30 Tage. Tatsächlich finanzierte Zuweisung und separat genehmigter Ausgabecap entscheiden, nicht eine Uhr-/Jahresprognose. Keine Garantie täglicher Emission oder automatischer Ausschöpfung. Halving und Cap-Teilreward über tatsächlichen L-Wert berücksichtigen. Konservatives Kaufvolumen bei 0,0005 USDC konstantem Spot und vollem 20%-Jahresbudget, mit V<=q/Spot als grober Obergrenze im Modell: Pi Low ca. 376.504, Standard 118.260, Phi Growth 73.090, Pi Maximum 37.650 USDC/Jahr. Bei Preisrückgang um 90 % sind diese Grenzen ein Zehntel. Kein garantiertes Handelsvolumen, kein erzwungener Umsatzzielwert. Ohne ausreichend finanzierte und genehmigte H-Entnahme kann normaler Handel weiterlaufen.
+
+### 14.4 Rechen-Teilnachweis aller fünf Stufen
+
+23.12.2026, 18/6-Basiseinheiten, JavaScript BigInt, Ausgang X=40.000.000 INPI, Y=20.000 USDC. Exakt 15 Beispielkäufe (100 / 1.000 / 10.000 USDC × 5 Faktoren) plus jeweiliger unmittelbarer normaler Rückverkauf der erhaltenen INPI. Für alle 15 wurden A+V=B, INPI-Konservation, nicht fallendes Produkt und Rückverkaufserlös <= Kaufbetrag geprüft. Keine echten Trades, kein Repository-Testlauf, keine Aussage über zusammengesetzte oder adversariale Strategien. 100-USDC-Ausgabe, auf zwei Dezimalstellen gerundet:
+
+| Faktor | AMM-INPI | Vault-INPI | Käufer-INPI | Rückverkauf USDC |
+|---:|---:|---:|---:|---:|
+| 0 % | 198.410,92 | 0 | 198.410,92 | 99,403862 |
+| 0,3141 % | 197.790,79 | 620,13 | 198.410,92 | 99,402321 |
+| 1 % | 196.436,56 | 1.974,37 | 198.410,92 | 99,398956 |
+| 1,618 % | 195.216,30 | 3.194,62 | 198.410,92 | 99,395924 |
+| 3,141 % | 192.208,78 | 6.202,14 | 198.410,92 | 99,388452 |
+
+Bei 10.000 USDC Kauf: B=13.306.639,9733 INPI für alle Stufen; V bei 3,141 % = 281.865,1813 INPI, Rückverkauf 9.890,217757 USDC. Diese großen Modelltrades sind **keine** zulässigen Pilottransaktionen: per-TX-/Perioden-/Depth-Caps und echte Deckung wurden für die isolierte Formel nicht angewandt. Abgeleitete Integer-Reproduktion (aus dieser Spezifikation, unabhängig in Go/Python als Test zu implementieren):
+
+```python
+I,Q=10**18,10**6
+X,Y=40_000_000*I,20_000*Q
+def out(x,y,n):
+    return x*n*9970//(y*10000+n*9970)
+for n in (100,1000,10000):
+    N=n*Q
+    for r in (0,3141,10000,16180,31410):
+        q=N*r//1_000_000
+        B,A=out(X,Y,N),out(X,Y,N-q)
+        V=B-A
+        xx,yy=X-A,Y+N
+        back=out(yy,xx,B)
+        assert A+V==B and X+V==xx+B
+        assert xx*yy>=X*Y and 0<=back<=N
+        print(n,r,A,V,B,back)
+```
+
+Die 15 Vektoren sind Teilnachweis für diese isolierte Formel, keine native Settlement- oder vollständige T1-Abnahme.
+
+### 14.5 Die 24 neuen Anforderungen mit Abnahmekriterien
+
+#### Hybrid-Grundarchitektur LV26–LV32
+
+- [ ] **LV26 — Hybrid Buy Router:** nur autorisierter INPI-Kauf, B/A/V nach 14.2 aus identischer Vorzustandsreferenz; Quote komplett gemäß Fee-Regel buchen; 0-Modus entspricht normalem Swap. Abnahme: 15 Integer-Golden-Vectors, Null-/Grenzbeträge, falscher Denom, MinOut, nicht freigegebene Pools.
+- [ ] **LV27 — Dynamic Reserve Protection:** Vault-Bucket und periodenbezogenes Restbudget vor Ausführung prüfen; deterministisch kleinere Stufe oder 0 bei fehlender Deckung. Abnahme: leerer Vault, Rest von 1 uinpi, Halving, parallel angefragte Entnahmen; nie fremde Buckets belasten.
+- [ ] **LV28 — Buy-Only Injection:** keine spiegelbildliche Sell-Subvention, kein automatisch finanzierter Buyback und kein Kursziel. Abnahme: Sell/Transfer/Multihop können keine Hybrid-Auszahlung über falschen Pfad auslösen; reguläre gültige Sells bleiben möglich.
+- [ ] **LV29 — Anti-Arbitrage Guard:** alte Bonusformel sperren; Angriffsmodell umfasst wiederholte Schleifen, MEV, koordinierte LP-/Trader-Positionen, künstlichen Umsatz und Sybil. Abnahme: sequenzielle und adversariale Tests, nicht nur einzelner Rückswap; keine identitätsbasierte Sicherheit behaupten.
+- [ ] **LV30 — Atomic Settlement:** normale Referenz, reduzierte AMM-Auszahlung, V, Quote, Gebühren, LP-State und Budgetverbrauch in genau einer atomaren SDK-Transaktion; Fehler rollt alles zurück. Abnahme: Fehler nach jedem Schreibschritt, Replay und Restart.
+- [ ] **LV31 — Annual Deployment Budget:** globaler genehmigter Hybrid-Cap in uinpi zusätzlich zu tatsächlicher Bucket-Deckung; periodenübergreifende Restregeln, kein automatisches Wiederauffüllen durch Rückkäufe. Abnahme: Cap exakt, Überschreitung um 1, Jahreswechsel, Halving, keine neu eingezahlten Teilnehmergelder zur Deckung alter Ansprüche.
+- [ ] **LV32 — Hybrid Liquidity Observatory:** lesende Messung von V, LP-Begünstigung, Preiswirkung, Quote, Verbindlichkeiten, realen Kosten und Nettoaktivität; Gegenfaktual normaler AMM, keine Handelsautorität. Abnahme: identische Inputs reproduzierbare Reports, fehlende Daten als unverifiziert.
+
+#### Adaptive Sicherheitsarchitektur LV33–LV42
+
+- [ ] **LV33 — Adaptive Pi-Phi Controller:** genau 0/3141/10000/16180/31410 ppm als genehmigte Obergrenzen, transparente deterministische Risikoregel und Default OFF. Abnahme: gesamte Zustandsmatrix, unbekannter Modus, Tie-Break, keine Preisziel- oder AI-Entscheidung im Konsens.
+- [ ] **LV34 — Triple Reserve Protection:** 70/20/10-Integer-Aufteilung tatsächlicher L-Zuweisung mit geschütztem Rundungsrest. Abnahme: Summe=L, alle Bucket-Zugriffe rollenspezifisch, keine Reserveumgehung, Migration und Genesis getrennt.
+- [ ] **LV35 — Block-Funded Deployment Limit:** nur verbuchte H-Zuflüsse, keine Kreditaufnahme gegen zukünftige Blöcke; separat genehmigtes Rolling-/Tageslimit in Reward-Ordinalen, Kalendergrenzen ausdrücklich normieren. Abnahme: fehlende Blöcke, Restart, Rücksprung, Rundung, noch nicht gebuchte Rewards.
+- [ ] **LV36 — Independent Price Reference:** authentifizierte, ausreichend unabhängige und zeitlich passende Referenz, Risiko-/Depeg-/Stale-Checks. Preisreferenz ist Gate und keine Vault-Auszahlungsformel. Abnahme: manipuliertes Spot-/TWAP, fehlende unabhängige Daten, widersprüchliche Quellen; Hybrid 0 statt künstlichem Preis.
+- [ ] **LV37 — Zero Bonus Arbitrage Protection:** B exakt, kein A+q/Spot, Gebührenparität, beliebige Betragsgrenzen; die Einzeltransaktion allein beweist keine Sicherheit. Abnahme: alte positive Rundtrip-Fälle regressieren, Sequenz-/LP-/Split-/MEV-Tests.
+- [ ] **LV38 — Dynamic Market Depth Guard:** Depth aus realen Reserve-/Fee-/Routing-Daten und definiertem Trade-Notional, Abschnitt 13.4; 50k nur Zwischenziel. Abnahme: 0/20k/50k/100k/250k/500k/1,5M Quote, unzulässige Poolgröße und Slippage; keine Sperre normaler Nutzer-Swaps durch Hybrid-Gate.
+- [ ] **LV39 — Adaptive Cooldown & Hysteresis:** Stufenerhöhung nur nach mehreren vorher festgelegten abgeschlossenen Beobachtungsfenstern und autorisierter Policy; sichere Absenkung sofort. Abnahme: Schwellenflattern, Einzeltrade-Manipulation, Replay, Restart; keine automatische Erhöhung aus bloßem Preisboom.
+- [ ] **LV40 — Liquidity Ownership Protection:** V-Begünstigte, vorhandene LP-Positionen, wirtschaftliche Zuwendung und Lock-Rechte prüfen und offenlegen. Abnahme: private/protokolleigene LP-Anteile, kurzfristiger LP-Ein-/Ausstieg, gemeinsamer Trader/LP, Umverteilung ohne Zustimmung ausgeschlossen; Pilot nur bei genehmigter Eigentümerstruktur.
+- [ ] **LV41 — Real Revenue Liquidity Growth:** LV17/LV23 echte freie Nettoquote über getrenntes LP-Matching, keine doppelte Zählung des Hybrid-Quote-Zuflusses oder AMM-Gebühren. Abnahme: Nullumsatz, Kosten/Refund/Steuern, tatsächliche Quote-Denom und unabhängige Bank-Reconciliation.
+- [ ] **LV42 — Continuous Economic Stress Laboratory:** siebenjährige Baseline und fünf Faktoren plus adaptive Policy unter identischen Annahmen; Preisverfall 50/90/99 %, keine weiteren Contributors, Kauf-/Verkaufswellen, LP-Exit, Depeg, Halving, Validator-Ausfall. AI off-chain, keine automatische Transaktion. Abnahme: Vergleich zu 0-Modus, gebundene INPI, tatsächliche Quote und Risiken getrennt, kein Score aus bloßer Tokenbewertung.
+
+#### Sieben zusätzliche Verbesserungen LV43–LV49
+
+- [ ] **LV43 — Exact Fee & Rounding Parity:** versionierter Integer-Vertrag für uinpi/Quote, ppm, Referenzoutput, Floor/Ceil, 30-bps-Studie und separat mögliche LP-/Protokoll-Fee-Aufteilung; keine Gebührenumgehung durch Hybrid oder Teilung. Abnahme: Cross-language Go/Python-Vektoren inklusive Dust, uint-Grenzen, minOut und jeder Fee-Policy; Bank-/Pool-Fee-Bilanz exakt.
+- [ ] **LV44 — Global Block & Route Budget:** gemeinsamer Budget-State-Owner über alle Pools, TXs, Router und autorisierten Caller; per-TX/per-Block/rolling Cap zusätzlich zum Bucket- und Jahrescap. Transaktionssplitting darf aggregierten Cap nicht umgehen. Abnahme: viele kleine Trades, mehrere Routen/Denoms, konkurrierende Transaktionen, Restart, Grenzwerte; keine Annahme identischer AMM-Preise bei unterschiedlicher Trade-Sequenz.
+- [ ] **LV45 — Signed Quote & User Protection:** signierte Nutzerbedingungen minOut, deadline, Pool/Denom, Fee-Version und erlaubte Fallback-Semantik; Vorschau kennzeichnet mögliche Stufe, Vault-Anteil und unveränderten Referenzoutput. Keine Zusage einer bestimmten Stufe oder Preisgarantie. Abnahme: Front-Run, stale quote, Parameterwechsel, ungültiger Fallback; atomar ablehnen wenn Nutzerbedingungen nicht mehr erfüllt.
+- [ ] **LV46 — LP Benefit Firewall / Pilot Isolation:** V ist Zuwendung an vorhandene LPs ohne neue LP-Anteile; kein unkontrolliertes Geschenk an private oder kurzfristig eingestiegene LPs. Bevorzugter Testkandidat zunächst eigener explizit genehmigter Pool mit ausschließlich gesperrter Protokoll-LP-Position; wenn Eigentumsmodell geändert oder private LP zugelassen werden, vor Hybrid-Aktivierung separaten Benefit-/JIT-/Interessenkonflikt-Test und ausdrückliche Freigabe verlangen. Normalen Pool und legitime LP-Entnahmen nicht willkürlich blockieren. Abnahme: Käufer besitzt LP, Einlage direkt vor Trade, Auszahlung direkt danach, verbundene Konten, Gebühren und LP-Ansprüche; Hybrid OFF bei nicht beherrschbarem Anreiz.
+- [ ] **LV47 — Authenticated Asset & Route Boundary:** ausschließlich explizit genehmigte INPI/Quote-Denoms und Pool-IDs, finaler externer IBC-Quote-Bestand, kein Hybrid für unvollständige Cross-Chain-Transfers, unautorisierte Creator-Pools oder Mehrfach-Hop-Reentrancy. Native Bank ist Guthabenwahrheit, AMM besitzt Reserve-/LP-State, Monetary besitzt Ausgabe, Hybrid besitzt ausschließlich autorisiertes Bucket-Budget. Abnahme: gefälschter USDC-Denom, IBC-Timeout/Refund, Routing-Schleife, doppelte Belastung, Reentrancy und Quote-/Supply-Reconciliation.
+- [ ] **LV48 — Versioned Governance & Emergency Policy:** kanonischer Parameterhash, Freigabehöhe, Gültigkeitsfenster, getrennte Aktivierungs-/Pause-Rechte; neue Stufe/Cap erst nach unabhängiger Abnahme und genehmigtem Upgrade/Policy-Verfahren. Notfallrecht kann nur neue Hybrid-Ausgaben stoppen, keine Preise erzwingen, Guthaben konfiszieren oder alte Ansprüche löschen. Abnahme: falscher Autoritätspin, alte Policy, Replay, zeitversetzte Aktivierung, Pause mit laufenden normal gültigen Swaps, Wiederherstellung.
+- [ ] **LV49 — Independent Economic Evidence & Release Gates:** reproduzierbare Golden-Vectors, Szenario-Manifeste mit Input-/Code-/Policy-Hash, adversariale Sequenzen, gemessene Cap- und Konservations-Invarianten, Vor-/Nach-State-Proofs und externe Reviewer. Jede Abnahme pro LV-ID mit Commit/Test/CI/Reviewer; keine gemittelten Scores als Ersatz für Pflichtgates. Abnahme: unabhängige Go-/Python-Rechnung, tatsächlicher SDK-Test mit Restart/Upgrade, vollständige negative Testmatrix, unabhängiger Audit und Rechtsprüfung. Fehlgeschlagene oder unbewiesene Sicherheit hält Hybrid deaktiviert.
+
+### 14.6 Testreihenfolge und Bewertungskriterien
+
+| Paket | Reihenfolge | Mindestnachweis |
+|---|---|---|
+| T1.1 | LV26/LV34/LV37/LV43: Formeln, Gebühren, Buckets | Byte-exakte unabhängige Go/Python-Vektoren, Rundung, Cap, Halving |
+| T1.2 | LV27–LV29/LV31/LV33/LV35–LV42/LV44–LV46 | Sieben Jahre und Langzeitbudgets, Angriffsmatrix, Nullumsatz, alle fünf Stufen vs. 0 |
+| T2 | LV30/LV44–LV48: native isolierte Integration | Testassets, Atomizität, normaler AMM-Fallback, Supply-/Quote-/LP-Belege, Recovery, echter Binary-Upgrade |
+| T3 | LV49 und alle relevanten L/LV-/F/H-Gates | Unabhängige technische, wirtschaftliche und rechtliche Abnahme, finanzierter Betrieb, gesonderter kleiner Pilot |
+
+T1–T3 aus den Abschnitten 9, 12 und 13 bleiben gültig. Diese Spezifikation fügt keine vierte Roadmap hinzu. Konzeptionelle Zielwerte nach bestandener Abnahme: begrenzter 1%-Modus 88, begrenzter 3,141%-Modus 82, adaptiver Controller 95, geschütztes Budget 97, gemessene Widerstandsfähigkeit gegen definierte Stressfälle 85 (je 0–100; subjektive Planungswerte, keine erreichte Sicherheit). Eine tatsächliche Preisgarantie bleibt ausdrücklich ausgeschlossen und wird nicht auf 80+ umetikettiert. Stress-Widerstandsfähigkeit ist eine andere, messbare Kategorie: Vorab Schwellen für Reserveerhalt, Ausführungsqualität, Verlust-/Ausgabenbudget und robuste Fallbacks definieren; bei Nichterfüllung keine Aktivierung. Keine Bewertung einer Investitionsrendite. Keine künstliche Marktstabilisierung; Marktintegrität, rechtliche Prüfung (einschließlich MiCA soweit anwendbar) und transparente Offenlegung der LP-Zuwendung sind Pflicht.
+
+**Status:** 69 Anforderungen dokumentiert, 15 isolierte Integer-/Rückverkaufsvektoren als Offline-Teilnachweis. Alle LV26–LV49 formal offen. Keine vollständige siebenjährige Hybrid-Simulation, keine unabhängigen Go/Python-Tests, keine produktive Implementierung, keine tatsächlichen Assets. Variante A bleibt bestätigte Entwicklungsrichtung; 70/20/10, konkrete Freigabeschwellen und LP-Benefit-Regeln sind zu validierende Kandidaten. Keine Live-Migration, kein Minting, kein öffentliches Angebot und keine Veränderung der laufenden Chain.
