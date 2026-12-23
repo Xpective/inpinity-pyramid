@@ -122,3 +122,41 @@ func Lookup(k Transport,dir,expected,kind string,window uint64)([]byte,bool,erro
  return k.LookupCheckpointSegment(raw,expected,kind,window,fetch(dir))
 }
 
+
+
+// SegmentedGenesisTransport is deliberately separate from read-only lookup.
+type SegmentedGenesisTransport interface {
+ ExportSegmentedKnowledgeGenesis(sdk.Context,int,func(string,[]byte)error)([]byte,string,error)
+ InitSegmentedKnowledgeGenesis(sdk.Context,[]byte,string,func(string)([]byte,error))error
+}
+
+const maxSegmentedGenesisBytes=104*1024*1024
+
+// ExportGenesis publishes GENESIS.json last, in a new protected directory.
+// No existing files are replaced; retain the returned pin independently.
+func ExportGenesis(k SegmentedGenesisTransport,ctx sdk.Context,dir string,rows int)(string,error){
+ parent:=filepath.Dir(dir)
+ if err:=segmentPrivateDir(parent);err!=nil{return "",err}
+ if rows<1||rows>maxSegmentRows{return "",fmt.Errorf("segment rows")}
+ if err:=os.Mkdir(dir,0700);err!=nil{return "",err}
+ raw,pin,err:=k.ExportSegmentedKnowledgeGenesis(ctx,rows,func(p string,b []byte)error{
+  path,e:=segmentPath(dir,p);if e!=nil{return e}
+  if len(b)==0||len(b)>maxSegmentBytes{return fmt.Errorf("segment byte budget")}
+  return segmentWriteNew(path,b)
+ })
+ if err!=nil{return "",err}
+ if len(raw)==0||len(raw)>maxSegmentedGenesisBytes||!contentPin.MatchString(pin){return "",fmt.Errorf("genesis output profile")}
+ if err=segmentWriteNew(filepath.Join(dir,"GENESIS.json"),raw);err!=nil{return "",err}
+ if err=segmentSyncDir(dir);err!=nil{return "",err}
+ if err=segmentSyncDir(parent);err!=nil{return "",err}
+ return pin,nil
+}
+
+// RestoreGenesis must be called only on an empty isolated candidate store.
+// The keeper performs all semantic verification and atomic cache handling.
+func RestoreGenesis(k SegmentedGenesisTransport,ctx sdk.Context,dir,expected string)error{
+ if err:=segmentPrivateDir(dir);err!=nil{return err}
+ raw,err:=segmentReadFile(filepath.Join(dir,"GENESIS.json"),maxSegmentedGenesisBytes)
+ if err!=nil{return err}
+ return k.InitSegmentedKnowledgeGenesis(ctx,raw,expected,fetch(dir))
+}

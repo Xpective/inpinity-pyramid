@@ -3642,3 +3642,8 @@ importer tests for archive round trip, wrong pin and mismatched receipt,
 proof value and payload. No prepared intent export or live execution;
 standalone relay process and prebroadcast crash/restart remain open.
 CI pending, no gate closed, no live migration or ordinary daemon change.
+
+
+### Phase 52D.3 segmented AI recovery candidate
+
+52D.2 already present; subsequent 5a51f0e full CI passed (51396585972 / 51396585767). Preserve c01cc2d. Add offline registry-bound segmented genesis, exact context-bound cached restore and re-export, late-failure rollback and protected filesystem adapter tests. No constant-memory import claim, daemon wiring, production approval or migration; new CI required. F1–F6 and H1–H10 remain binding.

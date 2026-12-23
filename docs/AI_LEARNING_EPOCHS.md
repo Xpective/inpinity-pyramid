@@ -3274,3 +3274,67 @@ and verification remain deterministic and callback-based in the keeper;
 existing fixture tests exercise the adapter including exclusive export,
 missing files, symlinks and selective lookup. No change to historical
 record bytes or pin domains. CI pending.
+
+
+### Phase 52D.3 — Segmented Knowledge Recovery
+
+52D.2 segment transport and selective lookup already exist on main.
+The subsequent 5a51f0e full repository/Go CI passed (51396585972 /
+51396585767). Preserve concurrent work through c01cc2d, whose
+repository CI passed and Go workflow was still in progress at review.
+
+**Super-Idee — Atomic History Rehydration:** bind the complete supported
+legacy registry protobuf to the existing public/private segment manifest
+inside a separate versioned segmented-genesis envelope. The original
+segment schemas, record bytes, inclusion heights, predecessor hashes
+and fixed authority remain unchanged. The new envelope uses the
+inpinity.ai.segmented-genesis.candidate.v1 domain and a separately
+retained expected pin. Its nested manifest and legacy state are
+validated against the actual target chain ID and original export height.
+Limits: 104 MiB canonical envelope, 64 MiB legacy protobuf and existing
+legacy row bounds, existing 20 MiB segment and descriptor bounds.
+The exported pin is an integrity reference, not a proof of authentic
+committed source state. The operator must independently authenticate
+the source export. No policy state exists in this keeper yet.
+
+Offline import into an empty candidate keeper uses the existing
+InitKnowledgeGenesis validation inside a child SDK cache. Fetch each
+segment once, verify the pinned descriptor, exact records and lineage,
+then write original serialized records and reconstructed head pointers.
+Re-export the restored registry and segment manifest at the original
+height and segment size; require exact envelope bytes and pin before
+publishing the cache. A missing or corrupt late segment must leave the
+parent store unchanged. No witness regeneration or synthetic learning
+event replay. This is atomic cache-based restore, NOT constant-memory
+bulk import: the SDK cache retains restored writes and re-export
+requires a full scan. Multi-million-row memory and disk performance
+remain unmeasured.
+
+Separate offchain/checkpointfiles adapter exposes ExportGenesis and
+RestoreGenesis using protected directory, exclusive files and bounded
+readers. Publish GENESIS.json last; incomplete exports remain
+unselected. No filesystem dependency in consensus handlers, no daemon
+CLI or AppModule hook, no live-store import or pruning. Require trusted
+protected ancestors, stable read context and independently retained
+pin. The directory includes the public on-chain legacy registry data,
+not private learning plaintext or commitment openings.
+
+New tests use the existing complete populated archive fixture, verify
+late missing/tampered segment rollback, wrong chain/height/pin, malformed
+legacy protobuf, single fetch per segment, exact original bounded
+archive equivalence, deterministic segmented re-export, populated
+destination rejection and continuation of original private lineage.
+Filesystem fixture checks exclusive export, missing files and symlink
+rejection before successful restoration. New CI required.
+
+From chain/:
+```bash
+GOMAXPROCS=2 go test -mod=readonly -tags=ai_knowledge_tx ./x/ai/keeper -run '^TestCheckpointSegmentGenesis' -count=1 -v
+```
+
+The regular AppModule still has its bounded complete genesis codec.
+A full daemon restart/height-preserving upgrade, authenticated persistent
+operator policy, independently certified source and large-state recovery
+remain open. No F1–F6 or H1–H10 gate closure. No live migration.
+Next: actual isolated daemon upgrade/export/restart path and scalable
+recovery rehearsal, then authenticated persisted operator policy.

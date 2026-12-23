@@ -825,3 +825,8 @@ Versioned complete bounded archive through tagged AppModule genesis hooks, prese
 ### 52D.2. Selective History Recovery
 
 Segmented public/private checkpoint transport preserves original window identities, exact record bytes and predecessor cursors. Detached manifest selects bounded segments for independent local verification and exact window lookup. Not chain membership, complete genesis or unlimited archive capacity. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d2--segmented-checkpoint-archive-transport).
+
+
+### 52D.3. Atomic History Rehydration
+
+Registry-bound segmented genesis restores original checkpoint bytes and pointers into an empty candidate keeper. Exact re-export before cached publication, no live import or unlimited capacity claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d3--segmented-knowledge-recovery).

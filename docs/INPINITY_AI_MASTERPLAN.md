@@ -1484,3 +1484,8 @@ Tagged AppModule complete archive codec joins public/private checkpoint state an
 ### Phase 52D.2 — Selective History Recovery
 
 Bounded direct keeper checkpoint segment export and detached manifest verification, exact historical record lookup, protected content-addressed filesystem transport. 4096 rows/segment, 16384 combined descriptors; no legacy registry import, pruning, full genesis capacity change or production activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d2--segmented-checkpoint-archive-transport).
+
+
+### Phase 52D.3 — Atomic History Rehydration
+
+New offline segmented genesis envelope binds legacy registry and existing segment manifest. Validate each segment before cached restore, re-export exact envelope before publishing. Original historical hashes unchanged. SDK cache memory scales with restored state; full daemon restart and production approval remain open. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d3--segmented-knowledge-recovery).
