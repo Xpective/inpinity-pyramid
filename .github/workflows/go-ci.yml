@@ -265,8 +265,17 @@ jobs:
           go build -mod=readonly -o "$DIR/nativegenesisbuild" ./cmd/nativegenesisbuild
           go build -mod=readonly -o "$DIR/checkpointverify" ./cmd/checkpointverify
           python -m pip install cryptography==46.0.3
-          python -B scripts/native_validator_drill.py "$DIR/nativevalidator" "$DIR/nativegenesisbuild" "$DIR/checkpointverify"
-        timeout-minutes: 5
+          INPINITY_VALIDATOR_DRILL_REPORT="$RUNNER_TEMP/native-validator-loopback.json" python -B scripts/native_validator_drill.py "$DIR/nativevalidator" "$DIR/nativegenesisbuild" "$DIR/checkpointverify"
+          INPINITY_VALIDATOR_DRILL_REPORT="$RUNNER_TEMP/native-validator-private.json" python -B scripts/native_validator_drill.py "$DIR/nativevalidator" "$DIR/nativegenesisbuild" "$DIR/checkpointverify" --private-namespaces
+        timeout-minutes: 10
+      - name: Retain persistent validator lifecycle evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-validator-lifecycle-evidence
+          path: |
+            ${{ runner.temp }}/native-validator-loopback.json
+            ${{ runner.temp }}/native-validator-private.json
+          if-no-files-found: error
       - name: Inventory pinned SDK and IBC supply-changing source references
         run: |
           go run -mod=readonly ./cmd/supplypaths > "$RUNNER_TEMP/inpinity-supply-paths.json"

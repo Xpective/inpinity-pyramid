@@ -4127,3 +4127,30 @@ See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). P
 ### Phase 52D.5D cryptographic policy observation candidate
 
 f4346cd isolated network job in 51418089366 passed full cold successor (source 614, initial 615, 36 comparisons, subsequent admission 703). Native networks/snapshots passed; ordinary test compile correction retained; 52D.5C full CI pending. Add read-only same-root policy head/current/predecessor proof, prefix absence and signed-header CLI, actual committed-root regression. No new write routing, independent trust or latest-tip claim. New CI required. Preserve 2f66633, F1–F6 and H1–H10; no migration.
+
+
+### Certification 40 — consolidate validator acceptance and isolated private runtime (148–149)
+
+At initial review Certification 37 repository checks passed;
+Go 51421441065 retained the already corrected canonical artifact
+path failure in persistent CLI step. Certification 38 51424622279 /
+51424622378 and 39 51426857189 / 51426857286 queued.
+Current concurrent liquidity documentation 939c11f preserved.
+No green full lifecycle claim; do not infer acceptance from queue.
+
+Extend the existing native_validator_drill (not a second daemon)
+with explicit --private-namespaces Linux CI mode. Fresh random
+network namespace names, isolated bridge in its own namespace,
+four veth interfaces and distinct RFC1918 addresses, no default
+route or host bridge. Run validator binaries as the original
+unprivileged user, with temporary HOME and separate signing homes.
+Use existing four signed topology acknowledgments and protect-private,
+verify rejection outside assigned interface before first-start marker,
+all three authenticated peer IDs and socket IPs per node, common
+signed checkpoint, external recovery receipts, rollback rejection
+and same-state restart. Produce signed peer evidence with actual
+checkpointverify and a fresh challenge from a common snapshot.
+Retain loopback and private reports in CI. Cleanup only created
+namespaces. No real external host, no WAN or firewall certification;
+requires Linux CI sudo/iproute2, and actual execution remains pending.
+No production authorization, migration or formal gate closure.
