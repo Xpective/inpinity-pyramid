@@ -10,6 +10,7 @@ from cryptography.exceptions import InvalidSignature
 import canonical_work as w
 import canonical_contributions as c
 import research_history as history
+import research_arithmetic as arithmetic
 from block_evidence import ROOT,require,digest
 
 DOMAIN=b"inpinity.research-review-attestation.v1\x00"
@@ -22,6 +23,8 @@ def task(kind,parameters):
         require(set(parameters)=={"n"} and type(parameters["n"]) is int and 0<=parameters["n"]<=10000,"Fibonacci budget")
     elif kind=="pi-phi-prefix-v1":
         require(set(parameters)==set(PINS) and all(c.hexkey(parameters[x]) for x in PINS),"prefix source pins")
+    elif kind in arithmetic.KINDS:
+        arithmetic.parameters(kind,parameters)
     else:raise ValueError("unsupported research task")
     return {"schema":"inpinity.research-task.v1","genesis_root":ROOT,"kind":kind,"parameters":parameters}
 
@@ -43,6 +46,9 @@ def evaluate(t,pin,sources=None):
         require(fib_pair(p["n"])==(a,b),"Fibonacci disagreement")
         result={"n":p["n"],"value":str(a),"next_value":str(b)}
         methods=["exact-iteration-v1","exact-fast-doubling-v1"]
+    elif t["kind"] in arithmetic.KINDS:
+        require(sources is None,"arithmetic task has no external inputs")
+        result,methods=arithmetic.evaluate(t["kind"],p)
     else:
         require(type(sources) is dict and set(sources)=={"job","roster","assignment","archive","history"}
                 and all(isinstance(v,str) and 0<len(v)<=4096 for v in sources.values()),"explicit prefix source paths")
@@ -115,7 +121,7 @@ def verify_certificate(cert,t,tp,a,ap,sources=None):
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__);sub=parser.add_subparsers(dest="action",required=True)
-    q=sub.add_parser("task");q.add_argument("--kind",choices=("fibonacci-v1","pi-phi-prefix-v1"),required=True);q.add_argument("--parameters",type=Path,required=True);q.add_argument("--output",type=Path,required=True)
+    q=sub.add_parser("task");q.add_argument("--kind",choices=("fibonacci-v1","pi-phi-prefix-v1")+arithmetic.KINDS,required=True);q.add_argument("--parameters",type=Path,required=True);q.add_argument("--output",type=Path,required=True)
     q=sub.add_parser("authority");q.add_argument("--task-pin",required=True);q.add_argument("--public-key",action="append",required=True);q.add_argument("--threshold",type=int,required=True);q.add_argument("--output",type=Path,required=True)
     for action in ("evaluate","attest","certify"):
         q=sub.add_parser(action);q.add_argument("--task",type=Path,required=True);q.add_argument("--task-pin",required=True);q.add_argument("--sources",type=Path)

@@ -353,6 +353,14 @@ def run(args):
         if args.expected is not None:
             raise ValueError("pyramid-controls is read-only research")
         return pyramid_controls.run(args.trials)
+    if args.command == "mathematical-graph":
+        if args.expected is not None:raise ValueError("mathematical-graph uses an explicit selection pin")
+        from knowledge import mathematical_graph
+        return mathematical_graph.run(args.home,args.selection,args.selection_pin)
+    if args.command == "mathematical-genome":
+        if args.expected is not None:raise ValueError("mathematical-genome uses explicit component pins")
+        from knowledge import mathematical_genome
+        return mathematical_genome.run(args.home,args.action,args.selection,args.selection_pin,args.base,args.base_pin,args.manifest,args.companion_pin)
     if args.command == "mathematical-evidence":
         if args.expected is not None:raise ValueError("mathematical-evidence uses explicit certificate and authority pins")
         from knowledge import mathematical_evidence
@@ -575,6 +583,17 @@ def main():
     sky.add_argument("--catalogue-pin", required=True)
     sky.add_argument("--star", action="append", required=True)
     sky.add_argument("--slots", type=int, default=1000000)
+    mathgraph=commands.add_parser("mathematical-graph",help="recompute selected mathematical evidence relations")
+    mathgraph.add_argument("--selection",type=Path,required=True)
+    mathgraph.add_argument("--selection-pin",required=True)
+    mathgenome=commands.add_parser("mathematical-genome",help="build or replay mathematical companion to existing unified Genome")
+    mathgenome.add_argument("action",choices=("build","verify"))
+    mathgenome.add_argument("--selection",type=Path,required=True)
+    mathgenome.add_argument("--selection-pin",required=True)
+    mathgenome.add_argument("--base",type=Path,required=True)
+    mathgenome.add_argument("--base-pin",required=True)
+    mathgenome.add_argument("--manifest",type=Path,required=True)
+    mathgenome.add_argument("--companion-pin")
     evidence=commands.add_parser("mathematical-evidence",help="explicit admission or reverified lookup of typed research evidence")
     evidence.add_argument("action",choices=("admit","read"))
     evidence.add_argument("--task",type=Path,required=True)

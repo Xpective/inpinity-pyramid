@@ -3281,3 +3281,41 @@ external head. Regression covers stale pin, unknown prefix, tampered
 suffix and no implicit broadcast/adoption. 75e35a7 Go step 17 SUCCESS:
 actual separate-process success-path ICS20 round trip and historical
 supply proofs passed; remaining full CI in progress at review.
+
+
+### Certification 25 — exact arithmetic tasks, mathematical evidence graph, Genome companion
+
+Certification 24 repository checks 51354119948 passed, including
+the research protocol tests. Go CI was still running when inspected.
+Preserve concurrent IBC relay packet / prepared intent journal.
+
+Three changes (103–105):
+1. Add three allowlisted mathematical task kinds to the existing
+   threshold research protocol: prime-list-v1 (Eratosthenes and
+   trial division through 10,000), sqrt2-prefix-v1 (integer square
+   root and exact bisection), e-prefix-v1 (exact factorial-series
+   remainder interval and mpmath). Both constant prefixes bounded
+   to 1,000 fractional digits; output is floor-scaled integer,
+   not rounded floating-point text. Existing task formats and
+   certificate signature domain unchanged.
+2. Mathematical graph reads a pinned explicit selection of up to
+   12 previously admitted local certificates, recomputes each
+   certificate and derives typed relations: exact Fibonacci ratios
+   bracketing Phi, listed primes dividing a nonzero Fibonacci
+   value, strict decimal intervals, ordering only when bounds
+   are disjoint. Pi/Phi certificate hashes do not themselves
+   assert numeric relationships; short exact prefixes are freshly
+   recomputed for the graph. No guessed relationships, complete
+   factorization claim or automatic lexical learning.
+3. Mathematical Genome companion uses existing unified_genome.verify
+   and existing ordered Merkle/proof code. Commits base manifest/root,
+   selected reverified graph and each selected certificate. Explicit
+   build and verify CLI, no overwrite or writes inside source
+   package. Actual unified fixture test replays base and evidence,
+   checks inclusion proofs and missing certificate rejection.
+   Existing unified/private/encrypted archive schemas and hashes
+   unchanged. Companion is NOT yet included in encrypted recovery
+   archives; no atomic capture, model training or on-chain admission.
+
+New CI pending; no public activation, live migration, rewards or
+formal production gate closure.

@@ -81,6 +81,31 @@ class UnifiedGenomeTests(unittest.TestCase):
         with self.assertRaises(ValueError):g.verify(self.root,pin,self.root/"nested")
         with self.assertRaises(ValueError):g.build(self.root,self.pins)
 
+    def test_mathematical_genome_companion(self):
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+        from test_research_arithmetic import admit
+        from block_evidence import digest
+        import canonical_work as w
+        from knowledge import mathematical_genome as companion
+        result=g.build(self.root,self.pins);pin=result["manifest_sha256"]
+        before=(self.root/"manifest.json").read_bytes()
+        home=self.work.resolve()/"math-home";home.mkdir()
+        rows=[admit(home,self.work.resolve(),"fibonacci-v1",{"n":12})]
+        selection=self.work/"math-selection.json";w.write_new(selection,rows)
+        output=self.work/"companion.json"
+        report=companion.run(home,"build",selection,digest(rows),self.root,pin,output)
+        self.assertEqual(report["body"]["merkle"]["count"],3)
+        self.assertTrue(all(proofs.verify(p,report["body"]["merkle"]["root"]) for p in report["memberships"]))
+        self.assertFalse(report["body"]["encrypted"])
+        self.assertEqual(report,companion.run(home,"verify",selection,digest(rows),self.root,pin,output,report["companion_sha256"]))
+        self.assertEqual(before,(self.root/"manifest.json").read_bytes())
+        with self.assertRaises(ValueError):companion.run(home,"verify",selection,digest(rows),self.root,pin,output,"0"*64)
+        with self.assertRaises(FileExistsError):companion.run(home,"build",selection,digest(rows),self.root,pin,output)
+        with self.assertRaises(ValueError):companion.run(home,"build",selection,digest(rows),self.root,pin,self.root/"extra.json")
+        (home/"mathematical-evidence"/(rows[0]["task_pin"]+".json")).unlink()
+        with self.assertRaises(FileNotFoundError):companion.run(home,"verify",selection,digest(rows),self.root,pin,output,report["companion_sha256"])
+
     def test_historical_optional(self):
         data=fixture();pins={k:commitment(v) for k,v in data.items()}
         gp=commitment(v3.manifest(pins));archive=historical.build(pins,data,gp)
