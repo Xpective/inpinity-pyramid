@@ -2788,3 +2788,23 @@ Three changes:
    frontier observations. No AI learning mutation.
 
 New CI pending. No live migration or formal F/H gate closure.
+
+
+## Contributor Liquidity Waves — Pflichtabnahme vor wirtschaftlicher Aktivierung (23.12.2026)
+
+[Contributor Liquidity Waves V1](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md) ist die gemeinsame Erweiterung zu
+Idee 399 und H1/H2/H10, nicht ein konkurrierender Monetary Keeper.
+20.000 USDC netto und 1.000–4.000 Contributors sind Finanzierungsziele,
+40/10/10/10/10/10/10 Mio. INPI sieben jährliche Matching-Obergrenzen,
+7 % innerhalb der 10 % Chain-Creator-Allokation ein freizugebender
+Contributor-Kandidat (0,7 % der Gesamtemission). Keine Zusatzemission.
+Alle L01–L20 und T1–T3 berücksichtigen: T1 Offline-Integer-/Stressprüfung,
+T2 native Testasset-Integration inkl. Claims, IBC, Migration, T3 unabhängige
+Sicherheits-/Rechts-/Betriebsabnahme. Vier siebenjährige Offline-Szenarien
+sind berechnet; vollständige Tests und Freigaben offen. Kein echtes Geld,
+kein öffentlicher Finanzierungsaufruf und keine Live-Migration. Vor jeder
+Wave gesonderte Freigabe. Bereits verdiente Ansprüche erhalten; neue
+Einlagen dürfen keine alten Verpflichtungen finanzieren. Kein Zwang zur
+Ausschöpfung der Genesis-Reserve und keine garantierte Kursentwicklung.
+F1–F6 und alle bisherigen Mainnet-Blocker bleiben unverändert; eine spätere
+Liquiditätsaktivierung darf die sichere Foundation-Entwicklung nicht blockieren.
