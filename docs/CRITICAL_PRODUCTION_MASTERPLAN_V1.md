@@ -3795,3 +3795,24 @@ activation or changes to existing testchain.
 ### Phase 52D.4A actual AI daemon export candidate
 
 52D.3 7e8bae4 full CI passed (51403582380 / 51403582383). Preserve c794866. Fix SDK export chain-ID context and reject zero-height AI export; extend guarded network with actual selected-module CLI export, exact eight-record comparison, same-store restart and one subsequent signed opaque fixture. New CI required. Not a fresh full-genesis import or upgrade, no production authority or migration. F1–F6 and H1–H10 remain binding.
+
+
+### Supply review includes process relay recovery
+c794866 Repository CI 51407765537 SUCCESS; Go job 158843579034
+bilateral HTTP, separate-process lifecycle (including both sender
+interruptions and prebroadcast intents), journal import/reconstruction
+and supply candidate steps SUCCESS. Remaining Go CI in progress at
+review. Preserve 8aa8862 height-preserving AI daemon export
+and same-store continuation. Extend existing supply_certificate.py
+with optional process artifact (required in current CI invocation).
+Validate route, distinct process identities, signed-receipt references,
+full 36-point escrow/voucher/pending accounting, two interruption
+claims bound to exact packet receipts, and reconstruct both observed
+and prepared journals from report bytes in a fresh temporary directory.
+Bind both journal heads and prepared archive digest into certificate.
+Historical three-input certificate remains reproducible. Synthetic
+regression rejects bad receipt/hash, retry/relayer flags and accounting
+changes. Retain raw process report beside certificate. This checks
+supplied fixture consistency only, not independent Comet/ICS23 proof
+verification, authenticated CI execution or production operator trust.
+No live migration, standalone relayer or release gate closure; CI pending.

@@ -1,6 +1,11 @@
 import copy
 import json
+from pathlib import Path
+import tempfile
 import unittest
+import relay_ci_import as ri
+import relay_fixture_journal as fj
+from test_relay_ci_import import fixture as packet_fixture
 import supply_certificate as s
 
 def fixture():
@@ -56,6 +61,38 @@ def fixture():
        "production_authorized":False,**true("actual_cometbft","controlled_source_stop")}
     return dict(registry=r,ibc=ibc,migration=m)
 
+def process_fixture(reference):
+    p=packet_fixture([s.SOURCE,s.DEST])
+    p["genesis_root"]=s.ROOT
+    for i,d in enumerate(p["directions"]):
+        d.update(SourceHeight=2,DestinationHeight=5,MembershipsVerified=3,
+                 CreateTx=f"{100+i*2:064x}",UpdateTx=f"{101+i*2:064x}",
+                 SourceAppHash="a"*64,DestinationAppHash="b"*64,
+                 InvalidUpdateRejected=True,CommittedClientProofVerified=True)
+    h=p["handshake"];t=h["Transfers"];ref=reference["handshake"]
+    h.update({k:v for k,v in ref.items() if k!="Transfers"})
+    h.update(ClientConsensusMemberships=16,MonetaryMemberships=12,NativeLedgerConserved=True,InitialSendSequencesVerified=True)
+    t.update({k:v for k,v in ref["Transfers"].items() if k not in ("Receipts","Points")})
+    t.update(ClientConsensusMemberships=28,BalanceProofs=216,MonetaryMemberships=216,DenomTraceVerified=True,ErrorAckTested=True)
+    t["Points"]=[{"Stage":"initial" if i==0 else "fully_returned" if i==35 else "fixture",
+                  "HeightA":10+i,"HeightB":10+i,"Escrow":"0","VoucherSupply":"0","Pending":"0"} for i in range(36)]
+    p["broadcast_interruptions"]=[{"Phase":phase,"Network":row["Network"],"TxSHA256":row["TxSHA256"],
+        "WorkerPID":4+i,"ExitCode":71+i,"Height":row["Height"],"InclusionVerified":True,"ResultVerified":True,"AutomaticRetry":False}
+        for i,(phase,row) in enumerate(zip(("before","after"),t["Receipts"][1:3]))]
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp);db=root/"journal.sqlite";report=root/"report.json"
+        report.write_text(json.dumps(p))
+        profile,receipts,artifacts=ri.read_report(report,ri.hash_bytes(report.read_bytes()))
+        head=fj.run(db,{"operation":"init","expected":"","profile":profile})["head"]
+        for receipt,artifact in zip(receipts,artifacts):
+            row=ri.decode_observation(profile,receipt,artifact)
+            if row["action"]!="send":
+                head=fj.run(db,{"operation":"prepare","expected":head,"packet":row["packet"],
+                    "action":"prepare_"+row["action"].split("_")[0],"tx_sha256":row["evidence"]["tx_sha256"]})["head"]
+            head=fj.run(db,{"operation":"observe","expected":head,"receipt":receipt,"artifact":artifact})["head"]
+        t["PreparedJournal"]=fj.run(db,{"operation":"finish","expected":head})
+    return p
+
 class CertificateTest(unittest.TestCase):
     def build(self,doc,revision="a"*40):
         return s.build({k:json.dumps(v).encode() for k,v in doc.items()},revision,"123","1")
@@ -82,6 +119,27 @@ class CertificateTest(unittest.TestCase):
             with self.assertRaises(ValueError):self.build(bad)
         del doc["ibc"]["external_relayer"]
         with self.assertRaises(ValueError):self.build(doc)
+
+    def test_process_journal_binding(self):
+        doc=fixture()
+        legacy=self.build(doc)
+        doc["process"]=process_fixture(doc["ibc"])
+        cert=self.build(doc);review=cert["body"]["observations"]["process"]
+        self.assertNotEqual(cert["certificate_sha256"],legacy["certificate_sha256"])
+        self.assertEqual(cert,self.build(doc))
+        self.assertEqual(review["prepared_records"],31)
+        self.assertEqual(review["interruption_receipts_bound"],2)
+        self.assertTrue(review["intent_binding_reviewed"])
+        self.assertFalse(review["independent_proof_verification"] or cert["body"]["production_authorized"])
+        for change in (
+            lambda p:p["broadcast_interruptions"][1].update(AutomaticRetry=True),
+            lambda p:p["broadcast_interruptions"][0].update(TxSHA256="c"*64),
+            lambda p:p["handshake"]["Transfers"]["Points"][3].update(Escrow="1"),
+            lambda p:p["handshake"]["Transfers"]["PreparedJournal"].update(head="c"*64),
+            lambda p:p["handshake"]["Transfers"]["PreparedJournal"].update(archive_sha256="c"*64),
+            lambda p:p.update(external_relayer=True)):
+            bad=copy.deepcopy(doc);change(bad["process"])
+            with self.assertRaises(ValueError):self.build(bad)
 
     def test_invalid_inputs(self):
         for mutate in (

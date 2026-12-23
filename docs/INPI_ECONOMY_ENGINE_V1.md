@@ -737,3 +737,10 @@ Correct the fixture's Go/Python snake_case response decoding; absent
 safety flags now fail closed. Add offline writer abrupt-exit regression
 with one reviewed pending intent and fresh subprocess readback. This is
 not a mid-flight network failure or production authorization. CI pending.
+
+Supply review candidate now binds separate-process relay recovery,
+including exact interruption receipt references and reconstruction of
+both observed and prepared journals, to the source-bound certificate.
+Historical three-input review remains supported; CI requires process
+report. This does not confer production authorization or independent
+proof verification. New CI pending.

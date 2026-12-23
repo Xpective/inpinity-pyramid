@@ -13,13 +13,13 @@ import relay_ci_import as m
 def h(value):
     return hashlib.sha256(str(value).encode()).hexdigest()
 
-def fixture():
-    networks=["native","other-1"]
+def fixture(networks=None):
+    networks=networks or ["native","other-1"]
     p={s:{"network":networks[i],"genesis_sha256":h(s),"port":"transfer","channel":"channel-0"} for i,s in enumerate(("a","b"))}
     receipts=[];artifacts=[]
     sequence={"a":0,"b":0}
     for i,outcome in enumerate(("success","success","timeout","timeout","error","error","success")):
-        src="a" if i%2==0 else "b";dst=j.other(src)
+        src="a" if i in (0,2,4) else "b";dst=j.other(src)
         sequence[src]+=1;seq=sequence[src]
         rev=j.revision(p[dst]["network"]);data=b"fixture"
         packet={"source":src,"sequence":seq,"data_sha256":m.hash_bytes(data),"timeout_revision":rev,"timeout_height":100,

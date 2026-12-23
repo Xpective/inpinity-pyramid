@@ -301,7 +301,7 @@ jobs:
           PY
           python -B scripts/supply_certificate.py --revision "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \
             --registry "$RUNNER_TEMP/inpinity-supply-paths.json" --ibc "$RUNNER_TEMP/native-ibc-review.json" \
-            --migration "$RUNNER_TEMP/native-upgrade-review.json" > "$RUNNER_TEMP/supply-certificate.json"
+            --migration "$RUNNER_TEMP/native-upgrade-review.json" --process "$RUNNER_TEMP/native-ibc-process-review.json" > "$RUNNER_TEMP/supply-certificate.json"
         timeout-minutes: 3
       - name: Retain supply evidence candidate and input artifacts
         uses: actions/upload-artifact@v4
@@ -312,6 +312,7 @@ jobs:
             ${{ runner.temp }}/inpinity-supply-paths.json
             ${{ runner.temp }}/native-ibc-review.json
             ${{ runner.temp }}/native-upgrade-review.json
+            ${{ runner.temp }}/native-ibc-process-review.json
           if-no-files-found: error
           retention-days: 14
       - name: Native runtime scoped bank DI and signed governance cancellation

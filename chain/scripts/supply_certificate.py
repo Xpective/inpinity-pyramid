@@ -11,10 +11,15 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import tempfile
+
+import relay_journal as journal
+import relay_ci_import as relay_import
+import relay_fixture_journal as relay_fixture
 from block_evidence import ROOT, digest, require
 
 SCHEMA="inpinity.supply-certificate-review.v1"
-MAX=8*1024*1024
+MAX=relay_import.REPORT_LIMIT
 KINDS=("registry","ibc","migration")
 SOURCE="inpinity-native-release-review"
 DEST="inpinity-ibc-review-destination-1"
@@ -155,13 +160,93 @@ def migration(r):
     return {"source_binary_sha256":source,"successor_binary_sha256":target,"upgrade_height":6,
             "reopened_height":c["Height"],"genesis_sha256":a["GenesisPin"]}
 
+def process_relay(raw,reference):
+    """Rebuild fixture journals and bind interruption claims to receipts.
+
+    The report pin binds the supplied bytes, not independent chain trust.
+    Signatures and proof bytes were verified in the Go fixture, not here.
+    """
+    r=decode(raw)
+    require(r["schema"]=="inpinity.native-ibc-process-review.v1" and r["genesis_root"]==ROOT,"process schema/root")
+    flags(r,("separate_os_processes","packet_relay_completed"),
+          ("public_rpc_enabled","external_relayer","independent_operators_authenticated","production_authorized"))
+    require(r["relay_transport"]=="loopback_http_jsonrpc","process transport")
+    nets=(SOURCE,DEST);seen=set()
+    require(len(r["directions"])==2 and len(r["genesis_sha256"])==2,"process route")
+    require(len({pin(x) for x in r["genesis_sha256"]})==2,"process genesis identity")
+    for i,p in enumerate(r["directions"]):
+        require((p["Source"],p["Destination"])==(nets[i],nets[1-i]) and uint(p["SourceHeight"])==2
+                and uint(p["DestinationHeight"])>1 and uint(p["MembershipsVerified"])==3,"process client")
+        flags(p,("InvalidUpdateRejected","CommittedClientProofVerified"))
+        for k in ("CreateTx","UpdateTx"):
+            tx=pin(p[k]);require(tx not in seen,"duplicate process client transaction");seen.add(tx)
+        pin(p["SourceAppHash"]);pin(p["DestinationAppHash"])
+    h=r["handshake"];t=h["Transfers"]
+    flags(h,("BothConnectionsOpen","BothChannelsOpen","WrongConnectionPathRejected","WrongChannelVersionRejected",
+             "ReplayRejected","PacketRelayCompleted","NativeLedgerConserved","InitialSendSequencesVerified"),("ProductionAuthorized",))
+    require((h["ConnectionA"],h["ConnectionB"],h["ChannelA"],h["ChannelB"])==("connection-0","connection-0","channel-0","channel-0"),"process path")
+    require(tuple(uint(h[k]) for k in ("ClientUpdates","StateMemberships","NonMemberships","ClientConsensusMemberships","MonetaryMemberships"))==(8,8,0,16,12),"process handshake counters")
+    refh=reference["handshake"]
+    receipts(h["Receipts"],[(x["Transition"],nets.index(x["Network"])) for x in refh["Receipts"]],nets,seen)
+    receipts(t["Receipts"],[(x["Transition"],nets.index(x["Network"])) for x in refh["Transfers"]["Receipts"]],nets,seen)
+    flags(t,("BadPayloadRejected","DuplicateReceiveConserved","DuplicateAckConserved","NativeLedgerConserved",
+             "DenomTraceVerified","TimeoutTested","ErrorAckTested","PrematureTimeoutRejected",
+             "DuplicateTimeoutConserved","ForgedSuccessAckRejected","DuplicateErrorAckConserved"),("ProductionAuthorized",))
+    require(tuple(uint(t[k]) for k in ("PacketsSettled","TimeoutsSettled","ErrorAcksSettled","ClientUpdates","StateMemberships",
+             "NonMemberships","ClientConsensusMemberships","BalanceProofs","MonetaryMemberships"))==(3,2,2,14,10,4,28,216,216),"process packet counters")
+    require(t["VoucherDenom"]==refh["Transfers"]["VoucherDenom"],"voucher identity")
+    points=t["Points"]
+    require(len(points)==36 and points[0]["Stage"]=="initial" and points[-1]["Stage"]=="fully_returned","process timeline")
+    previous=(0,0)
+    for p in points:
+        heights=(uint(p["HeightA"]),uint(p["HeightB"]))
+        require(all(a>=b and a>1 for a,b in zip(heights,previous)),"process height regression")
+        previous=heights
+        require(amount(p["Escrow"])==amount(p["VoucherSupply"])+amount(p["Pending"]),"process coverage")
+    require(all(amount(p[k])==0 for p in (points[0],points[-1]) for k in ("Escrow","VoucherSupply","Pending")),"process open escrow")
+    crashes=r["broadcast_interruptions"]
+    require(len(crashes)==2 and len(r["worker_pids"])==2,"interruption count")
+    pids=[uint(x) for x in r["worker_pids"]+[r["controller_pid"]]+[c["WorkerPID"] for c in crashes]]
+    require(len(set(pids))==5 and min(pids)>0,"process identity")
+    for c,phase,code,label in zip(crashes,("before","after"),(71,72),("packet_recv","packet_ack")):
+        require(c["Phase"]==phase and uint(c["ExitCode"])==code,"interruption phase")
+        flags(c,("InclusionVerified","ResultVerified"),("AutomaticRetry",))
+        tx=pin(c["TxSHA256"]);height=uint(c["Height"])
+        require(height>1 and sum(q["TxSHA256"]==tx and q["Network"]==c["Network"] and q["Height"]==height and
+                q["Transition"]==label for q in t["Receipts"])==1,"interruption receipt")
+    require(crashes[0]["TxSHA256"]!=crashes[1]["TxSHA256"],"duplicate interruption")
+    # Use existing import/replay boundaries; only fresh temporary files,
+    # no live DB access. Reconstruct the observed and prepared archives
+    # directly from the exact process report instead of trusting summaries.
+    with tempfile.TemporaryDirectory() as tmp:
+        root=Path(tmp);report=root/"report.json";report.write_bytes(raw)
+        observed=root/"observed.sqlite";archive=root/"observed.json"
+        imported=relay_import.import_report(report,sha(raw),observed)
+        journal.export_archive(observed,imported["head"],archive)
+        prepared=root/"prepared.sqlite"
+        reviewed=relay_fixture.verify(report,archive,prepared)
+        state=journal.status(prepared,reviewed["head"])
+        require(reviewed["intent_binding_verified"] is True and state["records"]==31 and
+                len(state["packets"])==7 and all(p["stage"] in journal.TERMINAL and not p["intent"] and
+                not p["conflicts"] for p in state["packets"]),"prepared journal not settled")
+    return {"test_binary_sha256":pin(r["test_binary_sha256"]),"genesis_sha256":r["genesis_sha256"],
+            "handshake_receipts":8,"packet_receipts":19,"successful_packets":3,"timeouts":2,"error_ack_refunds":2,
+            "economic_points":36,"final_escrow":"0","final_vouchers":"0","final_pending":"0",
+            "observed_journal_head":pin(imported["head"]),"prepared_journal_head":pin(reviewed["head"]),
+            "prepared_archive_sha256":pin(reviewed["archive_sha256"]),"prepared_records":31,"prepared_intents":12,
+            "interruption_receipts_bound":2,"intent_binding_reviewed":True,
+            "external_relayer":False,"automatic_retry_enabled":False,"independent_proof_verification":False,
+            "production_authorized":False}
+
 def build(raw,revision,run,attempt):
     require(type(revision) is str and re.fullmatch("[a-f0-9]{40}",revision),"revision")
     require(all(type(v) is str and re.fullmatch("[1-9][0-9]{0,19}",v) for v in (run,attempt)),"CI run identity")
-    require(set(raw)==set(KINDS),"artifact inventory")
+    require(set(raw) in (set(KINDS),set(KINDS)|{"process"}),"artifact inventory")
     observations={k:fn(decode(raw[k])) for k,fn in zip(KINDS,(registry,ibc,migration))}
+    if "process" in raw:
+        observations["process"]=process_relay(raw["process"],decode(raw["ibc"]))
     body={"schema":SCHEMA,"revision":revision,"ci_run":run,"ci_attempt":attempt,"genesis_root":ROOT,
-          "artifacts_sha256":{k:sha(raw[k]) for k in KINDS},"observations":observations,
+          "artifacts_sha256":{k:sha(raw[k]) for k in raw},"observations":observations,
           "status":"FIXTURE_SUMMARIES_RECONCILED_REVIEW_REQUIRED",
           "scope":"supplied CI summaries; not authenticated execution or raw cryptographic proof replay",
           "remaining":["resolve all lexical supply references and runtime dispatch","independent operator and relayer acceptance",
@@ -178,10 +263,13 @@ def load(path):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for k in KINDS:p.add_argument("--"+k,type=Path,required=True)
+    p.add_argument("--process",type=Path,help="Separate-process packet and prepared journal report")
     for k in ("revision","run","attempt"):p.add_argument("--"+k,required=True)
     p.add_argument("--expect",help="Previously retained certificate pin; recompute from exact input artifacts")
     args=p.parse_args()
-    result=build({k:load(getattr(args,k)) for k in KINDS},args.revision,args.run,args.attempt)
+    raw={k:load(getattr(args,k)) for k in KINDS}
+    if args.process is not None:raw["process"]=load(args.process)
+    result=build(raw,args.revision,args.run,args.attempt)
     if args.expect is not None:require(pin(args.expect)==result["certificate_sha256"],"certificate pin mismatch")
     print(json.dumps(result,sort_keys=True,indent=2))
 
