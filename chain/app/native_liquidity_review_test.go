@@ -292,6 +292,20 @@ func TestNativeLiquidityRealBankReview(t *testing.T){
  finalSnapshot:=verifyLiquidityFixtureProofs(t,endApp,root3,id3)
  require.Equal(t,second.BaseAfter,finalSnapshot.BaseReserve)
  require.Equal(t,second.QuoteAfter,finalSnapshot.QuoteReserve)
+ readOrder:=func(key string)liquidityproof.Value{
+  r,e:=endApp.Query(context.Background(),&abci.RequestQuery{Path:"/store/"+liquidityproof.Store+"/key",Data:[]byte(key),Height:3,Prove:true})
+  require.NoError(t,e);require.Zero(t,r.Code,r.Log);require.Equal(t,int64(3),r.Height)
+  return liquidityproof.Value{Key:r.Key,Value:r.Value,Proof:r.ProofOps}
+ }
+ evidence:=liquidityproof.OrderEvidence{
+  Order:readOrder("liquidity/order/"+orderID),Signature:readOrder("liquidity/order-signature/"+orderID),
+  Receipt:readOrder("liquidity/receipt/"+orderID),NextNonce:readOrder("liquidity/order-nonce/"+order.Identity.Owner)}
+ verified,err:=liquidityproof.VerifyOrder(root3,order.Identity,registered,orderID,1,count,evidence)
+ require.NoError(t,err);require.Equal(t,second,verified)
+ _,err=liquidityproof.VerifyOrder(root,order.Identity,registered,orderID,1,count,evidence);require.Error(t,err)
+ _,err=liquidityproof.VerifyOrder(root3,order.Identity,registered,orderID,2,count,evidence);require.Error(t,err)
+ changedEvidence:=evidence;changedEvidence.NextNonce.Value=[]byte("1")
+ _,err=liquidityproof.VerifyOrder(root3,order.Identity,registered,orderID,1,count,changedEvidence);require.Error(t,err)
  _,err=executeSignedFixtureBuy(ec,endLedger,owner.GetAddress(),p,order,orderSig,true,false);require.Error(t,err)
 }
 
