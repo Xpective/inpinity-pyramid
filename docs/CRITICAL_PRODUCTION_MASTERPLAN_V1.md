@@ -2264,3 +2264,5 @@ CI added; execution of new test pending. This tests same-host
 process isolation, not independent operators, outage tolerance, general
 public Rarity payout or state membership proof for each queried value.
 No persistent public startup API, live migration or F/H gate closure.
+
+CI correction: the initial four-process workflow at 42be50c was rejected before jobs started (51271533614) due to malformed workflow substitution. Restore the complete prior workflow and add only the literal dedicated test step. No test result inferred from the rejected workflow.
