@@ -3957,3 +3957,36 @@ Certification 36 repository run 51417525017 caught a Handler/Server reference er
 ### T1.3–T1.5 — bounded risk windows and adversarial regression candidate (23.12.2026)
 
 See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). Previous 3a847f2 CI successful, but new hybrid Python files were not in explicit CI selection; existing ci.yml now includes both suites. Deterministic offline 100-ordinal risk windows, 3-confirmation upward ladder, immediate safe downgrade, stale/replay/gap checks, current route depth check and caller-carried global budget, actual reward/halving/cap-tail helper. Independent JS BigInt 640 repeated round trips reconciled, none individually profitable; subsidy consumption still possible. Regression candidates for public LP, split buys, depeg, price decline, shared budgets. Thresholds illustrative, observations not authenticated, no persistent owner/MEV proof. Dynamic seven-year policy integration, fee parity, native integration and independent acceptance open. New CI pending. No live change or formal gate closure.
+
+
+### Certification 37 — CI repair, external recovery receipts and private multi-host topology
+
+Certification 36 f4346cd repository checks 51418089151 passed.
+Go 51418089366 native memo/regular-msgs, SDK and P2P recovery
+jobs passed; ordinary Go failed on an untagged admission-policy
+test calling tagged exportLegacyKnowledgeGenesis. Fixed in
+d262122 by retaining untagged guard assertion and moving the actual
+export regression to a tagged test. Full CI acceptance remains open.
+
+Changes 139–141:
+- Consolidate previous CI failures and preserve actual export guard.
+- testnet_recovery_checkpoint.py prepares externally signable,
+  manifest/roster-bound recovery statements from a stopped signer
+  audit and separately pinned checkpointverify --native-four proof.
+  Separate review-key signature, detached previous receipt pin,
+  monotone height/round/step, identical same-HRS state hash,
+  same-height checkpoint conflict rejection. Offline verification
+  requires original artifacts and explicit previous pin. Does not
+  authenticate the audit as a consensus signature, automatically
+  enforce remote floor during node startup, prove current state
+  or permit restoring signer keys. External retention is operator work.
+- testnet_private_topology.py prepares deterministic private IPv4
+  peer inventory for four existing enrolled, equal-power review
+  validators. Distinct RFC1918 addresses, three pinned peers per
+  node, no public RPC/API, disabled discovery proposal; all four
+  separate review-key acknowledgements bind the exact topology.
+  Offline proposal only, not configuration applied to a daemon,
+  no networking probes, firewall verification or independence claim.
+  Synthetic signed receipt/topology regressions added to repository CI.
+No production authorization, formal F/H gate closure, migration,
+economic policy change or live node action.
