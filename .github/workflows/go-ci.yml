@@ -133,6 +133,7 @@ jobs:
         env:
           INPINITY_NATIVE_IBC_PROCESS_REPORT: ${{ runner.temp }}/native-ibc-process-review.json
         run: |
+          go test -mod=readonly -tags=native_ibc_process_review -count=1 -timeout 2m -v -run '^TestNativeIBCFixtureJournalWire$' ./app
           go test -mod=readonly -tags=native_ibc_process_review -count=1 -timeout 9m -v -run '^TestNativeIBCTwoProcessClients$' ./app
           python - "$INPINITY_NATIVE_IBC_PROCESS_REPORT" <<'PY'
           import json,sys

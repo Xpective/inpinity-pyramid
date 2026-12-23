@@ -6,6 +6,7 @@ import(
  "bytes"
  "context"
  "encoding/json"
+ "fmt"
  "os/exec"
  "path/filepath"
  "testing"
@@ -63,10 +64,7 @@ func(j *ibcFixtureJournal) prepare(packet map[string]any,action,tx string){
  j.advance("prepare",body)
  // New OS subprocess after committed prepare, before BroadcastTxCommit.
  // Do not recover by replacing or unlocking a pending intent.
- var reply struct{Head string;IntentVerified bool;BroadcastEnabled bool}
- require.NoError(j.t,json.Unmarshal(j.call("check",body),&reply))
- require.Equal(j.t,j.head,reply.Head);require.True(j.t,reply.IntentVerified)
- require.False(j.t,reply.BroadcastEnabled)
+ require.NoError(j.t,verifyFixtureIntentReply(j.call("check",body),j.head))
  j.preparations++
 }
 
@@ -80,10 +78,72 @@ func(j *ibcFixtureJournal) finish()json.RawMessage{
  j.t.Helper()
  require.Equal(j.t,12,j.preparations);require.Equal(j.t,19,j.observations)
  raw:=j.call("finish",map[string]any{})
- var reply struct{Head string;Records,Preparations,Observations int;BroadcastEnabled,ProductionAuthorized bool}
- require.NoError(j.t,json.Unmarshal(raw,&reply))
- require.Equal(j.t,j.head,reply.Head);require.Equal(j.t,31,reply.Records)
- require.Equal(j.t,j.preparations,reply.Preparations);require.Equal(j.t,j.observations,reply.Observations)
- require.False(j.t,reply.BroadcastEnabled||reply.ProductionAuthorized)
+ require.NoError(j.t,verifyFixtureFinishReply(raw,j.head,j.preparations,j.observations))
  return raw
+}
+
+ 
+// Python's wire protocol is snake_case. A missing false-valued guard
+// must not silently decode as false; require explicit booleans.
+func verifyFixtureIntentReply(raw []byte,head string)error{
+ var reply struct{
+  Head string `json:"head"`
+  IntentVerified *bool `json:"intent_verified"`
+  BroadcastEnabled *bool `json:"broadcast_enabled"`
+ }
+ if err:=json.Unmarshal(raw,&reply);err!=nil{return err}
+ if reply.Head!=head||reply.IntentVerified==nil||!*reply.IntentVerified||
+  reply.BroadcastEnabled==nil||*reply.BroadcastEnabled{return fmt.Errorf("invalid prepared intent reply")}
+ return nil
+}
+
+func verifyFixtureFinishReply(raw []byte,head string,preparations,observations int)error{
+ var reply struct{
+  Head string `json:"head"`
+  Records int `json:"records"`
+  Preparations int `json:"preparations"`
+  Observations int `json:"observations"`
+  BroadcastEnabled *bool `json:"broadcast_enabled"`
+  ProductionAuthorized *bool `json:"production_authorized"`
+  EvidenceAuthenticated *bool `json:"evidence_authenticated"`
+ }
+ if err:=json.Unmarshal(raw,&reply);err!=nil{return err}
+ if reply.Head!=head||reply.Records!=31||reply.Preparations!=preparations||reply.Observations!=observations||
+  reply.BroadcastEnabled==nil||*reply.BroadcastEnabled||reply.ProductionAuthorized==nil||*reply.ProductionAuthorized||
+  reply.EvidenceAuthenticated==nil||*reply.EvidenceAuthenticated{return fmt.Errorf("invalid journal finish reply")}
+ return nil
+}
+
+func TestNativeIBCFixtureJournalWire(t *testing.T){
+ const head="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ good:=map[string]any{"head":head,"intent_verified":true,"broadcast_enabled":false}
+ raw,err:=json.Marshal(good);require.NoError(t,err)
+ require.NoError(t,verifyFixtureIntentReply(raw,head))
+ for _,key:=range []string{"head","intent_verified","broadcast_enabled"}{
+  changed:=map[string]any{"head":head,"intent_verified":true,"broadcast_enabled":false}
+  delete(changed,key)
+  raw,err:=json.Marshal(changed);require.NoError(t,err)
+  require.Error(t,verifyFixtureIntentReply(raw,head))
+ }
+ for key,value:=range map[string]any{"head":"wrong","intent_verified":false,"broadcast_enabled":true}{
+  changed:=map[string]any{"head":head,"intent_verified":true,"broadcast_enabled":false}
+  changed[key]=value
+  raw,err:=json.Marshal(changed);require.NoError(t,err)
+  require.Error(t,verifyFixtureIntentReply(raw,head))
+ }
+ finish:=func()map[string]any{return map[string]any{"head":head,"records":31,"preparations":12,"observations":19,
+  "broadcast_enabled":false,"production_authorized":false,"evidence_authenticated":false}}
+ raw,err=json.Marshal(finish());require.NoError(t,err)
+ require.NoError(t,verifyFixtureFinishReply(raw,head,12,19))
+ for _,key:=range []string{"broadcast_enabled","production_authorized","evidence_authenticated"}{
+  for _,value:=range []any{nil,true}{
+   changed:=finish()
+   if value==nil{delete(changed,key)}else{changed[key]=value}
+   raw,err:=json.Marshal(changed);require.NoError(t,err)
+   require.Error(t,verifyFixtureFinishReply(raw,head,12,19))
+  }
+ }
+ changed:=finish();changed["records"]=30
+ raw,err=json.Marshal(changed);require.NoError(t,err)
+ require.Error(t,verifyFixtureFinishReply(raw,head,12,19))
 }

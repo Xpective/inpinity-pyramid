@@ -3728,3 +3728,23 @@ No claim of authenticated RPC events, arbitrary noninclusion proof,
 mid-flight network crash, controller death, automatic retry or standalone
 production relayer. Actual forced exits of test sender children, not
 production processes. New CI pending; no live migration or authorization.
+
+
+### Relay wire correction and interrupted journal writer review
+83a7505 Go job 158834224369 failed in the first prepared receive at
+native_ibc_fixture_journal_test.go:68 after a successful signed
+separate-process handshake. Python emits intent_verified, while Go's
+anonymous struct had no snake_case JSON tags. The valid readback
+was incorrectly decoded as false before submission. Repository CI
+passed but did not exercise this Go/Python boundary. Add explicit
+wire tags and require present true intent_verified and explicit false
+broadcast_enabled; finish requires present false broadcast_enabled,
+production_authorized and evidence_authenticated. Tagged no-network
+wire regression executes before the process integration. Add real
+offline writer subprocess exit 73 after durable prepare, before pin
+return; verify stale pin rejection, exactly one candidate suffix, known
+row/hash review, separate reader restart and replacement-intent rejection.
+No automatic adoption or retry; synthetic observations only for this
+crash test, not a controller or mid-flight network crash. Preserve
+b40bb0d broadcast exit and release candidate work. New CI
+pending; no live changes or production gate closure.

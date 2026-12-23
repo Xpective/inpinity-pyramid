@@ -732,3 +732,8 @@ exit then explicit first submission; after committed send, discard child
 receipt and recover exact tx inclusion and deterministic result via signed
 headers, with no retransmission. Persisted intent binding retained.
 No mid-flight or controller crash claim; CI pending, no live change.
+
+Correct the fixture's Go/Python snake_case response decoding; absent
+safety flags now fail closed. Add offline writer abrupt-exit regression
+with one reviewed pending intent and fresh subprocess readback. This is
+not a mid-flight network failure or production authorization. CI pending.
