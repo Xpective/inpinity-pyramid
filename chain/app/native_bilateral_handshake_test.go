@@ -29,6 +29,7 @@ type liveIBCHandshakeEvidence struct{
  ConnectionA,ConnectionB,ChannelA,ChannelB string
  Receipts []liveIBCHandshakeReceipt
  ClientUpdates,StateMemberships int
+ NonMemberships int
  BothConnectionsOpen,BothChannelsOpen,WrongConnectionPathRejected,WrongChannelVersionRejected,ReplayRejected bool
  PacketRelayCompleted,ProductionAuthorized bool
  Transfers liveIBCTransferEvidence
@@ -81,7 +82,7 @@ func rehearseLiveIBCHandshake(t *testing.T,a,b *liveIBCSide,
  // advance the remote client to that header. Skipping verification is
  // valid for these constant, pinned single-validator sets; no claim of
  // validating arbitrary validator-set changes on an operating network.
- relay:=func(src,dst *liveIBCSide,h int64,key []byte)([]byte,clienttypes.Height){
+ relayState:=func(src,dst *liveIBCSide,h int64,key []byte,absent bool)([]byte,clienttypes.Height){
   t.Helper()
   wait(src,h+2)
   first,next:=header(src,h),header(src,h+1)
@@ -103,9 +104,22 @@ func rehearseLiveIBCHandshake(t *testing.T,a,b *liveIBCSide,
   trusted[dst]=height;out.ClientUpdates++
   value,p:=proof(src,h,ibcexported.StoreKey,key,next.AppHash)
   path:=commitmenttypes.NewMerklePath([]byte(ibcexported.StoreKey),key)
-  require.NoError(t,ck.VerifyMembership(q,client,height,0,0,p,path,value))
-  out.StateMemberships++
+  if absent{
+   require.Empty(t,value)
+   require.NoError(t,ck.VerifyNonMembership(q,client,height,0,0,p,path))
+   out.NonMemberships++
+  }else{
+   require.NotEmpty(t,value)
+   require.NoError(t,ck.VerifyMembership(q,client,height,0,0,p,path,value))
+   out.StateMemberships++
+  }
   return p,height
+ }
+ relay:=func(src,dst *liveIBCSide,h int64,key []byte)([]byte,clienttypes.Height){
+  return relayState(src,dst,h,key,false)
+ }
+ relayAbsence:=func(src,dst *liveIBCSide,h int64,key []byte)([]byte,clienttypes.Height){
+  return relayState(src,dst,h,key,true)
  }
  prefix:=commitmenttypes.NewMerklePrefix([]byte(ibcexported.StoreKey))
  h:=transition(a,"connection_init",connectiontypes.NewMsgConnectionOpenInit(client,client,prefix,nil,0,signer(a)))
@@ -172,18 +186,21 @@ func rehearseLiveIBCHandshake(t *testing.T,a,b *liveIBCSide,
  out.BothChannelsOpen=true;out.ReplayRejected=true
  require.Len(t,out.Receipts,8);require.Equal(t,8,out.ClientUpdates);require.Equal(t,8,out.StateMemberships)
  t.Log("PASS bilateral signed SDK connection and channel handshake, real successor proofs, wrong path/version and repeated transitions rejected")
- out.Transfers=rehearseLiveIBCTransfers(t,a,b,send,query,transition,relay,
+ out.Transfers=rehearseLiveIBCTransfers(t,a,b,send,query,transition,relay,relayAbsence,
+  func(s *liveIBCSide)clienttypes.Height{return trusted[s]},
   out.Receipts[6].Height,out.Receipts[7].Height)
  // The shared transition/relay helpers count actual committed proofs.
  // Preserve a separate evidence section for packet transfers.
  out.Transfers.Receipts=append([]liveIBCHandshakeReceipt(nil),out.Receipts[8:]...)
  out.Transfers.ClientUpdates=out.ClientUpdates-8
  out.Transfers.StateMemberships=out.StateMemberships-8
- require.Len(t,out.Transfers.Receipts,9)
- require.Equal(t,6,out.Transfers.ClientUpdates)
+ out.Transfers.NonMemberships=out.NonMemberships
+ require.Len(t,out.Transfers.Receipts,13)
+ require.Equal(t,10,out.Transfers.ClientUpdates)
  require.Equal(t,6,out.Transfers.StateMemberships)
+ require.Equal(t,4,out.Transfers.NonMemberships)
  out.Receipts=out.Receipts[:8]
- out.ClientUpdates=8;out.StateMemberships=8
+ out.ClientUpdates=8;out.StateMemberships=8;out.NonMemberships=0
  out.PacketRelayCompleted=true
  return out
 }

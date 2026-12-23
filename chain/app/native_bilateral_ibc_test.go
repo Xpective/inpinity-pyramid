@@ -163,11 +163,15 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
   t.Helper()
   r,err:=s.app.Query(ctx,&abci.RequestQuery{Path:"/store/"+store+"/key",Height:h,Data:key,Prove:true})
   require.NoError(t,err);require.Zero(t,r.Code,r.Log);require.Equal(t,h,r.Height)
-  require.Equal(t,key,r.Key);require.NotEmpty(t,r.Value);require.NotNil(t,r.ProofOps)
+  require.Equal(t,key,r.Key);require.NotNil(t,r.ProofOps)
   require.Len(t,r.ProofOps.Ops,2)
   p,err:=commitmenttypes.ConvertProofs(r.ProofOps);require.NoError(t,err)
   path:=commitmenttypes.NewMerklePath([]byte(store),key)
-  require.NoError(t,p.VerifyMembership(commitmenttypes.GetSDKSpecs(),commitmenttypes.NewMerkleRoot(root),path,r.Value))
+  if len(r.Value)==0{
+   require.NoError(t,p.VerifyNonMembership(commitmenttypes.GetSDKSpecs(),commitmenttypes.NewMerkleRoot(root),path))
+  }else{
+   require.NoError(t,p.VerifyMembership(commitmenttypes.GetSDKSpecs(),commitmenttypes.NewMerkleRoot(root),path,r.Value))
+  }
   raw,err:=s.app.AppCodec().Marshal(&p);require.NoError(t,err)
   return r.Value,raw
  }

@@ -25,7 +25,8 @@ type liveIBCTransferEvidence struct{
  VoucherDenom string
  Points []liveIBCTransferPoint
  Receipts []liveIBCHandshakeReceipt
- PacketsSettled,ClientUpdates,StateMemberships int
+ PacketsSettled,TimeoutsSettled,ClientUpdates,StateMemberships,NonMemberships int
+ PrematureTimeoutRejected,DuplicateTimeoutConserved bool
  BadPayloadRejected,DuplicateReceiveConserved,DuplicateAckConserved bool
  NativeLedgerConserved,TimeoutTested,ProductionAuthorized bool
 }
@@ -41,6 +42,8 @@ func rehearseLiveIBCTransfers(t *testing.T,a,b *liveIBCSide,
  query func(*liveIBCSide,int64)sdk.Context,
  transition func(*liveIBCSide,string,sdk.Msg)int64,
  relay func(*liveIBCSide,*liveIBCSide,int64,[]byte)([]byte,clienttypes.Height),
+ relayAbsence func(*liveIBCSide,*liveIBCSide,int64,[]byte)([]byte,clienttypes.Height),
+ trusted func(*liveIBCSide)clienttypes.Height,
  heightA,heightB int64,
 )liveIBCTransferEvidence{
  t.Helper()
@@ -134,10 +137,71 @@ func rehearseLiveIBCTransfers(t *testing.T,a,b *liveIBCSide,
  trace,err:=b.app.TransferKeeper.GetDenomFromIBCDenom(query(b,h[b]),voucher)
  require.NoError(t,err);require.Equal(t,transfertypes.NewDenom(native,transfertypes.NewHop(port,ch)),trace)
  transfer(b,a,voucher,1,30,100,100,100,70,70,70)
- transfer(b,a,voucher,2,70,70,70,70,0,0,0)
+ // A packet that was never received must be refunded only after the
+ // counterparty's signed height reaches its encoded deadline. Prove the
+ // same receipt's absence at two distinct historical roots: first
+ // before timeout (must fail), then exactly at the deadline (must pass).
+ // Neither a wall-clock delay nor an unverified RPC assertion suffices.
+ expire:=func(src,dst *liveIBCSide,denom string,seq uint64,units,lockedPending,vouchersPending int64){
+  t.Helper()
+  old:=trusted(src)
+  require.Equal(t,clienttypes.ParseChainID(dst.network),old.RevisionNumber)
+  // Eight blocks beyond the currently trusted counterparty height.
+  // Historical early proof remains valid even if the actual remote
+  // chain has already progressed; source must use the proof's height.
+  deadline:=clienttypes.NewHeight(old.RevisionNumber,old.RevisionHeight+8)
+  q:=query(src,h[src])
+  nextSeq,ok:=src.app.IBCKeeper.ChannelKeeper.GetNextSequenceSend(q,port,ch)
+  require.True(t,ok);require.Equal(t,seq,nextSeq)
+  coin:=sdk.NewInt64Coin(denom,units)
+  token,err:=src.app.TransferKeeper.TokenFromCoin(q,coin);require.NoError(t,err)
+  const memo="native-bilateral-timeout-review"
+  msg:=transfertypes.NewMsgTransfer(port,ch,coin,owner(src).String(),owner(dst).String(),deadline,0,memo)
+  data:=transfertypes.NewFungibleTokenPacketData(token.Denom.Path(),token.Amount,msg.Sender,msg.Receiver,memo)
+  packet:=channeltypes.NewPacket(data.GetBytes(),seq,port,ch,port,ch,deadline,0)
+  hs:=transition(src,"timeout_send",msg);h[src]=hs
+  ck:=src.app.IBCKeeper.ChannelKeeper
+  require.Equal(t,channeltypes.CommitPacket(packet),ck.GetPacketCommitment(query(src,hs),port,ch,seq))
+  check("timeout_pending",lockedPending,vouchersPending)
+  key:=host.PacketReceiptKey(port,ch,seq)
+  early,eh:=relayAbsence(dst,src,int64(old.RevisionHeight),key)
+  require.Equal(t,old.RevisionHeight+1,eh.RevisionHeight)
+  require.Less(t,eh.RevisionHeight,deadline.RevisionHeight)
+  bad:=channeltypes.NewMsgTimeout(packet,1,early,eh,owner(src).String())
+  rejected,_:=send(src,bad,false)
+  if rejected>0{h[src]=rejected}
+  require.True(t,ck.HasPacketCommitment(query(src,h[src]),port,ch,seq))
+  check("premature_timeout_rejected",lockedPending,vouchersPending)
+  out.PrematureTimeoutRejected=true
+
+  // At H+1 the source light client authenticates the absence proof
+  // against the committed store at H. Wait for this exact historical
+  // state rather than guessing the moving remote tip.
+  matured,mh:=relayAbsence(dst,src,int64(deadline.RevisionHeight-1),key)
+  require.Equal(t,deadline,mh)
+  if h[dst]<int64(deadline.RevisionHeight-1){h[dst]=int64(deadline.RevisionHeight-1)}
+  _,received:=dst.app.IBCKeeper.ChannelKeeper.GetPacketReceipt(query(dst,h[dst]),port,ch,seq)
+  require.False(t,received)
+  refund:=channeltypes.NewMsgTimeout(packet,1,matured,mh,owner(src).String())
+  hr:=transition(src,"timeout_refund",refund);h[src]=hr
+  require.False(t,ck.HasPacketCommitment(query(src,hr),port,ch,seq))
+  check("timeout_refunded",70,70)
+  // Repeated timeout is a freshly signed SDK NOOP, not a second refund.
+  duplicate,_:=send(src,refund,true);h[src]=duplicate
+  require.False(t,ck.HasPacketCommitment(query(src,duplicate),port,ch,seq))
+  check("duplicate_timeout_noop",70,70)
+  out.DuplicateTimeoutConserved=true
+  out.TimeoutsSettled++
+ }
+ expire(a,b,native,2,20,90,70)
+ expire(b,a,voucher,2,10,70,60)
+ transfer(b,a,voucher,3,70,70,70,70,0,0,0)
  check("fully_returned",0,0)
  require.Equal(t,3,out.PacketsSettled)
+ require.Equal(t,2,out.TimeoutsSettled)
+ out.TimeoutTested=true
  out.NativeLedgerConserved=true
+ t.Log("PASS signed native and voucher timeout refunds: early absence proof rejected, exact signed timeout height accepted, duplicate refund no-op")
  t.Log("PASS signed bilateral ICS-20 send/receive/ack: 100 base units, return 30+70, committed proofs, tampered payload and duplicate relays conserve native supply")
  return out
 }

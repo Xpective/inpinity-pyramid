@@ -2618,3 +2618,27 @@ running, not accepted. Three related changes:
    boundary observations; no new astronomical source or commitment.
 New CI pending. Full P2P state sync and authenticated real extension
 admission remain open. No live migration or F/H gate closure.
+
+
+### Signed bilateral network timeout refund candidate (H2.5/H2.7/F6)
+Base 3d479c4 retained, including e6f4119 native snapshot restore
+and ae12b0c scheduled migration fixture hook. ba209e1 Repository CI
+51279663606 SUCCESS; Go job 158403958361 step 15 SUCCESS, confirming
+actual signed transfer/receive/ack round trip with tamper and replay
+checks. Full Go CI was still running at review. Extend same actual
+OPEN ICS-20 channel with two signed timeout paths while 70 native
+base units back 70 remote vouchers: outbound native 20, voucher return
+10. For each, construct real signed MsgTransfer with explicit timeout
+height, verify source commitment and pending accounting. Capture
+counterparty receipt absence at an earlier signed height (timeout must
+fail), then at the exact encoded deadline using real committed
+IAVL/multistore nonmembership and signed client update. Real signed
+MsgTimeout refunds escrow or remints vouchers, deletes commitment;
+freshly signed duplicate timeout must be a NOOP. Resume full return
+and reconcile both native ledgers, escrow and voucher supply. Separate
+report counters: 3 successful packets, 2 timeouts, 13 packet tx receipts,
+6 memberships, 4 nonmemberships, 10 client updates; 8 handshake
+receipts remain separate. No wall-clock-only timeout, direct keeper
+writes, production change or independent operator claim. Error-ack
+refunds through real signed network, external relayer and independent
+processes remain open. New CI pending; no P0 gate closed.

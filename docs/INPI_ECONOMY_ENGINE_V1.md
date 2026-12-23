@@ -648,3 +648,10 @@ returns of 30/70, actual committed packet and ack proofs, duplicate
 relay no-op conservation and exact native ledger reconciliation.
 Timeout proof at real network level and external relayer remain open.
 CI pending; no live change.
+
+Signed bilateral timeout candidate extends the actual round-trip
+rehearsal with native escrow refund and returning voucher remint after
+exact signed timeout heights and real receipt nonmembership. Early
+proof and duplicate refunds checked; no change to gross issuance.
+Network error acknowledgement and external relayer remain open.
+CI pending, no live change.
