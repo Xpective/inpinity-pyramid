@@ -2217,3 +2217,81 @@ and automated local evidence acquisition remain next steps.
 No independent latest tip, full history, hidden opening, active
 learning, backup availability or production admission claim.
 F1–F6 and H1–H10 remain binding; no P0 closure or migration.
+
+
+### Phase 50B — Automatic local knowledge evidence acquisition
+
+50A b860502 full repository and Go CI passed (51180673789 /
+51180673421). This includes the actual 49F encrypted recovery
+network drill and mobile dashboard import tests. Earlier F6.3
+ordinary Go failure corrected by 246a6a4, whose complete CI
+51179379074 also passed. No P0 gate closure inferred from CI.
+
+**Super-Idee — Shared Header Collector:** one explicit read-only
+CLI invocation collects both public and private namespace proofs
+from two distinct operator-selected loopback RPC ports. The
+existing RPC client disables proxies and redirects. A retained
+anchor hash and height, network, authority, verification time
+and trust period remain mandatory; never infer trust from RPC.
+Use the lower reported tip minus one, bounded to 128 adjacent
+transitions from the anchor, or an explicitly requested historical
+end height. Reject unsynchronized nodes, wrong network, invalid
+range and proof failures. The result is a historical observation,
+not an independently authenticated latest tip. Two local ports
+do not establish independent validator governance.
+
+Collect the shared header and validator sequence once per node
+for both namespaces. Discover each head from its exact pointer
+key with a proof-bearing query. An absent pointer only triggers
+collection of a whole-prefix nonmembership proof; a query error,
+missing proof or malformed pointer is never treated as absence.
+For populated public heads, select the matching local study
+witness using the record's IndexSHA256 from an explicit JSON
+mapping (up to 64 entries, 64 KiB each); the Go verifier checks
+the actual witness. Missing witness stops collection rather than
+displaying an unverified public head. Private heads require no
+opening or key. Use the existing dashboard builder to replay all
+four proof inputs and require identical signed successor/AppHash.
+Only after successful verification publish a fresh directory
+with observations.json (original replayable evidence),
+dashboard.json (canonical compact projection), and COLLECTION.json
+(detached domain-separated evidence and dashboard pins, observed
+height, limitation flags). Keep returned pins independently.
+No automatic overwrite; ordinary failure removes the new directory;
+a process crash may leave an incomplete collection without the
+final receipt. The aggregate original evidence budget is 128 MiB.
+This version captures one bounded segment per explicit invocation;
+no automatic rolling trust, unattended polling, daemon or scheduler.
+
+CLI from repository root:
+```bash
+python3 -B chain/scripts/knowledge_evolution_collect.py \
+  --rpc-port PORT1 --rpc-port PORT2 \
+  --network CHAIN --authority ADDRESS --anchor RETAINED_HASH \
+  --anchor-height A --as-of UTC_TIME --trusting-seconds 86400 \
+  --witness-map PUBLIC_WITNESSES.json --output NEW_DIRECTORY
+```
+Optional --last-height chooses an exact historical successor.
+Witness map can be omitted only if the selected public namespace
+is empty. It maps a public IndexSHA256 to the matching complete
+study index witness JSON object, not a path or a private opening.
+Import dashboard.json and the returned dashboard_sha256 in the
+existing Knowledge History Center. The original observation
+file can also be replayed via knowledge_evolution_dashboard.py.
+The regular local node may lack the candidate AI store; fail
+closed in that case, never create a fake empty observation.
+Requires two reachable read-only RPC sources and retained history.
+
+Unit tests exercise shared header loading, exact keys, witness
+selection, empty namespace discovery versus RPC error, height
+bounds, verifier failure and exclusive publication. The actual
+disposable four-validator drill now collects both namespaces
+from node zero and the restarted fourth node, anchored at the
+earlier retained private successor; compare both projected heads
+and the final signed hash and publish the verified test report.
+New CI acceptance required. No mainnet registration, signing,
+broadcast, private archive access, independently authenticated
+latest tip or migration. Next: 50C actual explorer timeline and
+head-detail view using these collected reports; then local
+recovery status and explicitly reviewed scheduling. F1–F6 and
+H1–H10 remain binding.

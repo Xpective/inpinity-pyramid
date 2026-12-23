@@ -1419,3 +1419,8 @@ The existing disposable signed network drill now prepares its first private wind
 ### Phase 50A — Same-root Knowledge Evolution Dashboard
 
 Local signed public/private head replay at identical successor/AppHash, bounded linked observations, allowlisted public report and detached digest. Existing mobile Knowledge History Center displays observed distinct heads and declared gaps; browser only verifies report integrity. No active-learning or private-backup proof. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-50a--knowledge-evolution-dashboard-paired-observations).
+
+
+### Phase 50B — Shared Header Collector
+
+Two explicit loopback RPC sources supply shared signed headers and exact public/private state proofs; discover heads, require matching public index witness or whole-prefix absence, replay both namespaces at one root and publish exclusive evidence/report/receipt files. No inferred trust or unattended polling. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-50b--automatic-local-knowledge-evidence-acquisition).

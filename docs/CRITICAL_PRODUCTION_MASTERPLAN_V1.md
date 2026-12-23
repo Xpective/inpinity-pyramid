@@ -2214,3 +2214,8 @@ set, then admit rotated 9/12. Roots and header metadata synthetic; no
 actual consensus network, no independent trust, no handshake or relay.
 Previous committed SDK proof regression retained. No state or production
 configuration changes. CI pending; no P0 gate closed.
+
+
+### Phase 50B automatic local knowledge evidence acquisition candidate
+
+b860502 full CI passed (51180673789 / 51180673421), including 49F encrypted network integration and 50A mobile dashboard; 246a6a4 F6.3 full CI passed. Add explicit two-loopback RPC collector with shared header sequence, exact pointer discovery and whole-prefix absence, matching public witness, same-root replay and exclusive evidence/report/receipt publication. Unit tests and actual restarted-validator paired collection added; new CI required. No unattended scheduler, production registration, independent current-tip proof, P0 closure or migration. F1–F6 and H1–H10 remain binding.

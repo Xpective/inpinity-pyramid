@@ -325,6 +325,24 @@ def drill(tmp,overlay):
         # node also re-verifies historical proofs against original roots.
         final_height=records[-1][1]
         private_drill.finish(final_height)
+        # Real same-root collection from the restarted validator and
+        # another peer; use an already retained private signed successor
+        # as anchor. The current public witness is selected by index pin.
+        import knowledge_evolution_collect as collector
+        prior=private_drill.segments[-2]
+        items,dashboard=collector.acquire([nodes[0][-1],nodes[3][-1]],network=network,
+            authority=actor,anchor=prior[2],anchor_height=prior[1],
+            as_of=datetime.now(timezone.utc).isoformat(),trusting_seconds=86400,
+            witnesses={last_record["IndexSHA256"]:current_witness},last_height=final_height+1)
+        projection=dashboard["rows"][-1]
+        require(projection["public"]["record"]==last_record["RecordSHA256"] and
+                projection["private"]["record"]==private_drill.head["RecordSHA256"] and
+                projection["block"]==private_drill.anchor,"actual dashboard observation mismatch")
+        collection=collector.publish(tmp/"knowledge-dashboard",items,dashboard)
+        require(collection["verified_through_height"]==str(final_height+1) and
+                not collection["latest_network_tip_verified"],"dashboard publication profile")
+        print("PASS real two-peer same-root knowledge dashboard collection",json.dumps(collection,sort_keys=True),flush=True)
+
         for window,at,value,record,old_witness,old_successor,tx_receipt in records:
             key=b"\x07"+window.to_bytes(8,"big")
             for node in nodes:

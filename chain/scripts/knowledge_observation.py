@@ -18,7 +18,8 @@ from knowledge import continuity as c, continuity_pages as pages, continuity_sch
 SCHEMA="inpinity.knowledge-observation.plan.v1"
 
 
-def state_query(rpc,key,height,*,allow_absence=False):
+def state_query(rpc,key,height,*,allow_absence=False,allow_either=False):
+    require(not (allow_absence and allow_either),"ambiguous state query mode")
     response=rpc("abci_query",path=json.dumps("/store/ai/key"),
                  data="0x"+key.hex(),height=height,prove="true")["response"]
     require(number(response.get("code",0))==0 and number(response["height"])==height,"AI state query")
@@ -27,7 +28,7 @@ def state_query(rpc,key,height,*,allow_absence=False):
     value=response.get("value")
     if allow_absence:
         require(value is None or value=="","checkpoint namespace lower bound must be absent")
-    else:
+    elif not allow_either:
         require(value,"nonempty AI head/record proof required")
     return {"Key":response["key"],"Value":value,"Proof":response["proofOps"]}
 
