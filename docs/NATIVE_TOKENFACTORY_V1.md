@@ -115,3 +115,11 @@ Metadatenrevision ist ein Hash, kein authentisierter Inhalt. Jede Aktion
 prüft synthetischen Bank-Supply und eindeutige Event-ID. Head muss extern
 gepinnt werden; keine SDK-Bank-Autorisierung, kein Live-Mint. Admintransfer
 ist neuer Studienkandidat und keine produktive Policy-Freigabe.
+
+## Creator Funding Pathways (CA01–CA22, 23.12.2026)
+
+[Creator Attractiveness V1](INPI_CREATOR_ATTRACTIVENESS_V1.md): Token-Erstellung und finanzielle Förderung bleiben getrennt. Pre-Launch Registry, PoC, Milestone Escrow, freiwilliger Token-Lock, Bounty-/Sponsor-Budget und gedecktes Micro-Matching ermöglichen Teilnahme ohne eigenes USDC, aber keine ungedeckten Ansprüche. Allgemeine Claim-/Fee-/SDK-Gates bleiben erhalten.
+
+Kredit frühestens nach 365 Tagen aktiver authentifizierter Projektregistrierung, separat finanziertes und genehmigtes Kreditbudget, Default OFF. Der Projektinhaber präzisiert: 7 der 13 Prozentpunkte des Blockrewards, nicht 7% von 13. Bei vollständiger Creator-Allokation und 100 INPI Reward: 6 INPI Creator, 6 INPI Tilgung, 1 INPI Liquiditätsbeitrag; bei mehreren Creatorn nur anteilig aus dem individuell gebuchten Reward C des Kreditnehmers: R=min(Restschuld,floor(6*C/13)), L=min(floor(C/13),floor(R/6)), CreatorNet=C-R-L. Andere Creator unverändert. Abzug endet bei Volltilgung, keine neue Emission, keine ungefinanzierte Vorauszahlung, keine fremden LP-/Contributor-/Validator-Bestände. L zunächst separat gedeckt verbuchen, nur mit passender Gegenreserve genehmigt in LP einsetzen; R zurück an Kredit-Principal-Bucket. 1:6 Kostenanteil entspricht bei voller Rate rund 16,67% des Principal über die Gesamtlaufzeit, kein APR; separate Rechts-/Budget-/Governance-/Sicherheitsfreigabe.
+
+Keine Tokenfactory-Mint-Authority für INPI. Eigener Creator-Token allein hat keinen anerkannten Sicherheitenwert in V1. Zuständige bestehende Bank-/Reward-/LP-Module atomar abrechnen; Tokenfactory liefert authentifizierte Projekt-/Denom-/Admin-/Supply-Nachweise. Pitrone-Testprodukt zuerst, Kredit optional nach eigenständiger Abnahme. Keine App-Registrierung durch diesen Nachtrag.
