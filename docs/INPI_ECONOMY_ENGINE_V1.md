@@ -712,3 +712,10 @@ Portable offline relay journal export/restore preserves the exact pinned
 ordered history and unresolved intents in a fresh SQLite database.
 Reject altered archives and existing targets. This does not authenticate
 underlying chain claims or authorize automatic retry. CI pending.
+
+Separate-process CI packet evidence import candidate binds 19 observed
+transitions and seven terminal packets to portable offline journal rows.
+Go captures actual historical proof bytes/signed successors; Python
+checks report/packet/ack identity and lifecycle but does not independently
+verify consensus, proof cryptography or transaction inclusion. Rebuild and
+compare journal status in CI; no retry or live broadcast. CI pending.

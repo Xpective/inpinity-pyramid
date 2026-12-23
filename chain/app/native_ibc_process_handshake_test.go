@@ -204,7 +204,8 @@ func rehearseIBCProcessHandshake(t *testing.T,codec *App,a,b *ibcRemoteSide,
  require.Len(t,out.Receipts,8);require.Equal(t,8,out.ClientUpdates);require.Equal(t,8,out.StateMemberships)
  require.Equal(t,16,out.ClientConsensusMemberships);require.Equal(t,12,out.MonetaryMemberships)
  t.Log("PASS separate-process signed IBC connection/channel handshake and committed client/Monetary proofs")
- out.Transfers=rehearseIBCProcessTransfers(t,codec,a,b,send,successor,capture,transition,relay,relayAbsence,
+ out.Transfers=rehearseIBCProcessTransfers(t,codec,a,b,send,successor,capture,transition,
+  func()ibcProcessHandshakeReceipt{return out.Receipts[len(out.Receipts)-1]},relay,relayAbsence,
   func(s *ibcRemoteSide)clienttypes.Height{return trusted[s]},ledger,initial)
  out.Transfers.Receipts=append([]ibcProcessHandshakeReceipt(nil),out.Receipts[8:]...)
  out.Transfers.ClientUpdates=out.ClientUpdates-8

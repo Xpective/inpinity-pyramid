@@ -164,11 +164,28 @@ jobs:
           assert all(t["Points"][-1][k]=="0" for k in ("Escrow","VoucherSupply","Pending"))
           PY
         timeout-minutes: 10
+      - name: Import real IBC fixture observations and rebuild portable journal
+        run: |
+          REPORT="$RUNNER_TEMP/native-ibc-process-review.json"
+          PIN=$(python -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$REPORT")
+          DB="$RUNNER_TEMP/native-relay-journal.sqlite"
+          python -B scripts/relay_ci_import.py --report "$REPORT" --expect-report "$PIN" --database "$DB" > "$RUNNER_TEMP/native-relay-import.json"
+          HEAD=$(python -c 'import json,sys; print(json.load(open(sys.argv[1]))["head"])' "$RUNNER_TEMP/native-relay-import.json")
+          python -B scripts/relay_journal.py --database "$DB" export --expect-head "$HEAD" --output "$RUNNER_TEMP/native-relay-archive.json"
+          python -B scripts/relay_journal.py --database "$RUNNER_TEMP/native-relay-restored.sqlite" restore --expect-head "$HEAD" --archive "$RUNNER_TEMP/native-relay-archive.json"
+          python -B scripts/relay_journal.py --database "$DB" status --expect-head "$HEAD" > "$RUNNER_TEMP/native-relay-original-status.json"
+          python -B scripts/relay_journal.py --database "$RUNNER_TEMP/native-relay-restored.sqlite" status --expect-head "$HEAD" > "$RUNNER_TEMP/native-relay-restored-status.json"
+          cmp "$RUNNER_TEMP/native-relay-original-status.json" "$RUNNER_TEMP/native-relay-restored-status.json"
+        timeout-minutes: 3
       - name: Retain separate-process IBC evidence
         uses: actions/upload-artifact@v4
         with:
           name: native-ibc-process-review
-          path: ${{ runner.temp }}/native-ibc-process-review.json
+          path: |
+            ${{ runner.temp }}/native-ibc-process-review.json
+            ${{ runner.temp }}/native-relay-import.json
+            ${{ runner.temp }}/native-relay-archive.json
+            ${{ runner.temp }}/native-relay-restored-status.json
           if-no-files-found: error
           retention-days: 14
       - name: Retain native network review evidence

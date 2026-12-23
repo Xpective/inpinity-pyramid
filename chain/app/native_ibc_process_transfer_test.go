@@ -6,6 +6,7 @@ import(
  "bytes"
  "context"
  "encoding/hex"
+ "encoding/json"
  "strconv"
  "testing"
  "time"
@@ -33,6 +34,7 @@ type ibcProcessTransferEvidence struct{
  VoucherDenom string
  Points []ibcProcessTransferPoint
  Receipts []ibcProcessHandshakeReceipt
+ JournalArtifacts [][]byte
  PacketsSettled,TimeoutsSettled,ErrorAcksSettled,ClientUpdates,StateMemberships,NonMemberships,ClientConsensusMemberships,MonetaryMemberships,BalanceProofs int
  PrematureTimeoutRejected,DuplicateTimeoutConserved,ForgedSuccessAckRejected,DuplicateErrorAckConserved bool
  BadPayloadRejected,DuplicateReceiveConserved,DuplicateAckConserved,NativeLedgerConserved,DenomTraceVerified bool
@@ -50,6 +52,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
  successor func(*ibcRemoteSide,int64)*cmttypes.SignedHeader,
  capture func(*ibcRemoteSide,int64,string,[]byte,[]byte)(money.MonetaryStateValue,[]byte),
  transition func(*ibcRemoteSide,string,sdk.Msg)int64,
+ lastReceipt func()ibcProcessHandshakeReceipt,
  relay func(*ibcRemoteSide,*ibcRemoteSide,int64,[]byte)([]byte,clienttypes.Height),
  relayAbsence func(*ibcRemoteSide,*ibcRemoteSide,int64,[]byte)([]byte,clienttypes.Height),
  trusted func(*ibcRemoteSide)clienttypes.Height,
@@ -81,6 +84,53 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
   t.Helper()
   v,_:=capture(s,h,store,key,successor(s,h).AppHash)
   return v.Value
+ }
+ // Export the actual proof bytes, signed successor and transaction
+ // reference for each observation. The offline importer checks binding
+ // and lifecycle; it is not an independent consensus verifier.
+ record:=func(src,dst *ibcRemoteSide,packet channeltypes.Packet,action string,h,remoteH int64,ack []byte){
+  t.Helper()
+  side:=src
+  if action=="receive_success"||action=="receive_error"{side=dst}
+  receipt:=lastReceipt()
+  require.Equal(t,side.spec.Network,receipt.Network);require.Equal(t,h,receipt.Height)
+  sh:=successor(side,h)
+  require.Equal(t,receipt.FollowingBlockHash,hex.EncodeToString(sh.Hash()))
+  proofs:=[]map[string]any{}
+  add:=func(node *ibcRemoteSide,at int64,key,want []byte){
+   next:=successor(node,at)
+   v,p:=capture(node,at,ibcexported.StoreKey,key,next.AppHash)
+   require.True(t,bytes.Equal(want,v.Value))
+   proofs=append(proofs,map[string]any{"network":node.spec.Network,"height":at,
+    "app_hash":hex.EncodeToString(next.AppHash),"following_block_hash":hex.EncodeToString(next.Hash()),
+    "timestamp_ns":next.Time.UnixNano(),"key_hex":hex.EncodeToString(key),"value_hex":hex.EncodeToString(v.Value),
+    "proof":p,"signed_header":next})
+  }
+  commitKey:=host.PacketCommitmentKey(port,ch,packet.Sequence)
+  receiptKey:=host.PacketReceiptKey(port,ch,packet.Sequence)
+  ackKey:=host.PacketAcknowledgementKey(port,ch,packet.Sequence)
+  switch action{
+  case "send":
+   add(src,h,commitKey,channeltypes.CommitPacket(packet))
+  case "receive_success","receive_error":
+   add(dst,h,receiptKey,[]byte{1})
+   add(dst,h,ackKey,channeltypes.CommitAcknowledgement(ack))
+  case "ack_success","ack_error":
+   add(src,h,commitKey,nil)
+   add(dst,remoteH,ackKey,channeltypes.CommitAcknowledgement(ack))
+  case "timeout":
+   add(src,h,commitKey,nil)
+   add(dst,remoteH,receiptKey,nil)
+  default:t.Fatal("unknown journal action")
+  }
+  source:="a";if src==b{source="b"}
+  raw,err:=json.Marshal(map[string]any{"action":action,"receipt":receipt,"proofs":proofs,
+   "packet":map[string]any{"source":source,"sequence":packet.Sequence,"data_sha256":reviewSHA(packet.Data),
+    "timeout_revision":packet.TimeoutHeight.RevisionNumber,"timeout_height":packet.TimeoutHeight.RevisionHeight,
+    "timeout_timestamp_ns":packet.TimeoutTimestamp,"commitment":hex.EncodeToString(channeltypes.CommitPacket(packet))},
+   "data_hex":hex.EncodeToString(packet.Data),"ack_hex":hex.EncodeToString(ack)})
+  require.NoError(t,err);require.LessOrEqual(t,len(raw),512*1024)
+  out.JournalArtifacts=append(out.JournalArtifacts,raw)
  }
  check:=func(stage string,locked,outstanding,pending int64){
   t.Helper()
@@ -135,6 +185,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
   hs:=transition(src,"packet_send",msg)
   key:=host.PacketCommitmentKey(port,ch,seq)
   require.Equal(t,channeltypes.CommitPacket(packet),read(src,hs,ibcexported.StoreKey,key))
+  record(src,dst,packet,"send",hs,0,nil)
   check("pending",lockedPending,vouchersPending,units)
   p,ph:=relay(src,dst,hs,key)
   if out.PacketsSettled==0{
@@ -151,6 +202,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
   ack:=channeltypes.NewResultAcknowledgement([]byte{1}).Acknowledgement()
   ackKey:=host.PacketAcknowledgementKey(port,ch,seq)
   require.Equal(t,channeltypes.CommitAcknowledgement(ack),read(dst,hr,ibcexported.StoreKey,ackKey))
+  record(src,dst,packet,"receive_success",hr,0,ack)
   check("received",lockedAfter,vouchersAfter,0)
   send(dst,recv,true)
   require.Equal(t,channeltypes.CommitAcknowledgement(ack),read(dst,dst.last,ibcexported.StoreKey,ackKey))
@@ -160,6 +212,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
   ackMsg:=channeltypes.NewMsgAcknowledgement(packet,ack,pa,ha,owner(src).String())
   ht:=transition(src,"packet_ack",ackMsg)
   require.Empty(t,read(src,ht,ibcexported.StoreKey,key))
+  record(src,dst,packet,"ack_success",ht,hr,ack)
   check("acknowledged",lockedAfter,vouchersAfter,0)
   send(src,ackMsg,true)
   require.Empty(t,read(src,src.last,ibcexported.StoreKey,key))
@@ -190,6 +243,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
   hs:=transition(src,"timeout_send",msg)
   key:=host.PacketCommitmentKey(port,ch,seq)
   require.Equal(t,channeltypes.CommitPacket(packet),read(src,hs,ibcexported.StoreKey,key))
+  record(src,dst,packet,"send",hs,0,nil)
   check("timeout_pending",lockedPending,vouchersPending,units)
   receiptKey:=host.PacketReceiptKey(port,ch,seq)
   early,eh:=relayAbsence(dst,src,int64(old.RevisionHeight),receiptKey)
@@ -208,6 +262,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
   refund:=channeltypes.NewMsgTimeout(packet,1,matured,mh,owner(src).String())
   hr:=transition(src,"timeout_refund",refund)
   require.Empty(t,read(src,hr,ibcexported.StoreKey,key))
+  record(src,dst,packet,"timeout",hr,int64(deadline.RevisionHeight-1),nil)
   check("timeout_refunded",70,70,0)
   send(src,refund,true)
   require.Empty(t,read(src,src.last,ibcexported.StoreKey,key))
@@ -229,6 +284,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
   hs:=transition(src,"error_ack_send",msg)
   key:=host.PacketCommitmentKey(port,ch,seq)
   require.Equal(t,channeltypes.CommitPacket(packet),read(src,hs,ibcexported.StoreKey,key))
+  record(src,dst,packet,"send",hs,0,nil)
   check("error_ack_pending",lockedPending,vouchersPending,units)
   p,ph:=relay(src,dst,hs,key)
   hr:=transition(dst,"error_ack_recv",channeltypes.NewMsgRecvPacket(packet,p,ph,owner(dst).String()))
@@ -267,6 +323,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
   var decoded channeltypes.Acknowledgement
   require.NoError(t,channeltypes.SubModuleCdc.UnmarshalJSON(ack,&decoded))
   require.NoError(t,decoded.ValidateBasic());require.False(t,decoded.Success())
+  record(src,dst,packet,"receive_error",hr,0,ack)
   check("error_ack_received_no_credit",lockedPending,vouchersPending,units)
   pa,ha:=relay(dst,src,hr,ackKey)
   forged:=channeltypes.NewResultAcknowledgement([]byte{1}).Acknowledgement()
@@ -277,6 +334,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
   refund:=channeltypes.NewMsgAcknowledgement(packet,ack,pa,ha,owner(src).String())
   ht:=transition(src,"error_ack_refund",refund)
   require.Empty(t,read(src,ht,ibcexported.StoreKey,key))
+  record(src,dst,packet,"ack_error",ht,hr,ack)
   check("error_ack_refunded",70,70,0)
   send(src,refund,true)
   require.Empty(t,read(src,src.last,ibcexported.StoreKey,key))
@@ -289,6 +347,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
  transfer(b,a,voucher,trace.Path(),4,70,70,0,0,0)
  check("fully_returned",0,0,0)
  require.Equal(t,3,out.PacketsSettled);require.Len(t,out.Points,36)
+ require.Len(t,out.JournalArtifacts,19)
  require.Equal(t,2,out.TimeoutsSettled);require.Equal(t,2,out.ErrorAcksSettled)
  out.TimeoutTested=true;out.ErrorAckTested=true
  t.Log("PASS separate-process native and voucher refunds: premature timeout and forged success ack rejected, committed absence and duplicate conservation")

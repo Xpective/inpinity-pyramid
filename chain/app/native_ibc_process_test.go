@@ -351,6 +351,6 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
    "public_rpc_enabled":false,"packet_relay_completed":handshake.PacketRelayCompleted,"external_relayer":false,"independent_operators_authenticated":false,"production_authorized":false})
   require.NoError(t,err)
   if output:=os.Getenv("INPINITY_NATIVE_IBC_PROCESS_REPORT");output!=""{require.NoError(t,localExclusive(output,raw))}
-  t.Log(string(raw));return nil
+  t.Logf("separate process evidence: %d bytes sha256=%s",len(raw),reviewSHA(raw));return nil
  }))
 }

@@ -3621,3 +3621,24 @@ Changes 121–123:
   Python report into Node validator. No live CI polling, external
   trust authentication or deployment action. New CI pending.
 No new gate closure, monetary policy, migration or public activation.
+
+
+### Bind separate-process CI packet observations to portable journal (H2.5/H2.7/F6)
+35e3119 and 5a51f0e all ten CI jobs SUCCESS (51395520195/51395520211,
+51396585767/51396585972). Preserve ed6443f research-to-Genome
+work; latest Go CI still running at review. Extend actual process packet
+regression with 19 raw observation artifacts: packet data/commitment,
+matching signed transaction receipt reference, actual historical proof
+bytes and signed successor header, receipt and ack or terminal absence,
+plus remote ack/timeout proof. Offline relay_ci_import checks exact
+externally pinned report bytes, closed fixture scope, route, transition,
+packet/ack digests, proof keys/values and receipt anchors, then replays
+seven packet lifecycles into a new staged SQLite journal. No independent
+verification of the exported signatures, proof bytes, tx inclusion or
+canonical chain trust by Python; CI Go capture verified fixture proofs.
+Retain report (artifact hashes refer to its exact decoded bytes), archive
+and restored status; compare restored status to original. Synthetic
+importer tests for archive round trip, wrong pin and mismatched receipt,
+proof value and payload. No prepared intent export or live execution;
+standalone relay process and prebroadcast crash/restart remain open.
+CI pending, no gate closed, no live migration or ordinary daemon change.
