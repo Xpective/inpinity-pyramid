@@ -119,6 +119,33 @@ class RelayJournalTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"digest mismatch"):
             self.state()
 
+    def test_crash_between_commit_and_pin_export(self):
+        self.add("send")
+        saved=self.head
+        self.add("prepare_receive",ev={"tx_sha256":h(2)})
+        self.add("receive_success",2)
+        with self.assertRaises(ValueError):
+            j.status(self.path,saved)
+        report=j.recover(self.path,saved)
+        self.assertEqual(report["candidate_head"],self.head)
+        self.assertEqual(report["unreviewed_records"],2)
+        self.assertEqual([x["ordinal"] for x in report["extension"]],[2,3])
+        self.assertTrue(report["manual_review_required"])
+        self.assertFalse(report["candidate_head_authenticated"] or report["automatic_adoption"])
+        self.assertFalse(report["broadcast_enabled"])
+        self.assertEqual(j.recover(self.path,self.head)["extension"],[])
+        with self.assertRaises(ValueError):
+            j.recover(self.path,h("unknown"))
+        with self.assertRaises(ValueError):
+            j.append(self.path,saved,{"packet":packet(),"action":"ack_success","evidence":evidence("ack_success")})
+        self.assertEqual(self.state()["records"],3)
+        db=sqlite3.connect(self.path)
+        with db:
+            db.execute("UPDATE journal SET head=? WHERE ordinal=3",(h("tampered"),))
+        db.close()
+        with self.assertRaisesRegex(ValueError,"digest mismatch"):
+            j.recover(self.path,saved)
+
     def test_invalid_inputs_and_atomic_init(self):
         with self.assertRaises(ValueError):
             j.init(self.path,self.p)

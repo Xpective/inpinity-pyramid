@@ -178,13 +178,14 @@ def init(path,p):
         os.link(staged,path)
     return head
 
-def replay(db,expected):
+def replay(db,expected,*,extension=None):
     sha(expected)
     meta=db.execute("SELECT id,body FROM profile").fetchall()
     require(len(meta)==1 and meta[0][0]==1,"journal profile")
     p=profile(decode(meta[0][1]))
     require(canonical(p)==meta[0][1],"noncanonical profile")
     head=digest({"profile":p});states={};seen=set();count=0
+    anchored=head==expected
     for ordinal,body,stored in db.execute("SELECT ordinal,body,head FROM journal ORDER BY ordinal"):
         count+=1
         require(count<=LIMIT and ordinal==count,"journal gap or limit")
@@ -192,8 +193,12 @@ def replay(db,expected):
         identity=digest(row)
         require(canonical(row)==body and identity not in seen,"noncanonical or duplicate row")
         require(stored==digest({"previous":head,"row":row}),"journal digest mismatch")
-        apply(p,states,row);seen.add(identity);head=stored
-    require(head==expected,"external journal pin mismatch")
+        apply(p,states,row);seen.add(identity)
+        if extension is not None and anchored:
+            extension.append({"ordinal":ordinal,"row":row,"head":stored})
+        head=stored
+        anchored=anchored or head==expected
+    require(head==expected or (extension is not None and anchored),"external journal pin mismatch")
     return p,states,seen,count,head
 
 def append(path,expected,row):
@@ -237,6 +242,27 @@ def status(path,expected):
     finally:
         db.close()
 
+def recover(path,trusted_prefix):
+    """Review a possible committed suffix after a crash before pin export.
+
+    A known prefix authenticates the prefix only. An attacker can append
+    a coherent suffix; never adopt the candidate head automatically.
+    """
+    db=connect(path,True)
+    try:
+        db.execute("BEGIN")
+        extension=[]
+        _,_,_,count,head=replay(db,trusted_prefix,extension=extension)
+        return {"schema":SCHEMA,"trusted_prefix":trusted_prefix,
+                "candidate_head":head,"records":count,
+                "unreviewed_records":len(extension),"extension":extension,
+                "candidate_head_authenticated":False,
+                "manual_review_required":bool(extension),
+                "evidence_authenticated":False,"automatic_adoption":False,
+                "broadcast_enabled":False,"production_authorized":False}
+    finally:
+        db.close()
+
 def load(path):
     with open(path,"rb") as f:
         return decode(f.read(ROW_LIMIT+1))
@@ -248,13 +274,16 @@ def main():
     create=sub.add_parser("init");create.add_argument("--profile",required=True,type=Path)
     add=sub.add_parser("append");add.add_argument("--expect-head",required=True);add.add_argument("--record",required=True,type=Path)
     read=sub.add_parser("status");read.add_argument("--expect-head",required=True)
+    recovery=sub.add_parser("recover");recovery.add_argument("--trusted-prefix",required=True)
     args=parser.parse_args()
     if args.action=="init":
         result={"head":init(args.database,load(args.profile))}
     elif args.action=="append":
         result=append(args.database,args.expect_head,load(args.record))
-    else:
+    elif args.action=="status":
         result=status(args.database,args.expect_head)
+    else:
+        result=recover(args.database,args.trusted_prefix)
     print(json.dumps(result,indent=2,sort_keys=True))
 
 if __name__=="__main__":
