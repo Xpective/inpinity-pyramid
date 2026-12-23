@@ -10,6 +10,7 @@ import (
  "encoding/hex"
  "encoding/json"
  "errors"
+ "fmt"
  "strconv"
 
  "cosmossdk.io/collections"
@@ -48,7 +49,7 @@ func(k Keeper) policyPresent(ctx context.Context)(bool,error){
 
 func(k Keeper) rejectPolicyExport(ctx context.Context)error{
  found,err:=k.policyPresent(ctx);if err!=nil{return err}
- if found{return badGenesis("admission policy requires a complete versioned codec")}
+ if found{return fmt.Errorf("%w: admission policy requires a complete versioned codec",types.ErrInvalidGenesis)}
  return nil
 }
 
