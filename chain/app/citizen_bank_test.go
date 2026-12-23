@@ -29,6 +29,7 @@ import (
 	"github.com/xpective/inpinity-pyramid/chain/x/creator/claim"
 	creator "github.com/xpective/inpinity-pyramid/chain/x/creator/store"
  "github.com/xpective/inpinity-pyramid/chain/x/creator/registry"
+ factory "github.com/xpective/inpinity-pyramid/chain/x/tokenfactory/keeper"
 )
 
 // Simulate damaged bank coverage without disabling the debit restriction.
@@ -45,12 +46,14 @@ func TestCitizenBankClaim(t *testing.T) {
 	peer := sdk.AccAddress(peerKey.PubKey().Address())
 	vault := escrow.Vault(owner)
 	start := time.Unix(1700000000, 0).UTC()
+	var factoryKey *storetypes.KVStoreKey
 	open := func(db dbm.DB) (*App, escrow.Keeper, creator.Keeper) {
 		t.Cleanup(func() { require.NoError(t, db.Close()) })
 		key := storetypes.NewKVStoreKey("citizen_fixture")
 		s := creator.Store{Key: storetypes.NewKVStoreKey(creator.ModuleName)}
+		factoryKey = storetypes.NewKVStoreKey(factory.ModuleName)
 		a := New(log.NewNopLogger(), db, true, simtestutil.AppOptionsMap{flags.FlagHome: t.TempDir()},
-			baseapp.SetChainID(restoreChain), func(b *baseapp.BaseApp) { b.MountStores(key, s.Key) })
+			baseapp.SetChainID(restoreChain), func(b *baseapp.BaseApp) { b.MountStores(key, s.Key, factoryKey) })
 		k := escrow.Keeper{Key: key, Bank: a.BankKeeper}
 		a.BankKeeper.AppendSendRestriction(k.Observe)
 		claims := creator.Keeper{Store: s}
@@ -208,6 +211,22 @@ func TestCitizenBankClaim(t *testing.T) {
 	require.Error(t, err)
 	_, err = claims.ReviewTokenAuthority(projectCtx, damaged, owner, "pitrone", denom)
 	require.ErrorContains(t, err, "underfunded")
+	// Register the charter against the actual SDK BankKeeper in an
+	// unpublished cache. No factory module permissions are installed,
+	// so no successful Mint/Burn path is invoked here.
+	factoryKeeper, err := factory.New(factoryKey, a.BankKeeper, claims, deposits, restoreChain)
+	require.NoError(t, err)
+	registerID := fmt.Sprintf("%064x", 1)
+	registered, err := factoryKeeper.Register(projectCtx, owner, registerID, "pitrone", "pitrone")
+	require.NoError(t, err)
+	require.Equal(t, denom, registered.Record.Denom)
+	require.Equal(t, req.Cap, registered.Record.Cap)
+	require.True(t, a.BankKeeper.GetSupply(projectCtx, denom).IsZero())
+	_, err = factoryKeeper.Register(projectCtx, owner, registerID, "pitrone", "pitrone")
+	require.ErrorContains(t, err, "replay")
+	_, err = factoryKeeper.Register(projectCtx, owner, fmt.Sprintf("%064x", 2), "pitrone", "pitrone")
+	require.Error(t, err)
+	require.False(t, ctx.KVStore(factoryKey).Has([]byte("record/"+denom)))
 	afterReview, err := claims.Store.ExportGenesis(projectCtx)
 	require.NoError(t, err)
 	require.Equal(t, beforeReview, afterReview)
@@ -215,6 +234,12 @@ func TestCitizenBankClaim(t *testing.T) {
 	_, err = claims.ReviewTokenAuthority(projectCtx, deposits, owner, "pitrone", denom)
 	require.Error(t, err)
 	require.Equal(t, escrow.Deposit(), a.BankKeeper.GetBalance(ctx, vault, funds.Denom))
+	_, err = factoryKeeper.Execute(projectCtx, owner, fmt.Sprintf("%064x", 3), denom, "mint", "1")
+	require.Error(t, err)
+	stillRegistered, err := factoryKeeper.State(projectCtx, denom)
+	require.NoError(t, err)
+	require.Equal(t, registered, stillRegistered)
+	require.True(t, a.BankKeeper.GetSupply(projectCtx, denom).IsZero())
 
 	// Replay the same height-6 image through the SDK Msg router and real commits.
 	second, err := restoreImage(image, sha256.Sum256(image))
