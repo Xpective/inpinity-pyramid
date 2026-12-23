@@ -115,7 +115,7 @@ func TestRegularNativeDaemonUpgradeBoundary(t *testing.T){
    require.Equal(t,prior.Height,a.LastBlockHeight());require.Equal(t,prior.AppHash,hex.EncodeToString(a.LastCommitID().Hash))
    q,err:=a.CreateQueryContext(prior.Height,false);require.NoError(t,err);q=q.WithChainID(nativeReleaseNetwork)
    before,err:=k.VerifyBlockSettlement(q);require.NoError(t,err);require.Equal(t,prior.Settlement,before)
-   versions,err:=a.UpgradeKeeper.GetModuleVersionMap(q);require.NoError(t,err);require.Equal(t,prior.Versions,versions)
+   versions,err:=a.UpgradeKeeper.GetModuleVersionMap(q);require.NoError(t,err);require.Equal(t,prior.Versions,map[string]uint64(versions))
    if phase=="successor"{
     require.Equal(t,nativeUpgradeHeight-1,prior.Height)
     plan,err:=a.UpgradeKeeper.GetUpgradePlan(q);require.NoError(t,err)
@@ -156,7 +156,7 @@ func TestRegularNativeDaemonUpgradeBoundary(t *testing.T){
    require.Equal(t,uint64(2),versions[money.ModuleName]);require.Equal(t,nativeUpgradeHeight,done)
    require.NoError(t,k.RequireStateV2(q))
    want:=make(map[string]uint64,len(prior.Versions));for name,v:=range prior.Versions{want[name]=v};want[money.ModuleName]=2
-   require.Equal(t,want,versions)
+   require.Equal(t,want,map[string]uint64(versions))
    unit:=sdkmath.NewInt(1000000000000000000);delta:=height-prior.Height
    require.Equal(t,unit.MulRaw(100*delta),settlement.Gross.Sub(prior.Settlement.Gross))
    require.Equal(t,unit.MulRaw(90*delta),settlement.Net.Sub(prior.Settlement.Net))

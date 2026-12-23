@@ -49,7 +49,7 @@ func TestCanonicalExtensionVector(t *testing.T){
  raw,err:=os.ReadFile(path);require.NoError(t,err)
  var vector struct{Segment Segment;Scores map[uint32]uint64;Qualifying []uint64}
  require.NoError(t,json.Unmarshal(raw,&vector))
- db:=dbm.NewMemDB();defer db.Close();k,ctx,_:=open(t,db)
+ db:=dbm.NewMemDB();defer db.Close();k,ctx,ms:=open(t,db)
  s:=vector.Segment
  require.Equal(t,uint64(1000001),s.Manifest.First);require.Equal(t,uint64(1004004),s.Manifest.Last)
  require.NoError(t,k.Append(ctx,Root,s.Pin,s))
@@ -64,6 +64,21 @@ func TestCanonicalExtensionVector(t *testing.T){
   }
  }
  require.Equal(t,vector.Scores,scores);require.Equal(t,vector.Qualifying,qualifying)
+ // The real two-implementation Python digits must also reconstruct
+ // the committed contiguous prefix, not merely match a score census.
+ id:=ms.Commit()
+ q:=ms.(storetypes.Queryable)
+ key:=[]byte("cursor/v1")
+ r,err:=q.Query(&storetypes.RequestQuery{Path:"/range_fixture/key",Data:key,Height:id.Version,Prove:true})
+ require.NoError(t,err)
+ value:=StateValue{Key:key,Value:r.Value,Proof:r.ProofOps}
+ frontier,err:=VerifyCommittedPrefix(id.Hash,"range_fixture",[]Segment{s},s.Pin,value)
+ require.NoError(t,err);require.Equal(t,Cursor{1004004,s.Pin,1},frontier)
+ for _,slot:=range []uint64{1000001,1001001,1002001,1002002,1004004}{
+  proof,err:=k.Proof(ctx,slot);require.NoError(t,err);require.NoError(t,VerifyProof(proof,s.Pin))
+ }
+ bad:=s;bad.Phi=string('0'+(s.Phi[0]-'0'+1)%10)+s.Phi[1:]
+ _,err=VerifyCommittedPrefix(id.Hash,"range_fixture",[]Segment{bad},s.Pin,value);require.Error(t,err)
  t.Logf("PASS real range %s, %d qualifying slots",s.Manifest.RangeRoot,len(qualifying))
 }
 

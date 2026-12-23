@@ -100,6 +100,35 @@ def build(path,rows):
     require(sum(histogram.values())==last-first+1,"census size")
     return {"body":report,"report_sha256":digest(report)}
 
+def verify_registry(path,pin):
+    """Read-only recomputation; never trust a report's self-declared source flags."""
+    db=registry.connect(path,True)
+    try:
+        db.execute("BEGIN")
+        cursor=registry.replay(db,pin)
+        last=cursor["last"]
+        require(1000000<last<=MAX_DIGITS+1,"nonempty bounded extension required")
+        # compute() checks the archived Genesis root and every archived
+        # decimal, then independently computes both extension prefixes.
+        pi,phi=compute(last)
+        count=0
+        for raw,a,b,mp in db.execute("SELECT manifest,pi,phi,manifest_pin FROM segments ORDER BY id"):
+            m=json.loads(raw)
+            offset=m["digit_offset"];end=offset+m["count"]
+            require(a==pi[offset:end] and b==phi[offset:end],"registry digits differ from recomputation")
+            require(digest(m)==mp,"manifest pin changed")
+            count+=m["count"]
+        require(count==last-1000000,"prefix count")
+        body={"schema":"inpinity.canonical-prefix-review.v1","genesis_root":ROOT,
+              "last_verified_slot":str(last),"complete_rows":str(r.coordinate(last)["row"]),
+              "cursor_sha256":pin,"manifest_head":cursor["head"],"segments":cursor["segments"],
+              "pi_prefix_sha256":r.sha(pi),"phi_prefix_sha256":r.sha(phi),
+              "mathematical_interval_verified":True,"separate_implementation_agreement":True,
+              "external_source_authenticated":False,"onchain_registered":False,
+              "economic_rights":False,"learning_mutated":False,"production_authorized":False}
+        return {"body":body,"report_sha256":digest(body)}
+    finally:db.close()
+
 def export_vectors(path,report,output):
     body=report["body"];pin=body["registry"]["cursor_sha256"]
     db=registry.connect(path,True)
@@ -114,6 +143,12 @@ def export_vectors(path,report,output):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--database",required=True,type=Path);p.add_argument("--rows",type=int,default=1002)
     p.add_argument("--vectors",type=Path)
-    a=p.parse_args();report=build(a.database,a.rows)
-    if a.vectors:export_vectors(a.database,report,a.vectors)
+    p.add_argument("--verify-existing",metavar="CURSOR_SHA256",help="read-only recompute existing registry; no new DB")
+    a=p.parse_args()
+    if a.verify_existing:
+        require(a.vectors is None,"verification cannot export build vectors")
+        report=verify_registry(a.database,a.verify_existing)
+    else:
+        report=build(a.database,a.rows)
+        if a.vectors:export_vectors(a.database,report,a.vectors)
     print(json.dumps(report,indent=2,sort_keys=True))

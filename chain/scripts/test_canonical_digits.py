@@ -23,6 +23,29 @@ class CanonicalDigitsTest(unittest.TestCase):
             self.assertFalse(out["synthetic"])
             self.assertFalse(out["external_source_authenticated"])
             self.assertFalse(out["policy_activated"])
-            self.assertEqual(d.registry.audit(p,out["registry"]["cursor_sha256"]),out["registry"])
+            pin=out["registry"]["cursor_sha256"]
+            self.assertEqual(d.registry.audit(p,pin),out["registry"])
+            before=p.read_bytes()
+            # Reuse the already computed prefix for the read-only review
+            # in this test; the real CLI always recomputes.
+            actual=d.compute(out["last"])
+            with patch.object(d,"compute",return_value=actual):
+                report=d.verify_registry(p,pin)
+                self.assertEqual(report["body"]["last_verified_slot"],"1004004")
+                self.assertEqual(report["body"]["manifest_head"],d.digest(out["manifest"]))
+                self.assertFalse(report["body"]["onchain_registered"])
+                self.assertFalse(report["body"]["learning_mutated"])
+                self.assertEqual(report["report_sha256"],d.digest(report["body"]))
+            self.assertEqual(before,p.read_bytes())
+            with self.assertRaises(ValueError):d.verify_registry(p,"0"*64)
+            # Even a fully self-consistent synthetic registry with a valid
+            # external pin must fail the mathematical recomputation.
+            synthetic=Path(tmp)/"synthetic.sqlite"
+            old=d.registry.create(synthetic)
+            cursor=d.registry.audit(synthetic,old)["cursor"]
+            fake=d.registry.append(synthetic,old,*d.registry.fixture_segment(cursor,1001))
+            with patch.object(d,"compute",return_value=(actual[0][:1002000],actual[1][:1002000])):
+                with self.assertRaisesRegex(ValueError,"digits differ"):
+                    d.verify_registry(synthetic,fake)
             print("Canonical extension census",{"last":out["last"],"root":out["manifest"]["range_root"],
                   "qualifying_slots":out["qualifying_slots"],"cursor_sha256":out["registry"]["cursor_sha256"]},flush=True)

@@ -2642,3 +2642,35 @@ receipts remain separate. No wall-clock-only timeout, direct keeper
 writes, production change or independent operator claim. Error-ack
 refunds through real signed network, external relayer and independent
 processes remain open. New CI pending; no P0 gate closed.
+
+
+### Certification 14 — unblock native recovery acceptance and recompute real extension provenance
+
+Base e89fa30 preserves parallel bilateral IBC timeout refund tests.
+The ae12b0c repository checks passed. In job 158405125659, step 23,
+the source native CometBFT process reached H=5 and stopped with
+upgrade not executed. Successor failed at line 118 solely on named
+module.VersionMap vs map[string]uint64 comparison (identical entries
+in the log). Convert the two comparisons to the same concrete type;
+retain exact equality. No migration success claimed. Step 24 was
+skipped as a result. Move the native SDK snapshot test to its own
+independent CI job, so upgrade failures cannot skip it.
+
+The existing canonical_digits.py already computes real Pi/Phi with
+exact integer bounds and separate mpmath implementation; do not
+duplicate those algorithms. Extend the existing real cross-language
+test with committed contiguous frontier verification, five boundary
+and interior slot proofs, and altered real digit rejection. Add an
+explicit read-only verify-existing mode that recomputes every supplied
+registry segment against the mathematical prefixes, validates the
+external cursor pin and returns a bounded deterministic provenance
+report for later Explorer/AI ingestion. The report does not write
+learning data, register ranges on-chain or authenticate an institution.
+Tests reject synthetic data even with an internally consistent pinned
+registry. New CI pending.
+
+This package prioritizes restoring reliable acceptance over adding
+an untested P2P follower on top of unaccepted snapshot restore.
+Actual native P2P snapshot transport, independently operated sources,
+and Explorer/AI ingestion of recomputation reports remain open.
+No live migration, authority changes or F/H gate closure.
