@@ -272,6 +272,11 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
   proof:=func(s *ibcRemoteSide,h int64,store string,key,root []byte)[]byte{
    v,_:=capture(s,h,store,key,root);require.NotEmpty(t,v.Value);return v.Value
   }
+  var beforeBroadcast func(string)
+  arm:=func(f func(string)){
+   require.Nil(t,beforeBroadcast,"unconsumed preparation hook")
+   require.NotNil(t,f);beforeBroadcast=f
+  }
   send:=func(s *ibcRemoteSide,msg sdk.Msg,ok bool)(int64,string){
    t.Helper()
    address:=sdk.AccAddress(s.owner.PubKey().Address())
@@ -286,6 +291,11 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
    tx,err:=simtestutil.GenSignedMockTx(rand.New(rand.NewSource(42)),codec.TxConfig(),[]sdk.Msg{msg},fee,
     3000000,s.spec.Network,[]uint64{acc.GetAccountNumber()},[]uint64{acc.GetSequence()},s.owner)
    require.NoError(t,err);raw,err:=codec.TxConfig().TxEncoder()(tx);require.NoError(t,err)
+   if beforeBroadcast!=nil{
+    require.True(t,ok,"prepared transaction must be the intended success path")
+    f:=beforeBroadcast;beforeBroadcast=nil
+    f(reviewSHA(raw))
+   }
    receipt,err:=s.rpc.BroadcastTxCommit(ctx,cmttypes.Tx(raw));require.NoError(t,err)
    require.Equal(t,cmttypes.Tx(raw).Hash(),[]byte(receipt.Hash))
    if ok{
@@ -342,7 +352,8 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
    return ibcProcessDirection{src.spec.Network,dst.spec.Network,ct,ut,hex.EncodeToString(next.AppHash),hex.EncodeToString(dest.AppHash),h,uh,3,true,true}
   }
   ab,ba:=relay(a,b),relay(b,a);require.NotEqual(t,ab.SourceAppHash,ba.SourceAppHash)
-  handshake:=rehearseIBCProcessHandshake(t,codec,a,b,send,wait,header,capture)
+  handshake:=rehearseIBCProcessHandshake(t,codec,a,b,send,wait,header,capture,arm)
+  require.Nil(t,beforeBroadcast)
   require.Zero(t,codec.LastBlockHeight())
   binary,err:=executablePin();require.NoError(t,err)
   raw,err:=json.Marshal(map[string]any{"schema":"inpinity.native-ibc-process-review.v1","test_binary_sha256":binary,"genesis_root":money.GenesisRoot,

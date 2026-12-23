@@ -719,3 +719,10 @@ Go captures actual historical proof bytes/signed successors; Python
 checks report/packet/ack identity and lifecycle but does not independently
 verify consensus, proof cryptography or transaction inclusion. Rebuild and
 compare journal status in CI; no retry or live broadcast. CI pending.
+
+Disposable prebroadcast relay intent candidate persists the exact signed
+hash before valid receive/ack/timeout, checks it from a new journal
+subprocess, and reconciles the actual verified fixture observation.
+31 rows (12 preparations + 19 observations), portable replay and
+observation comparison; no stored signing keys, automatic retry or
+standalone production relayer. CI pending.

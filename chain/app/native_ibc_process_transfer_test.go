@@ -35,6 +35,7 @@ type ibcProcessTransferEvidence struct{
  Points []ibcProcessTransferPoint
  Receipts []ibcProcessHandshakeReceipt
  JournalArtifacts [][]byte
+ PreparedJournal json.RawMessage
  PacketsSettled,TimeoutsSettled,ErrorAcksSettled,ClientUpdates,StateMemberships,NonMemberships,ClientConsensusMemberships,MonetaryMemberships,BalanceProofs int
  PrematureTimeoutRejected,DuplicateTimeoutConserved,ForgedSuccessAckRejected,DuplicateErrorAckConserved bool
  BadPayloadRejected,DuplicateReceiveConserved,DuplicateAckConserved,NativeLedgerConserved,DenomTraceVerified bool
@@ -52,6 +53,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
  successor func(*ibcRemoteSide,int64)*cmttypes.SignedHeader,
  capture func(*ibcRemoteSide,int64,string,[]byte,[]byte)(money.MonetaryStateValue,[]byte),
  transition func(*ibcRemoteSide,string,sdk.Msg)int64,
+ arm func(func(string)),
  lastReceipt func()ibcProcessHandshakeReceipt,
  relay func(*ibcRemoteSide,*ibcRemoteSide,int64,[]byte)([]byte,clienttypes.Height),
  relayAbsence func(*ibcRemoteSide,*ibcRemoteSide,int64,[]byte)([]byte,clienttypes.Height),
@@ -69,6 +71,18 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
  escrow:=transfertypes.GetEscrowAddress(port,ch)
  owner:=func(s *ibcRemoteSide)sdk.AccAddress{return sdk.AccAddress(s.owner.PubKey().Address())}
  out:=ibcProcessTransferEvidence{VoucherDenom:voucher}
+ journal:=newIBCFixtureJournal(t,a,b)
+ packetIdentity:=func(src *ibcRemoteSide,packet channeltypes.Packet)map[string]any{
+  source:="a";if src==b{source="b"}
+  return map[string]any{"source":source,"sequence":packet.Sequence,"data_sha256":reviewSHA(packet.Data),
+   "timeout_revision":packet.TimeoutHeight.RevisionNumber,"timeout_height":packet.TimeoutHeight.RevisionHeight,
+   "timeout_timestamp_ns":packet.TimeoutTimestamp,"commitment":hex.EncodeToString(channeltypes.CommitPacket(packet))}
+ }
+ prepare:=func(src *ibcRemoteSide,packet channeltypes.Packet,action string){
+  t.Helper()
+  identity:=packetIdentity(src,packet)
+  arm(func(tx string){journal.prepare(identity,action,tx)})
+ }
  bankKey:=func(address sdk.AccAddress,denom string)[]byte{
   t.Helper()
   key,err:=collections.EncodeKeyWithPrefix(banktypes.BalancesPrefix.Bytes(),
@@ -123,13 +137,11 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
    add(dst,remoteH,receiptKey,nil)
   default:t.Fatal("unknown journal action")
   }
-  source:="a";if src==b{source="b"}
   raw,err:=json.Marshal(map[string]any{"action":action,"receipt":receipt,"proofs":proofs,
-   "packet":map[string]any{"source":source,"sequence":packet.Sequence,"data_sha256":reviewSHA(packet.Data),
-    "timeout_revision":packet.TimeoutHeight.RevisionNumber,"timeout_height":packet.TimeoutHeight.RevisionHeight,
-    "timeout_timestamp_ns":packet.TimeoutTimestamp,"commitment":hex.EncodeToString(channeltypes.CommitPacket(packet))},
+   "packet":packetIdentity(src,packet),
    "data_hex":hex.EncodeToString(packet.Data),"ack_hex":hex.EncodeToString(ack)})
   require.NoError(t,err);require.LessOrEqual(t,len(raw),512*1024)
+  journal.observe(receipt,raw)
   out.JournalArtifacts=append(out.JournalArtifacts,raw)
  }
  check:=func(stage string,locked,outstanding,pending int64){
@@ -196,6 +208,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
    out.BadPayloadRejected=true
   }
   recv:=channeltypes.NewMsgRecvPacket(packet,p,ph,owner(dst).String())
+  prepare(src,packet,"prepare_receive")
   hr:=transition(dst,"packet_recv",recv)
   receiptKey:=host.PacketReceiptKey(port,ch,seq)
   require.Equal(t,[]byte{1},read(dst,hr,ibcexported.StoreKey,receiptKey))
@@ -210,6 +223,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
   out.DuplicateReceiveConserved=true
   pa,ha:=relay(dst,src,hr,ackKey)
   ackMsg:=channeltypes.NewMsgAcknowledgement(packet,ack,pa,ha,owner(src).String())
+  prepare(src,packet,"prepare_ack")
   ht:=transition(src,"packet_ack",ackMsg)
   require.Empty(t,read(src,ht,ibcexported.StoreKey,key))
   record(src,dst,packet,"ack_success",ht,hr,ack)
@@ -260,6 +274,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
   require.Equal(t,deadline,mh)
   require.Empty(t,read(dst,int64(deadline.RevisionHeight-1),ibcexported.StoreKey,receiptKey))
   refund:=channeltypes.NewMsgTimeout(packet,1,matured,mh,owner(src).String())
+  prepare(src,packet,"prepare_timeout")
   hr:=transition(src,"timeout_refund",refund)
   require.Empty(t,read(src,hr,ibcexported.StoreKey,key))
   record(src,dst,packet,"timeout",hr,int64(deadline.RevisionHeight-1),nil)
@@ -287,6 +302,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
   record(src,dst,packet,"send",hs,0,nil)
   check("error_ack_pending",lockedPending,vouchersPending,units)
   p,ph:=relay(src,dst,hs,key)
+  prepare(src,packet,"prepare_receive")
   hr:=transition(dst,"error_ack_recv",channeltypes.NewMsgRecvPacket(packet,p,ph,owner(dst).String()))
   require.Equal(t,[]byte{1},read(dst,hr,ibcexported.StoreKey,host.PacketReceiptKey(port,ch,seq)))
   ackKey:=host.PacketAcknowledgementKey(port,ch,seq)
@@ -332,6 +348,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
   check("forged_success_ack_rejected",lockedPending,vouchersPending,units)
   out.ForgedSuccessAckRejected=true
   refund:=channeltypes.NewMsgAcknowledgement(packet,ack,pa,ha,owner(src).String())
+  prepare(src,packet,"prepare_ack")
   ht:=transition(src,"error_ack_refund",refund)
   require.Empty(t,read(src,ht,ibcexported.StoreKey,key))
   record(src,dst,packet,"ack_error",ht,hr,ack)
@@ -348,6 +365,7 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
  check("fully_returned",0,0,0)
  require.Equal(t,3,out.PacketsSettled);require.Len(t,out.Points,36)
  require.Len(t,out.JournalArtifacts,19)
+ out.PreparedJournal=journal.finish()
  require.Equal(t,2,out.TimeoutsSettled);require.Equal(t,2,out.ErrorAcksSettled)
  out.TimeoutTested=true;out.ErrorAckTested=true
  t.Log("PASS separate-process native and voucher refunds: premature timeout and forged success ack rejected, committed absence and duplicate conservation")

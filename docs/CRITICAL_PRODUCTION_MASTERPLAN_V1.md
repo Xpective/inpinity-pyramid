@@ -3647,3 +3647,25 @@ CI pending, no gate closed, no live migration or ordinary daemon change.
 ### Phase 52D.3 segmented AI recovery candidate
 
 52D.2 already present; subsequent 5a51f0e full CI passed (51396585972 / 51396585767). Preserve c01cc2d. Add offline registry-bound segmented genesis, exact context-bound cached restore and re-export, late-failure rollback and protected filesystem adapter tests. No constant-memory import claim, daemon wiring, production approval or migration; new CI required. F1–F6 and H1–H10 remain binding.
+
+
+### Durable prebroadcast fixture intent bridge (H2.5/H2.7/F6)
+a63141f Repository CI SUCCESS (51403326026); separate process network
+step and actual import still running at review (51403326007). Preserve
+base 7e8bae4 segmented AI checkpoint/registry recovery.
+New tagged fixture journal helper and restricted Python subprocess
+adapter. Every valid relay receive, ack or timeout (12 total) arms a
+one-shot hook after signing and before BroadcastTxCommit. Journal
+records exact signed transaction hash and packet identity under current
+external head; a new OS subprocess reads back the identical pending
+intent before controller may submit. No raw signed transaction or keys
+stored. After verified observation, require exact hash/action match;
+seven sends + twelve prepared operations + twelve settlements = 31
+journal rows. Failed/replay probes remain separate; no automatic retry.
+Export prepared journal with report, restore into fresh DB and compare
+all 19 observation rows in order against independent post-test import
+(same fixture, not independent network trust). Offline regression for
+wrong/missing intent, conflict and archive rebuild. No production
+relayer, forced crash across BroadcastTxCommit or tx inclusion verifier;
+subprocess exit/reopen is a persistence check, not a network crash
+recovery claim. New CI pending. No live migration or authorization.

@@ -176,6 +176,7 @@ jobs:
           python -B scripts/relay_journal.py --database "$DB" status --expect-head "$HEAD" > "$RUNNER_TEMP/native-relay-original-status.json"
           python -B scripts/relay_journal.py --database "$RUNNER_TEMP/native-relay-restored.sqlite" status --expect-head "$HEAD" > "$RUNNER_TEMP/native-relay-restored-status.json"
           cmp "$RUNNER_TEMP/native-relay-original-status.json" "$RUNNER_TEMP/native-relay-restored-status.json"
+          python -B scripts/relay_fixture_journal.py --database "$RUNNER_TEMP/native-relay-prepared-restored.sqlite" --verify-report "$REPORT" --observed-archive "$RUNNER_TEMP/native-relay-archive.json" > "$RUNNER_TEMP/native-relay-prepared-review.json"
         timeout-minutes: 3
       - name: Retain separate-process IBC evidence
         uses: actions/upload-artifact@v4
@@ -186,6 +187,7 @@ jobs:
             ${{ runner.temp }}/native-relay-import.json
             ${{ runner.temp }}/native-relay-archive.json
             ${{ runner.temp }}/native-relay-restored-status.json
+            ${{ runner.temp }}/native-relay-prepared-review.json
           if-no-files-found: error
           retention-days: 14
       - name: Retain native network review evidence
