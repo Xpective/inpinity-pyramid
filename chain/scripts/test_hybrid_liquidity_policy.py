@@ -72,6 +72,18 @@ class RiskPolicyTest(unittest.TestCase):
                                        approved=live, reference_ok=True, depth_gate=True)
             self.assertEqual((result.pool, result.reference, same), (normal, out, start))
 
+    def test_current_route_cannot_use_stale_deep_pool_tier(self):
+        p = Pool.bootstrap(40_000_000 * I, 20_000 * Q)
+        c = Controller(1200, 31410)
+        b = GlobalBudget(GENESIS, GENESIS, GENESIS, GENESIS)
+        result, _ = b.spend(p, 100 * Q, 1, c, 1201,
+                            approved=True, reference_ok=True, depth_gate=True)
+        self.assertEqual(result.rate, 3141)
+        result, same = b.spend(p, 10_000 * Q, 1, c, 1201,
+                               approved=True, reference_ok=True, depth_gate=True)
+        self.assertEqual(result.rate, 0)
+        self.assertEqual(same, b)
+
     def test_actual_rewards_at_halving_and_cap(self):
         self.assertEqual(fund_actual(45 * I, GENESIS)[2], 45 * I // 100)
         self.assertEqual(fund_actual(45 * I // 2, GENESIS)[2], 225 * I // 1000)
