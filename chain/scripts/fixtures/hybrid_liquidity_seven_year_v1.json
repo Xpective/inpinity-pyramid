@@ -1,0 +1,2710 @@
+{
+  "reference": {
+    "0": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "40000000000000000000000000",
+        "quote_reserve_units": "20000000000",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "2365200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "50000000000000000000000000",
+        "quote_reserve_units": "25000000000",
+        "genesis_used": "50000000000000000000000000",
+        "external_deposits": "25000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "4730400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "60000000000000000000000000",
+        "quote_reserve_units": "30000000000",
+        "genesis_used": "60000000000000000000000000",
+        "external_deposits": "30000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "7095600000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "70000000000000000000000000",
+        "quote_reserve_units": "35000000000",
+        "genesis_used": "70000000000000000000000000",
+        "external_deposits": "35000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "9460800000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "80000000000000000000000000",
+        "quote_reserve_units": "40000000000",
+        "genesis_used": "80000000000000000000000000",
+        "external_deposits": "40000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "11826000000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "90000000000000000000000000",
+        "quote_reserve_units": "45000000000",
+        "genesis_used": "90000000000000000000000000",
+        "external_deposits": "45000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "14191200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "100000000000000000000000000",
+        "quote_reserve_units": "50000000000",
+        "genesis_used": "100000000000000000000000000",
+        "external_deposits": "50000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "16556400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ],
+    "3141": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "40000000000000000000000000",
+        "quote_reserve_units": "20000000000",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "2365200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "50000000000000000000000000",
+        "quote_reserve_units": "25000000000",
+        "genesis_used": "50000000000000000000000000",
+        "external_deposits": "25000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "4730400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "60000000000000000000000000",
+        "quote_reserve_units": "30000000000",
+        "genesis_used": "60000000000000000000000000",
+        "external_deposits": "30000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "7095600000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "70000000000000000000000000",
+        "quote_reserve_units": "35000000000",
+        "genesis_used": "70000000000000000000000000",
+        "external_deposits": "35000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "9460800000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "80000000000000000000000000",
+        "quote_reserve_units": "40000000000",
+        "genesis_used": "80000000000000000000000000",
+        "external_deposits": "40000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "11826000000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "90000000000000000000000000",
+        "quote_reserve_units": "45000000000",
+        "genesis_used": "90000000000000000000000000",
+        "external_deposits": "45000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "14191200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "100000000000000000000000000",
+        "quote_reserve_units": "50000000000",
+        "genesis_used": "100000000000000000000000000",
+        "external_deposits": "50000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "16556400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ],
+    "10000": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "40000000000000000000000000",
+        "quote_reserve_units": "20000000000",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "2365200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "50000000000000000000000000",
+        "quote_reserve_units": "25000000000",
+        "genesis_used": "50000000000000000000000000",
+        "external_deposits": "25000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "4730400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "60000000000000000000000000",
+        "quote_reserve_units": "30000000000",
+        "genesis_used": "60000000000000000000000000",
+        "external_deposits": "30000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "7095600000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "70000000000000000000000000",
+        "quote_reserve_units": "35000000000",
+        "genesis_used": "70000000000000000000000000",
+        "external_deposits": "35000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "9460800000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "80000000000000000000000000",
+        "quote_reserve_units": "40000000000",
+        "genesis_used": "80000000000000000000000000",
+        "external_deposits": "40000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "11826000000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "90000000000000000000000000",
+        "quote_reserve_units": "45000000000",
+        "genesis_used": "90000000000000000000000000",
+        "external_deposits": "45000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "14191200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "100000000000000000000000000",
+        "quote_reserve_units": "50000000000",
+        "genesis_used": "100000000000000000000000000",
+        "external_deposits": "50000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "16556400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ],
+    "16180": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "40000000000000000000000000",
+        "quote_reserve_units": "20000000000",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "2365200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "50000000000000000000000000",
+        "quote_reserve_units": "25000000000",
+        "genesis_used": "50000000000000000000000000",
+        "external_deposits": "25000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "4730400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "60000000000000000000000000",
+        "quote_reserve_units": "30000000000",
+        "genesis_used": "60000000000000000000000000",
+        "external_deposits": "30000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "7095600000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "70000000000000000000000000",
+        "quote_reserve_units": "35000000000",
+        "genesis_used": "70000000000000000000000000",
+        "external_deposits": "35000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "9460800000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "80000000000000000000000000",
+        "quote_reserve_units": "40000000000",
+        "genesis_used": "80000000000000000000000000",
+        "external_deposits": "40000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "11826000000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "90000000000000000000000000",
+        "quote_reserve_units": "45000000000",
+        "genesis_used": "90000000000000000000000000",
+        "external_deposits": "45000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "14191200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "100000000000000000000000000",
+        "quote_reserve_units": "50000000000",
+        "genesis_used": "100000000000000000000000000",
+        "external_deposits": "50000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "16556400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ],
+    "31410": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "40000000000000000000000000",
+        "quote_reserve_units": "20000000000",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "2365200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "50000000000000000000000000",
+        "quote_reserve_units": "25000000000",
+        "genesis_used": "50000000000000000000000000",
+        "external_deposits": "25000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "4730400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "60000000000000000000000000",
+        "quote_reserve_units": "30000000000",
+        "genesis_used": "60000000000000000000000000",
+        "external_deposits": "30000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "7095600000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "70000000000000000000000000",
+        "quote_reserve_units": "35000000000",
+        "genesis_used": "70000000000000000000000000",
+        "external_deposits": "35000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "9460800000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "80000000000000000000000000",
+        "quote_reserve_units": "40000000000",
+        "genesis_used": "80000000000000000000000000",
+        "external_deposits": "40000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "11826000000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "90000000000000000000000000",
+        "quote_reserve_units": "45000000000",
+        "genesis_used": "90000000000000000000000000",
+        "external_deposits": "45000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "14191200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "100000000000000000000000000",
+        "quote_reserve_units": "50000000000",
+        "genesis_used": "100000000000000000000000000",
+        "external_deposits": "50000000000",
+        "external_buys": "0",
+        "sell_payouts": "0",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "16556400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ]
+  },
+  "stress": {
+    "0": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "48372808000000000000000000",
+        "quote_reserve_units": "16547647172",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "3452352828",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "2365200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "56745616000000000000000000",
+        "quote_reserve_units": "14112800055",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "5887199945",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "4730400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "65118424000000000000000000",
+        "quote_reserve_units": "12303280037",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "7696719963",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "7095600000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "73491232000000000000000000",
+        "quote_reserve_units": "10905531550",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "9094468450",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "9460800000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "81864040000000000000000000",
+        "quote_reserve_units": "9793315657",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "10206684343",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "11826000000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "90236848000000000000000000",
+        "quote_reserve_units": "8887218821",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "11112781179",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "14191200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "98609656000000000000000000",
+        "quote_reserve_units": "8134782557",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "11865217443",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "16556400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ],
+    "3141": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "48372808000000000000000000",
+        "quote_reserve_units": "16547647172",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "3452352828",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "2365200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "56745616000000000000000000",
+        "quote_reserve_units": "14112800055",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "5887199945",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "4730400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "65118424000000000000000000",
+        "quote_reserve_units": "12303280037",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "7696719963",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "7095600000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "73491232000000000000000000",
+        "quote_reserve_units": "10905531550",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "9094468450",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "9460800000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "81864040000000000000000000",
+        "quote_reserve_units": "9793315657",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "10206684343",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "11826000000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "90236848000000000000000000",
+        "quote_reserve_units": "8887218821",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "11112781179",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "14191200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "98609656000000000000000000",
+        "quote_reserve_units": "8134782557",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "11865217443",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "16556400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ],
+    "10000": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "48372808000000000000000000",
+        "quote_reserve_units": "16547647172",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "3452352828",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "2365200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "56745616000000000000000000",
+        "quote_reserve_units": "14112800055",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "5887199945",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "4730400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "65118424000000000000000000",
+        "quote_reserve_units": "12303280037",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "7696719963",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "7095600000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "73491232000000000000000000",
+        "quote_reserve_units": "10905531550",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "9094468450",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "9460800000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "81864040000000000000000000",
+        "quote_reserve_units": "9793315657",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "10206684343",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "11826000000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "90236848000000000000000000",
+        "quote_reserve_units": "8887218821",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "11112781179",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "14191200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "98609656000000000000000000",
+        "quote_reserve_units": "8134782557",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "11865217443",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "16556400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ],
+    "16180": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "48372808000000000000000000",
+        "quote_reserve_units": "16547647172",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "3452352828",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "2365200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "56745616000000000000000000",
+        "quote_reserve_units": "14112800055",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "5887199945",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "4730400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "65118424000000000000000000",
+        "quote_reserve_units": "12303280037",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "7696719963",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "7095600000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "73491232000000000000000000",
+        "quote_reserve_units": "10905531550",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "9094468450",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "9460800000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "81864040000000000000000000",
+        "quote_reserve_units": "9793315657",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "10206684343",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "11826000000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "90236848000000000000000000",
+        "quote_reserve_units": "8887218821",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "11112781179",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "14191200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "98609656000000000000000000",
+        "quote_reserve_units": "8134782557",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "11865217443",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "16556400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ],
+    "31410": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "48372808000000000000000000",
+        "quote_reserve_units": "16547647172",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "3452352828",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "2365200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "56745616000000000000000000",
+        "quote_reserve_units": "14112800055",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "5887199945",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "4730400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "65118424000000000000000000",
+        "quote_reserve_units": "12303280037",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "7696719963",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "7095600000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "73491232000000000000000000",
+        "quote_reserve_units": "10905531550",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "9094468450",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "9460800000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "81864040000000000000000000",
+        "quote_reserve_units": "9793315657",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "10206684343",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "11826000000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "90236848000000000000000000",
+        "quote_reserve_units": "8887218821",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "11112781179",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "14191200000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "98609656000000000000000000",
+        "quote_reserve_units": "8134782557",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "0",
+        "sell_payouts": "11865217443",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "16556400000000000000000000",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ]
+  },
+  "middle": {
+    "0": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "30599103178741789228596866",
+        "quote_reserve_units": "26191286378",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "10000000000",
+        "sell_payouts": "3808713622",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "2365200000000000000000000",
+        "effective_buy_counts": {
+          "0": 365,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "31932781773932554033073439",
+        "quote_reserve_units": "35643978736",
+        "genesis_used": "45841466268041771481675040",
+        "external_deposits": "25000000000",
+        "external_buys": "20000000000",
+        "sell_payouts": "9356021264",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "4730400000000000000000000",
+        "effective_buy_counts": {
+          "0": 730,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "33780984048833633599291435",
+        "quote_reserve_units": "43861911298",
+        "genesis_used": "50320873857531889119516715",
+        "external_deposits": "30000000000",
+        "external_buys": "30000000000",
+        "sell_payouts": "16138088702",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "7095600000000000000000000",
+        "effective_buy_counts": {
+          "0": 1095,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "35936805377862660675609867",
+        "quote_reserve_units": "51220679616",
+        "genesis_used": "54171707422367214367327515",
+        "external_deposits": "35000000000",
+        "external_buys": "40000000000",
+        "sell_payouts": "23779320384",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "9460800000000000000000000",
+        "effective_buy_counts": {
+          "0": 1460,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "38284773684540325758455094",
+        "quote_reserve_units": "57979775130",
+        "genesis_used": "57679744180887394471336258",
+        "external_deposits": "40000000000",
+        "external_buys": "50000000000",
+        "sell_payouts": "32020224870",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "11826000000000000000000000",
+        "effective_buy_counts": {
+          "0": 1825,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "40758701135792871970871970",
+        "quote_reserve_units": "64315212236",
+        "genesis_used": "60981306975732639480693291",
+        "external_deposits": "45000000000",
+        "external_buys": "60000000000",
+        "sell_payouts": "40684787764",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "14191200000000000000000000",
+        "effective_buy_counts": {
+          "0": 2190,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "43318581216159627431584628",
+        "quote_reserve_units": "70346694054",
+        "genesis_used": "64149974210027986164159997",
+        "external_deposits": "50000000000",
+        "external_buys": "70000000000",
+        "sell_payouts": "49653305946",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "16556400000000000000000000",
+        "effective_buy_counts": {
+          "0": 2555,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ],
+    "3141": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "30637450539431681576397334",
+        "quote_reserve_units": "26193914407",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "10000000000",
+        "sell_payouts": "3806085593",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "47130887492490520080271",
+        "hybrid_remaining": "2318069112507509479919729",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 365,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "31995295126820943680354685",
+        "quote_reserve_units": "35654609864",
+        "genesis_used": "45848200093996680665033017",
+        "external_deposits": "25000000000",
+        "external_buys": "20000000000",
+        "sell_payouts": "9345390136",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "78940488668169767273497",
+        "hybrid_remaining": "4651459511331830232726503",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 730,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "33862167220415646487010146",
+        "quote_reserve_units": "43884649354",
+        "genesis_used": "50335038576995506120973040",
+        "external_deposits": "30000000000",
+        "external_buys": "30000000000",
+        "sell_payouts": "16115350646",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "104866016955490158317422",
+        "hybrid_remaining": "6990733983044509841682578",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 1095,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "36034091271320450510728619",
+        "quote_reserve_units": "51258190131",
+        "genesis_used": "54193126509664515374532787",
+        "external_deposits": "35000000000",
+        "external_buys": "40000000000",
+        "sell_payouts": "23741809869",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "127853469657544849634762",
+        "hybrid_remaining": "9332946530342455150365238",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 1460,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "38396823171163040527252629",
+        "quote_reserve_units": "58033645328",
+        "genesis_used": "57708085892665408956232142",
+        "external_deposits": "40000000000",
+        "external_buys": "50000000000",
+        "sell_payouts": "31966354672",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "149160912370750019098876",
+        "hybrid_remaining": "11676839087629249980901124",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 1825,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "40884768032484252489982463",
+        "quote_reserve_units": "64386318325",
+        "genesis_used": "61016237823683034495046428",
+        "external_deposits": "45000000000",
+        "external_buys": "60000000000",
+        "sell_payouts": "40613681675",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "169423698165793039294223",
+        "hybrid_remaining": "14021776301834206960705777",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 2190,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "43458233099925432300719858",
+        "quote_reserve_units": "70435469759",
+        "genesis_used": "64191195570615542651466356",
+        "external_deposits": "50000000000",
+        "external_buys": "70000000000",
+        "sell_payouts": "49564530241",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "188998382189726078424706",
+        "hybrid_remaining": "16367401617810273921575294",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 2555,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ],
+    "10000": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "30721358616696334507770378",
+        "quote_reserve_units": "26199646021",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "10000000000",
+        "sell_payouts": "3800353979",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "150244716717191821162491",
+        "hybrid_remaining": "2214955283282808178837509",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 365,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "32132238208304339105065952",
+        "quote_reserve_units": "35677782770",
+        "genesis_used": "45862933909884128221857853",
+        "external_deposits": "25000000000",
+        "external_buys": "20000000000",
+        "sell_payouts": "9322217230",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "251832756388850616519114",
+        "hybrid_remaining": "4478567243611149383480886",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 730,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "34040140055899310029052681",
+        "quote_reserve_units": "43934202884",
+        "genesis_used": "50366049814738371929820476",
+        "external_deposits": "30000000000",
+        "external_buys": "30000000000",
+        "sell_payouts": "16065797116",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "334694468884518954925674",
+        "hybrid_remaining": "6760905531115481045074326",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 1095,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "36247470966873075958340906",
+        "quote_reserve_units": "51339938149",
+        "genesis_used": "54240040671676859912637145",
+        "external_deposits": "35000000000",
+        "external_buys": "40000000000",
+        "sell_payouts": "23660061851",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "408190325791072859548844",
+        "hybrid_remaining": "9052609674208927140451156",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 1460,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "38642668086510080152859576",
+        "quote_reserve_units": "58151058458",
+        "genesis_used": "57770184286349202937389638",
+        "external_deposits": "40000000000",
+        "external_buys": "50000000000",
+        "sell_payouts": "31848941542",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "476322875430916863090919",
+        "hybrid_remaining": "11349677124569083136909081",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 1825,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "41161433664616244399760623",
+        "quote_reserve_units": "64541320363",
+        "genesis_used": "61092795182109596677879064",
+        "external_deposits": "45000000000",
+        "external_buys": "60000000000",
+        "sell_payouts": "40458679637",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "541115760665919297881576",
+        "hybrid_remaining": "13650084239334080702118424",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 2190,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "43764762679410000324521355",
+        "quote_reserve_units": "70629020141",
+        "genesis_used": "64281561187601259414329598",
+        "external_deposits": "50000000000",
+        "external_buys": "70000000000",
+        "sell_payouts": "49370979859",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "603705828984694417780570",
+        "hybrid_remaining": "15952694171015305582219430",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 2555,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ],
+    "16180": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "30797158122736910969703450",
+        "quote_reserve_units": "26204801689",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "10000000000",
+        "sell_payouts": "3795198311",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "243378075019958028102447",
+        "hybrid_remaining": "2121821924980041971897553",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 365,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "32256133059570660432388643",
+        "quote_reserve_units": "35698611807",
+        "genesis_used": "45876243309955031304740711",
+        "external_deposits": "25000000000",
+        "external_buys": "20000000000",
+        "sell_payouts": "9301388193",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "408208568539574649123658",
+        "hybrid_remaining": "4322191431460425350876342",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 730,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "34201310272828197956969831",
+        "quote_reserve_units": "43978733429",
+        "genesis_used": "50394084680644644859044689",
+        "external_deposits": "30000000000",
+        "external_buys": "30000000000",
+        "sell_payouts": "16021266571",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "542750538878370080401864",
+        "hybrid_remaining": "6552849461121629919598136",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 1095,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "36440830475081367391389743",
+        "quote_reserve_units": "51413400252",
+        "genesis_used": "54282476592617662807252166",
+        "external_deposits": "35000000000",
+        "external_buys": "40000000000",
+        "sell_payouts": "23586599748",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "662121593974859531403687",
+        "hybrid_remaining": "8798678406025140468596313",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 1460,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "38865546168914264469605273",
+        "quote_reserve_units": "58256584381",
+        "genesis_used": "57826380545329271860020963",
+        "external_deposits": "40000000000",
+        "external_buys": "50000000000",
+        "sell_payouts": "31743415619",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "772793657340035397690600",
+        "hybrid_remaining": "11053206342659964602309400",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 1825,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "41412330974320355060113130",
+        "quote_reserve_units": "64680655555",
+        "genesis_used": "61162101870384333404687707",
+        "external_deposits": "45000000000",
+        "external_buys": "60000000000",
+        "sell_payouts": "40319344445",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "878042151879652115784272",
+        "hybrid_remaining": "13313157848120347884215728",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 2190,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "44042802501391188286635234",
+        "quote_reserve_units": "70803043348",
+        "genesis_used": "64363393710964562590346672",
+        "external_deposits": "50000000000",
+        "external_buys": "70000000000",
+        "sell_payouts": "49196956652",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "979708892843364991791606",
+        "hybrid_remaining": "15576691107156635008208394",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 2555,
+          "31410": 0
+        }
+      }
+    ],
+    "31410": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "30984762484288805802130251",
+        "quote_reserve_units": "26217472858",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "10000000000",
+        "sell_payouts": "3782527142",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "473819216998840857016364",
+        "hybrid_remaining": "1891380783001159142983636",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 365
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "32563529875839483007770949",
+        "quote_reserve_units": "35749741621",
+        "genesis_used": "45909181760597134552801652",
+        "external_deposits": "25000000000",
+        "external_buys": "20000000000",
+        "sell_payouts": "9250258379",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "796019760626547957805763",
+        "hybrid_remaining": "3934380239373452042194237",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 730
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "34601825359224558556388731",
+        "quote_reserve_units": "44088000062",
+        "genesis_used": "50463554519575498388033097",
+        "external_deposits": "30000000000",
+        "external_buys": "30000000000",
+        "sell_payouts": "15911999938",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "1059477546257656437839857",
+        "hybrid_remaining": "6036122453742343562160143",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 1095
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "36921851175907083771445111",
+        "quote_reserve_units": "51593658425",
+        "genesis_used": "54387731768550816010639566",
+        "external_deposits": "35000000000",
+        "external_buys": "40000000000",
+        "sell_payouts": "23406341575",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "1293405628240617444285680",
+        "hybrid_remaining": "8167394371759382555714320",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 1460
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "39420409433356429570830604",
+        "quote_reserve_units": "58515573083",
+        "genesis_used": "57965870274621204618815215",
+        "external_deposits": "40000000000",
+        "external_buys": "50000000000",
+        "sell_payouts": "31484426917",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "1510346580808995787569512",
+        "hybrid_remaining": "10315653419191004212430488",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 1825
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "42037270696334504003155834",
+        "quote_reserve_units": "65022724033",
+        "genesis_used": "61334239356253670459637766",
+        "external_deposits": "45000000000",
+        "external_buys": "60000000000",
+        "sell_payouts": "39977275967",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "1716663878462453727438186",
+        "hybrid_remaining": "12474536121537546272561814",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 2190
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "44735598784730118245281892",
+        "quote_reserve_units": "71230414301",
+        "genesis_used": "64566745477882776893290387",
+        "external_deposits": "50000000000",
+        "external_buys": "70000000000",
+        "sell_payouts": "48769585699",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "1915944092602384136136807",
+        "hybrid_remaining": "14640455907397615863863193",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 2555
+        }
+      }
+    ]
+  },
+  "growth": {
+    "0": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "18454076987933590451745658",
+        "quote_reserve_units": "43574587459",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "40000000000",
+        "sell_payouts": "16425412541",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "2365200000000000000000000",
+        "effective_buy_counts": {
+          "0": 365,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "17720778935572097623795656",
+        "quote_reserve_units": "56617516224",
+        "genesis_used": "42117527447081090041048650",
+        "external_deposits": "25000000000",
+        "external_buys": "80000000000",
+        "sell_payouts": "48382483776",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "4730400000000000000000000",
+        "effective_buy_counts": {
+          "0": 730,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "18602289419982022894069102",
+        "quote_reserve_units": "64117105994",
+        "genesis_used": "43682482969455304605798440",
+        "external_deposits": "30000000000",
+        "external_buys": "120000000000",
+        "sell_payouts": "85882894006",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "7095600000000000000000000",
+        "effective_buy_counts": {
+          "0": 1095,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "19872901579210292517657445",
+        "quote_reserve_units": "69981493508",
+        "genesis_used": "45133132459290575889086821",
+        "external_deposits": "35000000000",
+        "external_buys": "160000000000",
+        "sell_payouts": "125018506492",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "9460800000000000000000000",
+        "effective_buy_counts": {
+          "0": 1460,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "21255354477118142852797002",
+        "quote_reserve_units": "75352521225",
+        "genesis_used": "46553000811838560818386785",
+        "external_deposits": "40000000000",
+        "external_buys": "200000000000",
+        "sell_payouts": "164647478775",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "11826000000000000000000000",
+        "effective_buy_counts": {
+          "0": 1825,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "22673454910826148165182638",
+        "quote_reserve_units": "80564546845",
+        "genesis_used": "47963395190923130251305385",
+        "external_deposits": "45000000000",
+        "external_buys": "240000000000",
+        "sell_payouts": "204435453155",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "14191200000000000000000000",
+        "effective_buy_counts": {
+          "0": 2190,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "24103826936624605211565190",
+        "quote_reserve_units": "85721610390",
+        "genesis_used": "49370556020267093041467011",
+        "external_deposits": "50000000000",
+        "external_buys": "280000000000",
+        "sell_payouts": "244278389610",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "0",
+        "hybrid_remaining": "16556400000000000000000000",
+        "effective_buy_counts": {
+          "0": 2555,
+          "3141": 0,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ],
+    "3141": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "18512624982774728408921587",
+        "quote_reserve_units": "43606351296",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "40000000000",
+        "sell_payouts": "16393648704",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "102689549327389261465982",
+        "hybrid_remaining": "2262510450672610738534018",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 365,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "17794811968850761253913858",
+        "quote_reserve_units": "56725891561",
+        "genesis_used": "42122698234611627205394148",
+        "external_deposits": "25000000000",
+        "external_buys": "80000000000",
+        "sell_payouts": "48274108439",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "146923230546268429409385",
+        "hybrid_remaining": "4583476769453731570590615",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 730,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "18692377621300598111429076",
+        "quote_reserve_units": "64303661718",
+        "genesis_used": "43691189401446366948402862",
+        "external_deposits": "30000000000",
+        "external_buys": "120000000000",
+        "sell_payouts": "85696338282",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "184347088041616317244265",
+        "hybrid_remaining": "6911252911958383682755735",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 1095,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "19980781390083654095859985",
+        "quote_reserve_units": "70239489403",
+        "genesis_used": "45144635217897298013515576",
+        "external_deposits": "35000000000",
+        "external_buys": "160000000000",
+        "sell_payouts": "124760510597",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "220185570501568382309326",
+        "hybrid_remaining": "9240614429498431617690674",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 1460,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "21382059710747289073259767",
+        "quote_reserve_units": "75677429819",
+        "genesis_used": "46566967694963272713612158",
+        "external_deposits": "40000000000",
+        "external_buys": "200000000000",
+        "sell_payouts": "164322570181",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "255575203742723442451500",
+        "hybrid_remaining": "11570424796257276557548500",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 1825,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "22819503683834357996014762",
+        "quote_reserve_units": "80954054346",
+        "genesis_used": "47979678179574563597577728",
+        "external_deposits": "45000000000",
+        "external_buys": "240000000000",
+        "sell_payouts": "204045945654",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "290824141993434019452896",
+        "hybrid_remaining": "13900375858006565980547104",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 2190,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "24269467191583996399169022",
+        "quote_reserve_units": "86174612420",
+        "genesis_used": "49389088978587984883699237",
+        "external_deposits": "50000000000",
+        "external_buys": "280000000000",
+        "sell_payouts": "243825387580",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "326026198431361788245260",
+        "hybrid_remaining": "16230373801568638211754740",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 2555,
+          "10000": 0,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ],
+    "10000": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "18641132820511145671897712",
+        "quote_reserve_units": "43675528032",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "40000000000",
+        "sell_payouts": "16324471968",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "327905465290410082683864",
+        "hybrid_remaining": "2037294534709589917316136",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 365,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "17957486774819023429678634",
+        "quote_reserve_units": "56962116705",
+        "genesis_used": "42134047790659020746318165",
+        "external_deposits": "25000000000",
+        "external_buys": "80000000000",
+        "sell_payouts": "48037883295",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "469478684257482012950876",
+        "hybrid_remaining": "4260921315742517987049124",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 730,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "18890319599691990672676070",
+        "quote_reserve_units": "64710706382",
+        "genesis_used": "43710313545302471142802043",
+        "external_deposits": "30000000000",
+        "external_buys": "120000000000",
+        "sell_payouts": "85289293618",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "589174312440153408384967",
+        "hybrid_remaining": "6506425687559846591615033",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 1095,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "20217749057153383448407148",
+        "quote_reserve_units": "70802756855",
+        "genesis_used": "45169911242179609728746592",
+        "external_deposits": "35000000000",
+        "external_buys": "160000000000",
+        "sell_payouts": "124197243145",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "703733490807845893189467",
+        "hybrid_remaining": "8757066509192154106810533",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 1460,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "21660314443870567157543065",
+        "quote_reserve_units": "76387005850",
+        "genesis_used": "46597662784295277496441113",
+        "external_deposits": "40000000000",
+        "external_buys": "200000000000",
+        "sell_payouts": "163612994150",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "816823660086541644619594",
+        "hybrid_remaining": "11009176339913458355380406",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 1825,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "23140188520766573824742670",
+        "quote_reserve_units": "81804828247",
+        "genesis_used": "48015463770395229937340659",
+        "external_deposits": "45000000000",
+        "external_buys": "240000000000",
+        "sell_payouts": "203195171753",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "929448002691647885215173",
+        "hybrid_remaining": "13261751997308352114784827",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 2190,
+          "16180": 0,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "24633133714673524960218065",
+        "quote_reserve_units": "87164124523",
+        "genesis_used": "49429817239294248492891632",
+        "external_deposits": "50000000000",
+        "external_buys": "280000000000",
+        "sell_payouts": "242835875477",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "1041915021298609113822787",
+        "hybrid_remaining": "15514484978701390886177213",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 2555,
+          "16180": 0,
+          "31410": 0
+        }
+      }
+    ],
+    "16180": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "18757695043135575547426781",
+        "quote_reserve_units": "43737638436",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "40000000000",
+        "sell_payouts": "16262361564",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "531975220516473907580471",
+        "hybrid_remaining": "1833224779483526092419529",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 365,
+          "31410": 0
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "18105252943118742120619080",
+        "quote_reserve_units": "57174444246",
+        "genesis_used": "42144342460394056144625950",
+        "external_deposits": "25000000000",
+        "external_buys": "80000000000",
+        "sell_payouts": "47825555754",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "762137538662844428354084",
+        "hybrid_remaining": "3968262461337155571645916",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 730,
+          "31410": 0
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "19070109450494432896625685",
+        "quote_reserve_units": "65077053228",
+        "genesis_used": "43727676866341116106243044",
+        "external_deposits": "30000000000",
+        "external_buys": "120000000000",
+        "sell_payouts": "84922946772",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "956613409449095906469018",
+        "hybrid_remaining": "6138986590550904093530982",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 1095,
+          "31410": 0
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "20432908582344706046905836",
+        "quote_reserve_units": "71310117642",
+        "genesis_used": "45192871470626712669843004",
+        "external_deposits": "35000000000",
+        "external_buys": "160000000000",
+        "sell_payouts": "123689882358",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "1142647397386093997895643",
+        "hybrid_remaining": "8318152602613906002104357",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 1460,
+          "31410": 0
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "21912884900377432192124360",
+        "quote_reserve_units": "77026417970",
+        "genesis_used": "46625550959736838491482428",
+        "external_deposits": "40000000000",
+        "external_buys": "200000000000",
+        "sell_payouts": "162973582030",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "1326245217497816979724118",
+        "hybrid_remaining": "10499754782502183020275882",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 1825,
+          "31410": 0
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "23431213143153672053941036",
+        "quote_reserve_units": "82571619610",
+        "genesis_used": "48047977542582219649489584",
+        "external_deposits": "45000000000",
+        "external_buys": "240000000000",
+        "sell_payouts": "202428380390",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "1509062564233005686453331",
+        "hybrid_remaining": "12682137435766994313546669",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 2190,
+          "31410": 0
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "24963121355876492337639919",
+        "quote_reserve_units": "88056022341",
+        "genesis_used": "49466819346450384810573860",
+        "external_deposits": "50000000000",
+        "external_buys": "280000000000",
+        "sell_payouts": "241943977659",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "1691613177340653193955736",
+        "hybrid_remaining": "14864786822659346806044264",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 2555,
+          "31410": 0
+        }
+      }
+    ],
+    "31410": [
+      {
+        "year": 1,
+        "inpi_reserve_units": "19041169779823758712467510",
+        "quote_reserve_units": "43884432350",
+        "genesis_used": "40000000000000000000000000",
+        "external_deposits": "20000000000",
+        "external_buys": "40000000000",
+        "sell_payouts": "16115567650",
+        "hybrid_funded": "2365200000000000000000000",
+        "hybrid_spent": "1019865748362954644243101",
+        "hybrid_remaining": "1345334251637045355756899",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 6,
+          "31410": 359
+        }
+      },
+      {
+        "year": 2,
+        "inpi_reserve_units": "18469162283152268930733167",
+        "quote_reserve_units": "57685255052",
+        "genesis_used": "42169467480855287708018800",
+        "external_deposits": "25000000000",
+        "external_buys": "80000000000",
+        "sell_payouts": "47314744948",
+        "hybrid_funded": "4730400000000000000000000",
+        "hybrid_spent": "1471917462541151984961955",
+        "hybrid_remaining": "3258482537458848015038045",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 6,
+          "31410": 724
+        }
+      },
+      {
+        "year": 3,
+        "inpi_reserve_units": "19514586247477681475212343",
+        "quote_reserve_units": "65965457477",
+        "genesis_used": "43770323909981184964416803",
+        "external_deposits": "30000000000",
+        "external_buys": "120000000000",
+        "sell_payouts": "84034542523",
+        "hybrid_funded": "7095600000000000000000000",
+        "hybrid_spent": "1853353056861738826604415",
+        "hybrid_remaining": "5242246943138261173395585",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 6,
+          "31410": 1089
+        }
+      },
+      {
+        "year": 4,
+        "inpi_reserve_units": "20965644996847478044653764",
+        "quote_reserve_units": "72546068023",
+        "genesis_used": "45249475802036339753471822",
+        "external_deposits": "35000000000",
+        "external_buys": "160000000000",
+        "sell_payouts": "122453931977",
+        "hybrid_funded": "9460800000000000000000000",
+        "hybrid_spent": "2217779315296920797131031",
+        "hybrid_remaining": "7243020684703079202868969",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 6,
+          "31410": 1454
+        }
+      },
+      {
+        "year": 5,
+        "inpi_reserve_units": "22538780703503278807778582",
+        "quote_reserve_units": "78588308883",
+        "genesis_used": "46694464177574524091538092",
+        "external_deposits": "40000000000",
+        "external_buys": "200000000000",
+        "sell_payouts": "161411691117",
+        "hybrid_funded": "11826000000000000000000000",
+        "hybrid_spent": "2577190431322322782747784",
+        "hybrid_remaining": "9248809568677677217252216",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 6,
+          "31410": 1819
+        }
+      },
+      {
+        "year": 6,
+        "inpi_reserve_units": "24152835975864560702619245",
+        "quote_reserve_units": "84447909353",
+        "genesis_used": "48128442146044259409928159",
+        "external_deposits": "45000000000",
+        "external_buys": "240000000000",
+        "sell_payouts": "200552090647",
+        "hybrid_funded": "14191200000000000000000000",
+        "hybrid_spent": "2934955202746849538554863",
+        "hybrid_remaining": "11256244797253150461445137",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 6,
+          "31410": 2184
+        }
+      },
+      {
+        "year": 7,
+        "inpi_reserve_units": "25781750259636234853097089",
+        "quote_reserve_units": "90240979011",
+        "genesis_used": "49558485598920250272506787",
+        "external_deposits": "50000000000",
+        "external_buys": "280000000000",
+        "sell_payouts": "239759020989",
+        "hybrid_funded": "16556400000000000000000000",
+        "hybrid_spent": "3292141372931064738593476",
+        "hybrid_remaining": "13264258627068935261406524",
+        "effective_buy_counts": {
+          "0": 0,
+          "3141": 0,
+          "10000": 0,
+          "16180": 6,
+          "31410": 2549
+        }
+      }
+    ]
+  }
+}
