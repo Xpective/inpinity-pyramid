@@ -14,12 +14,13 @@ import (
 
  "github.com/cometbft/cometbft/crypto/ed25519"
  cmt "github.com/cometbft/cometbft/types"
+ clienttypes "github.com/cosmos/ibc-go/v11/modules/core/02-client/types"
  commitment "github.com/cosmos/ibc-go/v11/modules/core/23-commitment/types"
  host "github.com/cosmos/ibc-go/v11/modules/core/24-host"
 )
 
 const reportLimit=16*1024*1024
-const source="inpinity-pyramid-1"
+const source="inpinity-native-release-review"
 const destination="inpinity-ibc-review-destination-1"
 
 type anchorEntry struct {
@@ -139,7 +140,7 @@ func expected(a artifact)([]expectedProof,error){
  p:=a.Packet
  src,dst:=source,destination
  if p.Source=="b"{src,dst=dst,src}else if p.Source!="a"{return nil,fmt.Errorf("packet source")}
- if p.Sequence==0||p.Revision!=1||p.Height==0{return nil,fmt.Errorf("fixture packet timeout")}
+ if p.Sequence==0||p.Revision!=clienttypes.ParseChainID(dst)||p.Height==0{return nil,fmt.Errorf("fixture packet timeout")}
  data,e:=unhex(a.Data,4096);if e!=nil||len(data)==0||hash(data)!=p.DataHash{return nil,fmt.Errorf("packet data")}
  ack,e:=unhex(a.Ack,4096);if e!=nil{return nil,e}
  raw:=make([]byte,24)
