@@ -3952,3 +3952,8 @@ New CI pending; no public node deployment or live action.
 Certification 34 final Go CI failed only isolated AI cold successor (51412168489, job 158858879713): private lesson snapshot shadowed the subprocess log file handle, causing AttributeError dict.fileno. Rename the log binding and preserve the private snapshot object. Revised CI remains pending. Certification 35 repository checks 51415785373 passed; Go failed at untagged AI helper as recorded above.
 
 Certification 36 repository run 51417525017 caught a Handler/Server reference error in the new validator-monitor route. Corrected to use the server-owned pinned verifier. Final CI pending.
+
+
+### T1.3–T1.5 — bounded risk windows and adversarial regression candidate (23.12.2026)
+
+See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). Previous 3a847f2 CI successful, but new hybrid Python files were not in explicit CI selection; existing ci.yml now includes both suites. Deterministic offline 100-ordinal risk windows, 3-confirmation upward ladder, immediate safe downgrade, stale/replay/gap checks, current route depth check and caller-carried global budget, actual reward/halving/cap-tail helper. Independent JS BigInt 640 repeated round trips reconciled, none individually profitable; subsidy consumption still possible. Regression candidates for public LP, split buys, depeg, price decline, shared budgets. Thresholds illustrative, observations not authenticated, no persistent owner/MEV proof. Dynamic seven-year policy integration, fee parity, native integration and independent acceptance open. New CI pending. No live change or formal gate closure.
