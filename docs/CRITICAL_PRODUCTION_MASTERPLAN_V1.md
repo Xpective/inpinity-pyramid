@@ -3015,3 +3015,16 @@ No ordinary daemon or live state change. New CI pending.
 ### LV23–LV25 — produktfinanzierte Liquidität und Sicherheitsreserve (23.12.2026)
 
 Der Projektinhaber bestätigt die korrigierten LV23–LV25 als Entwicklungsanforderungen in der [zentralen Liquiditäts-MD](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md#13-produktfinanzierte-liquidität-validator-sicherheit-und-auktionen--lv23lv25). Gesamt 45 lokale L/LV-Referenzen, vorhandene Ideen 399/400 und F/H-Gates wiederverwenden. Reihenfolge: Foundation zuerst; Variante A und getrennte Vaults; atomare Matching-/Depth-/Proof-Abnahme; Creator-Pools und tatsächliche Serviceeinnahmen; eigenständig gedeckter Validator-Sicherheitsfonds. Darlehen und öffentliche Token-Auktionen optional P2 mit eigener Rechts-/Sicherheits-/Governance-Freigabe, keine Mainnet-Foundation-Blocker. Keine neue Emission, keine doppelte LP-/Quote-Buchung, kein Zugriff auf fremde Ansprüche, keine Preisstützung. T1–T3 gelten auch für LV23–LV25; nur Offline-Rechenbeispiele, vollständige Tests offen. Keine wirtschaftliche Aktivierung oder Änderung der laufenden Chain.
+
+
+### Separate-process IBC compile correction
+0388334 and 0f3a70d repository CI and five of six Go jobs passed;
+Go jobs 158543138218 and 158543789201 failed compiling tagged tests:
+IBC-Go v11 exported.ClientState has no GetLatestHeight method. Neither
+new process test was executed. Assert decoded concrete Tendermint
+ClientState, validate chain identity and state, compare LatestHeight
+field. Give process test its own native_ibc_process_review build tag
+and CI invocation so compilation cannot prevent the established
+native_ibc_review HTTP suite from running. Preserve f3c65d7
+including AI checkpoint archive work. No proof relaxation or live
+changes. Re-run both tests; process evidence and full CI pending.

@@ -1,4 +1,4 @@
-//go:build native_ibc_review
+//go:build native_ibc_process_review
 
 package app
 
@@ -301,7 +301,10 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
     sh:=header(dst,at+1)
     raw:=proof(dst,at,ibcexported.StoreKey,host.FullClientStateKey(id),sh.AppHash)
     state,err:=clienttypes.UnmarshalClientState(cdc,raw);require.NoError(t,err)
-    require.Equal(t,expected,state.GetLatestHeight())
+    tm,ok:=state.(*ibctm.ClientState);require.True(t,ok,"unexpected client type")
+    require.NotNil(t,tm);require.Equal(t,src.spec.Network,tm.ChainId)
+    require.NoError(t,tm.Validate())
+    require.Equal(t,expected,tm.LatestHeight)
    }
    readClient(ch,trusted)
    pv,err:=src.vals.ToProto();require.NoError(t,err);pv.TotalVotingPower=src.vals.TotalVotingPower()
