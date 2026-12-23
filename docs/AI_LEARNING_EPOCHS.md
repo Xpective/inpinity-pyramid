@@ -2349,3 +2349,78 @@ verification, production scheduling or independently verified
 latest tip. Next 50D: separately labelled local recovery and
 learning status with actual local evidence and privacy boundary.
 F1–F6 and H1–H10 remain binding; no P0 closure.
+
+
+### Phase 50D — Local Knowledge Health Center
+
+50C 17621d1 repository CI 51271979923 passed, including Node
+timeline and mobile browser regressions. Ordinary Go and both
+native network jobs passed; isolated AI network job 51271979916
+still running at review. Preserve concurrent P0 through d04c680.
+No live migration.
+
+**Super-Idee — Recovery-First Health Lens:** inspect the contents
+of an explicitly selected coordinated backup only after rerunning
+its existing full five-component verifier. For an encrypted
+backup rerun age authentication and the complete coordinated
+semantic replay with independently retained ciphertext, capture
+and manifest pins and the selected local identity file. This
+is a local verification action, not an always-on live status
+probe. Verification can use temporary plaintext and significant
+space/time; use protected local storage and TMPDIR. No new
+persistent plaintext recovery directory is created. No live
+database or application state is inspected or activated.
+
+Project only fixed aggregate fields: selected dictionary sources,
+accepted/rejected entries, lesson ledger version and conflicting
+labels, memory records/recall artifacts/other unresolved records,
+visual server inclusion and optional browser example count,
+selected model reports/baseline/evolved counts. Exact decimal
+strings preserve counts; null browser example count means not
+selected, not zero. Model counts must balance. These counts
+are not intelligence scores, accuracy, verified learning
+improvement or a comparison to currently running state. The
+local review timestamp is reported wall-clock time, not an
+authenticated historical capture time. No private pins, keys,
+nonce, source labels, filenames, original content or model
+weights are exported. Counts and time themselves may be
+sensitive; report is private-local-aggregate, not public evidence.
+Do not commit, upload or send it unless intentionally disclosed.
+
+From repository root, explicit local action:
+```bash
+python3 -B chain/ai-engine/knowledge_health.py coordinated \
+  --root PACKAGE --expect-capture CAPTURE_PIN \
+  --expect-manifest MANIFEST_PIN --output NEW_HEALTH.json
+python3 -B chain/ai-engine/knowledge_health.py encrypted \
+  --archive BACKUP.age --identity KEYFILE --expect-ciphertext CIPHER_PIN \
+  --expect-capture CAPTURE_PIN --expect-manifest MANIFEST_PIN \
+  --output NEW_HEALTH.json
+```
+Original pins must be retained independently; output uses the
+existing exclusive private writer and returns a detached
+domain-separated health_sha256. For coordinated mode output
+must be outside the source package. Run encrypted mode with
+a recovery identity to verify that particular recipient.
+No automatic key selection or transfer. Existing private
+archive and opening formats remain unchanged.
+
+Open /explorer/knowledge-history.html and import the small health
+report and its independent pin into the separate Knowledge
+Health section. Browser checks canonical ASCII profile, fixed
+field allowlist, count bounds, mode consistency, limitations
+and WebCrypto digest. It does NOT decrypt or replay the archive
+or independently authenticate the report producer; a forged
+report with a new hash is not genuine recovery evidence.
+No server API, upload, auto-refresh, public dashboard join or
+on-chain binding. File/pin changes clear derived data immediately.
+
+New real synthetic coordinated capture/replay and age recovery
+recipient tests check metric equality, wrong key/pin rejection,
+private fields excluded and exclusive output. Node and mobile
+Chromium tests check exact count parsing, missing browser
+coverage, false live-state claims, tampering and stale removal.
+New CI required. Next: explicit reviewed local orchestration
+of capture, seal, recovery verification and proof-backed outbox;
+production autonomy and admission require separate policy and
+network acceptance. F1–F6 and H1–H10 remain binding; no P0 closure.

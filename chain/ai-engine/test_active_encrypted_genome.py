@@ -39,6 +39,20 @@ class EncryptedGenomeTests(unittest.TestCase):
         return g.open_vault(path or self.archive,expected or self.pin,self.cp,self.mp,
                             key or self.keys[0],destination)
 
+    def test_health_projection_after_actual_decryption(self):
+        import knowledge_health as health
+        from knowledge import continuity as continuity
+        body=health.inspect_encrypted(self.archive,self.pin,self.cp,self.mp,self.keys[1])
+        self.assertTrue(body["encrypted_archive_authenticated"])
+        self.assertEqual(body["source_mode"],"encrypted")
+        plain=health.inspect_coordinated(self.package,self.cp,self.mp)
+        self.assertEqual(body["components"],plain["components"])
+        raw=continuity.canonical(body)
+        for secret in (self.pin,self.cp,self.mp,str(self.root),self.recipients[0]):
+            self.assertNotIn(secret.encode(),raw)
+        with self.assertRaises(ValueError):
+            health.inspect_encrypted(self.archive,self.pin,self.cp,self.mp,self.keys[2])
+
     def test_real_age_roundtrip_and_recovery_recipient(self):
         self.assertTrue(self.report["encrypted"])
         self.assertFalse(self.report["decryption_tested"])

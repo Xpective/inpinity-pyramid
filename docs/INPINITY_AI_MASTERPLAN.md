@@ -1429,3 +1429,8 @@ Two explicit loopback RPC sources supply shared signed headers and exact public/
 ### Phase 50C — Sparse Epoch Lens
 
 Existing Knowledge Evolution explorer gains bounded exact 12-window pages, direct jumps, four evidence-relative statuses, selected record/predecessor details and cumulative distinct observed-head bars. No changed report schema, interpolated history or inferred learning progress. Node and mobile browser regression tests added; new CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-50c--exact-knowledge-evolution-timeline).
+
+
+### Phase 50D — Recovery-First Health Lens
+
+Explicit coordinated or encrypted backup replay produces a minimal private-local aggregate health projection. Existing Knowledge History Center gets separate integrity-only import for five component metrics, with no private pins, contents or keys. No live-state or learning-improvement assertion. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-50d--local-knowledge-health-center).

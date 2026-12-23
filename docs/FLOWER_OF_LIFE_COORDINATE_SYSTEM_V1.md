@@ -770,3 +770,8 @@ Collect shared signed headers and both namespace proofs from two selected local 
 ### 50C. Sparse Knowledge Epoch Lens
 
 Exact paged 100-block windows, observed records versus referenced predecessors, declared gap intervals and unknown entries; detail selection and distinct observed-head bars. The view inherits the existing report integrity-only browser boundary and never fabricates full history or learning progress. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-50c--exact-knowledge-evolution-timeline).
+
+
+### 50D. Local Knowledge Health Center
+
+Selected verified coordinated or encrypted backup replay yields an allowlisted aggregate report for five components, separate from blockchain observation reports. Private contents and pins excluded; counts remain potentially sensitive. Browser verifies report integrity only. No live-state, intelligence improvement, chain binding or migration claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-50d--local-knowledge-health-center).

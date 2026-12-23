@@ -325,6 +325,44 @@ def run():
             expect(page.locator("#ke-detail")).to_be_empty()
             expect(page.locator("#ke-chart")).to_be_empty()
             print("PASS mobile knowledge timeline, detail selection, cumulative bars and stale data removal")
+            # Synthetic display report, not a local backup replay.
+            hs="inpinity.private-knowledge-health.v1"
+            health={"schema":hs,"classification":"private-local-aggregate","source_mode":"encrypted",
+                    "reviewed_at":"2026-01-01T00:00:00+00:00","selected_components_replayed":True,
+                    "encrypted_archive_authenticated":True,
+                    "components":{"dictionary":{"sources":"1","accepted":"150","rejected":"0"},
+                                  "lessons":{"version":"1","conflicts":"0"},
+                                  "memory":{"records":"2","recall_artifacts":"1","unresolved_other_records":"0"},
+                                  "models":{"reports":"2","baselines":"1","evolved":"1"},
+                                  "visual":{"server_included":True,"browser_examples":None}}}
+            for flag in ("full_ai_state","live_state_verified","learning_improvement_verified",
+                         "historical_capture_time_independently_verified","chain_binding_verified",
+                         "continuous_backup_availability_verified","live_activation","stored_on_chain"):
+                health[flag]=False
+            raw=json.dumps(health,sort_keys=True,separators=(",",":")).encode()
+            pin=hashlib.sha256(hs.encode()+b"\x00"+raw).hexdigest()
+            page.locator("#health-file").set_input_files(dict(name="health.json",mimeType="application/json",buffer=raw))
+            page.locator("#health-pin").fill(pin)
+            page.locator("#health-load").click()
+            expect(page.locator("#health-status")).to_contain_text("Browser did NOT decrypt")
+            expect(page.locator("#health-components section")).to_have_count(5)
+            expect(page.locator('[data-metric="dictionary.accepted"]')).to_have_text("150")
+            expect(page.locator('[data-metric="visual.browser_examples"]')).to_have_text("Not selected")
+            page.locator("#health-pin").fill("0"*64)
+            expect(page.locator("#health-view")).to_be_hidden()
+            expect(page.locator("#health-components")).to_be_empty()
+            page.locator("#health-load").click()
+            expect(page.locator("#health-status")).to_contain_text("Health report rejected")
+            health["live_state_verified"]=True
+            raw=json.dumps(health,sort_keys=True,separators=(",",":")).encode()
+            pin=hashlib.sha256(hs.encode()+b"\x00"+raw).hexdigest()
+            page.locator("#health-file").set_input_files(dict(name="forged-health.json",mimeType="application/json",buffer=raw))
+            page.locator("#health-pin").fill(pin)
+            page.locator("#health-load").click()
+            expect(page.locator("#health-status")).to_contain_text("Health report rejected")
+            expect(page.locator("#health-view")).to_be_hidden()
+            print("PASS mobile private aggregate health report and false live-state claim rejection")
+
 
 
             assert not errors, errors
