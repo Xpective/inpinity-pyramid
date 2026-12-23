@@ -57,6 +57,24 @@ func TestLiquidityOrderReview(t *testing.T){
  if _,_,n,e=ReviewAuthorizedLiquidityBuy(strict,sign(strict),key,id,1,14000,p,s,pool,risk,false);e==nil||n!=1{t.Fatal("unauthorized fallback or nonce change")}
  tooHigh:=o;tooHigh.MinimumOutput=pool.BaseReserve
  if _,_,n,e=ReviewAuthorizedLiquidityBuy(tooHigh,sign(tooHigh),key,id,1,14000,p,s,pool,risk,true);e==nil||n!=1{t.Fatal("slippage or nonce change")}
+ // The protected wrapper shares the same budget, signed order and nonce.
+ governance:=id;governance.Owner="governance"
+ circuit:=LiquidityCircuit{Identity:governance}
+ view:=LiquidityProtectionView{true,true,true,true,true}
+ call:=func(order LiquidityOrder,ctr LiquidityCircuit,v LiquidityProtectionView,gov LiquidityOrderIdentity)(LiquidityBuyReview,string,uint64,error){
+  return ReviewProtectedAuthorizedLiquidityBuy(order,sign(order),key,id,1,14000,p,s,pool,risk,ctr,gov,pool.Shares,pool.LockedShares,v)
+ }
+ protected,proof,nonce,e:=call(o,circuit,view,governance)
+ if e!=nil||protected!=b||proof!=receipt||nonce!=2{t.Fatal("protected parity",protected,e)}
+ paused,e:=circuit.Trip(governance,13901,true);if e!=nil{t.Fatal(e)}
+ fallback,_,nonce,e:=call(o,paused,view,governance)
+ if e!=nil||fallback!=normal||fallback.Budget!=s||nonce!=2{t.Fatal("paused fallback",fallback,e)}
+ if _,_,nonce,e=call(strict,paused,view,governance);e==nil||nonce!=1{t.Fatal("paused strict order")}
+ view.EnforcedProtocolLock=false
+ fallback,_,nonce,e=call(o,circuit,view,governance)
+ if e!=nil||fallback!=normal||nonce!=2{t.Fatal("unproved lock",fallback,e)}
+ foreign:=governance;foreign.PoolID="foreign"
+ if _,_,nonce,e=call(o,circuit,view,foreign);e==nil||nonce!=1{t.Fatal("foreign circuit")}
  c.PoolID="foreign"
  if _,_,_,e=ReviewAuthorizedLiquidityBuy(o,sig,key,id,1,14000,p,s,pool,risk,true);e==nil{t.Fatal("foreign risk")}
 }

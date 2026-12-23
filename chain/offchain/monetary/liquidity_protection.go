@@ -22,7 +22,7 @@ func(c LiquidityCircuit) valid(expected LiquidityOrderIdentity)bool{
   !liquidityHash.MatchString(expected.GenesisHash)||!liquidityHash.MatchString(expected.PolicyHash){return false}
  if c.TrippedAt==0{return !c.Paused&&c.Healthy==0&&c.LastWindow==0}
  if c.LastWindow<c.TrippedAt&&c.Healthy!=0{return false}
- if c.Healthy>0&&(c.LastWindow<=c.TrippedAt||c.LastWindow-c.TrippedAt<uint64(c.Healthy-1)*100+1){return false}
+ if c.Healthy>0&&(c.LastWindow<=c.TrippedAt||c.LastWindow-c.TrippedAt<uint64(c.Healthy)*100){return false}
  if c.Paused{return true}
  return c.Healthy==3
 }
@@ -57,6 +57,7 @@ func(c LiquidityCircuit) ProtectedRate(expected LiquidityOrderIdentity,ordinal u
  if c.TrippedAt!=0&&(ordinal<=c.LastWindow){return 0}
  if risk.Cursor==nil{return 0}
  r:=risk.Cursor
+ if c.TrippedAt!=0&&r.EndOrdinal<c.LastWindow{return 0}
  if r.ChainID!=expected.ChainID||r.GenesisHash!=expected.GenesisHash||r.PolicyHash!=expected.PolicyHash||
  r.PoolID!=expected.PoolID||r.BaseDenom!=expected.BaseDenom||r.QuoteDenom!=expected.QuoteDenom{return 0}
  if ok,e:=ReviewLiquidityLPCoverage(pool,supply,custody);e!=nil||!ok{return 0}

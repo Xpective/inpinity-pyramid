@@ -79,3 +79,27 @@ func ReviewAuthorizedLiquidityBuy(o LiquidityOrder,signature,registeredKey strin
  if o.MaxRate!=0&&b.Rate==0&&!o.AllowNormalFallback{return empty,"",nextNonce,fmt.Errorf("normal fallback not authorized")}
  return b,id,next,nil
 }
+
+// ReviewProtectedAuthorizedLiquidityBuy is the opt-in stronger review
+// boundary. The circuit identity belongs to independently configured
+// governance, not the trader. It leaves the signed order unchanged and
+// delegates nonce/slippage/settlement to the existing order reviewer.
+// No new budget, mint, or public Msg; host must persist circuit and order
+// state atomically and authenticate current evidence and custody.
+func ReviewProtectedAuthorizedLiquidityBuy(o LiquidityOrder,signature,registeredKey string,
+ expected LiquidityOrderIdentity,nextNonce,ordinal uint64,p LiquidityBudgetPolicy,
+ s LiquidityBudgetState,snapshot LiquidityPoolSnapshot,risk LiquidityRiskReview,
+ circuit LiquidityCircuit,governance LiquidityOrderIdentity,lpSupply,lpCustody string,
+ view LiquidityProtectionView)(LiquidityBuyReview,string,uint64,error){
+ route:=governance;route.Owner=expected.Owner
+ if route!=expected||!circuit.valid(governance){return LiquidityBuyReview{},"",nextNonce,fmt.Errorf("circuit identity mismatch")}
+ rate:=circuit.ProtectedRate(governance,ordinal,risk,snapshot,o.Input,lpSupply,lpCustody,view)
+ // A stopped protected route can only proceed as an explicitly allowed
+ // normal swap. The original signed max rate remains an upper limit.
+ if rate==0{return ReviewAuthorizedLiquidityBuy(o,signature,registeredKey,expected,nextNonce,ordinal,p,s,snapshot,LiquidityRiskReview{},false)}
+ // Only tighten the reviewed rate. Reset pending fields in this temporary
+ // value so an earlier higher rung cannot bypass the additional ceiling.
+ safe:=risk
+ if rate<safe.Rate{safe.Rate=rate;safe.Pending=0;safe.Confirmations=0}
+ return ReviewAuthorizedLiquidityBuy(o,signature,registeredKey,expected,nextNonce,ordinal,p,s,snapshot,safe,true)
+}
