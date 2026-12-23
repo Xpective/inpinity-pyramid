@@ -157,3 +157,8 @@ Sicherheits- und Mainnet-Freigabe.
 ### Permanent Liquidity Growth Vault — Variante A (23.12.2026)
 
 Die zentrale [Liquiditäts-MD](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md#12-permanent-liquidity-growth-vault--bestätigte-variante-a) enthält jetzt die bestätigte Entwicklungsrichtung: 5 % innerhalb der bisherigen 45%-Validator-Emissionsallokation (42,75 F1 / 2,25 Permanent Vault bei 100 INPI Reward), 15 Mrd. absolute Zielobergrenze, getrennte Genesis-/Permanent-/Contributor-Bestände, atomare proportionale Paarung mit tatsächlich freier Quote. L01–L20 und LV01–LV22 gemeinsam berücksichtigen. Keine automatische Zuführung, keine Doppelzählung der AMM-Quote, kein Preisziel. 20k Genesis-Pilot und 50k/100-Nutzer-Deployment-Kandidaten unterscheiden; Akkumulationsbeginn und Cap-Buchungsregeln separat freigeben. Alle drei T-Phasen erweitert, keine produktive Aktivierung. Die älteren Seed-/Sale-Szenarien sind historische Alternativen.
+
+
+### LV23–LV25 — produktfinanzierte Liquidität und Sicherheitsreserve (23.12.2026)
+
+Die [zentrale Liquiditäts-MD](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md#13-produktfinanzierte-liquidität-validator-sicherheit-und-auktionen--lv23lv25) umfasst jetzt 45 lokale Anforderungen (L01–L20, LV01–LV25). LV23 trennt INPI/USDC-Matching von Creator-X/INPI und echte Nettoerlöse von LP-Beständen. LV24 spezifiziert einen getrennt finanzierten Validator-Sicherheitsfonds, keine Darlehen aus dem Permanent Vault. LV25 bleibt optionales, separat freizugebendes Auktionslabor mit Testassets; kein automatischer Tokenverkauf. Mathematisches Depth-Gate ergänzt die 50k-Zwischenschwelle. Variante A, Genesis-Waves und Contributor-Budget unverändert. T1–T3 erweitert; keine Aktivierung.
