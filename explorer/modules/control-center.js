@@ -32,13 +32,18 @@ if(typeof document!=="undefined")(() => {
   const el=id=>document.getElementById(id);
   const put=(id,v)=>{el(id).textContent=v;};
   const get=async(path,ai=false)=>{
-    const res=await fetch("/api/v1/"+path,{cache:"no-store",signal:AbortSignal.timeout(6000),
+    const res=await fetch("/api/v1/"+path,{cache:"no-store",signal:AbortSignal.timeout(path==="frontier"?12000:6000),
       headers:ai?{"X-Inpinity-AI":"1"}:{}});
     if(!res.ok)throw Error("HTTP "+res.status);
     return res.json();
   };
   const decimal=v=>typeof v==="string"&&/^(0|[1-9][0-9]{0,77})$/.test(v);
-  let busy=false;
+  let busy=false,frontierReport=null;
+  el("control-frontier-export").addEventListener("click",()=>{
+    if(!frontierReport)return;
+    const url=URL.createObjectURL(new Blob([JSON.stringify(frontierReport,null,2)],{type:"application/json"})),a=document.createElement("a");
+    a.href=url;a.download="frontier-evidence.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+  });
   async function refresh(){
     if(busy)return;
     busy=true;el("control-refresh").disabled=true;
@@ -46,10 +51,19 @@ if(typeof document!=="undefined")(() => {
     put("control-ai","Checking local options…");
     put("control-economy","Checking offline model…");
     put("control-security","Checking reference archive…");
+    frontierReport=null;el("control-frontier-export").disabled=true;put("control-frontier-pin","No paired checkpoint.");
     put("control-native-frontier","Checking native checkpoint…");put("control-canonical-frontier","Checking mathematical review…");put("control-frontier-gap","Separate evidence sources.");
     try{
-      const [node,model,studio,ref,native,canonical]=await Promise.allSettled([get("status"),get("tokenomics/distribution"),get("ai/studio",true),get("reference"),get("native/monetary"),get("ranges/canonical")]);
-      const f=FrontierOverview.summarize(native.status==="fulfilled"?native.value:null,canonical.status==="fulfilled"?canonical.value:null);
+      const [node,model,studio,ref,paired]=await Promise.allSettled([get("status"),get("tokenomics/distribution"),get("ai/studio",true),get("reference"),get("frontier")]);
+      const envelope=paired.status==="fulfilled"?paired.value:null,b=envelope?.body;
+      const valid=b?.schema==="inpinity.frontier-pair.study.v1"&&/^[a-f0-9]{64}$/.test(envelope.checkpoint_sha256)&&
+        ["atomic_consensus_snapshot","extension_admitted","learning_mutated","economic_rights","production_authorized"].every(k=>b[k]===false);
+      const f=FrontierOverview.summarize(valid?b.native:null,valid?b.canonical:null);
+      if(valid&&(b.native||b.canonical)){
+        frontierReport=envelope;el("control-frontier-export").disabled=false;
+        const plan=b.plan;
+        put("control-frontier-pin","Pair "+envelope.checkpoint_sha256.slice(0,12)+(plan?" · target row "+plan.bounded_target_rows+(plan.budget_exhausted?" · compute budget exhausted":""):"")+" · non-atomic local evidence");
+      }
       put("control-native-frontier",f.native);put("control-canonical-frontier",f.canonical);put("control-frontier-gap",f.gap);
       let count=0;
       if(node.status==="fulfilled"){

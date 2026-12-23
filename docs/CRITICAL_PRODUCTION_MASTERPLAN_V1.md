@@ -2829,3 +2829,36 @@ raw proof replay, independent operator trust, selected production binary
 or runtime coverage of lexical sites. All registry sites remain OPEN;
 all release and authorization flags false. CI step precedes remaining
 checks, so cannot assert full CI passed. No live migration or gate closure.
+
+
+### Certification 17 — scheduled range admission, bounded lookahead and paired frontier evidence
+
+Base 8bd3d5b preserves contributor liquidity / seven-year stress model
+documentation. Certification 16 independent SDK snapshot recovery
+job 158424876226 and P2P state sync job 158424876326 succeeded.
+The real range commitment step was still pending at review.
+
+Three related changes:
+- Preserve the existing InitChain range fixture and add a separate
+  scheduled H=3 case on the regular native CometBFT app. A private
+  pre-Load PreBlocker delegates to the ordinary SDK module order then
+  calls a review-only range hook. Exact canonical fixture pin, rejected
+  incorrect approval/replay, unchanged H=2 cursor, signed H=3 cursor
+  and slot proofs, exact emission delta and historical reopen checks.
+  No public Msg, governance authority or operator activation.
+- Add a bounded read-only lookahead planner for the existing verified
+  registry. Complete row target with default two rows ahead, cap at
+  1048 complete rows (existing computation budget); explicit uncovered
+  slots and exhausted budget, no automatic append or mint. CLI
+  canonical_digits.py --verify-existing PIN --plan-ordinal N.
+- Existing bridge /api/v1/frontier pairs separately scoped native and
+  canonical observations with a deterministic digest and optional
+  lookahead plan. Missing or invalid sources remain null. Control
+  Center exports the paired report; Celestial anchors carry its pin;
+  AI range-observation --canonical can optionally consume the
+  exported pair using a separately retained pin, recomputes canonical
+  digits and compares the report, does not independently verify native
+  signatures or mutate learning. No claim of atomic snapshot, actual
+  consensus extension or economic rights. New tests pending.
+
+No live migration, formal gate closure or public deployment.

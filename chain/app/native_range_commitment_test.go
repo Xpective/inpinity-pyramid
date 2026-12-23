@@ -33,6 +33,10 @@ import(
 // regular native app and commit an externally selected canonical
 // segment. No public admission Msg, reward, cursor or geometry change.
 func TestRegularNativeRangeCommitment(t *testing.T){
+ t.Run("genesis_fixture",func(t *testing.T){nativeRangeCommitment(t,false)})
+ t.Run("scheduled_block_fixture",func(t *testing.T){nativeRangeCommitment(t,true)})
+}
+func nativeRangeCommitment(t *testing.T,scheduled bool){
  raw,err:=boundedReviewRead(os.Getenv("INPINITY_RANGE_VECTORS"),512*1024);require.NoError(t,err)
  var vector struct{Segment rangestore.Segment}
  require.NoError(t,json.Unmarshal(raw,&vector))
@@ -52,21 +56,31 @@ func TestRegularNativeRangeCommitment(t *testing.T){
  genesis,err:=boundedReviewRead(cfg.GenesisFile(),64*1024*1024);require.NoError(t,err)
  saved,err:=cmttypes.GenesisDocFromJSON(genesis);require.NoError(t,err)
  vals:=cmttypes.NewValidatorSet([]*cmttypes.Validator{cmttypes.NewValidator(pub,1)})
- var point nativeDaemonPoint
- const height int64=2
+ var point,prior nativeDaemonPoint
+ height:=int64(2);if scheduled{height=3}
  open:=func(fresh bool,fn func(*App,rangestore.Keeper)error){
   db,err:=dbm.NewGoLevelDB("application",filepath.Join(home,"data"),nil);require.NoError(t,err);defer db.Close()
   n,err:=newNativeReleaseOptions(home);require.NoError(t,err);n.genesisPin=reviewSHA(saved.AppState)
   n.reviewRangeKey=storetypes.NewKVStoreKey("native_range_review")
   k,err:=rangestore.New(n.reviewRangeKey,nativeReleaseNetwork);require.NoError(t,err)
-  n.reviewInitHook=func(ctx sdk.Context)error{
-   if !fresh{return fmt.Errorf("unexpected reinitialization")}
+  admit:=func(ctx sdk.Context)error{
    ctx=ctx.WithChainID(nativeReleaseNetwork)
    if err:=k.Append(ctx,rangestore.Root,rangestore.Root,seg);err==nil{return fmt.Errorf("wrong approval accepted")}
    c,err:=k.Cursor(ctx);if err!=nil{return err};if c.Last!=1000000||c.Segments!=0{return fmt.Errorf("failed admission mutated cursor")}
    if err=k.Append(ctx,rangestore.Root,approved,seg);err!=nil{return err}
    if err=k.Append(ctx,rangestore.Root,approved,seg);err==nil{return fmt.Errorf("replay accepted")}
    return nil
+  }
+  n.reviewInitHook=func(ctx sdk.Context)error{
+   if !fresh{return fmt.Errorf("unexpected reinitialization")}
+   if scheduled{return nil}
+   return admit(ctx)
+  }
+  if scheduled{
+   n.reviewRangeBlockHook=func(ctx sdk.Context)error{
+    if ctx.BlockHeight()!=height{return nil}
+    return admit(ctx)
+   }
   }
   require.NoError(t,withNativeReviewOptions(n,db,func(a *App)error{return fn(a,k)}))
  }
@@ -88,7 +102,14 @@ func TestRegularNativeRangeCommitment(t *testing.T){
    require.NoError(t,err)
   }
   _,err=k.Score(q,1004005);require.Error(t,err)
-  require.Equal(t,rangestore.Root,point.GenesisRoot);require.Equal(t,uint64(1),point.Settlement.Ordinal)
+  require.Equal(t,rangestore.Root,point.GenesisRoot);require.Equal(t,uint64(height-1),point.Settlement.Ordinal)
+  if scheduled{
+   before,err:=a.CreateQueryContext(height-1,false);require.NoError(t,err);before=before.WithChainID(nativeReleaseNetwork)
+   cursor,err:=k.Cursor(before);require.NoError(t,err);require.Equal(t,rangestore.Cursor{Last:1000000,Head:rangestore.Root},cursor)
+   _,err=k.Score(before,1000001);require.Error(t,err)
+   require.Equal(t,"100000000000000000000",point.Settlement.Gross.Sub(prior.Settlement.Gross).String())
+   require.Equal(t,"90000000000000000000",point.Settlement.Net.Sub(prior.Settlement.Net).String())
+  }
  }
  open(true,func(a *App,k rangestore.Keeper)(retErr error){
   ctx,cancel:=context.WithTimeout(context.Background(),60*time.Second);defer cancel()
@@ -97,6 +118,7 @@ func TestRegularNativeRangeCommitment(t *testing.T){
   if err!=nil{return err};if err=node.Start();err!=nil{return err}
   defer func(){if e:=node.Stop();retErr==nil&&e!=nil{retErr=e}}()
   rpc:=cmtlocal.New(node);if err=waitNativeHeight(ctx,rpc,height+2);err!=nil{return err}
+  if scheduled{prior,err=daemonPoint(ctx,a,rpc,height-1,vals);if err!=nil{return err}}
   point,err=daemonPoint(ctx,a,rpc,height,vals);if err!=nil{return err}
   verify(a,k);return nil
  })

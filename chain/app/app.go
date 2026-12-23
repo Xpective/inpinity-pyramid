@@ -239,6 +239,18 @@ func New(
 		return result, nil
 	})
 
+	// Runtime.Load preserves a previously installed PreBlocker. Preserve
+	// the ordinary module pre-block order, then run only a private range
+	// review callback. No ordinary or operator CLI can set this callback.
+	if app.nativeRelease != nil && app.nativeRelease.reviewRangeBlockHook != nil {
+		app.SetPreBlocker(func(ctx sdk.Context, req *abci.RequestFinalizeBlock) (*sdk.ResponsePreBlock, error) {
+			result, err := app.App.PreBlocker(ctx, req)
+			if err != nil { return nil, err }
+			if err := app.nativeRelease.reviewRangeBlockHook(ctx); err != nil { return nil, err }
+			return result, nil
+		})
+	}
+
 	if err := app.Load(loadLatest); err != nil {
 		panic(err)
 	}

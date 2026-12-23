@@ -143,11 +143,20 @@ def export_vectors(path,report,output):
 if __name__=="__main__":
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--database",required=True,type=Path);p.add_argument("--rows",type=int,default=1002)
     p.add_argument("--vectors",type=Path)
+    p.add_argument("--plan-ordinal",type=int,help="read-only bounded lookahead from recomputed registry")
+    p.add_argument("--lookahead-rows",type=int,default=2)
     p.add_argument("--verify-existing",metavar="CURSOR_SHA256",help="read-only recompute existing registry; no new DB")
     a=p.parse_args()
+    require(a.plan_ordinal is None or a.verify_existing is not None,"planning requires pinned existing registry")
     if a.verify_existing:
         require(a.vectors is None,"verification cannot export build vectors")
         report=verify_registry(a.database,a.verify_existing)
+        if a.plan_ordinal is not None:
+            from frontier_pair import plan
+            body={"schema":"inpinity.canonical-lookahead.study.v1","review":report,
+                  "plan":plan(a.plan_ordinal,int(report["body"]["last_verified_slot"]),a.lookahead_rows),
+                  "learning_mutated":False,"production_authorized":False}
+            report={"body":body,"report_sha256":digest(body)}
     else:
         report=build(a.database,a.rows)
         if a.vectors:export_vectors(a.database,report,a.vectors)

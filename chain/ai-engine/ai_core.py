@@ -359,6 +359,24 @@ def run(args):
         import range_observation
         if args.expected is not None:
             raise ValueError("range-observation is read-only research")
+        if args.frontier_report is not None or args.frontier_pin is not None:
+            if not args.canonical or args.frontier_report is None or args.frontier_pin is None:
+                raise ValueError("paired frontier requires canonical review, file and retained pin")
+            from frontier_pair import pair
+            from block_evidence import digest
+            from native_migration_inventory import unique
+            with args.frontier_report.open("rb") as f:raw=f.read(256*1024+1)
+            if len(raw)>256*1024:raise ValueError("frontier report size")
+            envelope=json.loads(raw,object_pairs_hook=unique)
+            body=envelope["body"]
+            if digest(body)!=args.frontier_pin or envelope["checkpoint_sha256"]!=args.frontier_pin:
+                raise ValueError("frontier report pin mismatch")
+            context=range_observation.canonical_context(args.database,args.cursor_pin,args.slot)
+            canonical=body["canonical"]
+            if canonical is None or canonical["review"]!=context["review"] or pair(body["native"],canonical)!=envelope:
+                raise ValueError("frontier report differs from local recomputation")
+            return dict(context,paired_checkpoint_sha256=args.frontier_pin,paired_plan=body["plan"],
+                        native_evidence_reverified_by_ai=False,learning_mutated=False)
         if args.canonical:
             return range_observation.canonical_context(args.database,args.cursor_pin,args.slot)
         return range_observation.inspect_slot(args.database,args.cursor_pin,args.slot)
@@ -553,6 +571,8 @@ def main():
     range_read.add_argument("--cursor-pin",required=True)
     range_read.add_argument("--slot",type=int,required=True)
     range_read.add_argument("--canonical",action="store_true",help="recompute mathematical provenance before read-only knowledge context")
+    range_read.add_argument("--frontier-report",type=Path,help="optional exported paired checkpoint; no native signature verification here")
+    range_read.add_argument("--frontier-pin",help="separately retained checkpoint SHA256")
     evolution = commands.add_parser("chain-evolution")
     evolution.add_argument("--report", type=Path, required=True)
     evolution.add_argument("--report-sha256", required=True)

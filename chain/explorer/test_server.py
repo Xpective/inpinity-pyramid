@@ -111,11 +111,18 @@ class BridgeTests(unittest.TestCase):
         url="/api/v1/native/monetary"
         self.assertEqual(self.request(url)[0],503)
         self.assertEqual(self.calls,[])
+        self.assertIsNone(json.loads(self.request("/api/v1/frontier")[1])["body"]["native"])
+        self.assertEqual(self.calls,[])
         self.server.native_genesis_pin=pin
         status,body,_=self.request(url)
         self.assertEqual(status,200)
         self.assertFalse(json.loads(body)["independently_verified"])
         self.assertEqual(self.calls,[(27658,"/v1/monetary")])
+        pair=json.loads(self.request("/api/v1/frontier")[1])
+        self.assertEqual(pair["body"]["native"]["height"],2)
+        self.assertIsNone(pair["body"]["canonical"])
+        self.assertFalse(pair["body"]["atomic_consensus_snapshot"])
+        self.assertEqual(self.request("/api/v1/frontier","POST")[0],405)
         self.assertEqual(self.request(url,"POST")[0],405)
         self.assertEqual(self.request(url+"?port=1")[0],400)
         doc["CandidatePosition"]=2

@@ -13,6 +13,17 @@ class CanonicalDigitsTest(unittest.TestCase):
                 self.assertEqual(a,b"14159265358979323846")
                 self.assertEqual(b,b"61803398874989484820")
         with self.assertRaises(ValueError):d.integer_prefix(d.MAX_DIGITS+1)
+    def test_bounded_lookahead(self):
+        from frontier_pair import plan,pair
+        self.assertEqual(plan(1,1004004)["additional_digits"],"0")
+        self.assertEqual(plan(1004005,1004004)["bounded_target_rows"],"1005")
+        self.assertEqual(plan(1004005,1004004)["additional_digits"],str(1005**2-1004004))
+        self.assertTrue(plan(10**12,1004004)["current_candidate_outside_budget"])
+        self.assertEqual(plan(10**12,1004004)["bounded_target_rows"],"1048")
+        self.assertIsNone(pair(None,None)["body"]["plan"])
+        for args in ((0,1000000),(1,1000001),(1,1000000,17)):
+            with self.assertRaises(ValueError):plan(*args)
+
     def test_real_extension(self):
         with tempfile.TemporaryDirectory() as tmp:
             p=Path(tmp)/"canonical.sqlite"
@@ -41,6 +52,11 @@ class CanonicalDigitsTest(unittest.TestCase):
                 self.assertTrue(ctx["slot_mathematically_reviewed"])
                 self.assertFalse(ctx["learning_mutated"])
                 self.assertFalse(ctx["onchain_registered"])
+                from frontier_pair import pair
+                envelope=pair(None,ctx)
+                self.assertEqual(envelope["checkpoint_sha256"],d.digest(envelope["body"]))
+                self.assertFalse(envelope["body"]["extension_admitted"])
+                self.assertIsNone(envelope["body"]["plan"])
                 missing=range_observation.canonical_context(p,pin,1004005,review=report)
                 self.assertFalse(missing["slot_mathematically_reviewed"])
                 bad={"body":dict(report["body"],last_verified_slot="1002001"),"report_sha256":report["report_sha256"]}

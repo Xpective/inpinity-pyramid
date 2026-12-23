@@ -34,6 +34,7 @@ import economy_advanced
 import governance_study
 import lending_study
 import range_observation
+import frontier_pair
 import threading
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
@@ -173,6 +174,26 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.scheme or parsed.netloc or parsed.query or parsed.fragment or path != parsed.path:
             self.reply_json(400, {"error": "unsupported request target"})
+            return
+        if path == "/api/v1/frontier":
+            # Pair two independently scoped local observations. An absent
+            # or invalid source stays null; never upgrade its trust label.
+            native=canonical=None
+            if self.server.native_genesis_pin is not None:
+                try:
+                    doc=self.server.reader(27658,"/v1/monetary")
+                    native=native_observation.inspect(doc,self.server.native_genesis_pin)
+                    if self.server.native_verifier is not None:native=self.server.native_verifier.verify(doc,native)
+                except (OSError,ValueError,TypeError,KeyError,AttributeError,http.client.HTTPException,subprocess.SubprocessError):
+                    native=None
+            if self.server.canonical_range_review is not None and self.server.range_gate.acquire(blocking=False):
+                try:
+                    canonical=range_observation.canonical_context(self.server.range_database,self.server.range_pin,review=self.server.canonical_range_review)
+                except (OSError,ValueError,KeyError,TypeError,sqlite3.Error):
+                    canonical=None
+                finally:self.server.range_gate.release()
+            try:self.reply_json(200,frontier_pair.pair(native,canonical))
+            except (ValueError,TypeError,KeyError,AttributeError):self.reply_json(503,{"error":"frontier scope invalid"})
             return
         if path == "/api/v1/native/monetary":
             if self.server.native_genesis_pin is None:

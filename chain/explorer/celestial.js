@@ -114,9 +114,11 @@ if(typeof document!=="undefined")(async()=>{
       const generation=nativeGeneration;
       nativeStatus.textContent="Reading native frontier…";
       try{
-        const r=await fetch("/api/v1/native/monetary",{cache:"no-store",signal:AbortSignal.timeout(12000)});
+        const r=await fetch("/api/v1/frontier",{cache:"no-store",signal:AbortSignal.timeout(12000)});
         if(!r.ok)throw Error("native bridge unavailable");
-        const a=CelestialStudy.nativeExtent(await r.json());
+        const envelope=await r.json();
+        if(envelope.body?.schema!=="inpinity.frontier-pair.study.v1"||envelope.body.atomic_consensus_snapshot!==false||!(/^[a-f0-9]{64}$/).test(envelope.checkpoint_sha256))throw Error("frontier scope");
+        const a={...CelestialStudy.nativeExtent(envelope.body.native),checkpoint_sha256:envelope.checkpoint_sha256};
         if(generation!==nativeGeneration)return;
         if(nativeLast&&(a.genesis_sha256!==nativeLast.genesis_sha256||a.network!==nativeLast.network||
            a.height<nativeLast.height||(a.height===nativeLast.height&&a.app_hash!==nativeLast.app_hash)))throw Error("native anchor changed or regressed");
@@ -137,9 +139,11 @@ if(typeof document!=="undefined")(async()=>{
       const button=el("canonical-sky-refresh"),status=el("canonical-sky-status");
       button.disabled=true;const generation=nativeGeneration;
       try{
-        const res=await fetch("/api/v1/ranges/canonical",{cache:"no-store",signal:AbortSignal.timeout(12000)});
+        const res=await fetch("/api/v1/frontier",{cache:"no-store",signal:AbortSignal.timeout(12000)});
         if(!res.ok)throw Error("canonical registry review unavailable");
-        const c=CelestialStudy.canonicalExtent(await res.json());
+        const envelope=await res.json();
+        if(envelope.body?.schema!=="inpinity.frontier-pair.study.v1"||envelope.body.atomic_consensus_snapshot!==false||!(/^[a-f0-9]{64}$/).test(envelope.checkpoint_sha256))throw Error("frontier scope");
+        const c={...CelestialStudy.canonicalExtent(envelope.body.canonical),checkpoint_sha256:envelope.checkpoint_sha256};
         if(generation!==nativeGeneration)return;
         clearNative();canonicalAnchor=c;
         let opt=el("canonical-sky-option");
