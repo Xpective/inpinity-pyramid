@@ -4211,3 +4211,8 @@ See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). f
 - [ ] P2/P3 weitere optionale CA-Studien erst nach Foundation und realen Produktnachweisen; keine automatische Kredit-, Collateral- oder Community-Allokation. Unabhängige Betreiber, Audit, Recht, Betriebsbudget und echte Testnutzer bleiben reale Gates.
 
 Keine neue produktive Implementierung, keine Live-Migration oder wirtschaftliche Aktivierung.
+
+
+### T2.18–T2.20 — isolated signed SDK consensus rehearsal and executable admission gate (23.12.2026)
+
+See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). Existing fc365bc 24 Python tests confirmed; later full CI including relay corrections still queued. New tagged disposable ordinary SDK/Comet liquidity consensus test candidate uses synthetic assets/grouped rewards and synthetic historical risk warmup, real SDK wallet-signed fixed escrow payment with private test-only post handler and existing authorized bank settlement, signed H/H+1 proof and inclusion checks, rejected fresh-SDK-sequence detached replay and restored receipt/nonce. Explicit new Go CI gate exports evidence for checkpointverify liquidity-admission and single-tx; authored, not executed locally or accepted yet. Exact independent Python arithmetic executed. Actual native uinpi-only Genesis, native mint permissions and public Msg registry unchanged. Real reward backing, LP state, independently anchored risk/market data, full CI and production acceptance open; all 69 requirements retained, no formal gate closure or live/economic activation.
