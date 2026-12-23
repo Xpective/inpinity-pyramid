@@ -3405,3 +3405,8 @@ inspection.
   graph/request/report hashes and evidence-node links, exposes witness and
   navigates supporting nodes. Browser does not repeat CLI proofs.
   New tests pending. No new public writes, live migration or F/H gate closure.
+
+
+### T1.1/T1.2 — bounded hybrid study and independent annual fixtures (23.12.2026)
+
+See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). Offline module and tests reuse existing Pool, actual validator allocation and bounded zero-bonus budget ladder; 15 JS/Go/Python integer vectors and 140 independently generated annual accounting rows (51,100 daily reconciliations), four previous scenarios across five ceilings. Public LP excluded in pilot; fixture gates assumed, not authenticated. No-buy stress unchanged; growth maximum ceiling falls to Phi on six days. New repository/Go CI pending. No new mint/keeper wiring, no economic activation, no formal gate closure. Full adaptive risk controller, adversarial matrix and T2/T3 remain open. Prior adaptive-planning CI 51358743821/51358743819 successful.
