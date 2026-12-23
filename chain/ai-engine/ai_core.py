@@ -353,6 +353,10 @@ def run(args):
         if args.expected is not None:
             raise ValueError("pyramid-controls is read-only research")
         return pyramid_controls.run(args.trials)
+    if args.command == "mathematical-contributions":
+        if args.expected is not None:raise ValueError("mathematical-contributions is read-only research")
+        from knowledge import mathematical_contributions
+        return mathematical_contributions.run(args.job,args.pin,args.roster,args.roster_pin,args.archive)
     if args.command == "range-observation":
         import sys
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
@@ -566,6 +570,12 @@ def main():
     sky.add_argument("--catalogue-pin", required=True)
     sky.add_argument("--star", action="append", required=True)
     sky.add_argument("--slots", type=int, default=1000000)
+    contributions=commands.add_parser("mathematical-contributions",help="read-only signed mathematical contribution context")
+    contributions.add_argument("--job",type=Path,required=True)
+    contributions.add_argument("--pin",required=True)
+    contributions.add_argument("--roster",type=Path,required=True)
+    contributions.add_argument("--roster-pin",required=True)
+    contributions.add_argument("--archive",type=Path,required=True)
     range_read = commands.add_parser("range-observation")
     range_read.add_argument("--database",type=Path,required=True)
     range_read.add_argument("--cursor-pin",required=True)

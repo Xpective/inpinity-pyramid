@@ -3092,3 +3092,37 @@ Certification 20 cddf5b1 both workflows succeeded (51331151177,
   trust and absent economic rights. Browser does not verify proofs.
 New CI pending. No new registered digits, production governance,
 economic changes, live migration or formal gate closure.
+
+
+### Certification 22 — measured arithmetic rehearsal, signed worker attribution, AI research context
+
+Base fa74c2c: repository checks 51348690838 passed, actual canonical
+range SDK/export step (job 158638358295 step 10) passed, native P2P
+and SDK snapshot jobs passed. Remaining Go CI was running at review.
+
+Three changes:
+1. Separate CI benchmark job for 2,000,000 decimal digits, using
+   actual persisted work plan, one saved part, bounded process
+   resume, exact recomputation and mpmath plus archived Genesis
+   comparison. Measure wall time by stage, archive size and parent
+   RSS (not total worker memory). Upload actual JSON report only
+   after success. No benchmark measurement or speedup claimed yet.
+   Small regression test and prepublication work storage budget.
+2. Explicit Ed25519 worker roster pin bound to job, signed interval
+   and exact part digest; local key generation is exclusive mode
+   0600, no secret in report. Separate archive verifies signature
+   and recomputes arithmetic before acceptance, rejects duplicate
+   intervals, wrong roster, altered signatures and correctly signed
+   wrong arithmetic. This proves key possession and valid result,
+   not who calculated it, unique human identity, worker time,
+   network independence or entitlement. No automatic import into
+   the existing arithmetic work directory. Single local coordinator.
+3. AI mathematical-contributions command recomputes signed archive
+   evidence from pinned inputs, supplies bounded research context,
+   does not trust a submitted summary or modify training, rewards,
+   consensus or registry. Tests exercise actual read-only context.
+   Partial and complete interval coverage are distinct from final
+   independent Pi/Phi prefix verification.
+
+New CI pending; no new registered digits, production authority, live
+migration, token rewards or formal gate closure.

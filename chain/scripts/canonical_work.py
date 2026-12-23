@@ -84,13 +84,19 @@ def resume(path,pin,max_new=8,workers=1):
     missing=[i for i in range(len(job["ranges"])) if i not in found][:max_new]
     # Each worker computes only one assigned interval, with no filesystem
     # access required. Coordinator alone publishes validated bytes.
+    total=sum(len(canonical(v)) for v in found.values())
+    def publish(i,v):
+        nonlocal total
+        size=len(canonical(v))
+        require(total+size<=MAX_TOTAL,"checkpoint storage budget")
+        write_new(path/part_name(i),v);total+=size
     if workers==1:
-        for i in missing:write_new(path/part_name(i),task(job,i))
+        for i in missing:publish(i,task(job,i))
     else:
         with cf.ProcessPoolExecutor(max_workers=workers) as pool:
             jobs={pool.submit(task,job,i):i for i in missing}
             for f in cf.as_completed(jobs):
-                i=jobs[f];v=f.result();check_part(job,i,v,True);write_new(path/part_name(i),v)
+                i=jobs[f];v=f.result();check_part(job,i,v,True);publish(i,v)
     found=inventory(path,job)
     return {"plan_sha256":pin,"completed":len(found),"total":len(job["ranges"]),"complete":len(found)==len(job["ranges"]),
             "new_parts":len(missing),"final_arithmetic_verified":False}
