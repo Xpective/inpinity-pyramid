@@ -222,6 +222,11 @@ func TestNativeLiquidityRealBankReview(t *testing.T){
  require.NoError(t,nativeFixtureRead(rc,rk.Key,[]byte("liquidity/receipt/trade-1"),&receipt))
  require.Equal(t,hybrid,receipt)
  require.Equal(t,snapshot,verifyLiquidityFixtureProofs(t,restored,root,id))
+ // Exercise direct proof-bound admission in a discarded cache. The
+ // AppHash comes from the independently retained fixture commit, not
+ // a signed successor or a genuinely observed historical market.
+ proofCtx,_:=rc.CacheContext()
+ testLiquidityProofAdmission(t,proofCtx,rk,root,id,readLiquidityFixtureProofs(t,restored,id),snapshot)
  require.Equal(t,hybrid.Budget.Balance,rk.balance(rc,"hybrid-vault").String())
  _,err=executeReviewBuy(rc,rk,owner.GetAddress(),p,"trade-1","1000000000","1",true,false);require.Error(t,err)
  // A second independent order is allowed, but aggregate credit is small.
@@ -288,7 +293,7 @@ func admitLiquidityFixtureRisk(t *testing.T,ctx sdk.Context,k nativeFixtureLedge
  require.NoError(t,nativeFixtureWrite(ctx,k.Key,[]byte("liquidity/risk"),risk))
 }
 
-func verifyLiquidityFixtureProofs(t *testing.T,a *App,root []byte,id liquidityproof.Identity)monetary.LiquidityPoolSnapshot{
+func readLiquidityFixtureProofs(t *testing.T,a *App,id liquidityproof.Identity)liquidityproof.Evidence{
  t.Helper()
  read:=func(store string,key []byte)liquidityproof.Value{
   r,err:=a.Query(context.Background(),&abci.RequestQuery{Path:"/store/"+store+"/key",Data:key,Height:id.StateHeight,Prove:true})
@@ -297,8 +302,13 @@ func verifyLiquidityFixtureProofs(t *testing.T,a *App,root []byte,id liquiditypr
  }
  bk,err:=liquidityproof.BankKey(liquidityproof.Base);require.NoError(t,err)
  qk,err:=liquidityproof.BankKey(liquidityproof.Quote);require.NoError(t,err)
- p:=liquidityproof.Evidence{Base:read(banktypes.StoreKey,bk),Quote:read(banktypes.StoreKey,qk),
+ return liquidityproof.Evidence{Base:read(banktypes.StoreKey,bk),Quote:read(banktypes.StoreKey,qk),
   LP:read(liquidityproof.Store,[]byte(liquidityproof.LPKey))}
+}
+
+func verifyLiquidityFixtureProofs(t *testing.T,a *App,root []byte,id liquidityproof.Identity)monetary.LiquidityPoolSnapshot{
+ t.Helper()
+ p:=readLiquidityFixtureProofs(t,a,id)
  snapshot,err:=liquidityproof.Verify(root,id,p);require.NoError(t,err)
  for _,changed:=range []liquidityproof.Evidence{
   {Base:p.Quote,Quote:p.Quote,LP:p.LP},
@@ -345,4 +355,48 @@ func executeSignedFixtureBuy(ctx sdk.Context,k nativeFixtureLedger,owner sdk.Acc
  if err=nativeFixtureWrite(cache,k.Key,nonceKey,next);err!=nil{return empty,err}
  if err=nativeFixtureWrite(cache,k.Key,[]byte("liquidity/order/"+id),o);err!=nil{return empty,err}
  write();return got,nil
+}
+
+func testLiquidityProofAdmission(t *testing.T,ctx sdk.Context,k nativeFixtureLedger,root []byte,id liquidityproof.Identity,p liquidityproof.Evidence,snapshot monetary.LiquidityPoolSnapshot){
+ t.Helper()
+ var previous monetary.LiquidityRiskReview
+ require.NoError(t,nativeFixtureRead(ctx,k.Key,[]byte("liquidity/risk"),&previous))
+ keys:=map[string]ed25519.PrivateKey{}
+ roster:=monetary.LiquidityObservationRoster{Threshold:2}
+ for i:=byte(1);i<=3;i++{
+  priv:=ed25519.NewKeyFromSeed(bytes.Repeat([]byte{i},32))
+  pub:=hex.EncodeToString(priv.Public().(ed25519.PublicKey))
+  keys[pub]=priv;roster.Keys=append(roster.Keys,pub)
+ }
+ sort.Strings(roster.Keys)
+ rosterPin,err:=monetary.LiquidityRosterPin(roster);require.NoError(t,err)
+ pin,err:=monetary.LiquiditySnapshotPin(snapshot);require.NoError(t,err)
+ c:=monetary.LiquidityObservationContext{ChainID:id.ChainID,GenesisHash:id.GenesisHash,PolicyHash:id.PolicyHash,
+  PoolID:liquidityproof.Pool,BaseDenom:liquidityproof.Base,QuoteDenom:liquidityproof.Quote,SnapshotHash:pin,RosterHash:rosterPin,EndOrdinal:id.Ordinal}
+ o:=monetary.LiquidityObservation{Context:c,EvidenceHash:pin,QuoteReserve:snapshot.QuoteReserve,TradeNotional:"1000000000",ActivityOK:true,OwnershipOK:true}
+ sign:=func(o monetary.LiquidityObservation)[]monetary.LiquidityObservationSignature{
+  raw,e:=json.Marshal(o);require.NoError(t,e)
+  raw=append([]byte("inpinity.liquidity.observation.review.v1\x00"),raw...)
+  var sigs []monetary.LiquidityObservationSignature
+  for _,pub:=range roster.Keys[:2]{sigs=append(sigs,monetary.LiquidityObservationSignature{
+   PublicKey:pub,Signature:hex.EncodeToString(ed25519.Sign(keys[pub],raw))})}
+  return sigs
+ }
+ // Check the direct bridge before persisting in this discarded test cache.
+ bad:=bytes.Clone(root);bad[0]^=1
+ got,err:=liquidityproof.Admit(bad,id,p,previous,o,sign(o),roster,rosterPin)
+ require.Error(t,err);require.Equal(t,previous,got)
+ changed:=o;changed.Context.SnapshotHash=hex.EncodeToString(make([]byte,32))
+ got,err=liquidityproof.Admit(root,id,p,previous,changed,sign(changed),roster,rosterPin)
+ require.Error(t,err);require.Equal(t,previous,got)
+ wrong:=id;wrong.Ordinal++
+ got,err=liquidityproof.Admit(root,wrong,p,previous,o,sign(o),roster,rosterPin)
+ require.Error(t,err);require.Equal(t,previous,got)
+ got,err=liquidityproof.Admit(root,id,p,previous,o,sign(o),roster,rosterPin)
+ require.NoError(t,err);require.Equal(t,id.Ordinal,got.Cursor.EndOrdinal)
+ require.Equal(t,uint32(3141),got.Rate)
+ require.NoError(t,nativeFixtureWrite(ctx,k.Key,[]byte("liquidity/risk"),got))
+ var saved monetary.LiquidityRiskReview
+ require.NoError(t,nativeFixtureRead(ctx,k.Key,[]byte("liquidity/risk"),&saved))
+ _,err=liquidityproof.Admit(root,id,p,saved,o,sign(o),roster,rosterPin);require.Error(t,err)
 }
