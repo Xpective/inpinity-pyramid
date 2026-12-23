@@ -101,8 +101,13 @@ func Monitor(c PassportContext, events []PassportEvent, cur EconomicSnapshot, pr
 	// This is an explicitly labelled fixture warning, not a required
 	// production LP fraction. No lock is insufficient; partial lock is
 	// a review signal only; independently owned LP must not be seized.
-	if v["locked"]!=nil&&v["lp"]!=nil&&v["lp"].Sign()>0&&cur.LockedUntil>0{
+	if v["locked"]!=nil&&v["lp"]!=nil&&v["lp"].Sign()>0{
+  // A known zero expiry with no locked shares is a negative observation,
+  // not a missing value. A positive locked balance without expiry remains
+  // unknown rather than being cleared.
+  if v["locked"].Sign()==0{set("lp_lock_insufficient",true)}else if cur.LockedUntil>0{
 		set("lp_lock_insufficient",cur.LockedUntil<=c.Now||v["locked"].Cmp(v["lp"])<0)
+  }
 	}
 	if prev!=nil&&cur.At-prev.At==3600&&old["supply"]!=nil&&v["supply"]!=nil{
 		if old["supply"].Sign()>0{

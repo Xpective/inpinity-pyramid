@@ -37,3 +37,13 @@ func TestMonitorBoundariesAndMissing(t *testing.T){
 	old.Revision=hashChar("9")
 	if _,err=Monitor(c,nil,cur,&old);err==nil{t.Fatal("cross-revision input")}
 }
+
+func TestMonitorKnownNoLockAndUnknownExpiry(t *testing.T){
+ c,e:=passportFixture()
+ cur:=EconomicSnapshot{Project:c.Project,Revision:c.Revision,Source:"fixture",Evidence:hashChar("7"),At:c.Now,TotalLP:"100",LockedLP:"0"}
+ r,err:=Monitor(c,[]PassportEvent{e},cur,nil)
+ if err!=nil||r.Checks["lp_lock_insufficient"]==nil||!*r.Checks["lp_lock_insufficient"]||!r.ReviewRequired||r.AutomaticSanction||r.Authenticated{t.Fatal(r,err)}
+ cur.LockedLP="100"
+ r,err=Monitor(c,[]PassportEvent{e},cur,nil)
+ if err!=nil||r.Checks["lp_lock_insufficient"]!=nil||!r.ReviewRequired||r.AutomaticSanction{t.Fatal(r,err)}
+}
