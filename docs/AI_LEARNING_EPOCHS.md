@@ -3394,3 +3394,70 @@ signing-state safety, without treating new genesis as a continuation
 of signed block proofs. Full segmented large-state restore,
 persistent authenticated SDK delegation and production certification
 remain open. F1–F6 and H1–H10 binding; no release gate closure.
+
+
+### Phase 52D.4B — Full SDK Genesis cold successor candidate
+
+52D.4A 8aa8862 repository CI 51409253363 passed. In Go
+51409253282 both native network profiles and both independent
+snapshot recovery jobs passed; ordinary Go and expanded AI
+network still in progress at review. Preserve concurrent P0
+changes through 7019b5c. No release gate closure.
+
+**Super-Idee — Cold Successor Trust Boundary:** extend the
+guarded disposable four-validator test after the previous
+same-store restart and historical proof checks. Stop all four
+source processes before accessing their signing files. Full SDK
+CLI export (no module filter) from the stopped source; compare
+all four original public and five private records with retained
+verified bytes and nested archive pins, retain network ID and
+Pyramid root in the AI archive, require essential application
+modules. Do not silently drop any exported module. This is a
+new consensus genesis, not a continuation of old block hashes,
+even though record validation requires the same chain ID.
+No production chain or operator input accepted.
+
+Preserve all exported application state without rewriting
+historical inclusion heights. Choose successor initial height
+max(SDK initial height, max of all four stopped signing heights
++ 1); allow at most two explicitly reported skipped heights,
+otherwise stop. This bounded gap accommodates an outstanding
+proposal or vote on an uncommitted height in the disposable
+fixture only. No fabricated blocks or reuse of signed heights,
+and no claim of a general migration rule. Independently retain
+exact source export and successor Genesis SHA-256 digests.
+
+Create four fresh guarded homes with no copied application or
+Comet database, install identical full Genesis and validate
+each before moving any signing material. Move, never reset or
+copy, the original generated validator key, signing state and
+node identity files; require original processes stopped and
+original key paths absent. No automatic fallback/restart of the
+source after transfer. Use only loopback peers and the existing
+temporary test binary. Recreate only the public TEST-ONLY
+account key, not the original keyring. No user key or owner data.
+
+After new block production require distinct validator identities,
+earliest block equals successor initial height, exact original
+checkpoint record values at new state height on each validator
+(36 comparisons), absent window 300, and the imported private
+head verified with real signed proof from two peers relative
+to a NEW anchor. This is proof of restored membership/head,
+not proof of original transaction inclusion in the new history.
+Submit one additional synthetic opaque commitment in a later
+eligible window using the existing disposable test signer,
+verify inclusion and predecessor at the new consensus root.
+Not another encrypted learning capture. No state proof lineage
+across the genesis boundary. Complete app export is bounded,
+not yet a segmented daemon importer; other modules' semantic
+equivalence beyond actual startup remains to be certified.
+
+Add local regression tests for height fence, explicit gap,
+unchanged app_state, missing required modules and rejection
+of non-disposable network or unsafe height. New full CI needed,
+including acceptance of the preceding 52D.4A extension. The
+existing disposable network timeout remains 32 minutes; actual
+runtime not yet measured. Large-state recovery, persistent
+authenticated SDK authority, true scheduled binary upgrade and
+independent operator acceptance remain open. No live migration
+or production authorization. F1–F6 and H1–H10 remain binding.

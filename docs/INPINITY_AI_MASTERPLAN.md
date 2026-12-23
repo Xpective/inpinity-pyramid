@@ -1494,3 +1494,8 @@ New offline segmented genesis envelope binds legacy registry and existing segmen
 ### Phase 52D.4A — Height-Preserving Daemon Continuity
 
 52D.3 full CI passed. Bind SDK CLI export context to Genesis chain ID, reject zero-height AI candidate export, add actual stopped-node selected AI export comparison, same-store restart and later signed test commitment proof. Fresh full-genesis daemon import remains open. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d4a--actual-ai-daemon-export-and-same-store-restart).
+
+
+### Phase 52D.4B — Cold Successor Trust Boundary
+
+Extend disposable four-validator drill with full SDK export, all source processes stopped, bounded signing-height fence, exact application state preservation, fresh databases, moved original test signing state and new consensus anchor. Verify restored nine records and private head, then later signed opaque test commitment. New CI required; not old signed history continuation or production migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d4b--full-sdk-genesis-cold-successor-candidate).

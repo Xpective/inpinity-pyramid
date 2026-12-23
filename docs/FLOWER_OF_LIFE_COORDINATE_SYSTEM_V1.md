@@ -835,3 +835,8 @@ Registry-bound segmented genesis restores original checkpoint bytes and pointers
 ### 52D.4A. Height-Preserving Daemon Continuity
 
 Actual selected AI daemon export, retained network/height and original record comparison, same-store restart and subsequent signed test admission. No new-genesis or segmented daemon import claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d4a--actual-ai-daemon-export-and-same-store-restart).
+
+
+### 52D.4B. Cold Successor Trust Boundary
+
+Full disposable application Genesis export with preserved historical AI record identity, bounded safe signing-height fence, fresh databases and new signed consensus anchor. Original source stopped before moving synthetic validator signing state. No continuous historical block lineage or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d4b--full-sdk-genesis-cold-successor-candidate).

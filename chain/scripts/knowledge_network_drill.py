@@ -29,7 +29,7 @@ def build(tmp,overlay):
     files=json.loads(overlay.read_bytes())["Replace"]
     app=CHAIN/"app/app.go"
     source=app.read_text()
-    allowed=[str(tmp/"bootstrap")]+[str(tmp/"nodes"/f"validator{i}") for i in range(4)]
+    allowed=[str(tmp/"bootstrap")]+[str(tmp/folder/f"validator{i}") for folder in ("nodes","recovered") for i in range(4)]
     guard=") *App {"
     require(source.count(guard)==1 and source.count('"context"')==1,"app guard anchor")
     source=source.replace('"context"','"context"\n "path/filepath"')
@@ -475,6 +475,60 @@ def drill(tmp,overlay):
         finally:
             restored_memory.close()
         print("PASS private memory replay, recall artifact recovery and adaptive schedule",flush=True)
+        # Full SDK export into four fresh databases, AFTER original signed
+        # proof checks. Same network label is required by historical AI
+        # records, but a new Genesis is not the old signed block lineage.
+        import knowledge_daemon_successor as cold
+        from private_genome_network import capture as capture_private
+        public_rows=[(r[0],r[2]) for r in records]
+        private_rows=[(r[0],r[4]) for r in private_drill.records]+[(target,value)]
+        fresh,cold_report=cold.prepare(tmp,binary,env,nodes,homes,network,actor,public_rows,private_rows)
+        initial=cold_report["successor_initial_height"]
+        homes[:]=fresh
+        nodes[:]=[start(i) for i in range(4)]
+        require(len(identities(ready(nodes,network,initial+4),WEIGHTS))==4,"fresh validator identity")
+        # No old block DB: check the observed earliest block at each peer.
+        for node in nodes:
+            status=node[-1]("status")
+            require(number(status["sync_info"]["earliest_block_height"])==initial,"fresh block history")
+            for prefix,rows in ((b"\x07",public_rows),(b"\x08",private_rows)):
+                for window,expected in rows:
+                    stored=obs.state_query(node[-1],prefix+window.to_bytes(8,"big"),initial+2)
+                    require(stored["Value"]==expected,"fresh genesis imported record differs")
+                obs.state_query(node[-1],prefix+(300).to_bytes(8,"big"),initial+2,allow_absence=True)
+        # Authenticate the restored HEAD at the new consensus root, not
+        # a claim of original transaction inclusion in this new history.
+        first=initial+1;last=initial+3
+        new_anchor=block_record(nodes[0][-1],first,network=network)["block_hash"]
+        require(block_record(nodes[1][-1],first,network=network)["block_hash"]==new_anchor,"new anchor peer disagreement")
+        args=(new_anchor,network,ROOT,actor,datetime.now(timezone.utc).isoformat(),86400,last)
+        heads=[verify("--private-genome-head",capture_private(n[-1],network,first,last,False),*args) for n in nodes[:2]]
+        require(heads[0]==heads[1] and heads[0]["record"]==next_record and
+                heads[0]["nonempty_head_verified_relative_to_anchor"],"fresh imported head proof")
+        # Only the public fixture account is recreated. No original account
+        # keyring or owner data is transferred.
+        cli(0,"keys","import-hex","knowledge-fixture","0"*63+"1")
+        require(cli(0,"keys","show","knowledge-fixture","-a")==actor,"fixture signer identity")
+        tip=number(rpc("status")["sync_info"]["latest_block_height"])
+        fresh_window=((max(tip+20,target+100)+99)//100)*100
+        ready(nodes,network,fresh_window+2)
+        fresh_opaque=hashlib.sha256(("fresh-genesis-test-only:"+network+":"+str(fresh_window)).encode()).hexdigest()
+        msg={"@type":"/inpinity.ai.v1.MsgSubmitPrivateGenome","authority":actor,"window_end":str(fresh_window),
+             "expected_previous_record_sha256":next_record["RecordSHA256"],"commitment_sha256":fresh_opaque}
+        fresh_at,fresh_successor,_=submit(0,"knowledge-fixture",msg,True)
+        fresh_value=obs.state_query(rpc,b"\x08"+fresh_window.to_bytes(8,"big"),fresh_at)["Value"]
+        fresh_record=json.loads(base64.b64decode(fresh_value,validate=True))
+        require(fresh_record["PreviousRecordSHA256"]==next_record["RecordSHA256"] and
+                fresh_record["CommitmentSHA256"]==fresh_opaque,"fresh successor commitment")
+        fresh_proof,_,_=private_drill.state(nodes[3][-1],fresh_window,fresh_at,fresh_successor,
+                                         fresh_opaque,fresh_record["RecordSHA256"])
+        require(fresh_proof["record"]==fresh_record,"fresh successor proof")
+        print("PASS full AI genesis cold successor",json.dumps(dict(cold_report,genesis_import_verified=True,
+              new_anchor=new_anchor,imported_record_comparisons=4*(len(public_rows)+len(private_rows)),
+              restored_private_head_verified=True,continued_window=fresh_window,
+              continued_inclusion=fresh_at,successor_record_verified=True,
+              extra_opaque_fixture_only=True),sort_keys=True),flush=True)
+
         print("PASS multi-epoch knowledge continuity",json.dumps({
             "network":network,"windows":[x[0] for x in records],"inclusion_heights":[x[1] for x in records],
             "record_pins":[x[3]["RecordSHA256"] for x in records],"content_pins":content_pins,
