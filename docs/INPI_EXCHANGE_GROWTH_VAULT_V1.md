@@ -162,3 +162,8 @@ Die zentrale [Liquiditäts-MD](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md#12-permane
 ### LV23–LV25 — produktfinanzierte Liquidität und Sicherheitsreserve (23.12.2026)
 
 Die [zentrale Liquiditäts-MD](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md#13-produktfinanzierte-liquidität-validator-sicherheit-und-auktionen--lv23lv25) umfasst jetzt 45 lokale Anforderungen (L01–L20, LV01–LV25). LV23 trennt INPI/USDC-Matching von Creator-X/INPI und echte Nettoerlöse von LP-Beständen. LV24 spezifiziert einen getrennt finanzierten Validator-Sicherheitsfonds, keine Darlehen aus dem Permanent Vault. LV25 bleibt optionales, separat freizugebendes Auktionslabor mit Testassets; kein automatischer Tokenverkauf. Mathematisches Depth-Gate ergänzt die 50k-Zwischenschwelle. Variante A, Genesis-Waves und Contributor-Budget unverändert. T1–T3 erweitert; keine Aktivierung.
+
+
+### Adaptive Pi-Phi Liquidity Protocol — LV26–LV49 (23.12.2026)
+
+Die [zentrale Liquiditäts-MD](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md#14-adaptive-pi-phi-liquidity-protocol--lv26lv49) umfasst nun 69 lokale Anforderungen (L01–L20, LV01–LV49). 24 neue Hybrid-/Adaptive-Sicherheitsanforderungen: fünf Faktoren 0/0,3141/1/1,618/3,141 %, 70/20/10-Bucket-Kandidat, Zero-Bonus-Referenzoutput, exakt finanzierte Ausgabecaps, Gebührenparität, LP-Benefit-Firewall, signierte Nutzerbedingungen, getrennte Asset-/State-Owner und versionierte Governance. Default OFF; nur separat genehmigte Ausnahme von rein proportionalem Matching, keine Preisstützung, keine doppelte Quote-Buchung und kein zusätzliches Minting. 15 isolierte Integer-/Rückverkaufsvektoren als Teilnachweis; vollständige T1–T3 offen. Variante A und Contributor-Budget unverändert.
