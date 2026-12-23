@@ -4194,3 +4194,8 @@ See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). f
 ### Phase 52D.5F scoped knowledge outbox candidate
 
 52D.5C isolated AI job 158892705330 passed policy archive, signed private delegation and fresh Genesis recovery (36 comparisons). Ordinary native cwd failure correction retained. 52D.5E CI queued at review. Preserve b1de525. Extend manual two-step scoped review with dual verified policy evidence, same-state binding, explicit operator/revision/lease and message pin, unchanged opening and backup replay. New tests require CI. No automatic signing, live migration, gate closure or independent network certification. F1–F6 and H1–H10 binding.
+
+
+### T2.15–T2.17 — relay fixture identity correction, signed-anchor admission and committed order review (23.12.2026)
+
+See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). fc365bc Go run 51423997333 failed at relayverify anchor identity after five independent jobs passed. Fixed fixture source identity and destination-derived timeout revision, added two regressions; rerun pending. New read-only signed successor-to-risk admission command binds explicit prior risk and roster pins, three memberships and signed evidence commitment. No actual signed liquidity successor end-to-end execution yet. Extended isolated detached-order SDK test to commit height 3 and reopen, four exact order/signature/receipt/nonce memberships and replay guard; authored, not executed. Not a signed Cosmos transaction through CometBFT. Independent Python packet commitment and sequential buy arithmetic executed. Prior 24 Python tests passed; all 69 requirements retained, no formal gate closure, no live changes or economic activation.
