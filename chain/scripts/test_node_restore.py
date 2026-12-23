@@ -62,6 +62,21 @@ class RestoreTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "ambiguous"):
             drill.configure(self.image)
 
+    def test_explicit_knowledge_interval(self):
+        (self.image / "config").mkdir()
+        path = self.image / "config/config.toml"
+        path.write_text('pprof_laddr = ""\npex = false\npersistent_peers = ""\n'
+                        'seeds = ""\ntimeout_commit = "150ms"\n')
+        drill.configure(self.image, commit_interval="1s")
+        self.assertIn('timeout_commit = "1s"\n', path.read_text())
+        previous = path.read_bytes()
+        for invalid in ("0s", "2s", "1s\npex = true"):
+            with self.assertRaisesRegex(ValueError, "unsupported disposable commit interval"):
+                drill.configure(self.image, commit_interval=invalid)
+            self.assertEqual(previous, path.read_bytes())
+        drill.configure(self.image)
+        self.assertIn('timeout_commit = "150ms"\n', path.read_text())
+
     def test_missing_profiler_setting(self):
         (self.image / "config").mkdir()
         path = self.image / "config/config.toml"

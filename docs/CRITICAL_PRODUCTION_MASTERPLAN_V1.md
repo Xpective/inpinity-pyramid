@@ -2700,3 +2700,15 @@ NOOP and conservation checked. Final full return unchanged. Report
 receipts, 10 memberships, 4 nonmemberships, 14 client updates. No external
 relayer, separate OS processes, independent operators, live migration
 or production authorization. New CI pending; no P0 gate closed.
+
+
+### Phase 51E disposable interval correction
+7af019e AI network job 158414375520 failed before network setup:
+knowledge_network_drill requests 1s, node_restore.configure allowed only
+150ms/400ms. Permit exactly 1s as the additional explicitly reviewed
+fixture interval, preserve existing default and strict rejection of
+other strings; add regression for 1s and no writes on invalid intervals.
+No live configuration, freshness policy or authorization change.
+Bilateral timeout step on 7af019e also passed. Scheduled migration still
+pending at review. Preserve concurrent e56e33b error-ack tests.
+New CI required.

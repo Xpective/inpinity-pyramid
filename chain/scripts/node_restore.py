@@ -51,7 +51,7 @@ def restore(image, destination, expected):
 
 
 def configure(home, *, commit_interval="150ms"):
-    require(commit_interval in ("150ms","400ms"),"unsupported disposable commit interval")
+    require(commit_interval in ("150ms","400ms","1s"),"unsupported disposable commit interval")
     config = home / "config/config.toml"
     data = config.read_text()
     # SDK v0.55.2 writes localhost:6060 on init. A second node may own it.

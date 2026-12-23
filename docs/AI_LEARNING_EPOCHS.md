@@ -2875,3 +2875,8 @@ Next 52: assess actual acceptance, measure runtime/admission
 budgets, define production authority and upgrade/rollback
 conditions and remaining autonomous scheduling gates before
 any regular application wiring. F1–F6 and H1–H10 remain binding.
+
+Phase 51E CI correction: the requested disposable 1s commit interval was
+missing from the existing helper allowlist (job 158414375520). Add that
+exact literal and test strict rejection/unchanged default. No relaxation
+of admission margin or freshness, no live block-time change. CI pending.
