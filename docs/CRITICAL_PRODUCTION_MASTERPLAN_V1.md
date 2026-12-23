@@ -2196,3 +2196,21 @@ operators, separate-process restart, persistent operator daemon,
 public Rarity activation or a production release. The rehearsal is
 bounded and deletes its own temporary directory. No live migration,
 mainnet activation or gate closure.
+
+
+### Weighted IBC Light Client quorum and validator rotation (H2.5/H2.7/F6)
+803d3ea and b860502 all seven CI jobs SUCCESS (51180134947/51180134991
+and 51180673421/51180673789). Verified job 158074102309 log explicitly
+reports signed adjacent update, invalid signature/root rejection and
+actual IBC core proof/replay regression PASS. Retain regular Rarity
+service and Explorer knowledge observation changes (base c258b37).
+New nested test creates a separate synthetic Tendermint chain/client in
+a discarded cache, four disposable validators with unequal powers
+5/3/3/1. Manually builds canonical ordered CometBFT commit signatures
+with absent slots for subquorum cases. Real IBC UpdateClient must reject
+7/12 despite 3/4 signers and exactly 8/12, admit 9/12, commit next
+validator set hash, reject fully signed retired set and wrong trusted
+set, then admit rotated 9/12. Roots and header metadata synthetic; no
+actual consensus network, no independent trust, no handshake or relay.
+Previous committed SDK proof regression retained. No state or production
+configuration changes. CI pending; no P0 gate closed.

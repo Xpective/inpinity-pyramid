@@ -215,4 +215,7 @@ func rehearseIBCCoreProofs(t *testing.T,a,b *App,ka,kb money.Keeper,baseA,baseB 
  voucherB:=transfertypes.NewDenom(p0Denom,transfertypes.NewHop(port,chB)).IBCDenom()
  require.Equal(t,sdkmath.NewInt(11),b.BankKeeper.GetSupply(committedB,voucherB).Amount)
  t.Log("PASS actual IBC core receive/ack/timeout proof and replay regression relative to signed fixture client update; native supply reconciled")
+ t.Run("WeightedQuorumAndRotation",func(t *testing.T){
+  rehearseIBCWeightedQuorum(t,a,baseA)
+ })
 }

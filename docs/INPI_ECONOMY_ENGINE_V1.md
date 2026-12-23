@@ -611,3 +611,9 @@ genesis test validator, with signature/root tamper rejection. Header
 metadata outside fixture root/identity/height/time/validator set is
 synthetic. Full handshake, independent validator network and real relay
 still required. CI pending.
+
+Separate weighted Tendermint light-client regression candidate adds real
+fixture signatures at 7/12, 8/12 and 9/12 voting power and adjacent
+validator rotation. Synthetic chain/root/header metadata; not proof of
+independently operated consensus. No bank mutation or release activation.
+CI pending.
