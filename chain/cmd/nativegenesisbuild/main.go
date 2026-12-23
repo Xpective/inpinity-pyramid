@@ -9,7 +9,7 @@ func main(){
  if err=dec.Decode(&spec);err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
  var extra any
  if err=dec.Decode(&extra);err!=io.EOF{fmt.Fprintln(os.Stderr,"unexpected extra input");os.Exit(1)}
- out,err:=app.BuildNativeTestnetGenesis(spec,filepath.Join("artifacts","genesis"))
+ out,err:=app.BuildNativeTestnetGenesis(spec,filepath.Join("..","artifacts","genesis"))
  if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
  if _,err=os.Stdout.Write(out);err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
 }
