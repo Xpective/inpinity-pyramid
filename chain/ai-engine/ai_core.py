@@ -356,7 +356,7 @@ def run(args):
     if args.command == "mathematical-contributions":
         if args.expected is not None:raise ValueError("mathematical-contributions is read-only research")
         from knowledge import mathematical_contributions
-        return mathematical_contributions.run(args.job,args.pin,args.roster,args.roster_pin,args.archive)
+        return mathematical_contributions.run(args.job,args.pin,args.roster,args.roster_pin,args.archive,args.assignment,args.assignment_pin,args.history,args.head)
     if args.command == "range-observation":
         import sys
         sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
@@ -576,6 +576,10 @@ def main():
     contributions.add_argument("--roster",type=Path,required=True)
     contributions.add_argument("--roster-pin",required=True)
     contributions.add_argument("--archive",type=Path,required=True)
+    contributions.add_argument("--assignment",type=Path)
+    contributions.add_argument("--assignment-pin")
+    contributions.add_argument("--history",type=Path)
+    contributions.add_argument("--head")
     range_read = commands.add_parser("range-observation")
     range_read.add_argument("--database",type=Path,required=True)
     range_read.add_argument("--cursor-pin",required=True)

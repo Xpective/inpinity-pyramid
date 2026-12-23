@@ -3147,3 +3147,40 @@ worker/test timeouts; CI validates report fields. Same-process HTTP
 suite retained; cross-process packet relay, durable standalone relayer,
 independent operators and formal release approval still open. No live
 migration, ordinary daemon or Genesis changes. New CI pending.
+
+
+### Certification 23 — controlled research assignment, pinned history and Research Center
+
+Certification 22 actual two-million-decimal-digit benchmark succeeded:
+workflow 51349697754, job 158641847627, step 5. CI runner measured
+total 5.970445 s, first saved part 0.010427 s, resume 0.750542 s,
+final recomputation 5.208435 s, initialization 0.001041 s. Artifact
+constant-work-benchmark ID 17670291262. Exact recomputation, separate
+mpmath comparison and Genesis prefix assertions passed. No measured
+parallel speedup or general performance guarantee. Other CI still
+running at review. Base 996b710 preserves parallel IBC worker proofs.
+
+Three changes:
+1. Deterministic pinned round-robin assignment of exact existing
+   Chudnovsky intervals to registered keys. Explicit worker CLI
+   checks assignment and signs existing canonical contribution
+   envelope; research review rejects valid signatures from wrong
+   assigned key. Manual portable files, no networking or scheduler.
+2. Append-only bounded local research review history (64 reports),
+   external retained head, previous digest, monotonic immutable
+   interval evidence and recomputed per-key counts/terms. Context
+   rechecks the entire current signed archive and exact latest review.
+   Historical reports are hash-linked, not separately signed;
+   external head required. Single local coordinator; no proof of
+   work effort, reputation token, human identity, anti-Sybil or
+   consensus authority. Legacy contribution archive is unchanged.
+3. Research Center linked from existing Control Center; local
+   pinned JSON report import, interval progress, per-key counts
+   and AI evidence identifiers. Browser recomputes canonical
+   digest and counts, not worker signatures/arithmetic. AI optional
+   pinned history input uses same recomputation, read-only.
+   New tests cover stale heads, dropped/replaced intervals,
+   assignment mismatch and UI scope. CI pending.
+
+No registry limit change, live migration, rewards, learning writes,
+public activation or formal F/H gate closure.
