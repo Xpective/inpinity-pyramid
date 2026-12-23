@@ -3790,3 +3790,8 @@ Changes 127–129:
   startable four-operator release or independent builder claim.
 New CI pending. No formal F/H gate closure, migration, production
 activation or changes to existing testchain.
+
+
+### Phase 52D.4A actual AI daemon export candidate
+
+52D.3 7e8bae4 full CI passed (51403582380 / 51403582383). Preserve c794866. Fix SDK export chain-ID context and reject zero-height AI export; extend guarded network with actual selected-module CLI export, exact eight-record comparison, same-store restart and one subsequent signed opaque fixture. New CI required. Not a fresh full-genesis import or upgrade, no production authority or migration. F1–F6 and H1–H10 remain binding.

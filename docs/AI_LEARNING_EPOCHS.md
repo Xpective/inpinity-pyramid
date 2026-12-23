@@ -3338,3 +3338,59 @@ operator policy, independently certified source and large-state recovery
 remain open. No F1–F6 or H1–H10 gate closure. No live migration.
 Next: actual isolated daemon upgrade/export/restart path and scalable
 recovery rehearsal, then authenticated persisted operator policy.
+
+
+### Phase 52D.4A — Actual AI daemon export and same-store restart
+
+52D.3 7e8bae4 full repository and Go CI passed (51403582380 /
+51403582383), including the isolated AI network and segmented
+recovery regressions. Preserve concurrent P0 changes through
+c794866. No live migration.
+
+**Super-Idee — Height-Preserving Daemon Continuity:** the SDK
+export callback previously constructed BaseApp without its
+normal start options, and the export context did not explicitly
+carry a chain ID. Set the export BaseApp chain ID from the
+configured local Genesis using the SDK v0.55.2 parser, then
+include BaseApp.ChainID in the export context. Both latest and
+explicit height export use this identity. A mismatched historical
+record must still fail validation. This is not independent
+authentication of a local Genesis. Reject zero-height export
+when the tagged AI module is registered, even if a different
+module subset is requested. Regular application remains without
+AI registration. Existing normal export paths require regression
+acceptance as well.
+
+Extend the existing guarded four-validator disposable drill,
+after its four public/private epochs and existing recovery
+proofs, with an actual SDK CLI export from stopped validator 3.
+Reject zero-height export. Export only the ai module, retain
+original height and compare the two nested domain pins, network,
+genesis, authority, export-height/initial-height relationship,
+all eight exact serialized record bytes and heads against the
+previously verified records. Check that the legacy registry
+protobuf exists; this check does not independently decode it.
+The Python comparison is specific to canonical ASCII fixture
+records and is not a general Go JSON canonicalizer. Add unit
+regressions for wrong height/network, altered pin and rehashed
+record tampering. Restart the same stopped node with original
+database and validator signing state; the other three validators
+remain online. Recheck all eight record values at export height.
+Then use only the existing guarded test signer to submit one
+more synthetic opaque private commitment at a later eligible
+window, linked to the preceding private record. Verify actual
+inclusion and restarted-node historical state proof. This extra
+test is not another encrypted learning capture. No production
+wallet, user key or source knowledge involved.
+
+The new integration must pass CI before claiming actual execution.
+The selected module export is NOT a complete bootable Genesis,
+not a segmented file import and not an upgrade or new-database
+restart. The original signed history and same-store restart remain
+distinct from a new consensus genesis. Next 52D.4B: complete
+application export/import into a separate disposable database,
+review original network and height continuity plus validator
+signing-state safety, without treating new genesis as a continuation
+of signed block proofs. Full segmented large-state restore,
+persistent authenticated SDK delegation and production certification
+remain open. F1–F6 and H1–H10 binding; no release gate closure.

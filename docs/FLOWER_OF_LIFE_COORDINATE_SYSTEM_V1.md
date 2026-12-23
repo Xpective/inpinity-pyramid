@@ -830,3 +830,8 @@ Segmented public/private checkpoint transport preserves original window identiti
 ### 52D.3. Atomic History Rehydration
 
 Registry-bound segmented genesis restores original checkpoint bytes and pointers into an empty candidate keeper. Exact re-export before cached publication, no live import or unlimited capacity claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d3--segmented-knowledge-recovery).
+
+
+### 52D.4A. Height-Preserving Daemon Continuity
+
+Actual selected AI daemon export, retained network/height and original record comparison, same-store restart and subsequent signed test admission. No new-genesis or segmented daemon import claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d4a--actual-ai-daemon-export-and-same-store-restart).

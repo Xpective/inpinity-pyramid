@@ -1489,3 +1489,8 @@ Bounded direct keeper checkpoint segment export and detached manifest verificati
 ### Phase 52D.3 — Atomic History Rehydration
 
 New offline segmented genesis envelope binds legacy registry and existing segment manifest. Validate each segment before cached restore, re-export exact envelope before publishing. Original historical hashes unchanged. SDK cache memory scales with restored state; full daemon restart and production approval remain open. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d3--segmented-knowledge-recovery).
+
+
+### Phase 52D.4A — Height-Preserving Daemon Continuity
+
+52D.3 full CI passed. Bind SDK CLI export context to Genesis chain ID, reject zero-height AI candidate export, add actual stopped-node selected AI export comparison, same-store restart and later signed test commitment proof. Fresh full-genesis daemon import remains open. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d4a--actual-ai-daemon-export-and-same-store-restart).

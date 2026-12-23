@@ -2,6 +2,9 @@ package cmd
 
 import (
 	"errors"
+	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/spf13/cobra"
 	"github.com/spf13/viper"
@@ -9,6 +12,7 @@ import (
 	"cosmossdk.io/log/v2"
 	confixcmd "cosmossdk.io/tools/confix/cmd"
 	dbm "github.com/cosmos/cosmos-db"
+	"github.com/cosmos/cosmos-sdk/baseapp"
 	"github.com/cosmos/cosmos-sdk/client"
 	"github.com/cosmos/cosmos-sdk/client/debug"
 	"github.com/cosmos/cosmos-sdk/client/flags"
@@ -22,6 +26,7 @@ import (
 	authcmd "github.com/cosmos/cosmos-sdk/x/auth/client/cli"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	genutilcli "github.com/cosmos/cosmos-sdk/x/genutil/client/cli"
+	genutiltypes "github.com/cosmos/cosmos-sdk/x/genutil/types"
 
 	"github.com/xpective/inpinity-pyramid/chain/app"
 )
@@ -147,13 +152,31 @@ func appExport(
 	}
 
 	appOpts = viperAppOpts
+	// Export opens a new BaseApp without the start command options.
+	// Bind its chain ID to the configured genesis before reading history.
+	genesisPath, _ := appOpts.Get("genesis_file").(string)
+	if genesisPath == "" {
+		genesisPath = filepath.Join("config", "genesis.json")
+	}
+	f, err := os.Open(filepath.Join(homePath, genesisPath))
+	if err != nil {
+		return servertypes.ExportedApp{}, err
+	}
+	defer f.Close()
+	chainID, err := genutiltypes.ParseChainIDFromGenesis(f)
+	if err != nil {
+		return servertypes.ExportedApp{}, fmt.Errorf("export chain ID: %w", err)
+	}
+	if chainID == "" {
+		return servertypes.ExportedApp{}, errors.New("empty export chain ID")
+	}
 	if height != -1 {
-		bApp = app.New(logger, db, false, appOpts)
+		bApp = app.New(logger, db, false, appOpts, baseapp.SetChainID(chainID))
 		if err := bApp.LoadHeight(height); err != nil {
 			return servertypes.ExportedApp{}, err
 		}
 	} else {
-		bApp = app.New(logger, db, true, appOpts)
+		bApp = app.New(logger, db, true, appOpts, baseapp.SetChainID(chainID))
 	}
 
 	return bApp.ExportAppStateAndValidators(forZeroHeight, jailAllowedAddrs, modulesToExport)

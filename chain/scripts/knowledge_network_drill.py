@@ -383,6 +383,49 @@ def drill(tmp,overlay):
         require([x["tx_hash"] for x in review["records"]]==[x[6]["tx_hash"] for x in records],
                 "vault transaction coverage")
         print("PASS portable knowledge evidence vault",json.dumps(review,sort_keys=True),flush=True)
+        # Exercise the actual SDK CLI export from a stopped node, not
+        # only an in-memory AppModule router. Other validators keep running.
+        import knowledge_daemon_export as daemon_export
+        stop(nodes[3][1])
+        exported=tmp/"ai-module-export.json"
+        rejected=sp.run([binary,"export","--home",homes[3],"--for-zero-height",
+                         "--modules-to-export","ai","--output-document",tmp/"invalid-zero-export.json"],
+                        cwd=homes[3],env=env,stdout=nodes[3][2],stderr=nodes[3][2],timeout=90)
+        require(rejected.returncode!=0 and not (tmp/"invalid-zero-export.json").exists(),
+                "zero-height AI export accepted")
+        sp.run([binary,"export","--home",homes[3],"--modules-to-export","ai",
+                "--output-document",exported],cwd=homes[3],env=env,
+               stdout=nodes[3][2],stderr=nodes[3][2],check=True,timeout=90)
+        report=daemon_export.validate(json.loads(exported.read_bytes()),network,ROOT,actor,
+                    [(r[0],r[2]) for r in records],[(r[0],r[4]) for r in private_drill.records])
+        require(report["export_height"]>=final_height,"export behind verified records")
+        nodes[3]=start(3)
+        ready(nodes,network,report["export_height"]+2)
+        for window,_,value,*_ in records:
+            require(obs.state_query(nodes[3][-1],b"\x07"+window.to_bytes(8,"big"),report["export_height"])["Value"]==value,
+                    "public record changed after export/restart")
+        for window,_,_,_,value,_ in private_drill.records:
+            require(obs.state_query(nodes[3][-1],b"\x08"+window.to_bytes(8,"big"),report["export_height"])["Value"]==value,
+                    "private record changed after export/restart")
+        # A separate synthetic opaque commitment tests continued admission
+        # on the original chain, not a fifth encrypted learning fixture.
+        tip=number(rpc("status")["sync_info"]["latest_block_height"])
+        target=max(600,((tip+20+99)//100)*100)
+        ready(nodes,network,target+2)
+        opaque=hashlib.sha256(("post-export-test-only:"+network+":"+str(target)).encode()).hexdigest()
+        msg={"@type":"/inpinity.ai.v1.MsgSubmitPrivateGenome","authority":actor,"window_end":str(target),
+             "expected_previous_record_sha256":private_drill.head["RecordSHA256"],"commitment_sha256":opaque}
+        at,successor,_=submit(0,"knowledge-fixture",msg,True)
+        key=b"\x08"+target.to_bytes(8,"big")
+        value=obs.state_query(rpc,key,at)["Value"]
+        next_record=json.loads(base64.b64decode(value,validate=True))
+        require(next_record["PreviousRecordSHA256"]==private_drill.head["RecordSHA256"] and
+                next_record["CommitmentSHA256"]==opaque,"post-export continuity")
+        proved,_,_=private_drill.state(nodes[3][-1],target,at,successor,opaque,next_record["RecordSHA256"])
+        require(proved["record"]==next_record,"post-export restarted-node proof")
+        print("PASS actual AI module daemon export and same-store restart",json.dumps(dict(report,
+              restarted_original_store=True,continued_window=target,continued_inclusion=at,
+              successor_record_verified=True,encrypted_fifth_fixture=False),sort_keys=True),flush=True)
         # Separate synthetic private lesson core. Never capture operator data.
         from knowledge import active_snapshot as private_snapshot, learning_core
         import active_knowledge_link
