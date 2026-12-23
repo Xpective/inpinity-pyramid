@@ -2674,3 +2674,8 @@ an untested P2P follower on top of unaccepted snapshot restore.
 Actual native P2P snapshot transport, independently operated sources,
 and Explorer/AI ingestion of recomputation reports remain open.
 No live migration, authority changes or F/H gate closure.
+
+
+### Phase 51E multi-epoch knowledge integration candidate
+
+51D repository 51280530386 passed; 82027e0 full Go CI 51278198095 passed. 51C isolated AI/native jobs passed; 51D ordinary Go failed in concurrent upgrade boundary version-map type comparison. cb955f2 targeted correction on main, acceptance pending. Add actual four-window orchestrator/replica/two-step review with genuine signed evidence and explicit test signer, advancing synthetic lesson ledger, historical proofs, source-cycle loss and exact replica recovery. Disposable interval 1s, same-device fixture only; new CI required. No independent storage/validator trust, production daemon, P0 closure or migration. F1–F6 and H1–H10 remain binding.

@@ -1,19 +1,17 @@
 """Private commitment extension of the disposable four-validator drill.
 
-Synthetic knowledge fixtures only: first opening uses a real encrypted
-archive; later openings remain synthetic random fixtures. No owner data.
+Synthetic evolving lesson ledger with a real encrypted cycle and replica
+for every admitted window. No owner data.
 The actual SDK transactions and IAVL/CometBFT verification are real.
 """
 import base64
 from datetime import datetime, timezone
 import json
-import secrets
 import subprocess as sp
 
 from block_evidence import ROOT, block_record, require, number
 import recovery_checkpoint as cp
 import knowledge_observation as obs
-from knowledge import private_genome_commitment as opening
 
 
 def capture(source,network,start,last,empty):
@@ -96,17 +94,9 @@ class PrivateDrill:
     def admit(self,window):
         previous=self.head["RecordSHA256"] if self.head else ""
         previous_window=self.head["WindowEnd"] if self.head else 0
-        if window==100:
-            msg=self.encrypted_fixture.prepare(self.last_report)
-            opaque=msg["commitment_sha256"]
-        else:
-            # Other windows exercise lineage/gaps, not new archive captures.
-            fields=[opening.SCHEMA,self.network,ROOT,self.actor,str(window),previous,
-                    *[secrets.token_hex(32) for _ in range(4)]]
-            opaque=opening.commitment(fields)
-            msg={"@type":"/inpinity.ai.v1.MsgSubmitPrivateGenome","authority":self.actor,
-                 "window_end":str(window),"expected_previous_record_sha256":previous,
-                 "commitment_sha256":opaque}
+        if self.height<window+2:self.observe(window+2,empty=self.head is None)
+        msg=self.encrypted_fixture.prepare(self,window)
+        opaque=msg["commitment_sha256"]
         if self.head:
             self.submit(0,"knowledge-fixture",dict(msg,expected_previous_record_sha256=""),False)
         at,successor,tx=self.submit(0,"knowledge-fixture",msg,True)
@@ -136,15 +126,15 @@ class PrivateDrill:
         observed=self.observe(at+1)
         require(observed["last_block"]==successor,"private successor mismatch")
         self.records.append((window,at,successor,record,stored["Value"],tx["tx_hash"]))
+        self.encrypted_fixture.admitted(window,self.last_report)
         if window==100:
-            self.encrypted_fixture.admitted(self.last_report)
             self.submit(0,"knowledge-fixture",msg,False)
             self.submit(1,"validator1",dict(msg,authority=self.recipient),False)
         print("PASS private genome epoch",window,"included",at,"missing",record["MissingWindows"],flush=True)
 
     def finish(self,final_height):
         self.wait(final_height+1)
-        require([r[0] for r in self.records]==[100,200,400],"private fixture coverage")
+        require([r[0] for r in self.records]==[100,200,400,500],"private fixture coverage")
         comparisons=0
         for window,at,successor,record,value,txid in self.records:
             key=b"\x08"+window.to_bytes(8,"big")
@@ -164,13 +154,13 @@ class PrivateDrill:
             obs.state_query(node[-1],b"\x08"+(300).to_bytes(8,"big"),final_height,allow_absence=True)
         final=self.observe(final_height+1)
         require(final["record"]==self.head,"private final head")
-        recovery=self.encrypted_fixture.recover(self.records[0][3])
+        recovery=self.encrypted_fixture.recover(self.records)
         print("PASS encrypted fixture to signed network and private recovery",json.dumps(recovery,sort_keys=True),flush=True)
         print("PASS four-validator private genome continuity",json.dumps({
             "windows":[r[0] for r in self.records],"inclusion_heights":[r[1] for r in self.records],
             "record_pins":[r[3]["RecordSHA256"] for r in self.records],"transaction_hashes":[r[5] for r in self.records],
             "missing_windows":[300],"validator_record_comparisons":comparisons,
             "restarted_validator_historical_proofs":len(self.records)+1,
-            "header_segments":self.segments,"synthetic_fixture_data":True,"random_opening_windows":[200,400],
-            "encrypted_fixture_window":100,"private_archive_replay_verified":True,"independent_chain_trust":False,
+            "header_segments":self.segments,"synthetic_fixture_data":True,"random_opening_windows":[],
+            "encrypted_fixture_windows":[100,200,400,500],"private_archive_replay_verified":True,"independent_chain_trust":False,
             "production_authorized":False},sort_keys=True),flush=True)

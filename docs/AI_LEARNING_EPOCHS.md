@@ -2789,3 +2789,89 @@ network. New CI required. Next 51E: multi-window end-to-end
 test with distinct capture states, replica/review policy and
 explicit test-only signer, including gaps and interruption.
 F1–F6 and H1–H10 remain binding; no live migration.
+
+
+### Phase 51E — Multi-epoch recovery-gated signed knowledge drill
+
+51D 07c640b repository CI 51280530386 passed, including the
+actual local archive/replica review tests. 82027e0 full Go CI
+51278198095 passed. 51C isolated AI and native network jobs
+passed; its overall Go job had a separate native upgrade
+boundary failure. 51D Go 51280530510 ordinary job failed in
+the same upgrade rehearsal, now at comparison of map[string]uint64
+and module.VersionMap despite identical values. Targeted type
+conversion fix cb955f2 is on main; acceptance pending. Preserve
+all concurrent P0 changes. No release gate closure.
+
+**Super-Idee — Evolving Ledger Recovery Drill:** replace the
+remaining random private opening fixtures in the existing
+guarded four-validator network with actual synthetic
+coordinated capture, native age encryption, five linked
+orchestrator stages, exact encrypted replica export, and both
+recovery-gated admission review calls. All four windows 100,
+200, 400, 500 capture the same synthetic source lesson ledger
+as it advances through versions 1, 2, 3, 4. Each later window
+adds one actual lesson event with the previous independently
+retained ledger head as expected predecessor. Other supported
+components remain selected and replayed; no claim that every
+component learned, that model accuracy improved, or that these
+counts measure intelligence. Window 300 is deliberately skipped.
+
+At each window obtain a signed private head observation at
+window+2 linked to the preceding anchor (first window starts
+from the existing verified empty namespace at 102). Generate
+the original plan and config pins from the actual fixture.
+Run the existing orchestrator and create the existing encrypted
+replica, using explicit same-device fixture mode (not a physical
+independence claim). Both admission calls replay actual encrypted
+archives and invoke the existing real Go signed proof verifier
+on fresh captured evidence from two peers. The original plan
+header is the anchor; no mocked cryptographic verifier in this
+network test. Require reviewed unsigned message byte identity
+with the outbox body, no execution authorization and at least
+the provisional 12-block margin at the observed header and
+again at the two observed RPC tips before the test signer.
+Only the existing guarded disposable network submits signed
+SDK transactions with the public TEST-ONLY account. Wrong
+predecessor, duplicate and unauthorized submissions remain
+tested. The normal application still does not register this
+candidate production service.
+
+Change only this disposable knowledge network's configured
+commit interval from 400ms to 1s to leave room for the additional
+replays. This is a timing budget choice, not a throughput
+measurement or a change to the chain's target block time.
+The 180-second signed header age and 12-block review margin
+remain unchanged. The existing network step timeout remains
+32 minutes; actual timing/CI acceptance must be measured.
+
+After verified inclusion and exact linked reconciliation, remove
+only that generated original cycle directory, keeping the
+encrypted replica. The generated synthetic input ledger remains
+available for the next window. After all four admissions and
+the existing fourth-validator restart, retain the original
+historical state-proof checks for all records and check the
+skipped window remains absent. Remove the generated primary
+identity; recover each original archive and encrypted metadata
+using the second identity and detached pins. Compare exact
+original private opening/work bytes, authenticated opaque
+record and predecessor, restored lesson ledger head and version,
+and all five supported component files. Original reference bytes
+are retained in process memory solely for comparison, not for
+restoration. Require four distinct lesson heads and restored
+versions 1 through 4. Extend the final selected proof height
+to include the last private transaction, maintaining the
+existing public archive and paired dashboard proof checks.
+Report aggregate coverage only; no private nonce, keys, archive
+pins or original contents in the recovery report.
+
+New CI required. This is a single-host synthetic multi-window
+integration candidate, not an unattended production daemon,
+independent storage or validator governance proof, general
+learning-improvement proof, or actual owner backup. Existing
+51B interruption/resume regressions remain separate local
+evidence. No live migration, signing permission or P0 closure.
+Next 52: assess actual acceptance, measure runtime/admission
+budgets, define production authority and upgrade/rollback
+conditions and remaining autonomous scheduling gates before
+any regular application wiring. F1–F6 and H1–H10 remain binding.

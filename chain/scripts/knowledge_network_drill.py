@@ -83,7 +83,7 @@ def drill(tmp,overlay):
         require(len(ids)==len(set(ids))==4 and all(re.fullmatch("[0-9a-f]{40}",i) for i in ids),"peer IDs")
         for home in homes:
             (home/genesis).write_bytes(raw)
-            configure(home,commit_interval="400ms")
+            configure(home,commit_interval="1s")
             path=home/"config/config.toml"
             text,n=re.subn(r"(?m)^prometheus\s*=.*$","prometheus = false",path.read_text())
             require(n==1 and tomllib.loads(text)["p2p"]["allow_duplicate_ip"],"unsafe drill config")
@@ -313,7 +313,7 @@ def drill(tmp,overlay):
             last_record=record;content_pins.append(record["ContentSHA256"])
             records.append((window,included,stored["Value"],record,current_witness,successor_pin,tx_receipt))
             print("PASS knowledge epoch",window,"included",included,"change",change,"missing",missing,flush=True)
-            if window in (200,400):private_drill.admit(window)
+            private_drill.admit(window)
         require(content_pins[0]==content_pins[1]==content_pins[3]!=content_pins[2],"content reuse mismatch")
         full=pages.verify(archive,tail)
         require(full["passports"]==4 and full["pages"]==4 and len(list((archive/"content").glob("*.json")))==2,
@@ -323,7 +323,7 @@ def drill(tmp,overlay):
         else:raise ValueError("fabricated missing window")
         # Every validator must retain every admitted record. The restarted
         # node also re-verifies historical proofs against original roots.
-        final_height=records[-1][1]
+        final_height=max(records[-1][1],private_drill.records[-1][1]+1)
         private_drill.finish(final_height)
         # Real same-root collection from the restarted validator and
         # another peer; use an already retained private signed successor

@@ -1454,3 +1454,8 @@ Explicit completed-cycle export copies exact Genome ciphertext and encrypts the 
 ### Phase 51D — Two-Step Recovery-Gated Admission Review
 
 Original cycle plus selected replica replay, distinct recovery identities, fresh original-anchor-linked signed head observation and conservative admission margin. First review pin, then repeat all checks before revealing the identical unsigned message. No signer, fee or account sequence verification, broadcast or execution authorization. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51d--controlled-unsigned-admission-review-candidate).
+
+
+### Phase 51E — Evolving Ledger Recovery Drill
+
+Every admitted private window 100/200/400/500 now uses the actual orchestrator, encrypted replica and two-step admission review against real signed evidence in the existing guarded four-validator drill. The synthetic lesson ledger advances 1–4; after source-cycle loss, restore each exact original opening/work and selected state. Same-device fixture, provisional 1s test interval, no production daemon. New CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51e--multi-epoch-recovery-gated-signed-knowledge-drill).

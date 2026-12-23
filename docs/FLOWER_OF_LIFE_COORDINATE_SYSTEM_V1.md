@@ -795,3 +795,8 @@ Preserve original ciphertext and encrypt the exact commitment opening/work and c
 ### 51D. Recovery-Gated Admission Review
 
 Original cycle and replica replay plus fresh signed observation relative to the retained plan anchor. A detached review pin binds selected evidence, opaque commitment and provisional freshness/margin policy; repeat verification before revealing the unchanged unsigned message. No signature, permission or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51d--controlled-unsigned-admission-review-candidate).
+
+
+### 51E. Multi-Epoch Evolving Ledger Recovery Drill
+
+Four private admitted windows capture actual evolving synthetic lesson state through the existing orchestrator, encrypted replica and two-step signed-evidence review. Guarded test signer only; skipped window 300, historical proof and exact opening/ledger recovery after original cycle loss. Single-host same-device fixture, no production autonomy or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51e--multi-epoch-recovery-gated-signed-knowledge-drill).
