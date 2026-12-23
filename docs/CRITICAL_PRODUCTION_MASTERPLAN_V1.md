@@ -4022,3 +4022,8 @@ NOT independent canonical-chain trust or production validator admission.
 Does not prove transaction inclusion or all economic proof points;
 existing journal/supply consistency checks remain. No production
 relayer, auto-retry, live migration or authorization. New CI pending.
+
+
+### T1.9–T1.11 — unified profile, reward ordinals and pinned observation evidence (23.12.2026)
+
+See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). Exact A/70-20-10 row-based projection with actual upstream validator split, cumulative allocation cap and tail rounding; independent Python arithmetic executed for six horizons to 10,000 years and five small cap cases. Existing pinned SQLite journal V1 preserved; V2 unifies controller, route/ordinal/reserve-bound fixture observation manifest, split fees and monotonically projected block/day/year funding. Current-block hybrid accrual as conservative cap candidate, no additional emission. Regression suite added, prior and new CI not yet confirmed. No actual reward receipt, signature or oracle authenticity, wallet custody or SDK registration; earlier daily seven-year studies separate. All 69 requirements retained. No live migration, monetary change or gate closure.
