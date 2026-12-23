@@ -4,7 +4,13 @@ package app
 // Uses the existing nativeFixtureLedger on synthetic denominations.
 // No live monetary profile, transaction registration or new mint authority.
 import (
+ "context"
+ "bytes"
+ "crypto/ed25519"
+ "crypto/sha256"
+ "encoding/hex"
  "encoding/json"
+ "sort"
  "fmt"
  "math/big"
  "testing"
@@ -24,6 +30,7 @@ import (
  banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
  "github.com/stretchr/testify/require"
  "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
+ "github.com/xpective/inpinity-pyramid/chain/x/monetary/liquidityproof"
 )
 
 const reviewQuoteDenom = "liquidityquote"
@@ -39,11 +46,14 @@ func reviewBalance(ctx sdk.Context,k nativeFixtureLedger,a sdk.AccAddress,d stri
 // Real bank transfers with a common SDK cache and exact before/after checks.
 // Addresses are fixed fixture addresses, not user-selectable sources.
 func executeReviewBuy(ctx sdk.Context,k nativeFixtureLedger,owner sdk.AccAddress,
- p monetary.LiquidityBudgetPolicy,input,minimum string,approved,fail bool)(monetary.LiquidityBuyReview,error){
+ p monetary.LiquidityBudgetPolicy,op,input,minimum string,approved,fail bool)(monetary.LiquidityBuyReview,error){
  var empty monetary.LiquidityBuyReview
  cache,write:=ctx.CacheContext()
  var s monetary.LiquidityBudgetState
  key:=[]byte("liquidity/budget")
+ if op==""||len(op)>64{return empty,fmt.Errorf("invalid fixture order id")}
+ receiptKey:=[]byte("liquidity/receipt/"+op)
+ if cache.KVStore(k.Key).Has(receiptKey){return empty,fmt.Errorf("order replay")}
  if err:=nativeFixtureRead(cache,k.Key,key,&s);err!=nil{return empty,err}
  ledger,err:=k.state(cache);if err!=nil{return empty,err}
  if ledger.Ordinal!=s.Ordinal{return empty,fmt.Errorf("fixture reward cursor mismatch")}
@@ -51,7 +61,20 @@ func executeReviewBuy(ctx sdk.Context,k nativeFixtureLedger,owner sdk.AccAddress
  pool,vault,fees:=nativeFixtureAddress("liquidity-pool"),nativeFixtureAddress("hybrid-vault"),nativeFixtureAddress("liquidity-fees")
  x,y:=reviewBalance(cache,k,pool,nativeFixtureDenom),reviewBalance(cache,k,pool,reviewQuoteDenom)
  if reviewBalance(cache,k,vault,nativeFixtureDenom).String()!=s.Balance{return empty,fmt.Errorf("vault balance mismatch")}
- b,err:=monetary.ReviewLiquidityBuy(p,s,s.Ordinal,x.String(),y.String(),input,minimum,3141,approved)
+ rate:=uint32(0)
+ if approved{
+  var risk monetary.LiquidityRiskReview
+  var lp liquidityproof.Record
+  if err:=nativeFixtureRead(cache,k.Key,[]byte("liquidity/risk"),&risk);err!=nil{return empty,err}
+  if err:=nativeFixtureRead(cache,k.Key,[]byte(liquidityproof.LPKey),&lp);err!=nil{return empty,err}
+  if risk.Cursor==nil||risk.Cursor.ChainID!=cache.ChainID()||
+   risk.Cursor.GenesisHash!=lp.Identity.GenesisHash||risk.Cursor.PolicyHash!=lp.Identity.PolicyHash||
+   risk.Cursor.PoolID!=liquidityproof.Pool||risk.Cursor.BaseDenom!=nativeFixtureDenom||
+   risk.Cursor.QuoteDenom!=reviewQuoteDenom{return empty,fmt.Errorf("risk route mismatch")}
+  rate=risk.Effective(s.Ordinal,monetary.LiquidityPoolSnapshot{
+   BaseReserve:x.String(),QuoteReserve:y.String(),Shares:lp.Shares,LockedShares:lp.LockedShares},input)
+ }
+ b,err:=monetary.ReviewLiquidityBuy(p,s,s.Ordinal,x.String(),y.String(),input,minimum,rate,approved)
  if err!=nil{return empty,err}
  n,f:=reviewAmount(input),reviewAmount(b.ProtocolFee)
  a,v:=reviewAmount(b.PoolOutput),reviewAmount(b.VaultOutput)
@@ -79,6 +102,7 @@ func executeReviewBuy(ctx sdk.Context,k nativeFixtureLedger,owner sdk.AccAddress
     return empty,fmt.Errorf("actual bank deltas mismatch")
  }
  if err=nativeFixtureWrite(cache,k.Key,key,b.Budget);err!=nil{return empty,err}
+ if err=nativeFixtureWrite(cache,k.Key,receiptKey,b);err!=nil{return empty,err}
  write();return b,nil
 }
 
@@ -104,8 +128,8 @@ func TestNativeLiquidityRealBankReview(t *testing.T){
  _,err=a.FinalizeBlock(&abci.RequestFinalizeBlock{Height:1,Time:start.Add(time.Second),NextValidatorsHash:vals.Hash()});require.NoError(t,err)
  _,err=a.Commit();require.NoError(t,err)
  ctx:=a.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:1})
- // All changes after initialization are disposable, no actual signed orders.
- ctx,_=ctx.CacheContext()
+ // Test-only state writes on a disposable DB, no actual signed orders.
+ // Existing nativeFixtureLedger tests commit via the next FinalizeBlock.
  require.NoError(t,k.init(ctx,initial))
  pool:=nativeFixtureAddress("liquidity-pool")
  require.NoError(t,k.Bank.SendCoins(ctx,owner.GetAddress(),pool,reviewCoin(nativeFixtureDenom,initial)))
@@ -133,15 +157,24 @@ func TestNativeLiquidityRealBankReview(t *testing.T){
  require.Equal(t,before.Sub(nativeFixtureAmount(new(big.Int).Mul(liquidity,new(big.Int).SetUint64(count)))),k.balance(ctx,"validators"))
  require.Equal(t,s.Balance,k.balance(ctx,"hybrid-vault").String())
  require.NoError(t,nativeFixtureWrite(ctx,k.Key,[]byte("liquidity/budget"),s))
+ // Synthetic historical windows: pool held unchanged throughout the
+ // grouped reward scenario. Not actual historic block observations.
+ genesisHash:=sha256.Sum256(raw)
+ policyBytes,err:=json.Marshal(p);require.NoError(t,err)
+ policyHash:=sha256.Sum256(policyBytes)
+ id:=liquidityproof.Identity{ChainID:restoreChain,GenesisHash:hex.EncodeToString(genesisHash[:]),PolicyHash:hex.EncodeToString(policyHash[:]),StateHeight:2,Ordinal:count}
+ lp:=liquidityproof.Record{Identity:id,PoolID:liquidityproof.Pool,BaseDenom:nativeFixtureDenom,QuoteDenom:reviewQuoteDenom,Shares:"100000",LockedShares:"100000"}
+ require.NoError(t,nativeFixtureWrite(ctx,k.Key,[]byte(liquidityproof.LPKey),lp))
+ admitLiquidityFixtureRisk(t,ctx,k,id,lp)
  // Independent branches compare normal and hybrid from identical state.
  normalCtx,_:=ctx.CacheContext()
- normal,err:=executeReviewBuy(normalCtx,k,owner.GetAddress(),p,"1000000000","1",false,false);require.NoError(t,err)
+ normal,err:=executeReviewBuy(normalCtx,k,owner.GetAddress(),p,"normal","1000000000","1",false,false);require.NoError(t,err)
  require.Zero(t,normal.Rate)
  ownerBase:=reviewBalance(ctx,k,owner.GetAddress(),nativeFixtureDenom)
  ownerQuote:=reviewBalance(ctx,k,owner.GetAddress(),reviewQuoteDenom)
- _,err=executeReviewBuy(ctx,k,owner.GetAddress(),p,"1000000000",initial.String(),true,false);require.Error(t,err)
- _,err=executeReviewBuy(ctx,k,owner.GetAddress(),p,"3000000000","1",true,false);require.Error(t,err)
- _,err=executeReviewBuy(ctx,k,owner.GetAddress(),p,"1000000000","1",true,true);require.Error(t,err)
+ _,err=executeReviewBuy(ctx,k,owner.GetAddress(),p,"bad-min","1000000000",initial.String(),true,false);require.Error(t,err)
+ _,err=executeReviewBuy(ctx,k,owner.GetAddress(),p,"bad-funds","3000000000","1",true,false);require.Error(t,err)
+ _,err=executeReviewBuy(ctx,k,owner.GetAddress(),p,"trade-1","1000000000","1",true,true);require.Error(t,err)
  require.Equal(t,ownerBase,reviewBalance(ctx,k,owner.GetAddress(),nativeFixtureDenom))
  require.Equal(t,ownerQuote,reviewBalance(ctx,k,owner.GetAddress(),reviewQuoteDenom))
  require.Equal(t,s.Balance,k.balance(ctx,"hybrid-vault").String())
@@ -151,11 +184,94 @@ func TestNativeLiquidityRealBankReview(t *testing.T){
  require.Equal(t,s,unchanged)
  require.Equal(t,initial,reviewBalance(ctx,k,pool,nativeFixtureDenom))
  require.Equal(t,sdkmath.NewInt(20000000000),reviewBalance(ctx,k,pool,reviewQuoteDenom))
- hybrid,err:=executeReviewBuy(ctx,k,owner.GetAddress(),p,"1000000000","1",true,false);require.NoError(t,err)
+ hybrid,err:=executeReviewBuy(ctx,k,owner.GetAddress(),p,"trade-1","1000000000","1",true,false);require.NoError(t,err)
  require.Equal(t,uint32(3141),hybrid.Rate)
  require.Equal(t,normal.Output,hybrid.Output)
  require.Equal(t,"500000",hybrid.ProtocolFee)
  require.NotEqual(t,"0",hybrid.VaultOutput)
  require.Equal(t,hybrid.Budget.Balance,k.balance(ctx,"hybrid-vault").String())
  ledger,err:=k.state(ctx);require.NoError(t,err);require.NoError(t,k.invariant(ctx,ledger))
+ _,err=executeReviewBuy(ctx,k,owner.GetAddress(),p,"trade-1","1000000000","1",true,false);require.Error(t,err)
+ // Commit the fixture records and actual bank balances; use the same
+ // existing recovery image mechanism as nativeFixtureLedger tests.
+ _,err=a.FinalizeBlock(&abci.RequestFinalizeBlock{Height:2,Time:start.Add(2*time.Second),NextValidatorsHash:vals.Hash()});require.NoError(t,err)
+ _,err=a.Commit();require.NoError(t,err)
+ root:=bytes.Clone(a.LastCommitID().Hash)
+ snapshot:=verifyLiquidityFixtureProofs(t,a,root,id)
+ require.Equal(t,hybrid.BaseAfter,snapshot.BaseReserve)
+ require.Equal(t,hybrid.QuoteAfter,snapshot.QuoteReserve)
+ image:=recoveryImage(t,db)
+ restoredDB,err:=restoreImage(image,sha256.Sum256(image));require.NoError(t,err);defer restoredDB.Close()
+ restoredKey:=storetypes.NewKVStoreKey(liquidityproof.Store)
+ restored:=New(log.NewNopLogger(),restoredDB,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(restoredKey)})
+ rk:=nativeFixtureLedger{restoredKey,restored.BankKeeper}
+ require.Equal(t,root,restored.LastCommitID().Hash)
+ rc:=restored.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:2})
+ var receipt monetary.LiquidityBuyReview
+ require.NoError(t,nativeFixtureRead(rc,rk.Key,[]byte("liquidity/receipt/trade-1"),&receipt))
+ require.Equal(t,hybrid,receipt)
+ require.Equal(t,snapshot,verifyLiquidityFixtureProofs(t,restored,root,id))
+ require.Equal(t,hybrid.Budget.Balance,rk.balance(rc,"hybrid-vault").String())
+ _,err=executeReviewBuy(rc,rk,owner.GetAddress(),p,"trade-1","1000000000","1",true,false);require.Error(t,err)
+ // A second independent order is allowed, but aggregate credit is small.
+ second,err:=executeReviewBuy(rc,rk,owner.GetAddress(),p,"trade-2","100000000","1",true,false)
+ require.NoError(t,err)
+ require.Equal(t,hybrid.Budget.Funded,second.Budget.Funded)
+ require.True(t,reviewAmount(second.Budget.Spent).LTE(reviewAmount(second.Budget.Funded)))
+}
+
+func admitLiquidityFixtureRisk(t *testing.T,ctx sdk.Context,k nativeFixtureLedger,id liquidityproof.Identity,lp liquidityproof.Record){
+ t.Helper()
+ pool:=liquidityproof.PoolAddress()
+ snapshot:=monetary.LiquidityPoolSnapshot{
+  BaseReserve:reviewBalance(ctx,k,pool,nativeFixtureDenom).String(),
+  QuoteReserve:reviewBalance(ctx,k,pool,reviewQuoteDenom).String(),Shares:lp.Shares,LockedShares:lp.LockedShares}
+ snapshotPin,err:=monetary.LiquiditySnapshotPin(snapshot);require.NoError(t,err)
+ keys:=map[string]ed25519.PrivateKey{}
+ roster:=monetary.LiquidityObservationRoster{Threshold:2}
+ for i:=byte(1);i<=3;i++{
+  priv:=ed25519.NewKeyFromSeed(bytes.Repeat([]byte{i},32))
+  pub:=hex.EncodeToString(priv.Public().(ed25519.PublicKey))
+  keys[pub]=priv;roster.Keys=append(roster.Keys,pub)
+ }
+ sort.Strings(roster.Keys)
+ pin,err:=monetary.LiquidityRosterPin(roster);require.NoError(t,err)
+ risk:=monetary.LiquidityRiskReview{}
+ for end:=uint64(100);end<id.Ordinal;end+=100{
+  c:=monetary.LiquidityObservationContext{ChainID:id.ChainID,GenesisHash:id.GenesisHash,PolicyHash:id.PolicyHash,
+   PoolID:lp.PoolID,BaseDenom:lp.BaseDenom,QuoteDenom:lp.QuoteDenom,SnapshotHash:snapshotPin,RosterHash:pin,EndOrdinal:end}
+  o:=monetary.LiquidityObservation{Context:c,EvidenceHash:snapshotPin,QuoteReserve:snapshot.QuoteReserve,
+   TradeNotional:"1000000000",ActivityOK:true,OwnershipOK:true}
+  raw,e:=json.Marshal(o);require.NoError(t,e)
+  raw=append([]byte("inpinity.liquidity.observation.review.v1\x00"),raw...)
+  var sigs []monetary.LiquidityObservationSignature
+  for _,pub:=range roster.Keys[:2]{sigs=append(sigs,monetary.LiquidityObservationSignature{
+   PublicKey:pub,Signature:hex.EncodeToString(ed25519.Sign(keys[pub],raw))})}
+  risk,err=risk.Admit(o,sigs,roster,pin,c,snapshot);require.NoError(t,err)
+ }
+ require.Equal(t,uint32(3141),risk.Effective(id.Ordinal,snapshot,"1000000000"))
+ require.NoError(t,nativeFixtureWrite(ctx,k.Key,[]byte("liquidity/risk"),risk))
+}
+
+func verifyLiquidityFixtureProofs(t *testing.T,a *App,root []byte,id liquidityproof.Identity)monetary.LiquidityPoolSnapshot{
+ t.Helper()
+ read:=func(store string,key []byte)liquidityproof.Value{
+  r,err:=a.Query(context.Background(),&abci.RequestQuery{Path:"/store/"+store+"/key",Data:key,Height:id.StateHeight,Prove:true})
+  require.NoError(t,err);require.Zero(t,r.Code,r.Log);require.Equal(t,id.StateHeight,r.Height)
+  return liquidityproof.Value{Key:r.Key,Value:r.Value,Proof:r.ProofOps}
+ }
+ bk,err:=liquidityproof.BankKey(liquidityproof.Base);require.NoError(t,err)
+ qk,err:=liquidityproof.BankKey(liquidityproof.Quote);require.NoError(t,err)
+ p:=liquidityproof.Evidence{Base:read(banktypes.StoreKey,bk),Quote:read(banktypes.StoreKey,qk),
+  LP:read(liquidityproof.Store,[]byte(liquidityproof.LPKey))}
+ snapshot,err:=liquidityproof.Verify(root,id,p);require.NoError(t,err)
+ for _,changed:=range []liquidityproof.Evidence{
+  {Base:p.Quote,Quote:p.Quote,LP:p.LP},
+  {Base:p.Base,Quote:p.Quote,LP:liquidityproof.Value{Key:p.LP.Key,Value:[]byte("{}"),Proof:p.LP.Proof}},
+ }{_,err=liquidityproof.Verify(root,id,changed);require.Error(t,err)}
+ bad:=bytes.Clone(root);bad[0]^=1
+ _,err=liquidityproof.Verify(bad,id,p);require.Error(t,err)
+ wrong:=id;wrong.Ordinal++
+ _,err=liquidityproof.Verify(root,wrong,p);require.Error(t,err)
+ return snapshot
 }
