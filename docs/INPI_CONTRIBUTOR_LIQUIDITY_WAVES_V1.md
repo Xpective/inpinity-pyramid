@@ -606,3 +606,27 @@ Die 15 Vektoren sind Teilnachweis für diese isolierte Formel, keine native Sett
 T1–T3 aus den Abschnitten 9, 12 und 13 bleiben gültig. Diese Spezifikation fügt keine vierte Roadmap hinzu. Konzeptionelle Zielwerte nach bestandener Abnahme: begrenzter 1%-Modus 88, begrenzter 3,141%-Modus 82, adaptiver Controller 95, geschütztes Budget 97, gemessene Widerstandsfähigkeit gegen definierte Stressfälle 85 (je 0–100; subjektive Planungswerte, keine erreichte Sicherheit). Eine tatsächliche Preisgarantie bleibt ausdrücklich ausgeschlossen und wird nicht auf 80+ umetikettiert. Stress-Widerstandsfähigkeit ist eine andere, messbare Kategorie: Vorab Schwellen für Reserveerhalt, Ausführungsqualität, Verlust-/Ausgabenbudget und robuste Fallbacks definieren; bei Nichterfüllung keine Aktivierung. Keine Bewertung einer Investitionsrendite. Keine künstliche Marktstabilisierung; Marktintegrität, rechtliche Prüfung (einschließlich MiCA soweit anwendbar) und transparente Offenlegung der LP-Zuwendung sind Pflicht.
 
 **Status:** 69 Anforderungen dokumentiert, 15 isolierte Integer-/Rückverkaufsvektoren als Offline-Teilnachweis. Alle LV26–LV49 formal offen. Keine vollständige siebenjährige Hybrid-Simulation, keine unabhängigen Go/Python-Tests, keine produktive Implementierung, keine tatsächlichen Assets. Variante A bleibt bestätigte Entwicklungsrichtung; 70/20/10, konkrete Freigabeschwellen und LP-Benefit-Regeln sind zu validierende Kandidaten. Keine Live-Migration, kein Minting, kein öffentliches Angebot und keine Veränderung der laufenden Chain.
+
+
+### T1.1/T1.2 — bounded hybrid study and independent annual fixtures (23.12.2026)
+
+Development package after base 2bcae462, prior adaptive-planning CI 51358743821/51358743819 successful. Added only offline candidate files, no native keeper, SDK registration, live state or monetary parameter changes:
+- `chain/scripts/hybrid_liquidity_study.py` reuses existing Pool.swap; actual validator allocation/cap split, 70/20/10 remainder, exact normal output, bounded lower-rate ladder, immutable budget, default-OFF fixture gates, minOut and public-LP exclusion.
+- `chain/scripts/test_hybrid_liquidity_study.py`: allocation/rounding, missing gate, insufficient budget/window/TX limit, repeated use, public LP and invalid/slippage tests, all 20 seven-year cases. `chain/scripts/fixtures/hybrid_liquidity_vectors_v1.json` pins 15 independent JS BigInt results; `chain/offchain/monetary/hybrid_vectors_test.go` independently recomputes them.
+- `chain/scripts/fixtures/hybrid_liquidity_seven_year_v1.json`: all 140 annual accounting rows, independently calculated via JS BigInt across 51,100 model-day reconciliations, cross-check Python tests added. 30 bps entirely in pool; unchanged four old demand/sell paths, 0/3141/10000/16180/31410 ppm ceilings, 6,480 INPI funded/day and daily/TX ceiling, no hybrid draws on long-term or matching reserve, Genesis waves as previous model. All model risk gates assumed true and isolated protocol LP. Not an authenticated risk controller or production policy. Annual rows report the effective rates, not just requested rates.
+
+| Seven-year scenario | 0% quote USDC | 0.3141% | 1% | 1.618% | 3.141% |
+|---|---:|---:|---:|---:|---:|
+| Reference, no trades | 50,000.00 | 50,000.00 | 50,000.00 | 50,000.00 | 50,000.00 |
+| Stress, no buyers | 8,134.78 | 8,134.78 | 8,134.78 | 8,134.78 | 8,134.78 |
+| Middle | 70,346.69 | 70,435.47 | 70,629.02 | 70,803.04 | 71,230.41 |
+| Growth | 85,721.61 | 86,174.61 | 87,164.12 | 88,056.02 | 90,240.98 |
+
+Seven-year hybrid funded 16,556,400 INPI; deployed in middle 1% ca. 603,706, 3.141% ca. 1,915,944; growth 1% ca. 1,041,915, 3.141% ca. 3,292,141. Maximum ceiling in growth uses 1.618% six days instead due to daily limit. No hybrid spends in reference/no-buy stress. No additional exogenous quote compared with baseline; higher residual USDC reflects changed trade execution and reserve path, not free income. No price guarantee, no proof of broad arbitrage/MEV safety. The isolated pilot excludes public LP but does not prove malicious real-world LP/controller behavior. Model assumes active A from day 1, full daily issuance, no further costs, no independent quote/price gates. Not a forecast. Full adaptive hysteresis, depeg, low-price/MEV/sequential adversarial cases, split fee policy, globally shared persistent budgets, independent operators and T2/T3 remain open. No formal L/LV/F/H gate closure. CI for new files to be checked.
+
+Reproduce from repository root:
+```bash
+python3 -B -m unittest discover -s chain/scripts -p 'test_hybrid_liquidity_study.py' -v
+python3 -B chain/scripts/hybrid_liquidity_study.py
+(cd chain && GOMAXPROCS=2 go test -mod=readonly ./offchain/monetary -run '^TestHybridLiquidityReferenceVectors$' -count=1)
+```
