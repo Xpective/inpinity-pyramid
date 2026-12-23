@@ -130,7 +130,12 @@ CASES = {
 # not the final market-risk controller.
 
 
-def scenario(name, requested):
+def scenario(name, requested, *, selector=None):
+    """Optional offline selector(day_index, pool, buy_amount, sell_amount).
+
+    Existing fixed-ceiling fixtures are unchanged. Selector is not a trusted
+    source of prices or authorization; buy still enforces the funded budget.
+    """
     if name not in CASES or type(requested) is not int or requested not in RATES:
         raise ValueError("unknown scenario")
     wave, buys, sells = CASES[name]
@@ -160,8 +165,12 @@ def scenario(name, requested):
                             DAILY_HYBRID, DAILY_HYBRID)
             q = buys * Q * (day + 1) // 365 - buys * Q * day // 365
             s = sells * (day + 1) // 365 - sells * day // 365
+            selected = (requested if selector is None else
+                        selector((year - 1) * 365 + day, pool, q, s))
+            if type(selected) is not int or selected not in RATES or selected > requested:
+                raise ValueError("invalid scenario selector")
             if q:
-                b = buy(pool, q, 1, requested, budget, approved=True,
+                b = buy(pool, q, 1, selected, budget, approved=True,
                         reference_ok=True, depth_ok=True)
                 pool, budget = b.pool, b.budget
                 deployed += b.vault
