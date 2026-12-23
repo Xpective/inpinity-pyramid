@@ -2403,3 +2403,8 @@ then verifies destination consensus-state membership against its own
 signed successor AppHash. Reconcile native ledgers; no packet transfer,
 full on-network handshake, independent operators or external relayer.
 No live migration or ordinary daemon change. New CI pending.
+
+
+### Phase 51A private knowledge orchestration candidate
+
+50C full CI passed (51271979923 / 51271979916); 50D repository 51274262160 passed, Go 51274262335 pending at review. Preserve concurrent P0 through c22e4a4. Add explicit two-evidence plan and config-pinned capture, age dual-recipient replay, health and existing unsigned outbox; exclusive per-window private stage receipts and completion pin. Real synthetic local integration tests with fixture observation; new CI required. Plaintext retained on protected storage, no automatic restart, independent latest tip, production autonomy, P0 closure or migration. F1–F6 and H1–H10 remain binding.

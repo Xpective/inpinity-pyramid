@@ -2424,3 +2424,95 @@ New CI required. Next: explicit reviewed local orchestration
 of capture, seal, recovery verification and proof-backed outbox;
 production autonomy and admission require separate policy and
 network acceptance. F1–F6 and H1–H10 remain binding; no P0 closure.
+
+
+### Phase 51A — Explicit private Knowledge Cycle Orchestrator
+
+50C 17621d1 full CI passed (51271979923 / 51271979916).
+50D 635cad5 repository CI 51274262160 passed; Go 51274262335
+remained in progress at review. Preserve concurrent P0 changes
+through c22e4a4. No live migration.
+
+**Super-Idee — Stage-Sealed Knowledge Cycle:** one explicit
+operator invocation replays two private signed-head evidence
+files with the existing Go verifier and compares the resulting
+eligible plan to a retained plan pin. Require a separately
+reviewed capture configuration pin, explicit absolute source
+paths and original lesson/memory pins. No automatic discovery
+of user data, private key generation or trust anchor selection.
+Use two distinct native age identities supplied by the operator;
+derive their public recipients through age-keygen, seal the
+exact captured package, then authenticate and replay with each
+identity independently. This is OR-recipient recovery, not
+threshold encryption. Compare the selected component coverage,
+produce the local health report and prepare the existing
+opaque commitment outbox. No unsigned message is returned by
+the orchestrator itself: fresh linked head reconciliation
+through private_genome_cycle.py is required for subsequent
+manual review. No signer, broadcast, fee payment, live state
+activation or independently verified latest network tip.
+
+Use a protected pre-existing mode-0700 directory dedicated
+to a single network and authority, outside the repository and
+live data directories. Reserve one exclusive child per eligible
+window. Record five immutable, domain-separated, predecessor-
+linked stage receipts (reserved, captured, sealed, recovered,
+prepared). CYCLE.json is written exclusively only on completion
+and binds plan, last stage, work and health pins. Retain the
+returned cycle_sha256 independently. All stage files are
+PRIVATE, including capture and ciphertext pins, and the original
+protected plaintext package is deliberately retained. No
+secure deletion or off-device replication is performed. The
+existing age verifier also uses temporary plaintext; select an
+encrypted volume and protected TMPDIR. No private artifact
+paths, original pins or keys are printed by the CLI. A crash
+or failure may leave partial files or an incomplete directory.
+Existing window directories are never replaced. This phase
+does not yet validate the stage chain on restart, provide
+automatic repair/resume or prove complete runtime consistency.
+An expired historical plan may still produce a local backup;
+it is not permission to submit a transaction.
+
+Capture configuration is an explicit JSON object with exactly:
+databases (lessons, memory, dictionary, visual absolute paths),
+expected_lesson_head, expected_memory_checkpoint, recall_artifacts
+(absolute path), dictionary_sources (source ID to absolute path),
+model_reports (list of absolute paths), browser_export (absolute
+path or null). It selects existing sources, not private keys.
+Review the configuration locally and calculate its pin:
+```bash
+PYTHONPATH=chain/ai-engine python3 -B -c 'import json,sys; from knowledge import continuity as c,active_snapshot as l; print(c.pin("inpinity.private-knowledge-orchestrator.v1.config",json.load(open(sys.argv[1]),object_pairs_hook=l.unique)))' PRIVATE_CONFIG.json
+```
+Use the existing private_genome_cycle.py plan command with the
+same proof inputs and known predecessor before invoking:
+```bash
+python3 -B chain/scripts/knowledge_cycle_orchestrator.py \
+  --evidence PEER1.json --evidence PEER2.json \
+  --network CHAIN --authority ADDRESS --anchor ANCHOR_PIN \
+  --anchor-height A --last-height H --as-of UTC_TIME \
+  --trusting-seconds 86400 --known-record PREVIOUS_PIN \
+  --expect-plan PLAN_PIN --expect-config CONFIG_PIN \
+  --config PRIVATE_CONFIG.json --root PRIVATE_CYCLES_DIRECTORY \
+  --primary PRIMARY_KEYFILE --recovery RECOVERY_KEYFILE
+```
+For first window use --known-record "". Output directory contains
+the selected plaintext package, backup.age, health.json, private
+stage receipts, outbox/WINDOW and CYCLE.json. For manual review use
+the existing reconcile command with the returned work pin and
+outbox/WINDOW directory, and a fresh linked observation beginning
+at the original plan header. Retain the keys and independent
+pins outside this cycle directory. Do not copy private cycle
+files to Git, public explorer evidence stores or ChatGPT.
+
+New tests perform real synthetic coordinated capture, actual
+age encryption, both recipient decryptions, semantic replay,
+health projection and immutable outbox generation. Test
+stage linkage, final pin, same-window overwrite rejection,
+incorrect config pin, duplicate identity and injected seal
+failure with retained capture. The unit test uses the existing
+synthetic observation fixture rather than a real chain proof;
+the CLI verifies actual evidence and the earlier network tests
+exercise genuine signed admission separately. New CI required.
+Next 51B: verify persisted stage history, fail-closed restart
+inspection and explicit safe resume without replacing prepared
+nonces. F1–F6 and H1–H10 remain binding; no P0 closure.

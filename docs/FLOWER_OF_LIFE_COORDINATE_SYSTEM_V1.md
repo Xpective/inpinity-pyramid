@@ -775,3 +775,8 @@ Exact paged 100-block windows, observed records versus referenced predecessors, 
 ### 50D. Local Knowledge Health Center
 
 Selected verified coordinated or encrypted backup replay yields an allowlisted aggregate report for five components, separate from blockchain observation reports. Private contents and pins excluded; counts remain potentially sensitive. Browser verifies report integrity only. No live-state, intelligence improvement, chain binding or migration claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-50d--local-knowledge-health-center).
+
+
+## 51. Controlled Knowledge Cycle (51A)
+
+Explicit signed-head plan and reviewed source configuration select a local capture, age encryption, two independent recovery replays, local health projection and immutable opaque outbox. Five linked private stage receipts preserve completed work; a final pin identifies the complete cycle. No auto-resume, signing, production autonomy or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51a--explicit-private-knowledge-cycle-orchestrator).

@@ -1434,3 +1434,8 @@ Existing Knowledge Evolution explorer gains bounded exact 12-window pages, direc
 ### Phase 50D — Recovery-First Health Lens
 
 Explicit coordinated or encrypted backup replay produces a minimal private-local aggregate health projection. Existing Knowledge History Center gets separate integrity-only import for five component metrics, with no private pins, contents or keys. No live-state or learning-improvement assertion. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-50d--local-knowledge-health-center).
+
+
+### Phase 51A — Stage-Sealed Knowledge Cycle
+
+Explicit one-shot proof-backed orchestrator joins reviewed capture selection, coordinated snapshot, age sealing, two independent recipient replays, local health and immutable outbox. Exclusive stage-linked private receipts and final cycle pin; no live signing, automatic resume or production autonomy. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51a--explicit-private-knowledge-cycle-orchestrator).
