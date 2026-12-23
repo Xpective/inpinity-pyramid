@@ -359,6 +359,8 @@ def run(args):
         import range_observation
         if args.expected is not None:
             raise ValueError("range-observation is read-only research")
+        if args.canonical:
+            return range_observation.canonical_context(args.database,args.cursor_pin,args.slot)
         return range_observation.inspect_slot(args.database,args.cursor_pin,args.slot)
     if args.command == "chain-evolution":
         from knowledge import chain_evolution
@@ -550,6 +552,7 @@ def main():
     range_read.add_argument("--database",type=Path,required=True)
     range_read.add_argument("--cursor-pin",required=True)
     range_read.add_argument("--slot",type=int,required=True)
+    range_read.add_argument("--canonical",action="store_true",help="recompute mathematical provenance before read-only knowledge context")
     evolution = commands.add_parser("chain-evolution")
     evolution.add_argument("--report", type=Path, required=True)
     evolution.add_argument("--report-sha256", required=True)

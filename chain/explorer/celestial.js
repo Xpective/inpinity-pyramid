@@ -42,12 +42,26 @@ const CelestialStudy=(()=>{
       before_azimuth:x.azDefined?x.azimuth:null,after_azimuth:y.azDefined?y.azimuth:null,
       ring_changed:a.rows!==b.rows};
   }
-  return {extent,project,catalogue,regions,nativeExtent,compareExtents,PROFILE};
+  function canonicalExtent(v){
+    const b=v?.review?.body,hex=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+    if(v?.schema!=="inpinity.canonical-range-context.v1"||v.evidence!=="local-mathematical-recomputation"||
+       !b||b.schema!=="inpinity.canonical-prefix-review.v1"||
+       b.genesis_root!=="ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"||
+       ![b.cursor_sha256,b.manifest_head,b.pi_prefix_sha256,b.phi_prefix_sha256,v.review.report_sha256].every(hex)||
+       b.mathematical_interval_verified!==true||b.separate_implementation_agreement!==true||
+       ["onchain_registered","economic_rights","learning_mutated","production_authorized"].some(k=>v[k]!==false||b[k]!==false)||
+       b.external_source_authenticated!==false)throw Error("canonical review scope");
+    const e=extent(b.last_verified_slot);
+    if(e.slots<=1000000n||e.slots>1100001n||e.partial!==0n||e.rows.toString()!==b.complete_rows)throw Error("canonical complete-ring frontier");
+    return {view_slots:b.last_verified_slot,rows:b.complete_rows,cursor_sha256:b.cursor_sha256,
+      manifest_head:b.manifest_head,report_sha256:v.review.report_sha256,evidence:v.evidence,onchain_registered:false};
+  }
+  return {extent,project,catalogue,regions,nativeExtent,compareExtents,canonicalExtent,PROFILE};
 })();
 if(typeof module!=="undefined")module.exports=CelestialStudy;
 if(typeof document!=="undefined")(async()=>{
   const el=id=>document.getElementById(id),ctx=el("sky").getContext("2d"),C=360,R=320;
-  let cat,names=[],catalogSHA,nativeAnchor=null,nativeBusy=false,nativeApplying=false,nativeGeneration=0,nativePrevious=null,nativeLast=null;
+  let cat,names=[],catalogSHA,nativeAnchor=null,nativeBusy=false,nativeApplying=false,nativeGeneration=0,nativePrevious=null,nativeLast=null,canonicalAnchor=null;
   function circle(x,y,r,color,width=1){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
   function xy(p,ex){const rr=ex.rows===1n?0:Number(BigInt(p.ring))/Number(ex.rows-1n)*R,a=Number(BigInt(p.phase))/Number(BigInt(p.width))*Math.PI*2+Number(el("rotation").value)*Math.PI/180;return [C+rr*Math.sin(a),C-rr*Math.cos(a)];}
   function render(){
@@ -89,8 +103,9 @@ if(typeof document!=="undefined")(async()=>{
     for(const id of ["extent","rotation","flower","sectors","pattern","star","zoom","focus","flower-density","sky-compare-baseline"])el(id).addEventListener("input",render);
     const nativeStatus=el("native-sky-status"),nativeFollow=el("native-sky-follow");
     function clearNative(){
-      nativeGeneration++;nativeFollow.checked=false;nativeAnchor=null;nativePrevious=null;nativeLast=null;
+      nativeGeneration++;nativeFollow.checked=false;nativeAnchor=null;nativePrevious=null;nativeLast=null;canonicalAnchor=null;
       nativeStatus.textContent="Manual model extent; no native anchor.";
+      el("canonical-sky-status").textContent="No canonical local review selected.";
     }
     el("extent").addEventListener("input",()=>{if(!nativeApplying)clearNative();});
     async function readNative(){
@@ -110,7 +125,7 @@ if(typeof document!=="undefined")(async()=>{
         opt.value=a.view_slots;opt.textContent="Native candidate · "+a.view_slots+" slots";
         el("extent").value=a.view_slots;
         if(nativeLast&&a.height>nativeLast.height)nativePrevious=nativeLast;
-        nativeLast=a;nativeAnchor=a;nativeApplying=true;
+        nativeLast=a;nativeAnchor=a;canonicalAnchor=null;el("canonical-sky-status").textContent="No canonical local review selected.";nativeApplying=true;
         try{el("extent").dispatchEvent(new Event("input",{bubbles:true}));}finally{nativeApplying=false;}
         nativeStatus.textContent="Height "+a.height+" · emission ordinal "+a.ordinal+" · "+a.complete_rows+" complete rings · "+
           (a.independently_verified?"local monetary proof verified by separate process":"node-reported monetary state")+
@@ -118,11 +133,28 @@ if(typeof document!=="undefined")(async()=>{
       }catch(e){if(generation===nativeGeneration){nativeAnchor=null;nativeStatus.textContent="Native frontier unavailable: "+e.message+" · displayed extent is a model only.";}}
       finally{nativeBusy=false;el("native-sky-refresh").disabled=false;}
     }
+    el("canonical-sky-refresh").onclick=async()=>{
+      const button=el("canonical-sky-refresh"),status=el("canonical-sky-status");
+      button.disabled=true;const generation=nativeGeneration;
+      try{
+        const res=await fetch("/api/v1/ranges/canonical",{cache:"no-store",signal:AbortSignal.timeout(12000)});
+        if(!res.ok)throw Error("canonical registry review unavailable");
+        const c=CelestialStudy.canonicalExtent(await res.json());
+        if(generation!==nativeGeneration)return;
+        clearNative();canonicalAnchor=c;
+        let opt=el("canonical-sky-option");
+        if(!opt){opt=new Option("Mathematically reviewed frontier",c.view_slots);opt.id="canonical-sky-option";el("extent").add(opt);}
+        opt.value=c.view_slots;opt.textContent="Canonical local review · "+c.view_slots+" slots";
+        el("extent").value=c.view_slots;render();
+        status.textContent=c.rows+" complete rings · "+c.view_slots+" locally recomputed slots · report "+c.report_sha256.slice(0,12)+" · NOT registered on-chain.";
+      }catch(e){if(generation===nativeGeneration){canonicalAnchor=null;status.textContent="Unavailable: "+e.message;}}
+      finally{button.disabled=false;}
+    };
     el("native-sky-refresh").onclick=readNative;
     nativeFollow.addEventListener("change",()=>{if(nativeFollow.checked)readNative();else nativeGeneration++;});
     setInterval(()=>{if(nativeFollow.checked&&!document.hidden)readNative();},10000);
     el("reset").onclick=()=>{clearNative();el("rotation").value=0;el("extent").value="1000000";el("zoom").value=1;el("focus").checked=false;el("flower-density").value=3;render();};
-    el("export").onclick=()=>{const view=el("extent").value,report={schema:"inpinity.celestial.explorer-study.v1",evidence:"unverified-offline-study",native_anchor:nativeAnchor,previous_native_anchor:nativeAnchor?nativePrevious:null,profile:CelestialStudy.PROFILE,catalog_sha256:catalogSHA,view_slots:view,rotation:Number(el("rotation").value),stars:cat.stars.filter(s=>s.active).map(s=>({id:s.id,...CelestialStudy.project(view,s.ra_mas,s.dec_mas)}))};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="celestial-study.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+    el("export").onclick=()=>{const view=el("extent").value,report={schema:"inpinity.celestial.explorer-study.v1",evidence:"unverified-offline-study",native_anchor:nativeAnchor,canonical_anchor:canonicalAnchor,previous_native_anchor:nativeAnchor?nativePrevious:null,profile:CelestialStudy.PROFILE,catalog_sha256:catalogSHA,view_slots:view,rotation:Number(el("rotation").value),stars:cat.stars.filter(s=>s.active).map(s=>({id:s.id,...CelestialStudy.project(view,s.ra_mas,s.dec_mas)}))};const url=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:"application/json"})),a=document.createElement("a");a.href=url;a.download="celestial-study.json";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
     render();el("view").hidden=false;el("status").textContent="Local catalogue · J2000.0 · unverified study · "+catalogSHA.slice(0,12);
   }catch(e){el("view").hidden=true;el("status").textContent="Catalogue unavailable: "+e.message;}
   try{names=CelestialStudy.regions(new TextDecoder("utf-8",{fatal:true}).decode(await get("/api/v1/celestial/regions",16384)));el("region-status").textContent=names.length+" region identities · reference only";el("filter").addEventListener("input",showRegions);showRegions();}catch(e){el("region-status").textContent="Region reference unavailable: "+e.message;}

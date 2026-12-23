@@ -29,6 +29,7 @@ import (
  cmttypes "github.com/cometbft/cometbft/types"
  dbm "github.com/cosmos/cosmos-db"
  "github.com/cosmos/cosmos-sdk/server"
+ "github.com/cosmos/cosmos-sdk/baseapp"
  "github.com/stretchr/testify/require"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
@@ -42,6 +43,8 @@ type networkReviewSpec struct{
  Index,Phase int
  Target int64
  Prior *nativeDaemonPoint
+ SnapshotHeight int64
+ SyncRPCPorts []int
 }
 type networkReviewObservation struct{
  NodeID,ValidatorAddress,GenesisPin string
@@ -74,6 +77,12 @@ func workerConfig(s networkReviewSpec)(*cmtcfg.Config,error){
    s.Ports[i]<1024||s.Ports[i]>65535||seenPort[s.Ports[i]]{return nil,fmt.Errorf("invalid peer inventory")}
   seenID[id]=true;seenAddr[s.Addresses[i]]=true;seenPort[s.Ports[i]]=true
  }
+ if s.SnapshotHeight!=0||len(s.SyncRPCPorts)!=0{
+  if s.Phase!=1||s.Target!=4||s.SnapshotHeight!=10||len(s.SyncRPCPorts)!=4{return nil,fmt.Errorf("invalid snapshot provider fixture")}
+  for _,port:=range s.SyncRPCPorts{
+   if port<1024||port>65535||seenPort[port]{return nil,fmt.Errorf("invalid snapshot RPC port")};seenPort[port]=true
+  }
+ }
  home:=filepath.Join(real,fmt.Sprintf("node%d",s.Index))
  for _,path:=range []string{home,filepath.Join(home,"config"),filepath.Join(home,"data")}{
   resolved,e:=filepath.EvalSymlinks(path);if e!=nil||resolved!=path{return nil,fmt.Errorf("invalid disposable home")}
@@ -85,6 +94,7 @@ func workerConfig(s networkReviewSpec)(*cmtcfg.Config,error){
  peers:=[]string{}
  for i,id:=range s.IDs{if i!=s.Index{peers=append(peers,fmt.Sprintf("%s@127.0.0.1:%d",id,s.Ports[i]))}}
  cfg.P2P.PersistentPeers=strings.Join(peers,",")
+ if s.SnapshotHeight!=0{cfg.RPC.ListenAddress=fmt.Sprintf("tcp://127.0.0.1:%d",s.SyncRPCPorts[s.Index])}
  return cfg,cfg.ValidateBasic()
 }
 func reviewFile(s networkReviewSpec,name string)string{
@@ -121,11 +131,15 @@ func TestNativeNetworkReviewWorker(t *testing.T){
  nk,err:=p2p.LoadNodeKey(cfg.NodeKeyFile());require.NoError(t,err);require.Equal(t,s.IDs[s.Index],string(nk.ID()))
  db,err:=dbm.NewGoLevelDB("application",filepath.Join(cfg.RootDir,"data"),nil);require.NoError(t,err);defer db.Close()
  n,err:=newNativeReleaseOptions(cfg.RootDir);require.NoError(t,err);n.genesisPin=reviewSHA(doc.AppState)
+ var options []func(*baseapp.BaseApp)
+ if s.SnapshotHeight!=0{options=append(options,networkSnapshotOption(t,cfg.RootDir))}
  require.NoError(t,withNativeReviewOptions(n,db,func(a *App)(retErr error){
+  if s.SnapshotHeight!=0{defer a.SnapshotManager().Close()}
   if s.Phase==1&&a.LastBlockHeight()!=0||s.Phase>1&&a.LastBlockHeight()<s.Prior.Height{
    return fmt.Errorf("unexpected worker database height")
   }
-  ctx,cancel:=context.WithTimeout(context.Background(),100*time.Second);defer cancel()
+  budget:=100*time.Second;if s.SnapshotHeight!=0{budget=150*time.Second}
+  ctx,cancel:=context.WithTimeout(context.Background(),budget);defer cancel()
   node,err:=cmtnode.NewNodeWithContext(ctx,cfg,signer,nk,
    proxy.NewLocalClientCreator(server.NewCometABCIWrapper(a)),cmtnode.DefaultGenesisDocProviderFunc(cfg),
    cmtcfg.DefaultDBProvider,cmtnode.DefaultMetricsProvider(cfg.Instrumentation),cmtlog.NewNopLogger())
@@ -146,6 +160,13 @@ func TestNativeNetworkReviewWorker(t *testing.T){
   commit,err:=rpc.Commit(ctx,&following);if err!=nil{return err}
   signed,err:=cmtjson.Marshal(commit.SignedHeader);if err!=nil{return err}
   if err=writeReviewFile(reviewFile(s,"sync-witness.json"),nativeSyncWitness{s.IDs[s.Index],signed});err!=nil{return err}
+  if s.SnapshotHeight!=0{
+   if err=waitNativeHeight(ctx,rpc,s.SnapshotHeight+4);err!=nil{return err}
+   snap,err:=daemonPoint(ctx,a,rpc,s.SnapshotHeight,vals);if err!=nil{return err}
+   next,err:=daemonPoint(ctx,a,rpc,s.SnapshotHeight+2,vals);if err!=nil{return err}
+   if _,err=a.SnapshotManager().Create(uint64(s.SnapshotHeight));err!=nil{return err}
+   if err=writeReviewFile(reviewFile(s,"snapshot.json"),nativeSyncProvider{snap,next});err!=nil{return err}
+  }
   if err=writeReviewFile(reviewFile(s,"observation.json"),observation);err!=nil{return err}
   ticker:=time.NewTicker(100*time.Millisecond);defer ticker.Stop()
   tick:=int64(0)
@@ -160,7 +181,7 @@ func TestNativeNetworkReviewWorker(t *testing.T){
   }
   err=node.Stop();stopped=true;if err!=nil{return err}
   return writeReviewFile(reviewFile(s,"exit.json"),networkReviewExit{a.LastBlockHeight()})
- }))
+ },options...))
 }
 
 func TestRegularNativeFourProcessNetwork(t *testing.T){

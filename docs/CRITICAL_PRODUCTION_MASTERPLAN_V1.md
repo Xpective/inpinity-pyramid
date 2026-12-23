@@ -2712,3 +2712,38 @@ No live configuration, freshness policy or authorization change.
 Bilateral timeout step on 7af019e also passed. Scheduled migration still
 pending at review. Preserve concurrent e56e33b error-ack tests.
 New CI required.
+
+
+### Certification 15 — native P2P follower and canonical research consumers
+
+Base 7af019e preserves the parallel encrypted AI multi-epoch admission
+fixture. The cb955f2 Go job 158412197367 passed the real canonical
+range cross-check (step 10), four native processes (step 14) and
+actual two-binary scheduled migration (step 23). Independent native
+SDK snapshot job 158412197940 passed. These are isolated acceptance
+tests, not formal production approval. Remaining workflow steps were
+still running at review.
+
+Three changes:
+1. Separate native P2P state-sync CI job reuses the four existing
+   regular native provider workers, with explicitly scoped temporary
+   loopback RPC ports and SDK snapshots at H=10. A fifth fresh
+   non-voting follower uses CometBFT's real P2P state sync, two RPC
+   witnesses and the signed fixed-Genesis trust anchor. Its ABCI
+   wrapper forbids InitChain, records actual accepted chunks and
+   checks restored H=10 AppHash; then compares H=12 signed historical
+   state, ledger/supply/reserve proofs and archive pin to providers.
+   No source DB copy or imported validator key. New test not yet run.
+2. Optional --canonical-range-review on the existing local Explorer
+   bridge recomputes the exact pinned registry at startup. The
+   /api/v1/ranges/canonical endpoint rechecks cursor on each read and
+   Celestial page exposes a distinct mathematical frontier mode.
+   No implicit association with native block height or on-chain range.
+3. Existing AI range-observation command accepts --canonical to
+   recompute mathematical provenance and supply the bounded read-only
+   slot context. Unsupported slots remain unverified. No learning,
+   reward, source-authority or production mutation. Tests extend the
+   actual canonical fixture and browser/bridge checks.
+
+New CI pending; no public node or independent operator acceptance.
+No live migration or formal F/H gate closure.

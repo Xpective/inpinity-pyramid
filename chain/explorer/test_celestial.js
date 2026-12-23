@@ -62,3 +62,14 @@ const temporal=require("./temporal-view.js"),subtle=require("node:crypto").webcr
   await assert.rejects(temporal.verify(bm,bomTable,await temporal.manifestPin(bm,subtle),subtle));
   console.log("PASS exact-time archive pins, seven-body frames and corruption rejection");
 })().catch(e=>{console.error(e);process.exitCode=1;});
+
+const hex="a".repeat(64),rootHash="ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356";
+const limits={onchain_registered:false,economic_rights:false,learning_mutated:false,production_authorized:false};
+const canonical={schema:"inpinity.canonical-range-context.v1",evidence:"local-mathematical-recomputation",...limits,
+ review:{report_sha256:hex,body:{schema:"inpinity.canonical-prefix-review.v1",genesis_root:rootHash,cursor_sha256:hex,
+ manifest_head:hex,pi_prefix_sha256:hex,phi_prefix_sha256:hex,last_verified_slot:"1004004",complete_rows:"1002",
+ mathematical_interval_verified:true,separate_implementation_agreement:true,external_source_authenticated:false,...limits}}};
+assert.equal(s.canonicalExtent(canonical).rows,"1002");
+assert.throws(()=>s.canonicalExtent({...canonical,onchain_registered:true}));
+assert.throws(()=>s.canonicalExtent({...canonical,review:{...canonical.review,body:{...canonical.review.body,last_verified_slot:"1004003"}}}));
+console.log("PASS canonical local frontier remains distinct from native consensus");

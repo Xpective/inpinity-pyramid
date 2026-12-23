@@ -200,6 +200,17 @@ class Handler(BaseHTTPRequestHandler):
                     KeyError, AttributeError, IndexError, OverflowError):
                 self.reply_json(503, {"error": "ISBP observation unavailable"})
             return
+        if path=="/api/v1/ranges/canonical":
+            if self.server.canonical_range_review is None or not self.server.range_gate.acquire(blocking=False):
+                self.reply_json(503,{"error":"canonical mathematical review disabled or busy"})
+                return
+            try:
+                self.reply_json(200,range_observation.canonical_context(self.server.range_database,self.server.range_pin,review=self.server.canonical_range_review))
+            except (OSError,ValueError,KeyError,TypeError,sqlite3.Error):
+                self.reply_json(503,{"error":"canonical range review unavailable or invalid"})
+            finally:
+                self.server.range_gate.release()
+            return
         extension = re.fullmatch(r"/api/v1/ranges/slot/([1-9][0-9]{0,19})", path)
         if extension:
             if self.server.range_database is None or not self.server.range_gate.acquire(blocking=False):
@@ -503,7 +514,7 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False, word_coach_enabled=False, visual_memory_enabled=False, event_database=None, range_database=None, range_pin=None, native_genesis_pin=None, native_verifier=None, native_verifier_pin=None):
+    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False, word_coach_enabled=False, visual_memory_enabled=False, event_database=None, range_database=None, range_pin=None, native_genesis_pin=None, native_verifier=None, native_verifier_pin=None, canonical_range_review=False):
         if (native_verifier is None)!=(native_verifier_pin is None):raise ValueError("verifier path and pin must be paired")
         self.native_verifier=native_observation.LocalVerifier(native_verifier,native_verifier_pin,native_genesis_pin) if native_verifier is not None else None
         if native_genesis_pin is not None and not re.fullmatch(r"[a-f0-9]{64}",native_genesis_pin):raise ValueError("invalid native Genesis pin")
@@ -518,6 +529,11 @@ class Server(ThreadingHTTPServer):
         self.range_database=range_database
         self.range_pin=range_pin
         self.range_gate=threading.Lock()
+        self.canonical_range_review=None
+        if canonical_range_review:
+            if range_database is None:raise ValueError("canonical review requires a pinned registry")
+            from canonical_digits import verify_registry
+            self.canonical_range_review=verify_registry(range_database,range_pin)
         self.reader = reader
         self.ai_reader = ai_reader
         self.answer_inbox = inbox
@@ -537,11 +553,12 @@ def main() -> None:
     parser.add_argument("--event-database", type=Path, default=event_index.DEFAULT_DB)
     parser.add_argument("--range-database",type=Path)
     parser.add_argument("--range-pin")
+    parser.add_argument("--canonical-range-review",action="store_true",help="recompute pinned Pi/Phi registry at startup; local study only")
     parser.add_argument("--native-genesis-pin",help="explicit opt-in to isolated native local evidence")
     parser.add_argument("--native-verifier",type=Path,help="optional separately pinned checkpointverify executable")
     parser.add_argument("--native-verifier-pin")
     args = parser.parse_args()
-    with Server(args.port, event_database=args.event_database, range_database=args.range_database, range_pin=args.range_pin, native_genesis_pin=args.native_genesis_pin, native_verifier=args.native_verifier, native_verifier_pin=args.native_verifier_pin, inbox=answer_inbox.default() if args.enable_answer_inbox else None,
+    with Server(args.port, event_database=args.event_database, range_database=args.range_database, range_pin=args.range_pin, canonical_range_review=args.canonical_range_review, native_genesis_pin=args.native_genesis_pin, native_verifier=args.native_verifier, native_verifier_pin=args.native_verifier_pin, inbox=answer_inbox.default() if args.enable_answer_inbox else None,
                 research_review_enabled=args.enable_research_review,
                 word_coach_enabled=args.enable_word_coach, visual_memory_enabled=args.enable_visual_memory) as server:
         print(f"INPINITY Explorer: http://127.0.0.1:{server.server_port}/explorer/", flush=True)

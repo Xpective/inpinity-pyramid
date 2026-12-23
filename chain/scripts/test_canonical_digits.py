@@ -36,6 +36,15 @@ class CanonicalDigitsTest(unittest.TestCase):
                 self.assertFalse(report["body"]["onchain_registered"])
                 self.assertFalse(report["body"]["learning_mutated"])
                 self.assertEqual(report["report_sha256"],d.digest(report["body"]))
+                import range_observation
+                ctx=range_observation.canonical_context(p,pin,1004004)
+                self.assertTrue(ctx["slot_mathematically_reviewed"])
+                self.assertFalse(ctx["learning_mutated"])
+                self.assertFalse(ctx["onchain_registered"])
+                missing=range_observation.canonical_context(p,pin,1004005,review=report)
+                self.assertFalse(missing["slot_mathematically_reviewed"])
+                bad={"body":dict(report["body"],last_verified_slot="1002001"),"report_sha256":report["report_sha256"]}
+                with self.assertRaises(ValueError):range_observation.canonical_context(p,pin,review=bad)
             self.assertEqual(before,p.read_bytes())
             with self.assertRaises(ValueError):d.verify_registry(p,"0"*64)
             # Even a fully self-consistent synthetic registry with a valid

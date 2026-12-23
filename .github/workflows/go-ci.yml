@@ -226,6 +226,23 @@ jobs:
                       raise SystemExit("Changed recovery evidence not diagnosed")
           PY
         timeout-minutes: 10
+  native-p2p-checks:
+    name: Native P2P snapshot state sync (independent job)
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    defaults:
+      run:
+        working-directory: chain
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: chain/go.mod
+          cache: true
+          cache-dependency-path: chain/go.sum
+      - name: Four native providers and non-voting P2P state-synced follower
+        run: go test -mod=readonly -tags=native_network_review -count=1 -timeout 4m -v -run '^TestRegularNativeP2PStateSync$' ./app
+        timeout-minutes: 7
   native-snapshot-checks:
     name: Native SDK snapshot recovery (independent job)
     runs-on: ubuntu-latest

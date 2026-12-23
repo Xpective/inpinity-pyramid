@@ -42,3 +42,27 @@ def inspect_slot(path,pin,slot):
                    source_methods=[x["method"] for x in json.loads(src,object_pairs_hook=unique)["observations"]])
         return out
     finally:db.close()
+
+
+def canonical_context(path,pin,slot=None,review=None):
+    """Mathematical local research only; no reward, chain or learning writes.
+    A cached review is supplied only by the local bridge after recomputation."""
+    if review is None:
+        from canonical_digits import verify_registry
+        review=verify_registry(path,pin)
+    body=review["body"]
+    cursor=registry.audit(path,pin)["cursor"]
+    require(review["report_sha256"]==digest(body) and body["schema"]=="inpinity.canonical-prefix-review.v1"
+            and body["genesis_root"]==ROOT and body["cursor_sha256"]==pin
+            and body["last_verified_slot"]==str(cursor["last"]) and body["manifest_head"]==cursor["head"]
+            and body["segments"]==cursor["segments"] and body["complete_rows"]==str(r.coordinate(cursor["last"])["row"])
+            and body["mathematical_interval_verified"] is True and body["separate_implementation_agreement"] is True
+            and all(body[key] is False for key in ("external_source_authenticated","onchain_registered","economic_rights","learning_mutated","production_authorized")),
+            "canonical context mismatch")
+    out={"schema":"inpinity.canonical-range-context.v1","review":review,"evidence":"local-mathematical-recomputation",
+         "onchain_registered":False,"economic_rights":False,"learning_mutated":False,"production_authorized":False}
+    if slot is not None:
+        observation=inspect_slot(path,pin,slot)
+        out["slot"]=observation
+        out["slot_mathematically_reviewed"]=observation["status"]=="PIN_VERIFIED_SUPPLIED_DIGITS" and slot<=cursor["last"]
+    return out

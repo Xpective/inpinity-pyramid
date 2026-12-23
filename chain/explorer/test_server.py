@@ -86,6 +86,8 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/api/v1/ranges/slot/1000002","POST")[0],405)
         self.server.range_pin="0"*64
         self.assertEqual(self.request("/api/v1/ranges/slot/1000002")[0],503)
+        self.assertEqual(self.request("/api/v1/ranges/canonical")[0],503)
+        self.assertEqual(self.request("/api/v1/ranges/canonical","POST")[0],405)
         self.assertEqual(self.calls,[])
 
     def test_native_local_opt_in(self):
