@@ -193,7 +193,7 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
    acc:=a.AuthKeeper.GetModuleAccount(cache,p.Account);require.NotNil(t,acc)
    require.ElementsMatch(t,p.Permissions,acc.GetPermissions())
    if p.Account=="mint"||p.Account==money.ModuleName+"_rarity"{
-    require.Panics(t,func(){_ = a.BankKeeper.MintCoins(cache,p.Account,coins(1))})
+    require.Error(t,a.BankKeeper.MintCoins(cache,p.Account,coins(1)))
     require.Panics(t,func(){_ = a.BankKeeper.BurnCoins(cache,p.Account,coins(1))})
    }
   }
@@ -201,11 +201,14 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
   require.Error(t,port.MintCoins(cache,"transfer",coins(1)))
   require.Error(t,port.BurnCoins(cache,"transfer",coins(1)))
   require.Equal(t,first.Settlement.ActualSupply,a.BankKeeper.GetSupply(cache,"uinpi").Amount)
-  // Known privileged raw-bank bypass: transfer has generic mint
-  // authority in SDK. The restricted consumer port blocks it; the
-  // ledger's final settlement check detects a raw native supply drift.
-  // This is NOT a proof of complete call-site mediation.
-  require.NoError(t,a.BankKeeper.MintCoins(cache,"transfer",coins(1)))
+  require.Error(t,a.BankKeeper.MintCoins(cache,"transfer",coins(1)))
+  require.Error(t,a.BankKeeper.MintCoins(cache,money.ModuleName,coins(1)))
+  voucher:=sdk.NewCoins(sdk.NewInt64Coin("ibc/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",7))
+  require.Error(t,a.BankKeeper.MintCoins(cache,"transfer",voucher))
+  require.NoError(t,port.MintCoins(cache,"transfer",voucher))
+  require.NoError(t,port.BurnCoins(cache,"transfer",voucher))
+  // Raw burn still has no symmetric SDK restriction; discard cache.
+  require.NoError(t,a.BankKeeper.BurnCoins(cache,stakingtypes.BondedPoolName,coins(1)))
   k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
   _,err=k.VerifyBlockSettlement(cache);require.Error(t,err)
   require.Equal(t,first.Settlement.ActualSupply,a.BankKeeper.GetSupply(ctx,"uinpi").Amount)

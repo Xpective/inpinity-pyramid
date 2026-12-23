@@ -52,7 +52,7 @@ func (b IBCTransferBank) change(c context.Context,module string,coins sdk.Coins,
  expected:=before.Add(coin.Amount)
  var err error
  if mint {
-  err=b.BankKeeper.MintCoins(cache,module,coins)
+  err=b.BankKeeper.MintCoins(mintContext(cache,coins),module,coins)
  }else{
   if before.LT(coin.Amount){return fmt.Errorf("IBC voucher supply insufficient")}
   expected=before.Sub(coin.Amount)

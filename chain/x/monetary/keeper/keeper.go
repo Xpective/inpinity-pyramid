@@ -129,7 +129,7 @@ func (k Keeper) EmitBlock(ctx sdk.Context)error{
  if gross.IsPositive(){
   parts:=monetary.Split(gross.BigInt())
   supplyBefore:=k.bank.GetSupply(cache,k.config.Denom).Amount
-  if err=k.bank.MintCoins(cache,ModuleName,k.coins(gross));err!=nil{return err}
+  if err=k.bank.MintCoins(mintContext(cache,k.coins(gross)),ModuleName,k.coins(gross));err!=nil{return err}
   if !k.bank.GetSupply(cache,k.config.Denom).Amount.Equal(supplyBefore.Add(gross))||
    !k.balance(cache,ModuleName).Equal(gross){return fmt.Errorf("mint delta mismatch")}
   for _,b:=range buckets{

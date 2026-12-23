@@ -1,6 +1,7 @@
 package app
 
 import (
+ nativeMint "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 	"context"
 
 	clienthelpers "cosmossdk.io/client/v2/helpers"
@@ -201,6 +202,8 @@ func New(
 	// build app
 	app.App = appBuilder.Build(db, baseAppOptions...)
 
+	// Native app copy only; earlier DI copies remain an open obligation.
+	if app.nativeRelease != nil { app.BankKeeper = app.BankKeeper.WithMintCoinsRestriction(nativeMint.NativeMintRestriction(app.nativeRelease.network)) }
 	// register legacy modules
 	if err := app.registerIBCModules(appOpts); err != nil {
 		panic(err)
