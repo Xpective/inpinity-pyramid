@@ -617,3 +617,9 @@ fixture signatures at 7/12, 8/12 and 9/12 voting power and adjacent
 validator rotation. Synthetic chain/root/header metadata; not proof of
 independently operated consensus. No bank mutation or release activation.
 CI pending.
+
+Bilateral connection and ICS-20 channel handshake candidate uses actual
+SDK state transitions, eight committed membership proofs and adjacent
+signed fixture client updates, with negative path/version/replay checks.
+Explicit initial trust, synthetic header metadata and direct handlers;
+not a network relayer or signed transaction admission. CI pending.

@@ -148,4 +148,7 @@ func rehearseIBCTransferCallbacks(t *testing.T,a *App,ka money.Keeper,baseA sdk.
  t.Run("CoreProofAndReplay",func(t *testing.T){
   rehearseIBCCoreProofs(t,a,b,ka,kb,baseA,view(),sender,receiver,start,validators,signer)
  })
+ t.Run("ConnectionChannelHandshake",func(t *testing.T){
+  rehearseIBCHandshake(t,a,b,ka,kb,baseA.ChainID(),chainB,start,validators,signer,sender,receiver)
+ })
 }

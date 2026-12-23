@@ -2219,3 +2219,23 @@ configuration changes. CI pending; no P0 gate closed.
 ### Phase 50B automatic local knowledge evidence acquisition candidate
 
 b860502 full CI passed (51180673789 / 51180673421), including 49F encrypted network integration and 50A mobile dashboard; 246a6a4 F6.3 full CI passed. Add explicit two-loopback RPC collector with shared header sequence, exact pointer discovery and whole-prefix absence, matching public witness, same-root replay and exclusive evidence/report/receipt publication. Unit tests and actual restarted-validator paired collection added; new CI required. No unattended scheduler, production registration, independent current-tip proof, P0 closure or migration. F1–F6 and H1–H10 remain binding.
+
+
+### Bilateral IBC handshake candidate (H2.5/H2.7/F6)
+Base f44fbb8 retained, including paired Explorer peer proofs.
+20eb8ac Repository CI and native runtime step 19 SUCCESS (51269589560,
+51269589700 job 158370926156); memo network passed, remaining Go/AI/regular
+network jobs in progress at review. New two-app nested rehearsal uses
+actual SDK ConnectionKeeper ConnOpenInit/Try/Ack/Confirm and actual
+ChannelOpenInit/Try/Ack/Confirm Msg handlers with ICS-20 callbacks.
+Each of eight transitions committed to the corresponding disposable SDK
+store, then verified with IAVL+multistore proof and adjacent signed
+Tendermint update of the opposite client. Initial local roots explicitly
+trusted; same disposable validator used for the two distinct fixture
+chain IDs; other header metadata synthetic. Negative wrong connection
+path, wrong channel version and repeated ACK/CONFIRM. Final bilateral
+OPEN state, initial channel send sequences and unchanged escrow/external
+burn accounting, regular emission reconciled. Does not use signed
+transaction admission, independent Comet networks, external relayer or
+production release assembly. No live state or ordinary daemon changes.
+CI pending, no production gate closed. Real network headers remain next.
