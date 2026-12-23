@@ -18,7 +18,16 @@ import (
 type MonetaryStateValue struct{ Key,Value []byte; Proof *cmtcrypto.ProofOps }
 type MonetaryStateProof struct{ Ledger,Supply,Rarity MonetaryStateValue }
 func NativeMonetaryProofKeys()(ledger,supply,rarity []byte,err error){
- ledger=[]byte("state/v1")
+ return NativeMonetaryProofKeysVersion(1)
+}
+// The caller chooses the schema explicitly; a proof cannot select its
+// own expected version. Existing V1 interfaces retain their semantics.
+func NativeMonetaryProofKeysVersion(version uint64)(ledger,supply,rarity []byte,err error){
+ switch version{
+ case 1:ledger=[]byte("state/v1")
+ case 2:ledger=[]byte("state/v2")
+ default:err=fmt.Errorf("unsupported monetary proof version");return
+ }
  supply,err=collections.EncodeKeyWithPrefix(banktypes.SupplyKey.Bytes(),collections.StringKey,"uinpi");if err!=nil{return}
  rarity,err=collections.EncodeKeyWithPrefix(banktypes.BalancesPrefix.Bytes(),collections.PairKeyCodec(sdk.AccAddressKey,collections.StringKey),collections.Join(authtypes.NewModuleAddress(ModuleName+"_rarity"),"uinpi"))
  return
@@ -34,14 +43,25 @@ func monetaryMembership(root []byte,store string,key []byte,v MonetaryStateValue
 // a separately authenticated AppHash; not V2 absence, held claims,
 // zero central balance or universal coverage of bank paths.
 func VerifyNativeMonetaryMemberships(root []byte,c Config,height int64,p MonetaryStateProof)(BlockSettlement,error){
+ return VerifyNativeMonetaryMembershipsVersion(root,c,height,1,p)
+}
+
+func VerifyNativeMonetaryMembershipsVersion(root []byte,c Config,height int64,version uint64,p MonetaryStateProof)(BlockSettlement,error){
  var out BlockSettlement
  if c.ChainID==""||c.Denom!="uinpi"||c.Root!=GenesisRoot||c.StartHeight!=2||height<2{return out,fmt.Errorf("native proof identity")}
- lk,sk,rk,err:=NativeMonetaryProofKeys();if err!=nil{return out,err}
+ lk,sk,rk,err:=NativeMonetaryProofKeysVersion(version);if err!=nil{return out,err}
  if err=monetaryMembership(root,ModuleName,lk,p.Ledger,4096);err!=nil{return out,err}
  if err=monetaryMembership(root,banktypes.StoreKey,sk,p.Supply,1024);err!=nil{return out,err}
  if err=monetaryMembership(root,banktypes.StoreKey,rk,p.Rarity,1024);err!=nil{return out,err}
  var s State
- if err=json.Unmarshal(p.Ledger.Value,&s);err!=nil{return out,err}
+ if version==1{
+  if err=json.Unmarshal(p.Ledger.Value,&s);err!=nil{return out,err}
+ }else{
+  var env stateEnvelope
+  if err=json.Unmarshal(p.Ledger.Value,&env);err!=nil{return out,err}
+  if env.Schema!=StateSchemaV2{return out,fmt.Errorf("unexpected monetary envelope")}
+  s=env.State
+ }
  if s.Config!=c||s.Ordinal!=uint64(height-1){return out,fmt.Errorf("native proof height or chain mismatch")}
  cap:=capAmount()
  for _,v:=range []sdkmath.Int{s.Genesis,s.Gross,s.Burned,s.ExternalBurned}{

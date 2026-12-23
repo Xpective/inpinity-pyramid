@@ -2477,3 +2477,35 @@ Read the supply at that same historical committed height, not moving tip.
 No weaker transaction admission, retries of failed txs, or runtime
 changes. Preserve base 248170b private AI resume changes.
 New CI required; no release gate closed.
+
+
+### Certification 11 — two-binary regular native CometBFT upgrade rehearsal
+
+Base 248170b (parallel AI verified-stage continuation preserved).
+0fc8773 full repository and Go CI completed success; 6670774
+portable proof/local restart step (job 158394689040 step 17)
+succeeded, remaining workflow steps pending at review.
+
+Three related changes:
+- Preserve existing V1 proof interfaces and add explicit V2 envelope
+  membership verification, with historical schema selected by the
+  committed SDK module version map. IBC discarded-cache verification
+  uses the same keys; wrong version rejected. Portable local proof
+  schema remains V1-only, no implicit V2 authorization.
+- Build two distinct regular tagged SDK/CometBFT test executables
+  (no overlay). Fresh disposable genesis and keys, schedule the
+  existing SDK upgrade at H=6 via test-only InitChainer. Source stops
+  deliberately at H=5; successor installs existing Monetary UpgradeV2
+  and scoped migration handler, and continues the same database.
+  Reopen successor in a third process. No changes to operator
+  identity, binary pin, live startup or production app.
+- Compare exact committed state, versions, original Genesis bytes,
+  signer identity/last-sign state, signed historical checkpoints and
+  V1/V2 memberships across process boundaries. Require unchanged
+  non-Monetary module versions, done height and expected emission
+  deltas. CI hashes both binaries. New test not yet executed.
+  Controlled pre-activation stop, not proof of unplanned crash or
+  old binary automatic halt. Test scheduling not governance acceptance.
+  Native snapshot/state sync, public multi-operator upgrades, and
+  V2 portable proof contract remain open. No live migration or formal
+  gate closure.

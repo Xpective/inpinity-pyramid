@@ -201,7 +201,11 @@ func daemonPoint(ctx context.Context,a *App,rpc *cmtlocal.Local,h int64,vals *cm
  q=q.WithChainID(network)
  k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());if err!=nil{return out,err}
  s,err:=k.VerifyBlockSettlement(q);if err!=nil{return out,err}
- lk,sk,rk,err:=money.NativeMonetaryProofKeys();if err!=nil{return out,err}
+ // Historical schema is selected from the actual committed version map,
+ // not from an untrusted proof key or the current binary's version.
+ versions,err:=a.UpgradeKeeper.GetModuleVersionMap(q);if err!=nil{return out,err}
+ version:=versions[money.ModuleName]
+ lk,sk,rk,err:=money.NativeMonetaryProofKeysVersion(version);if err!=nil{return out,err}
  read:=func(store string,key []byte)(money.MonetaryStateValue,error){
   var value money.MonetaryStateValue
   r,err:=a.Query(ctx,&abci.RequestQuery{Path:"/store/"+store+"/key",Data:key,Height:h,Prove:true})
@@ -213,20 +217,23 @@ func daemonPoint(ctx context.Context,a *App,rpc *cmtlocal.Local,h int64,vals *cm
  supply,err:=read(banktypes.StoreKey,sk);if err!=nil{return out,err}
  reserve,err:=read(banktypes.StoreKey,rk);if err!=nil{return out,err}
  proofs:=money.MonetaryStateProof{Ledger:ledger,Supply:supply,Rarity:reserve}
- verified,err:=money.VerifyNativeMonetaryMemberships(following.AppHash,a.nativeRelease.monetaryConfig(),h,proofs)
+ verified,err:=money.VerifyNativeMonetaryMembershipsVersion(following.AppHash,a.nativeRelease.monetaryConfig(),h,version,proofs)
  if err!=nil{return out,err}
  if verified.Ordinal!=s.Ordinal||!verified.Gross.Equal(s.Gross)||!verified.Net.Equal(s.Net)||
   !verified.RegularBurned.Equal(s.RegularBurned)||!verified.ExternalBurned.Equal(s.ExternalBurned)||
   !verified.RarityReserve.Equal(s.RarityReserve){return out,fmt.Errorf("proof and SDK settlement disagree")}
  wrongRoot:=bytes.Clone(following.AppHash);wrongRoot[0]^=1
- if _,err=money.VerifyNativeMonetaryMemberships(wrongRoot,a.nativeRelease.monetaryConfig(),h,proofs);err==nil{return out,fmt.Errorf("foreign AppHash accepted")}
+ if _,err=money.VerifyNativeMonetaryMembershipsVersion(wrongRoot,a.nativeRelease.monetaryConfig(),h,version,proofs);err==nil{return out,fmt.Errorf("foreign AppHash accepted")}
  bad:=proofs;bad.Supply.Value=append(bytes.Clone(proofs.Supply.Value),0)
- if _,err=money.VerifyNativeMonetaryMemberships(following.AppHash,a.nativeRelease.monetaryConfig(),h,bad);err==nil{return out,fmt.Errorf("mutated supply accepted")}
+ if _,err=money.VerifyNativeMonetaryMembershipsVersion(following.AppHash,a.nativeRelease.monetaryConfig(),h,version,bad);err==nil{return out,fmt.Errorf("mutated supply accepted")}
  _,pin,err:=k.ExportStore(q);if err!=nil{return out,err}
  p,err:=a.PyramidKeeper.ReadSlotSnapshot(q);if err!=nil{return out,err}
+ wrongVersion:=uint64(1);if version==1{wrongVersion=2}
+ if _,err=money.VerifyNativeMonetaryMembershipsVersion(following.AppHash,a.nativeRelease.monetaryConfig(),h,wrongVersion,proofs);err==nil{return out,fmt.Errorf("wrong monetary proof version accepted")}
  ibc,err:=verifyNativeDaemonIBC(a,q,first,following,vals,proofs);if err!=nil{return out,err}
  if len(export)>1{return out,fmt.Errorf("one proof export allowed")}
  if len(export)==1&&export[0]!=nil{
+  if version!=1{return out,fmt.Errorf("portable local proof v1 cannot export V2")}
   f,err:=cmtjson.Marshal(first);if err!=nil{return out,err}
   n,err:=cmtjson.Marshal(following);if err!=nil{return out,err}
   export[0].Schema="inpinity.local-native-proof.v1";export[0].First=f;export[0].Following=n;export[0].Memberships=proofs

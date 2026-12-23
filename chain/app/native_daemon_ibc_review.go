@@ -87,7 +87,8 @@ func verifyNativeDaemonIBC(a *App,q sdk.Context,first,following *cmttypes.Signed
  if err=ck.UpdateClient(cache,id,update);err!=nil{return out,fmt.Errorf("IBC review actual signed header: %w",err)}
  if ck.GetClientLatestHeight(cache,id)!=next{return out,fmt.Errorf("IBC review trusted height")}
  out.TrustedHeight=trusted.RevisionHeight;out.VerifiedHeight=next.RevisionHeight;out.HeaderUpdateVerified=true
- lk,sk,rk,err:=money.NativeMonetaryProofKeys();if err!=nil{return out,err}
+ versions,err:=a.UpgradeKeeper.GetModuleVersionMap(q);if err!=nil{return out,err}
+ lk,sk,rk,err:=money.NativeMonetaryProofKeysVersion(versions[money.ModuleName]);if err!=nil{return out,err}
  for _,v:=range []struct{store string;key []byte;value money.MonetaryStateValue}{
   {money.ModuleName,lk,p.Ledger},{banktypes.StoreKey,sk,p.Supply},{banktypes.StoreKey,rk,p.Rarity},
  }{

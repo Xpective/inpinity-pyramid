@@ -163,6 +163,9 @@ jobs:
       - name: Separate SDK source and successor migration test binaries
         run: python -B scripts/p0_sdk_overlay.py --migration-binaries
         timeout-minutes: 8
+      - name: Regular native CometBFT two-binary scheduled migration
+        run: python -B scripts/native_daemon_upgrade_drill.py
+        timeout-minutes: 12
       - name: Native runtime scoped bank DI and signed governance cancellation
         run: python -B scripts/p0_sdk_overlay.py --burn-runtime
         timeout-minutes: 8
