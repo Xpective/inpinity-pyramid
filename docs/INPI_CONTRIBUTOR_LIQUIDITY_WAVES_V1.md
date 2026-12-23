@@ -223,7 +223,7 @@ Ab Jahr 8 keine automatische neue Genesis-Finanzierung. Nicht verbrauchte Genesi
 - [ ] Stress ohne neue Beiträge, kein Handel, mittlere/starke Nachfrage, Depeg, 0/1/10/100 % Verkaufsdruck, Reihenfolge, LP-Exit, Rückabwicklung und Gebühren-/Betriebsbudget. Keine garantierte Preisentwicklung.
 - [ ] Bestehendes Pool- und Growth-Vault-Modell wiederverwenden; proportionale Integer-Einlagen und LP-Share-Rundung normieren; keine Spende an Alt-LP durch Rundungsfehler. Jahresbericht und unabhängige Gegenrechnung.
 
-Teilnachweis 23.12.: obige vier siebenjährige Szenarien mit exakten Integer-Swaps berechnet, tägliche Produkt-/Quote-Invarianten geprüft. Python-Reproduktion angegeben; vollständige Testmatrix, unabhängige Gegenrechnung und Freigabe noch offen.
+Teilnachweis 23.12.: obige vier siebenjährige Szenarien mit exakten Integer-Swaps in JavaScript BigInt berechnet und zusätzlich durch eine separate lokale Python-Integer-Gegenrechnung bestätigt. Alle 28 Jahresergebnisse stimmen in den ausgewiesenen Rundungen überein; Produkt-, Quote- und INPI-Invarianten täglich geprüft, Cap und Einlagenrundung ebenfalls geprüft. Der obige Repository-Pool-Adapter ist zur Reproduktion angegeben, wurde hier nicht als Repository-Testlauf ausgeführt. Vollständige Testmatrix, unabhängiger menschlicher Review und Freigabe bleiben offen.
 
 ### T2 — Native Testasset Integration (P0 vor wirtschaftlicher Aktivierung)
 
