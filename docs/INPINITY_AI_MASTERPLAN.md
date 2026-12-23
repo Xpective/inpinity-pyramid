@@ -1514,3 +1514,8 @@ Complete bounded v2 tagged genesis nests original registry/checkpoint archive an
 ### Phase 52D.5C — Signer-Bound Scoped Admission
 
 Four typed staged SDK messages connect persisted policy to signer-annotated administration/scoped admission. Provisional policy gas and canonical address/scope checks; old routes denied once configured. Extend actual signed ABCI fixture and include previously omitted tagged policy tests. Full CI pending; no regular activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5c--typed-sdk-scoped-admission-candidate).
+
+
+### Phase 52D.5D — Same-Root Authority Observation
+
+Corrected full cold successor isolated network passed (36 exact record comparisons, fresh start 615, later admission 703). Add read-only policy head/current/predecessor state proof and whole-prefix absence, explicit signed-header CLI anchor contract, signed ABCI proof regressions. No latest-tip, complete-history or execution authority claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5d--cryptographic-authority-observations).

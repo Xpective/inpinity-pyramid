@@ -4122,3 +4122,8 @@ Certification 39 follow-up:
 ### T2.3–T2.5 — funded burst candidate and isolated SDK recovery fixtures (23.12.2026)
 
 See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). Pure bounded accrued-credit budget with sequential funding and actual-period limits, local two Go budget tests passed; exact Python comparison 100/1000 quote trades, candidate 3141/6480 burst. Strict V2 retained. Isolated SDK CacheContext fixture-bank transfer/reopen regression and signed observation cursor persistence/replay regression added; tests await CI. No actual BankKeeper funding, native risk controller, live permissions or state changes. Capacity projection still hypothetical full A, only Hybrid transferred in test. All 69 requirements retained; no formal gate closure. No live migration or additional emission.
+
+
+### Phase 52D.5D cryptographic policy observation candidate
+
+f4346cd isolated network job in 51418089366 passed full cold successor (source 614, initial 615, 36 comparisons, subsequent admission 703). Native networks/snapshots passed; ordinary test compile correction retained; 52D.5C full CI pending. Add read-only same-root policy head/current/predecessor proof, prefix absence and signed-header CLI, actual committed-root regression. No new write routing, independent trust or latest-tip claim. New CI required. Preserve 2f66633, F1–F6 and H1–H10; no migration.

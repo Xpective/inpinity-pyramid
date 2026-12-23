@@ -3669,3 +3669,76 @@ segmented recovery. The bounded policy archive still needs
 long-horizon capacity work, and one-window grant governance
 cadence remains a design concern. No production authorization
 or live migration; F1–F6 and H1–H10 remain binding.
+
+
+### Phase 52D.5D — Cryptographic authority observations
+
+Corrected isolated AI network job in f4346cd Go workflow
+51418089366 passed the actual full SDK cold successor. Source
+export height 614, highest stopped signing height 614, new
+initial height 615, no skipped heights, 36 exact restored
+record comparisons (four public and five private across four
+fresh validators), restored private head proof under new
+anchor, and a subsequent opaque test admission at 703.
+Same-store selected export at 550 and admission at 603 also
+passed. New genesis is a new consensus trust boundary, not
+continuity of the old signed block lineage. Native networks
+and snapshot jobs passed; ordinary Go had the separately
+corrected untagged test compile error. Repository 51418089151
+passed. 52D.5C 2f51d8e full CI still queued at review. Preserve
+concurrent P0/economy changes through 2f66633.
+
+**Super-Idee — Same-Root Authority Observation:** add the
+ordinary, read-only stateproof policy verifier. It uses
+collections prefix 9 with the exact uint64 head/revision keys.
+Verify committed head pointer and selected canonical receipt,
+plus immediate predecessor at the SAME authenticated IAVL/
+multistore AppHash when revision exceeds one. Independently
+supplied network, genesis root and stable principal hex must
+match. Check original policy digest, revision, valid state,
+height, predecessor digest and deterministic replay of the
+last transition, or exact initial paused policy at revision
+one. Explicitly reject missing or extra predecessor. Reuse
+the existing strict two-level membership proof profile with
+a conservative 2048-byte receipt limit (current bounded
+policy fields fit); proof-op budget remains 4 MiB each.
+Verify entire policy namespace absence via the existing
+adjacent nonmembership boundary logic, not missing head
+alone. A valid missing bare prefix in a populated namespace
+must NOT certify absence. No write-path or historical hash
+changes. Does not detect an orphan newer row under a committed
+but malformed head, nor replay every older policy transition.
+
+Expose checkpointverify --policy-head ANCHOR NETWORK GENESIS
+PRINCIPAL_HEX AS_OF TRUST_SECONDS LAST_HEIGHT. Read bounded
+JSON entries/head/current/previous; explicit nulls for absent
+rows. Use existing adjacent signed-header verifier, explicit
+retained anchor and verification time; AppHash in header H
+authenticates state H-1. Nonempty observation requires matching
+head/current/predecessor. Empty observation requires whole
+namespace absence proof. Output observation flags explicitly
+deny independent anchor authentication, latest network tip,
+full history and execution/production authorization. The
+principal hex is independently configured raw SDK address,
+not arbitrary RPC metadata. Verification time and anchor
+must be trusted by the caller. No signature or broadcast
+function. An observed grant is not a reservation: the SDK
+checks actual revision/height again on admission.
+
+Extend existing signed ABCI regression: retain AppHashes at
+204/205/207/306 and 309, prove policy absence, initial pause,
+grant, later pause and unpause; evaluate projected eligible
+operator request and revoked grant without claiming future
+execution. Reject wrong principal/network, root, mixed-root
+predecessor, stale revision, tampered record, missing
+predecessor and false namespace absence. CLI malformed-input
+regressions added. Actual signed-header positive CLI capture
+on a network is a follow-up; this change adds positive
+committed-state proof tests and reuses the already tested
+header verifier, not a new complete network admission proof.
+New CI required. No independent trust or mainnet gate closure.
+Next: collect signed policy observations from two disposable
+network peers, integrate proof-backed review with the existing
+local outbox, then scalable policy-aware segmented recovery
+and autonomous scheduler. F1–F6 and H1–H10 remain binding.
+No live migration.

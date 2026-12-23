@@ -855,3 +855,8 @@ Versioned complete tagged archive preserves original checkpoint identities and e
 ### 52D.5C. Signer-Bound Scoped Admission
 
 Typed isolated SDK messages separate stable governance administration from authenticated operator admission. Existing revision/window/pause checks preserve historical record identities. Signed ABCI test extension pending acceptance; no regular app activation or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5c--typed-sdk-scoped-admission-candidate).
+
+
+### 52D.5D. Same-Root Authority Observation
+
+Policy head and immediate predecessor can be checked against one authenticated AppHash; exact initial pause or last transition replay, separate whole-prefix absence proof. Signed-header CLI requires explicit external anchor/time/height. No complete-history or execution authorization. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5d--cryptographic-authority-observations).

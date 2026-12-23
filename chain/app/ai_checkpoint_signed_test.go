@@ -6,6 +6,7 @@ import (
  "bytes"
  "context"
  "github.com/xpective/inpinity-pyramid/chain/x/ai/stateproof"
+ "github.com/xpective/inpinity-pyramid/chain/x/ai/authority"
  "crypto/sha256"
  "encoding/json"
  "encoding/hex"
@@ -364,13 +365,16 @@ func TestKnowledgeCheckpointSignedABCI(t *testing.T){
  initPolicy:=&types.MsgInitAdmissionPolicy{Authority:owner.String()}
  foreignInit:=&types.MsgInitAdmissionPolicy{Authority:other.String()}
  both(204,sign(peer,restoreChain,gas,foreignInit),false)
+ policyRoot204:=bytes.Clone(a.LastCommitID().Hash)
  both(205,sign(key,restoreChain,gas,initPolicy),true)
+ policyRoot205:=bytes.Clone(a.LastCommitID().Hash)
  blocked:=&types.MsgSubmitPrivateGenome{Authority:owner.String(),WindowEnd:200,
   ExpectedPreviousRecordSha256:second.RecordSha256,CommitmentSha256:index}
  both(206,sign(key,restoreChain,gas,blocked),false)
  grant:=&types.MsgUpdateAdmissionPolicy{Authority:owner.String(),ExpectedRevision:1,
   Operator:other.String(),Scope:2,WindowEnd:300,FromHeight:301,ThroughHeight:304}
  both(207,sign(key,restoreChain,gas,grant),true)
+ policyRoot207:=bytes.Clone(a.LastCommitID().Hash)
  wrongUpdate:=*grant;wrongUpdate.Authority=other.String();wrongUpdate.ExpectedRevision=2
  both(208,sign(peer,restoreChain,gas,&wrongUpdate),false)
  scoped:=&types.MsgSubmitScopedPrivateGenome{Signer:other.String(),ExpectedRevision:2,WindowEnd:300,
@@ -394,6 +398,7 @@ func TestKnowledgeCheckpointSignedABCI(t *testing.T){
  both(305,sign(peer,restoreChain,gas,scoped),false)
  pause:=&types.MsgUpdateAdmissionPolicy{Authority:owner.String(),ExpectedRevision:2,Paused:true}
  both(306,sign(key,restoreChain,gas,pause),true)
+ policyRoot306:=bytes.Clone(a.LastCommitID().Hash)
  direct:=*scoped;direct.Signer=owner.String();direct.ExpectedRevision=3
  both(307,sign(key,restoreChain,gas,&direct),false)
  unpause:=&types.MsgUpdateAdmissionPolicy{Authority:owner.String(),ExpectedRevision:3}
@@ -404,5 +409,58 @@ func TestKnowledgeCheckpointSignedABCI(t *testing.T){
  require.Equal(t,third.Record,privateHead(restored).Checkpoint.Record)
  assertBankSupply(t,a);assertBankSupply(t,restored)
  t.Log("PASS signed revision-bound policy initialization, scoped operator admission, pause, revocation and matching restored AppHashes")
+ // Proofs from actual committed state, using independently retained roots
+ // at each transition. Historical grants are not current permissions.
+ policyID:=authority.Identity{ChainID:restoreChain,GenesisRoot:identity.GenesisRoot,Principal:hex.EncodeToString(owner)}
+ policyPointer,err:=stateproof.PolicyHeadKey();require.NoError(t,err)
+ require.Equal(t,"090000000000000000",hex.EncodeToString(policyPointer))
+ policyKey:=func(rev uint64)[]byte{k,e:=stateproof.PolicyRevisionKey(rev);require.NoError(t,e);return k}
+ require.Equal(t,"090000000000000002",hex.EncodeToString(policyKey(2)))
+ policyEmpty:=stateproof.PolicyEmptyPrefixKey()
+ // Historical roots are obtained from the independently retained app DB,
+ // not from the untrusted proof response.
+ proofAt:=func(h int64,k []byte)stateproof.Evidence{
+  e,er:=queryKey(a,h,k);require.NoError(t,er);return e
+ }
+ // Current root is 309; verify the revision 4 unpause and its immediate
+ // predecessor. The previously revoked operator cannot submit again.
+ policyRoot:=bytes.Clone(a.LastCommitID().Hash)
+ policyHead:=proofAt(309,policyPointer)
+ policyCurrent:=proofAt(309,policyKey(4))
+ policyPrevious:=proofAt(309,policyKey(3))
+ policyRecord,err:=stateproof.VerifyPolicyHead(policyRoot,309,policyID,policyHead,policyCurrent,&policyPrevious)
+ require.NoError(t,err);require.Equal(t,uint64(4),policyRecord.State.Revision)
+ require.False(t,policyRecord.State.Paused);require.Equal(t,authority.Grant{},policyRecord.State.Grant)
+ _,err=authority.Evaluate(policyRecord.State,authority.Request{Identity:policyID,
+  Signer:hex.EncodeToString(other),Scope:authority.Private,Window:300,Height:310,ExpectedRevision:4})
+ require.ErrorIs(t,err,authority.ErrScope)
+ _,err=stateproof.VerifyPolicyHead(policyRoot,309,policyID,policyHead,policyCurrent,nil);require.Error(t,err)
+ wrongPolicy:=policyID;wrongPolicy.Principal=hex.EncodeToString(other)
+ _,err=stateproof.VerifyPolicyHead(policyRoot,309,wrongPolicy,policyHead,policyCurrent,&policyPrevious);require.Error(t,err)
+ wrongPolicy=policyID;wrongPolicy.ChainID="other"
+ _,err=stateproof.VerifyPolicyHead(policyRoot,309,wrongPolicy,policyHead,policyCurrent,&policyPrevious);require.Error(t,err)
+ _,err=stateproof.VerifyPolicyHead(make([]byte,32),309,policyID,policyHead,policyCurrent,&policyPrevious);require.Error(t,err)
+ badPolicy:=policyCurrent;badPolicy.Value=bytes.Clone(badPolicy.Value);badPolicy.Value[0]^=1
+ _,err=stateproof.VerifyPolicyHead(policyRoot,309,policyID,policyHead,badPolicy,&policyPrevious);require.Error(t,err)
+ oldPolicy:=proofAt(309,policyKey(2))
+ _,err=stateproof.VerifyPolicyHead(policyRoot,309,policyID,policyHead,oldPolicy,&policyPrevious);require.Error(t,err)
+ oldPolicy=proofAt(207,policyKey(2))
+ _,err=stateproof.VerifyPolicyHead(policyRoot,309,policyID,policyHead,policyCurrent,&oldPolicy);require.Error(t,err)
+ require.Error(t,stateproof.VerifyPolicyEmpty(policyRoot,309,proofAt(309,policyEmpty)))
+ // Committed state roots captured during execution, before moving on.
+ emptyPolicy:=proofAt(204,policyEmpty)
+ require.NoError(t,stateproof.VerifyPolicyEmpty(policyRoot204,204,emptyPolicy))
+ require.Error(t,stateproof.VerifyPolicyEmpty(policyRoot,309,emptyPolicy))
+ initialPolicy,err:=stateproof.VerifyPolicyHead(policyRoot205,205,policyID,proofAt(205,policyPointer),proofAt(205,policyKey(1)),nil)
+ require.NoError(t,err);require.True(t,initialPolicy.State.Paused)
+ prevAt207:=proofAt(207,policyKey(1))
+ grantedPolicy,err:=stateproof.VerifyPolicyHead(policyRoot207,207,policyID,proofAt(207,policyPointer),proofAt(207,policyKey(2)),&prevAt207)
+ require.NoError(t,err);require.Equal(t,hex.EncodeToString(other),grantedPolicy.State.Grant.Operator)
+ _,err=authority.Evaluate(grantedPolicy.State,authority.Request{Identity:policyID,Signer:hex.EncodeToString(other),Scope:authority.Private,Window:300,Height:301,ExpectedRevision:2});require.NoError(t,err)
+ prevAt306:=proofAt(306,policyKey(2))
+ pausedPolicy,err:=stateproof.VerifyPolicyHead(policyRoot306,306,policyID,proofAt(306,policyPointer),proofAt(306,policyKey(3)),&prevAt306)
+ require.NoError(t,err);require.True(t,pausedPolicy.State.Paused)
+ t.Log("PASS actual policy prefix absence, same-root head/predecessor, grant, pause, unpause and stale proof rejection")
+
 
 }
