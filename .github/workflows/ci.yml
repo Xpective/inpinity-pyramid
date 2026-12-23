@@ -108,9 +108,11 @@ jobs:
       - name: Restart continuity evidence tests
         run: |
           python -B -m unittest discover -s chain/scripts -p test_restart_evidence.py -v
+          python -B -m unittest discover -s chain/scripts -p test_state_compare.py -v
           python -B -m unittest discover -s chain/scripts -p test_validator_window.py -v
       - name: Genesis guard reference tests
         run: |
+          python -B -m unittest scripts.test_genesis_merkle -v
           python -B -m unittest discover -s chain/scripts -p test_genesis_guard.py -v
           python -B -m unittest discover -s chain/scripts -p test_genesis_integrity.py -v
       - name: Offline block-slot scenario tests

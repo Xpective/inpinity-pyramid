@@ -467,3 +467,5 @@ CA02 Klarstellung: 365 Tage; 7/13 des individuellen Rewards maximaler Abzug, 6/1
 **P0 DEC-002/007/008 window evidence:** existing candidate APIs extended in chain/offchain/monetary/protocol.go and chain/scripts/protocol_candidate.py; bounded read-only gross reconciliation and split/replay tests, synthetic ISBP layout test. Independent 17+9 integer vector checks matched; repository CI pending. Related ideas 397, 399, 402–406 and F3/H1/H5; no formal acceptance or new IDs.
 
 **P0 Genesis / Trust evidence:** existing scripts/genesis_merkle.py, chain/scripts/genesis_integrity.py and chain/scripts/state_compare.py hardened for canonical input and separately supplied pins. Related F1/F4/F5/H6 and ideas 179–190, 295–302, 354, 366, 377; tests authored, CI pending, no formal acceptance or new IDs.
+
+P4 evidence follow-up: 33 focused synthetic/input checks and 14 independent corpus hash/root checks passed in a local extracted-function harness. CI now explicitly invokes both previously unlisted test suites; repository CI and independent production replay remain pending.
