@@ -2862,3 +2862,9 @@ Three related changes:
   consensus extension or economic rights. New tests pending.
 
 No live migration, formal gate closure or public deployment.
+
+Supply certificate source identity correction: regular native fixture
+uses inpinity-native-release-review, not the older overlay Genesis test ID. Keep exact
+bilateral chain identity check, no relaxed acceptance. 2362ffe job
+158420216641 also completed scheduled migration step 23 SUCCESS.
+New CI required for certificate artifact.

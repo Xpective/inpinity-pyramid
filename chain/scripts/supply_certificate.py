@@ -16,7 +16,7 @@ from block_evidence import ROOT, digest, require
 SCHEMA="inpinity.supply-certificate-review.v1"
 MAX=8*1024*1024
 KINDS=("registry","ibc","migration")
-SOURCE="inpinity-pyramid-production-genesis-test"
+SOURCE="inpinity-native-release-review"
 DEST="inpinity-ibc-review-destination-1"
 
 def sha(raw):
