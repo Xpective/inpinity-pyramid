@@ -110,6 +110,11 @@ func nativeDaemonGenesisSet(validators []cmttypes.GenesisValidator,artifacts str
 // its newly generated funded test key; no external key input or live home.
 func nativeDaemonGenesisWithOwner(validators []cmttypes.GenesisValidator,artifacts string,key *secp256k1.PrivKey)([]byte,error){
  if key==nil{return nil,fmt.Errorf("native review owner key required")}
+ owner:=sdk.AccAddress(key.PubKey().Address())
+ return nativeDaemonGenesisWithAccounts(validators,artifacts,[]authtypes.GenesisAccount{authtypes.NewBaseAccount(owner,key.PubKey(),0,0)},nil)
+}
+func nativeDaemonGenesisWithAccounts(validators []cmttypes.GenesisValidator,artifacts string,accounts []authtypes.GenesisAccount,delegators map[string]string)([]byte,error){
+ if len(accounts)==0{return nil,fmt.Errorf("native review accounts required")}
  if len(validators)!=1&&len(validators)!=4{return nil,fmt.Errorf("native review validator count")}
  list:=make([]*cmttypes.Validator,0,len(validators));seen:=map[string]bool{}
  for _,v:=range validators{
@@ -119,14 +124,22 @@ func nativeDaemonGenesisWithOwner(validators []cmttypes.GenesisValidator,artifac
  p,err:=nativeDaemonPyramidAt(artifacts);if err!=nil{return nil,err}
  var raw []byte
  err=withNativeRelease(func(a *App)error{
-  owner:=sdk.AccAddress(key.PubKey().Address())
   unit:=sdkmath.NewInt(1000000000000000000)
   coins:=func(n int64)sdk.Coins{return sdk.NewCoins(sdk.NewCoin("uinpi",unit.MulRaw(n)))}
   vals:=cmttypes.NewValidatorSet(list)
-  state,err:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),vals,
-   []authtypes.GenesisAccount{authtypes.NewBaseAccount(owner,key.PubKey(),0,0)},
-   banktypes.Balance{Address:owner.String(),Coins:coins(10)})
+  balances:=make([]banktypes.Balance,0,len(accounts))
+  for _,acc:=range accounts{balances=append(balances,banktypes.Balance{Address:acc.GetAddress().String(),Coins:coins(10)})}
+  state,err:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),vals,accounts,balances...)
   if err!=nil{return err}
+  if delegators!=nil{
+   var st stakingtypes.GenesisState
+   if err=a.AppCodec().UnmarshalJSON(state[stakingtypes.ModuleName],&st);err!=nil{return err}
+   for idx,delegation:=range st.Delegations{
+    owner,ok:=delegators[delegation.ValidatorAddress];if !ok{return fmt.Errorf("missing candidate delegation owner")}
+    st.Delegations[idx].DelegatorAddress=owner
+   }
+   state[stakingtypes.ModuleName]=a.AppCodec().MustMarshalJSON(&st)
+  }
   // The SDK simulation helper adds supply for every delegation but
   // only one bonded unit in the pool balance. Correct the fixture
   // balance for four equal-power validators, not the bank keeper.
