@@ -170,3 +170,10 @@ func CloseMint(r Record, caller, bankSupply string) (Record, error) {
 	r.MintClosed = true
 	return r, nil
 }
+
+// ValidateRecord reuses the charter and supply invariants for an SDK adapter.
+// BankSupply must come from the authoritative bank, not a user request.
+func ValidateRecord(r Record, bankSupply string) error {
+ _,_,_,_,err:=checked(r,bankSupply)
+ return err
+}

@@ -479,3 +479,5 @@ P6 follow-up — actual local test evidence: Go 1.23.2 linux/amd64, GO111MODULE=
 **P7 evidence:** escrow owner/vault binding, passport shortened-lock regression and active charter/claim/registry authority boundary tests. Related H10 and creator/tokenfactory lifecycle; existing IDs retained, CI pending. No production acceptance.
 
 P7 follow-up: the existing actual SDK BankKeeper test now authors an isolated, unpublished cache scenario from a funded claim through 30-day charter opening, active PITRONE test charter and funded read-only authority review, including wrong owner, insufficient bank backing, no store mutation and loss of eligibility after refund. The underlying deposit is from signed SDK transactions; the charter opening is a fixture call, not a signed Msg. No token mint or live state. Execution pending in full SDK CI.
+
+**P8 evidence:** isolated SDK TokenFactory keeper candidate, existing policy validation, funded-charter port and atomic bank-port delta checks, PITRONE lifecycle/recovery regression authored. Idea 400 / H10 remains open; no new idea IDs or production acceptance. Full CI pending.
