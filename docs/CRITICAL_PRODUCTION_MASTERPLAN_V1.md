@@ -4223,3 +4223,8 @@ See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). E
 ### Phase 52D.5G scoped network admission candidate
 
 52D.5E/F CI queued at review. Add separate synthetic scoped backup/replica, revision 5 one-window grant, two-step review, signed rejection and acceptance, four membership proofs, original opening recovery. Preserve 919db0a. New CI required. No gate closure, independent operator claim or migration. F1–F6 and H1–H10 binding.
+
+
+### T2.21–T2.23 — budget compilation repair, funded delta review and LP/policy identity (23.12.2026)
+
+See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). 939c11f repository CI 51427202452/job 158910513705 passed 24 hybrid Python tests. Go 51427202529 failed on missing LiquidityBudgetState field in period test; corrected named fields in 0a668ac. Ordinary app/keeper/checkpointverify packages passed at that older revision, not the later liquidity consensus fixture. Added pure funding bank-delta/cap reconciliation, LP supply/custody comparison and canonical versioned policy manifest, not native wiring or actual ownership/lock. Five standalone local Go tests passed with six exact Git blobs plus reproduced helper definitions. Later full CI and actual consensus gate remain pending, no authenticated actual reward transfer or LP proof yet. All 69 requirements retained, no formal gate closure, no live migration, monetary change or economic activation.
