@@ -130,12 +130,16 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
   return q.WithChainID(s.network)
  }
  // All transaction bytes enter the real consensus engine via local RPC.
- // The successful committed height is then read independently from SDK.
+ // Account sequence comes from the last committed transaction of this
+ // fixture's exclusive signer. RPC Status can expose a newly stored
+ // consensus block before the application has committed that height.
+ // Genesis funds are already available at height 2, and no other actor
+ // sends transactions for either generated owner.
+ lastReceipt:=map[*liveIBCSide]int64{a:2,b:2}
  send:=func(s *liveIBCSide,msg sdk.Msg,ok bool)(int64,string){
   t.Helper()
-  status,err:=s.rpc.Status(ctx);require.NoError(t,err)
   owner:=sdk.AccAddress(s.owner.PubKey().Address())
-  acc:=s.app.AuthKeeper.GetAccount(query(s,status.SyncInfo.LatestBlockHeight),owner);require.NotNil(t,acc)
+  acc:=s.app.AuthKeeper.GetAccount(query(s,lastReceipt[s]),owner);require.NotNil(t,acc)
   fee:=sdk.NewCoins(sdk.NewCoin("uinpi",sdkmath.NewInt(10000000000000000)))
   tx,err:=simtestutil.GenSignedMockTx(rand.New(rand.NewSource(42)),s.app.TxConfig(),[]sdk.Msg{msg},fee,
    3000000,s.network,[]uint64{acc.GetAccountNumber()},[]uint64{acc.GetSequence()},s.owner)
@@ -146,7 +150,13 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
    require.Zero(t,receipt.CheckTx.Code,receipt.CheckTx.Log);require.Zero(t,receipt.TxResult.Code,receipt.TxResult.Log)
    require.Positive(t,receipt.Height)
   }else{require.True(t,receipt.CheckTx.Code!=0||receipt.TxResult.Code!=0,"invalid client update accepted")}
-  if receipt.Height>0{wait(s,receipt.Height+1)}
+  if receipt.Height>0{
+   require.GreaterOrEqual(t,receipt.Height,lastReceipt[s])
+   wait(s,receipt.Height+1)
+   // Even failed DeliverTx can charge fees and increment sequence.
+   // CheckTx-only rejection has no committed height and changes nothing.
+   lastReceipt[s]=receipt.Height
+  }
   return receipt.Height,reviewSHA(raw)
  }
  proof:=func(s *liveIBCSide,h int64,store string,key []byte,root []byte)([]byte,[]byte){
@@ -214,9 +224,8 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
   require.Equal(t,[]byte(next.AppHash),stored.Root.Hash)
   require.True(t,next.Time.Equal(stored.Timestamp))
   for _,s:=range []*liveIBCSide{src,dst}{
-   status,err:=s.rpc.Status(ctx);require.NoError(t,err)
    k,err:=money.New(s.options.key,s.app.BankKeeper,s.options.monetaryConfig());require.NoError(t,err)
-   report,err:=k.VerifyBlockSettlement(query(s,status.SyncInfo.LatestBlockHeight));require.NoError(t,err)
+   report,err:=k.VerifyBlockSettlement(query(s,lastReceipt[s]));require.NoError(t,err)
    require.True(t,report.ExternalBurned.IsZero())
   }
   return liveIBCObservation{src.network,dst.network,id,h,updateHeight,createHash,updateHash,

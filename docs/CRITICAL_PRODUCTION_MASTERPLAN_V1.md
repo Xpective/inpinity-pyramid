@@ -2463,3 +2463,17 @@ live migration or Genesis/ordinary daemon changes.
 ### Phase 51B private cycle recovery candidate
 
 50D full CI passed; 51A repository 51275765973 passed. Concurrent bilateral IBC test failed in 51275766061; targeted 06102f8 header/timestamp fix on main, acceptance open. Add explicit private stage inspection and pin-gated safe continuation, local cooperating lock, full original package and dual-recipient replay, original outbox verification and completion receipt recovery. Fail closed on orphan artifacts; actual local age interruption tests added, new CI required. No independent stage trust from local rehash, automatic recapture, live signing, P0 closure or migration. F1–F6 and H1–H10 remain binding.
+
+
+### Bilateral handshake historical query correction
+7bd4dfe Go job 158395034415 failed at the handshake's connection-confirm
+transaction signer (native_bilateral_ibc_test.go:129): RPC Status had a
+future height relative to the SDK application commit. Earlier bilateral
+client phase passed, but complete network handshake not yet accepted.
+Use exclusive fixture signer account sequence from last committed tx
+height, initialized at height 2 and advanced on every committed receipt
+(including failed DeliverTx); CheckTx-only rejection leaves it unchanged.
+Read the supply at that same historical committed height, not moving tip.
+No weaker transaction admission, retries of failed txs, or runtime
+changes. Preserve base 248170b private AI resume changes.
+New CI required; no release gate closed.
