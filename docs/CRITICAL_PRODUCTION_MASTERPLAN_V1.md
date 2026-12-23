@@ -2808,3 +2808,24 @@ Einlagen dürfen keine alten Verpflichtungen finanzieren. Kein Zwang zur
 Ausschöpfung der Genesis-Reserve und keine garantierte Kursentwicklung.
 F1–F6 und alle bisherigen Mainnet-Blocker bleiben unverändert; eine spätere
 Liquiditätsaktivierung darf die sichere Foundation-Entwicklung nicht blockieren.
+
+
+### Supply certificate review candidate — exact CI artifact binding (F1–F6/H2.5/H2.7)
+Base 397d7da retained, including concurrent native snapshot/range
+and AI admission work. 2362ffe Repository CI SUCCESS (51284569796),
+Go job 158420216641 step 15 SUCCESS including signed error acknowledgement
+refunds. 7af019e job 158414375048 step 23 SUCCESS (two-binary scheduled
+migration after named map correction). New certificate collector stores
+bilateral summary with actual test executable hash and Genesis root,
+retains existing migration summary with distinct binary hashes, and
+binds both to the lexical supply inventory by exact artifact byte hashes,
+Git revision, CI run/attempt and deterministic detached certificate pin.
+Checks receipt order/uniqueness, exact counters, final zero escrow/voucher,
+module version transition and actual supply/issuance deltas in reported
+migration snapshots; new unit tests for tampering and incomplete reports.
+CI emits a 14-day supply-certificate-review artifact with all three inputs.
+This is a summary reconciliation, NOT authentication of CI execution,
+raw proof replay, independent operator trust, selected production binary
+or runtime coverage of lexical sites. All registry sites remain OPEN;
+all release and authorization flags false. CI step precedes remaining
+checks, so cannot assert full CI passed. No live migration or gate closure.

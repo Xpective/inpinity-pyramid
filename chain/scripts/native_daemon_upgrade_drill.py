@@ -30,8 +30,12 @@ def main():
         assert len({r["ValidatorAddress"] for r in reports})==1
         assert a["Height"]==5 and a["DoneHeight"]==0 and b["DoneHeight"]==c["DoneHeight"]==6
         assert a["Height"]<b["Height"]<c["Height"]
-        print(json.dumps({"schema":"inpinity.regular-native-upgrade-review.v1","source_binary_sha256":source_pin,
+        report=json.dumps({"schema":"inpinity.regular-native-upgrade-review.v1","source_binary_sha256":source_pin,
             "successor_binary_sha256":target_pin,"reports":reports,"go_overlay_used":False,
             "actual_cometbft":True,"controlled_source_stop":True,"automatic_upgrade_authorized":False,
-            "independent_operators_authenticated":False,"production_authorized":False},sort_keys=True))
+            "independent_operators_authenticated":False,"production_authorized":False},sort_keys=True)
+        output=os.environ.get("INPINITY_NATIVE_UPGRADE_REPORT")
+        if output:
+            with open(output,"x",encoding="utf-8") as f:f.write(report+"\n")
+        print(report)
 if __name__=="__main__":main()

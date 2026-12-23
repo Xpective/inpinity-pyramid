@@ -105,6 +105,8 @@ jobs:
           INPINITY_NATIVE_REVIEW_REPORT="$RUNNER_TEMP/native-network-review.json" go test -mod=readonly -tags=native_network_review -count=1 -timeout 7m -v -run '^TestRegularNativeFourProcessNetwork$' ./app
         timeout-minutes: 9
       - name: Bilateral native CometBFT clients via signed SDK transactions
+        env:
+          INPINITY_NATIVE_IBC_REPORT: ${{ runner.temp }}/native-ibc-review.json
         run: go test -mod=readonly -tags=native_ibc_review -count=1 -timeout 4m -v -run '^TestNativeBilateralCommittedIBCClients$' ./app
         timeout-minutes: 5
       - name: Retain native network review evidence
@@ -166,8 +168,30 @@ jobs:
         run: python -B scripts/p0_sdk_overlay.py --migration-binaries
         timeout-minutes: 8
       - name: Regular native CometBFT two-binary scheduled migration
+        env:
+          INPINITY_NATIVE_UPGRADE_REPORT: ${{ runner.temp }}/native-upgrade-review.json
         run: python -B scripts/native_daemon_upgrade_drill.py
         timeout-minutes: 12
+      - name: Assemble source-bound supply evidence candidate
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          python -B -m unittest discover -s scripts -p test_supply_certificate.py -v
+          python -B scripts/supply_certificate.py --revision "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \
+            --registry "$RUNNER_TEMP/inpinity-supply-paths.json" --ibc "$RUNNER_TEMP/native-ibc-review.json" \
+            --migration "$RUNNER_TEMP/native-upgrade-review.json" > "$RUNNER_TEMP/supply-certificate.json"
+        timeout-minutes: 3
+      - name: Retain supply evidence candidate and input artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: supply-certificate-review
+          path: |
+            ${{ runner.temp }}/supply-certificate.json
+            ${{ runner.temp }}/inpinity-supply-paths.json
+            ${{ runner.temp }}/native-ibc-review.json
+            ${{ runner.temp }}/native-upgrade-review.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Native runtime scoped bank DI and signed governance cancellation
         run: python -B scripts/p0_sdk_overlay.py --burn-runtime
         timeout-minutes: 8

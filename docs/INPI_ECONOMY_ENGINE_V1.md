@@ -661,3 +661,9 @@ refund and voucher remint via genuine committed error acknowledgements.
 Event bytes must match the signed commitment; forged success and duplicate
 refunds are checked. Actual network timeout test passed on e89fa30.
 New CI pending; external relayer and independent operators remain open.
+
+Supply certificate review candidate binds actual CI fixture summaries
+(bilateral packet/refund evidence and two-binary migration) and source
+inventory by exact artifact hashes, revision and CI run/attempt. All
+lexical review sites remain open; no independently authenticated execution,
+raw proof replay or production authorization. New CI pending.

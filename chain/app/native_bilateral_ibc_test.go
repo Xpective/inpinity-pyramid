@@ -8,6 +8,7 @@ import(
  "encoding/json"
  "encoding/hex"
  "math/rand"
+ "os"
  "path/filepath"
  "testing"
  "time"
@@ -242,10 +243,16 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
   ab:=relay(a,b);ba:=relay(b,a)
   require.NotEqual(t,ab.SourceAppHash,ba.SourceAppHash)
   handshake:=rehearseLiveIBCHandshake(t,a,b,send,wait,header,query,proof)
+  binary,err:=executablePin();require.NoError(t,err)
   raw,err:=json.Marshal(map[string]any{"schema":"inpinity.native-bilateral-client-review.v1",
+   "test_binary_sha256":binary,"genesis_root":money.GenesisRoot,
    "directions":[]liveIBCObservation{ab,ba},"handshake":handshake,"separate_consensus_engines":true,
    "separate_os_processes":false,"independent_operators_authenticated":false,
    "packet_relay_completed":handshake.PacketRelayCompleted,"production_authorized":false})
-  require.NoError(t,err);t.Log(string(raw));return nil
+  require.NoError(t,err)
+  if output:=os.Getenv("INPINITY_NATIVE_IBC_REPORT");output!=""{
+   require.NoError(t,localExclusive(output,raw))
+  }
+  t.Log(string(raw));return nil
  })}))
 }

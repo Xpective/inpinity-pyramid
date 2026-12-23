@@ -46,7 +46,7 @@ func reviewRules()[]reviewRule{
    []string{"exercise rejection, deposit expiry and all governance settlement branches with production parameters"}},
   {"IBC_NATIVE_ESCROW_VOUCHER_SEPARATION_REVIEW",
    "Escrow native funds without changing native supply; restrict voucher mint and burn to the transfer port.",
-   []string{"x/monetary/keeper/ibc_supply_test.go","app/p0_burn_runtime_test.go"},
+   []string{"x/monetary/keeper/ibc_supply_test.go","app/p0_burn_runtime_test.go","app/native_bilateral_ibc_test.go","app/native_bilateral_handshake_test.go","app/native_bilateral_transfer_test.go"},
    []string{"verify actual relayed packets, acknowledgements, timeouts, traces and backing on two chains","exercise the firewall in the selected release binary"}},
   {"LEGACY_MINT_DISABLE_REVIEW",
    "Remove native issuance authority from legacy mint in the native profile.",
