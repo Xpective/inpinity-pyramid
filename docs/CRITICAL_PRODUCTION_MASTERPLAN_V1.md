@@ -3372,3 +3372,8 @@ Three changes (106–108):
   inconclusive cases. No automatic knowledge mutation.
 
 New CI pending; no deployment, live migration, rewards or formal gate closure.
+
+
+### Adaptive Pi-Phi Liquidity Protocol — LV26–LV49 (23.12.2026)
+
+Projektinhaber bestätigt Aufnahme von 24 zusätzlichen Liquiditätsanforderungen (LV26–LV49) in die [zentrale MD](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md#14-adaptive-pi-phi-liquidity-protocol--lv26lv49), insgesamt 69 lokale L/LV-Referenzen. Bestehende Ideen 399/400, F/H-Gates und T1–T3 wiederverwenden. Variante A unverändert, fünf adaptive Faktorobergrenzen, 70/20/10 als Testkandidat, Zero-Bonus-Settlement (identischer normaler Referenzoutput), echte Bucket-/TX-/Block-/Periodencaps, unabhängige Price-/Depth-Gates, Fee-Parität, LP-Benefit-Firewall, Proofs, Recovery und autorisierte Policy-Versionen. 15 offline Integer-Vektoren mit unmittelbarem Rückverkauf geprüft, kein Beweis allgemeiner Arbitragesicherheit. Vollständige siebenjährige Hybrid-Stressmatrix, unabhängige Go/Python-Vektoren, SDK-Integration und unabhängige Sicherheits-/Rechts-/Wirtschaftsabnahme offen. Keine Garantie eines INPI-Preises. Hybrid Default OFF und gesondert freizugeben; keine Mainnet-Foundation-Blockade durch optional nicht aktivierte Funktion. Keine Live-Änderung oder Gate-Schließung durch Dokumentation.
