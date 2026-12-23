@@ -28,6 +28,7 @@ import (
 	"github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
 	"github.com/xpective/inpinity-pyramid/chain/x/creator/claim"
 	creator "github.com/xpective/inpinity-pyramid/chain/x/creator/store"
+ "github.com/xpective/inpinity-pyramid/chain/x/creator/registry"
 )
 
 // Simulate damaged bank coverage without disabling the debit restriction.
@@ -183,6 +184,37 @@ func TestCitizenBankClaim(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, hex.EncodeToString(owner), out.AsMap()["owner"])
 	t.Logf("PASS signed bank deposit gas=%d, rollback, replay, restart and funded fixture claim", result.GasUsed)
+
+	// Read-only charter review over an isolated cache, with actual bank
+	// coverage and the prior funded claim. This is not a signed project
+	// creation Msg, token creation, or committed future block.
+	projectCtx, _ := ctx.CacheContext()
+	projectCtx = projectCtx.WithBlockHeight(8).WithBlockTime(ctx.BlockTime().Add(30*24*time.Hour))
+	ownerID := hex.EncodeToString(owner)
+	req := registry.Request{Caller:ownerID, Slot:2, Name:"pitrone", Cap:"1000000", Decimals:6}
+	require.NoError(t, claims.Store.Apply(projectCtx, projectCtx.BlockTime().Unix(), nil, []registry.Request{req}))
+	require.NoError(t, claims.Store.Manage(projectCtx, owner,
+		creator.ProjectAction{Kind:"bind", Project:"pitrone", Creator:"studio"},
+		creator.ProjectAction{Kind:"activate", Project:"pitrone"}))
+	denom := "factory/"+ownerID+"/pitrone"
+	beforeReview, err := claims.Store.ExportGenesis(projectCtx)
+	require.NoError(t, err)
+	authority, err := claims.ReviewTokenAuthority(projectCtx, deposits, owner, "pitrone", denom)
+	require.NoError(t, err)
+	require.Equal(t, denom, authority.Denom)
+	require.Equal(t, ownerID, authority.Owner)
+	require.EqualValues(t, 2, authority.Slot)
+	_, err = claims.ReviewTokenAuthority(projectCtx, deposits, peer, "pitrone", denom)
+	require.Error(t, err)
+	_, err = claims.ReviewTokenAuthority(projectCtx, damaged, owner, "pitrone", denom)
+	require.ErrorContains(t, err, "underfunded")
+	afterReview, err := claims.Store.ExportGenesis(projectCtx)
+	require.NoError(t, err)
+	require.Equal(t, beforeReview, afterReview)
+	require.NoError(t, claims.ReleaseFromSDK(projectCtx, deposits, owner))
+	_, err = claims.ReviewTokenAuthority(projectCtx, deposits, owner, "pitrone", denom)
+	require.Error(t, err)
+	require.Equal(t, escrow.Deposit(), a.BankKeeper.GetBalance(ctx, vault, funds.Denom))
 
 	// Replay the same height-6 image through the SDK Msg router and real commits.
 	second, err := restoreImage(image, sha256.Sum256(image))
