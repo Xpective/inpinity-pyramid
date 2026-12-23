@@ -20,6 +20,8 @@ LIMIT=4096
 ROW_LIMIT=8192
 DB_LIMIT=64*1024*1024
 U64=2**64-1
+ARCHIVE_SCHEMA="inpinity.relay-journal.archive.v1"
+ARCHIVE_LIMIT=LIMIT*(ROW_LIMIT+128)+8192
 
 def require(ok,message):
     if not ok:
@@ -263,6 +265,79 @@ def recover(path,trusted_prefix):
     finally:
         db.close()
 
+def export_archive(path,expected,output):
+    """Export a single read snapshot, only after exact external pin replay."""
+    db=connect(path,True)
+    try:
+        db.execute("BEGIN")
+        p,_,_,count,head=replay(db,expected)
+        rows=[decode(body) for (body,) in db.execute("SELECT body FROM journal ORDER BY ordinal")]
+        require(len(rows)==count,"archive count")
+        raw=canonical({"schema":ARCHIVE_SCHEMA,"profile":p,"head":head,"records":rows}).encode("ascii")
+        require(len(raw)<=ARCHIVE_LIMIT,"archive too large")
+    finally:
+        db.close()
+    require(not output.exists() and not output.is_symlink(),"archive already exists")
+    with tempfile.TemporaryDirectory(dir=output.parent) as tmp:
+        staged=Path(tmp)/"archive.json"
+        with staged.open("xb") as f:
+            os.chmod(staged,0o600)
+            f.write(raw)
+            f.flush()
+            os.fsync(f.fileno())
+        os.link(staged,output)
+    return {"schema":ARCHIVE_SCHEMA,"head":head,"records":count,
+            "archive_sha256":hashlib.sha256(raw).hexdigest(),
+            "evidence_authenticated":False,"broadcast_enabled":False}
+
+def restore_archive(path,expected,archive):
+    """Rebuild only a new database; never restore over a running journal.
+
+    Exact external journal head authenticates profile and ordered records,
+    not blockchain claims. No keys, execution or intent release.
+    """
+    sha(expected)
+    require(not path.exists() and not path.is_symlink(),"journal already exists")
+    require(archive.is_file() and not archive.is_symlink(),"invalid archive file")
+    with archive.open("rb") as f:
+        raw=f.read(ARCHIVE_LIMIT+1)
+    require(len(raw)<=ARCHIVE_LIMIT,"archive too large")
+    doc=json.loads(raw,object_pairs_hook=unique)
+    fields(doc,"schema profile head records")
+    require(doc["schema"]==ARCHIVE_SCHEMA and sha(doc["head"])==expected,"archive pin mismatch")
+    p=profile(doc["profile"])
+    rows=doc["records"]
+    require(type(rows) is list and len(rows)<=LIMIT,"archive row limit")
+    require(canonical(doc).encode("ascii")==raw,"noncanonical archive")
+    # Validate semantic history and digest chain before creating files.
+    states={};seen=set();head=digest({"profile":p});entries=[]
+    for ordinal,row in enumerate(rows,1):
+        body=canonical(row)
+        require(len(body)<=ROW_LIMIT,"journal row too large")
+        identity=digest(row)
+        require(identity not in seen,"duplicate archive row")
+        apply(p,states,row)
+        seen.add(identity)
+        head=digest({"previous":head,"row":row})
+        entries.append((ordinal,body,head))
+    require(head==expected,"archive digest mismatch")
+    with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+        staged=Path(tmp)/"restored.sqlite"
+        init(staged,p)
+        db=connect(staged)
+        try:
+            db.execute("BEGIN IMMEDIATE")
+            db.executemany("INSERT INTO journal VALUES(?,?,?)",entries)
+            replay(db,expected)
+            db.commit()
+        finally:
+            db.close()
+        os.link(staged,path)
+    return {"schema":ARCHIVE_SCHEMA,"head":head,"records":len(rows),
+            "archive_sha256":hashlib.sha256(raw).hexdigest(),
+            "evidence_authenticated":False,"broadcast_enabled":False,
+            "automatic_retry_enabled":False,"production_authorized":False}
+
 def load(path):
     with open(path,"rb") as f:
         return decode(f.read(ROW_LIMIT+1))
@@ -275,6 +350,8 @@ def main():
     add=sub.add_parser("append");add.add_argument("--expect-head",required=True);add.add_argument("--record",required=True,type=Path)
     read=sub.add_parser("status");read.add_argument("--expect-head",required=True)
     recovery=sub.add_parser("recover");recovery.add_argument("--trusted-prefix",required=True)
+    export=sub.add_parser("export");export.add_argument("--expect-head",required=True);export.add_argument("--output",required=True,type=Path)
+    restore=sub.add_parser("restore");restore.add_argument("--expect-head",required=True);restore.add_argument("--archive",required=True,type=Path)
     args=parser.parse_args()
     if args.action=="init":
         result={"head":init(args.database,load(args.profile))}
@@ -282,8 +359,12 @@ def main():
         result=append(args.database,args.expect_head,load(args.record))
     elif args.action=="status":
         result=status(args.database,args.expect_head)
-    else:
+    elif args.action=="recover":
         result=recover(args.database,args.trusted_prefix)
+    elif args.action=="export":
+        result=export_archive(args.database,args.expect_head,args.output)
+    else:
+        result=restore_archive(args.database,args.expect_head,args.archive)
     print(json.dumps(result,indent=2,sort_keys=True))
 
 if __name__=="__main__":

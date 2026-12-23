@@ -1,5 +1,7 @@
 import copy
 import hashlib
+import json
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import sqlite3
 import struct
@@ -145,6 +147,79 @@ class RelayJournalTest(unittest.TestCase):
         db.close()
         with self.assertRaisesRegex(ValueError,"digest mismatch"):
             j.recover(self.path,saved)
+
+    def test_portable_restore_preserves_unresolved_intent(self):
+        self.add("send")
+        self.add("prepare_receive",ev={"tx_sha256":h(2)})
+        self.add("send",p=packet("b"))
+        self.add("timeout",4,p=packet("b"))
+        expected=self.state()
+        archive=self.path.with_name("archive.json")
+        exported=j.export_archive(self.path,self.head,archive)
+        self.assertEqual(exported["archive_sha256"],hashlib.sha256(archive.read_bytes()).hexdigest())
+        with self.assertRaises(ValueError):
+            j.export_archive(self.path,self.head,archive)
+        self.path.unlink()
+        restored=j.restore_archive(self.path,self.head,archive)
+        self.assertEqual(restored["archive_sha256"],exported["archive_sha256"])
+        self.assertEqual(self.state(),expected)
+        self.assertFalse(restored["automatic_retry_enabled"] or restored["broadcast_enabled"])
+        with self.assertRaises(ValueError):
+            j.restore_archive(self.path,self.head,archive)
+        with self.assertRaises(ValueError):
+            self.add("prepare_timeout",ev={"tx_sha256":h(7)})
+        self.add("receive_success",2)
+        self.add("ack_success",3)
+        self.assertEqual(self.state()["records"],6)
+
+    def test_archive_tamper_and_wrong_pin_leave_no_database(self):
+        self.add("send")
+        archive=self.path.with_name("archive.json")
+        j.export_archive(self.path,self.head,archive)
+        target=self.path.with_name("restored.sqlite")
+        original=archive.read_bytes()
+        doc=json.loads(original)
+        with self.assertRaises(ValueError):
+            j.restore_archive(target,h("wrong"),archive)
+        self.assertFalse(target.exists())
+        for mutation in ("change","omit","duplicate"):
+            bad=copy.deepcopy(doc)
+            if mutation=="change":
+                bad["records"][0]["evidence"]["app_hash"]=h("forged")
+            elif mutation=="omit":
+                bad["records"]=[]
+            else:
+                bad["records"].append(copy.deepcopy(bad["records"][0]))
+            archive.write_text(j.canonical(bad))
+            with self.assertRaises(ValueError):
+                j.restore_archive(target,self.head,archive)
+            self.assertFalse(target.exists())
+        archive.write_bytes(original+b"\n")
+        with self.assertRaisesRegex(ValueError,"noncanonical"):
+            j.restore_archive(target,self.head,archive)
+        self.assertFalse(target.exists())
+        archive.write_bytes(original)
+        j.restore_archive(target,self.head,archive)
+        self.assertEqual(j.status(target,self.head),self.state())
+
+    def test_concurrent_append_compare_and_swap(self):
+        self.add("send")
+        pin=self.head
+        rows=[{"packet":packet(),"action":action,"evidence":{"tx_sha256":h(action)}}
+              for action in ("prepare_receive","prepare_timeout")]
+        def attempt(row):
+            try:
+                return j.append(self.path,pin,row)
+            except ValueError as exc:
+                self.assertIn("pin mismatch",str(exc))
+                return None
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            outcomes=list(pool.map(attempt,rows))
+        winners=[x for x in outcomes if x is not None]
+        self.assertEqual(len(winners),1)
+        self.head=winners[0]["head"]
+        self.assertEqual(self.state()["records"],2)
+        self.assertIsNotNone(self.state()["packets"][0]["intent"])
 
     def test_invalid_inputs_and_atomic_init(self):
         with self.assertRaises(ValueError):

@@ -707,3 +707,8 @@ with native and voucher timeout and error acknowledgement refunds.
 Actual receipt absence, signed height deadline, exact error ack commitment,
 forged success rejection and duplicate refund conservation checked through
 RPC historical proofs. New CI pending; no live changes or release approval.
+
+Portable offline relay journal export/restore preserves the exact pinned
+ordered history and unresolved intents in a fresh SQLite database.
+Reject altered archives and existing targets. This does not authenticate
+underlying chain claims or authorize automatic retry. CI pending.

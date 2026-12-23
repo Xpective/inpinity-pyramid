@@ -3531,3 +3531,21 @@ Changes 115–117:
   New tests cover budget, ties, actual unified fixture and UI structure.
 New CI pending; no live migration, monetary change, new consensus
 rules, automatic training or F/H gate closure.
+
+
+### Portable relay journal export and reconstruction (H2.5/H2.7/F6)
+35e3119 already extends the separate-process IBC regression with native
+and voucher timeout/error-ack refund candidates; its CI was queued at
+review. Retain all latest research and monetary studies (35e3119).
+Extend the existing offline journal with bounded canonical JSON export
+from a single read transaction after exact external head verification.
+Rebuild only a NEW database from the profile and ordered records:
+validate field schema, limits, lifecycle, duplicate rejection and
+entire digest chain against the separately retained external head,
+then replay a staged SQLite database and publish without overwrite.
+Preserve unresolved intents and conflicts, never grant retry/broadcast
+or proof authentication. Added regression for actual deletion and
+reconstruction, wrong pin, tampered/omitted/duplicate rows, noncanonical
+archive, no overwrite and concurrent competing intent compare-and-swap.
+No external relayer, automatic recovery action or live migration.
+Repository CI already discovers test_relay_journal.py; new CI pending.
