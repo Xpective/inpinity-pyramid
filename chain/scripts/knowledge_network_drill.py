@@ -56,15 +56,15 @@ def drill(tmp,overlay):
     ports=free_ports()
     homes=[tmp/"nodes"/f"validator{i}" for i in range(4)]
     with ExitStack() as stack:
-        private=stack.enter_context(tempfile.TemporaryFile(dir=tmp))
+        private_log=stack.enter_context(tempfile.TemporaryFile(dir=tmp))
         sp.run([binary,"multi-node","--v","4","--chain-id",network,"--output-dir",tmp/"nodes",
                 "--validators-stake-amount",",".join(str(w*10**6) for w in WEIGHTS),
                 "--starting-ip-address","127.0.0.1","--home",tmp/"bootstrap",
                 "--list-ports",",".join(map(str,ports[:4]))],
-               env=env,cwd=tmp,stdout=private,stderr=private,check=True,timeout=90)
+               env=env,cwd=tmp,stdout=private_log,stderr=private_log,check=True,timeout=90)
         def cli(i,*args):
             return sp.check_output([binary,*args,"--home",homes[i],"--keyring-backend","test"],
-                                   cwd=homes[i],env=env,stderr=private,text=True,timeout=40).strip()
+                                   cwd=homes[i],env=env,stderr=private_log,text=True,timeout=40).strip()
         # Existing public TEST-ONLY scalar, matching the signed overlay.
         cli(0,"keys","import-hex","knowledge-fixture","0"*63+"1")
         actor=cli(0,"keys","show","knowledge-fixture","-a")
@@ -74,7 +74,7 @@ def drill(tmp,overlay):
         genesis="config/genesis.json"
         draft=tmp/"production.json"
         sp.run([sys.executable,"-B",CHAIN.parent/"scripts/build_production_genesis.py",
-                "--input",homes[0]/genesis,"--output",draft],check=True,stdout=private,timeout=120)
+                "--input",homes[0]/genesis,"--output",draft],check=True,stdout=private_log,timeout=120)
         raw=draft.read_bytes();doc=json.loads(raw)
         require(doc["chain_id"]==network and "ai" in doc["app_state"] and
                 base64.b64decode(doc["app_state"]["pyramid"]["genesis_slot_root"]).hex()==ROOT,"fixture genesis identity")

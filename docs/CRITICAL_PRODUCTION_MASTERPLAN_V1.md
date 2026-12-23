@@ -3948,3 +3948,5 @@ New CI pending; no public node deployment or live action.
 ### Phase 52D.5B governance archive candidate
 
 52D.5A repository passed; untagged badGenesis reference broke ordinary build/native verifier, fix included. 52D.4B reached cold successor proof but CLI stderr was shadowed by lesson snapshot, fix included. Add bounded complete v2 policy-aware genesis and exact cached recovery, historical policy replay and tamper tests. Prior codecs reject policy state, segmented policy transport and authenticated routes remain open. New CI required; no release closure or migration. F1–F6 and H1–H10 binding.
+
+Certification 34 final Go CI failed only isolated AI cold successor (51412168489, job 158858879713): private lesson snapshot shadowed the subprocess log file handle, causing AttributeError dict.fileno. Rename the log binding and preserve the private snapshot object. Revised CI remains pending. Certification 35 repository checks 51415785373 passed; Go failed at untagged AI helper as recorded above.
