@@ -258,6 +258,41 @@ func TestNativeLiquidityRealBankReview(t *testing.T){
  require.Equal(t,"21099450000",second.QuoteAfter)
  require.Equal(t,"50000",second.ProtocolFee)
  require.True(t,reviewAmount(second.Budget.Spent).LTE(reviewAmount(second.Budget.Funded)))
+ // Commit detached signed order state in a real disposable SDK app.
+ // This is NOT a Cosmos-signed transaction delivered by CometBFT.
+ secondID:=sha256.Sum256(orderBytes)
+ orderID:=hex.EncodeToString(secondID[:])
+ id3:=id;id3.StateHeight=3
+ lp.Identity=id3
+ require.NoError(t,nativeFixtureWrite(rc,rk.Key,[]byte(liquidityproof.LPKey),lp))
+ _,err=restored.FinalizeBlock(&abci.RequestFinalizeBlock{Height:3,Time:start.Add(3*time.Second),NextValidatorsHash:vals.Hash()});require.NoError(t,err)
+ _,err=restored.Commit();require.NoError(t,err)
+ root3:=bytes.Clone(restored.LastCommitID().Hash)
+ require.NotEqual(t,root,root3)
+ endImage:=recoveryImage(t,restoredDB)
+ endDB,err:=restoreImage(endImage,sha256.Sum256(endImage));require.NoError(t,err);defer endDB.Close()
+ endKey:=storetypes.NewKVStoreKey(liquidityproof.Store)
+ endApp:=New(log.NewNopLogger(),endDB,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(endKey)})
+ endLedger:=nativeFixtureLedger{endKey,endApp.BankKeeper}
+ require.Equal(t,root3,endApp.LastCommitID().Hash)
+ ec:=endApp.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:3})
+ var finalNonce uint64
+ require.NoError(t,nativeFixtureRead(ec,endKey,[]byte("liquidity/order-nonce/"+order.Identity.Owner),&finalNonce))
+ require.Equal(t,uint64(2),finalNonce)
+ var savedOrder monetary.LiquidityOrder
+ require.NoError(t,nativeFixtureRead(ec,endKey,[]byte("liquidity/order/"+orderID),&savedOrder))
+ require.Equal(t,order,savedOrder)
+ var savedSignature string
+ require.NoError(t,nativeFixtureRead(ec,endKey,[]byte("liquidity/order-signature/"+orderID),&savedSignature))
+ require.Equal(t,orderSig,savedSignature)
+ var finalReceipt monetary.LiquidityBuyReview
+ require.NoError(t,nativeFixtureRead(ec,endKey,[]byte("liquidity/receipt/"+orderID),&finalReceipt))
+ require.Equal(t,second,finalReceipt)
+ require.Equal(t,second.Budget.Balance,endLedger.balance(ec,"hybrid-vault").String())
+ finalSnapshot:=verifyLiquidityFixtureProofs(t,endApp,root3,id3)
+ require.Equal(t,second.BaseAfter,finalSnapshot.BaseReserve)
+ require.Equal(t,second.QuoteAfter,finalSnapshot.QuoteReserve)
+ _,err=executeSignedFixtureBuy(ec,endLedger,owner.GetAddress(),p,order,orderSig,true,false);require.Error(t,err)
 }
 
 func admitLiquidityFixtureRisk(t *testing.T,ctx sdk.Context,k nativeFixtureLedger,id liquidityproof.Identity,lp liquidityproof.Record){
@@ -354,6 +389,7 @@ func executeSignedFixtureBuy(ctx sdk.Context,k nativeFixtureLedger,owner sdk.Acc
  if got!=want{return empty,fmt.Errorf("authorized settlement mismatch")}
  if err=nativeFixtureWrite(cache,k.Key,nonceKey,next);err!=nil{return empty,err}
  if err=nativeFixtureWrite(cache,k.Key,[]byte("liquidity/order/"+id),o);err!=nil{return empty,err}
+ if err=nativeFixtureWrite(cache,k.Key,[]byte("liquidity/order-signature/"+id),sig);err!=nil{return empty,err}
  write();return got,nil
 }
 
