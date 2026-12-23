@@ -29,7 +29,6 @@ import (
  cmttypes "github.com/cometbft/cometbft/types"
  dbm "github.com/cosmos/cosmos-db"
  "github.com/cosmos/cosmos-sdk/server"
- money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
  "github.com/xpective/inpinity-pyramid/chain/x/pyramid/geometry"
 )
 
@@ -182,7 +181,7 @@ func RunLocalNative(ctx context.Context,expectedPin string)error{
     if h<2{cache.Store(nil);continue}
     if old:=cache.Load();old!=nil&&old.Point.Height==h{continue}
     point,e:=daemonPoint(ctx,a,rpc,h,vals)
-    if e!=nil{cache.Store(nil);continue}
+    if e!=nil{cache.Store(nil);fmt.Fprintf(os.Stderr,"native checkpoint %d unavailable: %v\n",h,e);continue}
     row,pos:=geometry.FromGlobalIndex(point.Settlement.Ordinal-1)
     scope:="genesis_reference";if point.Settlement.Ordinal>1000000{scope="extension_unverified"}
     cache.Store(&LocalNativeObservation{"inpinity.local-native-observation.v1",id.Network,id.GenesisSHA256,

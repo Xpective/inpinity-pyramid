@@ -1,5 +1,5 @@
 """Run exact local native binary in a fresh temporary HOME, twice."""
-import json,os,signal,subprocess as sp,sys,tempfile,time,urllib.request
+import json,os,signal,subprocess as sp,sys,tempfile,time,urllib.request,urllib.error,shutil
 from pathlib import Path
 def main():
     binary=str(Path(sys.argv[1]).resolve())
@@ -11,6 +11,11 @@ def main():
             return r.stdout
         id=json.loads(run("init"));pin=id["GenesisSHA256"]
         run("init",ok=False);run("start","--genesis-pin","0"*64,ok=False)
+        changed=Path(home)/"different-binary"
+        shutil.copy2(binary,changed)
+        with changed.open("ab") as f:f.write(b"changed")
+        wrong=sp.run([str(changed),"start","--genesis-pin",pin],env=env,capture_output=True,text=True,timeout=20)
+        assert wrong.returncode!=0 and "binary changed" in wrong.stderr,wrong.stderr
         prior=None
         for _ in range(2):
             with tempfile.TemporaryFile() as logs:
@@ -27,6 +32,12 @@ def main():
                         if prior is not None and point["Height"]<=prior["Height"]:time.sleep(1);continue
                         assert point["MonetaryMembershipsVerified"]==3
                         assert int(point["Settlement"]["Gross"])-int(point["Settlement"]["RegularBurned"])==int(point["Settlement"]["Net"])
+                        for method,path in (("POST","/v1/monetary"),("GET","/v1/monetary?height=2"),("GET","/status")):
+                            try:
+                                urllib.request.urlopen(urllib.request.Request("http://127.0.0.1:27658"+path,method=method),timeout=2)
+                            except urllib.error.HTTPError as e:
+                                assert e.code==403,e.code
+                            else:raise AssertionError("unexpected native endpoint")
                         prior=point;break
                     else:raise RuntimeError("native checkpoint timeout")
                     run("start","--genesis-pin",pin,ok=False)

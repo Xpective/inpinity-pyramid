@@ -2351,3 +2351,35 @@ Merged parallel IBC 07-tendermint review d04c680: preserve its proof
 checks in daemonPoint and validate against the explicitly selected native
 chain identity. Local node observations include the same discarded-cache
 IBC client checks; no independent destination chain is claimed.
+
+
+### Certification 09 — local native preflight and upgrade preparation
+
+Base c22e4a4 repository checks succeeded, but Go ordinary tests and
+both native network builds failed before executing the new local
+restart drill: unused money import in native_local.go (job 158386997360).
+Remove it; retain proof-failure diagnostics and extend the existing
+local CI drill to reject altered executable bytes and non-allowlisted
+HTTP methods/targets.
+
+Add native_local_tools.py: fresh build only from a clean synchronized
+main into a private, content-addressed executable path, no overwrite.
+Existing native home must match its exact Genesis bytes and original
+executable; never rebuild or replace that binary automatically.
+The preflight prints commands, never starts a process or edits legacy
+home. Existing manually installed binaries are not searched or imported
+automatically. Offline review-upgrade compares explicitly pinned
+candidate bytes with current identity and original binary, prints
+required evidence and a deterministic report pin; does not execute,
+change identity or approve an upgrade. No live migration.
+
+Local operator sequence, only after successful CI:
+from repo root git fetch origin main, git pull --ff-only origin main
+with clean main; python3 -B chain/scripts/native_local_tools.py prepare.
+Run the printed init command only for fresh home; keep the printed
+GenesisSHA256; rerun prepare to obtain the exact start command.
+Use a separate terminal for the existing Explorer bridge, e.g.
+python3 -B chain/explorer/server.py --port 8002 --native-genesis-pin PIN
+(with explicit pin substituted). Browse /explorer/tokenomics.html.
+No auto-start, no reset, no existing Explorer port replacement.
+Tests of preflight added to repository CI; new Go CI pending.
