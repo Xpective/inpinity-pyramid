@@ -132,6 +132,7 @@ jobs:
       - name: Bilateral native IBC clients across separate OS processes
         env:
           INPINITY_NATIVE_IBC_PROCESS_REPORT: ${{ runner.temp }}/native-ibc-process-review.json
+          INPINITY_NATIVE_IBC_TRUST_ANCHOR: ${{ runner.temp }}/native-ibc-trust-anchor.json
         run: |
           go test -mod=readonly -tags=native_ibc_process_review -count=1 -timeout 2m -v -run '^TestNativeIBCFixtureJournalWire$' ./app
           go test -mod=readonly -tags=native_ibc_process_review -count=1 -timeout 9m -v -run '^TestNativeIBCTwoProcessClients$' ./app
@@ -189,6 +190,44 @@ jobs:
           cmp "$RUNNER_TEMP/native-relay-original-status.json" "$RUNNER_TEMP/native-relay-restored-status.json"
           python -B scripts/relay_fixture_journal.py --database "$RUNNER_TEMP/native-relay-prepared-restored.sqlite" --verify-report "$REPORT" --observed-archive "$RUNNER_TEMP/native-relay-archive.json" > "$RUNNER_TEMP/native-relay-prepared-review.json"
         timeout-minutes: 3
+      - name: Verify exported relay proofs offline against fixture validator anchors
+        run: |
+          go build -mod=readonly -o "$RUNNER_TEMP/relayverify" ./cmd/relayverify
+          python - "$RUNNER_TEMP" <<'PY'
+          import base64, hashlib, json, pathlib, subprocess, sys
+          root=pathlib.Path(sys.argv[1])
+          report=root/"native-ibc-process-review.json"
+          anchor=root/"native-ibc-trust-anchor.json"
+          def pin(p): return hashlib.sha256(p.read_bytes()).hexdigest()
+          def run(r,a,expected=None):
+              return subprocess.run([str(root/"relayverify"),str(r),pin(r),str(a),expected or pin(a)],capture_output=True,check=False)
+          result=run(report,anchor)
+          assert result.returncode==0,result.stderr.decode()
+          review=json.loads(result.stdout)
+          assert review["memberships_verified"]==22 and review["nonmemberships_verified"]==9
+          assert review["fixture_signatures_verified"] is True and review["independent_chain_trust"] is False
+          (root/"native-relay-proof-review.json").write_bytes(result.stdout)
+          assert run(report,anchor,"0"*64).returncode!=0
+          for mutation in ("proof","signature","key"):
+              doc=json.loads(report.read_bytes())
+              artifacts=doc["handshake"]["Transfers"]["JournalArtifacts"]
+              item=json.loads(base64.b64decode(artifacts[0]))
+              p=item["proofs"][0]
+              if mutation=="proof":
+                  p["proof"]="AQ=="
+              elif mutation=="signature":
+                  sig=p["signed_header"]["commit"]["signatures"][0]
+                  raw=bytearray(base64.b64decode(sig["signature"]))
+                  raw[0]^=1
+                  sig["signature"]=base64.b64encode(raw).decode()
+              else:
+                  p["key_hex"]="00"
+              artifacts[0]=base64.b64encode(json.dumps(item,separators=(",",":")).encode()).decode()
+              bad=root/("bad-relay-"+mutation+".json")
+              bad.write_text(json.dumps(doc))
+              assert run(bad,anchor).returncode!=0,mutation
+          PY
+        timeout-minutes: 3
       - name: Retain separate-process IBC evidence
         uses: actions/upload-artifact@v4
         with:
@@ -199,6 +238,8 @@ jobs:
             ${{ runner.temp }}/native-relay-archive.json
             ${{ runner.temp }}/native-relay-restored-status.json
             ${{ runner.temp }}/native-relay-prepared-review.json
+            ${{ runner.temp }}/native-ibc-trust-anchor.json
+            ${{ runner.temp }}/native-relay-proof-review.json
           if-no-files-found: error
           retention-days: 14
       - name: Retain native network review evidence

@@ -399,6 +399,17 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
    "broadcast_interruptions":interruptions,"external_relayer":false,"independent_operators_authenticated":false,"production_authorized":false})
   require.NoError(t,err)
   if output:=os.Getenv("INPINITY_NATIVE_IBC_PROCESS_REPORT");output!=""{require.NoError(t,localExclusive(output,raw))}
+  if output:=os.Getenv("INPINITY_NATIVE_IBC_TRUST_ANCHOR");output!=""{
+   anchors:=[]map[string]any{}
+   for _,side:=range []*ibcRemoteSide{a,b}{
+    _,v:=side.vals.GetByIndex(0);require.NotNil(t,v)
+    require.Equal(t,int64(1),v.VotingPower);require.Equal(t,"ed25519",v.PubKey.Type())
+    anchors=append(anchors,map[string]any{"network":side.spec.Network,"genesis_sha256":side.spec.GenesisPin,
+     "validator_pubkey_hex":hex.EncodeToString(v.PubKey.Bytes()),"validator_set_hash":hex.EncodeToString(side.vals.Hash())})
+   }
+   anchor,err:=json.Marshal(map[string]any{"schema":"inpinity.relay-fixture-anchor.v1","networks":anchors})
+   require.NoError(t,err);require.NoError(t,localExclusive(output,anchor))
+  }
   t.Logf("separate process evidence: %d bytes sha256=%s",len(raw),reviewSHA(raw));return nil
  }))
 }

@@ -744,3 +744,9 @@ both observed and prepared journals, to the source-bound certificate.
 Historical three-input review remains supported; CI requires process
 report. This does not confer production authorization or independent
 proof verification. New CI pending.
+
+Offline relayverify candidate rechecks exported packet-state ICS23 proofs
+and signed successor headers against separately pinned fixed fixture
+validator public keys. Scope is 19 observations (22 memberships and nine
+nonmemberships); no independent chain trust or transaction inclusion
+claim. Existing certificate review remains separate; CI pending.
