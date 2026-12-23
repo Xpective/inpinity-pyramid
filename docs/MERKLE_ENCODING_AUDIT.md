@@ -131,3 +131,7 @@ erzeugter Report ist keine externe Release-Autorisierung.
 
 Neue CI und unabhängiges Review erforderlich. Keine Freeze-Checkbox
 geschlossen, keine Claim-/Ownership-/AppHash-Aussage, keine Migration.
+
+### P0 canonical manifest and compact proof ingress
+
+The existing Python Genesis reference now bounds the UTF-8 manifest at 64 KiB, rejects duplicate keys (including nested keys), nonfinite JSON constants and bool/float aliases for integer fields. Existing manifest semantics and all hash preimages remain unchanged. The compact integrity verifier requires exact v1 fields, exact integer version/count/coordinates, canonical lowercase 32-byte root/helper hashes, list-shaped leaves/helpers, and bounded unique requested coordinates. Additional fields such as ownership are rejected rather than silently ignored. This is offline proof ingress hardening, not a new on-chain proof format. Existing Go typed proof path and Merkle corpus unchanged; independent freeze approval still open.

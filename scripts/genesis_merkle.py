@@ -154,11 +154,48 @@ def _read_gzip_digits(path: Path, expected_length: int, expected_sha256: str, la
     return bytes(output)
 
 
+def decode_manifest(raw: bytes) -> dict:
+    """Parse bounded, unambiguous JSON; never coerce booleans or floats."""
+    if type(raw) is not bytes or len(raw) > 65536:
+        raise GenesisValidationError("manifest byte bound")
+    def unique(pairs):
+        out = {}
+        for key, value in pairs:
+            if key in out:
+                raise GenesisValidationError("duplicate manifest key")
+            out[key] = value
+        return out
+    def reject_constant(value):
+        raise GenesisValidationError("nonfinite manifest number")
+    try:
+        manifest = json.loads(raw.decode("utf-8"), object_pairs_hook=unique,
+                              parse_constant=reject_constant)
+    except (UnicodeError, json.JSONDecodeError) as exc:
+        raise GenesisValidationError("invalid manifest JSON") from exc
+    if type(manifest) is not dict:
+        raise GenesisValidationError("manifest root must be a JSON object")
+    for key in ("schema_version", "N", "genesis_complete_rows",
+                "genesis_slot_count", "pi_dec_size_gz", "phi_dec_size_gz"):
+        if type(manifest.get(key)) is not int:
+            raise GenesisValidationError(f"noncanonical manifest integer: {key}")
+    slot = manifest.get("genesis_slot")
+    if type(slot) is not dict or set(slot) != {"n", "p", "pi_digit", "phi_digit"} or any(type(v) is not int for v in slot.values()):
+        raise GenesisValidationError("noncanonical genesis slot")
+    row = manifest.get("row2")
+    if type(row) is not dict or set(row) != {"pi", "phi"} or any(
+        type(row[k]) is not list or len(row[k]) != 3 or
+        any(type(v) is not int for v in row[k]) for k in ("pi", "phi")
+    ):
+        raise GenesisValidationError("noncanonical row-2 digits")
+    return manifest
+
+
 def load_genesis_artifacts(genesis_dir: Path) -> GenesisArtifacts:
     """Load and validate the manifest, integer digits and bounded gzip payloads."""
     manifest_path = genesis_dir / "manifest.json"
     try:
-        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        with manifest_path.open("rb") as stream:
+            manifest = decode_manifest(stream.read(65537))
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise GenesisValidationError(f"cannot read manifest.json: {exc}") from exc
 

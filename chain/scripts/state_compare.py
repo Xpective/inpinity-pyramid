@@ -20,6 +20,26 @@ def compare(left, right):
     return result
 
 
+def compare_pinned(left, right, expected_left, expected_right, expected_genesis):
+    """Match historical observations against separately supplied pins, not execution."""
+    for expected in (expected_left, expected_right, expected_genesis):
+        blocks.require(blocks.hash32(expected)==expected, "Noncanonical external pin")
+    a,b=blocks.verify(left),blocks.verify(right)
+    blocks.require(left["evidence_sha256"]==expected_left and
+                   right["evidence_sha256"]==expected_right,"External evidence pin mismatch")
+    blocks.require(a["genesis"]["rpc_genesis_sha256"]==expected_genesis and
+                   b["genesis"]["rpc_genesis_sha256"]==expected_genesis,
+                   "External RPC Genesis pin mismatch")
+    result=compare(left,right)
+    result.update(mode="externally_pinned_offline_bundles",
+                  rpc_genesis_sha256=expected_genesis,
+                  external_pins_checked=True,
+                  independent_execution_verified=False,
+                  light_client_verified=False,
+                  production_authorized=False)
+    return result
+
+
 def compare_records(x, y):
     """Compare already checked records, including disposable networks."""
     blocks.require(x and y, "Empty history")
@@ -60,12 +80,22 @@ def main():
     source.add_argument("--bundles", type=Path, nargs=2)
     source.add_argument("--genesis", type=Path)
     parser.add_argument("--peer-port", type=int)
+    parser.add_argument("--expect-bundles", nargs=2, metavar=("LEFT_SHA256","RIGHT_SHA256"))
+    parser.add_argument("--expect-rpc-genesis")
     args = parser.parse_args()
     try:
+        pinned=args.expect_bundles is not None or args.expect_rpc_genesis is not None
+        if pinned:
+            blocks.require(args.bundles and args.expect_bundles and args.expect_rpc_genesis,
+                           "External pins require offline bundles and all three pins")
         if args.bundles:
             blocks.require(args.peer_port is None, "--peer-port needs --genesis")
-            result = compare(*(restart.read(p) for p in args.bundles))
-            result["mode"] = "offline_bundles"
+            left,right=(restart.read(p) for p in args.bundles)
+            if pinned:
+                result=compare_pinned(left,right,*args.expect_bundles,args.expect_rpc_genesis)
+            else:
+                result=compare(left,right)
+                result["mode"]="offline_bundles"
         else:
             peer = args.peer_port is not None
             blocks.require(args.peer_port != 26657, "Peer must use another port")

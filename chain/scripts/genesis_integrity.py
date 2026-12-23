@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import math
+import re
 import shutil
 import tempfile
 from pathlib import Path
@@ -45,9 +46,19 @@ def compact(vectors,count,root):
     return out
 
 def verify(doc,root,count,coords):
-    require(type(count) is int and 1<=count<=1000000 and doc["version"]==doc["encoding_version"]==1
-            and doc["root"]==root and doc["count"]==count and 1<=len(coords)<=64
-            and len(set(coords))==len(coords),"descriptor")
+    require(type(doc) is dict and set(doc)=={"version","encoding_version","count","root","leaves","nodes"},
+            "compact fields")
+    require(type(count) is int and 1<=count<=1000000 and
+            all(type(doc[k]) is int for k in ("version","encoding_version","count")) and
+            doc["version"]==doc["encoding_version"]==1 and doc["count"]==count and
+            type(root) is str and re.fullmatch(r"[0-9a-f]{64}",root) and doc["root"]==root,
+            "descriptor")
+    require(type(coords) in (list,tuple) and 1<=len(coords)<=64 and
+            all(type(c) is tuple and len(c)==2 and all(type(v) is int for v in c) for c in coords) and
+            len(set(coords))==len(coords),"requested coordinates")
+    require(type(doc["leaves"]) is list and len(doc["leaves"])==len(coords) and
+            all(type(v) is dict and set(v)=={"row","position","pi","phi"} for v in doc["leaves"]),
+            "compact leaves")
     require([(v["row"],v["position"]) for v in doc["leaves"]]==sorted(coords),"requested leaves")
     cap=1<<(count-1).bit_length();front={}
     for v in doc["leaves"]:
@@ -57,10 +68,12 @@ def verify(doc,root,count,coords):
         require(i<count and 0<=pi<=9 and 0<=phi<=9 and (i!=0 or (pi,phi)==(3,1)),"digit/index")
         front[cap+i]=g.reference.slot_leaf_hash(r,p,pi,phi)
     helpers={};last=1
-    require(len(doc["nodes"])<=1280,"helper bound")
+    require(type(doc["nodes"]) is list and len(doc["nodes"])<=1280,"helper bound")
     for n in doc["nodes"]:
+        require(type(n) is dict and set(n)=={"index","hash"},"helper fields")
         i=n["index"];h=n["hash"]
-        require(type(i) is int and last<i<2*cap and type(h) is str and len(h)==64,"helper index")
+        require(type(i) is int and last<i<2*cap and type(h) is str and
+                re.fullmatch(r"[0-9a-f]{64}",h),"helper index/hash")
         raw=bytes.fromhex(h);require(raw.hex()==h,"helper hex")
         helpers[i]=raw;last=i
     while set(front)!={1}:
@@ -95,7 +108,12 @@ def recover(directory,expected,root):
         require(g.reference.compute_genesis_root(a).hex()==root,"reconstructed root mismatch")
         return {"artifact_bytes_reconstructed":True,"root":root,"independent_storage_proven":False,"state_recovered":False}
 
-def audit(directory,live=False):
+def audit(directory,live=False,expected_artifact_set=None):
+    hashes=artifact_hashes(directory)
+    artifact_pin=digest(hashes)
+    if expected_artifact_set is not None:
+        require(type(expected_artifact_set) is str and expected_artifact_set==artifact_pin,
+                "external artifact set pin mismatch")
     a=g.reference.load_genesis_artifacts(directory)
     contract=json.loads((g.REPO/"chain/app/testdata/genesis_contract_v1.json").read_bytes(),object_pairs_hook=unique)
     require(a.manifest==contract["production"],"production manifest differs from pinned contract")
@@ -103,8 +121,8 @@ def audit(directory,live=False):
     require(identity["slot_count"]==1000000 and identity["complete_rows"]==1000,"production geometry")
     vectors=g.vectors(a,g.COORDS,ROOT)
     proof=compact(vectors,1000000,ROOT)
-    hashes=artifact_hashes(directory)
     archive=recover(directory,hashes,ROOT)
+    require(artifact_hashes(directory)==hashes,"artifact set changed during audit")
     domains=["inpinity.slot.v1","inpinity.padding.v1","inpinity.internal.v1",
              "inpinity.recovery-checkpoint.study.v1"+chr(0),
              *[witness_batch.SCHEMA+"."+part+chr(0) for part in ("leaf","node","root")]]
@@ -124,8 +142,9 @@ def audit(directory,live=False):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument("--output",type=Path,required=True);p.add_argument("--live",action="store_true")
+    p.add_argument("--expect-artifact-set",help="Separately obtained artifact-set SHA-256")
     args=p.parse_args()
-    result=audit(g.reference.DEFAULT_GENESIS_DIR,args.live)
+    result=audit(g.reference.DEFAULT_GENESIS_DIR,args.live,args.expect_artifact_set)
     with args.output.open("x") as f:json.dump(result,f,indent=2,sort_keys=True)
     print(json.dumps({k:v for k,v in result.items() if k!="compact"},indent=2,sort_keys=True))
 

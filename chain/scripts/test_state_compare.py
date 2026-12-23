@@ -68,3 +68,28 @@ class CompareTest(unittest.TestCase):
         broken["evidence"]["records"][4]["app_version"] = 7
         with self.assertRaisesRegex(ValueError, "digest mismatch"):
             compare.compare(bundle, broken)
+
+    def test_externally_pinned_historical_comparison(self):
+        left=blocks.capture(self.a.rpc,self.a.path,start=50)
+        right=blocks.capture(self.b.rpc,self.b.path,start=50)
+        pins=(left["evidence_sha256"],right["evidence_sha256"],
+              left["evidence"]["genesis"]["rpc_genesis_sha256"])
+        result=compare.compare_pinned(left,right,*pins)
+        self.assertEqual(result["count"],100)
+        self.assertTrue(result["external_pins_checked"])
+        self.assertFalse(result["independent_execution_verified"])
+        self.assertFalse(result["light_client_verified"])
+        self.assertFalse(result["production_authorized"])
+        for i in range(3):
+            bad=list(pins);bad[i]="0"*64
+            with self.assertRaisesRegex(ValueError,"pin mismatch"):
+                compare.compare_pinned(left,right,*bad)
+        # Re-sealing a modified but structurally valid observation must not
+        # bypass separately supplied expected evidence digests.
+        body=copy.deepcopy(right["evidence"])
+        body["records"][3]["prior_app_hash"]="0"*64
+        changed=blocks.seal(body)
+        with self.assertRaisesRegex(ValueError,"External evidence pin mismatch"):
+            compare.compare_pinned(left,changed,*pins)
+        with self.assertRaisesRegex(ValueError,"First divergence"):
+            compare.compare_pinned(left,changed,pins[0],changed["evidence_sha256"],pins[2])

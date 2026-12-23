@@ -216,3 +216,9 @@ der Quellchain und der importierten Chain aus.
   Anfangshöhe 148 im zweiten Export. Der kanonische Pyramid-Hash stimmt
   mit dem obigen Linux-Lauf überein. Die getrennten Testketten haben
   jeweils eigene Schlüssel und Blockhistorien.
+
+### P0 separately pinned artifact and historical comparison
+
+The existing genesis_integrity.py audit accepts optional --expect-artifact-set (SHA-256 over the canonical map of five raw artifact SHA-256 values). A mismatch is rejected before loading artifacts; the original byte hashes are also checked during temporary reconstruction and after it. This detects drift in the inspected byte set, not a hostile filesystem race or independent archive custody. Keep the externally obtained pin separately from the audit output. Semantic keeper identity and raw transport byte identity remain distinct.
+
+For the existing state_compare.py --bundles path, optional --expect-bundles LEFT RIGHT and --expect-rpc-genesis PIN must be supplied together; the three separately obtained lowercase pins bind the two observations and canonical RPC Genesis digest before comparison. Re-sealing a modified observation cannot satisfy its original pin. Matching historical headers/AppHash observations are NOT independent execution or light-client evidence. The report explicitly keeps independent_execution_verified, light_client_verified and production_authorized false. No node state changes or F5 acceptance.
