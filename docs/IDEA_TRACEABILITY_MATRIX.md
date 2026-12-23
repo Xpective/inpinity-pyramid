@@ -471,3 +471,5 @@ CA02 Klarstellung: 365 Tage; 7/13 des individuellen Rewards maximaler Abzug, 6/1
 P4 evidence follow-up: 33 focused synthetic/input checks and 14 independent corpus hash/root checks passed in a local extracted-function harness. CI now explicitly invokes both previously unlisted test suites; repository CI and independent production replay remain pending.
 
 **P5 monetary review evidence:** shared existing 5%-validator vault split, optional internal Hybrid 10-ppm seed candidate, and pure CA02 365/6/1 personal credit review in existing Go packages. Independent integer invariants: 56+36 scenarios; Go CI pending. Related H1/H2/H10, LV02/LV34/LV35/LV38, CA02. No new IDs, no formal acceptance.
+
+**P6 recovery evidence:** exact original liquidity capacity check, full three-bucket SDK fixture with authored restart/migration tests, pure CA02 credit recovery invariants. F1/F2/H1/H9/H10, LV02/LV34/LV35 and CA02 remain open; CI pending. No new IDs or production activation.

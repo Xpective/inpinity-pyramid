@@ -143,3 +143,45 @@ func ReviewCreditReward(personalReward,outstanding string)(CreditRewardReview,er
  net:=new(big.Int).Sub(new(big.Int).Sub(c,r),l)
  return CreditRewardReview{net.String(),r.String(),l.String(),new(big.Int).Sub(debt,r).String()},nil
 }
+
+// CreditRecoveryReview is a hypothetical snapshot for one loan. IdentityPin
+// must bind the independently authenticated chain/project/owner/loan/terms.
+// This is not a keeper, account, receipt signature or loan authorization.
+type CreditRecoveryReview struct {
+ IdentityPin string
+ LastOrdinal uint64
+ Principal, Outstanding, Repaid, Liquidity string
+}
+
+func (s CreditRecoveryReview) Validate(expectedPin string) error {
+ if !revisionPattern.MatchString(expectedPin)||s.IdentityPin!=expectedPin{return fmt.Errorf("credit identity mismatch")}
+ p,e:=creditAmount(s.Principal);if e!=nil{return e}
+ d,e:=creditAmount(s.Outstanding);if e!=nil{return e}
+ r,e:=creditAmount(s.Repaid);if e!=nil{return e}
+ l,e:=creditAmount(s.Liquidity);if e!=nil{return e}
+ if p.Sign()==0||new(big.Int).Add(d,r).Cmp(p)!=0||l.Cmp(new(big.Int).Quo(r,big.NewInt(6)))>0||
+  (s.LastOrdinal==0&&(r.Sign()!=0||l.Sign()!=0)){
+  return fmt.Errorf("credit recovery invariant")
+ }
+ return nil
+}
+
+// AdvanceCreditReview is a pure transition over one already-posted personal
+// reward receipt. Ordinals can be sparse; the future keeper must aggregate
+// one receipt per loan/ordinal and prove no omission. Never use as authority
+// to move bank funds; atomic persistence/receipt verification are separate.
+func (s CreditRecoveryReview) AdvanceCreditReview(expectedPin string,ordinal uint64,personalReward string)(CreditRecoveryReview,CreditRewardReview,error){
+ var empty CreditRewardReview
+ if e:=s.Validate(expectedPin);e!=nil{return s,empty,e}
+ if ordinal<=s.LastOrdinal||ordinal==0{return s,empty,fmt.Errorf("credit reward replay or regression")}
+ result,e:=ReviewCreditReward(personalReward,s.Outstanding);if e!=nil{return s,empty,e}
+ r,_:=creditAmount(s.Repaid);l,_:=creditAmount(s.Liquidity)
+ dr,_:=creditAmount(result.PrincipalRepayment);dl,_:=creditAmount(result.LiquidityContribution)
+ next:=s
+ next.LastOrdinal=ordinal
+ next.Outstanding=result.Outstanding
+ next.Repaid=new(big.Int).Add(r,dr).String()
+ next.Liquidity=new(big.Int).Add(l,dl).String()
+ if e=next.Validate(expectedPin);e!=nil{return s,empty,e}
+ return next,result,nil
+}

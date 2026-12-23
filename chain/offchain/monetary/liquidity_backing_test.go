@@ -66,3 +66,31 @@ func TestLiquiditySeedWithinExistingHybrid(t *testing.T){
   if _,e:=ReviewLiquiditySeed(v[0],v[1],v[2],true);e==nil{t.Fatal("accepted invalid seed review",v)}
  }
 }
+
+func TestLiquidityFundingRecoveryExactCapacity(t *testing.T){
+ p:=LiquidityBudgetPolicy{Burst:"100",PerTx:"100"}
+ start,e:=NewLiquidityFundingState("11");if e!=nil{t.Fatal(e)}
+ before:=LiquidityFundingBalances{"1000","0","0","0","1000"}
+ after:=LiquidityFundingBalances{"989","8","2","1","1000"}
+ next,e:=ReconcileLiquidityFunding(p,start,1,"1000",before,after)
+ if e!=nil{t.Fatal(e)}
+ if e=ValidateLiquidityFundingRecovery(p,next,"11",1,after);e!=nil{t.Fatal(e)}
+ for _,change:=range []func(*LiquidityFundingState){
+  func(s *LiquidityFundingState){s.RemainingCapacity="1"},
+  func(s *LiquidityFundingState){s.LongFunded="7"},
+  func(s *LiquidityFundingState){s.MatchingFunded="0"},
+  func(s *LiquidityFundingState){s.Budget.Ordinal=2},
+ }{bad:=next;change(&bad);if ValidateLiquidityFundingRecovery(p,bad,"11",1,after)==nil{t.Fatal("corrupt recovery accepted",bad)}}
+ for _,change:=range []func(*LiquidityFundingBalances){
+  func(b *LiquidityFundingBalances){b.Hybrid="1"},
+  func(b *LiquidityFundingBalances){b.LongTerm="7"},
+  func(b *LiquidityFundingBalances){b.Matching="0"},
+  func(b *LiquidityFundingBalances){b.Supply="999"},
+ }{bad:=after;change(&bad);if ValidateLiquidityFundingRecovery(p,next,"11",1,bad)==nil{t.Fatal("unbacked recovery accepted",bad)}}
+ if ValidateLiquidityFundingRecovery(p,next,"12",1,after)==nil{t.Fatal("wrong original cap")}
+ if ValidateLiquidityFundingRecovery(p,next,"11",2,after)==nil{t.Fatal("wrong ordinal")}
+ // Spending from Hybrid must not restore cumulative principal capacity.
+ spent,e:=next.Budget.Spend(p,1,"1");if e!=nil{t.Fatal(e)}
+ next.Budget=spent;after.Hybrid="1"
+ if e=ValidateLiquidityFundingRecovery(p,next,"11",1,after);e!=nil{t.Fatal(e)}
+}

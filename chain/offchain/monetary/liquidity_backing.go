@@ -108,3 +108,27 @@ func ReviewLiquiditySeed(gross,validatorAllocation,capacity string,enabled bool)
   Vault:allocation.String(),LongTerm:long.String(),Hybrid:hybrid.String(),Matching:matching.String(),
   SeedIntent:seed.String(),HybridUnreserved:budgetSub(hybrid,seed).String(),RemainingCapacity:budgetSub(c,allocation).String()},nil
 }
+
+// ValidateLiquidityFundingRecovery checks a restored review snapshot against
+// separately supplied original capacity, expected ordinal and bank balances.
+// It never trusts a restored remaining-cap field as the original limit.
+// This narrow review disallows LongTerm/Matching withdrawals, as does
+// ReconcileLiquidityFunding. It is not a storage owner or authenticity proof.
+func ValidateLiquidityFundingRecovery(p LiquidityBudgetPolicy,s LiquidityFundingState,initialCapacity string,expectedOrdinal uint64,bank LiquidityFundingBalances)error{
+ if _,e:=s.Budget.validate(p);e!=nil{return e}
+ if _,e:=NewLiquidityFundingState(initialCapacity);e!=nil{return e}
+ values:=[]string{initialCapacity,s.RemainingCapacity,s.LongFunded,s.MatchingFunded,s.Budget.Funded,
+  bank.Validators,bank.LongTerm,bank.Hybrid,bank.Matching,bank.Supply}
+ v:=make([]*big.Int,len(values))
+ for i,x:=range values{n,e:=budgetInt(x);if e!=nil{return e};v[i]=n}
+ total:=budgetAdd(budgetAdd(v[1],v[2]),budgetAdd(v[3],v[4]))
+ if s.Budget.Ordinal!=expectedOrdinal||total.Cmp(v[0])!=0||
+  (expectedOrdinal==0&&(v[2].Sign()!=0||v[3].Sign()!=0))||
+  s.LongFunded!=bank.LongTerm||s.MatchingFunded!=bank.Matching||s.Budget.Balance!=bank.Hybrid{
+  return fmt.Errorf("restored funding identity or capacity mismatch")
+ }
+ sum:=new(big.Int)
+ for _,n:=range v[5:9]{sum.Add(sum,n)}
+ if sum.Cmp(v[9])>0{return fmt.Errorf("restored balances exceed supply")}
+ return nil
+}

@@ -552,3 +552,7 @@ f8994a67676e86612728035b9b3479f18ffaf2a37720b2c175c52d92462a06d6;
 Go/Vet/Build/Mod Verify und beide CI bestanden. Node H18724, Git 0/0.
 Neu: isolierter Native-Bank-Fixture-Store mit App-DB-Restore und Replay
 über eine Kandidaten-Halving-Grenze; neue CI noch nicht abgenommen.
+
+### P6 — economic recovery fixture
+
+The existing isolated monetary fixture now covers all three vault buckets, exact original capacity and ordinal, same-cache rollback, disk reopen, replay rejection and V1-to-V2 monetary migration while preserving the fixture record and balances. The fixture uses fake bank balances in real SDK cache stores; not a real BankKeeper vault or production export/import. Monetary module HasGenesis/import is still open. CA02 typed recovery review is arithmetic only; no credit store or actual settlement. Go CI pending.

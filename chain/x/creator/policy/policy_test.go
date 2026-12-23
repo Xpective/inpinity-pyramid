@@ -118,3 +118,24 @@ func TestCreditPersonalRewardConservation(t *testing.T){
  }{got,e:=ReviewCreditReward(v.c,v.debt);if e!=nil||got!=v.want{t.Fatal(v,got,e)}}
  for _,v:=range [][2]string{{"-1","1"},{"01","1"},{"1","1.0"},{"1",""},{"1","-1"}}{if _,e:=ReviewCreditReward(v[0],v[1]);e==nil{t.Fatal("bad amount",v)}}
 }
+
+func TestCreditRecoveryReplayAndConservation(t *testing.T){
+ const pin="aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+ start:=CreditRecoveryReview{IdentityPin:pin,Principal:"11",Outstanding:"11",Repaid:"0",Liquidity:"0"}
+ next,result,e:=start.AdvanceCreditReview(pin,10,"13")
+ if e!=nil||result.CreatorNet!="6"||next.Outstanding!="5"||next.Repaid!="6"||next.Liquidity!="1"{t.Fatal(next,result,e)}
+ // Copy simulates an already restored typed snapshot; not a persistence test.
+ restored:=next
+ if got,_,e:=restored.AdvanceCreditReview(pin,10,"13");e==nil||got!=restored{t.Fatal("replay",got,e)}
+ if got,_,e:=restored.AdvanceCreditReview(pin,9,"13");e==nil||got!=restored{t.Fatal("regression",got,e)}
+ final,result,e:=restored.AdvanceCreditReview(pin,15,"13")
+ if e!=nil||final.Outstanding!="0"||final.Repaid!="11"||final.Liquidity!="1"||result.CreatorNet!="8"{t.Fatal(final,result,e)}
+ done,result,e:=final.AdvanceCreditReview(pin,16,"13")
+ if e!=nil||done.Repaid!=final.Repaid||done.Liquidity!=final.Liquidity||result.CreatorNet!="13"{t.Fatal(done,result,e)}
+ for _,change:=range []func(*CreditRecoveryReview){
+  func(s *CreditRecoveryReview){s.Outstanding="6"},func(s *CreditRecoveryReview){s.Liquidity="2"},
+  func(s *CreditRecoveryReview){s.LastOrdinal=0},func(s *CreditRecoveryReview){s.Principal="0"},
+  func(s *CreditRecoveryReview){s.IdentityPin="wrong"},
+ }{bad:=next;change(&bad);if bad.Validate(pin)==nil{t.Fatal("corrupt credit snapshot",bad)}}
+ if next.Validate("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")==nil{t.Fatal("wrong loan identity")}
+}
