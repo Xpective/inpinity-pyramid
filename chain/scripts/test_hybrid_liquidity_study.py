@@ -77,11 +77,22 @@ class HybridStudyTest(unittest.TestCase):
         self.assertEqual(self.b.balance, GENESIS)
 
     def test_seven_year_scenarios(self):
+        path = Path(__file__).parent / "fixtures" / "hybrid_liquidity_seven_year_v1.json"
+        expected = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(set(expected), set(CASES))
         for name in CASES:
+            self.assertEqual(set(expected[name]), {str(rate) for rate in RATES})
             baseline = scenario(name, 0)
             for rate in RATES:
                 rows = scenario(name, rate)
                 self.assertEqual(len(rows), 7)
+                actual = []
+                for row in rows:
+                    flat = {key: value for key, value in row.items() if key != "pool"}
+                    for key in ("inpi_reserve_units", "quote_reserve_units"):
+                        flat[key] = row["pool"][key]
+                    actual.append(flat)
+                self.assertEqual(actual, expected[name][str(rate)])
                 spent = 0
                 for year, row in enumerate(rows, 1):
                     funded = DAILY_HYBRID * 365 * year
