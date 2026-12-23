@@ -2239,3 +2239,28 @@ burn accounting, regular emission reconciled. Does not use signed
 transaction admission, independent Comet networks, external relayer or
 production release assembly. No live state or ordinary daemon changes.
 CI pending, no production gate closed. Real network headers remain next.
+
+
+### F6.3M-O — four regular native processes and historical agreement
+
+Base f44fbb8 (includes parallel Explorer paired-proof work): regular
+Go tests/build and the single-validator native CometBFT signed-block
+restart step completed successfully on c258b37 and f44fbb8; full
+workflows still running at review.
+Three changes: (1) generalize existing disposable Genesis assembly
+to four equal-power consensus keys; correct SDK simulation helper's
+bonded pool balance to the actual sum, and initialize signing info for
+every validator. No monetary rules changed. (2) tagged regular Go test
+binary starts four independent OS processes using the same existing
+native assembly, distinct new temporary homes, loopback P2P, no
+external peers or HTTP RPC. Stop all four after observations, reopen
+all four with same keys and Genesis, require distinct process IDs,
+continue at height beyond every previous stopped height. (3) compare
+eight historical observations of signed adjacent headers, SDK
+settlement, Rarity reserve, archive pin and original root; reverify
+pre-restart checkpoint on every restarted node. Exact gross/net/burn
+and reserve delta checks. No Go source overlays, no synthetic ABCI votes.
+CI added; execution of new test pending. This tests same-host
+process isolation, not independent operators, outage tolerance, general
+public Rarity payout or state membership proof for each queried value.
+No persistent public startup API, live migration or F/H gate closure.

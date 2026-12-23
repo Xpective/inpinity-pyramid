@@ -33,6 +33,7 @@ import (
  govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
  minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
  slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
+ stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
  pyramid "github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
 )
@@ -64,7 +65,10 @@ func boundedReviewRead(path string,limit int64)([]byte,error){
 // Reuse the canonical artifact encoding and the existing full Genesis
 // validation. Only public digit artifacts are read; no user node home.
 func nativeDaemonPyramid()(*pyramid.GenesisState,error){
- dir:=filepath.Join("..","artifacts","genesis")
+ return nativeDaemonPyramidAt(filepath.Join("..","artifacts","genesis"))
+}
+
+func nativeDaemonPyramidAt(dir string)(*pyramid.GenesisState,error){
  raw,err:=boundedReviewRead(filepath.Join(dir,"manifest.json"),65536);if err!=nil{return nil,err}
  var manifest struct{
   SchemaVersion uint32 `json:"schema_version"`
@@ -92,18 +96,41 @@ func nativeDaemonPyramid()(*pyramid.GenesisState,error){
 }
 
 func nativeDaemonGenesis(pub cmttypes.GenesisValidator)([]byte,error){
- p,err:=nativeDaemonPyramid();if err!=nil{return nil,err}
+ return nativeDaemonGenesisSet([]cmttypes.GenesisValidator{pub},filepath.Join("..","artifacts","genesis"))
+}
+
+func nativeDaemonGenesisSet(validators []cmttypes.GenesisValidator,artifacts string)([]byte,error){
+ if len(validators)!=1&&len(validators)!=4{return nil,fmt.Errorf("native review validator count")}
+ list:=make([]*cmttypes.Validator,0,len(validators));seen:=map[string]bool{}
+ for _,v:=range validators{
+  if v.PubKey==nil||v.Power!=1||seen[string(v.PubKey.Address())]{return nil,fmt.Errorf("native review validator identity")}
+  seen[string(v.PubKey.Address())]=true;list=append(list,cmttypes.NewValidator(v.PubKey,v.Power))
+ }
+ p,err:=nativeDaemonPyramidAt(artifacts);if err!=nil{return nil,err}
  var raw []byte
  err=withNativeRelease(func(a *App)error{
   key:=secp256k1.GenPrivKey()
   owner:=sdk.AccAddress(key.PubKey().Address())
   unit:=sdkmath.NewInt(1000000000000000000)
   coins:=func(n int64)sdk.Coins{return sdk.NewCoins(sdk.NewCoin("uinpi",unit.MulRaw(n)))}
-  vals:=cmttypes.NewValidatorSet([]*cmttypes.Validator{cmttypes.NewValidator(pub.PubKey,pub.Power)})
+  vals:=cmttypes.NewValidatorSet(list)
   state,err:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),vals,
    []authtypes.GenesisAccount{authtypes.NewBaseAccount(owner,key.PubKey(),0,0)},
    banktypes.Balance{Address:owner.String(),Coins:coins(10)})
   if err!=nil{return err}
+  // The SDK simulation helper adds supply for every delegation but
+  // only one bonded unit in the pool balance. Correct the fixture
+  // balance for four equal-power validators, not the bank keeper.
+  var bg banktypes.GenesisState
+  if err=a.AppCodec().UnmarshalJSON(state[banktypes.ModuleName],&bg);err!=nil{return err}
+  found:=false
+  for i,b:=range bg.Balances{
+   if b.Address==authtypes.NewModuleAddress(stakingtypes.BondedPoolName).String(){
+    bg.Balances[i].Coins=coins(int64(len(validators)));found=true
+   }
+  }
+  if !found{return fmt.Errorf("native bonded pool missing")}
+  state[banktypes.ModuleName]=a.AppCodec().MustMarshalJSON(&bg)
   var mg minttypes.GenesisState
   if err=a.AppCodec().UnmarshalJSON(state[minttypes.ModuleName],&mg);err!=nil{return err}
   mg.Params.MintDenom="uinpi";state[minttypes.ModuleName]=a.AppCodec().MustMarshalJSON(&mg)
@@ -113,9 +140,12 @@ func nativeDaemonGenesis(pub cmttypes.GenesisValidator)([]byte,error){
   state[govtypes.ModuleName]=a.AppCodec().MustMarshalJSON(&gg)
   var sg slashingtypes.GenesisState
   if err=a.AppCodec().UnmarshalJSON(state[slashingtypes.ModuleName],&sg);err!=nil{return err}
-  cons:=sdk.ConsAddress(pub.PubKey.Address())
-  sg.SigningInfos=[]slashingtypes.SigningInfo{{Address:cons.String(),
-   ValidatorSigningInfo:slashingtypes.NewValidatorSigningInfo(cons,1,0,time.Unix(0,0).UTC(),false,0)}}
+  sg.SigningInfos=nil
+  for _,v:=range vals.Validators{
+   cons:=sdk.ConsAddress(v.Address)
+   sg.SigningInfos=append(sg.SigningInfos,slashingtypes.SigningInfo{Address:cons.String(),
+    ValidatorSigningInfo:slashingtypes.NewValidatorSigningInfo(cons,1,0,time.Unix(0,0).UTC(),false,0)})
+  }
   state[slashingtypes.ModuleName]=a.AppCodec().MustMarshalJSON(&sg)
   state["pyramid"]=a.AppCodec().MustMarshalJSON(p)
   raw,err=json.Marshal(state);if err!=nil{return err}
