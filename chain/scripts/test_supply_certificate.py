@@ -68,6 +68,21 @@ class CertificateTest(unittest.TestCase):
             self.assertIs(r["body"][k],False)
         doc["ibc"]["test_binary_sha256"]="c"*64
         self.assertNotEqual(r["certificate_sha256"],self.build(doc)["certificate_sha256"])
+    def test_loopback_transport_scope(self):
+        doc=fixture()
+        previous=self.build(doc)
+        doc["ibc"].update(relay_transport="loopback_http_jsonrpc",public_rpc_enabled=False,external_relayer=False)
+        out=self.build(doc)
+        self.assertNotEqual(previous["certificate_sha256"],out["certificate_sha256"])
+        self.assertEqual(out["body"]["observations"]["ibc"]["relay_transport"],"loopback_http_jsonrpc")
+        self.assertFalse(out["body"]["production_authorized"])
+        for key,value in (("relay_transport","external"),("public_rpc_enabled",True),("external_relayer",True)):
+            bad=copy.deepcopy(doc)
+            bad["ibc"][key]=value
+            with self.assertRaises(ValueError):self.build(bad)
+        del doc["ibc"]["external_relayer"]
+        with self.assertRaises(ValueError):self.build(doc)
+
     def test_invalid_inputs(self):
         for mutate in (
             lambda d:d["registry"]["Coverage"].update(Pending=0),

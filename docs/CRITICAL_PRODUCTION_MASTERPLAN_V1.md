@@ -2914,3 +2914,23 @@ Three related changes:
 New CI pending; no public deployment, live migration or formal gate closure.
 
 Review correction: derive the row directly through existing geometry.FromGlobalIndex; SlotProof has no Row field. Avoid redundant Merkle construction in read-only score review. CI pending.
+
+
+### Bilateral loopback HTTP JSON-RPC transport boundary (H2.5/H2.7/F6)
+2362ffe all eight CI jobs SUCCESS (51284570146/51284569796), including
+signed error ack refunds, scheduled native migration and four-window AI
+network recovery after interval correction. db09f8b all nine CI jobs
+SUCCESS (51287533553/51287533240), including independent P2P state sync
+and supply certificate candidate. Retain latest c1474ac range/AI work.
+Reuse the same bilateral tagged test with two distinct ephemeral IPv4
+loopback RPC listeners and actual HTTP JSON-RPC clients. No environment
+proxy/redirect or off-fixture dial; unsafe RPC disabled. Signed txs,
+headers, historical ABCI memberships/nonmemberships and ack events now
+cross the socket transport; direct SDK reads remain fixture assertions.
+Check node identity and remote ABCI committed height before reads.
+Retain complete existing 8 handshake/19 packet receipts, 3 successes,
+2 timeouts and 2 error ack refunds. Extend source-bound certificate
+summary and require exact transport scope in new CI; older summary
+verification unchanged. Same OS process; generated fixture validator
+sets, no public RPC, external relayer or independent operator trust.
+No ordinary daemon changes, no live migration, no gate closure. CI pending.

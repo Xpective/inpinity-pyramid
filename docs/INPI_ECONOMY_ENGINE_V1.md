@@ -667,3 +667,9 @@ Supply certificate review candidate binds actual CI fixture summaries
 inventory by exact artifact hashes, revision and CI run/attempt. All
 lexical review sites remain open; no independently authenticated execution,
 raw proof replay or production authorization. New CI pending.
+
+Bilateral IBC fixture candidate now uses distinct loopback HTTP JSON-RPC
+endpoints for signed transactions, header/proof transport and receipt
+events. Direct SDK reads remain test assertions. Supply certificate
+records that restricted transport; external relayer and independent
+processes remain open. No public RPC or live change; CI pending.

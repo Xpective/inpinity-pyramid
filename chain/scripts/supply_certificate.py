@@ -113,8 +113,17 @@ def ibc(r):
     for p in points:
         require(uint(p["HeightA"])>1 and uint(p["HeightB"])>1 and amount(p["Escrow"])>=amount(p["VoucherSupply"]),"escrow undercoverage")
     require(all(amount(p[k])==0 for p in (points[0],points[-1]) for k in ("Escrow","VoucherSupply")),"open escrow")
-    return {"test_binary_sha256":pin(r["test_binary_sha256"]),"directions":2,"handshake_receipts":8,"packet_receipts":19,
+    result={"test_binary_sha256":pin(r["test_binary_sha256"]),"directions":2,"handshake_receipts":8,"packet_receipts":19,
             "successful_packets":3,"timeouts":2,"error_ack_refunds":2,"final_escrow":"0","final_vouchers":"0"}
+    # Keep historical v1 summary verification reproducible. New reports
+    # must describe the full transport triplet; do not infer an external
+    # relayer or public RPC from the mere existence of an HTTP listener.
+    fields={"relay_transport","public_rpc_enabled","external_relayer"}
+    if fields.intersection(r):
+        require(fields.issubset(r) and r["relay_transport"]=="loopback_http_jsonrpc","relay transport")
+        flags(r,no=("public_rpc_enabled","external_relayer"))
+        result["relay_transport"]=r["relay_transport"]
+    return result
 
 def migration(r):
     require(r["schema"]=="inpinity.regular-native-upgrade-review.v1","migration schema")

@@ -8,20 +8,23 @@ import(
  "encoding/json"
  "encoding/hex"
  "math/rand"
+ "net"
+ "net/http"
  "os"
+ "fmt"
  "path/filepath"
  "testing"
  "time"
 
  sdkmath "cosmossdk.io/math"
- abci "github.com/cometbft/cometbft/abci/types"
  cmtcfg "github.com/cometbft/cometbft/config"
  cmtlog "github.com/cometbft/cometbft/libs/log"
  cmtnode "github.com/cometbft/cometbft/node"
  "github.com/cometbft/cometbft/p2p"
  "github.com/cometbft/cometbft/privval"
  "github.com/cometbft/cometbft/proxy"
- cmtlocal "github.com/cometbft/cometbft/rpc/client/local"
+ cmtclient "github.com/cometbft/cometbft/rpc/client"
+ cmthttp "github.com/cometbft/cometbft/rpc/client/http"
  cmttypes "github.com/cometbft/cometbft/types"
  cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
  dbm "github.com/cosmos/cosmos-db"
@@ -48,7 +51,9 @@ type liveIBCSide struct{
  vals *cmttypes.ValidatorSet
  options *nativeReleaseOptions
  app *App
- rpc *cmtlocal.Local
+ rpc *cmthttp.HTTP
+ rpcAddress string
+ rpcReservation net.Listener
 }
 
 type liveIBCObservation struct{
@@ -62,7 +67,9 @@ type liveIBCObservation struct{
 // Two separate consensus engines, chain IDs, validator keys and persistent
 // SDK databases; both nodes run in the same disposable test process.
 // Initial trust is explicitly pinned to the generated Genesis validator
-// set. Local RPC submits real signed SDK transactions, not direct handlers.
+// set. Loopback HTTP JSON-RPC submits real signed SDK transactions and
+// transports signed headers, ABCI proofs and receipt events. Direct SDK
+// reads remain test-only assertions, not a standalone relayer.
 // No public endpoints, external relayer or independent operators.
 // Construct both apps before starting either node because
 // the review helpers temporarily set SDK process-global denomination units.
@@ -72,6 +79,13 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
   t.Helper()
   cfg:=reviewNodeConfig(t.TempDir());cmtcfg.EnsureRoot(cfg.RootDir)
   cfg.RPC.TimeoutBroadcastTxCommit=15*time.Second
+  // Hold a private ephemeral port until just before this node starts.
+  // No RPC listener is enabled in the ordinary native daemon.
+  reservation,err:=net.Listen("tcp4","127.0.0.1:0");require.NoError(t,err)
+  t.Cleanup(func(){_ = reservation.Close()})
+  address:=reservation.Addr().String()
+  cfg.RPC.ListenAddress="tcp://"+address
+  require.False(t,cfg.RPC.Unsafe)
   require.NoError(t,cfg.ValidateBasic())
   signer:=privval.GenFilePV(cfg.PrivValidatorKeyFile(),cfg.PrivValidatorStateFile());signer.Save()
   pub,err:=signer.GetPubKey();require.NoError(t,err)
@@ -87,11 +101,13 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
   n,err:=newNativeReleaseOptions(cfg.RootDir);require.NoError(t,err)
   n.network=network;n.genesisPin=reviewSHA(saved.AppState)
   return &liveIBCSide{network:network,config:cfg,signer:signer,nodeKey:nk,owner:owner,
-   vals:cmttypes.NewValidatorSet([]*cmttypes.Validator{cmttypes.NewValidator(pub,1)}),options:n}
+   vals:cmttypes.NewValidatorSet([]*cmttypes.Validator{cmttypes.NewValidator(pub,1)}),options:n,
+   rpcAddress:address,rpcReservation:reservation}
  }
  a,b:=prepare(nativeReleaseNetwork),prepare("inpinity-ibc-review-destination-1")
  require.NotEqual(t,a.network,b.network);require.NotEqual(t,a.vals.Hash(),b.vals.Hash())
  require.NotEqual(t,a.nodeKey.ID(),b.nodeKey.ID());require.NotEqual(t,a.options.genesisPin,b.options.genesisPin)
+ require.NotEqual(t,a.rpcAddress,b.rpcAddress)
  open:=func(s *liveIBCSide,fn func()error)error{
   db,err:=dbm.NewGoLevelDB("application",filepath.Join(s.config.RootDir,"data"),nil)
   if err!=nil{return err};defer db.Close()
@@ -101,7 +117,13 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
   t.Helper()
   for{
    status,err:=s.rpc.Status(ctx);require.NoError(t,err);require.Equal(t,s.network,status.NodeInfo.Network)
-   if status.SyncInfo.LatestBlockHeight>=height&&!status.SyncInfo.CatchingUp{return}
+   require.Equal(t,string(s.nodeKey.ID()),string(status.NodeInfo.ID()))
+   if status.SyncInfo.LatestBlockHeight>=height&&!status.SyncInfo.CatchingUp{
+    // Consensus block storage can precede application commit. Check
+    // the remote ABCI application height as well before historical reads.
+    info,err:=s.rpc.ABCIInfo(ctx);require.NoError(t,err)
+    if info.Response.LastBlockHeight>=height{return}
+   }
    select{case <-ctx.Done():t.Fatal(ctx.Err());case <-time.After(100*time.Millisecond):}
   }
  }
@@ -110,9 +132,23 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
   node,err:=cmtnode.NewNodeWithContext(ctx,s.config,s.signer,s.nodeKey,
    proxy.NewLocalClientCreator(server.NewCometABCIWrapper(s.app)),cmtnode.DefaultGenesisDocProviderFunc(s.config),
    cmtcfg.DefaultDBProvider,cmtnode.DefaultMetricsProvider(s.config.Instrumentation),cmtlog.NewNopLogger())
-  require.NoError(t,err);require.NoError(t,node.Start())
-  s.rpc=cmtlocal.New(node)
-  return func(){require.NoError(t,node.Stop())}
+  require.NoError(t,err)
+  require.NoError(t,s.rpcReservation.Close())
+  require.NoError(t,node.Start())
+  // No environment proxy, redirect or connection to another host is
+  // permitted for this test transport. Both actual HTTP servers are
+  // restricted to distinct IPv4 loopback endpoints.
+  dial:=&net.Dialer{Timeout:3*time.Second}
+  transport:=&http.Transport{DialContext:func(ctx context.Context,network,address string)(net.Conn,error){
+   if address!=s.rpcAddress{return nil,fmt.Errorf("non-fixture RPC destination")}
+   return dial.DialContext(ctx,"tcp4",address)
+  },MaxIdleConnsPerHost:2,IdleConnTimeout:5*time.Second}
+  t.Cleanup(transport.CloseIdleConnections)
+  client:=&http.Client{Transport:transport,Timeout:20*time.Second,
+   CheckRedirect:func(*http.Request,[]*http.Request)error{return http.ErrUseLastResponse}}
+  s.rpc,err=cmthttp.NewWithClient("http://"+s.rpcAddress,"/websocket",client)
+  require.NoError(t,err)
+  return func(){transport.CloseIdleConnections();require.NoError(t,node.Stop())}
  }
  header:=func(s *liveIBCSide,h int64)*cmttypes.SignedHeader{
   t.Helper()
@@ -162,8 +198,10 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
  }
  proof:=func(s *liveIBCSide,h int64,store string,key []byte,root []byte)([]byte,[]byte){
   t.Helper()
-  r,err:=s.app.Query(ctx,&abci.RequestQuery{Path:"/store/"+store+"/key",Height:h,Data:key,Prove:true})
-  require.NoError(t,err);require.Zero(t,r.Code,r.Log);require.Equal(t,h,r.Height)
+  res,err:=s.rpc.ABCIQueryWithOptions(ctx,"/store/"+store+"/key",key,cmtclient.ABCIQueryOptions{Height:h,Prove:true})
+  require.NoError(t,err);require.NotNil(t,res)
+  r:=res.Response
+  require.Zero(t,r.Code,r.Log);require.Equal(t,h,r.Height)
   require.Equal(t,key,r.Key);require.NotNil(t,r.ProofOps)
   require.Len(t,r.ProofOps.Ops,2)
   p,err:=commitmenttypes.ConvertProofs(r.ProofOps);require.NoError(t,err)
@@ -248,6 +286,7 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
    "test_binary_sha256":binary,"genesis_root":money.GenesisRoot,
    "directions":[]liveIBCObservation{ab,ba},"handshake":handshake,"separate_consensus_engines":true,
    "separate_os_processes":false,"independent_operators_authenticated":false,
+   "relay_transport":"loopback_http_jsonrpc","public_rpc_enabled":false,"external_relayer":false,
    "packet_relay_completed":handshake.PacketRelayCompleted,"production_authorized":false})
   require.NoError(t,err)
   if output:=os.Getenv("INPINITY_NATIVE_IBC_REPORT");output!=""{

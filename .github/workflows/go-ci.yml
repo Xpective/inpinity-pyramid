@@ -177,6 +177,12 @@ jobs:
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
           test -z "$(git status --porcelain)"
           python -B -m unittest discover -s scripts -p test_supply_certificate.py -v
+          python - "$RUNNER_TEMP/native-ibc-review.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert r["relay_transport"]=="loopback_http_jsonrpc"
+          assert r["public_rpc_enabled"] is False and r["external_relayer"] is False
+          PY
           python -B scripts/supply_certificate.py --revision "$GITHUB_SHA" --run "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT" \
             --registry "$RUNNER_TEMP/inpinity-supply-paths.json" --ibc "$RUNNER_TEMP/native-ibc-review.json" \
             --migration "$RUNNER_TEMP/native-upgrade-review.json" > "$RUNNER_TEMP/supply-certificate.json"
