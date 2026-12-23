@@ -140,3 +140,15 @@ Projektinhaber nimmt die Kombination als Entwicklungsbasis an und
 wünscht Validator-/LP-Staking, Creator-Pools, zusätzliche Quote-Assets
 und kontrollierte AI-Treasury. [Erweiterung](INPI_STAKING_MULTI_ASSET_AI_TREASURY_V1.md).
 Keine produktive Gebühr, Verkaufstranche oder Handelsfreigabe.
+
+
+### 23.12.2026 — Contributor Waves / sieben Jahre
+
+[Contributor Liquidity Waves V1](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md) konkretisiert das neue Startziel
+20.000 USDC netto, 40 Mio. Genesis-INPI bei bisherigem Modellspot, 1.000–4.000
+Contributors und maximal 7 % des 10%-Chain-Creator-Vaults. Sieben jährliche
+Matching-Obergrenzen, 20 harmonisierte Anforderungen, vier Offline-Szenarien
+und drei Pflicht-Testphasen. Kein zusätzlicher Reserveverkauf, keine Änderung
+von Cap oder Emission; bisherige kleinere Seed-/Sale-Szenarien bleiben
+historische Alternativen. Keine wirtschaftliche Aktivierung ohne Rechts-,
+Sicherheits- und Mainnet-Freigabe.
