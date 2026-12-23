@@ -45,6 +45,9 @@ func executeReviewBuy(ctx sdk.Context,k nativeFixtureLedger,owner sdk.AccAddress
  var s monetary.LiquidityBudgetState
  key:=[]byte("liquidity/budget")
  if err:=nativeFixtureRead(cache,k.Key,key,&s);err!=nil{return empty,err}
+ ledger,err:=k.state(cache);if err!=nil{return empty,err}
+ if ledger.Ordinal!=s.Ordinal{return empty,fmt.Errorf("fixture reward cursor mismatch")}
+ if err=k.invariant(cache,ledger);err!=nil{return empty,err}
  pool,vault,fees:=nativeFixtureAddress("liquidity-pool"),nativeFixtureAddress("hybrid-vault"),nativeFixtureAddress("liquidity-fees")
  x,y:=reviewBalance(cache,k,pool,nativeFixtureDenom),reviewBalance(cache,k,pool,reviewQuoteDenom)
  if reviewBalance(cache,k,vault,nativeFixtureDenom).String()!=s.Balance{return empty,fmt.Errorf("vault balance mismatch")}
@@ -120,6 +123,9 @@ func TestNativeLiquidityRealBankReview(t *testing.T){
  s:=monetary.NewLiquidityBudget()
  for i:=uint64(1);i<=count;i++{s,err=s.Fund(p,i,h.String());require.NoError(t,err)}
  before:=k.balance(ctx,"validators")
+ projected:=monetary.Project(count,initial.BigInt())
+ require.Equal(t,nativeFixtureAmount(projected.Buckets["validators"]),before)
+ require.Equal(t,nativeFixtureAmount(new(big.Int).Mul(v,new(big.Int).SetUint64(count))),before)
  for _,bucket:=range []struct{name string;value *big.Int}{{"long-vault",l},{"hybrid-vault",h},{"matching-vault",m}}{
   n:=nativeFixtureAmount(new(big.Int).Mul(bucket.value,new(big.Int).SetUint64(count)))
   require.NoError(t,k.Bank.SendCoins(ctx,nativeFixtureAddress("validators"),nativeFixtureAddress(bucket.name),reviewCoin(nativeFixtureDenom,n)))
@@ -131,7 +137,15 @@ func TestNativeLiquidityRealBankReview(t *testing.T){
  normalCtx,_:=ctx.CacheContext()
  normal,err:=executeReviewBuy(normalCtx,k,owner.GetAddress(),p,"1000000000","1",false,false);require.NoError(t,err)
  require.Zero(t,normal.Rate)
+ ownerBase:=reviewBalance(ctx,k,owner.GetAddress(),nativeFixtureDenom)
+ ownerQuote:=reviewBalance(ctx,k,owner.GetAddress(),reviewQuoteDenom)
+ _,err=executeReviewBuy(ctx,k,owner.GetAddress(),p,"1000000000",initial.String(),true,false);require.Error(t,err)
+ _,err=executeReviewBuy(ctx,k,owner.GetAddress(),p,"3000000000","1",true,false);require.Error(t,err)
  _,err=executeReviewBuy(ctx,k,owner.GetAddress(),p,"1000000000","1",true,true);require.Error(t,err)
+ require.Equal(t,ownerBase,reviewBalance(ctx,k,owner.GetAddress(),nativeFixtureDenom))
+ require.Equal(t,ownerQuote,reviewBalance(ctx,k,owner.GetAddress(),reviewQuoteDenom))
+ require.Equal(t,s.Balance,k.balance(ctx,"hybrid-vault").String())
+ require.True(t,reviewBalance(ctx,k,nativeFixtureAddress("liquidity-fees"),reviewQuoteDenom).IsZero())
  var unchanged monetary.LiquidityBudgetState
  require.NoError(t,nativeFixtureRead(ctx,k.Key,[]byte("liquidity/budget"),&unchanged))
  require.Equal(t,s,unchanged)
