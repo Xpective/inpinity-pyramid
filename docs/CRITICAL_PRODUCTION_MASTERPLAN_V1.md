@@ -3319,3 +3319,21 @@ Three changes (103–105):
 
 New CI pending; no public activation, live migration, rewards or
 formal production gate closure.
+
+
+### AI checkpoint filesystem boundary regression correction
+cbae8cb Repository CI 51354946559 SUCCESS (journal recovery included).
+Go jobs 158659927649 and 158661205255 failed TestKeeperDiagnosticsBoundary:
+parallel checkpoint segment adapter directly imported os in a keeper.
+Tagged AI job 158659928156 failed two outdated export test invocations
+(missing directory argument). Move filesystem export/read/verify adapter
+to chain/offchain/checkpointfiles, with no keeper dependency; keeper
+retains deterministic selected manifest verification and lookup through
+bounded reader callbacks. Preserve pin domains, semantic checks, private
+filesystem checks, manifest-last publication and selective file lookup;
+validate content-addressed filenames at adapter boundary. Update existing
+fixture tests to exercise adapter and correct export directory argument.
+Do not weaken diagnostics boundary or enable AI consensus wiring.
+Preserve base 59edec5 exact arithmetic and verified math evidence
+work. No live change. New Go and tagged AI CI required before expanding
+separate-process timeout/error-ack integration.

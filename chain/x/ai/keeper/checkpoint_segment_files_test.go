@@ -8,6 +8,7 @@ import (
  "testing"
 
  "github.com/stretchr/testify/require"
+ "github.com/xpective/inpinity-pyramid/chain/offchain/checkpointfiles"
 )
 
 func TestCheckpointSegmentDirectory(t *testing.T){
@@ -18,9 +19,9 @@ func TestCheckpointSegmentDirectory(t *testing.T){
  parent:=filepath.Join(t.TempDir(),"protected")
  require.NoError(t,os.Mkdir(parent,0700))
  dir:=filepath.Join(parent,"archive")
- mp,err:=k.ExportCheckpointSegmentDirectory(ctx,1);require.NoError(t,err)
- require.NoError(t,k.VerifyCheckpointSegmentDirectory(dir,mp))
- _,err=k.ExportCheckpointSegmentDirectory(ctx,1);require.Error(t,err)
+ mp,err:=checkpointfiles.Export(k,ctx,dir,1);require.NoError(t,err)
+ require.NoError(t,checkpointfiles.Verify(k,dir,mp))
+ _,err=checkpointfiles.Export(k,ctx,dir,1);require.Error(t,err)
  manifest,err:=os.ReadFile(filepath.Join(dir,"MANIFEST.json"));require.NoError(t,err)
  m,err:=k.readSegmentManifest(manifest,mp);require.NoError(t,err)
  for _,p:=range []string{"MANIFEST.json",m.Public[0].SHA256+".json",m.Private[1].SHA256+".json"}{
@@ -29,25 +30,25 @@ func TestCheckpointSegmentDirectory(t *testing.T){
  p:=filepath.Join(dir,m.Public[0].SHA256+".json")
  data,err:=os.ReadFile(p);require.NoError(t,err)
  require.NoError(t,os.Remove(p))
- require.NoError(t,k.VerifySelectedCheckpointSegmentDirectory(dir,mp,"private",1))
- require.Error(t,k.VerifyCheckpointSegmentDirectory(dir,mp))
- record,found,err:=k.LookupCheckpointSegmentDirectory(dir,mp,"private",300)
+ require.NoError(t,checkpointfiles.VerifySelected(k,dir,mp,"private",1))
+ require.Error(t,checkpointfiles.Verify(k,dir,mp))
+ record,found,err:=checkpointfiles.Lookup(k,dir,mp,"private",300)
  require.NoError(t,err);require.True(t,found)
  original,err:=k.privateGenomes.Get(ctx,300);require.NoError(t,err);require.Equal(t,original,record)
- _,found,err=k.LookupCheckpointSegmentDirectory(dir,mp,"private",200)
+ _,found,err=checkpointfiles.Lookup(k,dir,mp,"private",200)
  require.NoError(t,err);require.False(t,found)
- _,found,err=k.LookupCheckpointSegmentDirectory(dir,mp,"public",100)
+ _,found,err=checkpointfiles.Lookup(k,dir,mp,"public",100)
  require.Error(t,err);require.False(t,found)
  target:=filepath.Join(parent,"other.json")
  require.NoError(t,os.WriteFile(target,data,0600))
  require.NoError(t,os.Symlink(target,p))
- require.Error(t,k.VerifyCheckpointSegmentDirectory(dir,mp))
+ require.Error(t,checkpointfiles.Verify(k,dir,mp))
  require.NoError(t,os.Remove(p))
  require.NoError(t,os.WriteFile(p,data,0600))
- require.NoError(t,k.VerifyCheckpointSegmentDirectory(dir,mp))
+ require.NoError(t,checkpointfiles.Verify(k,dir,mp))
  // A missing window inside a single segment is distinct from a missing file.
  combined:=filepath.Join(parent,"combined")
- cp,err:=k.ExportCheckpointSegmentDirectory(ctx,combined,2);require.NoError(t,err)
- _,found,err=k.LookupCheckpointSegmentDirectory(combined,cp,"private",200)
+ cp,err:=checkpointfiles.Export(k,ctx,combined,2);require.NoError(t,err)
+ _,found,err=checkpointfiles.Lookup(k,combined,cp,"private",200)
  require.NoError(t,err);require.False(t,found)
 }

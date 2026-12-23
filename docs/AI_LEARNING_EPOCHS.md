@@ -3267,3 +3267,10 @@ restore boundary into an empty candidate store, legacy registry
 binding and upgrade/restart validation with original heights.
 AI-P0-02/04 and remaining authority integration stay open.
 F1–F6 and H1–H10 remain binding.
+
+Checkpoint segment transport correction: filesystem adapter now lives
+in offchain/checkpointfiles, outside consensus keeper imports. Selection
+and verification remain deterministic and callback-based in the keeper;
+existing fixture tests exercise the adapter including exclusive export,
+missing files, symlinks and selective lookup. No change to historical
+record bytes or pin domains. CI pending.
