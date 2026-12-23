@@ -3877,3 +3877,8 @@ rejects cross-consumer use and unfunded repeat, checks supply and
 sequence conservation. Not yet a signed rotation/maturity/evidence
 lifecycle test. Other raw DI copies, unchecked setters and raw burn
 remain open H2 obligations. No ordinary profile or production change.
+
+
+### Phase 52D.5A persistent AI authority candidate
+
+52D.4A 8aa8862 full CI passed (51409253363 / 51409253282); 52D.4B repository passed, native networks/snapshots passed, ordinary Go/full cold successor pending at review. Preserve fb593b2. Add independent revision-keyed policy receipts/head and internal atomic scoped dispatch, existing checkpoint-route denial if policy exists, fail-closed complete genesis export. No authenticated delegate message, policy initialization or live migration; policy archive and SDK routing remain blockers. New CI required. F1–F6 and H1–H10 binding.

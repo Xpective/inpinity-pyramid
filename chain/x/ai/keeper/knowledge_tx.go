@@ -40,6 +40,7 @@ func (s knowledgeServer) SubmitKnowledgeCheckpoint(ctx context.Context, msg *typ
  // Provisional deterministic candidate charge in addition to SDK/store gas.
  // Must be calibrated before production admission.
  sdkCtx.GasMeter().ConsumeGas(50000+10*uint64(len(msg.Proof)),"AI checkpoint witness verification")
+ if err:=s.keeper.rejectLegacyAdmission(sdkCtx);err!=nil{return nil,err}
  record,err:=s.keeper.submitCheckpoint(sdkCtx,msg.Authority,msg.WindowEnd,msg.ExpectedPreviousRecordSha256,msg.IndexSha256,msg.Proof)
  if err!=nil{return nil,err}
  return &types.MsgSubmitKnowledgeCheckpointResponse{RecordSha256:record.RecordSHA256,IncludedHeight:record.IncludedHeight},nil

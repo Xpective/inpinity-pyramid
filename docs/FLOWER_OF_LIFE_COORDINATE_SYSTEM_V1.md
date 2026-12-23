@@ -840,3 +840,8 @@ Actual selected AI daemon export, retained network/height and original record co
 ### 52D.4B. Cold Successor Trust Boundary
 
 Full disposable application Genesis export with preserved historical AI record identity, bounded safe signing-height fence, fresh databases and new signed consensus anchor. Original source stopped before moving synthetic validator signing state. No continuous historical block lineage or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d4b--full-sdk-genesis-cold-successor-candidate).
+
+
+### 52D.5A. Revision-Sealed Governance Ledger
+
+Independent persistent policy receipt history with stable governance principal and scoped internal checkpoint admission. Legacy checkpoint routes fail closed once configured; existing complete archives reject policy state until a complete codec is implemented. No live initialization or delegated SDK signature claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5a--persistent-admission-policy-candidate).

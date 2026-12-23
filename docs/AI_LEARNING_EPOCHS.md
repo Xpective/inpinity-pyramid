@@ -3461,3 +3461,74 @@ runtime not yet measured. Large-state recovery, persistent
 authenticated SDK authority, true scheduled binary upgrade and
 independent operator acceptance remain open. No live migration
 or production authorization. F1–F6 and H1–H10 remain binding.
+
+
+### Phase 52D.5A — Persistent admission policy candidate
+
+52D.4A 8aa8862 full repository and Go CI passed (51409253363 /
+51409253282), including actual selected AI daemon export and
+same-store continuation. 52D.4B d6d60a9 repository CI 51411450227
+passed; both native network and both independent snapshot jobs in
+51411450222 passed, ordinary Go and full AI cold successor pending
+at review. Preserve concurrent P0 changes through fb593b2.
+No production gate closure.
+
+**Super-Idee — Revision-Sealed Governance Ledger:** reserve AI
+collections prefix 9 with uint64 revision keys and a big-endian
+eight-byte head pointer at key zero. Store exact canonical JSON
+AdmissionPolicyReceipt records (schema, 52C state, predecessor
+digest, own domain-separated SHA-256 with own digest field
+blank). The fixed network, Pyramid genesis root and configured
+stable authority are derived from keeper context. Initialize only
+an empty namespace, by the stable principal, at a positive height,
+paused revision 1. Apply complete revision-checked policy updates
+in SDK child cache and publish immutable new receipt/head together.
+Retain existing policy semantics: scoped one-window grant, rotation,
+revocation and pause; reject stale revision, non-principal updates
+and changed identity. Historical checkpoint bytes and authority
+remain unchanged. Emit revision/pin policy event.
+
+Head reads verify canonical current record, context, predecessor
+digest and exact replay of the most recent policy transition
+(or exact paused initial state). This is bounded last-link
+verification, NOT a full historical replay, independent state
+proof, or detection of arbitrary authenticated-store rollback.
+Missing head in a nonempty namespace is corruption. No delete
+operation. Full-history export, validation and proof-backed query
+remain necessary.
+
+Add internal scoped public/private admission methods: evaluate
+the persisted policy with exact expected revision and current
+SDK height, call the original validated keeper transition with
+stable authority in the same child cache, emit actual operator
+hex/revision/record digest event only on success. Operator bytes
+must eventually come from real authenticated SDK dispatch, not
+caller claims. These methods are private, no protobuf routes,
+ante authentication, new gas charges, or public signer. The
+existing public/private SDK handlers fail closed whenever ANY
+policy state exists, including corrupt or orphan state, preventing
+legacy-route bypass of a pause. Unconfigured existing candidate
+network behavior is preserved. The policy governs checkpoints
+only, not model or legacy registry write permissions. No new
+regular AppModule registration or automatic policy initialization.
+
+Until complete policy archive support exists, all existing
+complete genesis codecs reject a nonempty policy namespace
+through exportLegacyKnowledgeGenesis. Standalone checkpoint
+segment transport remains checkpoint-only, not a complete export.
+This is intentional fail-closed behavior, not a production-ready
+migration. Never initialize policy on a live chain in this phase.
+Next 52D.5B: complete versioned policy history archive, atomic
+restore and historical transition validation, then dedicated
+authenticated SDK routes and signed test network checks (52D.5C).
+Existing records must retain their exact bytes; no silent export
+loss, pause bypass, auto-unpause or rewriting past authorizations.
+
+Tests added in ordinary keeper and tagged SDK candidate: init,
+unauthorized and stale update, scoped public/private submission,
+operator rotation, wrong predecessor, pause, original bytes,
+cache discard, corrupted predecessor/orphan head, direct old
+handler denial and complete export denial. No claim of actual
+authenticated delegated transaction until the new SDK route and
+signature tests exist. New CI required. F1–F6 and H1–H10 remain
+binding. No live migration or production authorization.

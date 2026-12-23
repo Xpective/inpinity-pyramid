@@ -1499,3 +1499,8 @@ New offline segmented genesis envelope binds legacy registry and existing segmen
 ### Phase 52D.4B — Cold Successor Trust Boundary
 
 Extend disposable four-validator drill with full SDK export, all source processes stopped, bounded signing-height fence, exact application state preservation, fresh databases, moved original test signing state and new consensus anchor. Verify restored nine records and private head, then later signed opaque test commitment. New CI required; not old signed history continuation or production migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d4b--full-sdk-genesis-cold-successor-candidate).
+
+
+### Phase 52D.5A — Revision-Sealed Governance Ledger
+
+Persist scoped policy revisions in an independent SDK collection with canonical hash-linked receipts and atomic internal scoped checkpoint dispatch. Existing handlers reject any configured policy namespace; complete legacy export fails closed until policy-aware recovery exists. No authenticated delegate route or automatic initialization. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5a--persistent-admission-policy-candidate).

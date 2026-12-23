@@ -21,6 +21,7 @@ type Keeper struct {
 	knowledge    collections.Map[uint64, []byte]
 	checkpoints  collections.Map[uint64, []byte]
 	privateGenomes collections.Map[uint64, []byte]
+	admissionPolicy collections.Map[uint64, []byte]
 	events       collections.Map[string, types.LearningEvent]
 }
 
@@ -40,6 +41,7 @@ func NewKeeper(service corestore.KVStoreService, cdc codec.Codec, ac address.Cod
 		knowledge:    collections.NewMap(sb, types.KnowledgeReceiptsKey, "knowledge_receipts", collections.Uint64Key, collections.BytesValue),
 		checkpoints:  collections.NewMap(sb, types.KnowledgeCheckpointsKey, "knowledge_checkpoints_candidate", collections.Uint64Key, collections.BytesValue),
 		privateGenomes: collections.NewMap(sb, types.PrivateGenomeCommitmentsKey, "private_genome_commitments_candidate", collections.Uint64Key, collections.BytesValue),
+		admissionPolicy: collections.NewMap(sb, types.AdmissionPolicyKey, "admission_policy_candidate", collections.Uint64Key, collections.BytesValue),
 		events:       collections.NewMap(sb, types.LearningEventsKey, "learning_events", collections.StringKey, codec.CollValue[types.LearningEvent](cdc)),
 	}
 	var err error

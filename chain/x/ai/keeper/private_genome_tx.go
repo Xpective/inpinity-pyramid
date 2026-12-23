@@ -25,6 +25,7 @@ func (s knowledgeServer) SubmitPrivateGenome(ctx context.Context,msg *types.MsgS
  }
  sdkCtx:=sdk.UnwrapSDKContext(ctx)
  sdkCtx.GasMeter().ConsumeGas(PrivateGenomeAdmissionGas,"AI opaque private genome admission")
+ if err:=s.keeper.rejectLegacyAdmission(sdkCtx);err!=nil{return nil,err}
  r,err:=s.keeper.submitPrivateGenome(sdkCtx,msg.Authority,msg.WindowEnd,msg.ExpectedPreviousRecordSha256,msg.CommitmentSha256)
  if err!=nil{return nil,err}
  return &types.MsgSubmitPrivateGenomeResponse{RecordSha256:r.RecordSHA256,IncludedHeight:r.IncludedHeight},nil
