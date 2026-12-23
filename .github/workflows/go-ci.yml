@@ -87,6 +87,13 @@ jobs:
           r=json.load(open(sys.argv[1]))
           assert r["HistoricalCheckpointReverified"]
           assert r["Before"]["Height"]==2 and r["After"]["Height"]==7
+          for p in (r["Before"],r["After"]):
+              q=p["IBC"]
+              assert q["TrustedHeight"]==p["Height"] and q["VerifiedHeight"]==p["Height"]+1
+              assert q["MembershipsVerified"]==3 and len(q["LedgerSHA256"])==64
+              assert all(q[k] for k in ("HeaderUpdateVerified","InvalidSignatureRejected",
+                                      "AlteredRootRejected","WrongPathRejected","WrongValueRejected"))
+              assert not q["IndependentDestinationChain"] and not q["ProductionAuthorized"]
           assert not r["SeparateIndependentOperators"] and not r["PublicDaemonStarted"] and not r["ProductionAuthorized"]
           print(json.dumps(r,indent=2))
           PY

@@ -43,6 +43,7 @@ type nativeDaemonPoint struct{
  BlockHash,FollowingBlockHash,AppHash,ArchivePin,GenesisRoot string
  Settlement money.BlockSettlement
  MonetaryMembershipsVerified int
+ IBC nativeDaemonIBCPoint
 }
 
 type NativeDaemonReview struct{
@@ -215,8 +216,9 @@ func daemonPoint(ctx context.Context,a *App,rpc *cmtlocal.Local,h int64,vals *cm
  if _,err=money.VerifyNativeMonetaryMemberships(following.AppHash,a.nativeRelease.monetaryConfig(),h,bad);err==nil{return out,fmt.Errorf("mutated supply accepted")}
  _,pin,err:=k.ExportStore(q);if err!=nil{return out,err}
  p,err:=a.PyramidKeeper.ReadSlotSnapshot(q);if err!=nil{return out,err}
+ ibc,err:=verifyNativeDaemonIBC(a,q,first,following,vals,proofs);if err!=nil{return out,err}
  return nativeDaemonPoint{h,hex.EncodeToString(first.Hash()),hex.EncodeToString(following.Hash()),
-  hex.EncodeToString(following.AppHash),pin,hex.EncodeToString(p.Root[:]),s,3},nil
+  hex.EncodeToString(following.AppHash),pin,hex.EncodeToString(p.Root[:]),s,3,ibc},nil
 }
 
 func waitNativeHeight(ctx context.Context,rpc *cmtlocal.Local,h int64)error{

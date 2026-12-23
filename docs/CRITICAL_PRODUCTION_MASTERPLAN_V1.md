@@ -2295,3 +2295,25 @@ exact BigInt accounting and peer consistency checks, explicit imported
 untrusted report label. Browser does not replay cryptographic proofs,
 connect to live native RPC or authenticate report origin. No new
 production service, no live migration, no gate closure. New CI pending.
+
+
+### Real CometBFT headers in the IBC light client (H2.5/H2.7/F6)
+Base 2893d48 retained, including 2893d48 quorum outage/restart
+and three Monetary memberships, plus Explorer epoch timeline. b51c041
+repository, Go build/test/vet and tagged native runtime step 19 SUCCESS
+(51271120124/51271120098 job 158375926075); bilateral handshake passed
+that step, overall cold restore/AI/network CI still in progress at review.
+New native_daemon_ibc_review.go extends existing single-node and four-
+process regular native daemon checkpoint review. Uses actual consensus-
+produced adjacent H/H+1 headers from local RPC, already checked against
+disposable Genesis validator set. Initialize IBC 07-tendermint at H,
+update to H+1 with real signed header and authenticate the three existing
+Monetary state, native bank supply and rarity reserve memberships via
+actual ClientKeeper.VerifyMembership. Reject invalid commit signature,
+modified root, wrong path and value; failed updates preserve prior height.
+All client writes confined to discarded historical SDK cache. Reports
+bound to heights and ledger hash, compared across workers and restart;
+CI validates fields. No second independently running destination chain,
+relay, signed packet transaction or authenticated operator trust. Initial
+source trust explicitly fixture-pinned; no public daemon or live migration.
+CI pending, no P0 gate closed.

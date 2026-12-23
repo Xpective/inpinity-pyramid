@@ -225,6 +225,14 @@ func TestRegularNativeFourProcessNetwork(t *testing.T){
    require.Equal(t,s.Phase,o.Phase);require.Equal(t,s.Target,o.Point.Height)
    require.Equal(t,s.Phase>1,o.PriorReverified)
    require.Equal(t,3,o.Point.MonetaryMembershipsVerified)
+   proof:=o.Point.IBC
+   require.Equal(t,uint64(s.Target),proof.TrustedHeight)
+   require.Equal(t,uint64(s.Target+1),proof.VerifiedHeight)
+   require.Equal(t,3,proof.MembershipsVerified)
+   require.Len(t,proof.LedgerSHA256,64)
+   require.True(t,proof.HeaderUpdateVerified&&proof.InvalidSignatureRejected&&proof.AlteredRootRejected&&
+    proof.WrongPathRejected&&proof.WrongValueRejected)
+   require.False(t,proof.IndependentDestinationChain||proof.ProductionAuthorized)
    require.Equal(t,observations[0].Point,o.Point,"four peer historical observations diverged")
   }
   maxHeight:=int64(0)

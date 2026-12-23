@@ -623,3 +623,10 @@ SDK state transitions, eight committed membership proofs and adjacent
 signed fixture client updates, with negative path/version/replay checks.
 Explicit initial trust, synthetic header metadata and direct handlers;
 not a network relayer or signed transaction admission. CI pending.
+
+Regular native CometBFT checkpoint rehearsal also exercises actual
+07-tendermint client update with consensus-produced adjacent headers and
+three committed Monetary memberships (ledger, bank supply, rarity reserve),
+with signature/root/path/value negative checks in discarded historical
+SDK cache. Candidate CI pending; no independently operating destination
+chain or live migration.
