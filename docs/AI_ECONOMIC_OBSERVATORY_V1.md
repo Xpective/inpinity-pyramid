@@ -264,3 +264,8 @@ Erster nächster Schritt: P0.1 isoliert implementieren, anschließend Mac-Abnahm
 bestehenden Event-Index mit getrennt markierten Creator-/Ökonomie-
 Fixtures und Rarity-RPC-Beobachtungen. Kein Live-Handelsvolumen aus
 Eventanzahlen abgeleitet, keine Lernmutation, Sanktion oder Mint.
+
+
+### Adaptive Pi-Phi Liquidity Protocol — LV26–LV49 (23.12.2026)
+
+Die [Adaptive Pi-Phi Spezifikation](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md#14-adaptive-pi-phi-liquidity-protocol--lv26lv49) konkretisiert LV32/LV36/LV38/LV42/LV49: lesende, reproduzierbare Vergleiche aller fünf Stufen gegen regulären AMM, tatsächliche Vault-/Quote-Bestände, LP-Begünstigung, Gebühren, Markttiefe, Ausgabecaps, beobachtete Nutzungsqualität und Validator-Risiko. Quellen/Policy-/Input-Hashes, simuliert vs. verifiziert und fehlende Daten getrennt. Keine automatische Preis-, Treasury-, Kredit-, Trading- oder Parameterautorität der KI. Alle bestehenden AI- und Monetary-Gates behalten; 15 Offline-Vektoren Teilnachweis, siebenjährige Hybrid-Stressstudien und vollständige T1–T3 noch offen.
