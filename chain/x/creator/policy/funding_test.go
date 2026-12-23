@@ -49,3 +49,25 @@ func TestMilestonesAndMaintenance(t *testing.T){
   got,e:=ReviewMaintenance(1+x.days*Day,1,x.verified);if e!=nil||got!=x.want{t.Fatal(got,e)}
  }
 }
+
+func TestCreditDrawAndMilestoneReserveDeltas(t *testing.T){
+ gen:=strings.Repeat("a",64)
+ i:=CreditIdentity{"fixture",gen,"pitrone",strings.Repeat("a",40),strings.Repeat("b",64),strings.Repeat("d",64),"creator-credit-principal"}
+ v:=CreditEligibilityView{Now:1+Year,ActiveSince:1,AuthenticatedRegistration:true,ContinuousActivity:true,IndependentApproval:true}
+ p:=CreditPortfolioReview{Capital:"100",Cash:"100"}
+ next,e:=ReviewCreditDraw(p,"100","fixture",gen,"100",i,"60","60","60",v);if e!=nil{t.Fatal(e)}
+ before:=CreditDrawBalances{"100","10","1000"}
+ after:=CreditDrawBalances{"40","70","1000"}
+ if e=VerifyCreditDrawDelta(p,next,"100","fixture",gen,before,after);e!=nil{t.Fatal(e)}
+ for _,bad:=range []CreditDrawBalances{before,{"40","69","1000"},{"40","70","1001"},{"41","70","1000"}}{
+  if VerifyCreditDrawDelta(p,next,"100","fixture",gen,before,bad)==nil{t.Fatal("unbacked draw delta",bad)}
+ }
+ awards:=[]MilestoneCommitment{{strings.Repeat("a",64),"60","9"},{strings.Repeat("b",64),"40","2"}}
+ free,e:=ReviewMilestoneReserve("100","89",awards);if e!=nil||free!="0"{t.Fatal(free,e)}
+ for _,bad:=range [][]MilestoneCommitment{
+  append(append([]MilestoneCommitment(nil),awards...),MilestoneCommitment{strings.Repeat("c",64),"1","0"}),
+  {{awards[0].ID,"60","9"},{awards[0].ID,"40","2"}},
+  {{awards[0].ID,"60","61"}},
+ }{if _,e=ReviewMilestoneReserve("100","89",bad);e==nil{t.Fatal("invalid awards",bad)}}
+ if _,e=ReviewMilestoneReserve("100","90",awards);e==nil{t.Fatal("wrong bank reserve")}
+}

@@ -138,3 +138,47 @@ func ReviewMaintenance(now,lastVerified int64,verified bool)(string,error){
  age:=now-lastVerified
  switch{case age>=180*Day:return "FUTURE_SUPPORT_REVIEW_180";case age>=90*Day:return "FUTURE_SUPPORT_REVIEW_90";case age>=60*Day:return "WARNING_60";case age>=30*Day:return "CHECKPOINT_30";default:return "CURRENT"}
 }
+
+// CreditDrawBalances is the actual separately bound principal account,
+// borrower account and native supply, before and after the proposed draw.
+// Recompute the decision locally before comparing these observations.
+type CreditDrawBalances struct { PrincipalVault, Borrower, Supply string }
+func VerifyCreditDrawDelta(prior,next CreditPortfolioReview,capital,chain,genesis string,before,after CreditDrawBalances)error{
+ if e:=prior.Validate(capital,chain,genesis,before.PrincipalVault);e!=nil{return e}
+ if e:=next.Validate(capital,chain,genesis,after.PrincipalVault);e!=nil{return e}
+ if len(next.Loans)!=len(prior.Loans)+1{return fmt.Errorf("draw record count")}
+ for j,l:=range prior.Loans{if l!=next.Loans[j]{return fmt.Errorf("existing loan changed")}}
+ last:=next.Loans[len(prior.Loans)].State
+ if last.Outstanding!=last.Principal||last.LastOrdinal!=0||last.Repaid!="0"||last.Liquidity!="0"{return fmt.Errorf("noninitial draw")}
+ values:=[]string{before.PrincipalVault,before.Borrower,before.Supply,after.PrincipalVault,after.Borrower,after.Supply,last.Principal}
+ v:=make([]*big.Int,len(values))
+ for j,x:=range values{n,e:=creditAmount(x);if e!=nil{return e};v[j]=n}
+ if new(big.Int).Sub(v[0],v[6]).Cmp(v[3])!=0||new(big.Int).Add(v[1],v[6]).Cmp(v[4])!=0||
+ v[2].Cmp(v[5])!=0||new(big.Int).Add(v[0],v[1]).Cmp(v[2])>0||
+ new(big.Int).Add(v[3],v[4]).Cmp(v[5])>0{return fmt.Errorf("credit draw bank delta")}
+ return nil
+}
+
+// MilestoneCommitment is a locally replayed award record. Its identity,
+// event history, paid amount and immutable original ceiling must be
+// independently authenticated. This check is not an award issuer or ledger.
+type MilestoneCommitment struct { ID, Cap, Paid string }
+// ReviewMilestoneReserve verifies that all commitments share one pinned,
+// prefunded envelope. Unpaid commitments + free reserve equal actual cash;
+// paid funds never replenish this nonrevolving award budget.
+func ReviewMilestoneReserve(capital,bankCash string,awards []MilestoneCommitment)(string,error){
+ if len(awards)>10000{return "",fmt.Errorf("award bound")}
+ cap,e:=creditAmount(capital);if e!=nil{return "",e}
+ cash,e:=creditAmount(bankCash);if e!=nil{return "",e}
+ total,paid:=new(big.Int),new(big.Int)
+ seen:=map[string]bool{}
+ for _,a:=range awards{
+  if !revisionPattern.MatchString(a.ID)||seen[a.ID]{return "",fmt.Errorf("duplicate award")}
+  seen[a.ID]=true
+  n,e:=creditAmount(a.Cap);if e!=nil||n.Sign()==0{return "",fmt.Errorf("award cap")}
+  p,e:=creditAmount(a.Paid);if e!=nil||p.Cmp(n)>0{return "",fmt.Errorf("award paid")}
+  total.Add(total,n);paid.Add(paid,p)
+ }
+ if total.Cmp(cap)>0||new(big.Int).Sub(cap,paid).Cmp(cash)!=0{return "",fmt.Errorf("unbacked award reserve")}
+ return new(big.Int).Sub(cap,total).String(),nil
+}
