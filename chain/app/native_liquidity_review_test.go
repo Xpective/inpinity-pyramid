@@ -217,6 +217,15 @@ func TestNativeLiquidityRealBankReview(t *testing.T){
  second,err:=executeReviewBuy(rc,rk,owner.GetAddress(),p,"trade-2","100000000","1",true,false)
  require.NoError(t,err)
  require.Equal(t,hybrid.Budget.Funded,second.Budget.Funded)
+ // Independently computed Python integer vectors for the sequential
+ // second trade, including the first trade's fee-adjusted reserves.
+ require.Equal(t,uint32(3141),second.Rate)
+ require.Equal(t,"180063913764074323418338",second.Output)
+ require.Equal(t,"562916570631781816590",second.VaultOutput)
+ require.Equal(t,"53747035358171116675",second.Budget.Balance)
+ require.Equal(t,"37926863388874330423977156",second.BaseAfter)
+ require.Equal(t,"21099450000",second.QuoteAfter)
+ require.Equal(t,"50000",second.ProtocolFee)
  require.True(t,reviewAmount(second.Budget.Spent).LTE(reviewAmount(second.Budget.Funded)))
 }
 
