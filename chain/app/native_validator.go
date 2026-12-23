@@ -141,7 +141,7 @@ func writeValidatorObservation(home string,v LocalValidatorStatus)error{
  if err=tmp.Close();err!=nil{return err}
  return os.Rename(tmp.Name(),filepath.Join(home,"observation.json"))
 }
-func RunLocalValidator(ctx context.Context,slot int,genesisPin,rosterPin string)error{
+func RunLocalValidator(ctx context.Context,slot int,genesisPin,rosterPin string,start ValidatorRecoveryStart)error{
  home,err:=localValidatorHome(slot);if err!=nil{return err}
  lock,err:=localLock(home);if err!=nil{return err};defer lock.Close()
  cfg:=validatorConfig(home,slot)
@@ -154,7 +154,8 @@ func RunLocalValidator(ctx context.Context,slot int,genesisPin,rosterPin string)
  rosterRaw,err:=boundedReviewRead(filepath.Join(home,"roster.json"),65536);if err!=nil{return err}
  doc,roster,err:=validatorInputs(raw,rosterRaw,genesisPin,rosterPin,id);if err!=nil{return err}
  if binding!=(LocalValidatorBinding{"inpinity.local-validator-binding.v1",doc.ChainID,genesisPin,reviewSHA(doc.AppState),rosterPin,id}){return fmt.Errorf("validator binding changed")}
- if _,err=readSignerFloor(home,binding);err!=nil{return err}
+ floor,err:=readSignerFloor(home,binding);if err!=nil{return err}
+ if err=requireRecoveryStart(home,binding,floor,start);err!=nil{return err}
  signer:=privval.LoadFilePV(cfg.PrivValidatorKeyFile(),cfg.PrivValidatorStateFile())
  pub,err:=signer.GetPubKey();if err!=nil{return err}
  if hex.EncodeToString(pub.Bytes())!=id.ConsensusKey||hex.EncodeToString(pub.Address())!=id.ValidatorAddress{return fmt.Errorf("validator signer changed")}

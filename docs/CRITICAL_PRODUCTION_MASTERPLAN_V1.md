@@ -4027,3 +4027,30 @@ relayer, auto-retry, live migration or authorization. New CI pending.
 ### T1.9–T1.11 — unified profile, reward ordinals and pinned observation evidence (23.12.2026)
 
 See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). Exact A/70-20-10 row-based projection with actual upstream validator split, cumulative allocation cap and tail rounding; independent Python arithmetic executed for six horizons to 10,000 years and five small cap cases. Existing pinned SQLite journal V1 preserved; V2 unifies controller, route/ordinal/reserve-bound fixture observation manifest, split fees and monotonically projected block/day/year funding. Current-block hybrid accrual as conservative cap candidate, no additional emission. Regression suite added, prior and new CI not yet confirmed. No actual reward receipt, signature or oracle authenticity, wallet custody or SDK registration; earlier daily seven-year studies separate. All 69 requirements retained. No live migration, monetary change or gate closure.
+
+
+### Certification 38 — CI repair and mandatory external restart evidence (142–143)
+
+Certification 37 CI was queued at initial review. Repository checks
+on d262122 passed. Ordinary Go tests, tagged four-process network,
+native single-node restart and independent native network/recovery
+jobs passed in 51420567785 before persistent CLI drill failed
+(158887781312): builder used chain/artifacts rather than root
+artifacts. Corrected in 51198d8. Full CI remains pending.
+
+New local nativevalidator profile requires fresh pre-start protect
+enrollment (separate review key and exact manifest/operator roster
+pins), externally retained policy digest, explicit one-use first-start,
+and on every subsequent start an externally pinned, canonical signed
+recovery receipt from Certification 37. While holding run lock,
+verify signature and scope, and exact current stopped signer HRS
+and state hash, before loading signer. CI drill now produces actual
+candidate and enrolled operator receipts using genuine historical
+four-validator proofs, rejects wrong pins and stale signer state.
+No automatic restore or remote floor discovery; external operator
+must retain latest policy and receipt and verify the proof before
+signing. A local marker is not rollback-proof and first-start
+consumption before consensus may require a new disposable fixture
+if boot fails before first checkpoint. Older unprotected review
+homes fail closed, no implicit migration. This does not authorize
+public operation, independent operators or dynamic signer rotation.

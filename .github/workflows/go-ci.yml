@@ -264,6 +264,7 @@ jobs:
           go build -mod=readonly -o "$DIR/nativevalidator" ./cmd/nativevalidator
           go build -mod=readonly -o "$DIR/nativegenesisbuild" ./cmd/nativegenesisbuild
           go build -mod=readonly -o "$DIR/checkpointverify" ./cmd/checkpointverify
+          python -m pip install cryptography==46.0.3
           python -B scripts/native_validator_drill.py "$DIR/nativevalidator" "$DIR/nativegenesisbuild" "$DIR/checkpointverify"
         timeout-minutes: 5
       - name: Inventory pinned SDK and IBC supply-changing source references

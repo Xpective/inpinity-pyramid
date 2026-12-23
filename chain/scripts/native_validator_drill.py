@@ -3,6 +3,12 @@ import hashlib,json,os,signal,subprocess as sp,sys,tempfile,time
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"explorer"))
 import native_validator_monitor as monitor
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+from cryptography.hazmat.primitives.serialization import Encoding,PublicFormat
+import native_genesis_candidate as candidate
+import testnet_operator_review as operator
+import testnet_recovery_checkpoint as recovery
+from block_evidence import digest
 
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 def address(i):
@@ -36,6 +42,21 @@ def main():
         for i in range(1,5):run("bind",i,genesis,roster,gp,rp)
         run("bind",1,genesis,roster,gp,rp,ok=False)
         run("start",1,"0"*64,rp,ok=False)
+        # Separate review keys are held by the disposable coordinator,
+        # never installed inside the signing homes.
+        manifest=candidate.inspect(genesis,Path(binary),sp.check_output(["git","rev-parse","HEAD"],text=True).strip())
+        mp=manifest["manifest_sha256"];mb=manifest["body"]
+        keys={};rows=[]
+        for i in ids:
+            key=Ed25519PrivateKey.generate();pub=key.public_key().public_bytes(Encoding.Raw,PublicFormat.Raw).hex()
+            addr=i["ValidatorAddress"].upper();keys[addr]=key
+            rows.append({"validator_address":addr,"node_id":i["NodeID"],"review_key":pub,"operator_label":"op-"+str(i["Slot"]),"failure_domain":"fd-"+str(i["Slot"])})
+        reg=operator.roster(manifest,mp,rows);op=digest(reg)
+        attestations=[]
+        for row in reg["operators"]:
+            st=operator.statement(reg,row);attestations.append({"statement":st,"signature":keys[row["validator_address"]].sign(operator.DOMAIN+operator.canonical(st)).hex()})
+        policies={i["Slot"]:json.loads(run("protect",i["Slot"],gp,rp,mp,op, next(x["review_key"] for x in rows if x["validator_address"]==i["ValidatorAddress"].upper())))["policy_sha256"] for i in ids}
+        receipts={}
         initial=[json.loads(run("audit",i,gp,rp)) for i in range(1,5)]
         assert all(w["Height"]==0 for w in initial)
         signer=root/".inpinity-native-validator-v1-1/data/priv_validator_state.json"
@@ -54,10 +75,12 @@ def main():
                 bad=dict(proof,GenesisSHA256="0"*64)
                 p=sp.run([verifier,"--native-four",str(genesis),gp],input=json.dumps(bad).encode(),capture_output=True,timeout=20)
                 assert p.returncode!=0
-        def start():
+        def start(first=False):
             for i in range(1,5):
                 log=tempfile.TemporaryFile();logs.append(log)
-                processes.append(sp.Popen([binary,"start",str(i),gp,rp],env=env,stdout=log,stderr=log))
+                args=["first-start" if first else "start",str(i),gp,rp,policies[i]]
+                if not first:args+=list(map(str,receipts[i]))
+                processes.append(sp.Popen([binary,*args],env=env,stdout=log,stderr=log))
         def stop(strict=False):
             for p in processes:
                 if p.poll() is None:p.send_signal(signal.SIGTERM)
@@ -76,19 +99,30 @@ def main():
                 time.sleep(.2)
             raise RuntimeError("common checkpoint unavailable: "+json.dumps(monitor.inspect(root)))
         try:
-            start();a=wait(2);run("start",1,gp,rp,ok=False)
+            start(first=True);a=wait(2);run("first-start",1,gp,rp,policies[1],ok=False)
             verify_proofs(a);run("audit",1,gp,rp,ok=False)
             h=a["nodes"][0]["checkpoint"]["height"]
             stop(strict=True)
             assert monitor.inspect(root)["fresh_observations"]==0
             floors=[json.loads(run("audit",i,gp,rp)) for i in range(1,5)]
             assert all(w["Height"]>0 for w in floors)
+            vp=sha(Path(verifier))
+            for i,w in enumerate(floors,1):
+                value=json.loads((root/(".inpinity-native-validator-v1-%d"%i)/"observation.json").read_bytes())
+                proof=value["Proof"];v=recovery.verify_proof(genesis,proof,mb,Path(verifier),vp)
+                addr=ids[i-1]["ValidatorAddress"].upper()
+                st=recovery.statement(manifest,mp,rows,op,attestations,addr,w,v,digest(proof),vp)
+                rec={"statement":st,"signature":keys[addr].sign(recovery.DOMAIN+operator.canonical(st)).hex()}
+                path=root/("external-receipt-%d.json"%i);path.write_bytes(operator.canonical(rec));receipts[i]=(path,digest(rec))
+            run("first-start",1,gp,rp,policies[1],ok=False)
+            run("start",1,gp,rp,policies[1],receipts[1][0],"0"*64,ok=False)
+            run("start",1,gp,rp,"0"*64,*receipts[1],ok=False)
             # Disposable CI fixture only: inject a stale signer state
             # while stopped; must reject BEFORE constructing consensus.
             current=signer.read_bytes()
             try:
                 signer.write_bytes(initial_signer)
-                run("audit",1,gp,rp,ok=False);run("start",1,gp,rp,ok=False)
+                run("audit",1,gp,rp,ok=False);run("start",1,gp,rp,policies[1],*receipts[1],ok=False)
             finally:signer.write_bytes(current)
             start();b=wait(h+2);verify_proofs(b)
             fixed=monitor.FixedSetVerifier(verifier,sha(Path(verifier)),gp)
