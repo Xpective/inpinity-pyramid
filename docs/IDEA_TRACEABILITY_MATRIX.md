@@ -427,3 +427,34 @@
 ## Separater AI-Citizenship-Katalog (18.12.2026)
 
 Die Nummerierung 1–391 bleibt erhalten; [AIC-001–072](AI_CITIZEN_IDEAS_001-072.md) dokumentiert den neuen eigenständigen Namensraum und Gates. Künftige Cross-Referenzen nach Code-/Test-/Wiring-Audit ergänzen, nicht als implementiert zählen. [Produktionsfolge](AI_CITIZEN_PRODUCTION_ROADMAP.md).
+
+## Separater Creator-Attractiveness-Namensraum (23.12.2026)
+
+[CA01–CA22](INPI_CREATOR_ATTRACTIVENESS_V1.md) sind lokale, vom Projektinhaber zur Entwicklung angenommene Anforderungen (Status PROPOSED / keine Implementierungs- oder Produktionsabnahme). Die kanonische Matrix 1–391 und alle bestehenden L/LV/AIC-Referenzen bleiben unverändert. Keine Doppelvergabe LV26–LV40.
+
+| Lokale ID | Anforderung | Status | Nachweisquelle |
+|---|---|---|---|
+| CA01 | Time-Weighted Matching | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA02 | Creator Credit 365 / 7 of 13 | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA03 | Pre-Launch Registry | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA04 | Referral | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA05 | Pi-Phi Time Decay | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA06 | Milestone Escrow | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA07 | Continuous Micro-Matching | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA08 | Genesis 100 | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA09 | Collaborative Pools | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA10 | Token-as-Collateral study | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA11 | Creator Market-Maker | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA12 | Community Merit | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA13 | Bounty Board | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA14 | Creator Token-Lock | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA15 | Earned Ranking | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA16 | Gas Sponsorship | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA17 | AI Creator Assistant | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA18 | Revenue-Backed Micro-Matching | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA19 | Sponsorship Marketplace | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA20 | Public Milestones | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA21 | Shared Creator Tools | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+| CA22 | Creator Graduation | PROPOSED | [CA-Spezifikation](INPI_CREATOR_ATTRACTIVENESS_V1.md#2-die-22-harmonisierten-anforderungen) |
+
+CA02 Klarstellung: 365 Tage; 7/13 des individuellen Rewards maximaler Abzug, 6/13 Tilgung, 1/13 Liquidität, nicht 7% des Creator-Anteils. Alle 22 CA offen; Vertical Slice zuerst.
