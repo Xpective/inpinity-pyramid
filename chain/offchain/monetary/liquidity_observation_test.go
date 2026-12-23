@@ -25,7 +25,7 @@ func TestLiquidityObservationSignatures(t *testing.T) {
         ChainID:"offline-review-1",GenesisHash:strings.Repeat("a",64),
         PolicyHash:strings.Repeat("b",64),PoolID:"inpi-usdc",
         BaseDenom:"uinpi",QuoteDenom:"ibc/testquote",
-        SnapshotHash:strings.Repeat("c",64),EndOrdinal:100,
+        SnapshotHash:strings.Repeat("c",64),RosterHash:pin,EndOrdinal:100,
     }
     o:=LiquidityObservation{Context:ctx,EvidenceHash:strings.Repeat("d",64),
         QuoteReserve:"20000000000",TradeNotional:"1000000000",
@@ -48,6 +48,7 @@ func TestLiquidityObservationSignatures(t *testing.T) {
         func(v *LiquidityObservation){v.OwnershipOK=false},
         func(v *LiquidityObservation){v.EvidenceHash=strings.Repeat("e",64)},
         func(v *LiquidityObservation){v.Context.SnapshotHash=strings.Repeat("f",64)},
+        func(v *LiquidityObservation){v.Context.RosterHash=strings.Repeat("f",64)},
         func(v *LiquidityObservation){v.Context.PoolID="other"},
         func(v *LiquidityObservation){v.Context.EndOrdinal=200},
         func(v *LiquidityObservation){v.Context.PolicyHash=strings.Repeat("f",64)},
