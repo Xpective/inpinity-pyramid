@@ -207,6 +207,24 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
   require.Error(t,a.BankKeeper.MintCoins(cache,"transfer",voucher))
   require.NoError(t,port.MintCoins(cache,"transfer",voucher))
   require.NoError(t,port.BurnCoins(cache,"transfer",voucher))
+  // SDK v0.55 key rotation pays a fee to a dedicated pool then
+  // burns via the staking consumer port. Exercise that exact bank
+  // sequence in a discarded FinalizeBlock cache, not a signed rotation.
+  rotation,_:=ctx.WithExecMode(sdk.ExecModeFinalize).CacheContext()
+  // Construct scoped ports from the same bank used in the runtime.
+  gateway,err:=money.NewBurnGateway(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
+  stakePort:=gateway.StakingPort()
+  fee:=sdk.NewCoins(sdk.NewInt64Coin("uinpi",1000000))
+  require.NoError(t,stakePort.SendCoinsFromAccountToModule(rotation,owner,stakingtypes.KeyRotationFeePoolName,fee))
+  require.Error(t,gateway.GovernancePort().BurnCoins(rotation,stakingtypes.KeyRotationFeePoolName,fee))
+  require.NoError(t,stakePort.BurnCoins(rotation,stakingtypes.KeyRotationFeePoolName,fee))
+  ledger,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
+  rotated,err:=ledger.VerifyBlockSettlement(rotation);require.NoError(t,err)
+  require.Equal(t,fee[0].Amount,rotated.ExternalBurned)
+  require.Equal(t,first.Settlement.Net.Sub(fee[0].Amount),rotated.Net)
+  seq,err:=gateway.Sequence(rotation);require.NoError(t,err);require.Equal(t,uint64(1),seq)
+  require.Error(t,stakePort.BurnCoins(rotation,stakingtypes.KeyRotationFeePoolName,fee))
+  require.Equal(t,first.Settlement.ActualSupply,a.BankKeeper.GetSupply(ctx,"uinpi").Amount)
   // Raw burn still has no symmetric SDK restriction; discard cache.
   require.NoError(t,a.BankKeeper.BurnCoins(cache,stakingtypes.BondedPoolName,coins(1)))
   k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)

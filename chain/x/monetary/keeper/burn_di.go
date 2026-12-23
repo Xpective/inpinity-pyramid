@@ -2,6 +2,9 @@ package keeper
 
 import(
  "fmt"
+ "context"
+ sdk "github.com/cosmos/cosmos-sdk/types"
+ minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
 
  "cosmossdk.io/depinject"
  storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
@@ -31,6 +34,12 @@ func ProvideGovernanceBurnBank(raw bankkeeper.BaseKeeper,b NativeBurnBindings)(g
  return gateway.GovernancePort(),nil
 }
 
+// The disabled legacy mint module cannot mint through its DI consumer
+// interface, even if a future MintFn accidentally calls MintCoins.
+type legacyMintPort struct{minttypes.BankKeeper}
+func(legacyMintPort) MintCoins(context.Context,string,sdk.Coins)error{return fmt.Errorf("legacy native mint disabled")}
+func ProvideLegacyMintBank(raw bankkeeper.BaseKeeper,_ NativeBurnBindings)minttypes.BankKeeper{return legacyMintPort{raw}}
+
 // NativeBurnDI must be composed BEFORE AppConfig registers the raw bank
 // provider. The SDK's implicit resolver can otherwise bind these exact
 // interfaces to the raw bank during provider registration. Other bank
@@ -41,5 +50,5 @@ func NativeBurnDI(b NativeBurnBindings)depinject.Config{
   return depinject.Error(fmt.Errorf("invalid guarded native burn binding"))
  }
  return depinject.Configs(depinject.Supply(b),
-  depinject.Provide(ProvideStakingBurnBank,ProvideGovernanceBurnBank))
+  depinject.Provide(ProvideStakingBurnBank,ProvideGovernanceBurnBank,ProvideLegacyMintBank))
 }

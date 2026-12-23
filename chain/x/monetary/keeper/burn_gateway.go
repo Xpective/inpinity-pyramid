@@ -69,7 +69,7 @@ func(g BurnGateway) BurnCoins(c context.Context,module string,coins sdk.Coins)er
  }
  kind:=""
  switch module{
- case stakingtypes.BondedPoolName,stakingtypes.NotBondedPoolName:kind="staking-bank"
+ case stakingtypes.BondedPoolName,stakingtypes.NotBondedPoolName,stakingtypes.KeyRotationFeePoolName:kind="staking-bank"
  case govtypes.ModuleName:kind=govtypes.ModuleName
  default:return fmt.Errorf("burn gateway module not allowed")
  }
@@ -120,7 +120,7 @@ var _ govtypes.BankKeeper=governancePort{}
 func(g BurnGateway) StakingPort()stakingtypes.BankKeeper{return stakingPort{g}}
 func(g BurnGateway) GovernancePort()govtypes.BankKeeper{return governancePort{g}}
 func(p stakingPort) BurnCoins(ctx context.Context,module string,coins sdk.Coins)error{
- if module!=stakingtypes.BondedPoolName&&module!=stakingtypes.NotBondedPoolName{return fmt.Errorf("staking burn source not allowed")}
+ if module!=stakingtypes.BondedPoolName&&module!=stakingtypes.NotBondedPoolName&&module!=stakingtypes.KeyRotationFeePoolName{return fmt.Errorf("staking burn source not allowed")}
  return p.stakingBankPort.BurnCoins(ctx,module,coins)
 }
 func(p governancePort) BurnCoins(ctx context.Context,module string,coins sdk.Coins)error{

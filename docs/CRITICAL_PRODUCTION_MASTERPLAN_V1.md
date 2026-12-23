@@ -3858,3 +3858,22 @@ New CI pending. No formal F/H gate closure, production or
 migration authorization, or change to existing live chain.
 
 Certification 33 final Go workflow 51408273298 passed. Added a narrow mint ticket unit regression for missing ticket, wrong amount/height/network, replay, foreign denomination and canonical voucher. Certification 34 remains pending full CI.
+
+
+### Certification 35 — legacy mint DI and key-rotation fee accounting (133)
+
+Certification 34 fb593b2 repository checks 51412168327 passed;
+ordinary Go and the deterministic four-process rehearsal had advanced
+past their respective steps; full Go 51412168489 still running at
+inspection. No formal acceptance inferred.
+
+The exact SDK mint consumer interface now receives a deny-mint port
+through the existing native DI provider composition. SDK v0.55.2
+staking MsgRotateConsPubKey charges a fee into KeyRotationFeePoolName
+then burns through the staking port. Route this dedicated pool through
+existing staking-bank passport/sequence accounting, not an unrestricted
+burn path. Discarded-cache regression exercises that bank sequence,
+rejects cross-consumer use and unfunded repeat, checks supply and
+sequence conservation. Not yet a signed rotation/maturity/evidence
+lifecycle test. Other raw DI copies, unchecked setters and raw burn
+remain open H2 obligations. No ordinary profile or production change.
