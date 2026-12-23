@@ -6,6 +6,8 @@ Projektinhaber wünscht 20.000 USDC externe Start-Gegenreserve, gleichwertige IN
 > [!IMPORTANT]
 > Rechts-, Sicherheits-, Finanzierungs- und Mainnet-Freigabe sind getrennte Pflichtgates. Keine öffentlichen Einzahlungen, Tokenverkäufe, Claims, Bridge-Transfers oder Live-Migration aufgrund dieser Spezifikation. Keine Rendite-, Preis-, Rückzahlungs- oder Liquiditätsgarantie. Keine Zahlung an alte Contributors aus neuen Einlagen. Keine künstliche Marktpreisbegrenzung oder Kursstützung.
 
+> **Aktualisierung 23.12.2026:** [Permanent Liquidity Growth Vault — bestätigte Variante A](#12-permanent-liquidity-growth-vault--bestätigte-variante-a) ergänzt L01–L20 um LV01–LV22. 5 % innerhalb der 45%-Validator-Allokation; 42 Anforderungen insgesamt. Historische Szenarien bleiben als Basis erhalten. Keine Aktivierung.
+
 ## 1. Bestehende Architektur und Einheiten
 
 Wiederverwenden: [Liquidity Bootstrap](INPI_LIQUIDITY_BOOTSTRAP_V1.md), [Growth Vault](INPI_EXCHANGE_GROWTH_VAULT_V1.md), [Economy Engine](INPI_ECONOMY_ENGINE_V1.md), [Economic Observatory](AI_ECONOMIC_OBSERVATORY_V1.md), [Critical Masterplan](CRITICAL_PRODUCTION_MASTERPLAN_V1.md). Bestandsprüfung ab Commit 880392cf. Bestehende Sale-/Matching-Tranchen bleiben getrennt; dieses Modell ist **kein Reserveverkauf**. Community Treasury, AMM und Creator Reward Vault sind unterschiedliche State-/Budgetbereiche.
@@ -248,3 +250,142 @@ Quellen: [MiCA Art. 4/5](https://eur-lex.europa.eu/eli/reg/2023/1114/oj/eng), [E
 ## 11. Bewertung und weitere Entscheidungen
 
 Konzept: Finanzierung ohne eigenes USDC grundsätzlich möglich, nicht ohne externe Zahlungsbereitschaft und Betriebsmittel. 20.000 USDC deutlich tiefere Gegenreserve als 500, dennoch kleine Markttiefe. 1.000–4.000 Menschen sind ein ambitioniertes Community-Ziel; Gebühren können bei 5–20 USDC kleinsten Beiträgen unverhältnismäßig sein. 7%-Creator-Teilbudget ist rechnerisch gedeckt, aber economic consideration und Verkaufsdruck bleiben kritisch. Keine Belege für künftigen Marktpreis, große Handelsvolumina oder rechtliche Freigabe. Erst T1, dann T2, dann T3; keine echten Finanzierungsmaßnahmen vor Freigabe. Offene Entscheidungen: genaue Klasse-3-Vertragsrechte, Laufzeit/Claim-Regel, LP-Lock, tatsächlicher Startpreis/Minimum, Betriebskosten, rechtlicher Status, Quote-Asset und AMM-Fee-Split. Jährliche INPI-Tranchen sind Obergrenzen, nicht erzwungener Reserveverbrauch. Kein Live-Upgrade, keine Konsensparameteränderung, keine Vermögensbewegung.
+
+
+## 12. Permanent Liquidity Growth Vault — bestätigte Variante A
+
+> [!IMPORTANT]
+> **VERBINDLICHE ENTWICKLUNGSRICHTUNG / PFLICHT VOR WIRTSCHAFTLICHER AKTIVIERUNG.**
+> Projektinhaber bestätigt am 23.12.2026 Variante A: 5 % innerhalb der bisherigen 45%-Validator-/Delegator-Allokation. L01–L20 bleiben erhalten; LV01–LV22 ergänzen sie. Insgesamt 42 lokale Anforderungsreferenzen, teilweise überlappend, keine neuen kanonischen Ideen-IDs. Keine Live-Aktivierung, kein neuer Mint-Pfad, keine Änderung der laufenden Testchains. Die ursprünglichen Abschnitte 1–11 und ihre vier Szenarien bleiben historische Basis ohne Permanent-Vault-Abzweigung; bei Zielkonflikten gilt für den neuen Entwicklungskandidaten dieser Nachtrag. Alle weiteren Schwellen, Aktivierungsdetails und Cap-Semantik unten sind ausdrücklich zu prüfende Policy-Kandidaten, nicht genehmigte Produktionsparameter.
+
+Bestandsabgleich: c1474ac2932d698aa70ccc6cde623fcefadff113. Wiederverwenden: Growth Vault, Monetary Keeper, F1 Distribution, Supply-Guard, bestehende Pool-/Waves-Studien, IBC und Recovery. Keine konkurrierenden Treasury- oder Geldpolitikmodule.
+
+### 12.1 Normativer Entwicklungskandidat für Variante A
+
+| Zweck | INPI/Reward-MacroBlock Epoche 1 |
+|---|---:|
+| Validatoren/Delegatoren | 42,75 |
+| Permanent Liquidity Growth Vault | 2,25 |
+| Token Creator | 13 |
+| Rarity | 2 |
+| Chain Creator | 9,3 |
+| Klasse-3-Contributors | 0,7 |
+| Community | 10 |
+| Humanity | 10 |
+| Regulärer Burn | 10 |
+| Gesamt | 100 |
+
+5 % der tatsächlich gebuchten **Validator-Emissionsallokation**, nicht fünf Prozentpunkte der Gesamtemission. Gebühren, bestehende F1-Ansprüche, Stake und Slashing-Beträge nicht antasten. Bei aktivierter Policy gilt in uinpi: V = tatsächliche Validator-Reward-Zuweisung aus dem bestehenden Integer-Split, L = floor(V*5/100), F1 = V-L. Rest bleibt bei Validatoren. Dieselbe Regel gilt bei Halving, Cap-Teilreward und kleinsten Beträgen. Keine zusätzliche Sub-Batch-Emission. 7 % des 10%-Chain-Creator-Vaults separat nach genehmigter Contributor-Kohorte; kein Eingriff in Creator-/Humanity-/Rarity- oder private LP-Bestände. Beide neuen wirtschaftlichen Policies benötigen eigene Freigaben; bei deaktivierter Policy bleibt jeweilige ursprüngliche Zuweisung unverändert.
+
+Variante B (40/5) und C (gemeinschaftliche Finanzierung) nur als Vergleichsstudien, nicht als automatische Eskalation. Jede spätere Änderung bedarf neuer Sicherheits-/Wirtschaftsprüfung, Beteiligung betroffener Betreiber und genehmigtem Upgrade/Policy-Verfahren. 5 % weniger Validator-Emissionsbudget bedeutet nicht automatisch 5 % weniger Sicherheit; reale Kosten, F1-Nettoerträge, Stake und Konzentration messen.
+
+### 12.2 Reserve, AMM und Quote-Capital konsequent trennen
+
+Der Permanent Vault ist ein INPI-Bestand, kein USDC-Guthaben, kein garantierter Marktwert, kein Rückzahlungsversprechen. Der Genesis-Vault (100 Mio., 40/10/10/10/10/10/10 Mio. Obergrenzen), der Permanent Vault und Contributor-Verbindlichkeiten sind getrennte Konten bzw. gebundene State-Buckets. Protokoll-LP-Eigentum und einlösbare Public LP sind getrennt. Reale USDC stammen aus extern finanzierten Einlagen oder tatsächlich verfügbaren genehmigten Netto-Einnahmen. Ein Swap-Kauf ist **keine** neue freie USDC-Einlage: die Quote gehört anschließend dem AMM und ist durch LP-Rechte gebunden. Sie darf nicht ein zweites Mal für Matching gebucht werden. Gebührenanteile, die im AMM verbleiben, ebenfalls nicht nochmals als Treasury-Einnahme zählen. Separates Betriebsbudget, keine zweckwidrige Verwendung von Pool-Assets.
+
+**Harte Matching-Invariante:** ein genehmigtes Settlement verbucht beide Assets und die korrekten LP-Anteile atomar, am vorab geprüften Poolverhältnis. Kein Timer, kein unautorisierter Transfer in die Reserve, keine einseitige INPI-Zuführung, kein Auslösen allein wegen eines Kauf-Swaps oder einer Kursbewegung. Externes IBC-Asset muss bereits final verfügbar sein; asynchronen Cross-Chain-Transfer nicht als atomaren lokalen Swap behandeln. Bei fehlender Quote, ungültiger Denom, abgelaufenem Preisfenster, unerlaubter Abweichung oder fehlender Freigabe keine Zuweisung. Kein Price Support, keine Wash Trades, kein künstliches Handelsvolumen, keine Pflicht, nur bei hohen Preisen zu deployen. Verhältnismäßiges Matching ist bei idealer Ausführung preisneutral, nicht preissteigernd. Eigenes LP-Eigentum, Refund, Slippage und Gebühren vorab normieren.
+
+Korrektur der externen Review-Rechnung: 40 Mio. INPI/20.000 USDC = 0,0005 USDC. A erzeugt in einem Modelljahr 11.826.000 INPI; passende Quote 5.913 USDC (nicht 11.800). B erzeugt 26.280.000 INPI; passende Quote 13.140 USDC (nicht 26.300). A ohne Matching ergäbe rechnerisch 0,000385907... (−22,82 %), B 0,000301750... (−39,65 %). A mit 5.913 USDC ergibt unverändert 0,0005; 11.800 wäre eine nichtproportionale Überzahlung. Diese Einseitigkeitsrechnungen sind hypothetische Reserveänderungen, keine zulässigen AMM-Operationen.
+
+### 12.3 Absolute 15%-Obergrenze und Buchungsmodell
+
+Ziel: höchstens 15 % des unveränderlichen 100-Mrd.-Brutto-Caps = 15 Mrd. INPI als Obergrenze für genehmigte protokolleigene Liquiditätsallokationen. Kein 15%-Emissionsanspruch und kein Ziel, dieses Budget unbedingt auszuschöpfen. Private LP, deren frei eingezahlte INPI und normale Market-Making-Positionen sind nicht Teil dieses staatlichen/Protokoll-Budgets. Empfohlene konservative Cap-Semantik (noch final freigeben): kumulative einmalige öffentliche INPI-Prinzipal-Zuweisungen inklusive 100 Mio. Genesis, laufenden Reward-Transfers und gesondert genehmigten zusätzlichen Protokollbeständen zählen; interne Transfers, LP-Paarung desselben Prinzips, Migration und Rücknahme desselben Prinzips zählen nicht erneut. Rückflüsse/Burns setzen diesen kumulativen Zähler nicht zurück. Parallel separate aktuelle Vault-/LP-Exposition und aktuelle AMM-Reserve ausweisen; AMM-INPI aus Nutzer-Swaps sind keine neue Budgetallokation. Keine Cap-Umgehung durch Subvaults oder weitere Paare. Finalen Umgang mit INPI-Gebühren und privaten Geschenken normieren; neue genehmigte Prinzipal-Zuweisungen zählen, bereits erfasste interne Bestände nicht doppelt. Bei Cap-Grenze L auf verbleibende Kapazität begrenzen, nicht zugewiesenen Rest an F1, keine Verbrennung oder Remint.
+
+Mathematische Obergrenze aus den Blockrewards: A = 0,0225*(100 Mrd. − 100 Mio.) + 100 Mio. = 2,34775 Mrd.; B = 0,05*(100 Mrd. − 100 Mio.) + 100 Mio. = 5,095 Mrd. Andere Genesis-Allokationen und Integer-Rundungen können diese Werte reduzieren. 15 Mrd. sind aus A allein unerreichbar; zusätzliche zulässige Quellen nicht als Garantie planen. Cap-Test einschließlich Grenzteilbetrag, Nullrest, Replay, Refund, Burn, Mehrfachpools und Migration.
+
+### 12.4 Zwei getrennte Aktivierungsstufen und messbare Nutzung
+
+Genesis-Pool-Ziel 20.000 USDC bleibt als Pilot-Kandidat erhalten. **50.000 USDC sind ein zusätzlicher, konservativer Kandidat für die Permanent-Vault-Freigabe**, kein Ersatz des Genesis-Ziels und keine automatische Marktfreigabe. Nicht das historische kumulative Fundraising oder der TVL, sondern tatsächlich verfügbare, unabhängige und rechtlich freigegebene Quote im aktiven Hauptpool plus separat gedeckte neue Matching-Einlage prüfen. Keine doppelte Verwertung vorhandener AMM-Quote. 100+ aktive echte Nutzer als zusätzlicher Kandidat; Definition vorab: rollierendes 30-Tage-Fenster, eindeutig definierte aktive Konten mit realer Nicht-Selbsthandel-Nutzung, Bot-/Sybil-/Wash-Trading-Screening, keine Behauptung 100 verifizierter Menschen allein aus Walletzahlen. Gemessene Markttiefe, unabhängige Betreiber, finanziertes Betriebsbudget, Rechtsprüfung und relevante F/H/T-Gates zusätzlich zwingend. Alle Grenzwerte empirisch testen, keine Behauptung ihrer Hinlänglichkeit.
+
+Stufe 0: nur Code und Testassets, keine produktive Reward-Abzweigung. Empfehlung: auch produktive Akkumulation erst nach ausdrücklich genehmigtem Validator-/Sicherheitsbudget; bis dahin unveränderte 45 INPI an Validator/Delegator. Stufe 1: genehmigte 5%-Abzweigung in gesperrten Vault; noch kein automatisches Matching. Stufe 2: separater genehmigter Matching-Pilot (max. 1–2 Mio. INPI als Kandidat, zusätzlich aktuelle Quote-/Risk-Caps); bei 0,0005 wären 500–1.000 USDC frisches Matching nötig. Jede weitere Tranche über autorisierte Governance, Prüfung und atomaren Settlement-Pfad. Keine ungeprüfte automatische A→B-Erhöhung. Pause neuer Abzweigungen/Einlagen nur prospektiv gemäß genehmigtem Sicherheitsverfahren, keine Beschlagnahmung alter Rewards/LP/Claims. Entscheidung ob Akkumulation schon vor 50k-Matching-Gate erlaubt sein soll bleibt vor Produktionsfreigabe explizit zu klären. Die nachfolgenden Zahlen nehmen rein hypothetisch aktive Akkumulation ab erstem Reward an.
+
+### 12.5 Langzeitsimulation (exakte Integer-Rechnung)
+
+365 Tage und 6 s Zielintervall; 5.256.000 Reward-Blöcke/Jahr. 100 INPI Anfangsreward, 100 Mio. Genesis. Bestehender Reihenabschluss-Kandidat B_k=ceil_sqrt(k*499320000)^2, Abschlussblock alter Reward, Folgeblock halbierter Integer-Reward, Brutto-Cap-Guard, keine weitere Genesis-Allokation, regulärer 10%-Burn; tatsächliche DEC-Freigabe und Zeitpunkt offen. Aufteilung V=floor(45% Reward), L=floor(5% V). Keine Gebühren oder weiteren Burns, keine zusätzliche Ausgabe aus Vault. Variante B als Vergleich = floor(5% Reward). Per Epoche mit ganzzahligen Basisbeträgen gerechnet, ohne Milliarden Einzelblöcke; Zahlen auf Mio. INPI gerundet, kein getesteter SDK-Settlement.
+
+| Modelljahre | Brutto inkl. Genesis (Mio.) | Netto (Mio.) | A neue Vault-Zuweisung (Mio.) | A inkl. Genesis (Mio.) | B neue Zuweisung (Mio.) |
+|---:|---:|---:|---:|---:|---:|
+| 7 | 3.779,200 | 3.411,280 | 82,782 | 182,782 | 183,960 |
+| 20 | 10.612,000 | 9.560,800 | 236,520 | 336,520 | 525,600 |
+| 95 | 50.032,000 | 45.038,800 | 1.123,470 | 1.223,470 | 2.496,600 |
+| 250 | 82.884,346 | 74.605,911 | 1.862,648 | 1.962,648 | 4.139,217 |
+| 1.000 | 99.895,106 | 89.915,595 | 2.245,390 | 2.345,390 | 4.989,755 |
+| 10.000 | 99.966,970 | 89.980,273 | 2.247,007 | 2.347,007 | 4.993,349 |
+
+Berechnung 23.12.2026 mit JavaScript BigInt, nicht als Repository-Testlauf ausgeführt. Der tatsächliche native Keeper kann bei Pool-Rundungsrestregeln abweichen; unabhängige Go-/Python-Vektoren in T1 erforderlich. Die 95-Jahres-Zeile liegt kurz vor erster reihenbasierter Halving-Grenze. A pro aktivem Modelljahr vor Halving: 11,826 Mio.; 7 Jahre: 82,782 Mio.; F1-Emissionsanteil sinkt jährlich von 236,52 auf 224,694 Mio., nach sieben Jahren um 82,782 Mio. Keine zusätzliche Supply-Inflation; gesperrte Reserve verschiebt mögliche Verkäufe zeitlich, garantiert keinen geringeren zirkulierenden Supply oder höheren Preis. Preis, Validator-Verhalten, Einnahmen und Liquidität sind getrennte Szenariovariablen.
+
+Vollständig gepaart zu konstantem 0,0005: Genesis + A nach 7 Jahren 182,782 Mio. INPI brauchen 91.391 USDC Gesamtgegenreserve (41.391 zusätzlich zum bisherigen 50.000-Referenzpfad), Spot-TVL 182.782 USDC. Bei fehlender Quote bleibt der Vault gesperrt. Kein Versprechen dieses Preises.
+
+| Tatsächliche Quote im idealisierten Pool (USDC) | INPI bei 0,0005 | Erlös bei 10.000 USDC Spot-Notional, 30 bps | Gesamtabschlag |
+|---:|---:|---:|---:|
+| 0 | 0 | kein Handel | nicht definiert |
+| 20.000 | 40 Mio. | 6.653,32 | 33,47 % |
+| 50.000 | 100 Mio. | 8.312,49 | 16,88 % |
+| 100.000 | 200 Mio. | 9.066,11 | 9,34 % |
+| 250.000 | 500 Mio. | 9.587,64 | 4,12 % |
+
+Formel out=q*0.997*n/(q+0.997*n), bei q>0. 50k reichen nicht automatisch für hohe Tradegrößen; 10k mit max. 1 % Gesamtabschlag brauchen ca. 1,41 Mio. USDC Gegenreserve. Pools bei 100k/250k benötigen zusätzliche INPI oder anderen Spot/Pooltyp; keine Behauptung sofort verfügbaren Genesis-Matchings. Die vier alten siebenjährigen Szenarien bleiben als Baseline ohne A gültig; neue Handelsläufe mit Validator-Verkaufsanteilen, verzögerter Freigabe, unterschiedlichen Quote-Zuflüssen und LP-Entnahmen sind Pflicht, nicht durch diese Budgetrechnung erledigt.
+
+### 12.6 Die 15 ursprünglichen Permanent-Vault-Anforderungen
+
+- [ ] **LV01 — Permanent Liquidity Vault:** getrennte gedeckte Zuweisung aus Variante A, bestehender Monetary Keeper.
+- [ ] **LV02 — 15 Percent Hard Cap:** 15 Mrd. Obergrenze mit einzigartigem Prinzipal-Zähler, keine Doppelzählung.
+- [ ] **LV03 — Validator Security Floor:** tatsächliche F1-/Betreiberkosten und Voting-Power-Konzentration abnehmen; unter Sicherheitsgrenze neue Abzweigung pausieren nach genehmigter Regel, nie alte Guthaben antasten.
+- [ ] **LV04 — Genesis First Strategy:** getrennte Genesis- und Permanent-Budgets; bestehende Waves unverändert als Obergrenzen; Priorität je Tranche vorab festlegen.
+- [ ] **LV05 — Proportional Matching Engine:** beide Assets und LP-Rechte atomar, exakte Integer-Rundung und keine einseitige Reserveänderung.
+- [ ] **LV06 — Liquidity Reserve Lock:** kein unautorisierter Zugriff, gesicherte Rollen und auditierbare Entnahme.
+- [ ] **LV07 — Annual Liquidity Waves:** wiederkehrende, jeweils genehmigte Budgets; keine automatische jährliche Freigabe.
+- [ ] **LV08 — Protocol-Owned Liquidity:** klarer LP-Eigentümer, genehmigte Lock-/Notfall-/Migrationsregeln; kein Schutzversprechen gegen Verkäufe.
+- [ ] **LV09 — Public LP Independence:** private LP-Rechte, Gebühren und Einlösung separat; keine Zwangszuweisung zum Protokoll.
+- [ ] **LV10 — Real Revenue Recycling:** nur tatsächlich freie Netto-Protokolleinnahmen nach Kosten, keine doppelte Verbuchung von Poolgebühren.
+- [ ] **LV11 — Multi-Asset Vault:** getrennte USDC/BTC/ETH- und Creator-Pools mit authentifizierten externen Assets; keine Fragmentierung ohne Nachfrage.
+- [ ] **LV12 — Halving Compatibility:** tatsächlichen Reward-Ordinal/Teilreward, Rundung und Cap-Ende nutzen, nicht lokale Uhr.
+- [ ] **LV13 — AI Liquidity Risk Engine:** lesende Quellen-/Markttiefe-/Verkaufsdruck-/Konzentrationsanalyse, kein automatisches Trading.
+- [ ] **LV14 — Supply Conservation Proof:** native Bank-, Emissions-, Burn-, Liability- und LP-Bilanzen, kein zusätzlicher Mint.
+- [ ] **LV15 — Generational Liquidity Migration:** identische Rechte, historische Prinzipal-Provenance, Locks und offene Ansprüche erhalten.
+
+### 12.7 Sieben zusätzliche Super-Ideen (LV16–LV22)
+
+- [ ] **LV16 — Dual Activation & Tranche Firewall.** Separates Accumulation-/Deployment-Gate, Default OFF, 20k Genesis-Pilot unabhängig von 50k/100-Nutzer-Kandidat; erste 1–2 Mio. INPI separat begrenzen. Governance-Freigabe bindet Pool, Asset-Origin, Betrag, Ablauf, erwartetes Verhältnis und Mindest-LP-Anteile; Replay und veraltete Freigabe ablehnen. Abnahme: 0/20k/50k/100k/250k, fehlende Gegenreserve und deaktivierte Profile; weder alte Rewards noch Chain-Liveness beeinflussen.
+- [ ] **LV17 — Real Quote Capital Engine.** Einnahmen aus tatsächlich bereitgestellten Creator-/AI-/City-Diensten, freiwilligen genehmigten Quote-Einlagen und real vereinnahmten Protokollgebühren in separatem Quote-Ledger abbilden. Brutto, Kosten, Steuern, Rückstellungen und frei verfügbare Nettoquote unterscheiden. Kein Zugriff auf LP-Reserven oder Kundengelder; kein künstlicher Umsatz oder Verkauf aus Zwang. Abnahme: Nullumsatz-/Null-Contributor-Szenario, Rückerstattung, Gebühren im AMM vs. Treasury, Ausfall der Einnahmen; keine alten Verpflichtungen aus neuen Einlagen.
+- [ ] **LV18 — Utility Before Capital Observatory.** Community und Produktnutzung zuerst: kostenlose Testnet-Funktionen, nachvollziehbare Pyramiden-/Rarity-/Creator-/KI-Workflows, echte Nutzungsfälle, öffentliche Issues und freiwillige technische Beiträge. Kennzahlen: wiederkehrende aktive Konten, abgeschlossene nützliche Vorgänge, Wiederkehrquote, nichtsubventionierte Nutzung, qualitative Rückmeldungen; keine künstliche Aktivität zur Gate-Erfüllung. Abnahme: Quellen und Zeitfenster reproduzierbar, Bots/Wash Trades als Verdacht statt automatischer Identitätsbeweis, 100-Nutzer-Kandidat nicht allein aus Walletzahl ableiten. Kein öffentlicher Finanzierungsaufruf vor Rechtsfreigabe.
+- [ ] **LV19 — Independent Matching Price Guard.** Vor Tranche manipulierbare Spot-/TWAP-Daten, geringe Tiefe, Depeg, veraltete Oracles und Interessenkonflikte prüfen. Wenn keine ausreichend unabhängige Bewertungsgrundlage, fail-closed für Protokoll-Matching; normale genehmigte Nutzerswaps und Konsens nicht willkürlich stoppen. Mindest-LP-Anteile, maximale Quote und Ratio-Abweichung binden; Gebühren und Integer-Reste explizit. Abnahme: Front-/Back-Run, Sandwich, künstliche Spotänderung, dünner Pool und stale price. Keine Auswahl nach gewünschtem hohen INPI-Preis, keine Kursstützung.
+- [ ] **LV20 — Liquidity Depth & Exit Budget.** Jährliche Risikobudgets nach gemessener Slippage, Gegenreserve, Nettoverkaufsdruck und LP-Exit statt bloßer TVL-/INPI-Menge. 100/1.000/10.000/100.000 USDC Notional mit realistischen Gebühren, Depeg, stark korrelierten Verkäufen, Validator-Reward-Verkäufen, Bridge-Ausfall und null neuen Contributors testen. Neue Protokoll-Tranchen nur nach bestandenem Limit; keine Rückzahlungsgarantie, kein erzwungener Exit anderer LPs. Abnahme: schlechte, mittlere, Wachstums- und Nullhandel-Szenarien über sieben Jahre plus 20/95/250/1000 Jahre Budgetmodell.
+- [ ] **LV21 — Protocol Liquidity Proof Passport.** Einheitlicher authentifizierter Nachweis für Genesis-Prinzipal, Permanent-Zuweisungen, Quote-Herkunft, LP-Anteile, Locks, freie Gebühren, offene Contributor-/Refund-Liabilities und Cap. Unabhängig gepinnter Trust Anchor, Bank-/AMM-State-Proof und periodische Reconciliation. Explorer unterscheidet reserviert, verfügbar, gepaart, privat, beobachtet, verifiziert und simuliert. Abnahme: Doppelbuchung, falsche Denom/Proof, manipulierter LP-Anteil, Migration und unabhängiger Wiederaufbau. Kein On-chain-Veröffentlichungszwang für private Teilnehmerdaten.
+- [ ] **LV22 — Validator Sustainability & Governance Review.** Tatsächliche wirtschaftliche Wirkung auf unabhängige Betreiber und Delegatoren testen: vor/nach A, unterschiedliche Tokenpreise, Stake-Konzentration, Gebühren, Infrastrukturkosten, Ausfall/Halving und geringe Nutzung. V1 keine automatische Rate-Erhöhung, keine Vergütung aus Kundeneinlagen. Periodische menschliche Neubewertung mit transparenten Interessenkonflikten, dokumentierter Security-Floor-Policy und prospektivem Pause-/Wiederaufnahmeverfahren; keine Änderung alter Ansprüche. Abnahme: vier unabhängige Betreiber, gewichtete Quorum-Matrix, simulierte Austritte und genehmigte Policy/Upgrade, keine behauptete feste Korrelation Reward-Kürzung zu Sicherheit.
+
+### 12.8 Gemeinsame Systemarchitektur
+
+```mermaid
+flowchart TD
+    M["Monetary Keeper / tatsächlicher Reward"] --> V["45% Validator-Budget"]
+    V --> F["F1: 95% des Validator-Budgets"]
+    V --> A["5% davon, nur nach Akkumulationsfreigabe"]
+    A --> L["Permanent Vault / 15-Mrd.-Cap"]
+    G["100 Mio. Genesis / Waves"] --> P["Genehmigte Matching-Tranche"]
+    L --> P
+    U["Reale externe Quote / freie Netto-Einnahmen"] --> Q["Separater Quote Vault"]
+    Q --> P
+    S["Security / Recht / Nutzung / Preis / Markttiefe"] --> P
+    P --> X["Atomare INPI + Quote + LP-Zuweisung"]
+    X --> AMM["INPI/USDC AMM"]
+    PL["Unabhängige Public LP"] --> AMM
+    M --> CC["10% Chain Creator"]
+    CC --> CR["Separates genehmigtes 7%-Contributor-Budget"]
+    CR --> CL["Gedeckte individuelle Claims"]
+    AMM --> E["Proof Passport / Control Center"]
+    L --> E
+    CL --> E
+    E --> AI["AI Observatory: nur lesend"]
+    AI --> H["Menschliche Prüfung"]
+```
+
+### 12.9 Drei Testphasen erweitert (keine vierte konkurrierende Roadmap)
+
+T1 Offline: bestehende L01–L20-Tests plus alle LV01–LV22 mit Integer-Golden-Vectors, vollständigen Halving-/Cap-Übergängen, 7/20/95/250/1000/10000-Jahre-Kandidaten, vier neuen siebenjährigen Stresspfaden, 0/20k/50k/100k/250k Quote und Security-Floor-/Nullumsatz-Fällen. Diese Budget- und Depth-Rechnung ist Teilnachweis, keine abgeschlossene T1. Unabhängige Go/Python-Gegenprüfung erforderlich. Historische Baselines nicht umschreiben.
+
+T2 Native Testassets: tatsächliche SDK-Monetary-Zuweisung vor F1, 18/6-Einheiten, Gebührenpfade unverändert, atomare LP-Mint-/Matching-Transaktion, Mehrfachpools, Cap/Replay/Rounding, falsche IBC-Denom, fehlende Quote, Pause, gleichzeitig alle finanzierten Contributor-Claims, Restart, Snapshots und Same-Chain-Binary-Wechsel mit allen Verbindlichkeiten. Keine neue Ausgabe durch LP. 1.000–4.000 simulierte Teilnehmer und gemessene Gas-/Lastgrenzen. Kein produktiver Schalter.
+
+T3 Independent Acceptance: F1–F6 und relevante H-Gates bleiben zwingend, separate Rechts-/Verwahrungs-/Marktfreigabe und finanzierter Betrieb, tatsächliche unabhängige Validatoren, externes Security Review, unabhängige Quote-/LP-/Liability-Zertifizierung, beobachtete Nutzungs- und Markttiefekriterien, genehmigte 1–2-Mio.-Pilottranche. Keine reale Annahme von Klasse-3-Beiträgen vor qualifizierter Rechtsprüfung. 7%-Anspruch ist wirtschaftliche Gegenleistung; Einstufung als Finanzinstrument nicht pauschal behaupten oder ausschließen. Keine feste Rendite, kein Kapitalwert, keine Preis-/TVL-Garantie. Nicht aus dem Spotwert des Vaults persönliche Ausgaben finanzieren. Externe Kostenschätzungen und Community-Prognosen sind keine verifizierten Angebote oder Zusagen.
+
+**Abnahme und Reihenfolge:** Variante A als Entwicklungsrichtung bestätigt. 20k Bootstrap, 50k/100-Nutzer-Zusatzgate, 1–2 Mio. Pilot, Cap-Zählvertrag und genauer Akkumulationsbeginn sind zu normierende Kandidaten. Alle 42 L/LV-Anforderungen mit bestehenden Idee-399-/H-/F-Referenzen und Testevidenz verbinden. Kein Abhaken aufgrund dieser MD. Mainnet Foundation nicht von späterer DEX-Aktivierung abhängig machen. Produkt, Community, unabhängig finanzierter Betrieb und Rechtsfreigabe vor echtem Kapital. Kein automatischer Preishebel, keine erzwungene Reserveausschöpfung, keine Änderungen der bestehenden Geldpolitik durch diesen Nachtrag.
