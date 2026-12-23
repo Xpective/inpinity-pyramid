@@ -157,6 +157,7 @@ func nativeDaemonGenesisWithOwner(validators []cmttypes.GenesisValidator,artifac
   }
   state[slashingtypes.ModuleName]=a.AppCodec().MustMarshalJSON(&sg)
   state["pyramid"]=a.AppCodec().MustMarshalJSON(p)
+  if _,err=a.nativeGenesisAccounts(state,validators);err!=nil{return err}
   raw,err=json.Marshal(state);if err!=nil{return err}
   return a.validateNativeReviewGenesis(&abci.RequestInitChain{ChainId:nativeReleaseNetwork,InitialHeight:1,AppStateBytes:raw})
  })

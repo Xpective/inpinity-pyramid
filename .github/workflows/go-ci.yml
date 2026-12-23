@@ -213,7 +213,8 @@ jobs:
           trap 'rm -rf "$DIR"' EXIT
           go build -mod=readonly -o "$DIR/nativenode" ./cmd/nativenode
           go build -mod=readonly -o "$DIR/checkpointverify" ./cmd/checkpointverify
-          INPINITY_NATIVE_CANDIDATE_REPORT="$RUNNER_TEMP/native-genesis-candidate.json" python -B scripts/native_local_drill.py "$DIR/nativenode" "$DIR/checkpointverify"
+          go build -mod=readonly -o "$DIR/nativegenesisreview" ./cmd/nativegenesisreview
+          INPINITY_NATIVE_ACCOUNTS_REPORT="$RUNNER_TEMP/native-genesis-accounts.json" INPINITY_NATIVE_CANDIDATE_REPORT="$RUNNER_TEMP/native-genesis-candidate.json" python -B scripts/native_local_drill.py "$DIR/nativenode" "$DIR/checkpointverify" "$DIR/nativegenesisreview"
         timeout-minutes: 5
       - name: Inventory pinned SDK and IBC supply-changing source references
         run: |
@@ -258,6 +259,7 @@ jobs:
           name: native-genesis-and-supply-review
           path: |
             ${{ runner.temp }}/native-genesis-candidate.json
+            ${{ runner.temp }}/native-genesis-accounts.json
             ${{ runner.temp }}/native-supply-release-review.json
           if-no-files-found: error
       - name: Retain supply-path review registry for this CI revision

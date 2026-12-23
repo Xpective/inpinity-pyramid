@@ -9,6 +9,7 @@ import (
 	sdkmath "cosmossdk.io/math"
 	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+ stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
 	money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 	moneymodule "github.com/xpective/inpinity-pyramid/chain/x/monetary/module"
 )
@@ -39,6 +40,13 @@ func validateNativeCandidatePermissions(perms map[string][]string, blocked map[s
 		if name != money.ModuleName && name != "transfer" && slices.Contains(perms[name], "minter") {
 			return fmt.Errorf("unexpected mint authority: %s", name)
 		}
+	}
+	// Explicit burner inventory includes the SDK key-rotation fee pool.
+	// Its authorization/reachability is still an open runtime obligation.
+	allowedBurners:=map[string]bool{money.ModuleName:true,"transfer":true,"gov":true,
+	 stakingtypes.BondedPoolName:true,stakingtypes.NotBondedPoolName:true,stakingtypes.KeyRotationFeePoolName:true}
+	for _,name:=range names{
+	 if slices.Contains(perms[name],"burner")&&!allowedBurners[name]{return fmt.Errorf("unexpected burn authority: %s",name)}
 	}
 	if !slices.Equal(sortedCandidatePermissions(perms["transfer"]), []string{"burner", "minter"}) {
 		return fmt.Errorf("unexpected IBC transfer permissions")

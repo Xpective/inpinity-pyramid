@@ -25,6 +25,7 @@ func TestNativeCandidatePermissionPreflight(t *testing.T) {
 		func(p map[string][]string,b map[string]bool){ p[money.ModuleName+"_rarity"]=[]string{"burner"} },
 		func(p map[string][]string,b map[string]bool){ p[money.ModuleName]=[]string{"minter","burner","minter"} },
 		func(p map[string][]string,b map[string]bool){ p["unexpected"]=[]string{"minter"} },
+		func(p map[string][]string,b map[string]bool){ p["unexpected"]=[]string{"burner"} },
 		func(p map[string][]string,b map[string]bool){ p["transfer"]=[]string{"minter"} },
 	} {
 		p,b:=makePlan(); mutate(p,b)

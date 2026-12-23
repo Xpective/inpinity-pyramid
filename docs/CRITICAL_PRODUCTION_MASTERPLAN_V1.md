@@ -3748,3 +3748,45 @@ No automatic adoption or retry; synthetic observations only for this
 crash test, not a controller or mid-flight network crash. Preserve
 b40bb0d broadcast exit and release candidate work. New CI
 pending; no live changes or production gate closure.
+
+
+### Certification 33 — direct Genesis accounts, actual bank authority probes, four-operator review kit
+
+Certification 31 ed6443f passed both workflows (51403019552 /
+51403019487). Certification 32 f0edd84 repository checks 51406146692
+passed, Go 51406146788 still running at review. Preserve concurrent
+relay interruption / receipt recovery b40bb0d.
+
+Changes 127–129:
+- Direct-bonded fresh Genesis reconciliation uses actual SDK auth,
+  bank and staking codecs/validation, checks declared module accounts
+  against native permissions, canonical account addresses, initial
+  balance ownership (SDK-created module pool allowed), supply/cap,
+  bonded-pool tokens, delegation share totals, positive unique
+  consensus powers and optional exact Comet validator inventory.
+  No gentxs, vesting, exported, unbonding or rotated state in this
+  narrow review. Existing native fixture constructor checks this
+  before returning. Dedicated no-start nativegenesisreview inspects
+  exact supplied public Genesis in disposable app; local-node CI
+  retains actual report. Not all SDK genesis states or ownership
+  of private keys certified.
+- Reject unexpected burner configuration, preserve explicit SDK
+  key-rotation fee pool permission as OPEN runtime obligation.
+  Regular native lifecycle test probes actual resolved SDK module
+  permissions in discarded cache, denies legacy/reserve mint/burn
+  and native IBC mint/burn at restricted port. Deliberate direct
+  privileged raw transfer mint demonstrates known remaining bypass
+  surface; settlement must detect it, parent supply unchanged.
+  No claim of full production call-site mediation; no change to
+  ordinary daemon or key-rotation policy.
+- Deterministic USTAR offline four-operator review kit includes
+  exact public Genesis/binary, candidate, pinned account report,
+  signed operator roster and checksummed inventory. Replays
+  candidate inspection and review-key signatures; requires
+  single-outage quorum. Fixed metadata, reread member bytes, fresh
+  output. Synthetic test checks byte identity, changed bytes,
+  account conservation and no overwrite. Supplied account report
+  provenance not authenticated; no private keys, live configs,
+  startable four-operator release or independent builder claim.
+New CI pending. No formal F/H gate closure, migration, production
+activation or changes to existing testchain.

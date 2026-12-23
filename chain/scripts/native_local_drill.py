@@ -23,6 +23,14 @@ def main():
         manifest=candidate.inspect(genesis,Path(binary),revision)
         assert manifest["body"]["genesis_sha256"]==pin and manifest["body"]["binary_sha256"]==id["BinarySHA256"]
         assert manifest["body"]["local_fixture_network"] and not manifest["body"]["mainnet_authorized"]
+        accounts=None
+        if len(sys.argv)>3:
+            accounts=json.loads(sp.check_output([str(Path(sys.argv[3]).resolve()),str(genesis)],env=env,timeout=60))
+            assert accounts["genesis_sha256"]==pin and accounts["supply_units"]==manifest["body"]["bank"]["supply"]["uinpi"]
+            assert accounts["validators"]==1 and accounts["direct_bonded_profile"] and not accounts["production_authorized"]
+            account_out=os.getenv("INPINITY_NATIVE_ACCOUNTS_REPORT")
+            if account_out:
+                with open(account_out,"x") as f:json.dump(accounts,f,sort_keys=True)
         output=os.getenv("INPINITY_NATIVE_CANDIDATE_REPORT")
         if output:
             with open(output,"x") as f:json.dump(manifest,f,sort_keys=True)

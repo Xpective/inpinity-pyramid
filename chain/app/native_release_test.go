@@ -19,6 +19,7 @@ import (
  authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
  banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
  minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
+ stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
  slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
  "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"
  pyramid "github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
@@ -134,6 +135,28 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
    ValidatorSigningInfo:slashingtypes.NewValidatorSigningInfo(cons,1,0,time.Unix(0,0).UTC(),false,0)}}
   state[slashingtypes.ModuleName]=a.AppCodec().MustMarshalJSON(&sg)
   genesis,_:=loadProductionGenesis(t);state["pyramid"]=a.AppCodec().MustMarshalJSON(genesis)
+  accounts,err:=a.nativeGenesisAccounts(state,nil);require.NoError(t,err)
+  require.Equal(t,unit.MulRaw(12).String(),accounts.Supply);require.Equal(t,unit.String(),accounts.Bonded)
+  var bank banktypes.GenesisState
+  a.AppCodec().MustUnmarshalJSON(state["bank"],&bank)
+  origBank:=state["bank"]
+  for i,b:=range bank.Balances{if b.Address==authtypes.NewModuleAddress(stakingtypes.BondedPoolName).String(){bank.Balances[i].Coins=coins(2)}}
+  bank.Supply=nil;state["bank"]=a.AppCodec().MustMarshalJSON(&bank)
+  _,err=a.nativeGenesisAccounts(state,nil);require.ErrorContains(t,err,"bonded pool balance")
+  state["bank"]=origBank
+  var sgReview stakingtypes.GenesisState
+  a.AppCodec().MustUnmarshalJSON(state["staking"],&sgReview);origStaking:=state["staking"]
+  sgReview.Delegations[0].Shares=sdkmath.LegacyNewDec(2)
+  state["staking"]=a.AppCodec().MustMarshalJSON(&sgReview)
+  _,err=a.nativeGenesisAccounts(state,nil);require.ErrorContains(t,err,"share total")
+  state["staking"]=origStaking
+  origAuth:=state["auth"]
+  badAuth:=authtypes.NewGenesisState(authtypes.DefaultParams(),authtypes.GenesisAccounts{
+   authtypes.NewBaseAccount(owner,priv.PubKey(),0,0),authtypes.NewBaseAccount(peer,peerKey.PubKey(),1,0),
+   authtypes.NewEmptyModuleAccount("mint","minter")})
+  state["auth"]=a.AppCodec().MustMarshalJSON(badAuth)
+  _,err=a.nativeGenesisAccounts(state,nil);require.ErrorContains(t,err,"module account permission")
+  state["auth"]=origAuth
   raw,err:=json.Marshal(state);require.NoError(t,err)
   params:=*simtestutil.DefaultConsensusParams
   initReq=abci.RequestInitChain{ChainId:nativeReleaseNetwork,InitialHeight:1,Time:start,AppStateBytes:raw,ConsensusParams:&params}
@@ -163,6 +186,29 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
   require.Equal(t,unit.MulRaw(10),first.Settlement.RegularBurned)
   require.Equal(t,unit.MulRaw(2),first.Settlement.RarityReserve)
   require.True(t,first.Settlement.ExternalBurned.IsZero())
+  // Exercise actual SDK account permissions, not just DI metadata.
+  // Cache is never committed, including the deliberate raw-bank bypass.
+  ctx:=view(a);cache,_:=ctx.CacheContext()
+  for _,p:=range a.nativeRelease.permissions{
+   acc:=a.AuthKeeper.GetModuleAccount(cache,p.Account);require.NotNil(t,acc)
+   require.ElementsMatch(t,p.Permissions,acc.GetPermissions())
+   if p.Account=="mint"||p.Account==money.ModuleName+"_rarity"{
+    require.Panics(t,func(){_ = a.BankKeeper.MintCoins(cache,p.Account,coins(1))})
+    require.Panics(t,func(){_ = a.BankKeeper.BurnCoins(cache,p.Account,coins(1))})
+   }
+  }
+  port,err:=money.NewIBCTransferBank(a.BankKeeper);require.NoError(t,err)
+  require.Error(t,port.MintCoins(cache,"transfer",coins(1)))
+  require.Error(t,port.BurnCoins(cache,"transfer",coins(1)))
+  require.Equal(t,first.Settlement.ActualSupply,a.BankKeeper.GetSupply(cache,"uinpi").Amount)
+  // Known privileged raw-bank bypass: transfer has generic mint
+  // authority in SDK. The restricted consumer port blocks it; the
+  // ledger's final settlement check detects a raw native supply drift.
+  // This is NOT a proof of complete call-site mediation.
+  require.NoError(t,a.BankKeeper.MintCoins(cache,"transfer",coins(1)))
+  k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
+  _,err=k.VerifyBlockSettlement(cache);require.Error(t,err)
+  require.Equal(t,first.Settlement.ActualSupply,a.BankKeeper.GetSupply(ctx,"uinpi").Amount)
   return nil
  })
  open(home,func(a *App)error{
