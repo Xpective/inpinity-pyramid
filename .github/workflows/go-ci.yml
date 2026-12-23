@@ -75,6 +75,22 @@ jobs:
       - name: Build all Go packages
         run: go build -mod=readonly ./...
 
+      - name: Regular native CometBFT signed blocks and persistent restart
+        run: |
+          DIR="$(mktemp -d)"
+          trap 'rm -rf "$DIR"' EXIT
+          go build -mod=readonly -o "$DIR/nativedrill" ./cmd/nativedrill
+          if "$DIR/nativedrill" --home "$DIR/forbidden"; then exit 1; fi
+          "$DIR/nativedrill" > "$DIR/report.json"
+          python - "$DIR/report.json" <<'PY'
+          import json,sys
+          r=json.load(open(sys.argv[1]))
+          assert r["HistoricalCheckpointReverified"]
+          assert r["Before"]["Height"]==2 and r["After"]["Height"]==7
+          assert not r["SeparateIndependentOperators"] and not r["PublicDaemonStarted"] and not r["ProductionAuthorized"]
+          print(json.dumps(r,indent=2))
+          PY
+        timeout-minutes: 5
       - name: Inventory pinned SDK and IBC supply-changing source references
         run: |
           go run -mod=readonly ./cmd/supplypaths > "$RUNNER_TEMP/inpinity-supply-paths.json"

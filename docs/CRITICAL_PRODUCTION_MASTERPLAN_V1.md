@@ -2171,3 +2171,28 @@ migration. New CI pending.
 ### Phase 50A paired knowledge observation dashboard candidate
 
 49D full CI passed; 49E/49F repository CI passed. 49F ordinary Go job 158068118349 failed in concurrent F6.3 TestRegularNativeReleaseBlockLifecycle (missing validator signing info); targeted fix 246a6a4 already on main, acceptance pending. Preserve through 803d3ea. Add bounded local public/private signed-head replay at same root, canonical allowlisted report and browser integrity-only comparison in existing explorer, mock boundary and mobile tamper tests. New CI required. Real network dashboard export, automatic acquisition and production admission remain open. No P0 closure or migration; F1–F6 and H1–H10 remain binding.
+
+
+### F6.3J-L — standalone native CometBFT disposable rehearsal
+
+Base b860502: full CI on 246a6a4 (51179379074), eefda94
+(51180416161) and b860502 (51180673421) completed success, including
+the regular tagged Rarity study. Three changes: (1) separate regular
+`cmd/nativedrill` executable, no arguments or operator home, starts
+actual single-validator CometBFT with the existing native app and
+fresh temporary directory; no HTTP RPC, PEX, state sync, public
+metrics or external signer; P2P loopback only. (2) construct disposable
+Genesis from verified existing Pi/Phi artifacts and fresh consensus,
+node and funded account keys; exact serialized Genesis and app-state
+SHA256 pinned; reload same private-validator signing state and key
+identity only inside the ephemeral rehearsal. No general Genesis CLI
+or allocation decision. (3) run consensus, verify actual signed
+adjacent H/H+1 headers and historical native settlement/Monetary archive
+pin at H=2, stop and reopen persistent SDK/CometBFT state in the same
+process, reverify H=2 and compare H=7 (500 gross, 450 net incremental).
+CI builds regular executable with no overlays and tests refusal of
+external home. New run not yet verified. Does not establish independent
+operators, separate-process restart, persistent operator daemon,
+public Rarity activation or a production release. The rehearsal is
+bounded and deletes its own temporary directory. No live migration,
+mainnet activation or gate closure.

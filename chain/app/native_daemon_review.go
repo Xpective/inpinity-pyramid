@@ -1,0 +1,249 @@
+package app
+
+import (
+ "bytes"
+ "context"
+ "crypto/sha256"
+ "encoding/hex"
+ "encoding/json"
+ "fmt"
+ "io"
+ "os"
+ "path/filepath"
+ "time"
+
+ sdkmath "cosmossdk.io/math"
+ abci "github.com/cometbft/cometbft/abci/types"
+ cmtcfg "github.com/cometbft/cometbft/config"
+ cmtlog "github.com/cometbft/cometbft/libs/log"
+ cmtnode "github.com/cometbft/cometbft/node"
+ "github.com/cometbft/cometbft/p2p"
+ "github.com/cometbft/cometbft/privval"
+ "github.com/cometbft/cometbft/proxy"
+ cmtlocal "github.com/cometbft/cometbft/rpc/client/local"
+ cmttypes "github.com/cometbft/cometbft/types"
+ dbm "github.com/cosmos/cosmos-db"
+ "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
+ "github.com/cosmos/cosmos-sdk/server"
+ simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
+ sdk "github.com/cosmos/cosmos-sdk/types"
+ authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+ banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+ govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
+ govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
+ minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
+ slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
+ money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+ pyramid "github.com/xpective/inpinity-pyramid/chain/x/pyramid/types"
+)
+
+type nativeDaemonPoint struct{
+ Height int64
+ BlockHash,FollowingBlockHash,AppHash,ArchivePin,GenesisRoot string
+ Settlement money.BlockSettlement
+}
+
+type NativeDaemonReview struct{
+ Schema,Network,GenesisSHA256,AppStateSHA256,ValidatorAddress,NodeID string
+ Before,After nativeDaemonPoint
+ HistoricalCheckpointReverified bool
+ SeparateIndependentOperators,PublicDaemonStarted,ProductionAuthorized bool
+}
+
+func reviewSHA(raw []byte)string{
+ sum:=sha256.Sum256(raw);return hex.EncodeToString(sum[:])
+}
+
+func boundedReviewRead(path string,limit int64)([]byte,error){
+ f,err:=os.Open(path);if err!=nil{return nil,err};defer f.Close()
+ raw,err:=io.ReadAll(io.LimitReader(f,limit+1))
+ if err!=nil{return nil,err};if len(raw)==0||int64(len(raw))>limit{return nil,fmt.Errorf("review artifact size: %s",path)}
+ return raw,nil
+}
+
+// Reuse the canonical artifact encoding and the existing full Genesis
+// validation. Only public digit artifacts are read; no user node home.
+func nativeDaemonPyramid()(*pyramid.GenesisState,error){
+ dir:=filepath.Join("..","artifacts","genesis")
+ raw,err:=boundedReviewRead(filepath.Join(dir,"manifest.json"),65536);if err!=nil{return nil,err}
+ var manifest struct{
+  SchemaVersion uint32 `json:"schema_version"`
+  N uint64 `json:"N"`
+  Rows uint64 `json:"genesis_complete_rows"`
+  Slots uint64 `json:"genesis_slot_count"`
+  Pi string `json:"pi_dec_sha256"`
+  Phi string `json:"phi_dec_sha256"`
+ }
+ if err=json.Unmarshal(raw,&manifest);err!=nil{return nil,err}
+ if manifest.SchemaVersion!=1||manifest.N!=1000000||manifest.Rows!=1000||manifest.Slots!=1000000{
+  return nil,fmt.Errorf("native daemon Genesis artifact identity")
+ }
+ pi,err:=boundedReviewRead(filepath.Join(dir,"pi_dec.bin.gz"),int64(pyramid.MaxGenesisCompressedBytes));if err!=nil{return nil,err}
+ phi,err:=boundedReviewRead(filepath.Join(dir,"phi_dec.bin.gz"),int64(pyramid.MaxGenesisCompressedBytes));if err!=nil{return nil,err}
+ ph,err:=hex.DecodeString(manifest.Pi);if err!=nil{return nil,err}
+ fh,err:=hex.DecodeString(manifest.Phi);if err!=nil{return nil,err}
+ root,err:=hex.DecodeString(money.GenesisRoot);if err!=nil{return nil,err}
+ state:=&pyramid.GenesisState{SchemaVersion:1,PiIntegerPart:"3",PhiIntegerPart:"1",
+  GenesisCompleteRows:1000,GenesisSlotCount:1000000,PiDigitsGzip:pi,PhiDigitsGzip:phi,
+  PiDigitsUncompressedLength:manifest.N,PhiDigitsUncompressedLength:manifest.N,
+  PiDigitsSha256:ph,PhiDigitsSha256:fh,GenesisSlotRoot:root}
+ if _,err=pyramid.ValidateGenesisState(state);err!=nil{return nil,err}
+ return state,nil
+}
+
+func nativeDaemonGenesis(pub cmttypes.GenesisValidator)([]byte,error){
+ p,err:=nativeDaemonPyramid();if err!=nil{return nil,err}
+ var raw []byte
+ err=withNativeRelease(func(a *App)error{
+  key:=secp256k1.GenPrivKey()
+  owner:=sdk.AccAddress(key.PubKey().Address())
+  unit:=sdkmath.NewInt(1000000000000000000)
+  coins:=func(n int64)sdk.Coins{return sdk.NewCoins(sdk.NewCoin("uinpi",unit.MulRaw(n)))}
+  vals:=cmttypes.NewValidatorSet([]*cmttypes.Validator{cmttypes.NewValidator(pub.PubKey,pub.Power)})
+  state,err:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),vals,
+   []authtypes.GenesisAccount{authtypes.NewBaseAccount(owner,key.PubKey(),0,0)},
+   banktypes.Balance{Address:owner.String(),Coins:coins(10)})
+  if err!=nil{return err}
+  var mg minttypes.GenesisState
+  if err=a.AppCodec().UnmarshalJSON(state[minttypes.ModuleName],&mg);err!=nil{return err}
+  mg.Params.MintDenom="uinpi";state[minttypes.ModuleName]=a.AppCodec().MustMarshalJSON(&mg)
+  var gg govv1.GenesisState
+  if err=a.AppCodec().UnmarshalJSON(state[govtypes.ModuleName],&gg);err!=nil{return err}
+  gg.Params.MinDeposit=coins(1);gg.Params.ExpeditedMinDeposit=coins(4)
+  state[govtypes.ModuleName]=a.AppCodec().MustMarshalJSON(&gg)
+  var sg slashingtypes.GenesisState
+  if err=a.AppCodec().UnmarshalJSON(state[slashingtypes.ModuleName],&sg);err!=nil{return err}
+  cons:=sdk.ConsAddress(pub.PubKey.Address())
+  sg.SigningInfos=[]slashingtypes.SigningInfo{{Address:cons.String(),
+   ValidatorSigningInfo:slashingtypes.NewValidatorSigningInfo(cons,1,0,time.Unix(0,0).UTC(),false,0)}}
+  state[slashingtypes.ModuleName]=a.AppCodec().MustMarshalJSON(&sg)
+  state["pyramid"]=a.AppCodec().MustMarshalJSON(p)
+  raw,err=json.Marshal(state);if err!=nil{return err}
+  return a.validateNativeReviewGenesis(&abci.RequestInitChain{ChainId:nativeReleaseNetwork,InitialHeight:1,AppStateBytes:raw})
+ })
+ return raw,err
+}
+
+func reviewNodeConfig(home string)*cmtcfg.Config{
+ cfg:=cmtcfg.DefaultConfig().SetRoot(home)
+ cfg.Moniker="disposable-native-review"
+ cfg.DBBackend="goleveldb"
+ cfg.RPC.ListenAddress="";cfg.RPC.GRPCListenAddress="";cfg.RPC.PprofListenAddress="";cfg.RPC.Unsafe=false
+ cfg.P2P.ListenAddress="tcp://127.0.0.1:0";cfg.P2P.ExternalAddress=""
+ cfg.P2P.PexReactor=false;cfg.P2P.Seeds="";cfg.P2P.PersistentPeers=""
+ cfg.Instrumentation.Prometheus=false;cfg.StateSync.Enable=false
+ cfg.TxIndex.Indexer="null"
+ cfg.Consensus.CreateEmptyBlocks=true;cfg.Consensus.TimeoutCommit=500*time.Millisecond
+ cfg.Consensus.SkipTimeoutCommit=false
+ return cfg
+}
+
+// Capture a historical SDK state and the actual H/H+1 signed CometBFT
+// headers. H+1 commits the AppHash after H. The validator set is pinned
+// to the disposable Genesis public key, not an independently operated network.
+func daemonPoint(ctx context.Context,a *App,rpc *cmtlocal.Local,h int64,vals *cmttypes.ValidatorSet)(nativeDaemonPoint,error){
+ var out nativeDaemonPoint
+ commits:=make([]*cmttypes.SignedHeader,0,2)
+ for _,height:=range []int64{h,h+1}{
+  c,err:=rpc.Commit(ctx,&height);if err!=nil{return out,err}
+  sh:=c.SignedHeader
+  if sh.Header==nil||sh.Commit==nil||sh.Height!=height||sh.ChainID!=nativeReleaseNetwork||
+   !bytes.Equal(sh.ValidatorsHash,vals.Hash())||!bytes.Equal(sh.NextValidatorsHash,vals.Hash())||
+   !bytes.Equal(sh.Hash(),sh.Commit.BlockID.Hash){return out,fmt.Errorf("signed header identity")}
+  if err=vals.VerifyCommit(nativeReleaseNetwork,sh.Commit.BlockID,height,sh.Commit);err!=nil{return out,err}
+  commits=append(commits,&sh)
+ }
+ first,following:=commits[0],commits[1]
+ if !bytes.Equal(following.LastBlockID.Hash,first.Hash())||len(following.AppHash)!=32{
+  return out,fmt.Errorf("native adjacent header mismatch")
+ }
+ q,err:=a.CreateQueryContext(h,false);if err!=nil{return out,err}
+ q=q.WithChainID(nativeReleaseNetwork)
+ k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());if err!=nil{return out,err}
+ s,err:=k.VerifyBlockSettlement(q);if err!=nil{return out,err}
+ _,pin,err:=k.ExportStore(q);if err!=nil{return out,err}
+ p,err:=a.PyramidKeeper.ReadSlotSnapshot(q);if err!=nil{return out,err}
+ return nativeDaemonPoint{h,hex.EncodeToString(first.Hash()),hex.EncodeToString(following.Hash()),
+  hex.EncodeToString(following.AppHash),pin,hex.EncodeToString(p.Root[:]),s},nil
+}
+
+func waitNativeHeight(ctx context.Context,rpc *cmtlocal.Local,h int64)error{
+ ticker:=time.NewTicker(100*time.Millisecond);defer ticker.Stop()
+ for{
+  s,err:=rpc.Status(ctx)
+  if err!=nil{return err}
+  if s.NodeInfo.Network!=nativeReleaseNetwork{return fmt.Errorf("unexpected native review chain")}
+  if s.SyncInfo.LatestBlockHeight>=h&&!s.SyncInfo.CatchingUp{return nil}
+  select{case <-ctx.Done():return ctx.Err();case <-ticker.C:}
+ }
+}
+
+// RunNativeDaemonReview is a bounded, single-validator CometBFT rehearsal.
+// It takes no home, configuration, key, network or RPC input. The entire
+// directory is fresh and deleted on return. No regular daemon start API.
+func RunNativeDaemonReview()(NativeDaemonReview,error){
+ var report NativeDaemonReview
+ home,err:=os.MkdirTemp("","inpinity-native-daemon-review-");if err!=nil{return report,err}
+ defer os.RemoveAll(home)
+ cfg:=reviewNodeConfig(home);cmtcfg.EnsureRoot(home)
+ if err=cfg.ValidateBasic();err!=nil{return report,err}
+ pv:=privval.GenFilePV(cfg.PrivValidatorKeyFile(),cfg.PrivValidatorStateFile());pv.Save()
+ pub,err:=pv.GetPubKey();if err!=nil{return report,err}
+ nk,err:=p2p.LoadOrGenNodeKey(cfg.NodeKeyFile());if err!=nil{return report,err}
+ val:=cmttypes.GenesisValidator{Address:pub.Address(),PubKey:pub,Power:1}
+ raw,err:=nativeDaemonGenesis(val);if err!=nil{return report,err}
+ doc:=cmttypes.GenesisDoc{GenesisTime:time.Now().UTC(),ChainID:nativeReleaseNetwork,InitialHeight:1,
+  ConsensusParams:cmttypes.DefaultConsensusParams(),Validators:[]cmttypes.GenesisValidator{val},AppState:raw}
+ if err=doc.ValidateAndComplete();err!=nil{return report,err}
+ if err=doc.SaveAs(cfg.GenesisFile());err!=nil{return report,err}
+ if err=os.Chmod(cfg.GenesisFile(),0600);err!=nil{return report,err}
+ genesisBytes,err:=boundedReviewRead(cfg.GenesisFile(),64*1024*1024);if err!=nil{return report,err}
+ saved,err:=cmttypes.GenesisDocFromJSON(genesisBytes);if err!=nil{return report,err}
+ pin:=reviewSHA(saved.AppState)
+ report=NativeDaemonReview{Schema:"inpinity.native-daemon-review.v1",Network:nativeReleaseNetwork,
+  GenesisSHA256:reviewSHA(genesisBytes),AppStateSHA256:pin,ValidatorAddress:hex.EncodeToString(pub.Address()),NodeID:string(nk.ID())}
+ vals:=cmttypes.NewValidatorSet([]*cmttypes.Validator{cmttypes.NewValidator(pub,1)})
+ // DBs share only the newly created disposable home. Real consensus
+ // persists its private-validator last-sign state across the restart.
+ run:=func(target int64,prior *nativeDaemonPoint)(point nativeDaemonPoint,retErr error){
+  cfg=reviewNodeConfig(home)
+  now,err:=boundedReviewRead(cfg.GenesisFile(),64*1024*1024)
+  if err!=nil||!bytes.Equal(now,genesisBytes){return point,fmt.Errorf("native Genesis changed")}
+  signer:=privval.LoadFilePV(cfg.PrivValidatorKeyFile(),cfg.PrivValidatorStateFile())
+  key,err:=signer.GetPubKey();if err!=nil||!bytes.Equal(key.Address(),pub.Address()){return point,fmt.Errorf("native signer changed")}
+  nodeKey,err:=p2p.LoadNodeKey(cfg.NodeKeyFile());if err!=nil||nodeKey.ID()!=nk.ID(){return point,fmt.Errorf("native node key changed")}
+  db,err:=dbm.NewGoLevelDB("application",filepath.Join(home,"data"),nil);if err!=nil{return point,err}
+  defer db.Close()
+  n,err:=newNativeReleaseOptions(home);if err!=nil{return point,err};n.genesisPin=pin
+  err=withNativeReviewOptions(n,db,func(a *App)(retErr error){
+   ctx,cancel:=context.WithTimeout(context.Background(),60*time.Second);defer cancel()
+   node,err:=cmtnode.NewNodeWithContext(ctx,cfg,signer,nodeKey,
+    proxy.NewLocalClientCreator(server.NewCometABCIWrapper(a)),cmtnode.DefaultGenesisDocProviderFunc(cfg),
+    cmtcfg.DefaultDBProvider,cmtnode.DefaultMetricsProvider(cfg.Instrumentation),cmtlog.NewNopLogger())
+   if err!=nil{return err}
+   if err=node.Start();err!=nil{return err}
+   defer func(){if e:=node.Stop();retErr==nil&&e!=nil{retErr=e}}()
+   rpc:=cmtlocal.New(node)
+   if err=waitNativeHeight(ctx,rpc,target+2);err!=nil{return err}
+   if prior!=nil{
+    p,err:=daemonPoint(ctx,a,rpc,prior.Height,vals);if err!=nil{return err}
+    // Compare canonical JSON including every exact amount and archive pin.
+    x,_:=json.Marshal(p);y,_:=json.Marshal(prior)
+    if !bytes.Equal(x,y){return fmt.Errorf("native historical checkpoint changed after restart")}
+   }
+   point,err=daemonPoint(ctx,a,rpc,target,vals);return err
+  })
+  return point,err
+ }
+ report.Before,err=run(2,nil);if err!=nil{return report,err}
+ report.After,err=run(7,&report.Before);if err!=nil{return report,err}
+ unit:=sdkmath.NewInt(1000000000000000000)
+ if report.Before.GenesisRoot!=money.GenesisRoot||report.After.GenesisRoot!=money.GenesisRoot||
+  report.Before.Settlement.Ordinal!=1||report.After.Settlement.Ordinal!=6||
+  !report.After.Settlement.Gross.Sub(report.Before.Settlement.Gross).Equal(unit.MulRaw(500))||
+  !report.After.Settlement.Net.Sub(report.Before.Settlement.Net).Equal(unit.MulRaw(450)){
+  return report,fmt.Errorf("native signed-block settlement mismatch")
+ }
+ report.HistoricalCheckpointReverified=true
+ return report,nil
+}
