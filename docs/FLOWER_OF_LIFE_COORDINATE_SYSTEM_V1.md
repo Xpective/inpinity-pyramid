@@ -785,3 +785,8 @@ Explicit signed-head plan and reviewed source configuration select a local captu
 ### 51B. Immutable Recovery Frontier
 
 Explicit private stage verification and safe continuation retain original captured state, ciphertext and prepared nonce. Replay both recovery identities and verify existing work before completion; unreceipted artifacts require review. Local cooperating writer lock, no automatic recapture or live admission. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51b--persistent-cycle-recovery).
+
+
+### 51C. Sealed Continuity Replica
+
+Preserve original ciphertext and encrypt the exact commitment opening/work and completion receipt in a separate age capsule. Both recipients verify selected components before publication; one retained recovery identity and independently retained pins restore the selected state after source loss. Different filesystem devices are not proof of independent hardware. No live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51c--independent-recovery-replicas-candidate).

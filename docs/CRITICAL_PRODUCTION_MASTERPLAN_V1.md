@@ -2509,3 +2509,8 @@ Three related changes:
   Native snapshot/state sync, public multi-operator upgrades, and
   V2 portable proof contract remain open. No live migration or formal
   gate closure.
+
+
+### Phase 51C private recovery replica candidate
+
+51B repository 51277446739 passed; 06102f8 full Go CI passed. 51B Go ordinary bilateral IBC test failed again; fix 82027e0 on main, acceptance open. Preserve through 37f1eec. Add exact ciphertext copy, separate age-encrypted original work/opening capsule, dual-recipient replay, detached replica and cycle pins and isolated source-loss restoration. Default different filesystem device check, explicit same-device fixture, no independent physical storage proof. Real local age recovery/tamper tests added; new CI required. No live signing, activation, P0 closure or migration. F1–F6 and H1–H10 remain binding.

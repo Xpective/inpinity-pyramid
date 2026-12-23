@@ -2617,3 +2617,83 @@ synthetic observation fixture, actual local cryptography and
 replay. New CI required. Next 51C: durable independently
 selected replica verification and explicit recovery policy,
 then transaction review. F1–F6 and H1–H10 remain binding.
+
+
+### Phase 51C — Independent Recovery Replicas candidate
+
+51B 248170b repository CI 51277446739 passed. Earlier IBC
+comparison fix 06102f8 full Go CI 51275847553 passed.
+51B Go 51277446661 ordinary job failed again in the parallel
+bilateral IBC test; subsequent committed-receipt-height fix
+82027e0 is on main, acceptance pending. Preserve concurrent
+native upgrade and P0 changes through 37f1eec.
+
+**Super-Idee — Sealed Continuity Replica:** export a completed
+private cycle to a new explicitly selected protected directory.
+The original Genome ciphertext is copied byte-for-byte, not
+re-encrypted (which would invalidate the opaque commitment).
+A separate bounded native age-encrypted metadata capsule binds
+the original completion receipt, outbox work and private
+opening including the original nonce. No key, plaintext
+learning content or original source directory is copied.
+Require the independently retained original cycle pin, exact
+completed stage lineage, captured pins, work and opening binding.
+Reopen the copy and capsule with both distinct selected native
+age identities and actually replay all five selected components
+before publishing REPLICA.json. This is OR-recipient recovery,
+not threshold encryption. The receipt and detached replica pin
+are private metadata; keep the two detached pins and recovery
+identity independently. No upload or key escrow.
+
+Default export requires a destination parent on a different
+filesystem device (st_dev) from the source. This is only an
+observed filesystem distinction, NOT proof of separate physical
+hardware, independent administration or offsite availability.
+--allow-same-device-test explicitly relaxes this for fixtures;
+the receipt records the actual device comparison. Export one
+replica per explicit invocation; separate destination choices
+and their physical independence remain operator responsibilities.
+No automatic synchronization, rolling replica retention, polling
+or verification schedule. Exclusive destination, bounded
+streaming copy, file and directory fsync, ordinary failure
+cleanup of only the new destination; a process crash can leave
+an incomplete directory without a valid receipt. Protected local
+storage and TMPDIR are required because verification uses
+temporary plaintext. No secure deletion claim.
+
+From repository root:
+```bash
+python3 -B chain/scripts/knowledge_cycle_replica.py create \
+  --source PRIVATE_CYCLES/100 --destination PROTECTED_VOLUME/replica-100 \
+  --expect-cycle CYCLE_PIN --primary PRIMARY_KEYFILE --recovery RECOVERY_KEYFILE
+python3 -B chain/scripts/knowledge_cycle_replica.py verify \
+  --replica PROTECTED_VOLUME/replica-100 --expect-replica REPLICA_PIN \
+  --expect-cycle CYCLE_PIN --identity RECOVERY_KEYFILE
+python3 -B chain/scripts/knowledge_cycle_replica.py restore \
+  --replica PROTECTED_VOLUME/replica-100 --expect-replica REPLICA_PIN \
+  --expect-cycle CYCLE_PIN --identity RECOVERY_KEYFILE \
+  --destination PROTECTED_RESTORE_PARENT/NEW_RESTORE
+```
+Replica contains exactly backup.age, metadata.age, REPLICA.json.
+Verification requires only replica, two detached expected pins
+and one appropriate identity, not the original cycle or primary
+identity. Restore produces a fresh protected directory containing
+verified package/, reconstructed supported state/, original
+work/opening.json, work/work.json and CYCLE.json. This is isolated
+disaster recovery, not a reconstruction of every original stage
+file, health report or full runtime. The original work and nonce
+are unchanged. No live activation, signature, submission or
+proof of on-chain admission. A fresh linked blockchain observation
+and separate manual admission review are still required.
+
+Extend actual local age tests: create completed synthetic cycle,
+reject same-device default and wrong pin, explicitly create
+same-device fixture, require exact copied ciphertext, exclusive
+destination and private file permissions; delete only generated
+source cycle and primary key, verify and restore using recovery
+key and replica, compare exact original work/opening bytes and
+restored database, reject wrong pins and each corrupted ciphertext.
+New CI required. No claim of independent physical backup testing
+or continuous availability. Next 51D: controlled admission
+review with fresh proof, retained cycle and verified replica
+policy; no automatic live signing. F1–F6 and H1–H10 remain binding.

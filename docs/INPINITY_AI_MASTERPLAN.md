@@ -1444,3 +1444,8 @@ Explicit one-shot proof-backed orchestrator joins reviewed capture selection, co
 ### Phase 51B — Immutable Recovery Frontier
 
 Explicit stage-chain inspection and pin-gated continuation from captured, sealed, recovered or prepared state. Recheck actual package, both age recipients, health and retained opaque outbox; shared local writer lock and fail-closed orphan boundary. Never recapture or replace a prepared nonce. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51b--persistent-cycle-recovery).
+
+
+### Phase 51C — Sealed Continuity Replica
+
+Explicit completed-cycle export copies exact Genome ciphertext and encrypts the original work/opening/completion metadata separately with age. Both recipients replay the copy; independent retained replica/cycle pins and a recovery identity suffice for isolated restoration after source loss. Different filesystem device required by default, not proof of independent hardware. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51c--independent-recovery-replicas-candidate).

@@ -12,6 +12,7 @@ from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 import knowledge_cycle_orchestrator as g
 import knowledge_cycle_resume as recovery
+import knowledge_cycle_replica as replica
 from test_private_genome_cycle import report
 from test_active_coordinated_genome import fixture_args
 
@@ -150,6 +151,54 @@ class OrchestratorTests(unittest.TestCase):
         with self.assertRaises(ValueError):self.resume_cycle()
         stage.write_bytes(original)
         self.assertEqual(recovery.inspect(folder)["candidate_stage_sha256"],pin)
+
+
+    def test_encrypted_replica_survives_loss_of_source_cycle(self):
+        result=self.run_cycle()
+        source=self.output/"100"
+        root=self.root/"replicas";root.mkdir(mode=0o700)
+        target=root/"first"
+        original=(source/"outbox/100/opening.json").read_bytes()
+        original_work=(source/"outbox/100/work.json").read_bytes()
+        cipher=(source/"backup.age").read_bytes()
+        # A same-device fixture is never represented as independent storage.
+        with self.assertRaises(ValueError):
+            replica.create(source,target,result["cycle_sha256"],*self.keys)
+        with self.assertRaises(ValueError):
+            replica.create(source,target,"0"*64,*self.keys,allow_same_device=True)
+        proof=replica.create(source,target,result["cycle_sha256"],*self.keys,allow_same_device=True)
+        self.assertFalse(proof["different_source_device_observed"])
+        self.assertTrue(proof["two_recipient_replays_verified"])
+        self.assertEqual({p.name for p in target.iterdir()},{"backup.age","metadata.age","REPLICA.json"})
+        self.assertEqual((target/"backup.age").read_bytes(),cipher)
+        for file in target.iterdir():self.assertEqual(file.stat().st_mode&0o077,0)
+        self.assertNotIn(json.loads(original)["fields"][-1].encode(),(target/"REPLICA.json").read_bytes())
+        with self.assertRaises(FileExistsError):
+            replica.create(source,target,result["cycle_sha256"],*self.keys,allow_same_device=True)
+        # Simulated loss affects generated test data only.
+        shutil.rmtree(source)
+        self.keys[0].unlink()
+        pin=proof["replica_sha256"];cycle_pin=result["cycle_sha256"]
+        self.assertTrue(replica.verify(target,pin,cycle_pin,self.keys[1])["archive_replay_verified"])
+        with self.assertRaises(ValueError):replica.verify(target,"0"*64,cycle_pin,self.keys[1])
+        with self.assertRaises(ValueError):replica.verify(target,pin,"0"*64,self.keys[1])
+        dest=self.root/"isolated-restore"
+        restored=replica.verify(target,pin,cycle_pin,self.keys[1],dest)
+        self.assertTrue(restored["restored_to_isolated_directory"])
+        self.assertEqual(restored["commitment_sha256"],result["commitment_sha256"])
+        self.assertFalse(restored["chain_admission_verified"])
+        self.assertEqual((dest/"work/opening.json").read_bytes(),original)
+        self.assertEqual((dest/"work/work.json").read_bytes(),original_work)
+        self.assertTrue((dest/"state/RECOVERY_VERIFIED.json").is_file())
+        self.assertTrue((dest/"state/lessons/lessons.sqlite").is_file())
+        with self.assertRaises(FileExistsError):replica.verify(target,pin,cycle_pin,self.keys[1],dest)
+        # Corrupt each encrypted file independently; no new restore allowed.
+        for name in ("metadata.age","backup.age"):
+            file=target/name;raw=file.read_bytes();file.write_bytes(raw+b"x")
+            with self.assertRaises(ValueError):
+                replica.verify(target,pin,cycle_pin,self.keys[1],self.root/"rejected-restore")
+            self.assertFalse((self.root/"rejected-restore").exists())
+            file.write_bytes(raw)
 
 
 if __name__=="__main__":unittest.main()
