@@ -1,7 +1,7 @@
 """Bounded local journal rehearsal, not a chain keeper or custody service.
 
-One fixed policy/ordinal; no rollover or funding API. All routes share one
-budget. SQLite serializes writers; external head pin detects rollback of
+V1 fixed policy/ordinal; V2 projected ordinal advancement and split fees.
+All routes share one budget. SQLite serializes writers; external head pin detects rollback of
 the local journal. No signature, authenticated observations or consensus.
 """
 from dataclasses import asdict
@@ -15,6 +15,7 @@ from hybrid_liquidity_policy import (Controller, GlobalBudget, WINDOW, CONFIRMAT
 from hybrid_liquidity_study import RATES, PPM
 from liquidity_study import FEE_BPS
 from liquidity_study import Pool, check
+import hybrid_liquidity_profile as profile
 
 MAX_ENTRIES = 256
 DOMAIN = b"inpinity.hybrid.offline-journal.v1\x00"
@@ -45,6 +46,8 @@ def config(pools, budget, controller, ordinal, *, approved=False):
 
 
 def apply(cfg, pools, budget, command):
+    if cfg.get("schema") == profile.SCHEMA:
+        return profile.apply(cfg, pools, budget, command)
     if set(command) != {"id", "route", "amount", "minimum"}:
         raise ValueError("invalid command")
     op = command["id"]
@@ -66,15 +69,21 @@ def apply(cfg, pools, budget, command):
     return new_pools, updated, receipt
 
 
+def starting_state(cfg):
+    if cfg.get("schema") == profile.SCHEMA:
+        return profile.initial(cfg)
+    pools = {k: Pool(**v) for k, v in cfg["pools"].items()}
+    budget = GlobalBudget(**cfg["budget"])
+    if config(pools, budget, Controller(**cfg["controller"]), cfg["ordinal"],
+              approved=cfg["approved"]) != cfg:
+        raise ValueError("policy or genesis configuration mismatch")
+    return pools, budget
+
+
 def initialize(path, cfg):
     """Exclusive fresh local fixture; return separately retained genesis pin."""
     path = Path(path)
-    pools = {k: Pool(**v) for k, v in cfg["pools"].items()}
-    rebuilt = config(pools, GlobalBudget(**cfg["budget"]),
-                     Controller(**cfg["controller"]), cfg["ordinal"],
-                     approved=cfg["approved"])
-    if rebuilt != cfg:
-        raise ValueError("invalid configuration")
+    starting_state(cfg)
     with path.open("xb"):
         pass
     db = sqlite3.connect(path)
@@ -96,11 +105,7 @@ def replay(db, genesis_pin):
     cfg = json.loads(rows[0][0])
     if digest(cfg) != genesis_pin:
         raise ValueError("genesis pin mismatch")
-    pools = {k: Pool(**v) for k, v in cfg["pools"].items()}
-    budget = GlobalBudget(**cfg["budget"])
-    if config(pools, budget, Controller(**cfg["controller"]), cfg["ordinal"],
-              approved=cfg["approved"]) != cfg:
-        raise ValueError("policy or genesis configuration mismatch")
+    pools, budget = starting_state(cfg)
     head = genesis_pin
     seen = set()
     rows = db.execute("SELECT seq, op, command, receipt, head FROM journal "
