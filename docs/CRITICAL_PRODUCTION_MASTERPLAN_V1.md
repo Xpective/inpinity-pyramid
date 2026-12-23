@@ -4174,3 +4174,8 @@ Python and JS fail-closed coverage tests added. CI still pending.
 ### Phase 52D.5E two-peer policy evidence
 
 52D.5D integrated as 995cddf. 52D.5C repository 51422001540 passed; native network/snapshot jobs passed, isolated AI network pending. Ordinary Go failed nativegenesisbuild artifact path; fix explicit chain cwd. Add dual verified policy observation and private head same-state binding, five signed disposable policy states, mixed-root rejection. New CI required. No manual scoped outbox authorization, independent trust, production activation or migration. F1–F6 and H1–H10 binding.
+
+
+### T2.6–T2.8 — actual SDK bank rehearsal candidate, integer buy core and signed risk ladder (23.12.2026)
+
+See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). b900065 Go CI failed only at old four-slot builder relative Genesis path; normal tests/vet/build and other jobs passed. Current main already corrects builder to ../artifacts/genesis; rerun pending. Actual isolated SDK BankKeeper test candidate uses synthetic assets, grouped reward ordinals, all three A buckets, atomic buy/fee/vault/budget transfers and rollback; authored, not executed. Exact independent Python 100/1000 quote vectors and local standalone Go buy/risk tests passed with seven matching Git blobs. Signed snapshot risk ladder implements all five tiers and current depth checks; not a Merkle/AppHash proof or integrated native authorization. Later CI, signed membership proofs, actual isolated SDK test execution, persistent settlement and independent review remain open. No live changes, economic activation or formal gate closure; 69 requirements retained.
