@@ -72,5 +72,20 @@ class CanonicalDigitsTest(unittest.TestCase):
             with patch.object(d,"compute",return_value=(actual[0][:1002000],actual[1][:1002000])):
                 with self.assertRaisesRegex(ValueError,"digits differ"):
                     d.verify_registry(synthetic,fake)
+            # Compute the expanded actual prefix once, exercise atomic pinned
+            # append and independently replay all segments from that prefix.
+            expanded=d.compute(1003**2)
+            with patch.object(d,"compute",return_value=expanded):
+                growth=d.extend(p,pin,1003)["body"]
+                next_pin=growth["registry"]["cursor_sha256"]
+                self.assertEqual(growth["first"],1004005)
+                self.assertEqual(growth["last"],1006009)
+                self.assertEqual(growth["manifest"]["previous"],d.digest(out["manifest"]))
+                self.assertEqual(growth["registry"]["cursor"]["segments"],2)
+                self.assertEqual(d.verify_registry(p,next_pin)["body"]["last_verified_slot"],"1006009")
+                stable=p.read_bytes()
+                for stale,rows in ((pin,1004),(next_pin,1003),(next_pin,1049)):
+                    with self.assertRaises(ValueError):d.extend(p,stale,rows)
+                self.assertEqual(stable,p.read_bytes())
             print("Canonical extension census",{"last":out["last"],"root":out["manifest"]["range_root"],
                   "qualifying_slots":out["qualifying_slots"],"cursor_sha256":out["registry"]["cursor_sha256"]},flush=True)

@@ -4,6 +4,8 @@ package app
 
 import(
  "context"
+ "crypto/ed25519"
+ "sort"
  "encoding/hex"
  "encoding/json"
  "fmt"
@@ -57,6 +59,15 @@ func nativeRangeCommitment(t *testing.T,scheduled bool){
  saved,err:=cmttypes.GenesisDocFromJSON(genesis);require.NoError(t,err)
  vals:=cmttypes.NewValidatorSet([]*cmttypes.Validator{cmttypes.NewValidator(pub,1)})
  var point,prior nativeDaemonPoint
+ // Test-only deterministic committee keys. This is not a real governance set.
+ keys:=map[string]ed25519.PrivateKey{}
+ authority:=rangestore.ReviewAuthority{Chain:nativeReleaseNetwork,GenesisSHA256:reviewSHA(genesis),Epoch:1,Threshold:2}
+ for i:=byte(1);i<=3;i++{seed:=make([]byte,32);seed[0]=i;k:=ed25519.NewKeyFromSeed(seed);pub:=hex.EncodeToString(k.Public().(ed25519.PublicKey));keys[pub]=k;authority.Keys=append(authority.Keys,pub)}
+ sort.Strings(authority.Keys)
+ authorityPin,err:=authority.Pin();require.NoError(t,err)
+ cert:=rangestore.ReviewCertificate{Approval:rangestore.ReviewApproval{Chain:nativeReleaseNetwork,GenesisSHA256:authority.GenesisSHA256,AuthorityPin:authorityPin,PriorHead:rangestore.Root,ManifestPin:approved,Epoch:1,First:seg.Manifest.First,Last:seg.Manifest.Last,NotBefore:3,Expires:3}}
+ msg,err:=cert.Approval.SignBytes();require.NoError(t,err)
+ for i:=0;i<2;i++{cert.Signatures=append(cert.Signatures,rangestore.ReviewSignature{KeyIndex:i,Signature:ed25519.Sign(keys[authority.Keys[i]],msg)})}
  height:=int64(2);if scheduled{height=3}
  open:=func(fresh bool,fn func(*App,rangestore.Keeper)error){
   db,err:=dbm.NewGoLevelDB("application",filepath.Join(home,"data"),nil);require.NoError(t,err);defer db.Close()
@@ -67,8 +78,15 @@ func nativeRangeCommitment(t *testing.T,scheduled bool){
    ctx=ctx.WithChainID(nativeReleaseNetwork)
    if err:=k.Append(ctx,rangestore.Root,rangestore.Root,seg);err==nil{return fmt.Errorf("wrong approval accepted")}
    c,err:=k.Cursor(ctx);if err!=nil{return err};if c.Last!=1000000||c.Segments!=0{return fmt.Errorf("failed admission mutated cursor")}
-   if err=k.Append(ctx,rangestore.Root,approved,seg);err!=nil{return err}
-   if err=k.Append(ctx,rangestore.Root,approved,seg);err==nil{return fmt.Errorf("replay accepted")}
+   if scheduled{
+    bad:=cert;bad.Signatures=cert.Signatures[:1]
+    if err=k.AppendReviewed(ctx,authority,authorityPin,bad,seg);err==nil{return fmt.Errorf("minority approval accepted")}
+    if err=k.AppendReviewed(ctx,authority,authorityPin,cert,seg);err!=nil{return err}
+    if err=k.AppendReviewed(ctx,authority,authorityPin,cert,seg);err==nil{return fmt.Errorf("certificate replay accepted")}
+   }else{
+    if err=k.Append(ctx,rangestore.Root,approved,seg);err!=nil{return err}
+    if err=k.Append(ctx,rangestore.Root,approved,seg);err==nil{return fmt.Errorf("replay accepted")}
+   }
    return nil
   }
   n.reviewInitHook=func(ctx sdk.Context)error{
@@ -104,9 +122,12 @@ func nativeRangeCommitment(t *testing.T,scheduled bool){
   _,err=k.Score(q,1004005);require.Error(t,err)
   require.Equal(t,rangestore.Root,point.GenesisRoot);require.Equal(t,uint64(height-1),point.Settlement.Ordinal)
   if scheduled{
+   receipt,err:=k.ReadReviewAdmission(q,approved,authorityPin);require.NoError(t,err);require.Equal(t,height,receipt.Height)
+   score,err:=k.ReviewRarityAt(q,1000001,authorityPin);require.NoError(t,err);require.False(t,score.EconomicRights);require.Equal(t,"future_candidate_no_entitlement",score.Status)
    before,err:=a.CreateQueryContext(height-1,false);require.NoError(t,err);before=before.WithChainID(nativeReleaseNetwork)
    cursor,err:=k.Cursor(before);require.NoError(t,err);require.Equal(t,rangestore.Cursor{Last:1000000,Head:rangestore.Root},cursor)
    _,err=k.Score(before,1000001);require.Error(t,err)
+   _,err=k.ReadReviewAdmission(before,approved,authorityPin);require.Error(t,err)
    require.Equal(t,"100000000000000000000",point.Settlement.Gross.Sub(prior.Settlement.Gross).String())
    require.Equal(t,"90000000000000000000",point.Settlement.Net.Sub(prior.Settlement.Net).String())
   }

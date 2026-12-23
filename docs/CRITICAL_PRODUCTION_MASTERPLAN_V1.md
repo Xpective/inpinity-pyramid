@@ -2873,3 +2873,42 @@ New CI required for certificate artifact.
 ### Phase 52B admission and recovery measurement candidate
 
 52A de9ee49 repository 51285330810 passed; Go pending, native P2P follower/memo/snapshot jobs passed. Corrected 51E network drill pending. Preserve e52bf02. Add fixed-stage monotonic timings and observed block margins in actual disposable drill, local orchestrator duration and tagged SDK handler gas samples including maximum-size malformed witness. New CI required; no worst-case guarantee, consensus clock, fee change, production authority, P0 closure or migration. F1–F6 and H1–H10 remain binding.
+
+
+### Certification 18 — reviewed range certificates, incremental canonical append, rarity separation
+
+Base db09f8b: complete repository and Go CI succeeded (51287533240,
+51287533553), including scheduled range commitment. Earlier e48f057
+Go failure was in source-bound supply certificate assembly, not in
+the range test; current base is green. Preserve parallel AI gas and
+knowledge-cycle evidence.
+
+Three related changes:
+1. Add review-only Ed25519 threshold certificates to existing
+   rangestore. Explicit externally selected authority pin, fixed
+   ordered distinct public keys, epoch, chain, exact Genesis hash,
+   prior head, manifest and interval, bounded activation window.
+   Atomic AppendReviewed writes both existing range and certificate
+   or neither; duplicate signer, insufficient quorum, invalid
+   signature, wrong pin and replay rejected. Existing Append
+   intentionally unchanged. Scheduled native H=3 fixture uses
+   deterministic 2-of-3 test keys, verifies persisted receipt and
+   no earlier admission. No real governance election, public Msg
+   or production authority. Keys are fixture-only.
+2. Extend canonical_digits.py with --extend-existing CURSOR_SHA256
+   --rows N. Recompute the full mathematical prefix with both existing
+   algorithms, compare all previous segments, append only the next
+   complete rows under the existing atomic cursor CAS. Reject stale
+   pins, shrinkage, and budget overflow. Test real row 1003 after
+   rows 1001-1002 and reverify the two-segment history. This is
+   incremental storage, not incremental Chudnovsky computation;
+   no automatic background append.
+3. ReviewRarityAt exposes the existing axis-neutral score and
+   certificate admission height, distinguishes future, reached or
+   late candidate height under Model A start=2. All results retain
+   economic rights and production authorization false. Scheduled
+   native test verifies future slot score cannot imply payout.
+   No monetary keeper or Rarity policy change, no retroactive
+   reward, no final DEC-002/003 decision.
+
+New CI pending; no public deployment, live migration or formal gate closure.

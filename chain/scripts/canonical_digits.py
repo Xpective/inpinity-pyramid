@@ -100,6 +100,48 @@ def build(path,rows):
     require(sum(histogram.values())==last-first+1,"census size")
     return {"body":report,"report_sha256":digest(report)}
 
+def verify_segments(db,cursor,pi,phi):
+    count=0
+    for raw,a,b,mp in db.execute("SELECT manifest,pi,phi,manifest_pin FROM segments ORDER BY id"):
+        m=json.loads(raw)
+        offset=m["digit_offset"];end=offset+m["count"]
+        require(a==pi[offset:end] and b==phi[offset:end],"registry digits differ from recomputation")
+        require(digest(m)==mp,"manifest pin changed")
+        count+=m["count"]
+    require(count==cursor["last"]-1000000,"prefix count")
+
+def extend(path,pin,rows):
+    """Explicit, pinned append of complete new rows; no automatic execution.
+    Recompute the full prefix with both algorithms, including old segments.
+    The existing registry append rechecks the old pin under a write lock.
+    """
+    require(type(rows) is int and 1001<=rows<=1048,"row budget")
+    last=rows**2
+    db=registry.connect(path,True)
+    try:
+        db.execute("BEGIN")
+        cursor=registry.replay(db,pin)
+        require(1000000<=cursor["last"]<last,"strictly growing complete row target required")
+        pi,phi=compute(last)
+        verify_segments(db,cursor,pi,phi)
+    finally:db.close()
+    first=cursor["last"]+1;offset=first-2
+    a,b=pi[offset:],phi[offset:]
+    report={"schema":"inpinity.canonical-append.study.v1","genesis_root":ROOT,
+            "prior_cursor_sha256":pin,"first":first,"last":last,"prefix_length":last-1,
+            "pi_prefix_sha256":r.sha(pi),"phi_prefix_sha256":r.sha(phi),"pi_sha256":r.sha(a),"phi_sha256":r.sha(b),
+            "mathematical_interval_verified":True,"separate_implementation_agreement":True,"external_source_authenticated":False}
+    observations=[{"source_id":label,"method":method,"evidence_sha256":digest({"algorithm":label,"report":report}),
+                   "pi_sha256":r.sha(a),"phi_sha256":r.sha(b)} for label,method in
+                   (("integer-chudnovsky-isqrt","exact rational interval and integer square root"),
+                    ("mpmath","separate arbitrary precision implementation"))]
+    source=registry.source_record(first,last,a,b,observations)
+    manifest=r.make(first,last,a,b,cursor["head"],digest(source))
+    new_pin=registry.append(path,pin,manifest,a,b,observations,digest(manifest))
+    report.update(manifest=manifest,registry=registry.audit(path,new_pin),onchain_registered=False,
+                  economic_rights=False,learning_mutated=False,production_authorized=False)
+    return {"body":report,"report_sha256":digest(report)}
+
 def verify_registry(path,pin):
     """Read-only recomputation; never trust a report's self-declared source flags."""
     db=registry.connect(path,True)
@@ -111,14 +153,7 @@ def verify_registry(path,pin):
         # compute() checks the archived Genesis root and every archived
         # decimal, then independently computes both extension prefixes.
         pi,phi=compute(last)
-        count=0
-        for raw,a,b,mp in db.execute("SELECT manifest,pi,phi,manifest_pin FROM segments ORDER BY id"):
-            m=json.loads(raw)
-            offset=m["digit_offset"];end=offset+m["count"]
-            require(a==pi[offset:end] and b==phi[offset:end],"registry digits differ from recomputation")
-            require(digest(m)==mp,"manifest pin changed")
-            count+=m["count"]
-        require(count==last-1000000,"prefix count")
+        verify_segments(db,cursor,pi,phi)
         body={"schema":"inpinity.canonical-prefix-review.v1","genesis_root":ROOT,
               "last_verified_slot":str(last),"complete_rows":str(r.coordinate(last)["row"]),
               "cursor_sha256":pin,"manifest_head":cursor["head"],"segments":cursor["segments"],
@@ -145,10 +180,15 @@ if __name__=="__main__":
     p.add_argument("--vectors",type=Path)
     p.add_argument("--plan-ordinal",type=int,help="read-only bounded lookahead from recomputed registry")
     p.add_argument("--lookahead-rows",type=int,default=2)
-    p.add_argument("--verify-existing",metavar="CURSOR_SHA256",help="read-only recompute existing registry; no new DB")
+    mode=p.add_mutually_exclusive_group()
+    mode.add_argument("--verify-existing",metavar="CURSOR_SHA256",help="read-only recompute existing registry; no new DB")
+    mode.add_argument("--extend-existing",metavar="CURSOR_SHA256",help="explicit append to pinned local registry to --rows")
     a=p.parse_args()
     require(a.plan_ordinal is None or a.verify_existing is not None,"planning requires pinned existing registry")
-    if a.verify_existing:
+    if a.extend_existing:
+        require(a.vectors is None,"append does not overwrite vector export")
+        report=extend(a.database,a.extend_existing,a.rows)
+    elif a.verify_existing:
         require(a.vectors is None,"verification cannot export build vectors")
         report=verify_registry(a.database,a.verify_existing)
         if a.plan_ordinal is not None:
