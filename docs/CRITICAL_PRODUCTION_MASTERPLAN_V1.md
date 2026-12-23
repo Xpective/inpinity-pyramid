@@ -2322,3 +2322,32 @@ CI pending, no P0 gate closed.
 ### Phase 50D local recovery health candidate
 
 50C 17621d1 repository 51271979923 passed; ordinary Go and both native jobs passed, isolated AI network pending at review. Preserve concurrent P0 through d04c680. Add explicit actual coordinated/age backup replay, minimal private aggregate health report and separate browser integrity-only view with real fixture and mobile/Node tests. No current live-state proof, private chain binding, learning improvement, production autonomy, P0 closure or migration. New CI required. F1–F6 and H1–H10 remain binding.
+
+
+### F6.3S-U — isolated persistent local node and native Explorer observation
+
+Base 2893d48: regular native signed block and four-process quorum outage
+steps (job 158381949997 steps 13/14) succeeded; full CI still running.
+Three changes: (1) explicit nativenode init/start in fixed new private
+home ~/.inpinity-native-local-v1, unique random chain ID, fresh keys,
+pinned Genesis and exact executable, exclusive startup lock. No reset,
+arbitrary home, key import, public RPC, Rarity Msg or automatic upgrade.
+(2) loopback-only read endpoint 27658 with a cached historical signed
+checkpoint and three server-verified memberships using existing
+daemonPoint. Strict freshness, no raw RPC forwarding. (3) opt-in
+Explorer bridge with external Genesis pin, exact integer arithmetic,
+candidate ordinal/row/position and separate Tokenomics live section;
+extension geometry remains unverified beyond genesis. No independent
+browser or bridge cryptographic verification. CI rehearses init,
+wrong pin rejection, duplicate start rejection and separate process
+restart in a disposable HOME. Linux/macOS flock path only; no Windows
+support asserted. Exact binary pin intentionally blocks rebuild upgrade;
+separate reviewed local upgrade mechanism required. A failed init leaves
+its private directory for inspection rather than deleting signing files.
+No public deployment, existing home modification, actual local user node
+start or formal gate closure. New CI pending.
+
+Merged parallel IBC 07-tendermint review d04c680: preserve its proof
+checks in daemonPoint and validate against the explicitly selected native
+chain identity. Local node observations include the same discarded-cache
+IBC client checks; no independent destination chain is claimed.

@@ -1,0 +1,40 @@
+"""Run exact local native binary in a fresh temporary HOME, twice."""
+import json,os,signal,subprocess as sp,sys,tempfile,time,urllib.request
+from pathlib import Path
+def main():
+    binary=str(Path(sys.argv[1]).resolve())
+    with tempfile.TemporaryDirectory(prefix="native-local-ci-") as home:
+        env=dict(os.environ,HOME=home)
+        def run(*args,ok=True):
+            r=sp.run([binary,*args],env=env,capture_output=True,text=True,timeout=60)
+            if (r.returncode==0)!=ok:raise RuntimeError(r.stdout+r.stderr)
+            return r.stdout
+        id=json.loads(run("init"));pin=id["GenesisSHA256"]
+        run("init",ok=False);run("start","--genesis-pin","0"*64,ok=False)
+        prior=None
+        for _ in range(2):
+            with tempfile.TemporaryFile() as logs:
+                p=sp.Popen([binary,"start","--genesis-pin",pin],env=env,stdout=logs,stderr=logs)
+                try:
+                    deadline=time.monotonic()+80
+                    while time.monotonic()<deadline:
+                        if p.poll() is not None:raise RuntimeError("native node exited")
+                        try:
+                            with urllib.request.urlopen("http://127.0.0.1:27658/v1/monetary",timeout=2) as r:v=json.load(r)
+                        except (OSError,ValueError):time.sleep(1);continue
+                        if v["GenesisSHA256"]!=pin or v["Network"]!=id["Network"]:raise ValueError("wrong native node")
+                        point=v["Point"]
+                        if prior is not None and point["Height"]<=prior["Height"]:time.sleep(1);continue
+                        assert point["MonetaryMembershipsVerified"]==3
+                        assert int(point["Settlement"]["Gross"])-int(point["Settlement"]["RegularBurned"])==int(point["Settlement"]["Net"])
+                        prior=point;break
+                    else:raise RuntimeError("native checkpoint timeout")
+                    run("start","--genesis-pin",pin,ok=False)
+                finally:
+                    if p.poll() is None:p.send_signal(signal.SIGTERM)
+                    try:p.wait(timeout=20)
+                    except sp.TimeoutExpired:p.kill();p.wait();raise
+                    logs.seek(0);print(logs.read().decode(errors="replace"))
+                assert p.returncode==0
+        print(json.dumps({"network":id["Network"],"genesis_sha256":pin,"height":prior["Height"],"local_restart":True,"production_authorized":False}))
+if __name__=="__main__":main()

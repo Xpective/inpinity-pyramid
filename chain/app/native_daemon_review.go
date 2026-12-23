@@ -175,14 +175,15 @@ func reviewNodeConfig(home string)*cmtcfg.Config{
 // to the disposable Genesis public key, not an independently operated network.
 func daemonPoint(ctx context.Context,a *App,rpc *cmtlocal.Local,h int64,vals *cmttypes.ValidatorSet)(nativeDaemonPoint,error){
  var out nativeDaemonPoint
+ network:=a.nativeRelease.network
  commits:=make([]*cmttypes.SignedHeader,0,2)
  for _,height:=range []int64{h,h+1}{
   c,err:=rpc.Commit(ctx,&height);if err!=nil{return out,err}
   sh:=c.SignedHeader
-  if sh.Header==nil||sh.Commit==nil||sh.Height!=height||sh.ChainID!=nativeReleaseNetwork||
+  if sh.Header==nil||sh.Commit==nil||sh.Height!=height||sh.ChainID!=network||
    !bytes.Equal(sh.ValidatorsHash,vals.Hash())||!bytes.Equal(sh.NextValidatorsHash,vals.Hash())||
    !bytes.Equal(sh.Hash(),sh.Commit.BlockID.Hash){return out,fmt.Errorf("signed header identity")}
-  if err=vals.VerifyCommit(nativeReleaseNetwork,sh.Commit.BlockID,height,sh.Commit);err!=nil{return out,err}
+  if err=vals.VerifyCommit(network,sh.Commit.BlockID,height,sh.Commit);err!=nil{return out,err}
   commits=append(commits,&sh)
  }
  first,following:=commits[0],commits[1]
@@ -190,7 +191,7 @@ func daemonPoint(ctx context.Context,a *App,rpc *cmtlocal.Local,h int64,vals *cm
   return out,fmt.Errorf("native adjacent header mismatch")
  }
  q,err:=a.CreateQueryContext(h,false);if err!=nil{return out,err}
- q=q.WithChainID(nativeReleaseNetwork)
+ q=q.WithChainID(network)
  k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());if err!=nil{return out,err}
  s,err:=k.VerifyBlockSettlement(q);if err!=nil{return out,err}
  lk,sk,rk,err:=money.NativeMonetaryProofKeys();if err!=nil{return out,err}

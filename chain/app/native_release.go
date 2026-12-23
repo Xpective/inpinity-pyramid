@@ -25,6 +25,7 @@ const nativeReleaseNetwork = "inpinity-native-release-review"
 // A fresh temporary home and in-memory database are allocated internally.
 type nativeReleaseOptions struct {
  home string
+ network string
  key *storetypes.KVStoreKey
  permissions []*authmodulev1.ModuleAccountPermission
  blocked []string
@@ -38,7 +39,7 @@ func (n *nativeReleaseOptions) Get(key string) any {
 }
 
 func (n *nativeReleaseOptions) monetaryConfig() money.Config {
- return money.Config{ChainID:nativeReleaseNetwork,Denom:"uinpi",Root:money.GenesisRoot,StartHeight:2}
+ return money.Config{ChainID:n.network,Denom:"uinpi",Root:money.GenesisRoot,StartHeight:2}
 }
 
 func newNativeReleaseOptions(home string)(*nativeReleaseOptions,error) {
@@ -52,7 +53,7 @@ func newNativeReleaseOptions(home string)(*nativeReleaseOptions,error) {
   blocked[name]=true
  }
  if err:=validateNativeCandidatePermissions(perms,blocked);err!=nil{return nil,err}
- n:=&nativeReleaseOptions{home:home,key:storetypes.NewKVStoreKey(money.ModuleName)}
+ n:=&nativeReleaseOptions{home:home,network:nativeReleaseNetwork,key:storetypes.NewKVStoreKey(money.ModuleName)}
  names:=make([]string,0,len(perms))
  for name:=range perms{names=append(names,name)};sort.Strings(names)
  for _,name:=range names{n.permissions=append(n.permissions,&authmodulev1.ModuleAccountPermission{Account:name,Permissions:perms[name]})}
@@ -79,7 +80,7 @@ func (n *nativeReleaseOptions) config() depinject.Config {
   money.NativeBurnDI(money.NativeBurnBindings{Key:n.key,Config:n.monetaryConfig()}),
   withModuleBasics(composeAppConfig(n.permissions,n.blocked,true)),
   depinject.Supply(mintkeeper.MintFn(func(ctx sdk.Context,_ *mintkeeper.Keeper)error{
-   if ctx.ChainID()!=nativeReleaseNetwork{return fmt.Errorf("native review chain mismatch")}
+   if ctx.ChainID()!=n.network{return fmt.Errorf("native review chain mismatch")}
    return nil
   })),
  )
@@ -92,7 +93,7 @@ func (a *App) installNativeRelease() error {
   return fmt.Errorf("invalid native release assembly")
  }
  if err:=a.RegisterStores(n.key);err!=nil{return err}
- if err:=a.registerNativeMonetary(n.key,nativeReleaseNetwork);err!=nil{return err}
+ if err:=a.registerNativeMonetary(n.key,n.network);err!=nil{return err}
  // Record only successful supported SDK transfers. No public settlement
  // message is registered; the historical roster policy remains a candidate.
  recorder,err:=eligibility.NewRecorder(n.key,a.BankKeeper,money.GenesisRoot,"uinpi",2)
@@ -125,7 +126,7 @@ func withNativeReviewOptions(n *nativeReleaseOptions,db dbm.DB,fn func(*App)erro
  oldDenom,oldPower:=sdk.DefaultBondDenom,sdk.DefaultPowerReduction
  sdk.DefaultBondDenom="uinpi";sdk.DefaultPowerReduction=sdkmath.NewInt(1000000000000000000)
  defer func(){sdk.DefaultBondDenom=oldDenom;sdk.DefaultPowerReduction=oldPower}()
- a:=New(log.NewNopLogger(),db,true,n,baseapp.SetChainID(nativeReleaseNetwork))
+ a:=New(log.NewNopLogger(),db,true,n,baseapp.SetChainID(n.network))
  return fn(a)
 }
 

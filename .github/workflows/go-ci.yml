@@ -108,6 +108,13 @@ jobs:
           name: native-network-review
           path: ${{ runner.temp }}/native-network-review.json
           if-no-files-found: error
+      - name: Persistent native local node and read-only evidence restart
+        run: |
+          DIR="$(mktemp -d)"
+          trap 'rm -rf "$DIR"' EXIT
+          go build -mod=readonly -o "$DIR/nativenode" ./cmd/nativenode
+          python -B scripts/native_local_drill.py "$DIR/nativenode"
+        timeout-minutes: 5
       - name: Inventory pinned SDK and IBC supply-changing source references
         run: |
           go run -mod=readonly ./cmd/supplypaths > "$RUNNER_TEMP/inpinity-supply-paths.json"

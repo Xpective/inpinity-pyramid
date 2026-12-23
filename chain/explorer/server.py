@@ -19,6 +19,7 @@ import sqlite3
 import slot_audit
 import live_batches
 import wallet_observation
+import native_observation
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -60,6 +61,7 @@ STATIC = {
     "/api/v1/creator/security/demo": ("chain/explorer/creator-security-demo.json", "application/json; charset=utf-8"),
     "/explorer/tokenomics.html": ("chain/explorer/tokenomics.html", "text/html; charset=utf-8"),
     "/explorer/tokenomics.js": ("chain/explorer/tokenomics.js", "text/javascript; charset=utf-8"),
+    "/explorer/native-live.js": ("chain/explorer/native-live.js", "text/javascript; charset=utf-8"),
     "/explorer/native-review.js": ("chain/explorer/native-review.js", "text/javascript; charset=utf-8"),
     "/explorer/rarity.html": ("chain/explorer/rarity.html", "text/html; charset=utf-8"),
     "/explorer/rarity.js": ("chain/explorer/rarity.js", "text/javascript; charset=utf-8"),
@@ -171,6 +173,15 @@ class Handler(BaseHTTPRequestHandler):
             return
         if parsed.scheme or parsed.netloc or parsed.query or parsed.fragment or path != parsed.path:
             self.reply_json(400, {"error": "unsupported request target"})
+            return
+        if path == "/api/v1/native/monetary":
+            if self.server.native_genesis_pin is None:
+                self.reply_json(503, {"error":"native local source not selected"});return
+            try:
+                result=native_observation.inspect(self.server.reader(27658,"/v1/monetary"),self.server.native_genesis_pin)
+                self.reply_json(200,result)
+            except (OSError,ValueError,TypeError,KeyError,AttributeError,http.client.HTTPException):
+                self.reply_json(503,{"error":"native local evidence unavailable or invalid"})
             return
         if path in ("/", "/explorer"):
             self.send_response(302)
@@ -490,7 +501,9 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False, word_coach_enabled=False, visual_memory_enabled=False, event_database=None, range_database=None, range_pin=None):
+    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False, word_coach_enabled=False, visual_memory_enabled=False, event_database=None, range_database=None, range_pin=None, native_genesis_pin=None):
+        if native_genesis_pin is not None and not re.fullmatch(r"[a-f0-9]{64}",native_genesis_pin):raise ValueError("invalid native Genesis pin")
+        self.native_genesis_pin=native_genesis_pin
         self.visual_memory_enabled = visual_memory_enabled is True
         self.word_coach_enabled = word_coach_enabled is True
         self.root = root.resolve()
@@ -520,8 +533,9 @@ def main() -> None:
     parser.add_argument("--event-database", type=Path, default=event_index.DEFAULT_DB)
     parser.add_argument("--range-database",type=Path)
     parser.add_argument("--range-pin")
+    parser.add_argument("--native-genesis-pin",help="explicit opt-in to isolated native local evidence")
     args = parser.parse_args()
-    with Server(args.port, event_database=args.event_database, range_database=args.range_database, range_pin=args.range_pin, inbox=answer_inbox.default() if args.enable_answer_inbox else None,
+    with Server(args.port, event_database=args.event_database, range_database=args.range_database, range_pin=args.range_pin, native_genesis_pin=args.native_genesis_pin, inbox=answer_inbox.default() if args.enable_answer_inbox else None,
                 research_review_enabled=args.enable_research_review,
                 word_coach_enabled=args.enable_word_coach, visual_memory_enabled=args.enable_visual_memory) as server:
         print(f"INPINITY Explorer: http://127.0.0.1:{server.server_port}/explorer/", flush=True)

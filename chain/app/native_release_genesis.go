@@ -22,7 +22,7 @@ import (
 // written. It is an additional narrow fresh-genesis guard, not a general
 // Genesis export/import contract, a supply allocation approval, or a Merkle freeze.
 func(a *App) validateNativeReviewGenesis(req *abci.RequestInitChain)error{
- if a.nativeRelease==nil||req==nil||req.ChainId!=nativeReleaseNetwork||req.InitialHeight!=1||
+ if a.nativeRelease==nil||req==nil||req.ChainId!=a.nativeRelease.network||req.InitialHeight!=1||
   len(req.AppStateBytes)==0||len(req.AppStateBytes)>64*1024*1024{
   return fmt.Errorf("native review requires fresh chain identity and height 1")
  }

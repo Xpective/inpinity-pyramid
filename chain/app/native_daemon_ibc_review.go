@@ -35,7 +35,7 @@ func verifyNativeDaemonIBC(a *App,q sdk.Context,first,following *cmttypes.Signed
  var out nativeDaemonIBCPoint
  if first==nil||following==nil||first.Header==nil||following.Header==nil||
   first.Commit==nil||following.Commit==nil||first.Height<2||
-  first.ChainID!=nativeReleaseNetwork||following.ChainID!=first.ChainID||
+  a.nativeRelease==nil||first.ChainID!=a.nativeRelease.network||following.ChainID!=first.ChainID||
   following.Height!=first.Height+1||q.BlockHeight()!=first.Height||
   len(first.AppHash)!=32||len(following.AppHash)!=32||
   !following.Time.After(first.Time)||!bytes.Equal(first.NextValidatorsHash,vals.Hash())||

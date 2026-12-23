@@ -88,6 +88,39 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/api/v1/ranges/slot/1000002")[0],503)
         self.assertEqual(self.calls,[])
 
+    def test_native_local_opt_in(self):
+        from datetime import datetime, timezone
+        from native_observation import ROOT
+        pin="a"*64
+        amounts=dict(Gross="111000000000000000000",RegularBurned="10000000000000000000",
+                     ExternalBurned="0",Net="101000000000000000000",ActualSupply="101000000000000000000",
+                     RarityHeld="0",RarityReserve="2000000000000000000")
+        doc=dict(Schema="inpinity.local-native-observation.v1",Network="inpinity-local-"+"b"*24,
+                 GenesisSHA256=pin,ObservedAt=datetime.now(timezone.utc).isoformat(),
+                 LocalSingleValidator=True,ProductionAuthorized=False,PublicRPCEnabled=False,
+                 CandidateRow=1,CandidatePosition=1,GeometryStatus="genesis_reference",
+                 Point=dict(Height=2,GenesisRoot=ROOT,MonetaryMembershipsVerified=3,
+                 **{k:"c"*64 for k in ("AppHash","BlockHash","FollowingBlockHash","ArchivePin")},
+                 Settlement=dict(Height=2,Ordinal=1,**amounts)))
+        def reader(port,path):
+            self.calls.append((port,path))
+            return doc
+        self.server.reader=reader
+        url="/api/v1/native/monetary"
+        self.assertEqual(self.request(url)[0],503)
+        self.assertEqual(self.calls,[])
+        self.server.native_genesis_pin=pin
+        status,body,_=self.request(url)
+        self.assertEqual(status,200)
+        self.assertFalse(json.loads(body)["independently_verified"])
+        self.assertEqual(self.calls,[(27658,"/v1/monetary")])
+        self.assertEqual(self.request(url,"POST")[0],405)
+        self.assertEqual(self.request(url+"?port=1")[0],400)
+        doc["CandidatePosition"]=2
+        self.assertEqual(self.request(url)[0],503)
+        self.server.native_genesis_pin="d"*64
+        self.assertEqual(self.request(url)[0],503)
+
     def test_control_center_and_wallet(self):
         self.server.root = Path(__file__).resolve().parents[2]
         for name in ("control-center.css","modules/control-center.js"):
