@@ -49,3 +49,18 @@ func TestLiquidityRiskReview(t *testing.T){
  s,e=s.Admit(o,sign(o),roster,pin,c,pool)
  if e!=nil||s.Rate!=0||s.Confirmations!=0{t.Fatal("depeg fallback",s,e)}
 }
+
+func TestMalformedRiskRecoveryFailsClosed(t *testing.T){
+ pool:=LiquidityPoolSnapshot{"500000000000000000000000000","250000000000","100000","100000"}
+ c:=LiquidityObservationContext{EndOrdinal:1200}
+ good:=LiquidityRiskReview{Cursor:&c,Rate:10000}
+ if good.Effective(1201,pool,"1000000000")!=10000{t.Fatal("valid controller")}
+ for _,bad:=range []LiquidityRiskReview{
+  {Cursor:&c,Rate:10000,Pending:31410,Confirmations:1},
+  {Cursor:&c,Rate:10000,Pending:16180,Confirmations:3},
+  {Cursor:&c,Rate:10000,Pending:16180},
+  {Cursor:&c,Rate:31410,Pending:31410,Confirmations:1},
+  {Cursor:&c,Rate:99},{Rate:10000},
+  {Cursor:&LiquidityObservationContext{EndOrdinal:1199},Rate:10000},
+ }{if bad.Effective(1201,pool,"1000000000")!=0{t.Fatal("unsafe recovered rate",bad)}}
+}

@@ -70,3 +70,19 @@ func TestLiquidityObservationSignatures(t *testing.T) {
     wrong[0].Signature=strings.Repeat("0",128)
     if verify(o,wrong,roster,pin,ctx)==nil {t.Fatal("bad signature accepted")}
 }
+
+func TestLiquidityObservationUint256Boundary(t *testing.T){
+ c:=LiquidityObservationContext{ChainID:"fixture",GenesisHash:strings.Repeat("a",64),PolicyHash:strings.Repeat("b",64),
+ PoolID:"pool",BaseDenom:"uinpi",QuoteDenom:"quote",SnapshotHash:strings.Repeat("c",64),RosterHash:strings.Repeat("d",64),EndOrdinal:100}
+ o:=LiquidityObservation{Context:c,EvidenceHash:strings.Repeat("e",64),QuoteReserve:"1",TradeNotional:"1"}
+ const maximum="115792089237316195423570985008687907853269984665640564039457584007913129639935"
+ const overflow="115792089237316195423570985008687907853269984665640564039457584007913129639936"
+ o.TradeNotional=maximum
+ if _,e:=liquidityObservationBytes(o);e!=nil{t.Fatal(e)}
+ for _,x:=range []string{overflow,strings.Repeat("9",78),"01","-1"}{
+  changed:=o;changed.TradeNotional=x
+  if _,e:=liquidityObservationBytes(changed);e==nil{t.Fatal("invalid notional",x)}
+  changed=o;changed.QuoteReserve=x
+  if _,e:=liquidityObservationBytes(changed);e==nil{t.Fatal("invalid reserve",x)}
+ }
+}

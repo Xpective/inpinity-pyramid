@@ -44,6 +44,16 @@ func liquidityDepthCeiling(y *big.Int, risk uint32)uint32{
 }
 func riskRateIndex(v uint32)int{for i,r:=range liquidityRates{if r==v{return i}};return -1}
 
+// validRiskState is shared by admission and execution review. A restored
+// malformed pending rung or cursor must not enable an old approved rate.
+func(s LiquidityRiskReview) validRiskState()bool{
+ idx:=riskRateIndex(s.Rate)
+ if idx<0||s.Confirmations>2||(s.Confirmations==0&&s.Pending!=0)||
+  (s.Confirmations>0&&(idx==4||s.Pending!=liquidityRates[idx+1])){return false}
+ if s.Cursor==nil{return s.Rate==0&&s.Pending==0&&s.Confirmations==0}
+ return s.Cursor.EndOrdinal>0&&s.Cursor.EndOrdinal%100==0
+}
+
 // Admit requires caller-selected context and a snapshot whose hash matches
 // the signed context. No independent proof of the market measurements is
 // supplied here. Persist this result atomically with the admission cursor.
@@ -51,8 +61,7 @@ func(s LiquidityRiskReview) Admit(o LiquidityObservation,sigs []LiquidityObserva
  roster LiquidityObservationRoster,pin string,expected LiquidityObservationContext,
  snapshot LiquidityPoolSnapshot)(LiquidityRiskReview,error){
  idx:=riskRateIndex(s.Rate)
- if idx<0||s.Confirmations>2||(s.Cursor==nil&&(s.Rate!=0||s.Pending!=0||s.Confirmations!=0))||
-  (s.Confirmations==0&&s.Pending!=0)||(s.Confirmations>0&&(idx==4||s.Pending!=liquidityRates[idx+1])){
+ if !s.validRiskState(){
    return s,fmt.Errorf("invalid risk state")
  }
  actual,e:=LiquiditySnapshotPin(snapshot);if e!=nil{return s,e}
@@ -62,7 +71,8 @@ func(s LiquidityRiskReview) Admit(o LiquidityObservation,sigs []LiquidityObserva
  }
  next,e:=AdvanceLiquidityObservation(s.Cursor,o,sigs,roster,pin,expected);if e!=nil{return s,e}
  result:=LiquidityRiskReview{Cursor:&next,Rate:s.Rate}
- y,_:=budgetInt(o.QuoteReserve);n,_:=budgetInt(o.TradeNotional)
+ y,e:=budgetInt(o.QuoteReserve);if e!=nil{return s,e}
+ n,e:=budgetInt(o.TradeNotional);if e!=nil{return s,e}
  risk:=o.DeviationBPS;if o.VolatilityBPS>risk{risk=o.VolatilityBPS}
  target:=uint32(0)
  if o.ActivityOK&&locked&&o.DepegBPS<=50&&liquidityDepthOK(y,n){target=liquidityDepthCeiling(y,risk)}
@@ -76,7 +86,7 @@ func(s LiquidityRiskReview) Admit(o LiquidityObservation,sigs []LiquidityObserva
 // Effective rechecks current pool liquidity and ownership. On stale or
 // invalid input it returns zero; external price/approval gates still apply.
 func(s LiquidityRiskReview) Effective(ordinal uint64,current LiquidityPoolSnapshot,input string)uint32{
- if s.Cursor==nil||ordinal<=s.Cursor.EndOrdinal||ordinal-s.Cursor.EndOrdinal>100||riskRateIndex(s.Rate)<0{return 0}
+ if !s.validRiskState()||s.Cursor==nil||ordinal<=s.Cursor.EndOrdinal||ordinal-s.Cursor.EndOrdinal>100{return 0}
  if _,e:=LiquiditySnapshotPin(current);e!=nil||current.Shares!=current.LockedShares{return 0}
  y,_:=budgetInt(current.QuoteReserve);n,e:=budgetInt(input);if e!=nil||!liquidityDepthOK(y,n){return 0}
  ceiling:=liquidityDepthCeiling(y,0);if ceiling<s.Rate{return ceiling};return s.Rate

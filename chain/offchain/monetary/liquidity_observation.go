@@ -77,6 +77,11 @@ func liquidityObservationBytes(o LiquidityObservation) ([]byte,error) {
        o.TradeNotional=="0"||o.DeviationBPS>1000000||o.DepegBPS>10000||o.VolatilityBPS>1000000 {
         return nil,fmt.Errorf("invalid observation body")
     }
+    // Decimal syntax alone permits values larger than uint256.
+    // Validate before signature admission and before risk arithmetic.
+    for _,value:=range []string{o.QuoteReserve,o.TradeNotional}{
+        if _,err:=budgetInt(value);err!=nil{return nil,err}
+    }
     return liquidityBytes(liquidityObservationDomain,o)
 }
 
