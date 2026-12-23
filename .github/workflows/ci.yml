@@ -51,6 +51,7 @@ jobs:
           python-version: "3.11"
       - run: node --check explorer/app.js
       - run: node explorer/test_frontier.js
+      - run: node --check explorer/modules/transaction-view.js && node explorer/test_transaction_view.js
       - run: node --check explorer/modules/live.js && node --check explorer/modules/ai.js
       - name: Local explorer synthetic tests
         run: python -B -m unittest discover -s chain/explorer -v

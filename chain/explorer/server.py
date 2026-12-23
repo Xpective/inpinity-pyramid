@@ -46,6 +46,7 @@ DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
 STATIC = {
     "/explorer/control-center.css": ("explorer/control-center.css", "text/css; charset=utf-8"),
     "/explorer/modules/control-center.js": ("explorer/modules/control-center.js", "text/javascript; charset=utf-8"),
+    "/explorer/modules/transaction-view.js": ("explorer/modules/transaction-view.js", "text/javascript; charset=utf-8"),
     "/explorer/knowledge-history.html": ("chain/explorer/knowledge-history.html", "text/html; charset=utf-8"),
     "/explorer/knowledge-health.js": ("chain/explorer/knowledge-health.js", "text/javascript; charset=utf-8"),
     "/explorer/knowledge-evolution.js": ("chain/explorer/knowledge-evolution.js", "text/javascript; charset=utf-8"),

@@ -1,3 +1,4 @@
+import base64
 import gzip
 import hashlib
 import http.client
@@ -163,6 +164,40 @@ class BridgeTests(unittest.TestCase):
             return {"balances":[],"pagination":{"next_key":"more"}}
         self.server.reader=partial
         self.assertEqual(self.request("/api/v1/wallet/"+address)[0],503)
+
+    def test_transaction_lookup_read_only(self):
+        self.server.root = Path(__file__).resolve().parents[2]
+        self.assertEqual(self.request("/explorer/modules/transaction-view.js")[0],200)
+        self.assertIn(b'id="control-tx-form"',self.request("/explorer/")[1])
+        raw=b"fixture transaction"
+        txid=hashlib.sha256(raw).hexdigest()
+        result={"hash":txid.upper(),"tx":base64.b64encode(raw).decode(),
+                "height":"11","index":0,"tx_result":{"code":0}}
+        def reader(port,path):
+            self.calls.append((port,path))
+            if path=="/status":
+                return {"result":{"node_info":{"id":"a"*40,"network":"inpinity-pyramid-1"},
+                    "sync_info":{"latest_block_height":"12","catching_up":False}}}
+            self.assertEqual((port,path),(26657,"/tx?hash=0x"+txid+"&prove=false"))
+            return {"result":result}
+        self.server.reader=reader
+        url="/api/v1/transaction/"+txid
+        self.assertEqual(self.request(url[:-1]+"x")[0],400)
+        self.assertEqual(self.request(url+"?port=1")[0],400)
+        self.assertEqual(self.request(url,"POST")[0],405)
+        self.assertEqual(self.calls,[])
+        for code in (0,7):
+            result["tx_result"]["code"]=code
+            status,body,_=self.request(url)
+            self.assertEqual(status,200)
+            report=json.loads(body)
+            self.assertEqual(report["code"],code)
+            self.assertTrue(report["bytes_hash_verified"])
+            self.assertFalse(report["chain_finality_proven"])
+            self.assertFalse(report["broadcast_enabled"])
+            self.assertNotIn("tx",report)
+        result["hash"]="b"*64
+        self.assertEqual(self.request(url)[0],503)
 
     def test_allowed_routes(self):
         self.assertEqual(self.request("/api/v1/status")[0], 200)
