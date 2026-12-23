@@ -5,26 +5,15 @@ import (
  "sort"
 
  sdk "github.com/cosmos/cosmos-sdk/types"
+ stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
+ money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
  ibcexported "github.com/cosmos/ibc-go/v11/modules/core/exported"
  ibctransfertypes "github.com/cosmos/ibc-go/v11/modules/apps/transfer/types"
  icahosttypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/host/types"
  icacontrollertypes "github.com/cosmos/ibc-go/v11/modules/apps/27-interchain-accounts/controller/types"
 )
 
-// ArchitectureProfile is intended only for a newly constructed disposable app.
-// It does not open a node home, read the live upgrade store or register modules.
-type ArchitectureProfile struct {
- Schema string `json:"schema"`
- Modules []string `json:"registered_modules"`
- Versions map[string]uint64 `json:"compiled_versions"`
- Genesis []string `json:"default_genesis_modules"`
- StoreProbes []string `json:"verified_store_probes"`
- AccountPermissions map[string][]string `json:"configured_module_permissions"`
- Prefix string `json:"account_prefix"`
- CoinType uint32 `json:"coin_type"`
- DefaultBondDenom string `json:"default_bond_denom"`
-}
-
+// InspectArchitecture is intended only for a newly constructed disposable app.
 func (a *App) InspectArchitecture() (ArchitectureProfile,error) {
  p:=ArchitectureProfile{Schema:"inpinity.architecture-profile.v1",Versions:map[string]uint64{},
  AccountPermissions:map[string][]string{},Prefix:sdk.GetConfig().GetBech32AccountAddrPrefix(),
@@ -45,9 +34,11 @@ func (a *App) InspectArchitecture() (ArchitectureProfile,error) {
   p.StoreProbes=append(p.StoreProbes,a.nativeRelease.key.Name())
  }
  for _,m:=range permissions{
+  if _,exists:=p.AccountPermissions[m.Account];exists{return ArchitectureProfile{},fmt.Errorf("duplicate module account configuration: %s",m.Account)}
   p.AccountPermissions[m.Account]=append([]string{},m.Permissions...)
   sort.Strings(p.AccountPermissions[m.Account])
  }
  sort.Strings(p.Modules);sort.Strings(p.Genesis);sort.Strings(p.StoreProbes)
+ if err:=validateArchitectureBoundary(p,a.nativeRelease!=nil,money.ModuleName,[]string{"transfer","gov",stakingtypes.BondedPoolName,stakingtypes.NotBondedPoolName,stakingtypes.KeyRotationFeePoolName});err!=nil{return ArchitectureProfile{},err}
  return p,nil
 }

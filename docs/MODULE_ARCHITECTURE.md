@@ -160,3 +160,30 @@ Quelle: `03b2b504aa593f76c96a29525027f1cd76a6ea3b`, `chain/app/app.go`, `chain/a
 | KI / Indexer | Kein Ersatz für Bank-, Claim- oder Konsensautorität | Signierte Evidenz ist keine alleinige Finanzfreigabe |
 
 Nächster Schritt: tatsächliche Store-/Keeper-/Msg-/Module-Account-Lesepfade pro Profil inventarisieren, dann normative DEC-002-Freigabe und Integrationstests. Keine Aktivierung aus dieser Tabelle ableiten.
+
+### P0 State Harmony — executable compiled-profile boundary (23.12.2026)
+
+Existing `InspectArchitecture` now validates the unchanged v1 JSON profile against a review-only contract. Source areas: ai, chain, citizen, creator, monetary, pyramid, subbatch, tokenfactory, validator (9). Regular compiled own modules: pyramid and chain; guarded native review adds inpinity_monetary. Candidate names and creator_fixture must remain outside both review profiles until explicit integration. The probe list is not an exhaustive store census. Duplicate configured module accounts, module/genesis/probe duplicates, absent critical core modules/genesis, core version/store drift, profile contamination and unexpected or missing mint/burn permissions are rejected. Monetary has a native review lifecycle but no complete module Genesis export/import contract; do not infer one from store recovery.
+
+```mermaid
+flowchart TD
+  A[Ordinary compiled app] --> B[SDK Bank]
+  A --> P[Pyramid and x/chain]
+  A --> M[SDK mint]
+  N[Guarded native review] --> B2[Scoped Bank ports]
+  N --> K[Monetary keeper]
+  N --> D[Legacy mint disabled]
+  K --> B2
+  B2 --> I[IBC voucher path]
+  C[Creator fixture / Tokenfactory policy] -. separate candidates .-> P
+```
+
+| Authority | Ordinary profile | Native review profile |
+|---|---|---|
+| SDK mint account | minter | present, no mint/burn permission |
+| inpinity_monetary | absent | minter/burner; sole intended native issuance path |
+| transfer | minter/burner | minter/burner; scoped voucher port, not uinpi issuance |
+| gov, bonded/not bonded pool, key rotation fee pool | burner | burner; scoped native burn DI |
+| Creator, TokenFactory, AI, Citizen | no registered account in this contract | no registered account in this contract |
+
+Source references: `app/native_release.go`, `app/native_candidate.go`, `app/ibc.go`, `x/monetary/keeper/mint_restriction.go`, `burn_di.go`, `x/creator/store/module.go`. Native mint restriction protects the app bank copy, not all prior DI copies; configured permissions do not prove runtime call coverage. Existing `cmd/supplypaths` remains the lexical inventory owner. Creator store has fixture Genesis/lifecycle; Tokenfactory policy has no native bank Msg. Future signed vertical slice must reuse Bank, preserve immutable Pyramid and settle in one cache with authoritative Creator state. DEC-002 remains open; no new state owner, migration or activation.
