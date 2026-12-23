@@ -670,3 +670,27 @@ Reproduce:
 python3 -B -m unittest discover -s chain/scripts -p 'test_hybrid_liquidity*.py' -v
 python3 -B chain/scripts/hybrid_liquidity_adaptive.py
 ```
+
+
+### T1.9–T1.11 — unified profile, reward ordinals and pinned observation evidence (23.12.2026)
+
+Base 20ba1df, concurrent main updates preserved. All 69 requirements retained. Prior CI 51422607493/51422607555 still queued at inspection; no test-run success asserted for this package.
+
+1. `chain/scripts/hybrid_liquidity_rewards.py` projects the actual existing row-boundary candidate using native_row_economy and economy_distribution.split. Variant A is taken from each actual validator split (including upstream rounding) before aggregation, with capped cumulative protocol principal and protected 70/20/10 remainder. The 100M genesis principal is counted against the proposed 15B ceiling; a configurable smaller allocation-cap remainder is an offline stress input only. Grouped epoch calculation includes partial gross-cap reward, zero reward and allocation-cap tail. No additional emission. `delta(first,last)` derives inclusive ordinal-range funding, not proof of actual chain issuance. Independent Python arithmetic executed outside repository confirms the following rounded model quantities and five small allocation-cap conservation cases.
+
+| Model years | Gross supply INPI incl. genesis | Permanent A allocations INPI excl. genesis | Hybrid 20% allocations INPI |
+|---:|---:|---:|---:|
+| 7 | 3,779,200,000 | 82,782,000 | 16,556,400 |
+| 20 | 10,612,000,000 | 236,520,000 | 47,304,000 |
+| 95 | 50,032,000,000 | 1,123,470,000 | 224,694,000 |
+| 250 | 82,884,345,900 | 1,862,647,782.75 | 372,529,556.55 |
+| 1,000 | 99,895,105,518.65 | 2,245,389,874.17 | 449,077,974.83 |
+| 10,000 | 99,966,970,080.30 | 2,247,006,826.81 | 449,401,365.36 |
+
+These are cumulative allocations, not current balances or reachable liquidity. At first boundary ordinal 499343716 the hybrid accrual remains 0.45 INPI; next ordinal 499343717 accrues 0.225 INPI. Exact amounts are retained in base units by the candidate, not rounded display values.
+
+2. `hybrid_liquidity_profile.py` defines a unified v2 test profile reusing existing Controller, fee-split settlement, reward projection and existing SQLite journal. Genesis config pins policy version, parameters, initial pools (aggregate INPI within 100M fixture cap), route-specific observation manifests and the exact reserve/LP snapshots. Observation must match completed ordinal and route state, controller remains route-specific; stale/replay/unknown evidence cannot raise subsidy. Current reserve depth and public-LP exclusion are checked. Observation pin is hash integrity/explicit selection, not an authenticated independent oracle or cryptographic proof of economic measurements. It is the externally pinned fixture manifest, not an arbitrary untrusted price claim. Real signatures, source trust, chain proofs and contemporaneous price deviation checks remain open.
+
+3. Existing `hybrid_liquidity_ledger.py` supports both V1 and V2 without replacing V1 format. V2 advances monotonically over projected reward ordinals, resets block, day (14,400 ordinals) and model-year (5,256,000 ordinals) spent counters only on forward boundaries, carries the funded balance but cannot spend beyond the actual current block/day/year allocation or per-TX cap. The current-block ceiling of 0.45 INPI initially, 0.225 after first halving, is a deliberately conservative new test candidate (not a production-approved limit); unlike earlier daily-batch studies it may force ordinary AMM execution even with a large accumulated balance. Projected post-reward availability is a fixture convention; actual SDK transaction/reward ordering must be separately reviewed. The shared budget and separate cumulative INPI/quote fees replay with all route states. This bounded local simulation has no actual wallet funding, real signing or SDK mint. Protocol quote fee candidate 5 bps on full input; same 30-bps normal reference, no buyer bonus, no sell subsidy. No automatic fee reinvestment. No epoch reset of cumulative allocation principal.
+
+`test_hybrid_liquidity_profile.py` adds regressions for exact halving and cap-tail rewards, cumulative conservation against existing native projection at six horizons, profile observation pin and snapshot mismatch, two routes, small hybrid buy, normal fallback, protocol fee assets, replay rejection, day/year rollover and recovery across halving. Existing CI wildcard picks up the suite. Repository test execution and actual SQLite recovery acceptance not yet confirmed; independent arithmetic above is a separate partial check. Current V2 uses preapproved fixture evidence and ordinal projection, not real bank reward receipts or authenticated markets. Earlier 12 adaptive paths remain a distinct daily synthetic study; no new seven-year V2 settlement result claimed. Next verify CI and reconcile any errors, then connect a versioned per-block/period budget to actual reward receipt/SDK boundaries in isolated testassets, signed evidence admission and independent price-reference review, before any T2 production-readiness claim. No formal L/LV/F/H closure, no live changes or financial authorization.
