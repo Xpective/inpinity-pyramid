@@ -10,7 +10,10 @@ import json
 from pathlib import Path
 import sqlite3
 
-from hybrid_liquidity_policy import Controller, GlobalBudget
+from hybrid_liquidity_policy import (Controller, GlobalBudget, WINDOW, CONFIRMATIONS,
+                                    LEVELS, MAX_DEPEG_BPS, MAX_DEPTH_LOSS_BPS)
+from hybrid_liquidity_study import RATES, PPM
+from liquidity_study import FEE_BPS
 from liquidity_study import Pool, check
 
 MAX_ENTRIES = 256
@@ -32,6 +35,10 @@ def config(pools, budget, controller, ordinal, *, approved=False):
     if any(type(k) is not str or not k or len(k) > 64 for k in pools):
         raise ValueError("invalid route")
     return dict(schema="inpinity.hybrid.offline-journal.v1",
+                policy=dict(version=1, window=WINDOW, confirmations=CONFIRMATIONS,
+                            levels=[list(row) for row in LEVELS], rates=list(RATES),
+                            ppm=PPM, fee_bps=FEE_BPS, max_depeg_bps=MAX_DEPEG_BPS,
+                            max_depth_loss_bps=MAX_DEPTH_LOSS_BPS),
                 pools={k: asdict(v) for k, v in pools.items()},
                 budget=asdict(budget), controller=asdict(controller),
                 ordinal=ordinal, approved=approved)
@@ -91,6 +98,9 @@ def replay(db, genesis_pin):
         raise ValueError("genesis pin mismatch")
     pools = {k: Pool(**v) for k, v in cfg["pools"].items()}
     budget = GlobalBudget(**cfg["budget"])
+    if config(pools, budget, Controller(**cfg["controller"]), cfg["ordinal"],
+              approved=cfg["approved"]) != cfg:
+        raise ValueError("policy or genesis configuration mismatch")
     head = genesis_pin
     seen = set()
     rows = db.execute("SELECT seq, op, command, receipt, head FROM journal "
