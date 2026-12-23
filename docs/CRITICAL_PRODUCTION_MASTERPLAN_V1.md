@@ -4067,3 +4067,8 @@ no network action. Tests use injected connector, no real hosts.
 Not peer authentication, firewall validation, active config verification
 or a multi-host-capable nativevalidator daemon. No config writes,
 provisioning or production authorization. Full CI pending.
+
+
+### T1.12 / T2.1–T2.2 — CI evidence, read-only SDK reward review and signed observations (23.12.2026)
+
+See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). b900065 repository CI 51421204661/job 158889990491 verified all 16 hybrid Python tests; newer unified journal CI still pending at inspection. Read-only SDK monetary settlement-derived reward review and fixture-bank tests added; candidate split is not funded vault balance and no native writes/registration. Off-chain Ed25519 observation verifier binds external roster pin, chain/genesis/policy/pool/denom/window/snapshot and evidence. Exact Git blobs independently tested locally with Go 1.23.2: signature regression PASS; signer/price truth, real state proofs and persistent admission still open. Independent local Python reconfirmed six horizons, halving and cap cases; current-block-only 0.45 INPI limit impractical for ordinary start-pool buys, retain strict fixture and evaluate separate bounded funded burst policy. Full CI, actual bank-backed receipt owner, independent evidence admission and testasset settlement remain open. No live changes, economic activation or formal gate closure. All 69 requirements retained.
