@@ -31,6 +31,7 @@ type nativeReleaseOptions struct {
  blocked []string
  rarityAuthority sdk.AccAddress // explicit private fixture only
  genesisPin string // optional exact app-state hash for pinned persistent rehearsal
+ reviewInitHook func(sdk.Context) error // private test fixture only, never populated by a CLI
 }
 
 func (n *nativeReleaseOptions) Get(key string) any {

@@ -231,7 +231,12 @@ func New(
 		if err := app.UpgradeKeeper.SetModuleVersionMap(ctx, app.ModuleManager.GetVersionMap()); err != nil {
 			return nil, err
 		}
-		return app.App.InitChainer(ctx, req)
+		result, err := app.App.InitChainer(ctx, req)
+		if err != nil { return nil, err }
+		if app.nativeRelease != nil && app.nativeRelease.reviewInitHook != nil {
+			if err := app.nativeRelease.reviewInitHook(ctx); err != nil { return nil, err }
+		}
+		return result, nil
 	})
 
 	if err := app.Load(loadLatest); err != nil {

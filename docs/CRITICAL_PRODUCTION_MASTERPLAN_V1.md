@@ -2572,3 +2572,11 @@ Three related changes:
    study carries a native anchor only when available. No astronomy
    source, consensus, economics or learning changes.
 New CI pending, no migration, public deployment or F/H gate closure.
+
+CI correction (37f1eec, job 158400188918 step 23): source worker
+panicked on SetInitChainer after BaseApp sealing. Attach a private
+native fixture-only init hook in the existing pre-Load InitChainer,
+bind the SDK scheduling callback before CometBFT initialization and
+keep the normal version map and Genesis validation. Ordinary and
+local operator profiles never set the hook. New CI pending; the
+failed two-binary test is not accepted.

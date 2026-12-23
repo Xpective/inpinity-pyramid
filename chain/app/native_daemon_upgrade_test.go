@@ -15,7 +15,6 @@ import (
  "time"
 
  sdkmath "cosmossdk.io/math"
- abci "github.com/cometbft/cometbft/abci/types"
  cmtcfg "github.com/cometbft/cometbft/config"
  cmtlog "github.com/cometbft/cometbft/libs/log"
  cmtnode "github.com/cometbft/cometbft/node"
@@ -96,20 +95,22 @@ func TestRegularNativeDaemonUpgradeBoundary(t *testing.T){
  db,err:=dbm.NewGoLevelDB("application",filepath.Join(home,"data"),nil);require.NoError(t,err);defer db.Close()
  n,err:=newNativeReleaseOptions(home);require.NoError(t,err);n.genesisPin=reviewSHA(doc.AppState)
  var snapshot nativeUpgradeSnapshot
+ // The hook must be attached before New seals BaseApp. The closure
+ // receives the keeper after construction, before CometBFT InitChain.
+ var schedule func(sdk.Context)error
+ if phase=="source"{
+  n.reviewInitHook=func(ctx sdk.Context)error{
+   if schedule==nil{return fmt.Errorf("native test schedule not bound")}
+   return schedule(ctx)
+  }
+ }
  require.NoError(t,withNativeReviewOptions(n,db,func(a *App)(retErr error){
   k,err:=money.New(n.key,a.BankKeeper,n.monetaryConfig());require.NoError(t,err)
   if phase=="source"{
    require.Zero(t,a.LastBlockHeight())
-   // A fixture-only schedule at InitChain; not a governance bypass in
-   // any runnable ordinary binary. The actual x/upgrade PreBlocker
-   // owns the activation and version map update at H.
-   a.SetInitChainer(func(ctx sdk.Context,req *abci.RequestInitChain)(*abci.ResponseInitChain,error){
-    if err:=a.validateNativeReviewGenesis(req);err!=nil{return nil,err}
-    if err:=a.UpgradeKeeper.SetModuleVersionMap(ctx,a.ModuleManager.GetVersionMap());err!=nil{return nil,err}
-    result,err:=a.App.InitChainer(ctx,req);if err!=nil{return nil,err}
-    if err=a.UpgradeKeeper.ScheduleUpgrade(ctx,upgradetypes.Plan{Name:nativeUpgradePlan,Height:nativeUpgradeHeight});err!=nil{return nil,err}
-    return result,nil
-   })
+   schedule=func(ctx sdk.Context)error{
+    return a.UpgradeKeeper.ScheduleUpgrade(ctx,upgradetypes.Plan{Name:nativeUpgradePlan,Height:nativeUpgradeHeight})
+   }
   }else{
    require.Equal(t,prior.Height,a.LastBlockHeight());require.Equal(t,prior.AppHash,hex.EncodeToString(a.LastCommitID().Hash))
    q,err:=a.CreateQueryContext(prior.Height,false);require.NoError(t,err);q=q.WithChainID(nativeReleaseNetwork)
