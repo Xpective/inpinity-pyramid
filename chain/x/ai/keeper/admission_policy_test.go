@@ -53,8 +53,8 @@ func TestPersistedAdmissionPolicyRotation(t *testing.T){
  old,err:=k.policyRevision(ctx,1);require.NoError(t,err);require.Equal(t,first,old)
  raw,err:=k.privateGenomes.Get(ctx,100);require.NoError(t,err);require.Equal(t,original,raw)
  raw,err=k.checkpoints.Get(ctx,100);require.NoError(t,err);require.Equal(t,originalPub,raw)
- // Every complete existing export uses exportLegacyKnowledgeGenesis.
- _,err=k.exportLegacyKnowledgeGenesis(ctx);require.ErrorIs(t,err,types.ErrInvalidGenesis)
+ // Untagged guard must reject export before any codec is invoked.
+ require.ErrorIs(t,k.rejectPolicyExport(ctx),types.ErrInvalidGenesis)
  _,err=k.AdmissionPolicyHead(ctx.WithChainID("other"));require.Error(t,err)
 }
 
