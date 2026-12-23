@@ -20,6 +20,7 @@ import slot_audit
 import live_batches
 import wallet_observation
 import native_observation
+import native_validator_monitor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -70,6 +71,8 @@ STATIC = {
     "/explorer/native-review.js": ("chain/explorer/native-review.js", "text/javascript; charset=utf-8"),
     "/explorer/mathematical-knowledge.html": ("chain/explorer/mathematical-knowledge.html", "text/html; charset=utf-8"),
     "/explorer/mathematical-knowledge.js": ("chain/explorer/mathematical-knowledge.js", "text/javascript; charset=utf-8"),
+    "/explorer/validator-monitor.html": ("chain/explorer/validator-monitor.html", "text/html; charset=utf-8"),
+    "/explorer/validator-monitor.js": ("chain/explorer/validator-monitor.js", "text/javascript; charset=utf-8"),
     "/explorer/mainnet-readiness.html": ("chain/explorer/mainnet-readiness.html", "text/html; charset=utf-8"),
     "/explorer/mainnet-readiness.js": ("chain/explorer/mainnet-readiness.js", "text/javascript; charset=utf-8"),
     "/explorer/research-center.html": ("chain/explorer/research-center.html", "text/html; charset=utf-8"),
@@ -187,6 +190,8 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.scheme or parsed.netloc or parsed.query or parsed.fragment or path != parsed.path:
             self.reply_json(400, {"error": "unsupported request target"})
             return
+        if path == "/api/v1/local-validator-monitor":
+            self.reply_json(200,native_validator_monitor.inspect());return
         if path == "/api/v1/mainnet-readiness":
             try:self.reply_json(200,mainnet_readiness.inspect(self.server.root))
             except (OSError,ValueError,TypeError,KeyError,UnicodeError,subprocess.SubprocessError):self.reply_json(503,{"error":"local readiness review unavailable"})

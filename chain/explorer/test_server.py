@@ -274,6 +274,19 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/explorer/mathematical-knowledge.js")[0],200)
         self.assertEqual(self.calls,[])
 
+    def test_local_validator_monitor_read_only(self):
+        self.server.root=Path(__file__).resolve().parents[2]
+        status,raw,_=self.request("/api/v1/local-validator-monitor")
+        self.assertEqual(status,200)
+        value=json.loads(raw)
+        self.assertEqual(len(value["nodes"]),4)
+        self.assertFalse(value["production_authorized"])
+        self.assertEqual(self.request("/api/v1/local-validator-monitor?home=/tmp")[0],400)
+        self.assertEqual(self.request("/api/v1/local-validator-monitor","POST")[0],405)
+        self.assertEqual(self.request("/explorer/validator-monitor.html")[0],200)
+        self.assertEqual(self.request("/explorer/validator-monitor.js")[0],200)
+        self.assertEqual(self.calls,[])
+
     def test_mainnet_readiness_local_only(self):
         self.assertEqual(self.request("/api/v1/mainnet-readiness")[0],503)
         self.server.root=Path(__file__).resolve().parents[2]

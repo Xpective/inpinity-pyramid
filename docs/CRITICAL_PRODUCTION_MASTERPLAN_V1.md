@@ -3882,3 +3882,24 @@ remain open H2 obligations. No ordinary profile or production change.
 ### Phase 52D.5A persistent AI authority candidate
 
 52D.4A 8aa8862 full CI passed (51409253363 / 51409253282); 52D.4B repository passed, native networks/snapshots passed, ordinary Go/full cold successor pending at review. Preserve fb593b2. Add independent revision-keyed policy receipts/head and internal atomic scoped dispatch, existing checkpoint-route denial if policy exists, fail-closed complete genesis export. No authenticated delegate message, policy initialization or live migration; policy archive and SDK routing remain blockers. New CI required. F1–F6 and H1–H10 binding.
+
+
+Certification 35 changes 134–135:
+- nativevalidator init/bind/start, four fixed private persistent homes,
+  locally generated independent node/consensus keys, exclusive genesis
+  and roster binding and exact executable pin, no reset/import/upgrade.
+  Same-host loopback-only P2P (27660–27663), no raw RPC or public
+  endpoints. Start checks signer identity and existing lock. Each
+  node reports historical signed checkpoint verification from the
+  existing daemonPoint function in an atomic local observation file.
+  A new CI drill uses four actual CLI processes in temporary HOME,
+  verifies common checkpoint, duplicate startup rejection and full
+  stop/restart with preserved public identities. CI pending.
+- Read-only local validator monitor on existing Explorer API and
+  Control Center, fixed homes only. Distinguishes missing, stale,
+  stopped, syncing and malformed observations. Compares same-height
+  checkpoints only; flags conflicting Genesis/roster, duplicate
+  identity, divergence, fewer than three fresh observations. Files
+  are untrusted local claims; neither remote operators, quorum nor
+  signatures independently authenticated by monitor. Unit and route
+  tests included. No production authorization or live migration.
