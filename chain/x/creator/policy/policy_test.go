@@ -93,3 +93,28 @@ func TestInvalidReview(t *testing.T) {
 	v.Now = 0
 	if _,err := Assess(v); err == nil { t.Fatal("bad time") }
 }
+
+func TestCreditEligibility365Days(t *testing.T){
+ base:=CreditEligibilityView{Now:1+Year,ActiveSince:1,AuthenticatedRegistration:true,ContinuousActivity:true,IndependentApproval:true}
+ if e:=ReviewCreditEligibility(base);e!=nil{t.Fatal(e)}
+ for _,days:=range []int64{0,364}{v:=base;v.Now=1+days*Day;if e:=ReviewCreditEligibility(v);e==nil{t.Fatal("early credit",days)}}
+ later:=base;later.Now+=Day;if e:=ReviewCreditEligibility(later);e!=nil{t.Fatal(e)}
+ for _,change:=range []func(*CreditEligibilityView){
+  func(v *CreditEligibilityView){v.AuthenticatedRegistration=false},func(v *CreditEligibilityView){v.ContinuousActivity=false},
+  func(v *CreditEligibilityView){v.IndependentApproval=false},func(v *CreditEligibilityView){v.Blocked=true},
+  func(v *CreditEligibilityView){v.HasOpenCredit=true},func(v *CreditEligibilityView){v.ActiveSince=0},
+ }{v:=base;change(&v);if e:=ReviewCreditEligibility(v);e==nil{t.Fatal("invalid eligibility",v)}}
+}
+func TestCreditPersonalRewardConservation(t *testing.T){
+ for _,v:=range []struct{c,debt string;want CreditRewardReview}{
+  {"13000000000000000000","100000000000000000000",CreditRewardReview{"6000000000000000000","6000000000000000000","1000000000000000000","94000000000000000000"}},
+  {"130000000000000000","100000000000000000000",CreditRewardReview{"60000000000000000","60000000000000000","10000000000000000","99940000000000000000"}},
+  {"13","5",CreditRewardReview{"8","5","0","0"}},
+  {"13","6",CreditRewardReview{"6","6","1","0"}},
+  {"13","0",CreditRewardReview{"13","0","0","0"}},
+  {"0","100",CreditRewardReview{"0","0","0","100"}},
+  {"1","100",CreditRewardReview{"1","0","0","100"}},
+  {"12","100",CreditRewardReview{"7","5","0","95"}},
+ }{got,e:=ReviewCreditReward(v.c,v.debt);if e!=nil||got!=v.want{t.Fatal(v,got,e)}}
+ for _,v:=range [][2]string{{"-1","1"},{"01","1"},{"1","1.0"},{"1",""},{"1","-1"}}{if _,e:=ReviewCreditReward(v[0],v[1]);e==nil{t.Fatal("bad amount",v)}}
+}

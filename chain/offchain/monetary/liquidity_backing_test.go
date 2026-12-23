@@ -45,3 +45,24 @@ func TestLiquidityLPCoverage(t *testing.T){
  ok,e=ReviewLiquidityLPCoverage(snapshot,"100000","99999")
  if e!=nil||ok{t.Fatal("public LP must not enable hybrid",ok,e)}
 }
+
+func TestLiquiditySeedWithinExistingHybrid(t *testing.T){
+ for _,v:=range []struct{gross,validator,capacity,seed,vault,net,hybrid,unreserved string;enabled bool}{
+  {"100000000000000000000","45000000000000000000","14900000000000000000000000000","1000000000000000","2250000000000000000","42750000000000000000","450000000000000000","449000000000000000",true},
+  {"100000000000000000000","45000000000000000000","14900000000000000000000000000","0","2250000000000000000","42750000000000000000","450000000000000000","450000000000000000",false},
+  {"50000000000000000000","22500000000000000000","14900000000000000000000000000","500000000000000","1125000000000000000","21375000000000000000","225000000000000000","224500000000000000",true},
+  {"25000000000000000000","11250000000000000000","14900000000000000000000000000","250000000000000","562500000000000000","10687500000000000000","112500000000000000","112250000000000000",true},
+  {"100000000000000000000","45000000000000000000","11","2","11","44999999999999999989","2","0",true},
+  {"100000000000000000000","45000000000000000000","0","0","0","45000000000000000000","0","0",true},
+  {"1","1","11","0","0","1","0","0",true},
+  {"0","0","11","0","0","0","0","0",true},
+ }{
+  got,e:=ReviewLiquiditySeed(v.gross,v.validator,v.capacity,v.enabled)
+  if e!=nil||got.SeedIntent!=v.seed||got.Vault!=v.vault||got.ValidatorNet!=v.net||got.Hybrid!=v.hybrid||got.HybridUnreserved!=v.unreserved{t.Fatal(v,got,e)}
+  baseline,e:=ReviewLiquiditySeed(v.gross,v.validator,v.capacity,false)
+  if e!=nil||got.ValidatorNet!=baseline.ValidatorNet||got.Vault!=baseline.Vault||got.RemainingCapacity!=baseline.RemainingCapacity||got.LongTerm!=baseline.LongTerm||got.Matching!=baseline.Matching{t.Fatal("seed changed existing funding",got,baseline,e)}
+ }
+ for _,v:=range [][3]string{{"100","46","11"},{"-1","0","11"},{"01","1","11"},{"100000000000000000001","45000000000000000000","11"},{"100","45","14900000000000000000000000001"}}{
+  if _,e:=ReviewLiquiditySeed(v[0],v[1],v[2],true);e==nil{t.Fatal("accepted invalid seed review",v)}
+ }
+}

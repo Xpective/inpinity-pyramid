@@ -49,10 +49,7 @@ func ReconcileLiquidityFunding(p LiquidityBudgetPolicy,s LiquidityFundingState,o
   for _,n:=range b{sum.Add(sum,n)}
   if sum.Cmp(v[8])>0{return s,fmt.Errorf("balances exceed supply")}
  }
- allocation:=budgetMin(v[2],new(big.Int).Quo(new(big.Int).Mul(v[3],big.NewInt(5)),big.NewInt(100)))
- hybrid:=new(big.Int).Quo(new(big.Int).Mul(allocation,big.NewInt(20)),big.NewInt(100))
- matching:=new(big.Int).Quo(new(big.Int).Mul(allocation,big.NewInt(10)),big.NewInt(100))
- long:=budgetSub(budgetSub(allocation,hybrid),matching)
+ allocation,long,hybrid,matching:=splitValidatorVault(v[3],v[2])
  if budgetSub(v[4],allocation).Cmp(v[9])!=0||budgetAdd(v[5],long).Cmp(v[10])!=0||
   budgetAdd(v[6],hybrid).Cmp(v[11])!=0||budgetAdd(v[7],matching).Cmp(v[12])!=0{
   return s,fmt.Errorf("actual reward transfer delta mismatch")
@@ -74,4 +71,40 @@ func ReviewLiquidityLPCoverage(snapshot LiquidityPoolSnapshot,supply,custody str
   return false,fmt.Errorf("LP supply or custody mismatch")
  }
  return s.Cmp(c)==0,nil
+}
+
+// Shared existing 5% validator / 70-20-10 split. No policy change.
+func splitValidatorVault(validator,capacity *big.Int)(allocation,long,hybrid,matching *big.Int){
+ allocation=budgetMin(capacity,new(big.Int).Quo(new(big.Int).Mul(validator,big.NewInt(5)),big.NewInt(100)))
+ hybrid=new(big.Int).Quo(new(big.Int).Mul(allocation,big.NewInt(20)),big.NewInt(100))
+ matching=new(big.Int).Quo(new(big.Int).Mul(allocation,big.NewInt(10)),big.NewInt(100))
+ long=budgetSub(budgetSub(allocation,hybrid),matching)
+ return
+}
+
+// LiquiditySeedReview is a proposed sub-allocation of the existing hybrid
+// bucket, not an additional funding source, pool balance, or spend authority.
+// It does not authenticate a reward receipt or persist a reservation.
+type LiquiditySeedReview struct {
+ Gross, ValidatorAllocation, ValidatorNet, Vault, LongTerm, Hybrid, Matching string
+ SeedIntent, HybridUnreserved, RemainingCapacity string
+}
+
+// ReviewLiquiditySeed computes at most 10 ppm of the gross reward, within
+// the funded hybrid bucket. disabled is the baseline. Do not separately
+// credit SeedIntent to the cumulative cap or budget. Any future settlement
+// must use the existing funded budget, risk, actual quote and LP checks.
+func ReviewLiquiditySeed(gross,validatorAllocation,capacity string,enabled bool)(LiquiditySeedReview,error){
+ var empty LiquiditySeedReview
+ g,e:=budgetInt(gross);if e!=nil{return empty,e}
+ v,e:=budgetInt(validatorAllocation);if e!=nil{return empty,e}
+ c,e:=budgetInt(capacity);if e!=nil{return empty,e}
+ if _,e=NewLiquidityFundingState(capacity);e!=nil{return empty,e}
+ if g.Cmp(initial)>0||v.Cmp(Split(g)["validators"])!=0{return empty,fmt.Errorf("reward allocation mismatch")}
+ allocation,long,hybrid,matching:=splitValidatorVault(v,c)
+ seed:=new(big.Int)
+ if enabled{seed=budgetMin(hybrid,new(big.Int).Quo(g,big.NewInt(100000)))}
+ return LiquiditySeedReview{Gross:g.String(),ValidatorAllocation:v.String(),ValidatorNet:budgetSub(v,allocation).String(),
+  Vault:allocation.String(),LongTerm:long.String(),Hybrid:hybrid.String(),Matching:matching.String(),
+  SeedIntent:seed.String(),HybridUnreserved:budgetSub(hybrid,seed).String(),RemainingCapacity:budgetSub(c,allocation).String()},nil
 }

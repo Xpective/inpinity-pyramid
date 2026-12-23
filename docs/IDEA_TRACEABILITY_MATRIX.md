@@ -469,3 +469,5 @@ CA02 Klarstellung: 365 Tage; 7/13 des individuellen Rewards maximaler Abzug, 6/1
 **P0 Genesis / Trust evidence:** existing scripts/genesis_merkle.py, chain/scripts/genesis_integrity.py and chain/scripts/state_compare.py hardened for canonical input and separately supplied pins. Related F1/F4/F5/H6 and ideas 179–190, 295–302, 354, 366, 377; tests authored, CI pending, no formal acceptance or new IDs.
 
 P4 evidence follow-up: 33 focused synthetic/input checks and 14 independent corpus hash/root checks passed in a local extracted-function harness. CI now explicitly invokes both previously unlisted test suites; repository CI and independent production replay remain pending.
+
+**P5 monetary review evidence:** shared existing 5%-validator vault split, optional internal Hybrid 10-ppm seed candidate, and pure CA02 365/6/1 personal credit review in existing Go packages. Independent integer invariants: 56+36 scenarios; Go CI pending. Related H1/H2/H10, LV02/LV34/LV35/LV38, CA02. No new IDs, no formal acceptance.

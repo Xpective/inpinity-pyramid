@@ -4,6 +4,7 @@ package policy
 
 import (
 	"fmt"
+	"math/big"
 	"regexp"
 )
 
@@ -105,4 +106,40 @@ func Assess(v ReviewView) (Result, error) {
 		}
 	}
 	return Result{Status:"ANNUAL_REVIEW_CANDIDATE", HasScore:true, Score:score}, nil
+}
+
+// CreditEligibilityView is a reviewed upstream snapshot, not authentication.
+// Age alone never authorizes a loan or draws from the protected LP vault.
+type CreditEligibilityView struct {
+ Now, ActiveSince int64
+ AuthenticatedRegistration, ContinuousActivity, IndependentApproval bool
+ Blocked, HasOpenCredit bool
+}
+func ReviewCreditEligibility(v CreditEligibilityView) error {
+ if v.ActiveSince<=0||v.Now<v.ActiveSince{return fmt.Errorf("invalid credit time snapshot")}
+ if v.Now-v.ActiveSince<Year||!v.AuthenticatedRegistration||!v.ContinuousActivity||!v.IndependentApproval||v.Blocked||v.HasOpenCredit{
+  return fmt.Errorf("credit review ineligible")
+ }
+ return nil
+}
+
+var creditAmountPattern=regexp.MustCompile("^(0|[1-9][0-9]{0,77})$")
+// CreditRewardReview is arithmetic only. C is the borrower's own actually
+// posted reward, never the global creator allocation or a wallet balance.
+type CreditRewardReview struct { CreatorNet, PrincipalRepayment, LiquidityContribution, Outstanding string }
+func creditAmount(s string)(*big.Int,error){
+ if !creditAmountPattern.MatchString(s){return nil,fmt.Errorf("invalid credit amount")}
+ n,_:=new(big.Int).SetString(s,10);if n.BitLen()>256{return nil,fmt.Errorf("credit amount overflow")};return n,nil
+}
+func ReviewCreditReward(personalReward,outstanding string)(CreditRewardReview,error){
+ var empty CreditRewardReview
+ c,e:=creditAmount(personalReward);if e!=nil{return empty,e}
+ debt,e:=creditAmount(outstanding);if e!=nil{return empty,e}
+ // R=min(debt,floor(6*C/13)); L=min(floor(C/13),floor(R/6)).
+ r:=new(big.Int).Quo(new(big.Int).Mul(c,big.NewInt(6)),big.NewInt(13))
+ if r.Cmp(debt)>0{r.Set(debt)}
+ l:=new(big.Int).Quo(c,big.NewInt(13))
+ limit:=new(big.Int).Quo(r,big.NewInt(6));if l.Cmp(limit)>0{l.Set(limit)}
+ net:=new(big.Int).Sub(new(big.Int).Sub(c,r),l)
+ return CreditRewardReview{net.String(),r.String(),l.String(),new(big.Int).Sub(debt,r).String()},nil
 }
