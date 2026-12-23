@@ -4054,3 +4054,16 @@ consumption before consensus may require a new disposable fixture
 if boot fails before first checkpoint. Older unprotected review
 homes fail closed, no implicit migration. This does not authorize
 public operation, independent operators or dynamic signer rotation.
+
+
+Certification 38 change 144 — private installation preflight:
+testnet_private_preflight.py rebuilds signed topology and generates
+a deterministic per-validator selected configuration profile. Compare
+exact Genesis/binary hashes and supplied TOML settings for disabled
+RPC/API/gRPC/metrics/discovery, pinned peers and private P2P bind.
+Optional explicitly confirmed TCP checks to exactly three declared
+RFC1918 peers, fixed two-second timeout, local source IP; otherwise
+no network action. Tests use injected connector, no real hosts.
+Not peer authentication, firewall validation, active config verification
+or a multi-host-capable nativevalidator daemon. No config writes,
+provisioning or production authorization. Full CI pending.

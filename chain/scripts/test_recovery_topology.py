@@ -55,3 +55,42 @@ class RecoveryTopologyTest(unittest.TestCase):
             bad=copy.deepcopy(hosts);bad[1]["private_ipv4"]=ip
             with self.assertRaises(ValueError):t.build(*args,bad)
         with self.assertRaises(ValueError):t.verify(p,"0"*64,ack)
+
+
+    def test_installation_profile_and_explicit_tcp_preflight(self):
+        import json,tempfile
+        from pathlib import Path
+        import testnet_private_preflight as f
+        import native_genesis_candidate as g
+        fixture=NativeReleaseCandidateTest()
+        doc=copy.deepcopy(fixture.doc);doc["chain_id"]="inpinity-testnet-review-abcdef123456"
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);genesis=root/"genesis.json";binary=root/"binary"
+            genesis.write_text(json.dumps(doc));binary.write_bytes(b"fixture")
+            manifest=g.inspect(genesis,binary,"b"*40);mp=manifest["manifest_sha256"]
+            reg=o.roster(manifest,mp,self.rows);rp=digest(reg)
+            att=[self.sign(o.DOMAIN,o.statement(reg,row),row) for row in reg["operators"]]
+            hosts=[{"validator_address":row["validator_address"],"private_ipv4":"10.20.0."+str(i+1),"p2p_port":27660} for i,row in enumerate(self.rows)]
+            plan=t.build(manifest,mp,self.rows,rp,att,hosts)
+            ack=[self.sign(t.DOMAIN,t.statement(plan,n),n) for n in plan["body"]["nodes"]]
+            profile=f.profile(plan,plan["plan_sha256"],ack,self.rows[0]["validator_address"])
+            b=profile["body"];pin=profile["profile_sha256"]
+            self.assertFalse(b["current_nativevalidator_supports_multi_host"])
+            def write(path,sections):
+                path.write_text("\n".join("["+name+"]\n"+"\n".join(k+" = "+json.dumps(v) for k,v in values.items()) for name,values in sections.items()))
+            config=root/"config.toml";app=root/"app.toml"
+            write(config,b["expected_config"]);write(app,b["expected_app"])
+            calls=[]
+            def connect(local,peer,timeout):
+                calls.append((local,peer["ip"],timeout));return len(calls)!=2
+            args=(profile,pin,genesis,binary,config,app)
+            result=f.preflight(*args,connect=connect)["body"];self.assertFalse(result["tcp_probe_performed"]);self.assertEqual(calls,[])
+            with self.assertRaises(ValueError):f.preflight(*args,probe=True,connect=connect)
+            result=f.preflight(*args,probe=True,confirm=True,connect=connect)["body"]
+            self.assertEqual(len(calls),3);self.assertFalse(result["all_three_tcp_connected"])
+            self.assertFalse(result["peer_identity_authenticated"]);self.assertFalse(result["deployment_authorized"])
+            bad=copy.deepcopy(b["expected_config"]);bad["rpc"]["laddr"]="tcp://0.0.0.0:26657";write(config,bad)
+            with self.assertRaises(ValueError):f.preflight(*args,probe=True,confirm=True,connect=connect)
+            self.assertEqual(len(calls),3)
+            write(config,b["expected_config"]);binary.write_bytes(b"changed")
+            with self.assertRaises(ValueError):f.preflight(*args)
