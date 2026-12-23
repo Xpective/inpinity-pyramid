@@ -3184,3 +3184,28 @@ Three changes:
 
 No registry limit change, live migration, rewards, learning writes,
 public activation or formal F/H gate closure.
+
+
+### Separate-process signed ICS-20 round-trip candidate (H2.5/H2.7/F6)
+996b710 Repository CI SUCCESS (51349996526); Go job 158642904316
+passed both bilateral HTTP and separate OS process handshake steps
+(51349996598). Full latest workflows still in progress at review.
+Preserve base 19cace1 and mathematical interval assignment and
+contribution history. Extend the actual OPEN two-worker channel with
+three successful packet cycles: 100 native base units outbound, then
+30 and 70 voucher base units returning. Signed send/recv/ack, exact
+packet and ack commitments, receipt, source commitment nonmembership
+after settlement, denomination trace, and actual duplicate NOOPs.
+Controller queries historical SDK store proofs via HTTP only; authenticate
+bank escrow, transfer module total escrow, remote voucher supply/balance
+and native Monetary ledger/supply/reserve at every checkpoint, including
+zero via nonmembership (or decoded zero). Check escrow = outstanding
+vouchers + pending transfer and ordinary issuance only. Reject tampered
+payload with absence of receipt. Report distinct eight handshake and
+nine packet receipts, six additional client updates, 18 economic points
+and 108 balance plus 108 Monetary proof observations (not necessarily
+unique keys or independent proofs). This is success-path packet relay
+across OS processes; timeout/error ack paths remain in existing passing
+same-process HTTP fixture. Standalone persistent relay journal, recovery,
+independent operators and formal supply certificate inclusion still open.
+No live migration, ordinary daemon or Genesis changes. New CI pending.

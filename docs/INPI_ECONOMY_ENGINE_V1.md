@@ -687,3 +687,10 @@ transitions, eight source memberships, sixteen client/consensus and
 twelve Monetary memberships. No connected controller SDK app; actual
 remote Msg execution and signed historical proofs. Full packet lifecycle
 across OS processes and standalone relayer remain open; CI pending.
+
+Separate-process native ICS-20 round-trip candidate extends the proven
+signed worker handshake with three success-path packet cycles (100 base
+units, return 30+70), historical bank/escrow/voucher and Monetary proofs,
+absence after acknowledgement and replay conservation. Timeout and error
+ack refunds remain covered by the same-process HTTP fixture. No live
+change; standalone relayer and journal still open. CI pending.

@@ -133,7 +133,7 @@ jobs:
         env:
           INPINITY_NATIVE_IBC_PROCESS_REPORT: ${{ runner.temp }}/native-ibc-process-review.json
         run: |
-          go test -mod=readonly -tags=native_ibc_process_review -count=1 -timeout 5m -v -run '^TestNativeIBCTwoProcessClients$' ./app
+          go test -mod=readonly -tags=native_ibc_process_review -count=1 -timeout 7m -v -run '^TestNativeIBCTwoProcessClients$' ./app
           python - "$INPINITY_NATIVE_IBC_PROCESS_REPORT" <<'PY'
           import json,sys
           r=json.load(open(sys.argv[1]))
@@ -145,9 +145,21 @@ jobs:
           assert all(h[k] is True for k in ("BothConnectionsOpen","BothChannelsOpen",
               "WrongConnectionPathRejected","WrongChannelVersionRejected","ReplayRejected",
               "NativeLedgerConserved","InitialSendSequencesVerified"))
-          assert h["PacketRelayCompleted"] is False and h["ProductionAuthorized"] is False
+          assert h["PacketRelayCompleted"] is True and h["ProductionAuthorized"] is False
+          assert r["packet_relay_completed"] is True
+          t=h["Transfers"]
+          assert len(t["Receipts"])==9 and t["PacketsSettled"]==3
+          assert t["ClientUpdates"]==6 and t["StateMemberships"]==6 and t["ClientConsensusMemberships"]==12
+          assert len(t["Points"])==18 and t["BalanceProofs"]==t["MonetaryMemberships"]==108
+          assert all(t[k] is True for k in ("BadPayloadRejected","DuplicateReceiveConserved",
+              "DuplicateAckConserved","NativeLedgerConserved","DenomTraceVerified"))
+          assert all(t[k] is False for k in ("TimeoutTested","ErrorAckTested","ProductionAuthorized"))
+          for p in t["Points"]:
+              assert int(p["Escrow"])==int(p["VoucherSupply"])+int(p["Pending"])
+          assert t["Points"][-1]["Stage"]=="fully_returned"
+          assert all(t["Points"][-1][k]=="0" for k in ("Escrow","VoucherSupply","Pending"))
           PY
-        timeout-minutes: 6
+        timeout-minutes: 8
       - name: Retain separate-process IBC evidence
         uses: actions/upload-artifact@v4
         with:
