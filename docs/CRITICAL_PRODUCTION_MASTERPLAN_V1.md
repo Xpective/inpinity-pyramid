@@ -2383,3 +2383,23 @@ python3 -B chain/explorer/server.py --port 8002 --native-genesis-pin PIN
 (with explicit pin substituted). Browse /explorer/tokenomics.html.
 No auto-start, no reset, no existing Explorer port replacement.
 Tests of preflight added to repository CI; new Go CI pending.
+
+
+### Bilateral committed IBC clients (H2.5/H2.7/F6)
+Base 0fc8773 retained, including private native local node and
+pinned Explorer observations. d04c680 repository SUCCESS; Go job
+158384329293 steps 13/14 SUCCESS (real CometBFT header and Monetary
+memberships in single and four-process review), remaining CI pending at
+review. Reuse newer private native network field, no new public network
+selector. New tagged test native_ibc_review runs two separate actual
+CometBFT engines, different fixed chain IDs, generated validators, node
+keys, funded test signers and persistent databases in one disposable
+process. Both apps constructed before consensus start to avoid SDK
+global configuration races. Each direction relays actual signed H/H+1
+headers via real signed MsgCreateClient/MsgUpdateClient through local
+RPC, rejects tampered root without advancing client, verifies three
+source Monetary memberships against destination's committed client,
+then verifies destination consensus-state membership against its own
+signed successor AppHash. Reconcile native ledgers; no packet transfer,
+full on-network handshake, independent operators or external relayer.
+No live migration or ordinary daemon change. New CI pending.

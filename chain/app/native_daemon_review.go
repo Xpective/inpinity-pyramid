@@ -102,6 +102,13 @@ func nativeDaemonGenesis(pub cmttypes.GenesisValidator)([]byte,error){
 }
 
 func nativeDaemonGenesisSet(validators []cmttypes.GenesisValidator,artifacts string)([]byte,error){
+ return nativeDaemonGenesisWithOwner(validators,artifacts,secp256k1.GenPrivKey())
+}
+
+// Private fixture constructor. The signed IBC transaction rehearsal retains
+// its newly generated funded test key; no external key input or live home.
+func nativeDaemonGenesisWithOwner(validators []cmttypes.GenesisValidator,artifacts string,key *secp256k1.PrivKey)([]byte,error){
+ if key==nil{return nil,fmt.Errorf("native review owner key required")}
  if len(validators)!=1&&len(validators)!=4{return nil,fmt.Errorf("native review validator count")}
  list:=make([]*cmttypes.Validator,0,len(validators));seen:=map[string]bool{}
  for _,v:=range validators{
@@ -111,7 +118,6 @@ func nativeDaemonGenesisSet(validators []cmttypes.GenesisValidator,artifacts str
  p,err:=nativeDaemonPyramidAt(artifacts);if err!=nil{return nil,err}
  var raw []byte
  err=withNativeRelease(func(a *App)error{
-  key:=secp256k1.GenPrivKey()
   owner:=sdk.AccAddress(key.PubKey().Address())
   unit:=sdkmath.NewInt(1000000000000000000)
   coins:=func(n int64)sdk.Coins{return sdk.NewCoins(sdk.NewCoin("uinpi",unit.MulRaw(n)))}

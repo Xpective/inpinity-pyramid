@@ -630,3 +630,9 @@ three committed Monetary memberships (ledger, bank supply, rarity reserve),
 with signature/root/path/value negative checks in discarded historical
 SDK cache. Candidate CI pending; no independently operating destination
 chain or live migration.
+
+Bilateral native client candidate: two disposable real CometBFT engines
+with distinct chain IDs and keys, signed client creation/update via
+local RPC in both directions, committed three source Monetary proofs
+and destination consensus-state membership. No packet relay or
+independent operators. CI pending.

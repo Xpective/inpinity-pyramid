@@ -102,6 +102,9 @@ jobs:
         run: |
           INPINITY_NATIVE_REVIEW_REPORT="$RUNNER_TEMP/native-network-review.json" go test -mod=readonly -tags=native_network_review -count=1 -timeout 7m -v -run '^TestRegularNativeFourProcessNetwork$' ./app
         timeout-minutes: 9
+      - name: Bilateral native CometBFT clients via signed SDK transactions
+        run: go test -mod=readonly -tags=native_ibc_review -count=1 -timeout 4m -v -run '^TestNativeBilateralCommittedIBCClients$' ./app
+        timeout-minutes: 5
       - name: Retain native network review evidence
         uses: actions/upload-artifact@v4
         with:
