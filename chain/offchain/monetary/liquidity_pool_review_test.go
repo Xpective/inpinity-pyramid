@@ -62,8 +62,19 @@ func TestFundedMicroSeedConsumesExistingBudget(t *testing.T){
   plan.Funding.RemainingCapacity!="14899999997750000000000000000"||plan.LP.Shares!="1000"||
   plan.LP.Pool.LockedShares!="1001000"{t.Fatal(plan,e)}
  post:=after;post.Hybrid=plan.Funding.Budget.Balance
- if e=VerifySeedDepositDelta(p,plan,cap,plan.LP.Pool,plan.LP.Pool.Shares,plan.LP.Pool.LockedShares,post);e!=nil{t.Fatal(e)}
- if e=VerifySeedDepositDelta(p,plan,cap,plan.LP.Pool,plan.LP.Pool.Shares,plan.LP.Pool.LockedShares,after);e==nil{t.Fatal("unspent hybrid balance")}
+ q0,q1:=SeedQuoteBalances{"1000000","2000000"},SeedQuoteBalances{"999000","2000000"}
+ verify:=func(f LiquidityFundingBalances,q SeedQuoteBalances)error{
+  return VerifySeedDepositDelta(p,plan,cap,plan.LP.Pool,plan.LP.Pool.Shares,plan.LP.Pool.LockedShares,f,q0,q)
+ }
+ if e=verify(post,q1);e!=nil{t.Fatal(e)}
+ if e=verify(after,q1);e==nil{t.Fatal("unspent hybrid balance")}
+ for _,q:=range []SeedQuoteBalances{q0,{"998999","2000000"},{"999000","2000001"},{"999001","2000000"}}{
+  if e=verify(post,q);e==nil{t.Fatal("bad quote debit or supply",q)}
+ }
+ for _,change:=range []func(*LiquidityFundingBalances){
+  func(f *LiquidityFundingBalances){f.Supply="90000000000000000001"},
+  func(f *LiquidityFundingBalances){f.Validators="42750000000000000001"},
+ }{bad:=post;change(&bad);if e=verify(bad,q1);e==nil{t.Fatal("unrelated mutation",bad)}}
  for _,v:=range []struct{enabled,approved bool;quote,custody string}{
   {false,true,"1000","1000000"},{true,false,"1000","1000000"},{true,true,"0","1000000"},
   {true,true,"999","1000000"},{true,true,"1000","999999"},

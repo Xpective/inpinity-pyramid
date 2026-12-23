@@ -94,6 +94,8 @@ type LiquiditySeedDepositReview struct{
  Funding LiquidityFundingState
  Seed LiquiditySeedReview
  LP LiquidityLPReview
+ FundedBefore LiquidityFundingBalances // funded balances immediately before LP transfer
+ PoolBefore LiquidityPoolSnapshot
 }
 func ReviewFundedSeedDeposit(p LiquidityBudgetPolicy,prior LiquidityFundingState,initialCapacity string,ordinal uint64,
  gross,validatorAllocation string,before,after LiquidityFundingBalances,pool LiquidityPoolSnapshot,
@@ -107,14 +109,39 @@ func ReviewFundedSeedDeposit(p LiquidityBudgetPolicy,prior LiquidityFundingState
  if ok,e:=ReviewLiquidityLPCoverage(pool,shares,custody);e!=nil||!ok{return empty,fmt.Errorf("seed requires full protocol LP custody")}
  lp,e:=ReviewLiquidityLPAdd(pool,shares,custody,seed.SeedIntent,quote,minimumShares,true);if e!=nil{return empty,e}
  next.Budget,e=next.Budget.Spend(p,ordinal,seed.SeedIntent);if e!=nil{return empty,e}
- return LiquiditySeedDepositReview{next,seed,lp},nil
+ return LiquiditySeedDepositReview{next,seed,lp,after,pool},nil
 }
 
-// VerifySeedDepositDelta rechecks actual LP state and post-transfer hybrid
-// bank coverage. Quote source and complete bank conservation must still
-// be checked in the future atomic adapter; this is not an executable plan.
+// SeedQuoteBalances reports a separately authorized quote account and
+// total quote-asset bank supply. All accounts must be independently bound
+// and distinct in the host, with snapshots from the same atomic context.
+type SeedQuoteBalances struct { Source, Supply string }
+
+// VerifySeedDepositDelta compares actual bank deltas against a locally
+// recomputed plan. Never accept a plan from an untrusted caller. This does
+// not prove source authorization, custody address binding or lock enforcement.
 func VerifySeedDepositDelta(p LiquidityBudgetPolicy,plan LiquiditySeedDepositReview,initialCapacity string,
- actualPool LiquidityPoolSnapshot,shares,custody string,actualFunding LiquidityFundingBalances)error{
+ actualPool LiquidityPoolSnapshot,shares,custody string,actualFunding LiquidityFundingBalances,quoteBefore,quoteAfter SeedQuoteBalances)error{
  if e:=VerifyLiquidityLPDelta(plan.LP,actualPool,shares,custody);e!=nil{return e}
- return ValidateLiquidityFundingRecovery(p,plan.Funding,initialCapacity,plan.Funding.Budget.Ordinal,actualFunding)
+ if e:=ValidateLiquidityFundingRecovery(p,plan.Funding,initialCapacity,plan.Funding.Budget.Ordinal,actualFunding);e!=nil{return e}
+ f:=plan.FundedBefore
+ if actualFunding.Validators!=f.Validators||actualFunding.LongTerm!=f.LongTerm||
+  actualFunding.Matching!=f.Matching||actualFunding.Supply!=f.Supply||quoteBefore.Supply!=quoteAfter.Supply{
+  return fmt.Errorf("unrelated balance or supply changed")
+ }
+ values:=[]string{f.Hybrid,actualFunding.Hybrid,plan.LP.Base,plan.LP.Quote,quoteBefore.Source,quoteAfter.Source,quoteBefore.Supply,
+  plan.PoolBefore.BaseReserve,actualPool.BaseReserve,plan.PoolBefore.QuoteReserve,actualPool.QuoteReserve,
+  f.Validators,f.LongTerm,f.Matching,f.Supply}
+ v:=make([]*big.Int,len(values))
+ for i,raw:=range values{n,e:=budgetInt(raw);if e!=nil{return e};v[i]=n}
+ if v[2].Sign()==0||v[3].Sign()==0||budgetSub(v[0],v[2]).Cmp(v[1])!=0||
+  budgetSub(v[4],v[3]).Cmp(v[5])!=0||budgetAdd(v[7],v[2]).Cmp(v[8])!=0||
+  budgetAdd(v[9],v[3]).Cmp(v[10])!=0||budgetAdd(v[4],v[9]).Cmp(v[6])>0||
+  budgetAdd(v[5],v[10]).Cmp(v[6])>0{
+  return fmt.Errorf("seed source or pool delta mismatch")
+ }
+ others:=budgetAdd(budgetAdd(v[11],v[12]),v[13])
+ if budgetAdd(others,budgetAdd(v[0],v[7])).Cmp(v[14])>0||
+  budgetAdd(others,budgetAdd(v[1],v[8])).Cmp(v[14])>0{return fmt.Errorf("base balances exceed supply")}
+ return nil
 }
