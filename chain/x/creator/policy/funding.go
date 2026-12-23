@@ -136,7 +136,7 @@ func ReviewMaintenance(now,lastVerified int64,verified bool)(string,error){
  if now<=0||lastVerified<=0||lastVerified>now{return "",fmt.Errorf("invalid maintenance time")}
  if !verified{return "EVIDENCE_REQUIRED",nil}
  age:=now-lastVerified
- switch{case age>=180*Day:return "FUTURE_SUPPORT_REVIEW_180";case age>=90*Day:return "FUTURE_SUPPORT_REVIEW_90";case age>=60*Day:return "WARNING_60";case age>=30*Day:return "CHECKPOINT_30";default:return "CURRENT"}
+ switch{case age>=180*Day:return "FUTURE_SUPPORT_REVIEW_180",nil;case age>=90*Day:return "FUTURE_SUPPORT_REVIEW_90",nil;case age>=60*Day:return "WARNING_60",nil;case age>=30*Day:return "CHECKPOINT_30",nil;default:return "CURRENT",nil}
 }
 
 // CreditDrawBalances is the actual separately bound principal account,
