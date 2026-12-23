@@ -258,4 +258,73 @@ class OrchestratorTests(unittest.TestCase):
                 admission.review(evidence,expected_review=first["review_sha256"],**kwargs)
 
 
+    def test_scoped_review_preserves_original_work_and_binds_operator(self):
+        from copy import deepcopy
+        from knowledge_scoped_admission import address_hex, SCHEMA
+        principal="inpi1qyqszqgpqyqszqgpqyqszqgpqyqszqgpl478c4"
+        operator="inpi1qgpqyqszqgpqyqszqgpqyqszqgpqyqszw3cznr"
+        other="inpi1qvpsxqcrqvpsxqcrqvpsxqcrqvpsxqcr0perez"
+        self.assertEqual(address_hex(principal),"01"*20)
+        self.assertEqual(address_hex(operator),"02"*20)
+        with self.assertRaises(ValueError):address_hex(operator[:-1]+"q")
+        initial=dict(report(),authority=principal)
+        completed=g.run(initial,"",g.cycle.plan(initial,"")["plan_sha256"],
+                        root=self.output,config=self.config,expected_config=self.config_pin,
+                        primary=self.keys[0],recovery=self.keys[1])
+        source=self.output/"100";target=self.root/"replica"
+        replica_pin=replica.create(source,target,completed["cycle_sha256"],*self.keys,allow_same_device=True)["replica_sha256"]
+        now=datetime(2026,1,1,12,0,tzinfo=timezone.utc)
+        signed_time=(now-timedelta(seconds=10)).isoformat()
+        evidence=[{"entries":[{"commit":{"signed_header":{"header":{"time":signed_time}}}}]}]*2
+        policy_evidence=[dict(e,head={},current={},previous={}) for e in evidence]
+        linked=dict(report(115),authority=principal,anchor="b"*64,anchor_height=102)
+        policy=dict(linked,principal_hex=address_hex(principal),
+                    policy_head_verified_relative_to_anchor=True,latest_policy_transition_verified=True,
+                    policy_namespace_empty_verified_relative_to_anchor=False,execution_authorized=False,
+                    record={"SHA256":"d"*64,"State":{"Identity":{"ChainID":"study",
+                        "GenesisRoot":linked["expected_genesis_root"],"Principal":address_hex(principal)},
+                        "Revision":2,"ChangedAt":110,"Paused":False,
+                        "Grant":{"Operator":address_hex(operator),"Scope":2,"Window":100,
+                                 "FromHeight":111,"ThroughHeight":188}}})
+        kwargs=dict(source=source,replica_dir=target,expected_cycle=completed["cycle_sha256"],
+                    expected_replica=replica_pin,primary=self.keys[0],recovery=self.keys[1],network="study",
+                    authority=principal,anchor="b"*64,anchor_height=102,last_height=115,trusting_seconds=86400,
+                    allow_same_device_test=True,policy_evidence=policy_evidence,operator=operator)
+        work=source/"outbox/100/work.json";opening=source/"outbox/100/opening.json"
+        original=(work.read_bytes(),opening.read_bytes())
+        with patch.object(admission,"utc_now",return_value=now),patch.object(g.cycle,"verify_pair",return_value=linked),patch.object(admission.scoped,"verify",return_value=policy) as verify:
+            first=admission.review(evidence,**kwargs)
+            self.assertEqual(first["schema"],SCHEMA)
+            self.assertNotIn("unsigned_message",first)
+            self.assertEqual(first["policy_revision"],"2")
+            self.assertEqual(first["policy_remaining_blocks_at_observation"],73)
+            self.assertFalse(first["execution_authorized"])
+            final=admission.review(evidence,expected_review=first["review_sha256"],**kwargs)
+            self.assertEqual(final["unsigned_message"],{
+                "@type":"/inpinity.ai.v1.MsgSubmitScopedPrivateGenome","signer":operator,
+                "expected_revision":"2","window_end":"100","expected_previous_record_sha256":"",
+                "commitment_sha256":completed["commitment_sha256"]})
+            self.assertEqual(verify.call_count,2)
+            for changed in (dict(kwargs,operator=other),dict(kwargs,operator=None),
+                            dict(kwargs,policy_evidence=None),dict(kwargs,operator=principal)):
+                with self.assertRaises(ValueError):admission.review(evidence,**changed)
+            # Even with a valid previous approval, a different revision or
+            # policy evidence cannot silently release another message.
+            altered=deepcopy(policy);altered["record"]["State"]["Revision"]=3
+            with patch.object(admission.scoped,"verify",return_value=altered):
+                with self.assertRaises(ValueError):admission.review(evidence,expected_review=first["review_sha256"],**kwargs)
+            for field,value in (("Scope",1),("Window",200),("ThroughHeight",126),("FromHeight",117)):
+                altered=deepcopy(policy);altered["record"]["State"]["Grant"][field]=value
+                with patch.object(admission.scoped,"verify",return_value=altered):
+                    with self.assertRaises(ValueError):admission.review(evidence,**kwargs)
+            altered=deepcopy(policy);altered["record"]["State"]["Paused"]=True
+            with patch.object(admission.scoped,"verify",return_value=altered):
+                with self.assertRaises(ValueError):admission.review(evidence,**kwargs)
+            with patch.object(admission.scoped,"verify",return_value=dict(policy,app_hash="f"*64)):
+                with self.assertRaises(ValueError):admission.review(evidence,**kwargs)
+            with self.assertRaises(ValueError):admission.review(evidence,expected_review=first["review_sha256"],
+                    **dict(kwargs,operator=None,policy_evidence=None))
+            self.assertEqual((work.read_bytes(),opening.read_bytes()),original)
+
+
 if __name__=="__main__":unittest.main()

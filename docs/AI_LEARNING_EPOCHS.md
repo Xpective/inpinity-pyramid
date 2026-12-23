@@ -3804,3 +3804,71 @@ No new execution privilege, no change to 180-second/12-block
 review budgets. Policy-aware segmented archives, independent
 validators, production governance cadence, F1–F6 and H1–H10
 remain open/binding as before. No live migration.
+
+
+### Phase 52D.5F — Revision-bound scoped knowledge outbox
+
+52D.5C isolated AI job 158892705330 in Go workflow 51422001526
+passed the complete policy archive roundtrip, scoped public/private
+handler tests and actual signed private ABCI delegation, pause,
+revocation and matching restored AppHashes. Its cold successor
+also passed again: initial height 613, 36 exact restored record
+comparisons, next private admission 703. Ordinary Go failed
+the native builder cwd check; correction in 52D.5E retained.
+52D.5E repository/Go workflows 51429098635 / 51429098414 were
+still queued at review. Preserve concurrent changes through b1de525.
+
+**Super-Idee — Revision-Bound Outbox Seal:** extend the existing
+two-step manual private admission review with an explicit optional
+scoped mode requiring two raw policy evidence bundles and the
+delegated operator address together. Re-run the existing original
+encrypted replay, distinct recipient/replica replay, immutable
+work and pending predecessor checks. Verify BOTH policy proofs
+through the local Go verifier against the same independently
+retained anchor, chain/genesis, exact observation height and
+actual UTC verification time. Bind policy and private head by
+network, genesis, anchor, header, height and AppHash. Require
+matching header time and recheck the existing 180-second budget
+after both proof runs. No previously imported report is accepted
+as proof. Canonical lowercase Inpinity Bech32 checksum and
+20/32-byte address decoding binds SDK address to policy hex.
+
+Local scope is intentionally narrower than consensus: accept only
+an actual delegate, not the governance principal, with private or
+both scope, exact original work window, nonpaused policy and
+valid revision, and eligible grant at projected next height.
+Require at least 12 observed blocks before both private window
+and operator lease expiry. No guaranteed future inclusion.
+Do not accept future-only grants before projected next height.
+The policy review binds revision, receipt digest, operator,
+lease bounds, raw evidence pin and exact unsigned message pin
+under a separate versioned review domain. On a second explicit
+review with retained expected pin repeat every recovery and
+proof check before revealing MsgSubmitScopedPrivateGenome.
+No replacement of original work/opening, no new nonce, no fee,
+sequence, signature, broadcast or transaction envelope. A
+failed scoped check never returns a legacy message.
+
+The prior legacy review mode is unchanged for unconfigured
+candidate compatibility; it does NOT prove policy absence and
+cannot release a scoped review by omitting the new arguments.
+The SDK denies legacy routes whenever any policy exists.
+Future autonomous service must require scoped mode or an
+explicit proved empty namespace and must not silently downgrade.
+CLI options: --policy-evidence (twice) --operator (canonical
+SDK address), together with existing review arguments.
+No production authorization, fee decision, local automatic
+signer or live migration.
+
+Extend the actual local capture/seal/replica replay regression
+with canonical fixture addresses and mocked fresh proof outputs.
+Test two-step pin, exact scoped message, unchanged original
+files, invalid checksum, operator/principal mismatch, missing
+paired arguments, pause, scope/window, future and near-expiry
+grant, mixed root and changed revision or legacy downgrade.
+The local test is not a real signed policy proof; network
+proof integration and delegated network admission remain
+separate. New CI required. Next: finish positive two-peer
+network evidence acceptance and connect real scoped review
+to guarded signed integration; scalable policy-aware segments
+and service scheduler remain open. F1–F6 and H1–H10 binding.

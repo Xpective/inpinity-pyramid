@@ -865,3 +865,8 @@ Policy head and immediate predecessor can be checked against one authenticated A
 ### 52D.5E. Two-Peer Same-State Authority Witness
 
 Collect and independently check raw policy and private head evidence from two disposable RPC peers at one retained state root. Same-state binding is not execution permission. Signed policy transitions and mixed-root rejection added to guarded network test. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5e--two-peer-policy-observations-and-outbox-context-binding).
+
+
+### 52D.5F. Revision-Bound Outbox Seal
+
+Manual scoped admission review joins verified governance and private state, immutable encrypted recovery work and exact delegated unsigned SDK message through a separate review digest. Existing commitment identities remain unchanged. No execution permission or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5f--revision-bound-scoped-knowledge-outbox).

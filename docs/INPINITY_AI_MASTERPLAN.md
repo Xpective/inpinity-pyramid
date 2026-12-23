@@ -1524,3 +1524,8 @@ Corrected full cold successor isolated network passed (36 exact record compariso
 ### Phase 52D.5E — Two-Peer Same-State Authority Witness
 
 52D.5D integrated on main. Bounded policy evidence collection, dual Go verification, exact same-state private head binding and signed disposable policy transition drill. Manual scoped outbox authorization not yet integrated. Correct native Genesis builder fixture cwd; new CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5e--two-peer-policy-observations-and-outbox-context-binding).
+
+
+### Phase 52D.5F — Revision-Bound Outbox Seal
+
+Manual scoped review binds dual policy proofs and private head at one state, original encrypted replica replays, delegated signer, revision, lease and exact unsigned message. Two-step review, no signing/broadcast or legacy fallback on failed scoped verification. Existing isolated 52D.5C signed ABCI and governance archive tests passed. New local fixture CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5f--revision-bound-scoped-knowledge-outbox).

@@ -4189,3 +4189,8 @@ See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). V
 ### T2.12–T2.14 — verified V2 CI, signed order constraints and proof-bound observation admission (23.12.2026)
 
 See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). fc365bc repository CI 51423997357/job 158899513338 passed 24 hybrid Python tests including unified V2 recovery/halving. Older Go 51422607493 same already-corrected relative Genesis path failure; newer Go pending. Detached order candidate binds independently registered key, identity, nonce, deadline, minOut, maximum tier and explicit fallback; local standalone Go test PASS with seven exact Git blobs. Extended existing SDK fixture atomic signed second-order/nonce and proof-to-risk admission regression, authored but not executed. Exact independent Python sequential vectors reconfirmed. Committed local fixture root is not actual signed successor; real LP/quote/current market truth, SDK account signatures, consensus settlement and later CI remain open. No live change, economic activation or formal gate closure. All 69 requirements retained.
+
+
+### Phase 52D.5F scoped knowledge outbox candidate
+
+52D.5C isolated AI job 158892705330 passed policy archive, signed private delegation and fresh Genesis recovery (36 comparisons). Ordinary native cwd failure correction retained. 52D.5E CI queued at review. Preserve b1de525. Extend manual two-step scoped review with dual verified policy evidence, same-state binding, explicit operator/revision/lease and message pin, unchanged opening and backup replay. New tests require CI. No automatic signing, live migration, gate closure or independent network certification. F1–F6 and H1–H10 binding.

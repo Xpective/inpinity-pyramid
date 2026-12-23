@@ -15,6 +15,7 @@ import knowledge_cycle_orchestrator as g
 import knowledge_cycle_resume as resume
 import knowledge_cycle_replica as replica
 import private_genome_cycle as cycle
+import knowledge_scoped_admission as scoped
 from knowledge import continuity as c
 
 SCHEMA="inpinity.private-knowledge-admission-review.v1"
@@ -47,7 +48,8 @@ def check_fresh(t,now):
 
 def review(evidence,*,source,replica_dir,expected_cycle,expected_replica,primary,recovery,
            network,authority,anchor,anchor_height,last_height,trusting_seconds,
-           expected_review=None,allow_same_device_test=False):
+           expected_review=None,allow_same_device_test=False,policy_evidence=None,operator=None):
+    require((policy_evidence is None)==(operator is None),"both policy evidence and operator required")
     require(c.hash_ok(expected_cycle) and c.hash_ok(expected_replica),"independent retained pins required")
     require(expected_review is None or c.hash_ok(expected_review),"review pin")
     source=g.private_root(source);replica_dir=g.private_root(replica_dir)
@@ -117,13 +119,24 @@ def review(evidence,*,source,replica_dir,expected_cycle,expected_replica,primary
               "latest_network_tip_verified":False,"physical_independence_verified":False,
               "account_sequence_verified":False,"fee_verified":False,"execution_authorized":False,
               "signed":False,"broadcast":False}
-        pin=c.pin(SCHEMA,body)
+        # Existing legacy fixture review remains byte-compatible. A scoped
+        # review cannot fall back to the legacy message on a failed proof.
+        message=work["message"]
+        if policy_evidence is not None:
+            require(observation_time(policy_evidence)==t,"policy observation time differs")
+            observed=scoped.verify(policy_evidence,network=network,authority=authority,anchor=anchor,
+                       anchor_height=anchor_height,last_height=last_height,as_of=utc_now().isoformat(),
+                       trusting_seconds=trusting_seconds)
+            fields,message=scoped.prepare(observed,report,work["request"],operator,MIN_REMAINING_BLOCKS)
+            check_fresh(t,utc_now())
+            body.update(fields,schema=scoped.SCHEMA,policy_evidence_sha256=c.pin(scoped.EVIDENCE,policy_evidence))
+        pin=c.pin(body["schema"],body)
         response=dict(body,review_sha256=pin)
         if expected_review is not None:
             require(pin==expected_review,"review changed; repeat manual review")
             # No fee, sequence, account number, signature, or transaction
             # envelope. A separate SDK signer must review these itself.
-            response["unsigned_message"]=work["message"]
+            response["unsigned_message"]=message
         return response
 
 
@@ -133,15 +146,19 @@ def main():
     for k in ("source","replica-dir","primary","recovery"):p.add_argument("--"+k,type=Path,required=True)
     for k in ("expect-cycle","expect-replica","network","authority","anchor"):p.add_argument("--"+k,required=True)
     for k in ("anchor-height","last-height","trusting-seconds"):p.add_argument("--"+k,type=int,required=True)
-    p.add_argument("--expect-review",help="repeat all checks before revealing original unsigned message")
+    p.add_argument("--policy-evidence",type=Path,action="append",help="two same-state policy proofs for scoped mode")
+    p.add_argument("--operator",help="canonical delegated Inpinity SDK signer address")
+    p.add_argument("--expect-review",help="repeat all checks before revealing the reviewed unsigned message")
     a=p.parse_args()
     try:
         require(len(a.evidence)==2,"two private evidence inputs")
         evidence=[cycle.read_json(path,cycle.cp.MAX_EVIDENCE)[0] for path in a.evidence]
+        policy_evidence=None if a.policy_evidence is None else [cycle.read_json(path,cycle.cp.MAX_EVIDENCE)[0] for path in a.policy_evidence]
         result=review(evidence,source=a.source,replica_dir=a.replica_dir,expected_cycle=a.expect_cycle,
                     expected_replica=a.expect_replica,primary=a.primary,recovery=a.recovery,
                     network=a.network,authority=a.authority,anchor=a.anchor,anchor_height=a.anchor_height,
-                    last_height=a.last_height,trusting_seconds=a.trusting_seconds,expected_review=a.expect_review)
+                    last_height=a.last_height,trusting_seconds=a.trusting_seconds,expected_review=a.expect_review,
+                    policy_evidence=policy_evidence,operator=a.operator)
         print(json.dumps(result,indent=2,sort_keys=True))
     except (ValueError,TypeError,KeyError,OSError,EOFError,sqlite3.Error,subprocess.SubprocessError) as exc:
         p.error("manual admission review stopped ("+type(exc).__name__+")")
