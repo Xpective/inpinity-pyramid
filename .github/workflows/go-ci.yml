@@ -147,8 +147,18 @@ jobs:
               "NativeLedgerConserved","InitialSendSequencesVerified"))
           assert h["PacketRelayCompleted"] is True and h["ProductionAuthorized"] is False
           assert r["packet_relay_completed"] is True
+          crashes=r["broadcast_interruptions"]
+          assert len(crashes)==2 and [c["Phase"] for c in crashes]==["before","after"]
+          assert [c["ExitCode"] for c in crashes]==[71,72]
+          assert len(set([c["WorkerPID"] for c in crashes]+r["worker_pids"]+[r["controller_pid"]]))==5
+          assert all(c["Height"]>0 and c["InclusionVerified"] is True and c["ResultVerified"] is True
+                     and c["AutomaticRetry"] is False for c in crashes)
+          assert len(set(c["TxSHA256"] for c in crashes))==2
           t=h["Transfers"]
           assert len(t["Receipts"])==19 and t["PacketsSettled"]==3
+          for c,label in zip(crashes,("packet_recv","packet_ack")):
+              assert sum(q["TxSHA256"]==c["TxSHA256"] and q["Network"]==c["Network"]
+                         and q["Height"]==c["Height"] and q["Transition"]==label for q in t["Receipts"])==1
           assert t["TimeoutsSettled"]==2 and t["ErrorAcksSettled"]==2
           assert t["ClientUpdates"]==14 and t["StateMemberships"]==10 and t["NonMemberships"]==4
           assert t["ClientConsensusMemberships"]==28

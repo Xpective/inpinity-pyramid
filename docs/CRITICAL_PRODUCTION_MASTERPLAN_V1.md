@@ -3707,3 +3707,24 @@ Changes 124–126:
   Synthetic four-operator and malformed candidate/coverage tests.
 New CI pending; no formal gate closure, migration, production
 activation or changes to existing testchain.
+
+
+### Disposable broadcast child interruption and committed receipt recovery (H2.5/H2.7/F6)
+Base f0edd84 retained. 83a7505 Repository CI 51405068634 all
+four jobs SUCCESS, including intent adapter; Go network CI 51405068792
+still running at review. Add tagged test-only sender child using exact
+private worker identity/Genesis pin and in-memory presigned bytes only.
+First prepared receive: exit 71 before submission, controller explicitly
+submits original bytes once (known fixture exit, NOT retry of ambiguous
+RPC error). Second prepared ack: exit 72 after successful BroadcastTxCommit
+before receipt return; controller recovers by tx hash only and never
+resubmits. Enable kv tx indexing solely for disposable process workers.
+Bound read-only index polling; verify exact tx bytes, Merkle inclusion
+against signed H.DataHash and indexed deterministic result list against
+signed successor LastResultsHash, code zero, link and validator signatures.
+Both recovered receipts still match durable journal intents and existing
+historical packet state proofs; CI binds exit evidence to exact receipts.
+No claim of authenticated RPC events, arbitrary noninclusion proof,
+mid-flight network crash, controller death, automatic retry or standalone
+production relayer. Actual forced exits of test sender children, not
+production processes. New CI pending; no live migration or authorization.

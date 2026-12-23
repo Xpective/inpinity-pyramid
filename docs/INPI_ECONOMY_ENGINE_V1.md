@@ -726,3 +726,9 @@ subprocess, and reconciles the actual verified fixture observation.
 31 rows (12 preparations + 19 observations), portable replay and
 observation comparison; no stored signing keys, automatic retry or
 standalone production relayer. CI pending.
+
+Disposable pre/post-broadcast interruption candidate: known pre-send
+exit then explicit first submission; after committed send, discard child
+receipt and recover exact tx inclusion and deterministic result via signed
+headers, with no retransmission. Persisted intent binding retained.
+No mid-flight or controller crash claim; CI pending, no live change.

@@ -82,6 +82,8 @@ func ibcProcessConfig(s ibcProcessSpec)(*cmtcfg.Config,error){
  cfg:=reviewNodeConfig(home)
  cfg.RPC.ListenAddress=fmt.Sprintf("tcp://127.0.0.1:%d",s.Port)
  cfg.RPC.TimeoutBroadcastTxCommit=15*time.Second
+ // Only this disposable worker indexes transactions for crash recovery.
+ cfg.TxIndex.Indexer="kv"
  return cfg,cfg.ValidateBasic()
 }
 
@@ -273,6 +275,8 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
    v,_:=capture(s,h,store,key,root);require.NotEmpty(t,v.Value);return v.Value
   }
   var beforeBroadcast func(string)
+  var interruptions []ibcBroadcastInterruption
+  preparedCount:=0
   arm:=func(f func(string)){
    require.Nil(t,beforeBroadcast,"unconsumed preparation hook")
    require.NotNil(t,f);beforeBroadcast=f
@@ -295,6 +299,26 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
     require.True(t,ok,"prepared transaction must be the intended success path")
     f:=beforeBroadcast;beforeBroadcast=nil
     f(reviewSHA(raw))
+    preparedCount++
+    // Exercise two distinct prepared packets/operations. The child
+    // receives exactly these signed bytes, never the owner's key.
+    if preparedCount==1{
+     evidence:=interruptIBCFixtureBroadcast(t,ctx,s,raw,"before")
+     interruptions=append(interruptions,evidence)
+     // Known pre-submission test exit, not an ambiguous RPC timeout.
+     // Explicitly submit the original signed bytes once below.
+    }
+    if preparedCount==2{
+     evidence:=interruptIBCFixtureBroadcast(t,ctx,s,raw,"after")
+     // Child returned no receipt. Recover the exact committed tx;
+     // never re-submit it or create a replacement transaction.
+     recovered:=recoverIBCFixtureBroadcast(t,ctx,s,raw,wait,header)
+     evidence.Height=recovered
+     evidence.InclusionVerified=true;evidence.ResultVerified=true
+     interruptions=append(interruptions,evidence)
+     require.GreaterOrEqual(t,recovered,s.last);s.last=recovered
+     return recovered,reviewSHA(raw)
+    }
    }
    receipt,err:=s.rpc.BroadcastTxCommit(ctx,cmttypes.Tx(raw));require.NoError(t,err)
    require.Equal(t,cmttypes.Tx(raw).Hash(),[]byte(receipt.Hash))
@@ -302,6 +326,15 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
     require.Zero(t,receipt.CheckTx.Code,receipt.CheckTx.Log);require.Zero(t,receipt.TxResult.Code,receipt.TxResult.Log);require.Positive(t,receipt.Height)
    }else{require.True(t,receipt.CheckTx.Code!=0||receipt.TxResult.Code!=0)}
    if receipt.Height>0{require.GreaterOrEqual(t,receipt.Height,s.last);wait(s,receipt.Height+2);s.last=receipt.Height}
+   if len(interruptions)==1&&interruptions[0].Height==0{
+    require.True(t,ok);require.Equal(t,"before",interruptions[0].Phase)
+    require.Positive(t,receipt.Height)
+    interruptions[0].Height=receipt.Height
+    // Confirm inclusion and successful deterministic result for the
+    // one explicit submission after the known pre-submission exit.
+    require.Equal(t,receipt.Height,recoverIBCFixtureBroadcast(t,ctx,s,raw,wait,header))
+    interruptions[0].InclusionVerified=true;interruptions[0].ResultVerified=true
+   }
    return receipt.Height,reviewSHA(raw)
   }
   relay:=func(src,dst *ibcRemoteSide)ibcProcessDirection{
@@ -354,12 +387,16 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
   ab,ba:=relay(a,b),relay(b,a);require.NotEqual(t,ab.SourceAppHash,ba.SourceAppHash)
   handshake:=rehearseIBCProcessHandshake(t,codec,a,b,send,wait,header,capture,arm)
   require.Nil(t,beforeBroadcast)
+  require.Len(t,interruptions,2);require.Equal(t,12,preparedCount)
+  require.NotEqual(t,interruptions[0].WorkerPID,interruptions[1].WorkerPID)
+  require.NotEqual(t,interruptions[0].TxSHA256,interruptions[1].TxSHA256)
   require.Zero(t,codec.LastBlockHeight())
   binary,err:=executablePin();require.NoError(t,err)
   raw,err:=json.Marshal(map[string]any{"schema":"inpinity.native-ibc-process-review.v1","test_binary_sha256":binary,"genesis_root":money.GenesisRoot,
    "worker_pids":[]int{a.pid,b.pid},"controller_pid":os.Getpid(),"genesis_sha256":[]string{a.spec.GenesisPin,b.spec.GenesisPin},
    "directions":[]ibcProcessDirection{ab,ba},"handshake":handshake,"separate_os_processes":true,"relay_transport":"loopback_http_jsonrpc",
-   "public_rpc_enabled":false,"packet_relay_completed":handshake.PacketRelayCompleted,"external_relayer":false,"independent_operators_authenticated":false,"production_authorized":false})
+   "public_rpc_enabled":false,"packet_relay_completed":handshake.PacketRelayCompleted,
+   "broadcast_interruptions":interruptions,"external_relayer":false,"independent_operators_authenticated":false,"production_authorized":false})
   require.NoError(t,err)
   if output:=os.Getenv("INPINITY_NATIVE_IBC_PROCESS_REPORT");output!=""{require.NoError(t,localExclusive(output,raw))}
   t.Logf("separate process evidence: %d bytes sha256=%s",len(raw),reviewSHA(raw));return nil
