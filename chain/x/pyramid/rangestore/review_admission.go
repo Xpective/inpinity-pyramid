@@ -5,6 +5,7 @@ import(
  "fmt"
 
  sdk "github.com/cosmos/cosmos-sdk/types"
+ "github.com/xpective/inpinity-pyramid/chain/x/pyramid/geometry"
 )
 
 type ReviewAdmission struct {
@@ -62,9 +63,8 @@ func(k Keeper) ReviewRarityAt(ctx sdk.Context,slot uint64,authorityPin string)(R
  var out ReviewRarity
  if slot<=1000000||slot>=uint64(1<<63-1){return out,fmt.Errorf("extension slot required")}
  score,err:=k.Score(ctx,slot);if err!=nil{return out,err}
- proof,err:=k.Proof(ctx,slot);if err!=nil{return out,err}
  // Use the committed row's manifest, not an arbitrary supplied pin.
- row:=proof.Row
+ row,_:=geometry.FromGlobalIndex(slot-1)
  segment,err:=k.Row(ctx,row);if err!=nil{return out,err}
  a,err:=k.ReadReviewAdmission(ctx,segment.Pin,authorityPin);if err!=nil{return out,err}
  cert:=a.Certificate.Approval

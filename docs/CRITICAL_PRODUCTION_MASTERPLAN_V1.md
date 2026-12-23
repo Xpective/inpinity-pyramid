@@ -2912,3 +2912,5 @@ Three related changes:
    reward, no final DEC-002/003 decision.
 
 New CI pending; no public deployment, live migration or formal gate closure.
+
+Review correction: derive the row directly through existing geometry.FromGlobalIndex; SlotProof has no Row field. Avoid redundant Merkle construction in read-only score review. CI pending.
