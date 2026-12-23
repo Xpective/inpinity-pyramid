@@ -3856,3 +3856,5 @@ Changes 130–132:
   All processes remain disposable, loopback-only on one host.
 New CI pending. No formal F/H gate closure, production or
 migration authorization, or change to existing live chain.
+
+Certification 33 final Go workflow 51408273298 passed. Added a narrow mint ticket unit regression for missing ticket, wrong amount/height/network, replay, foreign denomination and canonical voucher. Certification 34 remains pending full CI.
