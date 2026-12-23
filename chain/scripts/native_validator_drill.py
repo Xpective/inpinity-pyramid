@@ -58,13 +58,14 @@ def main():
             for i in range(1,5):
                 log=tempfile.TemporaryFile();logs.append(log)
                 processes.append(sp.Popen([binary,"start",str(i),gp,rp],env=env,stdout=log,stderr=log))
-        def stop():
+        def stop(strict=False):
             for p in processes:
                 if p.poll() is None:p.send_signal(signal.SIGTERM)
             for p in processes:
                 try:p.wait(timeout=20)
                 except sp.TimeoutExpired:p.kill();p.wait()
-            processes.clear()
+            codes=[p.returncode for p in processes];processes.clear()
+            if strict:assert all(c==0 for c in codes),codes
         def wait(min_height):
             deadline=time.monotonic()+80
             while time.monotonic()<deadline:
@@ -78,7 +79,7 @@ def main():
             start();a=wait(2);run("start",1,gp,rp,ok=False)
             verify_proofs(a);run("audit",1,gp,rp,ok=False)
             h=a["nodes"][0]["checkpoint"]["height"]
-            stop()
+            stop(strict=True)
             assert monitor.inspect(root)["fresh_observations"]==0
             floors=[json.loads(run("audit",i,gp,rp)) for i in range(1,5)]
             assert all(w["Height"]>0 for w in floors)
@@ -90,6 +91,9 @@ def main():
                 run("audit",1,gp,rp,ok=False);run("start",1,gp,rp,ok=False)
             finally:signer.write_bytes(current)
             start();b=wait(h+2);verify_proofs(b)
+            fixed=monitor.FixedSetVerifier(verifier,sha(Path(verifier)),gp)
+            verified=monitor.inspect(root,verifier=fixed)
+            assert verified["verified_checkpoint_count"]==4,verified
             assert all(x["node_id"]==y["node_id"] and x["validator_address"]==y["validator_address"] for x,y in zip(a["nodes"],b["nodes"]))
             print(json.dumps({"schema":"inpinity.local-validator-restart.study.v1","before":a,"after":b,"production_authorized":False}))
         except BaseException:

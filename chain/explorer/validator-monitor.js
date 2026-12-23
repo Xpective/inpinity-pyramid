@@ -7,7 +7,7 @@
   if(busy)return;busy=true;el("refresh").disabled=true;
   nodes.replaceChildren();warnings.replaceChildren();
   try{
-   const res=await fetch("/api/v1/local-validator-monitor",{cache:"no-store",signal:AbortSignal.timeout(10000)});
+   const res=await fetch("/api/v1/local-validator-monitor",{cache:"no-store",signal:AbortSignal.timeout(30000)});
    if(!res.ok)throw Error("HTTP "+res.status);
    const v=await res.json();
    if(v.schema!=="inpinity.local-validator-monitor.v1"||v.local_files_only!==true||
@@ -18,10 +18,11 @@
     const box=document.createElement("section"),title=document.createElement("h2");title.textContent="Validator "+n.slot+" · "+n.status;box.append(title);
     if(n.network)line(box,"Network: "+n.network+" · latest height "+n.latest_height);
     if(n.checkpoint)line(box,"Height "+n.checkpoint.height+" · AppHash "+n.checkpoint.app_hash);
+    if(n.checkpoint)line(box,n.proof_reverified===true?"Historical quorum signatures and monetary memberships reverified by local pinned verifier.":"Historical proof not independently reverified.");
     nodes.append(box);
    }
    for(const w of v.warnings)line(warnings,w);
-   status.textContent=v.fresh_observations+" / 4 fresh observations · "+v.checkpoint_agreement+" · local reports only";
+   status.textContent=v.fresh_observations+" / 4 fresh observations · "+v.checkpoint_agreement+" · "+v.verified_checkpoint_count+" historical proofs reverified · no live quorum assertion";
   }catch(e){nodes.replaceChildren();warnings.replaceChildren();status.textContent="Unavailable: "+e.message;}
   finally{busy=false;el("refresh").disabled=false;}
  }

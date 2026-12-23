@@ -26,3 +26,16 @@ class MonitorTest(unittest.TestCase):
             self.assertEqual(m.inspect(root,now)["nodes"][3]["status"],"invalid")
             (d/"observation.json").unlink();(d/"observation.json").symlink_to(root/".inpinity-native-validator-v1-1/observation.json")
             self.assertEqual(m.inspect(root,now)["nodes"][3]["status"],"invalid")
+
+
+    def test_explicit_verifier_pins_and_failure_labels(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp);binary=root/"fixture";binary.write_bytes(b"not executable")
+            import hashlib
+            pin=hashlib.sha256(binary.read_bytes()).hexdigest()
+            with self.assertRaises(ValueError):m.FixedSetVerifier(binary,"0"*64,"a"*64)
+            v=m.FixedSetVerifier(binary,pin,"a"*64)
+            self.assertTrue(m.inspect(root,1700000000,verifier=v)["verification_enabled"])
+            self.assertEqual(m.inspect(root,1700000000,verifier=v)["verified_checkpoint_count"],0)
+            binary.write_bytes(b"changed")
+            with self.assertRaises(ValueError):v.check_binary()

@@ -222,7 +222,8 @@ jobs:
           trap 'rm -rf "$DIR"' EXIT
           go build -mod=readonly -o "$DIR/nativevalidator" ./cmd/nativevalidator
           go build -mod=readonly -o "$DIR/nativegenesisbuild" ./cmd/nativegenesisbuild
-          python -B scripts/native_validator_drill.py "$DIR/nativevalidator" "$DIR/nativegenesisbuild"
+          go build -mod=readonly -o "$DIR/checkpointverify" ./cmd/checkpointverify
+          python -B scripts/native_validator_drill.py "$DIR/nativevalidator" "$DIR/nativegenesisbuild" "$DIR/checkpointverify"
         timeout-minutes: 5
       - name: Inventory pinned SDK and IBC supply-changing source references
         run: |

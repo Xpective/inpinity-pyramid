@@ -3934,3 +3934,12 @@ Changes 136–138:
   and after restart, rejects foreign pin and deliberately stale
   signer state in disposable test only. No dynamic validator-set
   light client, operator authentication or production authority.
+
+Explorer optional fixed-set verifier requires three explicit startup
+arguments (executable path, binary pin, Genesis pin). It compares
+the exact same observation against the separate --native-four verifier,
+labels each historical proof and count, and never claims live quorum,
+individual reporter authenticity or proof of the archive pin. Default
+local file comparison remains unchanged. CI drill now also exercises
+the actual optional verifier path and requires orderly process exits.
+New CI pending; no public node deployment or live action.
