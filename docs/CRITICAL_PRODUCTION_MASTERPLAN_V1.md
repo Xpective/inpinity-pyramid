@@ -4072,3 +4072,35 @@ provisioning or production authorization. Full CI pending.
 ### T1.12 / T2.1–T2.2 — CI evidence, read-only SDK reward review and signed observations (23.12.2026)
 
 See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). b900065 repository CI 51421204661/job 158889990491 verified all 16 hybrid Python tests; newer unified journal CI still pending at inspection. Read-only SDK monetary settlement-derived reward review and fixture-bank tests added; candidate split is not funded vault balance and no native writes/registration. Off-chain Ed25519 observation verifier binds external roster pin, chain/genesis/policy/pool/denom/window/snapshot and evidence. Exact Git blobs independently tested locally with Go 1.23.2: signature regression PASS; signer/price truth, real state proofs and persistent admission still open. Independent local Python reconfirmed six horizons, halving and cap cases; current-block-only 0.45 INPI limit impractical for ordinary start-pool buys, retain strict fixture and evaluate separate bounded funded burst policy. Full CI, actual bank-backed receipt owner, independent evidence admission and testasset settlement remain open. No live changes, economic activation or formal gate closure. All 69 requirements retained.
+
+
+### Certification 39 — persistent lifecycle stabilization and signed private P2P runtime (145–147)
+
+Certification 37 4914d41 repository checks 51421441199 passed.
+Go 51421441065 ordinary job 158890804330 failed only at the
+persistent CLI test's already corrected root artifact lookup;
+other native memo/regular, SDK recovery and P2P state sync jobs
+passed. Isolated AI still running at review. Certification 38
+11890ad CI queued. Preserve parallel liquidity evidence changes.
+Do not declare full lifecycle acceptance before a green workflow.
+
+- Preserve the last observation if shutdown cancels a status/proof
+  query; test now additionally requires all three actual authenticated
+  Comet SecretConnection node IDs at each node before/after restart.
+- Optional protect-private consumes canonical signed topology and
+  four acknowledgments from existing Python topology builder, bound
+  to exact Genesis, executable, local node roster, canonical operator
+  roster, manifest and distinct review keys. Retain the topology pin
+  in the immutable external recovery policy. Startup verifies files
+  and assigned private interface before consuming first-start;
+  configures exact private listen address and three persistent peers.
+  Default loopback mode retained; no public RPC/API, discovery or
+  wildcard addresses. No host provisioned or started by this change.
+- Enable CometBFT's ABCI address and authenticated NodeID filters on
+  both nativevalidator modes, with separate fixed allowlists; observe
+  actual authenticated node IDs and remote socket IPs, disconnect
+  mismatched pairs on sampling. Separate filter phases do not prove
+  atomic ID/IP pairing before admission. No public-network exposure,
+  operator independence, OS firewall or source route attestation.
+  Private runtime is new and not yet tested on separate machines.
+Full CI pending; no F/H gate closure, migration or monetary change.

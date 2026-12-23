@@ -95,7 +95,12 @@ def main():
                 assert all(p.poll() is None for p in processes),"validator exited"
                 obs=monitor.inspect(root)
                 if obs["checkpoint_agreement"]=="four_peer_reported_match" and min(n["checkpoint"]["height"] for n in obs["nodes"])>=min_height:
-                    return obs
+                    # Actual Comet SecretConnection peer IDs, not TCP probes.
+                    snapshots=[json.loads((root/(".inpinity-native-validator-v1-%d"%i["Slot"])/"observation.json").read_bytes()) for i in ids]
+                    if all(v["PeerPolicySHA256"]==rp and not v["PrivateTopology"] and
+                           {p["NodeID"] for p in v["AuthenticatedPeers"] if p["IdentityAndAddressMatch"] and p["RemoteIP"]=="127.0.0.1"}==
+                           {i["NodeID"] for i in ids if i["Slot"]!=v["Slot"]} for v in snapshots):
+                        return obs
                 time.sleep(.2)
             raise RuntimeError("common checkpoint unavailable: "+json.dumps(monitor.inspect(root)))
         try:

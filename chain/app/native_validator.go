@@ -1,4 +1,4 @@
-// Persistent, loopback-only, four-slot native validator development profile.
+// Persistent four-slot native validator development profile; loopback or signed private topology.
 package app
 
 import(
@@ -40,6 +40,9 @@ type LocalValidatorStatus struct{
  CatchingUp,Running bool
  Point *nativeDaemonPoint
  Proof *money.LocalNativeProof
+ PeerPolicySHA256 string
+ PrivateTopology bool
+ AuthenticatedPeers []ValidatorPeerObservation
  ProductionAuthorized,IndependentOperatorsAuthenticated,PublicRPCEnabled bool
 }
 
@@ -155,6 +158,8 @@ func RunLocalValidator(ctx context.Context,slot int,genesisPin,rosterPin string,
  doc,roster,err:=validatorInputs(raw,rosterRaw,genesisPin,rosterPin,id);if err!=nil{return err}
  if binding!=(LocalValidatorBinding{"inpinity.local-validator-binding.v1",doc.ChainID,genesisPin,reviewSHA(doc.AppState),rosterPin,id}){return fmt.Errorf("validator binding changed")}
  floor,err:=readSignerFloor(home,binding);if err!=nil{return err}
+ // Validate topology and local interface before consuming first-start.
+ peerPolicy,err:=configureValidatorPeers(home,cfg,binding,roster,start);if err!=nil{return err}
  if err=requireRecoveryStart(home,binding,floor,start);err!=nil{return err}
  signer:=privval.LoadFilePV(cfg.PrivValidatorKeyFile(),cfg.PrivValidatorStateFile())
  pub,err:=signer.GetPubKey();if err!=nil{return err}
@@ -163,7 +168,7 @@ func RunLocalValidator(ctx context.Context,slot int,genesisPin,rosterPin string,
  if string(nk.ID())!=id.NodeID{return fmt.Errorf("validator node key changed")}
  peers:=[]string{}
  for _,row:=range roster{if row.Slot!=slot{peers=append(peers,fmt.Sprintf("%s@127.0.0.1:%d",row.NodeID,27659+row.Slot))}}
- cfg.P2P.PersistentPeers=strings.Join(peers,",")
+ if !peerPolicy.private{cfg.P2P.PersistentPeers=strings.Join(peers,",")}
  if err=cfg.ValidateBasic();err!=nil{return err}
  for _,name:=range []string{"application.db","blockstore.db","state.db","evidence.db","tx_index.db","cs.wal"}{
   p:=filepath.Join(home,"data",name);info,e:=os.Lstat(p);if e==nil&&!info.IsDir(){return fmt.Errorf("unexpected validator database path")};if e!=nil&&!os.IsNotExist(e){return e}
@@ -171,7 +176,7 @@ func RunLocalValidator(ctx context.Context,slot int,genesisPin,rosterPin string,
  db,err:=dbm.NewGoLevelDB("application",filepath.Join(home,"data"),nil);if err!=nil{return err};defer db.Close()
  n,err:=newNativeReleaseOptions(home);if err!=nil{return err};n.network=doc.ChainID;n.genesisPin=binding.AppStateSHA256
  return withNativeReviewOptions(n,db,func(a *App)(retErr error){
-  node,err:=cmtnode.NewNodeWithContext(ctx,cfg,signer,nk,proxy.NewLocalClientCreator(server.NewCometABCIWrapper(a)),cmtnode.DefaultGenesisDocProviderFunc(cfg),cmtcfg.DefaultDBProvider,cmtnode.DefaultMetricsProvider(cfg.Instrumentation),cmtlog.NewNopLogger())
+  node,err:=cmtnode.NewNodeWithContext(ctx,cfg,signer,nk,proxy.NewLocalClientCreator(validatorFilteredABCI{server.NewCometABCIWrapper(a),peerPolicy}),cmtnode.DefaultGenesisDocProviderFunc(cfg),cmtcfg.DefaultDBProvider,cmtnode.DefaultMetricsProvider(cfg.Instrumentation),cmtlog.NewNopLogger())
   if err!=nil{return err};if err=node.Start();err!=nil{return err}
   defer func(){
    if e:=node.Stop();e!=nil{if retErr==nil{retErr=e};return}
@@ -183,7 +188,7 @@ func RunLocalValidator(ctx context.Context,slot int,genesisPin,rosterPin string,
   rpc:=cmtlocal.New(node)
   list:=[]*cmttypes.Validator{};for _,v:=range doc.Validators{list=append(list,cmttypes.NewValidator(v.PubKey,v.Power))}
   vals:=cmttypes.NewValidatorSet(list)
-  obs:=LocalValidatorStatus{Schema:"inpinity.local-validator-observation.v1",Network:doc.ChainID,GenesisSHA256:genesisPin,RosterSHA256:rosterPin,NodeID:id.NodeID,ValidatorAddress:id.ValidatorAddress,Slot:slot,Running:true,CatchingUp:true}
+  obs:=LocalValidatorStatus{Schema:"inpinity.local-validator-observation.v1",Network:doc.ChainID,GenesisSHA256:genesisPin,RosterSHA256:rosterPin,NodeID:id.NodeID,ValidatorAddress:id.ValidatorAddress,Slot:slot,Running:true,CatchingUp:true,PeerPolicySHA256:peerPolicy.pin,PrivateTopology:peerPolicy.private,AuthenticatedPeers:[]ValidatorPeerObservation{}}
   defer func(){obs.Running=false;obs.ObservedAt=time.Now().UTC().Format(time.RFC3339Nano);if e:=writeValidatorObservation(home,obs);retErr==nil&&e!=nil{retErr=e}}()
   ticker:=time.NewTicker(time.Second);defer ticker.Stop()
   for{
@@ -191,14 +196,16 @@ func RunLocalValidator(ctx context.Context,slot int,genesisPin,rosterPin string,
    case <-ctx.Done():return nil
    case <-ticker.C:
     status,e:=rpc.Status(ctx)
+    if ctx.Err()!=nil{return nil}
     if e!=nil||status.NodeInfo.Network!=doc.ChainID||string(status.NodeInfo.ID())!=id.NodeID{obs.CatchingUp=true;obs.Point=nil;obs.Proof=nil}else{
      obs.LatestHeight=status.SyncInfo.LatestBlockHeight;obs.CatchingUp=status.SyncInfo.CatchingUp
      h:=obs.LatestHeight-2
      if obs.CatchingUp||h<2{obs.Point=nil;obs.Proof=nil}else if obs.Point==nil||obs.Point.Height!=h{
       proof:=money.LocalNativeProof{GenesisSHA256:genesisPin}
-      p,e:=daemonPoint(ctx,a,rpc,h,vals,&proof);if e!=nil{obs.Point=nil;obs.Proof=nil}else{obs.Point=&p;obs.Proof=&proof}
+      p,e:=daemonPoint(ctx,a,rpc,h,vals,&proof);if ctx.Err()!=nil{return nil};if e!=nil{obs.Point=nil;obs.Proof=nil}else{obs.Point=&p;obs.Proof=&proof}
      }
     }
+    obs.AuthenticatedPeers=observeValidatorPeers(node.Switch(),peerPolicy)
     obs.ObservedAt=time.Now().UTC().Format(time.RFC3339Nano)
     if err=writeValidatorObservation(home,obs);err!=nil{return err}
    }

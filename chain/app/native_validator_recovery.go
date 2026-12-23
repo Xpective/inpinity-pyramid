@@ -13,7 +13,7 @@ import(
 )
 
 type ValidatorRecoveryPolicy struct {
- Schema,Network,GenesisSHA256,LocalRosterSHA256,ManifestSHA256,OperatorRosterSHA256,ReviewKey,ValidatorAddress,NodeID string
+ Schema,Network,GenesisSHA256,LocalRosterSHA256,ManifestSHA256,OperatorRosterSHA256,ReviewKey,ValidatorAddress,NodeID,TopologySHA256 string
  ProductionAuthorized bool
 }
 type ValidatorRecoveryStart struct {
@@ -52,7 +52,8 @@ var recoveryLabel=regexp.MustCompile("^[a-z0-9][a-z0-9_-]{0,63}$")
 
 // Pin the external review key and both enrollment digests before first
 // startup. No private review key is read or generated here.
-func ProtectLocalValidator(slot int,gp,rp,manifest,operatorRoster,key string)(string,error){
+func ProtectLocalValidator(slot int,gp,rp,manifest,operatorRoster,key string,private ...string)(string,error){
+ if len(private)!=0&&len(private)!=3{return "",fmt.Errorf("private topology requires plan, pin and acknowledgments")}
  home,err:=localValidatorHome(slot);if err!=nil{return "",err}
  lock,err:=localLock(home);if err!=nil{return "",err};defer lock.Close()
  id,err:=validatorIdentity(home,slot);if err!=nil{return "",err}
@@ -71,7 +72,18 @@ func ProtectLocalValidator(slot int,gp,rp,manifest,operatorRoster,key string)(st
  if err=json.Unmarshal(raw,&roster);err!=nil{return "",err}
  if len(roster)!=4{return "",fmt.Errorf("local roster size")}
  for _,row:=range roster{if row.ConsensusKey==key{return "",fmt.Errorf("review key must differ from consensus keys")}}
- p:=ValidatorRecoveryPolicy{"inpinity.validator-recovery-policy.v1",b.Network,gp,rp,manifest,operatorRoster,key,id.ValidatorAddress,id.NodeID,false}
+ if _,e:=os.Lstat(filepath.Join(home,"recovery-policy.json"));!os.IsNotExist(e){return "",fmt.Errorf("recovery policy already exists")}
+ p:=ValidatorRecoveryPolicy{"inpinity.validator-recovery-policy.v1",b.Network,gp,rp,manifest,operatorRoster,key,id.ValidatorAddress,id.NodeID,"",false}
+ if len(private)==3{
+  plan,e:=loadTopologyFile(private[0]);if e!=nil{return "",e}
+  acks,e:=loadTopologyFile(private[2]);if e!=nil{return "",e}
+  p.TopologySHA256=private[1]
+  if _,_,e=verifyPrivateTopology(plan,acks,private[1],b,roster,p);e!=nil{return "",e}
+  if e=localExclusive(filepath.Join(home,"private-topology.json"),plan);e!=nil{return "",e}
+  if e=localExclusive(filepath.Join(home,"private-topology-acks.json"),acks);e!=nil{return "",e}
+ }else{
+  for _,name:=range []string{"private-topology.json","private-topology-acks.json"}{if _,e:=os.Lstat(filepath.Join(home,name));!os.IsNotExist(e){return "",fmt.Errorf("partial private topology enrollment")}}
+ }
  raw,err=json.Marshal(p);if err!=nil{return "",err}
  if err=localExclusive(filepath.Join(home,"recovery-policy.json"),raw);err!=nil{return "",err}
  return reviewSHA(raw),nil
