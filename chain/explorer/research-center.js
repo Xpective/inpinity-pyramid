@@ -37,12 +37,74 @@ const ResearchCenter=(()=>{
   for(const w of r.workers){const x=keys.get(w.worker_public_key);if(x.n!==w.reviewed_intervals||x.t!==w.reviewed_terms)throw Error("worker totals mismatch");}
   return b;
  }
- return {canonical,inspect};
+ function inspectQueue(v){
+  const b=v?.body;
+  if(!hash(v?.report_sha256)||b?.schema!=="inpinity.research-queue.v1"||!hash(b.inventory_sha256)||b.all_journals_recomputed!==true||
+    b.priority_policy!=="more-dependent-questions-then-smaller-prime-limit-then-task-pin-v1"||
+    ["automatic_task_execution","automatic_learning","economic_rights","production_authorized"].some(k=>b[k]!==false)||
+    !Array.isArray(b.findings)||b.findings.length<1||b.findings.length>8||!Array.isArray(b.tasks)||b.tasks.length>8)throw Error("queue scope");
+  const pending=new Map(),findings=new Set();
+  for(const f of b.findings){
+   if(!hash(f.question_sha256)||findings.has(f.question_sha256)||!hash(f.head)||!Array.isArray(f.revisions)||f.revisions.length<1||f.revisions.length>16)throw Error("finding inventory");
+   findings.add(f.question_sha256);
+   let previous=null;
+   for(const [i,r] of f.revisions.entries()){
+    const c=r.cycle?.body,h=c?.hypothesis_review?.body;
+    if(r.sequence!==i+1||!hash(r.revision_sha256)||!hash(r.cycle?.cycle_sha256)||c?.schema!=="inpinity.mathematical-research-cycle.v1"||
+       c.question_sha256!==f.question_sha256||!hash(c.selection_sha256)||!hash(c.hypothesis_review?.report_sha256)||
+       h?.schema!=="inpinity.mathematical-hypothesis.review.v1"||!["established","refuted","inconclusive"].includes(h.verdict)||
+       ["automatic_task_execution","automatic_learning","economic_rights","production_authorized","model_weights_mutated"].some(k=>c[k]!==false)||
+       (previous&&previous!=="inconclusive"&&previous!==h.verdict))throw Error("revision scope");
+    previous=h.verdict;
+   }
+   const last=f.revisions.at(-1),c=last.cycle.body;
+   if(last.revision_sha256!==f.head||previous!==f.verdict||f.state!==(previous!=="inconclusive"?"resolved":c.next_task_proposal?"proposal-ready":"blocked"))throw Error("finding head");
+   if(f.state==="proposal-ready"){
+    if(!hash(c.next_task_sha256)||c.next_task_proposal?.kind!=="prime-list-v1")throw Error("proposal");
+    const a=pending.get(c.next_task_sha256)||[];a.push(f.question_sha256);pending.set(c.next_task_sha256,a);
+   }
+  }
+  if(pending.size!==b.tasks.length)throw Error("task coverage");
+  let prior=null;const taskIds=new Set();
+  for(const [i,t] of b.tasks.entries()){
+   if(t.priority!==i+1||!hash(t.task_sha256)||taskIds.has(t.task_sha256)||t.task?.kind!=="prime-list-v1"||t.task.parameters?.limit!==t.estimated_limit||
+      !integer(t.estimated_limit)||t.estimated_limit<2||t.estimated_limit>10000||!pending.has(t.task_sha256)||
+      canonical(t.questions)!==canonical(pending.get(t.task_sha256).sort()))throw Error("task inventory");
+   if(prior&&(prior.questions.length<t.questions.length||(prior.questions.length===t.questions.length&&(prior.estimated_limit>t.estimated_limit||
+       (prior.estimated_limit===t.estimated_limit&&prior.task_sha256>=t.task_sha256)))))throw Error("priority order");
+   prior=t;taskIds.add(t.task_sha256);
+  }
+  return b;
+ }
+ return {canonical,inspect,inspectQueue};
 })();
 if(typeof module!=="undefined")module.exports=ResearchCenter;
 if(typeof document!=="undefined")(()=>{
  const el=x=>document.getElementById("research-"+x);
  function clear(){el("workers").replaceChildren();el("context").textContent="";el("count").textContent="";el("progress").max=1;el("progress").value=0;}
+ let queue=null;
+ function clearQueue(){queue=null;el("queue-tasks").replaceChildren();el("finding-detail").textContent="";for(const k of ["finding","revision"]){el(k).replaceChildren();el(k).disabled=true;}}
+ function renderRevision(){if(queue){const f=queue.findings[Number(el("finding").value)],r=f.revisions[Number(el("revision").value)];el("finding-detail").textContent=JSON.stringify(r,null,2);}}
+ function selectFinding(){if(!queue)return;el("revision").replaceChildren();queue.findings[Number(el("finding").value)].revisions.forEach((v,i)=>el("revision").add(new Option("Revision "+v.sequence+" · "+v.cycle.body.hypothesis_review.body.verdict,i)));el("revision").disabled=false;renderRevision();}
+ el("finding").onchange=selectFinding;el("revision").onchange=renderRevision;
+ el("queue-load").onclick=async()=>{
+  clearQueue();el("queue-load").disabled=true;
+  try{
+   const f=el("queue-file").files[0],pin=el("queue-pin").value.trim();
+   if(!f||f.size>4*1024*1024||!(/^[a-f0-9]{64}$/).test(pin))throw Error("queue report and retained hash required");
+   const v=JSON.parse(await f.text()),b=ResearchCenter.inspectQueue(v);
+   const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ResearchCenter.canonical(x)))),x=>x.toString(16).padStart(2,"0")).join("");
+   if(await sha(b)!==pin||v.report_sha256!==pin)throw Error("queue digest mismatch");
+   for(const t of b.tasks)if(await sha(t.task)!==t.task_sha256)throw Error("task digest mismatch");
+   for(const f of b.findings)for(const r of f.revisions){const c=r.cycle;if(await sha(c.body)!==c.cycle_sha256||await sha(c.body.hypothesis_review.body)!==c.body.hypothesis_review.report_sha256)throw Error("cycle digest mismatch");}
+   queue=b;
+   for(const t of b.tasks){const p=document.createElement("p");p.textContent=t.priority+". Prime inventory to "+t.estimated_limit+" · "+t.questions.length+" dependent questions · "+t.task_sha256.slice(0,12);el("queue-tasks").append(p);}
+   if(!b.tasks.length)el("queue-tasks").textContent="No actionable proposals.";
+   b.findings.forEach((f,i)=>el("finding").add(new Option(f.verdict+" · "+f.question_sha256.slice(0,12),i)));el("finding").disabled=false;selectFinding();
+   el("queue-status").textContent="Pinned queue digest matched · CLI reported full journal replay. No tasks executed.";
+  }catch(e){clearQueue();el("queue-status").textContent="Rejected: "+e.message;}
+  finally{el("queue-load").disabled=false;}
+ };
  el("load").onclick=async()=>{
   clear();el("load").disabled=true;
   try{

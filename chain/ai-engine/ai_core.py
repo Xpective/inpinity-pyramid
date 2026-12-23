@@ -353,6 +353,14 @@ def run(args):
         if args.expected is not None:
             raise ValueError("pyramid-controls is read-only research")
         return pyramid_controls.run(args.trials)
+    if args.command == "mathematical-queue":
+        if args.expected is not None:raise ValueError("queue uses explicit inventory pin")
+        from knowledge import mathematical_queue
+        return mathematical_queue.run(args.home,args.inventory,args.inventory_pin)
+    if args.command == "mathematical-geometry":
+        if args.expected is not None:raise ValueError("geometry uses explicit evidence pins")
+        from knowledge import mathematical_geometry
+        return mathematical_geometry.run(args.home,args.selection,args.selection_pin,args.request,args.request_pin)
     if args.command == "mathematical-cycle":
         if args.expected is not None:raise ValueError("research cycle uses explicit pins")
         from knowledge import mathematical_cycle
@@ -607,6 +615,14 @@ def main():
     sky.add_argument("--catalogue-pin", required=True)
     sky.add_argument("--star", action="append", required=True)
     sky.add_argument("--slots", type=int, default=1000000)
+    mq=commands.add_parser("mathematical-queue",help="prioritize pending tasks from replayed finding journals")
+    mq.add_argument("--inventory",type=Path,required=True)
+    mq.add_argument("--inventory-pin",required=True)
+    geo=commands.add_parser("mathematical-geometry",help="compare existing geometry with certified rational bounds")
+    geo.add_argument("--selection",type=Path,required=True)
+    geo.add_argument("--selection-pin",required=True)
+    geo.add_argument("--request",type=Path,required=True)
+    geo.add_argument("--request-pin",required=True)
     mc=commands.add_parser("mathematical-cycle",help="review, explicitly record or replay versioned mathematical findings")
     mc.add_argument("action",choices=("review","record","verify"))
     for name in ("selection","request","journal"):mc.add_argument("--"+name,type=Path)

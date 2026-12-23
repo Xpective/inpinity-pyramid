@@ -9,3 +9,10 @@ assert.throws(()=>c.inspect({...v,body:{...v.body,economic_rights:true}}));
 assert.throws(()=>c.inspect({...v,body:{...v.body,review:{...v.body.review,workers:[{...v.body.review.workers[0],reviewed_terms:18}]}}}));
 assert.equal(c.canonical({b:2,a:[false,"x"]}),'{"a":[false,"x"],"b":2}');
 console.log("PASS research center evidence scope and interval totals");
+
+const queue={report_sha256:x,body:{schema:"inpinity.research-queue.v1",inventory_sha256:x,all_journals_recomputed:true,priority_policy:"more-dependent-questions-then-smaller-prime-limit-then-task-pin-v1",automatic_task_execution:false,automatic_learning:false,economic_rights:false,production_authorized:false,
+findings:[{question_sha256:x,head:x,verdict:"inconclusive",state:"proposal-ready",revisions:[{sequence:1,revision_sha256:x,cycle:{cycle_sha256:x,body:{schema:"inpinity.mathematical-research-cycle.v1",question_sha256:x,selection_sha256:x,automatic_task_execution:false,automatic_learning:false,economic_rights:false,production_authorized:false,model_weights_mutated:false,next_task_sha256:x,next_task_proposal:{kind:"prime-list-v1",parameters:{limit:3}},hypothesis_review:{report_sha256:x,body:{schema:"inpinity.mathematical-hypothesis.review.v1",verdict:"inconclusive"}}}}}]}],
+tasks:[{priority:1,task_sha256:x,task:{kind:"prime-list-v1",parameters:{limit:3}},questions:[x],estimated_limit:3}]}};
+assert.equal(c.inspectQueue(queue),queue.body);
+assert.throws(()=>c.inspectQueue({...queue,body:{...queue.body,tasks:[]}}));
+assert.throws(()=>c.inspectQueue({...queue,body:{...queue.body,automatic_task_execution:true}}));

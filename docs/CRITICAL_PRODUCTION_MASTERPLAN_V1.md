@@ -3448,3 +3448,32 @@ Changes 109–111:
 
 No live migration, rewards, autonomous learning, production activation
 or formal F/H gate closure.
+
+
+### Certification 28 — prioritized research queue, geometric evidence comparisons, research cycle UI
+
+Certification 27 de3603a: both workflows still queued at inspection
+(51393876546 / 51393876488); no acceptance claim yet. Certification
+26 remains fully green. Preserve parallel liquidity work.
+
+Changes 112–114:
+- Read-only mathematical-queue over up to eight externally pinned
+  finding journals. Replay every revision, reject duplicate question,
+  deduplicate next task proposals, rank by dependent-question count,
+  smaller prime bound then digest. Distinguish resolved, blocked and
+  proposal-ready. No background scheduler, execution, signing or
+  reward. Explicit local inventory pin; output excludes journal paths.
+- mathematical-geometry compares exact rational candidate pyramid
+  row-width/row, Flower squared distance ratios (D6 invariants), and
+  existing rounded celestial triangle ratios to certified graph
+  intervals. Uses existing geometry implementations, does not alter
+  address spaces. Squared ratios compared to squared positive bounds.
+  Celestial observations are descriptive, source trust and physical
+  inference remain unestablished. Inside an interval is not equality
+  or a claimed physical connection. Explicit pinned request.
+- Existing Research Center imports pinned queue JSON, checks scope,
+  task order, counts, nested digests and navigates finding revisions.
+  CLI replays actual evidence; browser does not reverify arithmetic
+  or signatures. Regression tests for queue, geometry and UI scope.
+New CI pending. No new monetary policy, migration, production
+activation, automatic learning or F/H gate closure.
