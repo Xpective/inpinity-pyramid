@@ -69,6 +69,18 @@ class HybridIntegrationTest(unittest.TestCase):
                                          int(row["hybrid_funded"]))
                         self.assertLessEqual(int(row["genesis_used"]), GENESIS)
                     self.assertEqual(sum(rows[-1]["effective_buy_counts"].values()), 2555)
+                    expected = {
+                        ("middle", "clean_fixture"): ("70483734431", "350462362547035958878005", (1, 1253, 1301)),
+                        ("middle", "risk_shocks"): ("70479282805", "340075320862469678866500", (91, 1193, 1271)),
+                        ("growth", "clean_fixture"): ("86892560983", "802882133524255416861046", (1, 404, 2150)),
+                        ("growth", "risk_shocks"): ("86855088108", "779727562721517844526550", (91, 374, 2090)),
+                    }
+                    quote, spent, counts = expected[name, profile]
+                    last = rows[-1]
+                    self.assertEqual(last["pool"]["quote_reserve_units"], quote)
+                    self.assertEqual(last["hybrid_spent"], spent)
+                    self.assertEqual(tuple(last["effective_buy_counts"][str(r)] for r in RATES),
+                                     counts + (0, 0))
         selector = SyntheticPolicy("clean_fixture")
         with self.assertRaises(ValueError):
             selector(1, self.p, 100 * Q, 0)
