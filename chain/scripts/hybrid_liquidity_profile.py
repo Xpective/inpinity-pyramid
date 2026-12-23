@@ -4,7 +4,7 @@ No wallet balances, live orders, signatures, oracle or chain authority.
 Advancement derives synthetic funding from the existing row projection.
 All amounts are integer units. Budget periods are ordinal-based.
 """
-from dataclasses import asdict, replace
+from dataclasses import asdict
 import hashlib
 import json
 
@@ -37,11 +37,16 @@ def configuration(pools, observations, pin, *, approved=False,
     check(tx_limit, 0)
     if any(type(k) is not str or not k or len(k)>64 for k in pools):
         raise ValueError("invalid route")
+    if any(not isinstance(p, Pool) for p in pools.values()) or sum(p.x for p in pools.values()) > GENESIS:
+        raise ValueError("fixture genesis pool cap")
     seen = set()
     for row in observations:
-        if set(row) != {"route", "observation"} or row["route"] not in pools:
+        if set(row) != {"route", "observation", "pool"} or row["route"] not in pools:
             raise ValueError("invalid observation route")
         o = Observation(**row["observation"])
+        p = Pool(**row["pool"])
+        if o.quote != p.y or o.ownership_ok != (p.public_shares == 0):
+            raise ValueError("inconsistent observation snapshot")
         key = (row["route"], o.end)
         if key in seen:
             raise ValueError("duplicate observation")
@@ -102,7 +107,7 @@ def apply(cfg, pools, state, command):
         route = row["route"]
         if o.end != n:
             raise ValueError("observation must bind completed ordinal")
-        if o.quote != pools[route].y or o.ownership_ok != (pools[route].public_shares==0):
+        if row["pool"] != asdict(pools[route]):
             raise ValueError("observation pool mismatch")
         c = Controller(**s["controllers"][route]).observe(o)
         s["controllers"] = dict(s["controllers"], **{route:asdict(c)})
