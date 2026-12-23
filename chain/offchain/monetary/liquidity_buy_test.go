@@ -14,7 +14,13 @@ func TestLiquidityBuyReview(t *testing.T){
   for _,rate:=range liquidityRates{
    b,e:=ReviewLiquidityBuy(p,s,s.Ordinal,x,y,n,"1",rate,true);if e!=nil{t.Fatal(e)}
    if b.Output!=ordinary.Output||b.ProtocolFee!=ordinary.ProtocolFee||b.Rate>rate{t.Fatal(b)}
-   if rate==3141&&b.Rate!=rate{t.Fatal("funded low tier should fit",b)}
+   if rate==3141{
+    expected:=map[string][3]string{
+     "100000000":{"198410921556043125021766","620127080987329105389","50000"},
+     "1000000000":{"1899318950326237081487831","5683336394010047066735","500000"},
+    }[n]
+    if b.Rate!=rate||b.Output!=expected[0]||b.VaultOutput!=expected[1]||b.ProtocolFee!=expected[2]{t.Fatal("independent Python vector mismatch",b)}
+   }
    a,_:=new(big.Int).SetString(b.PoolOutput,10);v,_:=new(big.Int).SetString(b.VaultOutput,10)
    if a.Add(a,v).String()!=b.Output{t.Fatal("output conservation")}
   }
