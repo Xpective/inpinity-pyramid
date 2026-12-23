@@ -2514,3 +2514,22 @@ Three related changes:
 ### Phase 51C private recovery replica candidate
 
 51B repository 51277446739 passed; 06102f8 full Go CI passed. 51B Go ordinary bilateral IBC test failed again; fix 82027e0 on main, acceptance open. Preserve through 37f1eec. Add exact ciphertext copy, separate age-encrypted original work/opening capsule, dual-recipient replay, detached replica and cycle pins and isolated source-loss restoration. Default different filesystem device check, explicit same-device fixture, no independent physical storage proof. Real local age recovery/tamper tests added; new CI required. No live signing, activation, P0 closure or migration. F1–F6 and H1–H10 remain binding.
+
+
+### Signed bilateral ICS-20 round trip (H2.5/H2.7/F6)
+Base e3dcf38 retained, including the scheduled native upgrade
+rehearsal. 82027e0 repository checks SUCCESS; Go job 158399123595
+step 15 SUCCESS, confirming the full signed bilateral network
+handshake after historical signer query correction. Remaining CI in
+progress at review. New native_bilateral_transfer_test.go reuses the
+actual OPEN channel, signed SDK tx and signed successor relay helpers.
+Three packets: native 100 base units A->B, return 30 and 70 B->A.
+Verify actual packet commitment, receipt, success ack commitment,
+source commitment deletion, trace, native escrow and remote voucher
+balances at pending/received/settled checkpoints, exact regular emission
+and external burn accounting. Reject altered payload; freshly signed
+repeated receive/ack are SDK NOOPs and must not change asset accounting.
+Test amounts in base units, not whole INPI. No direct keeper writes.
+Same isolated process, no external relayer, independent operators,
+actual packet timeout or production approval. New CI pending. No live
+migration, ordinary daemon or Genesis change.

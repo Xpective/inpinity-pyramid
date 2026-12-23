@@ -31,6 +31,7 @@ type liveIBCHandshakeEvidence struct{
  ClientUpdates,StateMemberships int
  BothConnectionsOpen,BothChannelsOpen,WrongConnectionPathRejected,WrongChannelVersionRejected,ReplayRejected bool
  PacketRelayCompleted,ProductionAuthorized bool
+ Transfers liveIBCTransferEvidence
 }
 
 // Both clients already exist in the actual committed stores. Every
@@ -171,5 +172,8 @@ func rehearseLiveIBCHandshake(t *testing.T,a,b *liveIBCSide,
  out.BothChannelsOpen=true;out.ReplayRejected=true
  require.Len(t,out.Receipts,8);require.Equal(t,8,out.ClientUpdates);require.Equal(t,8,out.StateMemberships)
  t.Log("PASS bilateral signed SDK connection and channel handshake, real successor proofs, wrong path/version and repeated transitions rejected")
+ out.Transfers=rehearseLiveIBCTransfers(t,a,b,send,query,transition,relay,
+  out.Receipts[6].Height,out.Receipts[7].Height)
+ out.PacketRelayCompleted=true
  return out
 }

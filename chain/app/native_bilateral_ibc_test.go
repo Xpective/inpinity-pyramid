@@ -62,8 +62,8 @@ type liveIBCObservation struct{
 // SDK databases; both nodes run in the same disposable test process.
 // Initial trust is explicitly pinned to the generated Genesis validator
 // set. Local RPC submits real signed SDK transactions, not direct handlers.
-// No public endpoints, external relayer, independent operators or packet
-// transfers yet. Construct both apps before starting either node because
+// No public endpoints, external relayer or independent operators.
+// Construct both apps before starting either node because
 // the review helpers temporarily set SDK process-global denomination units.
 func TestNativeBilateralCommittedIBCClients(t *testing.T){
  ctx,cancel:=context.WithTimeout(context.Background(),180*time.Second);defer cancel()
@@ -241,7 +241,7 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
   raw,err:=json.Marshal(map[string]any{"schema":"inpinity.native-bilateral-client-review.v1",
    "directions":[]liveIBCObservation{ab,ba},"handshake":handshake,"separate_consensus_engines":true,
    "separate_os_processes":false,"independent_operators_authenticated":false,
-   "packet_relay_completed":false,"production_authorized":false})
+   "packet_relay_completed":handshake.PacketRelayCompleted,"production_authorized":false})
   require.NoError(t,err);t.Log(string(raw));return nil
  })}))
 }

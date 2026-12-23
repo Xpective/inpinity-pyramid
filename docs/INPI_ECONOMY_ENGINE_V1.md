@@ -641,3 +641,10 @@ Bilateral native handshake candidate extends the committed-client test
 with signed connection/channel transactions, real successor proofs and
 client updates, both OPEN states and native supply conservation. Same
 isolated process and fixed validator sets; no packet relay yet. CI pending.
+
+Signed native bilateral ICS-20 round trip candidate extends the actual
+OPEN channel fixture with 100 base units outbound and partial/full
+returns of 30/70, actual committed packet and ack proofs, duplicate
+relay no-op conservation and exact native ledger reconciliation.
+Timeout proof at real network level and external relayer remain open.
+CI pending; no live change.
