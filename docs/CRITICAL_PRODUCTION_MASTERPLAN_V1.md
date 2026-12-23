@@ -3267,3 +3267,8 @@ later relay action; manual reconciliation interface still open. No live
 mutation or production approval. Repository CI exercises tests; fresh
 CI pending. Separate-process refund paths and journal integration into
 real relayer/controller remain open.
+
+
+### Phase 52D.2 segmented AI checkpoint transport candidate
+
+52D.1 repository and isolated AI passed; separate IBC compiler failure corrected in parallel, ordinary Go 51349996598 passed. Preserve 75e35a7. Add direct bounded keeper segment export, pinned descriptor and lineage validation, selective lookup and protected filesystem adapter, exact historical record bytes; new CI required. No full SDK genesis/import expansion, legacy registry transport, pruning, independent state proof, P0 closure or migration. F1–F6 and H1–H10 binding.

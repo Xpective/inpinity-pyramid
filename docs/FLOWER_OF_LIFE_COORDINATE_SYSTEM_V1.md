@@ -820,3 +820,8 @@ The proposed admission policy separates immutable historical governance identity
 ### 52D.1. Genesis Continuity Envelope
 
 Versioned complete bounded archive through tagged AppModule genesis hooks, preserving original legacy registry and both checkpoint lineages. Exact same-height re-export and original query payload tests; no independently authenticated genesis or unlimited archive capacity claim. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d1--complete-tagged-appmodule-genesis-codec).
+
+
+### 52D.2. Selective History Recovery
+
+Segmented public/private checkpoint transport preserves original window identities, exact record bytes and predecessor cursors. Detached manifest selects bounded segments for independent local verification and exact window lookup. Not chain membership, complete genesis or unlimited archive capacity. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d2--segmented-checkpoint-archive-transport).

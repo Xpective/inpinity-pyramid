@@ -3175,3 +3175,95 @@ validation and explicit import boundary. It must not bypass SDK
 state or claim unlimited genesis capacity. Persisted authenticated
 operator policy from 52C also remains open. F1–F6 and H1–H10
 remain binding.
+
+
+### Phase 52D.2 — Segmented checkpoint archive transport
+
+52D.1 0f3a70d repository 51320962449 and isolated AI job
+158543789842 passed, including tagged genesis round-trip.
+Overall Go 51320962484 failed compiling the separate native
+IBC process test (ClientState.GetLatestHeight absent in v11
+interface). The parallel correction uses concrete Tendermint
+ClientState.LatestHeight; ordinary Go job in 51349996598
+passed. Preserve all concurrent research/range/IBC work through
+75e35a7. No live migration.
+
+**Super-Idee — Selective History Recovery:** read the existing
+public and private checkpoint maps directly from a stable
+committed SDK read context, without first materializing the
+bounded complete genesis archive. Preserve exact original
+canonical record bytes, record digests, inclusion heights,
+authority and both predecessor chains. Verify each stored
+record, map key, ordering, network/genesis and original head
+pointer before returning a successful manifest. Public heights
+may repeat; private inclusion heights strictly increase. Gaps
+retain their original record meanings.
+
+Candidate transport uses new domain-separated SHA-256 segment
+and manifest pins, fixed schema versions, 1..4096 records per
+segment, 20 MiB per segment, at most 16384 descriptors across
+both namespaces, and a 16 MiB manifest budget. Descriptors
+bind namespace order implicitly through their separate lists,
+count, first window, predecessor cursor and final cursor.
+Every nonfinal segment in each namespace is full. A selected
+segment authenticates its exact bytes and validates its local
+lineage against a separately retained manifest pin and the
+configured stable keeper authority, without loading other
+segments. The whole-archive verifier reads segments one at a
+time using a bounded caller-supplied reader. The callback
+implementation is responsible for a stable view and bounded
+allocation; no general protection against hostile local
+writers or mutable live contexts is claimed.
+
+At nominal 6s blocks for 95*365 days, 4,993,200 windows per
+namespace require 1220 segments each at 4096 rows (2440 total).
+This is a capacity forecast within the descriptor/row limits,
+not a measured multi-million-record workload. Actual bytes and
+filesystem limits still apply. The descriptor list is bounded
+and checked in memory; no unbounded or infinite format claim.
+
+Offline filesystem adapter: create an exclusive protected
+directory (0700), write digest-named segment files (0600),
+fsync files, publish MANIFEST.json last and sync directories.
+An interrupted export may leave incomplete files; no overwrite
+or automatic adoption. Retain the returned manifest pin
+independently. Bounded reads reject symlinks at the selected
+file/directory, nonregular files, public permissions and
+changed file identity; trusted protected ancestors and no
+concurrent hostile writers required. No keys or private
+openings exported, only existing on-chain candidate records.
+No network service or consensus filesystem calls.
+
+Lookup by exact window selects at most one segment using
+ordered descriptor ranges, rechecks its digest and lineage
+and returns the original serialized record. A missing file
+is an error; a missing window means absent only in the selected
+pinned transport, not cryptographic absence from chain state.
+Selected verification says nothing about other files' availability
+or authenticity of the exporter. Even a rehashed internally
+valid archive can be fabricated without an independent trusted
+manifest pin and committed state evidence.
+
+New tagged keeper tests use actual populated legacy/private
+archive fixture, compare exact public/private map bytes,
+verify deterministic export, separate namespace ordering,
+missing unrelated files versus whole-archive failure, wrong
+pins, wrong namespace/index, altered/rehashed predecessor,
+head-pointer corruption, empty archive, partial final segment
+and sink failure. Actual filesystem tests cover exclusive
+destination, private permissions, symlink rejection, selected
+lookup and missing windows inside/between segments. New CI
+required. From chain/:
+```bash
+GOMAXPROCS=2 go test -mod=readonly -tags=ai_knowledge_tx ./x/ai/keeper -run '^TestCheckpointSegment' -count=1 -v
+```
+The transport deliberately excludes legacy registry/models/events
+and policy state. It is not a complete SDK genesis or import,
+not an incremental append protocol, and does not remove the
+100,000-row/64–128 MiB bounded complete genesis limit. No
+pruning, rehashing, live store writes, CLI daemon export command
+or automatic migration. Next 52D.3: explicit offline verified
+restore boundary into an empty candidate store, legacy registry
+binding and upgrade/restart validation with original heights.
+AI-P0-02/04 and remaining authority integration stay open.
+F1–F6 and H1–H10 remain binding.

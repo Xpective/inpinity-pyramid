@@ -1479,3 +1479,8 @@ Instrument real disposable orchestration, replica, evidence, both reviews and re
 ### Phase 52D.1 — Genesis Continuity Envelope
 
 Tagged AppModule complete archive codec joins public/private checkpoint state and legacy registry with a versioned integrity envelope; legacy registry-only compatibility preserved. Actual context-bound import and exact same-height re-export regression. Bounded codec and full daemon upgrade acceptance remain open. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d1--complete-tagged-appmodule-genesis-codec).
+
+
+### Phase 52D.2 — Selective History Recovery
+
+Bounded direct keeper checkpoint segment export and detached manifest verification, exact historical record lookup, protected content-addressed filesystem transport. 4096 rows/segment, 16384 combined descriptors; no legacy registry import, pruning, full genesis capacity change or production activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d2--segmented-checkpoint-archive-transport).
