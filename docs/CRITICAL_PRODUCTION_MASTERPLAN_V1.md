@@ -3477,3 +3477,24 @@ Changes 112–114:
   or signatures. Regression tests for queue, geometry and UI scope.
 New CI pending. No new monetary policy, migration, production
 activation, automatic learning or F/H gate closure.
+
+
+### Separate-process signed timeout and error acknowledgement candidate (H2.5/H2.7/F6)
+75e35a7 and 2bcae46 all ten CI jobs SUCCESS, including process packet
+round trip, monetary migration, supply review and journal recovery
+(51352561702/51352561768, 51359543908/51359543831). Preserve current
+base de3603a, including the offline hybrid economy and research
+recovery work; newer CI queued at review. Extend the existing two-worker
+HTTP-only proof controller, not ordinary daemon. Two native/voucher
+timeouts (20/10 base units) and two genuine error ack refunds (15/5)
+while 70 units remain backed. Early signed receipt absence must fail;
+exact deadline proof must admit refund. Error ack bytes from matching
+event are checked against committed acknowledgement, forged success
+rejected. All settlement commitment absences, duplicate no-ops, escrow,
+voucher and native ledger checked via signed historical proofs. Three
+success packets, two timeouts, two error acknowledgements; 19 packet
+receipts, 14 updates, ten memberships, four nonmemberships, 28 client/
+consensus proof observations, 36 accounting points, 216 balance and 216
+Monetary proof observations. Not unique independent proofs. Existing
+same-process regression preserved; CI pending. No journal integration,
+autonomous relay, independent operators, live migration or authorization.

@@ -111,7 +111,7 @@ func TestNativeIBCProcessWorker(t *testing.T){
  n.network=s.Network;n.genesisPin=reviewSHA(doc.AppState)
  require.NoError(t,withNativeReviewOptions(n,db,func(a *App)(retErr error){
   require.Zero(t,a.LastBlockHeight(),"fresh worker database required")
-  ctx,cancel:=context.WithTimeout(context.Background(),300*time.Second);defer cancel()
+  ctx,cancel:=context.WithTimeout(context.Background(),420*time.Second);defer cancel()
   node,err:=cmtnode.NewNodeWithContext(ctx,cfg,signer,nk,
    proxy.NewLocalClientCreator(server.NewCometABCIWrapper(a)),cmtnode.DefaultGenesisDocProviderFunc(cfg),
    cmtcfg.DefaultDBProvider,cmtnode.DefaultMetricsProvider(cfg.Instrumentation),cmtlog.NewNopLogger())
@@ -149,12 +149,12 @@ type ibcProcessDirection struct{
 }
 
 // This independent regression crosses the process boundary for the
-// bilateral signed client, handshake and successful packet phases.
-// The existing same-process HTTP test still covers timeout/error refunds.
+// bilateral signed clients, handshake, packet settlement and refunds.
+// The existing same-process HTTP regression remains independently tested.
 // Parent's SDK app is only an empty codec/signing context, never a
 // connected node or a reader of worker databases.
 func TestNativeIBCTwoProcessClients(t *testing.T){
- ctx,cancel:=context.WithTimeout(context.Background(),270*time.Second);defer cancel()
+ ctx,cancel:=context.WithTimeout(context.Background(),390*time.Second);defer cancel()
  root,err:=os.MkdirTemp("",ibcProcessPrefix);require.NoError(t,err)
  t.Cleanup(func(){_ = os.RemoveAll(root)})
  root,err=filepath.EvalSymlinks(root);require.NoError(t,err)
@@ -186,7 +186,7 @@ func TestNativeIBCTwoProcessClients(t *testing.T){
   t.Helper()
   raw,err:=json.Marshal(s.spec);require.NoError(t,err)
   logs,err:=os.OpenFile(filepath.Join(s.home,"worker.log"),os.O_CREATE|os.O_EXCL|os.O_WRONLY,0600);require.NoError(t,err)
-  cmd:=exec.Command(exe,"-test.run=^TestNativeIBCProcessWorker$","-test.v","-test.timeout=6m")
+  cmd:=exec.Command(exe,"-test.run=^TestNativeIBCProcessWorker$","-test.v","-test.timeout=8m")
   cmd.Env=append(os.Environ(),ibcProcessEnv+"=1")
   cmd.Stdin=bytes.NewReader(raw);cmd.Stdout=logs;cmd.Stderr=logs
   require.NoError(t,reservation.Close())

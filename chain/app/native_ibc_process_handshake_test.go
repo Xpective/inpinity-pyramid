@@ -31,7 +31,7 @@ type ibcProcessHandshakeReceipt struct{
 type ibcProcessHandshakeEvidence struct{
  ConnectionA,ConnectionB,ChannelA,ChannelB string
  Receipts []ibcProcessHandshakeReceipt
- ClientUpdates,StateMemberships,ClientConsensusMemberships,MonetaryMemberships int
+ ClientUpdates,StateMemberships,ClientConsensusMemberships,MonetaryMemberships,NonMemberships int
  BothConnectionsOpen,BothChannelsOpen,WrongConnectionPathRejected,WrongChannelVersionRejected,ReplayRejected bool
  NativeLedgerConserved,InitialSendSequencesVerified bool
  PacketRelayCompleted,ProductionAuthorized bool
@@ -108,7 +108,7 @@ func rehearseIBCProcessHandshake(t *testing.T,codec *App,a,b *ibcRemoteSide,
   out.Receipts=append(out.Receipts,ibcProcessHandshakeReceipt{s.spec.Network,label,tx,hex.EncodeToString(sh.Hash()),h})
   return h
  }
- relay:=func(src,dst *ibcRemoteSide,h int64,key []byte)([]byte,clienttypes.Height){
+ relayState:=func(src,dst *ibcRemoteSide,h int64,key []byte,absent bool)([]byte,clienttypes.Height){
   t.Helper()
   next:=successor(src,h)
   height:=clienttypes.NewHeight(clienttypes.ParseChainID(src.spec.Network),uint64(h+1))
@@ -135,9 +135,20 @@ func rehearseIBCProcessHandshake(t *testing.T,codec *App,a,b *ibcRemoteSide,
   // The committed destination consensus state pins this exact source
   // root; source membership is also checked inside the receiving Msg.
   stateValue,p:=capture(src,h,ibcexported.StoreKey,key,cs.Root.Hash)
-  require.NotEmpty(t,stateValue.Value)
-  out.StateMemberships++
+  if absent{
+   require.Empty(t,stateValue.Value)
+   out.NonMemberships++
+  }else{
+   require.NotEmpty(t,stateValue.Value)
+   out.StateMemberships++
+  }
   return p,height
+ }
+ relay:=func(src,dst *ibcRemoteSide,h int64,key []byte)([]byte,clienttypes.Height){
+  return relayState(src,dst,h,key,false)
+ }
+ relayAbsence:=func(src,dst *ibcRemoteSide,h int64,key []byte)([]byte,clienttypes.Height){
+  return relayState(src,dst,h,key,true)
  }
  prefix:=commitmenttypes.NewMerklePrefix([]byte(ibcexported.StoreKey))
  h:=transition(a,"connection_init",connectiontypes.NewMsgConnectionOpenInit(client,client,prefix,nil,0,signer(a)))
@@ -193,18 +204,21 @@ func rehearseIBCProcessHandshake(t *testing.T,codec *App,a,b *ibcRemoteSide,
  require.Len(t,out.Receipts,8);require.Equal(t,8,out.ClientUpdates);require.Equal(t,8,out.StateMemberships)
  require.Equal(t,16,out.ClientConsensusMemberships);require.Equal(t,12,out.MonetaryMemberships)
  t.Log("PASS separate-process signed IBC connection/channel handshake and committed client/Monetary proofs")
- out.Transfers=rehearseIBCProcessTransfers(t,codec,a,b,send,successor,capture,transition,relay,ledger,initial)
+ out.Transfers=rehearseIBCProcessTransfers(t,codec,a,b,send,successor,capture,transition,relay,relayAbsence,
+  func(s *ibcRemoteSide)clienttypes.Height{return trusted[s]},ledger,initial)
  out.Transfers.Receipts=append([]ibcProcessHandshakeReceipt(nil),out.Receipts[8:]...)
  out.Transfers.ClientUpdates=out.ClientUpdates-8
  out.Transfers.StateMemberships=out.StateMemberships-8
  out.Transfers.ClientConsensusMemberships=out.ClientConsensusMemberships-16
  out.Transfers.MonetaryMemberships=out.MonetaryMemberships-12
- require.Len(t,out.Transfers.Receipts,9)
- require.Equal(t,6,out.Transfers.ClientUpdates);require.Equal(t,6,out.Transfers.StateMemberships)
- require.Equal(t,12,out.Transfers.ClientConsensusMemberships)
+ out.Transfers.NonMemberships=out.NonMemberships
+ require.Len(t,out.Transfers.Receipts,19)
+ require.Equal(t,14,out.Transfers.ClientUpdates);require.Equal(t,10,out.Transfers.StateMemberships)
+ require.Equal(t,4,out.Transfers.NonMemberships)
+ require.Equal(t,28,out.Transfers.ClientConsensusMemberships)
  require.Equal(t,6*len(out.Transfers.Points),out.Transfers.MonetaryMemberships)
  out.Receipts=out.Receipts[:8];out.ClientUpdates=8;out.StateMemberships=8
- out.ClientConsensusMemberships=16;out.MonetaryMemberships=12
+ out.ClientConsensusMemberships=16;out.MonetaryMemberships=12;out.NonMemberships=0
  out.PacketRelayCompleted=true
  return out
 }

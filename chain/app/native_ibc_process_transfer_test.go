@@ -4,7 +4,11 @@ package app
 
 import(
  "bytes"
+ "context"
+ "encoding/hex"
+ "strconv"
  "testing"
+ "time"
 
  "cosmossdk.io/collections"
  sdkmath "cosmossdk.io/math"
@@ -29,7 +33,8 @@ type ibcProcessTransferEvidence struct{
  VoucherDenom string
  Points []ibcProcessTransferPoint
  Receipts []ibcProcessHandshakeReceipt
- PacketsSettled,ClientUpdates,StateMemberships,ClientConsensusMemberships,MonetaryMemberships,BalanceProofs int
+ PacketsSettled,TimeoutsSettled,ErrorAcksSettled,ClientUpdates,StateMemberships,NonMemberships,ClientConsensusMemberships,MonetaryMemberships,BalanceProofs int
+ PrematureTimeoutRejected,DuplicateTimeoutConserved,ForgedSuccessAckRejected,DuplicateErrorAckConserved bool
  BadPayloadRejected,DuplicateReceiveConserved,DuplicateAckConserved,NativeLedgerConserved,DenomTraceVerified bool
  TimeoutTested,ErrorAckTested,ProductionAuthorized bool
 }
@@ -39,13 +44,15 @@ type ibcProcessTransferEvidence struct{
 // A zero balance is proved by nonmembership or a decoded zero value,
 // never inferred from an empty RPC response alone. The parent SDK app
 // is an empty codec only. No independent operator trust, external
-// relayer, timeout/error ack refund or live production authorization.
+// relayer or live production authorization.
 func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
  send func(*ibcRemoteSide,sdk.Msg,bool)(int64,string),
  successor func(*ibcRemoteSide,int64)*cmttypes.SignedHeader,
  capture func(*ibcRemoteSide,int64,string,[]byte,[]byte)(money.MonetaryStateValue,[]byte),
  transition func(*ibcRemoteSide,string,sdk.Msg)int64,
  relay func(*ibcRemoteSide,*ibcRemoteSide,int64,[]byte)([]byte,clienttypes.Height),
+ relayAbsence func(*ibcRemoteSide,*ibcRemoteSide,int64,[]byte)([]byte,clienttypes.Height),
+ trusted func(*ibcRemoteSide)clienttypes.Height,
  ledger func(*ibcRemoteSide,int64)money.BlockSettlement,
  initial map[*ibcRemoteSide]money.BlockSettlement,
 )ibcProcessTransferEvidence{
@@ -167,9 +174,124 @@ func rehearseIBCProcessTransfers(t *testing.T,codec *App,a,b *ibcRemoteSide,
  require.Equal(t,trace,stored)
  out.DenomTraceVerified=true
  transfer(b,a,voucher,trace.Path(),1,30,100,70,70,70)
- transfer(b,a,voucher,trace.Path(),2,70,70,0,0,0)
+ // Refunds are tested while 70 base units of native escrow back 70
+ // vouchers. All zero-state claims use actual nonmembership proofs.
+ expire:=func(src,dst *ibcRemoteSide,denom,path string,seq uint64,units,lockedPending,vouchersPending int64){
+  t.Helper()
+  old:=trusted(src)
+  require.Equal(t,clienttypes.ParseChainID(dst.spec.Network),old.RevisionNumber)
+  deadline:=clienttypes.NewHeight(old.RevisionNumber,old.RevisionHeight+8)
+  require.Equal(t,sdk.Uint64ToBigEndian(seq),read(src,src.last,ibcexported.StoreKey,host.NextSequenceSendKey(port,ch)))
+  coin:=sdk.NewInt64Coin(denom,units)
+  const memo="native-process-timeout-review"
+  msg:=transfertypes.NewMsgTransfer(port,ch,coin,owner(src).String(),owner(dst).String(),deadline,0,memo)
+  data:=transfertypes.NewFungibleTokenPacketData(path,coin.Amount.String(),msg.Sender,msg.Receiver,memo)
+  packet:=channeltypes.NewPacket(data.GetBytes(),seq,port,ch,port,ch,deadline,0)
+  hs:=transition(src,"timeout_send",msg)
+  key:=host.PacketCommitmentKey(port,ch,seq)
+  require.Equal(t,channeltypes.CommitPacket(packet),read(src,hs,ibcexported.StoreKey,key))
+  check("timeout_pending",lockedPending,vouchersPending,units)
+  receiptKey:=host.PacketReceiptKey(port,ch,seq)
+  early,eh:=relayAbsence(dst,src,int64(old.RevisionHeight),receiptKey)
+  require.Equal(t,old.RevisionHeight+1,eh.RevisionHeight)
+  require.Less(t,eh.RevisionHeight,deadline.RevisionHeight)
+  send(src,channeltypes.NewMsgTimeout(packet,1,early,eh,owner(src).String()),false)
+  require.Equal(t,channeltypes.CommitPacket(packet),read(src,src.last,ibcexported.StoreKey,key))
+  check("premature_timeout_rejected",lockedPending,vouchersPending,units)
+  out.PrematureTimeoutRejected=true
+
+  // H+1 authenticates the absence in the store at H. The encoded
+  // deadline must be met by the actual signed remote header.
+  matured,mh:=relayAbsence(dst,src,int64(deadline.RevisionHeight-1),receiptKey)
+  require.Equal(t,deadline,mh)
+  require.Empty(t,read(dst,int64(deadline.RevisionHeight-1),ibcexported.StoreKey,receiptKey))
+  refund:=channeltypes.NewMsgTimeout(packet,1,matured,mh,owner(src).String())
+  hr:=transition(src,"timeout_refund",refund)
+  require.Empty(t,read(src,hr,ibcexported.StoreKey,key))
+  check("timeout_refunded",70,70,0)
+  send(src,refund,true)
+  require.Empty(t,read(src,src.last,ibcexported.StoreKey,key))
+  check("duplicate_timeout_noop",70,70,0)
+  out.DuplicateTimeoutConserved=true
+  out.TimeoutsSettled++
+ }
+ expire(a,b,native,native,2,20,90,70)
+ expire(b,a,voucher,trace.Path(),2,10,70,60)
+ errorRefund:=func(src,dst *ibcRemoteSide,denom,path string,seq uint64,units,lockedPending,vouchersPending int64){
+  t.Helper()
+  require.Equal(t,sdk.Uint64ToBigEndian(seq),read(src,src.last,ibcexported.StoreKey,host.NextSequenceSendKey(port,ch)))
+  timeout:=clienttypes.NewHeight(clienttypes.ParseChainID(dst.spec.Network),1000000)
+  coin:=sdk.NewInt64Coin(denom,units)
+  const memo="native-process-error-ack-review"
+  msg:=transfertypes.NewMsgTransfer(port,ch,coin,owner(src).String(),"invalid-destination-address",timeout,0,memo)
+  data:=transfertypes.NewFungibleTokenPacketData(path,coin.Amount.String(),msg.Sender,msg.Receiver,memo)
+  packet:=channeltypes.NewPacket(data.GetBytes(),seq,port,ch,port,ch,timeout,0)
+  hs:=transition(src,"error_ack_send",msg)
+  key:=host.PacketCommitmentKey(port,ch,seq)
+  require.Equal(t,channeltypes.CommitPacket(packet),read(src,hs,ibcexported.StoreKey,key))
+  check("error_ack_pending",lockedPending,vouchersPending,units)
+  p,ph:=relay(src,dst,hs,key)
+  hr:=transition(dst,"error_ack_recv",channeltypes.NewMsgRecvPacket(packet,p,ph,owner(dst).String()))
+  require.Equal(t,[]byte{1},read(dst,hr,ibcexported.StoreKey,host.PacketReceiptKey(port,ch,seq)))
+  ackKey:=host.PacketAcknowledgementKey(port,ch,seq)
+  committed:=read(dst,hr,ibcexported.StoreKey,ackKey)
+  // Events carry bytes, not authenticated claims. Only accept the
+  // exact packet's ack if it matches the proved on-chain commitment.
+  ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel()
+  results,err:=dst.rpc.BlockResults(ctx,&hr);require.NoError(t,err);require.Equal(t,hr,results.Height)
+  var ack []byte
+  matches:=0
+  for _,result:=range results.TxsResults{
+   if result==nil||result.Code!=0{continue}
+   for _,event:=range result.Events{
+    if event.Type!=channeltypes.EventTypeWriteAck{continue}
+    attrs:=map[string]string{}
+    for _,attr:=range event.Attributes{
+     _,duplicate:=attrs[attr.Key];require.False(t,duplicate)
+     attrs[attr.Key]=attr.Value
+    }
+    if attrs[channeltypes.AttributeKeySequence]!=strconv.FormatUint(seq,10)||
+     attrs[channeltypes.AttributeKeySrcPort]!=port||attrs[channeltypes.AttributeKeyDstPort]!=port||
+     attrs[channeltypes.AttributeKeySrcChannel]!=ch||attrs[channeltypes.AttributeKeyDstChannel]!=ch||
+     attrs[channeltypes.AttributeKeyDataHex]!=hex.EncodeToString(packet.Data)||
+     attrs[channeltypes.AttributeKeyTimeoutHeight]!=timeout.String()||
+     attrs[channeltypes.AttributeKeyTimeoutTimestamp]!="0"{continue}
+    encoded:=attrs[channeltypes.AttributeKeyAckHex]
+    require.LessOrEqual(t,len(encoded),8192)
+    ack,err=hex.DecodeString(encoded);require.NoError(t,err)
+    matches++
+   }
+  }
+  require.Equal(t,1,matches);require.NotEmpty(t,ack)
+  require.Equal(t,committed,channeltypes.CommitAcknowledgement(ack))
+  var decoded channeltypes.Acknowledgement
+  require.NoError(t,channeltypes.SubModuleCdc.UnmarshalJSON(ack,&decoded))
+  require.NoError(t,decoded.ValidateBasic());require.False(t,decoded.Success())
+  check("error_ack_received_no_credit",lockedPending,vouchersPending,units)
+  pa,ha:=relay(dst,src,hr,ackKey)
+  forged:=channeltypes.NewResultAcknowledgement([]byte{1}).Acknowledgement()
+  send(src,channeltypes.NewMsgAcknowledgement(packet,forged,pa,ha,owner(src).String()),false)
+  require.Equal(t,channeltypes.CommitPacket(packet),read(src,src.last,ibcexported.StoreKey,key))
+  check("forged_success_ack_rejected",lockedPending,vouchersPending,units)
+  out.ForgedSuccessAckRejected=true
+  refund:=channeltypes.NewMsgAcknowledgement(packet,ack,pa,ha,owner(src).String())
+  ht:=transition(src,"error_ack_refund",refund)
+  require.Empty(t,read(src,ht,ibcexported.StoreKey,key))
+  check("error_ack_refunded",70,70,0)
+  send(src,refund,true)
+  require.Empty(t,read(src,src.last,ibcexported.StoreKey,key))
+  check("duplicate_error_ack_noop",70,70,0)
+  out.DuplicateErrorAckConserved=true
+  out.ErrorAcksSettled++
+ }
+ errorRefund(a,b,native,native,3,15,85,70)
+ errorRefund(b,a,voucher,trace.Path(),3,5,70,65)
+ transfer(b,a,voucher,trace.Path(),4,70,70,0,0,0)
  check("fully_returned",0,0,0)
- require.Equal(t,3,out.PacketsSettled);require.Len(t,out.Points,18)
+ require.Equal(t,3,out.PacketsSettled);require.Len(t,out.Points,36)
+ require.Equal(t,2,out.TimeoutsSettled);require.Equal(t,2,out.ErrorAcksSettled)
+ out.TimeoutTested=true;out.ErrorAckTested=true
+ t.Log("PASS separate-process native and voucher refunds: premature timeout and forged success ack rejected, committed absence and duplicate conservation")
  require.Equal(t,6*len(out.Points),out.BalanceProofs)
  out.NativeLedgerConserved=true
  t.Log("PASS separate-process signed ICS20 round trip: 100 base units, return 30+70, historical escrow/voucher proofs, duplicate no-op and native supply reconciliation")

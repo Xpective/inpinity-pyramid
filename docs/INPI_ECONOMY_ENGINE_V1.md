@@ -701,3 +701,9 @@ transactional SQLite history. Conflicting observed settlement is retained
 and new preparations blocked pending manual reconciliation. It never
 broadcasts, authenticates proofs or automatically retries. Future relay
 integration and separate-process refund scenarios remain open.
+
+Separate-process refund candidate extends the accepted signed round trip
+with native and voucher timeout and error acknowledgement refunds.
+Actual receipt absence, signed height deadline, exact error ack commitment,
+forged success rejection and duplicate refund conservation checked through
+RPC historical proofs. New CI pending; no live changes or release approval.
