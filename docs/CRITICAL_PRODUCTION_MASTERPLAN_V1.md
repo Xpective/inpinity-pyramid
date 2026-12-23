@@ -2679,3 +2679,24 @@ No live migration, authority changes or F/H gate closure.
 ### Phase 51E multi-epoch knowledge integration candidate
 
 51D repository 51280530386 passed; 82027e0 full Go CI 51278198095 passed. 51C isolated AI/native jobs passed; 51D ordinary Go failed in concurrent upgrade boundary version-map type comparison. cb955f2 targeted correction on main, acceptance pending. Add actual four-window orchestrator/replica/two-step review with genuine signed evidence and explicit test signer, advancing synthetic lesson ledger, historical proofs, source-cycle loss and exact replica recovery. Disposable interval 1s, same-device fixture only; new CI required. No independent storage/validator trust, production daemon, P0 closure or migration. F1–F6 and H1–H10 remain binding.
+
+
+### Signed bilateral error acknowledgement refunds (H2.5/H2.7/F6)
+Base 7af019e retained, including cb955f2 named VersionMap
+comparison fix and independent SDK snapshot recovery job, plus 7af019e
+private multi-epoch knowledge drill. e89fa30 job 158408495732 step 15
+SUCCESS (actual native and voucher timeout paths); scheduled migration
+failed later at equal-valued distinct Go map types. Latest snapshot
+job 158414375614 SUCCESS; corrected scheduled migration pending at
+review. Extend same signed actual ICS-20 channel with two transfers
+with invalid destination addresses (15 native base units, 5 voucher
+base units) while backed 70/70. Receive commits genuine error ack,
+without crediting assets. Recover ack bytes from exactly matching
+transaction event (untrusted transport only), verify exact commitment
+and signed successor membership; forged success ack rejected. Actual
+signed error ack refunds and clears packet commitment; duplicate ack
+NOOP and conservation checked. Final full return unchanged. Report
+3 successful packets, 2 timeout refunds, 2 error ack refunds, 19 packet
+receipts, 10 memberships, 4 nonmemberships, 14 client updates. No external
+relayer, separate OS processes, independent operators, live migration
+or production authorization. New CI pending; no P0 gate closed.

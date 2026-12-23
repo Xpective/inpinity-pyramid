@@ -4,7 +4,11 @@ package app
 
 import(
  "bytes"
+ "context"
+ "encoding/hex"
+ "strconv"
  "testing"
+ "time"
 
  sdkmath "cosmossdk.io/math"
  sdk "github.com/cosmos/cosmos-sdk/types"
@@ -25,7 +29,8 @@ type liveIBCTransferEvidence struct{
  VoucherDenom string
  Points []liveIBCTransferPoint
  Receipts []liveIBCHandshakeReceipt
- PacketsSettled,TimeoutsSettled,ClientUpdates,StateMemberships,NonMemberships int
+ PacketsSettled,TimeoutsSettled,ErrorAcksSettled,ClientUpdates,StateMemberships,NonMemberships int
+ ForgedSuccessAckRejected,DuplicateErrorAckConserved bool
  PrematureTimeoutRejected,DuplicateTimeoutConserved bool
  BadPayloadRejected,DuplicateReceiveConserved,DuplicateAckConserved bool
  NativeLedgerConserved,TimeoutTested,ProductionAuthorized bool
@@ -195,10 +200,91 @@ func rehearseLiveIBCTransfers(t *testing.T,a,b *liveIBCSide,
  }
  expire(a,b,native,2,20,90,70)
  expire(b,a,voucher,2,10,70,60)
- transfer(b,a,voucher,3,70,70,70,70,0,0,0)
+ // Receive failures are application-level errors, not failed core
+ // verification. A nonempty invalid destination address is permitted
+ // by the sender (addresses are chain-specific), but rejected by the
+ // destination transfer callback. The actual error ack is committed.
+ errorRefund:=func(src,dst *liveIBCSide,denom string,seq uint64,units,lockedPending,vouchersPending int64){
+  t.Helper()
+  q:=query(src,h[src])
+  nextSeq,ok:=src.app.IBCKeeper.ChannelKeeper.GetNextSequenceSend(q,port,ch)
+  require.True(t,ok);require.Equal(t,seq,nextSeq)
+  coin:=sdk.NewInt64Coin(denom,units)
+  token,err:=src.app.TransferKeeper.TokenFromCoin(q,coin);require.NoError(t,err)
+  timeout:=clienttypes.NewHeight(clienttypes.ParseChainID(dst.network),1000000)
+  const memo="native-bilateral-error-ack-review"
+  msg:=transfertypes.NewMsgTransfer(port,ch,coin,owner(src).String(),"invalid-destination-address",timeout,0,memo)
+  data:=transfertypes.NewFungibleTokenPacketData(token.Denom.Path(),token.Amount,msg.Sender,msg.Receiver,memo)
+  packet:=channeltypes.NewPacket(data.GetBytes(),seq,port,ch,port,ch,timeout,0)
+  hs:=transition(src,"error_ack_send",msg);h[src]=hs
+  ck:=src.app.IBCKeeper.ChannelKeeper
+  require.Equal(t,channeltypes.CommitPacket(packet),ck.GetPacketCommitment(query(src,hs),port,ch,seq))
+  check("error_ack_pending",lockedPending,vouchersPending)
+  p,ph:=relay(src,dst,hs,host.PacketCommitmentKey(port,ch,seq))
+  recv:=channeltypes.NewMsgRecvPacket(packet,p,ph,owner(dst).String())
+  hr:=transition(dst,"error_ack_recv",recv);h[dst]=hr
+  remote:=dst.app.IBCKeeper.ChannelKeeper
+  _,found:=remote.GetPacketReceipt(query(dst,hr),port,ch,seq);require.True(t,found)
+  committed,found:=remote.GetPacketAcknowledgement(query(dst,hr),port,ch,seq);require.True(t,found)
+  // Events are only a transport for recovering the opaque ack bytes.
+  // Never trust the event as evidence: check exact packet identity and
+  // match the bytes to the committed ack and subsequent signed proof.
+  ctx,cancel:=context.WithTimeout(context.Background(),5*time.Second);defer cancel()
+  results,err:=dst.rpc.BlockResults(ctx,&hr);require.NoError(t,err);require.Equal(t,hr,results.Height)
+  var ack []byte
+  matches:=0
+  for _,result:=range results.TxsResults{
+   if result==nil||result.Code!=0{continue}
+   for _,event:=range result.Events{
+    if event.Type!=channeltypes.EventTypeWriteAck{continue}
+    attrs:=map[string]string{}
+    for _,attr:=range event.Attributes{
+     _,duplicate:=attrs[attr.Key];require.False(t,duplicate,"duplicate ack event attribute")
+     attrs[attr.Key]=attr.Value
+    }
+    if attrs[channeltypes.AttributeKeySequence]!=strconv.FormatUint(seq,10)||
+     attrs[channeltypes.AttributeKeySrcPort]!=port||attrs[channeltypes.AttributeKeyDstPort]!=port||
+     attrs[channeltypes.AttributeKeySrcChannel]!=ch||attrs[channeltypes.AttributeKeyDstChannel]!=ch||
+     attrs[channeltypes.AttributeKeyDataHex]!=hex.EncodeToString(packet.Data)||
+     attrs[channeltypes.AttributeKeyTimeoutHeight]!=timeout.String()||
+     attrs[channeltypes.AttributeKeyTimeoutTimestamp]!="0"{continue}
+    ack,err=hex.DecodeString(attrs[channeltypes.AttributeKeyAckHex]);require.NoError(t,err)
+    matches++
+   }
+  }
+  require.Equal(t,1,matches);require.NotEmpty(t,ack);require.LessOrEqual(t,len(ack),4096)
+  require.Equal(t,committed,channeltypes.CommitAcknowledgement(ack))
+  var decoded channeltypes.Acknowledgement
+  require.NoError(t,channeltypes.SubModuleCdc.UnmarshalJSON(ack,&decoded))
+  require.NoError(t,decoded.ValidateBasic());require.False(t,decoded.Success())
+  check("error_ack_received_no_credit",lockedPending,vouchersPending)
+  pa,ha:=relay(dst,src,hr,host.PacketAcknowledgementKey(port,ch,seq))
+  // Substituting a success acknowledgement must fail even with a
+  // genuine proof for the error acknowledgement at the exact same key.
+  forged:=channeltypes.NewResultAcknowledgement([]byte{1}).Acknowledgement()
+  rejected,_:=send(src,channeltypes.NewMsgAcknowledgement(packet,forged,pa,ha,owner(src).String()),false)
+  if rejected>0{h[src]=rejected}
+  require.True(t,ck.HasPacketCommitment(query(src,h[src]),port,ch,seq))
+  check("forged_success_ack_rejected",lockedPending,vouchersPending)
+  out.ForgedSuccessAckRejected=true
+  refund:=channeltypes.NewMsgAcknowledgement(packet,ack,pa,ha,owner(src).String())
+  hr=transition(src,"error_ack_refund",refund);h[src]=hr
+  require.False(t,ck.HasPacketCommitment(query(src,hr),port,ch,seq))
+  check("error_ack_refunded",70,70)
+  duplicate,_:=send(src,refund,true);h[src]=duplicate
+  require.False(t,ck.HasPacketCommitment(query(src,duplicate),port,ch,seq))
+  check("duplicate_error_ack_noop",70,70)
+  out.DuplicateErrorAckConserved=true
+  out.ErrorAcksSettled++
+ }
+ errorRefund(a,b,native,3,15,85,70)
+ errorRefund(b,a,voucher,3,5,70,65)
+ transfer(b,a,voucher,4,70,70,70,70,0,0,0)
  check("fully_returned",0,0)
  require.Equal(t,3,out.PacketsSettled)
  require.Equal(t,2,out.TimeoutsSettled)
+ require.Equal(t,2,out.ErrorAcksSettled)
+ t.Log("PASS signed native and voucher error acknowledgement refunds: committed error bytes, forged success rejected, duplicate refunds conserved")
  out.TimeoutTested=true
  out.NativeLedgerConserved=true
  t.Log("PASS signed native and voucher timeout refunds: early absence proof rejected, exact signed timeout height accepted, duplicate refund no-op")

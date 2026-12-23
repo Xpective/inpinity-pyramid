@@ -195,9 +195,9 @@ func rehearseLiveIBCHandshake(t *testing.T,a,b *liveIBCSide,
  out.Transfers.ClientUpdates=out.ClientUpdates-8
  out.Transfers.StateMemberships=out.StateMemberships-8
  out.Transfers.NonMemberships=out.NonMemberships
- require.Len(t,out.Transfers.Receipts,13)
- require.Equal(t,10,out.Transfers.ClientUpdates)
- require.Equal(t,6,out.Transfers.StateMemberships)
+ require.Len(t,out.Transfers.Receipts,19)
+ require.Equal(t,14,out.Transfers.ClientUpdates)
+ require.Equal(t,10,out.Transfers.StateMemberships)
  require.Equal(t,4,out.Transfers.NonMemberships)
  out.Receipts=out.Receipts[:8]
  out.ClientUpdates=8;out.StateMemberships=8;out.NonMemberships=0

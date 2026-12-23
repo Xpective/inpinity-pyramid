@@ -655,3 +655,9 @@ exact signed timeout heights and real receipt nonmembership. Early
 proof and duplicate refunds checked; no change to gross issuance.
 Network error acknowledgement and external relayer remain open.
 CI pending, no live change.
+
+Signed bilateral error-ack regression candidate exercises native escrow
+refund and voucher remint via genuine committed error acknowledgements.
+Event bytes must match the signed commitment; forged success and duplicate
+refunds are checked. Actual network timeout test passed on e89fa30.
+New CI pending; external relayer and independent operators remain open.
