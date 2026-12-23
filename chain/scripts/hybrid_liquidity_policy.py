@@ -1,6 +1,5 @@
 """Deterministic offline risk-policy candidate, not an authenticated oracle."""
 from dataclasses import dataclass, replace
-from fractions import Fraction
 
 from liquidity_study import Pool, check, QUOTE_UNIT as Q
 from hybrid_liquidity_study import Budget, RATES, allocate, buy
@@ -126,10 +125,18 @@ class GlobalBudget:
             raise ValueError("invalid live gate")
         # A stale/unsafe policy only disables the subsidy; normal minOut
         # and the pool's usual validation still apply.
-        b = buy(pool, amount, minimum, controller.effective(ordinal),
+        # Recheck current route reserves rather than trust a previous
+        # window's quote depth. This still does not authenticate pool identity
+        # or bind a prior observation to a particular route.
+        check(amount)
+        route_ceiling = max((rate for rate, quote, _ in LEVELS
+                             if pool.y >= quote), default=0)
+        requested = min(controller.effective(ordinal), route_ceiling)
+        b = buy(pool, amount, minimum, requested,
                 Budget(self.balance, min(self.block_remaining, self.window_remaining),
                        self.tx_limit),
-                approved=approved, reference_ok=reference_ok, depth_ok=depth_gate)
+                approved=approved, reference_ok=reference_ok,
+                depth_ok=depth_gate and depth_ok(pool.y, amount))
         return b, replace(self, balance=self.balance-b.vault,
                           block_remaining=self.block_remaining-b.vault,
                           window_remaining=self.window_remaining-b.vault)
