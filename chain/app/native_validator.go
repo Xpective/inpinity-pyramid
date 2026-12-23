@@ -21,6 +21,7 @@ import(
  cmttypes "github.com/cometbft/cometbft/types"
  dbm "github.com/cosmos/cosmos-db"
  "github.com/cosmos/cosmos-sdk/server"
+ money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
 
 type LocalValidatorIdentity struct{
@@ -38,6 +39,7 @@ type LocalValidatorStatus struct{
  LatestHeight int64
  CatchingUp,Running bool
  Point *nativeDaemonPoint
+ Proof *money.LocalNativeProof
  ProductionAuthorized,IndependentOperatorsAuthenticated,PublicRPCEnabled bool
 }
 
@@ -125,6 +127,10 @@ func BindLocalValidator(slot int,genesis,rosterPath,genesisPin,rosterPin string)
  if err=localExclusive(filepath.Join(home,"roster.json"),roster);err!=nil{return binding,err}
  binding=LocalValidatorBinding{"inpinity.local-validator-binding.v1",doc.ChainID,genesisPin,reviewSHA(doc.AppState),rosterPin,id}
  encoded,err:=json.Marshal(binding);if err!=nil{return binding,err}
+ floor,err:=signerWatermark(cfg.PrivValidatorStateFile(),binding);if err!=nil{return binding,err}
+ if floor.Height!=0{return binding,fmt.Errorf("fresh signer required")}
+ watermark,err:=json.Marshal(floor);if err!=nil{return binding,err}
+ if err=localExclusive(filepath.Join(home,"signer-watermark.json"),watermark);err!=nil{return binding,err}
  return binding,localExclusive(filepath.Join(home,"binding.json"),encoded)
 }
 func writeValidatorObservation(home string,v LocalValidatorStatus)error{
@@ -148,6 +154,7 @@ func RunLocalValidator(ctx context.Context,slot int,genesisPin,rosterPin string)
  rosterRaw,err:=boundedReviewRead(filepath.Join(home,"roster.json"),65536);if err!=nil{return err}
  doc,roster,err:=validatorInputs(raw,rosterRaw,genesisPin,rosterPin,id);if err!=nil{return err}
  if binding!=(LocalValidatorBinding{"inpinity.local-validator-binding.v1",doc.ChainID,genesisPin,reviewSHA(doc.AppState),rosterPin,id}){return fmt.Errorf("validator binding changed")}
+ if _,err=readSignerFloor(home,binding);err!=nil{return err}
  signer:=privval.LoadFilePV(cfg.PrivValidatorKeyFile(),cfg.PrivValidatorStateFile())
  pub,err:=signer.GetPubKey();if err!=nil{return err}
  if hex.EncodeToString(pub.Bytes())!=id.ConsensusKey||hex.EncodeToString(pub.Address())!=id.ValidatorAddress{return fmt.Errorf("validator signer changed")}
@@ -165,7 +172,13 @@ func RunLocalValidator(ctx context.Context,slot int,genesisPin,rosterPin string)
  return withNativeReviewOptions(n,db,func(a *App)(retErr error){
   node,err:=cmtnode.NewNodeWithContext(ctx,cfg,signer,nk,proxy.NewLocalClientCreator(server.NewCometABCIWrapper(a)),cmtnode.DefaultGenesisDocProviderFunc(cfg),cmtcfg.DefaultDBProvider,cmtnode.DefaultMetricsProvider(cfg.Instrumentation),cmtlog.NewNopLogger())
   if err!=nil{return err};if err=node.Start();err!=nil{return err}
-  defer func(){if e:=node.Stop();retErr==nil&&e!=nil{retErr=e}}()
+  defer func(){
+   if e:=node.Stop();e!=nil{if retErr==nil{retErr=e};return}
+   // Stop consensus before reading the final signer state.
+   node.Wait()
+   floor,e:=readSignerFloor(home,binding);if e==nil{e=persistSignerFloor(home,floor)}
+   if retErr==nil&&e!=nil{retErr=e}
+  }()
   rpc:=cmtlocal.New(node)
   list:=[]*cmttypes.Validator{};for _,v:=range doc.Validators{list=append(list,cmttypes.NewValidator(v.PubKey,v.Power))}
   vals:=cmttypes.NewValidatorSet(list)
@@ -177,11 +190,12 @@ func RunLocalValidator(ctx context.Context,slot int,genesisPin,rosterPin string)
    case <-ctx.Done():return nil
    case <-ticker.C:
     status,e:=rpc.Status(ctx)
-    if e!=nil||status.NodeInfo.Network!=doc.ChainID||string(status.NodeInfo.ID())!=id.NodeID{obs.CatchingUp=true;obs.Point=nil}else{
+    if e!=nil||status.NodeInfo.Network!=doc.ChainID||string(status.NodeInfo.ID())!=id.NodeID{obs.CatchingUp=true;obs.Point=nil;obs.Proof=nil}else{
      obs.LatestHeight=status.SyncInfo.LatestBlockHeight;obs.CatchingUp=status.SyncInfo.CatchingUp
      h:=obs.LatestHeight-2
-     if obs.CatchingUp||h<2{obs.Point=nil}else if obs.Point==nil||obs.Point.Height!=h{
-      p,e:=daemonPoint(ctx,a,rpc,h,vals);if e!=nil{obs.Point=nil}else{obs.Point=&p}
+     if obs.CatchingUp||h<2{obs.Point=nil;obs.Proof=nil}else if obs.Point==nil||obs.Point.Height!=h{
+      proof:=money.LocalNativeProof{GenesisSHA256:genesisPin}
+      p,e:=daemonPoint(ctx,a,rpc,h,vals,&proof);if e!=nil{obs.Point=nil;obs.Proof=nil}else{obs.Point=&p;obs.Proof=&proof}
      }
     }
     obs.ObservedAt=time.Now().UTC().Format(time.RFC3339Nano)

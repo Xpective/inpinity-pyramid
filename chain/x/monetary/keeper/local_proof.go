@@ -30,7 +30,17 @@ type LocalNativeVerified struct {
 
 var localProofNetwork=regexp.MustCompile("^inpinity-local-[a-f0-9]{24}$")
 
+var fourProofNetwork=regexp.MustCompile("^inpinity-testnet-review-[a-f0-9]{12}$")
+
 func VerifyLocalNativeProof(genesis []byte,pin string,b LocalNativeProof)(LocalNativeVerified,error){
+ return verifyFixedNativeProof(genesis,pin,b,false)
+}
+// VerifyFourNativeProof verifies a fixed equal-power review set only.
+// This is not a dynamic light client, operator identity or freshness proof.
+func VerifyFourNativeProof(genesis []byte,pin string,b LocalNativeProof)(LocalNativeVerified,error){
+ return verifyFixedNativeProof(genesis,pin,b,true)
+}
+func verifyFixedNativeProof(genesis []byte,pin string,b LocalNativeProof,four bool)(LocalNativeVerified,error){
  var out LocalNativeVerified
  sum:=sha256.Sum256(genesis)
  if len(genesis)==0||len(genesis)>64*1024*1024||hex.EncodeToString(sum[:])!=pin||
@@ -38,15 +48,16 @@ func VerifyLocalNativeProof(genesis []byte,pin string,b LocalNativeProof)(LocalN
   return out,fmt.Errorf("local proof genesis pin mismatch")
  }
  doc,err:=cmttypes.GenesisDocFromJSON(genesis);if err!=nil{return out,err}
- if !localProofNetwork.MatchString(doc.ChainID)||doc.InitialHeight!=1||len(doc.Validators)!=1||
-  doc.Validators[0].Power!=1||doc.Validators[0].PubKey==nil{
-  return out,fmt.Errorf("single-validator local genesis required")
+ count:=1;pattern:=localProofNetwork
+ if four{count=4;pattern=fourProofNetwork}
+ if !pattern.MatchString(doc.ChainID)||doc.InitialHeight!=1||len(doc.Validators)!=count{return out,fmt.Errorf("fixed local genesis set required")}
+ // Never accept a validator set from the observation.
+ list:=[]*cmttypes.Validator{};seen:=map[string]bool{}
+ for _,v:=range doc.Validators{
+  if v.PubKey==nil||v.Power!=1||!bytes.Equal(v.Address,v.PubKey.Address())||seen[string(v.Address)]{return out,fmt.Errorf("genesis validator identity")}
+  seen[string(v.Address)]=true;list=append(list,cmttypes.NewValidator(v.PubKey,1))
  }
- // The verifier accepts exactly the fixed Genesis validator, not a
- // validator set provided by the HTTP endpoint.
- v:=doc.Validators[0]
- if !bytes.Equal(v.Address,v.PubKey.Address()){return out,fmt.Errorf("genesis validator identity")}
- vals:=cmttypes.NewValidatorSet([]*cmttypes.Validator{cmttypes.NewValidator(v.PubKey,1)})
+ vals:=cmttypes.NewValidatorSet(list)
  decode:=func(raw json.RawMessage)(cmttypes.SignedHeader,error){
   var h cmttypes.SignedHeader
   if len(raw)==0||len(raw)>128*1024{return h,fmt.Errorf("signed header size")}
@@ -72,5 +83,6 @@ func VerifyLocalNativeProof(genesis []byte,pin string,b LocalNativeProof)(LocalN
   Amounts:map[string]string{"Gross":s.Gross.String(),"RegularBurned":s.RegularBurned.String(),
    "ExternalBurned":s.ExternalBurned.String(),"Net":s.Net.String(),"ActualSupply":s.ActualSupply.String(),
    "RarityReserve":s.RarityReserve.String()},MembershipsVerified:3}
+ if four{out.Schema="inpinity.four-native-verified.v1"}
  return out,nil
 }

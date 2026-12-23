@@ -3903,3 +3903,34 @@ Certification 35 changes 134–135:
   are untrusted local claims; neither remote operators, quorum nor
   signatures independently authenticated by monitor. Unit and route
   tests included. No production authorization or live migration.
+
+
+### Certification 36 — CI repair, signer recovery floor, portable four-validator proofs
+
+Certification 35 5f23e43 Go CI 51415785512 ordinary build failed
+at untagged AI admission_policy.go: undefined badGenesis (helper
+defined only with ai_knowledge_tx). Memo fixture checkpointverify
+failed for the same compile dependency. Corrected the error path
+without weakening fail-closed export rejection in e658c6e.
+Certification 34 ordinary Go, native networks, SDK/P2P recovery
+passed; final isolated AI job still running at review.
+
+Changes 136–138:
+- Re-run the existing persistent four-slot integration after compile
+  repair. No completed acceptance claimed before CI.
+- Fresh bound validator installs a signer watermark; stopped audit
+  compares height/round/step and exact state hash at equal HRS.
+  Before start reject regression; after orderly consensus stop
+  advance local watermark atomically. No restoration/import/reset,
+  no rotation activation, no protection against rollback of both
+  local files or copied keys. Retain external audit separately;
+  crash may leave floor older than actual signer state. Previous
+  unwatermarked fixture homes fail closed, no implicit migration.
+- Portable fixed-set four-validator proof reuses existing signed
+  adjacent-header and three monetary-membership verifier, exact
+  Genesis pin, four equal-power Genesis keys; separate --native-four
+  command preserves single-node scope. Node exports proof with its
+  observation. New persistent drill verifies actual proof before
+  and after restart, rejects foreign pin and deliberately stale
+  signer state in disposable test only. No dynamic validator-set
+  light client, operator authentication or production authority.
