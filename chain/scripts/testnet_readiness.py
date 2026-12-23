@@ -121,13 +121,33 @@ def ci_observations(ci,revision):
             for name in ("repository-checks","go-ci")]
 
 
+def ci_blockers(observations):
+    """Classify supplied CI reports, never authenticate them."""
+    blockers=[]
+    for row in observations:
+        report=row["reported"]
+        if report is None:
+            blockers.append(row["name"]+":missing")
+        elif report["status"]!="completed":
+            blockers.append(row["name"]+":"+report["status"])
+        elif report["conclusion"]!="success":
+            blockers.append(row["name"]+":"+report["conclusion"])
+    # Even green detached reports do not prove the actual release.
+    return blockers
+
+
 def build(release,configs,masterplan,ci):
     require(len(configs)==3 and {c["role"] for c in configs}==set(ROLES)
             and all(c["release_fingerprint"]==release["fingerprint"] for c in configs),"role coverage mismatch")
     gates=checklist(masterplan)
+    observations=ci_observations(ci,release["revision"])
     body={"schema":SCHEMA,"status":"REVIEW_REQUIRED_NO_PUBLIC_LAUNCH",
           "release":release,"configuration_checks":sorted(configs,key=lambda c:c["role"]),
-          "ci":ci_observations(ci,release["revision"]),
+          "ci":observations,"reported_ci_blockers":ci_blockers(observations),
+          "ci_source_authenticated":False,
+          "wallet_signing_verified":False,"faucet_funding_and_limits_verified":False,
+          "creator_amm_vertical_slice_verified":False,
+          "independent_validator_recovery_verified":False,
           "masterplan_sha256":hashlib.sha256(masterplan.encode()).hexdigest(),
           "fundament_gates":gates[:24],"harmonized_gates":gates[24:],
           "document_open":sum(not r["document_checked"] for r in gates),
@@ -137,6 +157,8 @@ def build(release,configs,masterplan,ci):
             "four independently administered validators with unique keys and failure domains",
             "independently pinned release and signed historical AppHash comparison",
             "TLS read-only gateway with method allowlist, limits and no local AI write routes",
+            "separate testnet wallet signing and prefunded rate-limited faucet with no production mint authority",
+            "signed funded citizen/creator/tokenfactory/AMM vertical slice with proof and rollback checks",
             "verified snapshots, recovery and same-chain daemon upgrade drill",
             "proposed 30-day observation window, signed incident and capacity report",
             "explicit owner authorization before public launch or mainnet activation"],

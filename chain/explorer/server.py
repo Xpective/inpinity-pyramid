@@ -19,6 +19,7 @@ import sqlite3
 import slot_audit
 import live_batches
 import wallet_observation
+import transaction_observation
 import native_observation
 import native_validator_monitor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -264,6 +265,16 @@ class Handler(BaseHTTPRequestHandler):
                 self.reply_json(503, {"error":"range evidence unavailable or invalid"})
             finally:
                 self.server.range_gate.release()
+            return
+        if path.startswith("/api/v1/transaction/"):
+            txid=path.removeprefix("/api/v1/transaction/")
+            if not transaction_observation.valid_hash(txid):
+                self.reply_json(400,{"error":"invalid transaction hash"})
+                return
+            try:
+                self.reply_json(200,transaction_observation.observe(self.server.reader,txid))
+            except (OSError, EOFError, http.client.HTTPException, ValueError, TypeError, KeyError, AttributeError):
+                self.reply_json(503,{"error":"transaction observation unavailable"})
             return
         if path.startswith("/api/v1/wallet/"):
             address=path.removeprefix("/api/v1/wallet/")

@@ -169,6 +169,7 @@ jobs:
           python -m pip install cryptography==46.0.3
           python -B -m unittest discover -s chain/scripts -p test_native_release_candidate.py -v
           python -B -m unittest discover -s chain/scripts -p test_testnet_review_kit.py -v
+          python -B -m unittest discover -s chain/scripts -p test_testnet_readiness.py -v
           python -B -m unittest discover -s chain/scripts -p test_recovery_topology.py -v
           python -B -m unittest discover -s chain/scripts -p test_canonical_contributions.py -v
           python -B -m unittest discover -s chain/scripts -p test_research_history.py -v

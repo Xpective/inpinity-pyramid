@@ -196,7 +196,7 @@ def load_genesis_artifacts(genesis_dir: Path) -> GenesisArtifacts:
     try:
         with manifest_path.open("rb") as stream:
             manifest = decode_manifest(stream.read(65537))
-    except (OSError, UnicodeError, json.JSONDecodeError) as exc:
+    except (OSError, GenesisValidationError, UnicodeError, json.JSONDecodeError) as exc:
         raise GenesisValidationError(f"cannot read manifest.json: {exc}") from exc
 
     if not isinstance(manifest, dict):

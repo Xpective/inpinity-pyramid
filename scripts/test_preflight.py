@@ -54,6 +54,18 @@ class PreflightFailureTests(unittest.TestCase):
         self.assertIn("manifest.json", failure["error"])
 
 
+    def test_strict_manifest_errors_keep_filename(self):
+        for raw in (b'{"N":1,"N":2}', b'{"N":NaN}', b'\xff', b' ' * 65537):
+            with self.subTest(raw=raw[:32]), tempfile.TemporaryDirectory() as temp:
+                genesis = Path(temp)
+                (genesis / "manifest.json").write_bytes(raw)
+                code, stdout, stderr = self.run_preflight(genesis)
+                self.assertEqual((code, stdout), (1, ""))
+                failure = json.loads(stderr)
+                self.assertEqual(failure["status"], "FAIL")
+                self.assertIn("manifest.json", failure["error"])
+
+
 class ProductionProfileTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
