@@ -196,6 +196,20 @@ class BridgeTests(unittest.TestCase):
         self.assertEqual(self.request("/explorer/tokenomics.html")[0], 200)
         self.assertEqual(self.request("/explorer/tokenomics.js")[0], 200)
 
+    def test_growth_economy_offline_route(self):
+        status,raw,_=self.request("/api/v1/tokenomics/growth")
+        self.assertEqual(status,200)
+        from block_evidence import digest
+        v=json.loads(raw);b=v["body"]
+        self.assertEqual(v["report_sha256"],digest(b))
+        self.assertFalse(b["production_authorized"])
+        self.assertEqual(b["reviewed_last_slot_assumption"],"1004004")
+        self.assertEqual(self.calls,[])
+        self.assertEqual(self.request("/api/v1/tokenomics/growth?ordinal=1")[0],400)
+        self.assertEqual(self.request("/api/v1/tokenomics/growth","POST")[0],405)
+        self.server.root=Path(__file__).resolve().parents[2]
+        self.assertEqual(self.request("/explorer/growth-economy.js")[0],200)
+
     def test_creator_security_fixture(self):
         self.server.root = Path(__file__).resolve().parents[2]
         status, body, _ = self.request("/api/v1/creator/security/demo")

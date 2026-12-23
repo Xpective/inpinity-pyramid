@@ -2,6 +2,8 @@ package rangestore
 
 import(
  "crypto/ed25519"
+ "bytes"
+ storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
  "encoding/hex"
  "sort"
  "strings"
@@ -11,7 +13,7 @@ import(
  "github.com/stretchr/testify/require"
 )
 func TestReviewLifecycle(t *testing.T){
- db:=dbm.NewMemDB();defer db.Close();k,ctx,_:=open(t,db)
+ db:=dbm.NewMemDB();defer db.Close();k,ctx,ms:=open(t,db)
  digits:=strings.Repeat("1",2001)
  m,err:=Build(1000001,1002001,digits,digits,Root,strings.Repeat("a",64));require.NoError(t,err)
  seg:=Segment{m,digits,digits,m.Pin()}
@@ -64,4 +66,21 @@ func TestReviewLifecycle(t *testing.T){
  _,err=k.ReadReviewAdmission(ctx,seg.Pin,pin);require.NoError(t,err)
  _,err=k.ReadReviewAdmission(ctx,seg.Pin,nextPin);require.Error(t,err)
  cursor,err:=k.Cursor(ctx);require.NoError(t,err);require.Equal(t,seg2.Pin,cursor.Head)
+ id:=ms.Commit();q:=ms.(storetypes.Queryable)
+ read:=func(key []byte)StateValue{
+  r,err:=q.Query(&storetypes.RequestQuery{Path:"/range_fixture/key",Data:key,Height:id.Version,Prove:true})
+  require.NoError(t,err);return StateValue{Key:key,Value:r.Value,Proof:r.ProofOps}
+ }
+ proof:=AuthorityLineageProof{Active:read([]byte(authorityKey)),History:[]StateValue{read(authorityHistoryKey(pin)),read(authorityHistoryKey(nextPin))},Rotations:[]StateValue{read([]byte("review-rotation/v1/"+nextPin))}}
+ epochs,err:=VerifyAuthorityLineage(id.Hash,"range_fixture",a.Chain,a.GenesisSHA256,pin,5,proof);require.NoError(t,err);require.Len(t,epochs,2)
+ for _,x:=range []struct{slot uint64;row uint64;s Segment;authority string}{{1000001,1001,seg,pin},{1002002,1002,seg2,nextPin}}{
+  verified,err:=VerifyHistoricalReviewWithLineage(id.Hash,"range_fixture",a.Chain,a.GenesisSHA256,pin,5,x.slot,read(rowKey(x.row)),read(segKey(x.s.Manifest.First)),read(reviewKey(x.s.Pin)),proof)
+  require.NoError(t,err);want,err:=k.ReviewRarityAt(ctx,x.slot,x.authority);require.NoError(t,err);require.Equal(t,want,verified)
+ }
+ truncated:=proof;truncated.History=proof.History[:1];truncated.Rotations=nil
+ _,err=VerifyAuthorityLineage(id.Hash,"range_fixture",a.Chain,a.GenesisSHA256,pin,5,truncated);require.Error(t,err)
+ altered:=proof;altered.Rotations=append([]StateValue(nil),proof.Rotations...);altered.Rotations[0].Value=append(bytes.Clone(altered.Rotations[0].Value),' ')
+ _,err=VerifyAuthorityLineage(id.Hash,"range_fixture",a.Chain,a.GenesisSHA256,pin,5,altered);require.Error(t,err)
+ _,err=VerifyAuthorityLineage(id.Hash,"range_fixture",a.Chain,a.GenesisSHA256,nextPin,5,proof);require.Error(t,err)
+ _,err=VerifyAuthorityLineage(id.Hash,"range_fixture",a.Chain,a.GenesisSHA256,pin,3,proof);require.Error(t,err)
 }

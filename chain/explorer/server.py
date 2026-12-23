@@ -35,6 +35,8 @@ import governance_study
 import lending_study
 import range_observation
 import frontier_pair
+import growth_economy
+import native_row_economy
 import threading
 MAX_JSON = 2 * 1024 * 1024
 DRAFT_ROOT = "ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"
@@ -61,6 +63,7 @@ STATIC = {
     "/explorer/creator-security.js": ("chain/explorer/creator-security.js", "text/javascript; charset=utf-8"),
     "/api/v1/creator/security/demo": ("chain/explorer/creator-security-demo.json", "application/json; charset=utf-8"),
     "/explorer/tokenomics.html": ("chain/explorer/tokenomics.html", "text/html; charset=utf-8"),
+    "/explorer/growth-economy.js": ("chain/explorer/growth-economy.js", "text/javascript; charset=utf-8"),
     "/explorer/tokenomics.js": ("chain/explorer/tokenomics.js", "text/javascript; charset=utf-8"),
     "/explorer/native-live.js": ("chain/explorer/native-live.js", "text/javascript; charset=utf-8"),
     "/explorer/native-review.js": ("chain/explorer/native-review.js", "text/javascript; charset=utf-8"),
@@ -264,6 +267,12 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/v1/governance/demo":
             self.reply_json(200, {"governance":governance_study.demo(),"lending":lending_study.demo()})
+            return
+        if path == "/api/v1/tokenomics/growth":
+            n=native_row_economy
+            ordinals=sorted({1,1000000,1004004,1006009,7*n.e.BLOCKS_PER_YEAR,n.boundary(1),n.boundary(1)+1,
+                             n.boundary(2),n.boundary(2)+1,250*n.e.BLOCKS_PER_YEAR,1000*n.e.BLOCKS_PER_YEAR})
+            self.reply_json(200,growth_economy.study(ordinals,100000000*n.UNIT,1004004))
             return
         if path == "/api/v1/tokenomics/advanced":
             self.reply_json(200, economy_advanced.demo())

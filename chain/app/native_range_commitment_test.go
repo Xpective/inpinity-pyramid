@@ -132,6 +132,8 @@ func nativeRangeCommitment(t *testing.T,scheduled bool){
    index,value,admission:=read("row/00000000000000001001"),read(fmt.Sprintf("segment/%020d",seg.Manifest.First)),read("review-admission/v1/"+approved)
    verified,err:=rangestore.VerifyHistoricalReview(root,"native_range_review",nativeReleaseNetwork,reviewSHA(genesis),authorityPin,height,1000001,index,value,admission)
    require.NoError(t,err);require.Equal(t,score,verified)
+   lineage:=rangestore.AuthorityLineageProof{Active:read("review-authority/v1/active"),History:[]rangestore.StateValue{read("review-authority/v1/history/"+authorityPin)}}
+   full,err:=rangestore.VerifyHistoricalReviewWithLineage(root,"native_range_review",nativeReleaseNetwork,reviewSHA(genesis),authorityPin,height,1000001,index,value,admission,lineage);require.NoError(t,err);require.Equal(t,score,full)
    _,err=rangestore.VerifyHistoricalReview(root,"native_range_review",nativeReleaseNetwork,reviewSHA(genesis),rangestore.Root,height,1000001,index,value,admission);require.Error(t,err)
    admission.Value=append(admission.Value,' ')
    _,err=rangestore.VerifyHistoricalReview(root,"native_range_review",nativeReleaseNetwork,reviewSHA(genesis),authorityPin,height,1000001,index,value,admission);require.Error(t,err)

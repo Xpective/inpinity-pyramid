@@ -13,6 +13,19 @@ class CanonicalDigitsTest(unittest.TestCase):
                 self.assertEqual(a,b"14159265358979323846")
                 self.assertEqual(b,b"61803398874989484820")
         with self.assertRaises(ValueError):d.integer_prefix(d.MAX_DIGITS+1)
+    def test_partitioned_arithmetic(self):
+        from canonical_compute_experiment import partitioned,experiment
+        a,b,chunks=partitioned(2000,17)
+        self.assertEqual((a,b),d.integer_prefix(2000))
+        self.assertEqual(chunks[0]["first_term"],0)
+        self.assertGreater(len(chunks),1)
+        for x,y in zip(chunks,chunks[1:]):
+            self.assertEqual(x["end_term_exclusive"],y["first_term"])
+        self.assertEqual(partitioned(2000,31)[:2],(a,b))
+        with self.assertRaises(ValueError):experiment(2000001)
+        with self.assertRaises(ValueError):experiment(d.MAX_DIGITS)
+        with self.assertRaises(ValueError):partitioned(2000,0)
+
     def test_bounded_lookahead(self):
         from frontier_pair import plan,pair
         self.assertEqual(plan(1,1004004)["additional_digits"],"0")

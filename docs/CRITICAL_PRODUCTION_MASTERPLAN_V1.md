@@ -3028,3 +3028,39 @@ and CI invocation so compilation cannot prevent the established
 native_ibc_review HTTP suite from running. Preserve f3c65d7
 including AI checkpoint archive work. No proof relaxation or live
 changes. Re-run both tests; process evidence and full CI pending.
+
+
+### Certification 20 — authority lineage, partitioned arithmetic and growth explorer
+
+Certification 19 a51297d completed both CI workflows successfully
+(51320305081 / 51320305176). Subsequent parallel AI archive and
+liquidity documentation preserved. Parallel bilateral native IBC
+test on 0f3a70d failed compilation because exported ClientState no
+longer exposes GetLatestHeight; use checked concrete Tendermint state
+and its LatestHeight field, retaining the exact assertion.
+
+Three improvements:
+1. Full bounded (16 epochs) authority lineage proof at a single
+   separately authenticated AppHash: exact active pointer, bootstrap
+   pin, every committed epoch record, consecutive epochs, increasing
+   heights, old AND new threshold signatures. Historical admission
+   must fall within that authority's activation interval. Tests
+   cover real IAVL membership after rotation, truncated and altered
+   history, wrong bootstrap and future epochs; scheduled native
+   H=3 fixture also checks the single-epoch proof. No public election.
+2. Refactor the existing exact integer algorithm to optionally combine
+   ordered Chudnovsky term partitions, with diagnostic triple hashes
+   and existing mpmath comparison. Separate canonical_compute_experiment.py
+   explicitly permits precision above 1.1M up to 2M decimal digits.
+   Default canonical registry, append and frontier limits unchanged.
+   Tests compare small exact partitions; full 2M run not performed.
+   No persistent computation checkpoints, measured scalability or
+   new registered digits claimed. No automatic append.
+3. Existing Tokenomics page exposes read-only /api/v1/tokenomics/growth
+   using existing growth_economy model. Fixed explicit 100M Genesis and
+   1,004,004 assumed frontier, exact decimal strings, row boundaries,
+   halving and long-horizon digit demand. Browser labels model and
+   checks arithmetic, not consensus or report hash. No market, resource,
+   payout or live-supply claims. New CI pending.
+
+No live migration, economic changes, public activation or F/H gate closure.

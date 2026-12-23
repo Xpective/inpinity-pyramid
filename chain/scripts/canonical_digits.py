@@ -14,8 +14,11 @@ import range_registry as registry
 MAX_DIGITS=1100000
 
 def integer_prefix(n):
+    return _integer_prefix(n,MAX_DIGITS)
+
+def _integer_prefix(n,budget,batch=None,record=None):
     import gmpy2 as g
-    require(type(n) is int and 3<=n<=MAX_DIGITS,"digit budget")
+    require(type(n) is int and 3<=n<=budget<=2000000,"digit budget")
     # Chudnovsky binary splitting. Alternating terms decrease in magnitude:
     # P(k)/Q(k) < 1e-14 and the linear coefficient ratio <= 42.
     # The exact partial sums with nterms and nterms+1 bound the true sum.
@@ -32,7 +35,23 @@ def integer_prefix(n):
         p,q,t=split(a,m);p2,q2,t2=split(m,b)
         return p*p2,q*q2,t*q2+p*t2
     terms=(n+40)//14+4
-    p,q,t=split(0,terms)
+    if batch is None:
+        p,q,t=split(0,terms)
+    else:
+        require(type(batch) is int and 1<=batch<=32768 and (terms+batch-1)//batch<=256,"term partition budget")
+        parts=[]
+        for start in range(0,terms,batch):
+            end=min(start+batch,terms);triple=split(start,end)
+            if record is not None:record(start,end,triple)
+            parts.append(triple)
+        while len(parts)>1:
+            combined=[]
+            for i in range(0,len(parts),2):
+                if i+1==len(parts):combined.append(parts[i]);continue
+                p,q,t=parts[i];p2,q2,t2=parts[i+1]
+                combined.append((p*p2,q*q2,t*q2+p*t2))
+            parts=combined
+        p,q,t=parts[0]
     pn,qn,tn=split(terms,terms+1)
     q2=q*qn;t2=t*qn+p*tn
     scale=g.mpz(10)**n;guard=g.mpz(10)**(n+32)
@@ -47,8 +66,11 @@ def integer_prefix(n):
     return pi_text[1:].encode("ascii"),phi_text[1:].encode("ascii")
 
 def mpmath_prefix(n):
+    return _mpmath_prefix(n,MAX_DIGITS)
+
+def _mpmath_prefix(n,budget):
     from mpmath import mp
-    require(type(n) is int and 3<=n<=MAX_DIGITS,"digit budget")
+    require(type(n) is int and 3<=n<=budget<=2000000,"digit budget")
     with mp.workdps(n+40):
         p=mp.nstr(mp.pi,n=n+3,strip_zeros=False)
         q=mp.nstr((1+mp.sqrt(5))/2,n=n+3,strip_zeros=False)
