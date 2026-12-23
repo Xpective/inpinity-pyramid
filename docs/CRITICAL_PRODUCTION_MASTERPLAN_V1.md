@@ -2533,3 +2533,8 @@ Test amounts in base units, not whole INPI. No direct keeper writes.
 Same isolated process, no external relayer, independent operators,
 actual packet timeout or production approval. New CI pending. No live
 migration, ordinary daemon or Genesis change.
+
+Separate the eight handshake receipts/proofs from the nine packet
+send/receive/ack receipts and six packet commitment/ack memberships
+in the bilateral test report. Retain all evidence; no new authorization
+claim. New CI pending.

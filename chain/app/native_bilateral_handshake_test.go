@@ -174,6 +174,16 @@ func rehearseLiveIBCHandshake(t *testing.T,a,b *liveIBCSide,
  t.Log("PASS bilateral signed SDK connection and channel handshake, real successor proofs, wrong path/version and repeated transitions rejected")
  out.Transfers=rehearseLiveIBCTransfers(t,a,b,send,query,transition,relay,
   out.Receipts[6].Height,out.Receipts[7].Height)
+ // The shared transition/relay helpers count actual committed proofs.
+ // Preserve a separate evidence section for packet transfers.
+ out.Transfers.Receipts=append([]liveIBCHandshakeReceipt(nil),out.Receipts[8:]...)
+ out.Transfers.ClientUpdates=out.ClientUpdates-8
+ out.Transfers.StateMemberships=out.StateMemberships-8
+ require.Len(t,out.Transfers.Receipts,9)
+ require.Equal(t,6,out.Transfers.ClientUpdates)
+ require.Equal(t,6,out.Transfers.StateMemberships)
+ out.Receipts=out.Receipts[:8]
+ out.ClientUpdates=8;out.StateMemberships=8
  out.PacketRelayCompleted=true
  return out
 }

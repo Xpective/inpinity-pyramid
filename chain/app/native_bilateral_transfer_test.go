@@ -24,7 +24,8 @@ type liveIBCTransferPoint struct{
 type liveIBCTransferEvidence struct{
  VoucherDenom string
  Points []liveIBCTransferPoint
- PacketsSettled int
+ Receipts []liveIBCHandshakeReceipt
+ PacketsSettled,ClientUpdates,StateMemberships int
  BadPayloadRejected,DuplicateReceiveConserved,DuplicateAckConserved bool
  NativeLedgerConserved,TimeoutTested,ProductionAuthorized bool
 }
