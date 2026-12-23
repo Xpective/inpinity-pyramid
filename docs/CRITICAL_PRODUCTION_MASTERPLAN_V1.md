@@ -2408,3 +2408,8 @@ No live migration or ordinary daemon change. New CI pending.
 ### Phase 51A private knowledge orchestration candidate
 
 50C full CI passed (51271979923 / 51271979916); 50D repository 51274262160 passed, Go 51274262335 pending at review. Preserve concurrent P0 through c22e4a4. Add explicit two-evidence plan and config-pinned capture, age dual-recipient replay, health and existing unsigned outbox; exclusive per-window private stage receipts and completion pin. Real synthetic local integration tests with fixture observation; new CI required. Plaintext retained on protected storage, no automatic restart, independent latest tip, production autonomy, P0 closure or migration. F1–F6 and H1–H10 remain binding.
+
+Bilateral review API check: CometBFT Header.Hash returns named
+HexBytes, unlike ValidatorSet.Hash and Tx.Hash. Normalize both header
+hash comparisons to []byte and compare consensus timestamps by instant.
+No change in cryptographic or amount expectations. Fresh CI required.

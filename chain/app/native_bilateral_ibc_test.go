@@ -120,7 +120,7 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
   require.NotNil(t,sh.Header);require.NotNil(t,sh.Commit)
   require.Equal(t,h,sh.Height);require.Equal(t,s.network,sh.ChainID)
   require.Equal(t,s.vals.Hash(),[]byte(sh.ValidatorsHash));require.Equal(t,s.vals.Hash(),[]byte(sh.NextValidatorsHash))
-  require.Equal(t,sh.Hash(),[]byte(sh.Commit.BlockID.Hash))
+  require.Equal(t,[]byte(sh.Hash()),[]byte(sh.Commit.BlockID.Hash))
   require.NoError(t,s.vals.VerifyCommit(s.network,sh.Commit.BlockID,h,sh.Commit))
   return &sh
  }
@@ -165,7 +165,7 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
   t.Helper()
   const h=int64(2)
   first,next:=header(src,h),header(src,h+1)
-  require.Equal(t,first.Hash(),[]byte(next.LastBlockID.Hash))
+  require.Equal(t,[]byte(first.Hash()),[]byte(next.LastBlockID.Hash))
   require.Len(t,next.AppHash,32);require.True(t,next.Time.After(first.Time))
   trusted:=clienttypes.NewHeight(clienttypes.ParseChainID(src.network),uint64(h))
   height:=clienttypes.NewHeight(trusted.RevisionNumber,uint64(h+1))
@@ -212,7 +212,7 @@ func TestNativeBilateralCommittedIBCClients(t *testing.T){
   decoded,err:=clienttypes.UnmarshalConsensusState(dst.app.AppCodec(),value);require.NoError(t,err)
   p,ok:=decoded.(*ibctm.ConsensusState);require.True(t,ok);stored=*p
   require.Equal(t,[]byte(next.AppHash),stored.Root.Hash)
-  require.Equal(t,next.Time,stored.Timestamp)
+  require.True(t,next.Time.Equal(stored.Timestamp))
   for _,s:=range []*liveIBCSide{src,dst}{
    status,err:=s.rpc.Status(ctx);require.NoError(t,err)
    k,err:=money.New(s.options.key,s.app.BankKeeper,s.options.monetaryConfig());require.NoError(t,err)
