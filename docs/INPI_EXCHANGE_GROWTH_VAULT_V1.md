@@ -152,3 +152,8 @@ und drei Pflicht-Testphasen. Kein zusätzlicher Reserveverkauf, keine Änderung
 von Cap oder Emission; bisherige kleinere Seed-/Sale-Szenarien bleiben
 historische Alternativen. Keine wirtschaftliche Aktivierung ohne Rechts-,
 Sicherheits- und Mainnet-Freigabe.
+
+
+### Permanent Liquidity Growth Vault — Variante A (23.12.2026)
+
+Die zentrale [Liquiditäts-MD](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md#12-permanent-liquidity-growth-vault--bestätigte-variante-a) enthält jetzt die bestätigte Entwicklungsrichtung: 5 % innerhalb der bisherigen 45%-Validator-Emissionsallokation (42,75 F1 / 2,25 Permanent Vault bei 100 INPI Reward), 15 Mrd. absolute Zielobergrenze, getrennte Genesis-/Permanent-/Contributor-Bestände, atomare proportionale Paarung mit tatsächlich freier Quote. L01–L20 und LV01–LV22 gemeinsam berücksichtigen. Keine automatische Zuführung, keine Doppelzählung der AMM-Quote, kein Preisziel. 20k Genesis-Pilot und 50k/100-Nutzer-Deployment-Kandidaten unterscheiden; Akkumulationsbeginn und Cap-Buchungsregeln separat freigeben. Alle drei T-Phasen erweitert, keine produktive Aktivierung. Die älteren Seed-/Sale-Szenarien sind historische Alternativen.
