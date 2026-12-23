@@ -3669,3 +3669,41 @@ wrong/missing intent, conflict and archive rebuild. No production
 relayer, forced crash across BroadcastTxCommit or tx inclusion verifier;
 subprocess exit/reopen is a persistence check, not a network crash
 recovery claim. New CI pending. No live migration or authorization.
+
+
+### Certification 32 — native Genesis candidate, monetary obligations, operator enrollment
+
+Certification 30 c01cc2d both CI workflows passed (51401285767 /
+51401285835). Certification 31 ed6443f repository checks 51403019552
+passed, Go 51403019487 running at inspection. Preserve parallel exact
+relay-intent persistence commit 83a7505 (CI pending at inspection).
+
+Changes 124–126:
+- native_genesis_candidate.py checks supplied fresh review Genesis
+  (testnet, mainnet-review or isolated local fixture), canonical
+  artifact hashes and recomputed existing Merkle provenance, draft
+  proof corpus, 1,000 rows/1,000,000 slots with 999,999 used decimals,
+  native bank supply/cap, staking/mint/gov denom and initial
+  validator public-key addresses/power. Binds exact Genesis and binary
+  bytes and declared source revision to detached candidate manifest.
+  No binary execution or build provenance authentication, no SDK
+  validation replay, full bonded-pool/auth ownership checks or
+  allocation approval; not a new production Genesis constructor.
+  Actual existing local native CI drill now produces this report
+  for its isolated one-validator Genesis and exact binary.
+- native_supply_release_review.py binds raw lexical inventory pin
+  and manifest, requires every existing review entry to remain open,
+  groups outstanding burn/mint obligations and projects integer
+  gross/burn/net at start, Genesis frontier and first two halving
+  transitions, plus long horizon. Does not authenticate source
+  revision or prove runtime reachability/coverage, or project external
+  burns. Go CI composes actual inventory and candidate artifacts.
+- testnet_operator_review.py offline four-validator roster and
+  separately registered Ed25519 review-key signatures, exact
+  manifest/roster binding, distinct declared operator/failure-domain
+  labels/node IDs, one/two-outage power matrix. No consensus-key
+  signing, no human/operator independence or remote service
+  attestation, no provisioning, public testnet or mainnet launch.
+  Synthetic four-operator and malformed candidate/coverage tests.
+New CI pending; no formal gate closure, migration, production
+activation or changes to existing testchain.

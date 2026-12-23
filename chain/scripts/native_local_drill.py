@@ -18,6 +18,14 @@ def main():
         wrong=sp.run([str(changed),"start","--genesis-pin",pin],env=env,capture_output=True,text=True,timeout=20)
         assert wrong.returncode!=0 and "binary changed" in wrong.stderr,wrong.stderr
         genesis=Path(home)/".inpinity-native-local-v1/config/genesis.json"
+        import native_genesis_candidate as candidate
+        revision=sp.check_output(["git","rev-parse","HEAD"],text=True).strip()
+        manifest=candidate.inspect(genesis,Path(binary),revision)
+        assert manifest["body"]["genesis_sha256"]==pin and manifest["body"]["binary_sha256"]==id["BinarySHA256"]
+        assert manifest["body"]["local_fixture_network"] and not manifest["body"]["mainnet_authorized"]
+        output=os.getenv("INPINITY_NATIVE_CANDIDATE_REPORT")
+        if output:
+            with open(output,"x") as f:json.dump(manifest,f,sort_keys=True)
         def verify(bundle,expected=pin,ok=True):
             r=sp.run([verifier,"--native-local",str(genesis),expected],input=json.dumps(bundle),capture_output=True,text=True,timeout=10)
             if (r.returncode==0)!=ok:raise RuntimeError(r.stdout+r.stderr)

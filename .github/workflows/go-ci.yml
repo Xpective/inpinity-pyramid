@@ -202,7 +202,7 @@ jobs:
           trap 'rm -rf "$DIR"' EXIT
           go build -mod=readonly -o "$DIR/nativenode" ./cmd/nativenode
           go build -mod=readonly -o "$DIR/checkpointverify" ./cmd/checkpointverify
-          python -B scripts/native_local_drill.py "$DIR/nativenode" "$DIR/checkpointverify"
+          INPINITY_NATIVE_CANDIDATE_REPORT="$RUNNER_TEMP/native-genesis-candidate.json" python -B scripts/native_local_drill.py "$DIR/nativenode" "$DIR/checkpointverify"
         timeout-minutes: 5
       - name: Inventory pinned SDK and IBC supply-changing source references
         run: |
@@ -227,6 +227,28 @@ jobs:
                             "registry_sha256":c["RegistrySHA256"],"pending":c["Pending"]},indent=2))
           PY
         timeout-minutes: 5
+      - name: Bind native candidate and supply inventory to monetary review
+        run: |
+          python - "$RUNNER_TEMP" <<'PY'
+          import json,sys,hashlib
+          from pathlib import Path
+          sys.path.insert(0,"scripts")
+          import native_supply_release_review as review
+          root=Path(sys.argv[1])
+          manifest=json.loads((root/"native-genesis-candidate.json").read_bytes())
+          raw=(root/"inpinity-supply-paths.json").read_bytes()
+          result=review.build(manifest,manifest["manifest_sha256"],raw,hashlib.sha256(raw).hexdigest())
+          assert result["body"]["pending_sites"]>0 and not result["body"]["runtime_coverage_verified"]
+          (root/"native-supply-release-review.json").write_text(json.dumps(result,sort_keys=True))
+          PY
+      - name: Retain native Genesis and monetary candidate review
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-genesis-and-supply-review
+          path: |
+            ${{ runner.temp }}/native-genesis-candidate.json
+            ${{ runner.temp }}/native-supply-release-review.json
+          if-no-files-found: error
       - name: Retain supply-path review registry for this CI revision
         uses: actions/upload-artifact@v4
         with:
