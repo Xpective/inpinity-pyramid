@@ -4117,3 +4117,8 @@ Certification 39 follow-up:
   proof of live sockets, current freshness or organizational independence.
   Synthetic tests inject a fixture proof verifier; CLI reuses real
   checkpointverify. No external hosts contacted or keys read.
+
+
+### T2.3–T2.5 — funded burst candidate and isolated SDK recovery fixtures (23.12.2026)
+
+See [central liquidity specification](INPI_CONTRIBUTOR_LIQUIDITY_WAVES_V1.md). Pure bounded accrued-credit budget with sequential funding and actual-period limits, local two Go budget tests passed; exact Python comparison 100/1000 quote trades, candidate 3141/6480 burst. Strict V2 retained. Isolated SDK CacheContext fixture-bank transfer/reopen regression and signed observation cursor persistence/replay regression added; tests await CI. No actual BankKeeper funding, native risk controller, live permissions or state changes. Capacity projection still hypothetical full A, only Hybrid transferred in test. All 69 requirements retained; no formal gate closure. No live migration or additional emission.
