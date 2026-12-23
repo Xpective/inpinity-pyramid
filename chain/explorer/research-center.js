@@ -76,7 +76,24 @@ const ResearchCenter=(()=>{
   }
   return b;
  }
- return {canonical,inspect,inspectQueue};
+ function inspectDashboard(v){
+  const b=v?.body,g=b?.graph,gen=b?.genome,c=b?.control_census;
+  if(!hash(v?.report_sha256)||b?.schema!=="inpinity.unified-research-dashboard.v1"||!hash(b.request_inventory_sha256)||
+    b.genesis_root!=="ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"||b.all_components_recomputed!==true||
+    ["cross_store_atomic_capture","physical_inference","automatic_learning","economic_rights","production_authorized"].some(k=>b[k]!==false)||
+    !hash(g?.graph_sha256)||g.body?.schema!=="inpinity.mathematical-graph.v1"||g.body.production_authorized!==false||
+    !Array.isArray(b.geometry)||b.geometry.length!==3||!hash(gen?.companion_sha256)||gen.body?.schema!=="inpinity.mathematical-genome-companion.v1"||
+    gen.body.graph_sha256!==g.graph_sha256||gen.body.production_authorized!==false||gen.body.base_replayed!==true||
+    !hash(c?.report_sha256)||c.body?.schema!=="inpinity.pattern-control-census.v1"||c.body.graph_sha256!==g.graph_sha256||
+    ["p_value_computed","independent_controls","physical_inference","production_authorized"].some(k=>c.body[k]!==false))throw Error("dashboard scope");
+  for(const [i,x] of b.geometry.entries())if(!hash(x.report_sha256)||x.body?.schema!=="inpinity.mathematical-geometry-review.v1"||
+    x.body.kind!==["pyramid-row-v1","flower-distance-v1","celestial-triangle-v1"][i]||x.body.graph_sha256!==g.graph_sha256||
+    x.body.physical_inference!==false||x.body.production_authorized!==false)throw Error("geometry scope");
+  if(c.body.request_sha256!==b.geometry[2].body.request_sha256||c.body.catalog_sha256!==b.geometry[2].body.source.catalog_sha256||
+    c.body.celestial_report_sha256!==b.geometry[2].body.source.celestial_report_sha256)throw Error("celestial evidence mismatch");
+  return b;
+ }
+ return {canonical,inspect,inspectQueue,inspectDashboard};
 })();
 if(typeof module!=="undefined")module.exports=ResearchCenter;
 if(typeof document!=="undefined")(()=>{
@@ -104,6 +121,23 @@ if(typeof document!=="undefined")(()=>{
    el("queue-status").textContent="Pinned queue digest matched · CLI reported full journal replay. No tasks executed.";
   }catch(e){clearQueue();el("queue-status").textContent="Rejected: "+e.message;}
   finally{el("queue-load").disabled=false;}
+ };
+ let dashboardItems=[];
+ el("dashboard-select").onchange=()=>{el("dashboard-detail").textContent=JSON.stringify(dashboardItems[Number(el("dashboard-select").value)]?.[1],null,2);};
+ el("dashboard-load").onclick=async()=>{
+  const select=el("dashboard-select");select.replaceChildren();select.disabled=true;dashboardItems=[];el("dashboard-detail").textContent="";el("dashboard-load").disabled=true;
+  try{
+   const f=el("dashboard-file").files[0],pin=el("dashboard-pin").value.trim();
+   if(!f||f.size>8*1024*1024||!(/^[a-f0-9]{64}$/).test(pin))throw Error("report and retained digest required");
+   const v=JSON.parse(await f.text()),b=ResearchCenter.inspectDashboard(v);
+   const sha=async x=>Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(ResearchCenter.canonical(x)))),x=>x.toString(16).padStart(2,"0")).join("");
+   if(await sha(b)!==pin||v.report_sha256!==pin)throw Error("dashboard digest mismatch");
+   for(const [item,key] of [[b.graph,"graph_sha256"],[b.genome,"companion_sha256"],[b.control_census,"report_sha256"],...b.geometry.map(x=>[x,"report_sha256"])])if(await sha(item.body)!==item[key])throw Error("component digest mismatch");
+   dashboardItems=[["Pyramid",b.geometry[0].body],["Flower of Life",b.geometry[1].body],["Celestial",b.geometry[2].body],["Control census",b.control_census.body],["AI Genome",b.genome.body],["Knowledge graph",b.graph.body]];
+   dashboardItems.forEach((v,i)=>select.add(new Option(v[0],i)));select.disabled=false;select.onchange();
+   el("dashboard-status").textContent="Dashboard and component digests matched · CLI replay reported · no physical inference.";
+  }catch(e){el("dashboard-status").textContent="Rejected: "+e.message;}
+  finally{el("dashboard-load").disabled=false;}
  };
  el("load").onclick=async()=>{
   clear();el("load").disabled=true;

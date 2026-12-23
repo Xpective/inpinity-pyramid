@@ -16,3 +16,12 @@ tasks:[{priority:1,task_sha256:x,task:{kind:"prime-list-v1",parameters:{limit:3}
 assert.equal(c.inspectQueue(queue),queue.body);
 assert.throws(()=>c.inspectQueue({...queue,body:{...queue.body,tasks:[]}}));
 assert.throws(()=>c.inspectQueue({...queue,body:{...queue.body,automatic_task_execution:true}}));
+
+const gb={schema:"inpinity.mathematical-graph.v1",production_authorized:false};
+const geometry=["pyramid-row-v1","flower-distance-v1","celestial-triangle-v1"].map(kind=>({report_sha256:x,body:{schema:"inpinity.mathematical-geometry-review.v1",kind,graph_sha256:x,physical_inference:false,production_authorized:false,request_sha256:x,source:{catalog_sha256:x,celestial_report_sha256:x}}}));
+const dashboard={report_sha256:x,body:{schema:"inpinity.unified-research-dashboard.v1",genesis_root:root,request_inventory_sha256:x,all_components_recomputed:true,cross_store_atomic_capture:false,physical_inference:false,automatic_learning:false,economic_rights:false,production_authorized:false,
+graph:{graph_sha256:x,body:gb},geometry,genome:{companion_sha256:x,body:{schema:"inpinity.mathematical-genome-companion.v1",graph_sha256:x,production_authorized:false,base_replayed:true}},
+control_census:{report_sha256:x,body:{schema:"inpinity.pattern-control-census.v1",graph_sha256:x,request_sha256:x,catalog_sha256:x,celestial_report_sha256:x,p_value_computed:false,independent_controls:false,physical_inference:false,production_authorized:false}}}};
+assert.equal(c.inspectDashboard(dashboard),dashboard.body);
+assert.throws(()=>c.inspectDashboard({...dashboard,body:{...dashboard.body,physical_inference:true}}));
+assert.throws(()=>c.inspectDashboard({...dashboard,body:{...dashboard.body,geometry:geometry.slice(0,2)}}));

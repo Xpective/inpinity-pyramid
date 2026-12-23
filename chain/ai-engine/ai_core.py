@@ -353,6 +353,18 @@ def run(args):
         if args.expected is not None:
             raise ValueError("pyramid-controls is read-only research")
         return pyramid_controls.run(args.trials)
+    if args.command == "mathematical-execute":
+        if args.expected is not None:raise ValueError("executor uses explicit queue pin")
+        from knowledge import mathematical_executor
+        return mathematical_executor.run(args.home,args.inventory,args.inventory_pin,args.queue_pin,args.max_tasks,args.max_limit_sum,args.confirm)
+    if args.command == "mathematical-patterns":
+        if args.expected is not None:raise ValueError("pattern study uses explicit pins")
+        from knowledge import mathematical_patterns
+        return mathematical_patterns.run(args.home,args.selection,args.selection_pin,args.request,args.request_pin)
+    if args.command == "mathematical-dashboard":
+        if args.expected is not None:raise ValueError("dashboard uses explicit component pins")
+        from knowledge import mathematical_dashboard
+        return mathematical_dashboard.run(args.home,args.selection,args.selection_pin,args.base,args.base_pin,args.requests,args.request_pin)
     if args.command == "mathematical-queue":
         if args.expected is not None:raise ValueError("queue uses explicit inventory pin")
         from knowledge import mathematical_queue
@@ -615,6 +627,18 @@ def main():
     sky.add_argument("--catalogue-pin", required=True)
     sky.add_argument("--star", action="append", required=True)
     sky.add_argument("--slots", type=int, default=1000000)
+    ex=commands.add_parser("mathematical-execute",help="explicit bounded unsigned task execution")
+    ex.add_argument("--inventory",type=Path,required=True)
+    for name in ("inventory-pin","queue-pin"):ex.add_argument("--"+name,required=True)
+    ex.add_argument("--max-tasks",type=int,required=True)
+    ex.add_argument("--max-limit-sum",type=int,required=True)
+    ex.add_argument("--confirm",action="store_true")
+    pat=commands.add_parser("mathematical-patterns",help="descriptive celestial control census")
+    for name in ("selection","request"):pat.add_argument("--"+name,type=Path,required=True)
+    for name in ("selection-pin","request-pin"):pat.add_argument("--"+name,required=True)
+    dash=commands.add_parser("mathematical-dashboard",help="replay geometry and Genome evidence in one report")
+    for name in ("selection","base","requests"):dash.add_argument("--"+name,type=Path,required=True)
+    for name in ("selection-pin","base-pin","request-pin"):dash.add_argument("--"+name,required=True)
     mq=commands.add_parser("mathematical-queue",help="prioritize pending tasks from replayed finding journals")
     mq.add_argument("--inventory",type=Path,required=True)
     mq.add_argument("--inventory-pin",required=True)

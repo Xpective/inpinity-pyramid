@@ -3498,3 +3498,36 @@ consensus proof observations, 36 accounting points, 216 balance and 216
 Monetary proof observations. Not unique independent proofs. Existing
 same-process regression preserved; CI pending. No journal integration,
 autonomous relay, independent operators, live migration or authorization.
+
+
+### Certification 29 — bounded task executor, descriptive pattern controls, unified research dashboard
+
+Certification 27 and 28 workflow runs were still queued at inspection
+(51393876546/51393876488 and 51394871094/51394871089). No new test
+acceptance claimed. Certification 26 remains green. Preserve parallel
+signed IBC timeout and error acknowledgment refund tests.
+
+Changes 115–117:
+- Explicit mathematical-execute replays the pinned queue and checks
+  its detached digest before evaluating a priority prefix of existing
+  prime-list tasks. At most four tasks and sum of prime limits 20,000
+  per invocation, user supplies smaller limits and confirmation.
+  Budget is a bounded work proxy, not wall-clock or memory isolation;
+  historical evidence replay uses separate existing bounds.
+  Results are unsigned candidates, not certificates. No learning,
+  reward or automatic admission; no scheduler or persisted job state.
+- mathematical-patterns uses all other valid triangles in the existing
+  pinned celestial catalogue as descriptive controls, comparing exact
+  rational distances of rounded angle ratios to certified intervals.
+  Count closer/tied/farther and rank range, exclude degenerate controls.
+  No p-value, independent sample, validated pre-registration, source
+  authenticity or physical inference. No discovery claim.
+- mathematical-dashboard replays selected graph, three geometry
+  requests, celestial control census and unified Genome companion.
+  Common graph digest and existing base manifest pin; no atomic
+  cross-store capture. Existing Research Center imports the report,
+  checks outer/nested digests and evidence scope, navigates six
+  component views. Browser does not redo CLI arithmetic or signatures.
+  New tests cover budget, ties, actual unified fixture and UI structure.
+New CI pending; no live migration, monetary change, new consensus
+rules, automatic training or F/H gate closure.

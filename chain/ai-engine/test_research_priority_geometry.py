@@ -33,6 +33,19 @@ class ResearchPriorityGeometryTest(unittest.TestCase):
         self.assertFalse(body["automatic_task_execution"])
         with self.assertRaises(ValueError):q.build(self.home,inv,"0"*64)
         with self.assertRaises(ValueError):q.build(self.home,inv+inv,digest(inv+inv))
+        from knowledge import mathematical_executor as ex
+        import canonical_work as w
+        file=self.root/"inventory.json";w.write_new(file,inv)
+        args=(self.home,file,pin,report["report_sha256"])
+        with self.assertRaises(ValueError):ex.run(*args,1,3)
+        with self.assertRaises(ValueError):ex.run(self.home,file,pin,"0"*64,1,3,True)
+        with self.assertRaises(ValueError):ex.run(*args,5,3,True)
+        out=ex.run(*args,2,3,True)["body"]
+        self.assertEqual(out["prime_limit_sum"],3)
+        self.assertEqual(out["remaining_tasks"],1)
+        self.assertEqual(out["results"][0]["result"]["result"]["primes"],[2,3])
+        self.assertFalse(out["reviewer_quorum_verified"])
+        self.assertEqual(ex.run(*args,2,2,True)["body"]["results"],[])
         self.assertEqual(sum(len(list(Path(v["journal"]).iterdir())) for v in inv),2)
 
     def test_geometry_reuses_existing_models(self):
@@ -57,3 +70,14 @@ class ResearchPriorityGeometryTest(unittest.TestCase):
         self.assertFalse(c["physical_inference"]);self.assertIn("float_angles_descriptive_only",c["source"]["limitations"])
         with self.assertRaises(ValueError):run({"kind":"flower-distance-v1","points":[[0,0]]})
         with self.assertRaises(ValueError):geo.study(self.home,selection,sp,{"kind":"pyramid-row-v1","slot":1},"0"*64)
+
+
+    def test_control_census_exact_ties(self):
+        from fractions import Fraction as F
+        from knowledge import mathematical_patterns as pat
+        r=pat.census(F(2),[F(1),F(2),F(3),F(4)],F(3,2),F(5,2))
+        self.assertEqual(r["focus_distance"],["0","1"])
+        self.assertEqual(r["rank_including_focus"],[1,2])
+        self.assertEqual(r["control_fraction_at_least_as_close"],["1","4"])
+        self.assertEqual(r["farther"],3)
+        with self.assertRaises(ValueError):pat.census(F(2),[],F(1),F(3))

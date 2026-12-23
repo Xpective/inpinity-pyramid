@@ -106,6 +106,33 @@ class UnifiedGenomeTests(unittest.TestCase):
         (home/"mathematical-evidence"/(rows[0]["task_pin"]+".json")).unlink()
         with self.assertRaises(FileNotFoundError):companion.run(home,"verify",selection,digest(rows),self.root,pin,output,report["companion_sha256"])
 
+    def test_unified_research_dashboard(self):
+        import sys
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+        from test_research_arithmetic import admit
+        from block_evidence import digest
+        import canonical_work as w
+        from knowledge import mathematical_dashboard as dash, celestial_lab as celestial
+        result=g.build(self.root,self.pins);pin=result["manifest_sha256"]
+        home=self.work.resolve()/"math-dashboard";home.mkdir()
+        rows=[admit(home,self.work.resolve(),"fibonacci-v1",{"n":12})]
+        selection=self.work/"dashboard-selection.json";w.write_new(selection,rows)
+        raw=celestial.CATALOG.read_bytes();cat=json.loads(raw)
+        focus=[x["id"] for x in cat["stars"] if x["active"]][:3]
+        req=[{"kind":"pyramid-row-v1","slot":1000001},{"kind":"flower-distance-v1","points":[[0,0],[1,0],[0,1]]},
+             {"kind":"celestial-triangle-v1","catalogue":str(celestial.CATALOG),"catalogue_pin":celestial.catalogue_pin(raw),"focus":focus,"slots":1000000}]
+        args=(home,selection,digest(rows),self.root,pin,req,digest(req))
+        report=dash.build(*args);b=report["body"]
+        self.assertEqual(report,dash.build(*args))
+        self.assertEqual(report["report_sha256"],digest(b))
+        self.assertEqual(len(b["geometry"]),3)
+        self.assertTrue(all(x["body"]["graph_sha256"]==b["graph"]["graph_sha256"] for x in b["geometry"]))
+        self.assertEqual(b["genome"]["body"]["graph_sha256"],b["graph"]["graph_sha256"])
+        self.assertFalse(b["control_census"]["body"]["p_value_computed"])
+        self.assertFalse(b["cross_store_atomic_capture"])
+        self.assertFalse(b["production_authorized"])
+        with self.assertRaises(ValueError):dash.build(*args[:-1],"0"*64)
+
     def test_historical_optional(self):
         data=fixture();pins={k:commitment(v) for k,v in data.items()}
         gp=commitment(v3.manifest(pins));archive=historical.build(pins,data,gp)
