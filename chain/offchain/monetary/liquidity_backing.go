@@ -70,7 +70,8 @@ func ReviewLiquidityLPCoverage(snapshot LiquidityPoolSnapshot,supply,custody str
  if s.Sign()==0||c.Cmp(s)>0||supply!=snapshot.Shares||custody!=snapshot.LockedShares{
   return false,fmt.Errorf("LP supply or custody mismatch")
  }
- return s.Cmp(c)==0,nil
+ if s.Cmp(c)!=0{return false,fmt.Errorf("hybrid requires full LP custody")}
+ return true,nil
 }
 
 // Shared existing 5% validator / 70-20-10 split. No policy change.

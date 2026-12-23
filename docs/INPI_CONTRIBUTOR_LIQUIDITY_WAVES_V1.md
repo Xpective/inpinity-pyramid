@@ -846,3 +846,7 @@ At six-second uninterrupted 100-INPI rewards: 5,256,000 blocks/year × 0.001 = 5
 ### P6 — original capacity restoration and full vault fixture
 
 ValidateLiquidityFundingRecovery rechecks the externally provided original principal capacity equals remaining capacity plus cumulative LongTerm, Matching and Hybrid funded (not current Hybrid balance). The expected ordinal and all three balances must match; aggregate fixture balances cannot exceed bank supply. The isolated SDK fixture now transfers the entire variant-A allocation across 70/20/10, not just Hybrid, and tests rollback, reopen, existing Monetary V1-to-V2 migration and 11-unit cap tail. The 0.001% intent is never separately counted. No live transfer, actual LP custody, or activation. CI pending.
+
+### P9 — shared-budget micro-seed review
+
+The optional 0.001% gross block reward candidate is only an intent inside the existing 5% validator / 70-20-10 split. ReviewFundedSeedDeposit derives the funded state from the validator transfer, checks the original allocation capacity, rejects missing approval/quote/full custody, and debits the same existing hybrid Budget.Spend. Example at 100 INPI: 0.45 hybrid funded, 0.001 consumed, 0.449 balance; total 2.25 vault allocation unchanged. Seed must use proportional quote and locked LP issuance; no automatic pairing, synthetic quote, second cap or live activation. Actual quote provenance/debits, independent reward proof and atomic global persistence remain open. No policy manifest change.
