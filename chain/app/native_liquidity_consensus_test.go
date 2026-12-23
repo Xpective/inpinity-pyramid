@@ -238,7 +238,7 @@ func TestNativeLiquidityConsensusReview(t *testing.T){
  txRaw,err:=a.TxConfig().TxEncoder()(tx);require.NoError(t,err)
  txResult,err:=rpc.BroadcastTxCommit(ctx,cmttypes.Tx(txRaw));require.NoError(t,err)
  require.Zero(t,txResult.CheckTx.Code,txResult.CheckTx.Log);require.Zero(t,txResult.TxResult.Code,txResult.TxResult.Log)
- hgt:=txResult.Height;require.GreaterOrEqual(t,hgt,int64(3));wait(hgt+1)
+ hgt:=txResult.Height;require.GreaterOrEqual(t,hgt,int64(3));wait(hgt+2)
  successor:=hgt+1
  first,err:=rpc.Commit(ctx,&hgt);require.NoError(t,err)
  following,err:=rpc.Commit(ctx,&successor);require.NoError(t,err)
@@ -298,14 +298,42 @@ func TestNativeLiquidityConsensusReview(t *testing.T){
  next,err:=liquidityproof.Admit(root,id,proof,risk,o,sigs,roster,rosterPin);require.NoError(t,err)
  require.Equal(t,ordinal,next.Cursor.EndOrdinal);require.Equal(t,uint32(3141),next.Rate)
  _,err=liquidityproof.Admit(root,id,proof,next,o,sigs,roster,rosterPin);require.Error(t,err)
+ // A fresh SDK sequence cannot authorize a repeated detached order.
+ // A failed DeliverTx may still consume the SDK fee and sequence.
+ account:=a.AuthKeeper.GetAccount(qc,owner);require.NotNil(t,account)
+ quoteBefore:=reviewBalance(qc,k,owner,reviewQuoteDenom)
+ replay,err:=simtestutil.GenSignedMockTx(rand.New(rand.NewSource(43)),a.TxConfig(),[]sdk.Msg{payment},
+  sdk.NewCoins(sdk.NewCoin(feeDenom,sdkmath.NewInt(10000))),10000000,id.ChainID,[]uint64{account.GetAccountNumber()},[]uint64{account.GetSequence()},wallet)
+ require.NoError(t,err)
+ replayRaw,err:=a.TxConfig().TxEncoder()(replay);require.NoError(t,err)
+ rejected,err:=rpc.BroadcastTxCommit(ctx,cmttypes.Tx(replayRaw));require.NoError(t,err)
+ require.Zero(t,rejected.CheckTx.Code,rejected.CheckTx.Log);require.NotZero(t,rejected.TxResult.Code)
+ wait(rejected.Height+1)
+ replayCtx,err:=a.CreateQueryContext(rejected.Height,false);require.NoError(t,err)
+ require.Equal(t,quoteBefore,reviewBalance(replayCtx,k,owner,reviewQuoteDenom))
+ require.True(t,reviewBalance(replayCtx,k,escrow,reviewQuoteDenom).IsZero())
+ require.Equal(t,receipt.Budget.Balance,k.balance(replayCtx,"hybrid-vault").String())
+ require.Equal(t,receipt.BaseAfter,reviewBalance(replayCtx,k,pool,nativeFixtureDenom).String())
+ require.Equal(t,receipt.QuoteAfter,reviewBalance(replayCtx,k,pool,reviewQuoteDenom).String())
+ var replayNonce uint64
+ require.NoError(t,nativeFixtureRead(replayCtx,key,[]byte("liquidity/order-nonce/"+order.Identity.Owner),&replayNonce))
+ require.Equal(t,uint64(2),replayNonce)
  if path:=os.Getenv("INPINITY_LIQUIDITY_CONSENSUS_EVIDENCE");path!=""{
   commitJSON,e:=cmtjson.Marshal(following);require.NoError(t,e)
   validatorJSON,e:=cmtjson.Marshal(vals.Validators[0]);require.NoError(t,e)
   stateJSON,e:=cmtjson.Marshal(proof);require.NoError(t,e)
   envelope:=map[string]any{"Following":map[string]any{"commit":json.RawMessage(commitJSON),"validators":[]json.RawMessage{validatorJSON}},
    "State":json.RawMessage(stateJSON),"Previous":risk,"Observation":o,"Signatures":sigs,"Roster":roster,"MarketEvidenceHash":marketPin}
+  firstJSON,e:=cmtjson.Marshal(first);require.NoError(t,e)
+  headerJSON,e:=cmtjson.Marshal(first.SignedHeader.Header);require.NoError(t,e)
+  resultsJSON,e:=cmtjson.Marshal(results);require.NoError(t,e)
+  txEvidence:=map[string]any{"Headers":map[string]any{"network":id.ChainID,
+   "headers":[]json.RawMessage{headerJSON},"results":[]json.RawMessage{resultsJSON},
+   "commit":json.RawMessage(firstJSON),"following_commit":json.RawMessage(commitJSON),
+   "validators":[]json.RawMessage{validatorJSON},"following_validators":[]json.RawMessage{validatorJSON}},"Tx":txRaw}
   report,e:=json.Marshal(map[string]any{"args":[]string{successorPin,id.ChainID,fmt.Sprint(hgt),id.GenesisHash,id.PolicyHash,fmt.Sprint(ordinal),rosterPin,priorPin},
-   "evidence":envelope,"tx_sha256":reviewSHA(txRaw),"production_authorized":false});require.NoError(t,e)
+   "evidence":envelope,"tx_evidence":txEvidence,"tx_sha256":reviewSHA(txRaw),
+   "replay_rejected":true,"production_authorized":false});require.NoError(t,e)
   f,e:=os.OpenFile(path,os.O_WRONLY|os.O_CREATE|os.O_EXCL,0600);require.NoError(t,e)
   _,e=f.Write(report);require.NoError(t,e);require.NoError(t,f.Close())
  }
