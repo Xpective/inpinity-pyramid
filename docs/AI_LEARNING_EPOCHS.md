@@ -3025,3 +3025,87 @@ independent slower machines, then stable governance/delegation
 design (52C). Complete app genesis/streaming archive and
 upgrade migration remain blocked (52D). F1–F6 and H1–H10
 remain binding. No production authorization or live migration.
+
+
+### Phase 52C — Stable governance and restricted operator policy
+
+52B db09f8b full repository/Go CI passed (51287533240 /
+51287533553), including the corrected 51E actual four-window
+signed integration, all native jobs and P2P snapshot follower.
+Measured from isolated AI job 158430195790: windows 100, 200,
+400, 500 admitted at heights 116, 215, 412, 512. Pre-sign
+selected-stage sums 3951, 1768, 1777, 1715 ms; remaining RPC
+observed blocks before signing 85, 89, 93, 92. All four source
+cycles removed, recovery recipient restored lesson versions 1–4
+and exact original opening/work, 16 validator record comparisons,
+five restarted-validator historical proofs. Synthetic single-host
+same-device fixture only. Handler gas samples: public valid
+910-byte proof 90390 / 96866; private valid 46540 / 52041;
+65536-byte malformed public witness 712084. No full transaction,
+worst-case, independent storage or production guarantee. Existing
+gas charges, 180s header age and 12-block margin unchanged.
+
+**Super-Idee — Stable Principal / Rotating Operator:** add a
+pure deterministic Go policy candidate in x/ai/authority.
+Do not rotate Keeper.authority or modify any historical
+checkpoint identity. Use a stable network/genesis-bound
+governance principal; operator rotation changes a separate
+policy revision, not the record Authority. Initial state paused,
+revision 1. Only the authenticated stable principal may replace
+policy at a nondecreasing consensus height with an exact expected
+revision. Reject revision overflow, mismatched chain/genesis/
+principal, malformed addresses, invalid height/scope/window and
+out-of-window grants. Candidate addresses are canonical hex of
+20/32-byte raw SDK principals, not arbitrary supplied Bech32
+labels. Actual future adapter must derive principals from SDK
+authentication, not trust caller strings. No cryptographic
+authentication is performed by this pure package.
+
+At most one active delegation for one exact 100-block window,
+public/private/both scope and inclusive height interval confined
+to window+1..window+100 (maximum 100 blocks). The operator
+cannot grant, change, pause or unpause permissions, submit model
+or learning registry mutations, transfer funds or sign as
+governance through this model. Direct stable-principal public
+historical backfill retains the existing candidate rule; direct
+private admission remains window-limited. Pause denies both
+public and private admission, including direct principal
+admission, and clears delegation. Unpause never resurrects an
+old grant unless a new explicit grant is supplied. Every
+decision binds expected revision; stale work fails after any
+update. No automatic keeper dispatch, signer, persistence,
+fee collection, transaction routing or production registration.
+A decision is not a one-use token or commitment to a specific
+payload; existing keeper window/predecessor checks are still
+needed. The model alone does not enforce a pause on existing
+candidate SDK handlers. No generic unrestricted SDK authz grant.
+
+Add pure policy tests for rotation, scope separation, expiry,
+chain/genesis mismatch, stale revision, failed update without
+mutation, governance-only pause and explicit unpause. A separate
+test-only keeper composition uses the stable governance
+principal selected by the policy to insert public/private
+records, rotate operator for next private window, reject old
+operator and paused decisions, verify original public/private
+record bytes and predecessor digest unchanged. Existing keeper
+continues to reject direct delegate submissions. This is a
+compatibility test, not a registered authenticated SDK adapter.
+The 52A direct-authority-change diagnostic stays in place.
+
+Remaining work: explicit governance-reviewed protobuf/SDK
+message shape and authenticated atomic dispatch, persisted
+versioned policy and event/audit history with actual operator,
+separate store prefix, complete export/import including policy,
+proof-backed policy query, gas and rollback/upgrade tests,
+actual signed unauthorized/expired/revoked transactions,
+stable principal choice for production genesis, emergency
+governance liveness and independent validators. One-window
+delegations require a governance/operator workflow that can
+meet the real cadence; no unattended perpetual grants.
+A governance principal compromise is not solved by operator
+rotation. A future transition away from the principal itself
+requires a separate historical authority design. F1–F6 and
+H1–H10 remain binding; no production gate closure or migration.
+Next 52D: versioned complete AppModule genesis and segmented
+archive design, then authenticated persisted policy integration
+before any normal app wiring.

@@ -1469,3 +1469,8 @@ Read-only source review and exact archive capacity forecast; ten blocked/open ga
 ### Phase 52B — Budget Telemetry Without Authority
 
 Instrument real disposable orchestration, replica, evidence, both reviews and restore, retaining actual block margins and inclusion heights; add metered candidate Go handler samples and independent local orchestrator timing. No timings claimed until CI produces them, no production fee/deadline decision. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52b--measured-admission-and-recovery-budgets).
+
+
+### Phase 52C — Stable Principal / Rotating Operator
+
+52B full CI passed including four actual encrypted test windows and recovery of lesson versions 1–4. Pure deterministic candidate policy: stable governance principal, exact one-window scoped operator grant, revision-bound rotation/revocation and pause. Test-only composition verifies unchanged historic keeper records; no authenticated/persisted SDK delegation, production routing or activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52c--stable-governance-and-restricted-operator-policy).

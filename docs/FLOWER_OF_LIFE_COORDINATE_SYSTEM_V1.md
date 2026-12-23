@@ -810,3 +810,8 @@ Source-specific read-only release inventory identifies regular app registration,
 ### 52B. Budget Telemetry Without Authority
 
 Measure actual selected local knowledge stages and observed block margins in disposable integration, plus candidate Go handler gas. Measurement output is diagnostic, not consensus input or admission authority. No timing or gas policy change, no live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52b--measured-admission-and-recovery-budgets).
+
+
+### 52C. Stable Knowledge Principal
+
+The proposed admission policy separates immutable historical governance identity from a narrowly scoped, replaceable operator and revision-bound pause. Pure deterministic candidate and test-only keeper composition preserve original record bytes. No persistent policy or authenticated routing yet. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52c--stable-governance-and-restricted-operator-policy).
