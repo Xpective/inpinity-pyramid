@@ -2697,3 +2697,95 @@ New CI required. No claim of independent physical backup testing
 or continuous availability. Next 51D: controlled admission
 review with fresh proof, retained cycle and verified replica
 policy; no automatic live signing. F1–F6 and H1–H10 remain binding.
+
+
+### Phase 51D — Controlled unsigned admission review candidate
+
+51C e3dcf38 repository CI 51278787127 passed, including the
+local encrypted replica and source-loss restoration regression.
+51B 248170b isolated AI job 158396609870 and both native
+network jobs passed; its overall Go workflow had a separate
+bilateral IBC failure. The 82027e0 receipt-height correction
+Go workflow 51278198095 remained in progress at review.
+51C Go workflow 51278787100 ordinary job failed in the
+concurrent native daemon upgrade boundary test (SetInitChainer
+on sealed BaseApp); targeted pre-load hook fix ae12b0c is on
+main, acceptance pending. Preserve concurrent P0/IBC/upgrade
+changes through ae12b0c. No migration or P0 closure.
+
+**Super-Idee — Two-Step Recovery-Gated Admission Review:**
+require original complete cycle and detached cycle/replica pins,
+exact stage lineage and work/opening binding, original archive
+replay with the selected primary identity, and fresh replica
+metadata/decryption/component replay with a distinct recovery
+identity. The original source and replica must currently report
+different filesystem devices and the original export must have
+reported that distinction. This does not prove physical or
+administrative independence, offsite availability or continuous
+durability. The internal same-device fixture mode is not exposed
+by the CLI. Keep all recovery paths and metadata private.
+
+Both review and export require two actual signed evidence inputs
+with the same final signed header time, linked from the original
+plan's retained block hash and height. The existing Go proof
+verifiers run with the actual local UTC clock as verification
+time. The candidate policy requires a strictly less than
+180-second-old final header, no future timestamp, and at least
+12 blocks remaining until window+100, as measured at the
+observed historical successor. Check time again after expensive
+archive and proof replays. These are conservative development
+parameters, not measured production guarantees. A slow replay
+can expire the review; use new evidence. Header age relies on
+the local clock and signed consensus time and does not prove
+that no newer network state exists. The on-chain keeper remains
+the final authority on the actual admission window/predecessor.
+
+The first invocation emits a review pin binding exact cycle,
+replica, work and evidence pins; network, authority, original
+anchor and trust period; observed block/AppHash, target window,
+predecessor, opaque commitment, signed timestamp, expiry and
+policy results. It does not emit the message. An explicit
+second invocation with --expect-review repeats both actual
+archive replays, proof verification and reconciliation, compares
+the exact recomputed review pin, and reveals only the existing
+unsigned SDK message body (not a transaction envelope).
+A changed proof, expired review, conflicting/advanced head,
+changed predecessor, corrupted backup or wrong pin stops.
+No signing, sequence/account-number lookup, fee selection,
+gas quote, broadcast or execution authorization. The review
+hash is an integrity reference, not a signature, one-use token,
+on-chain lock or permission grant. A manually copied message
+cannot be revoked by this tool. Review output is private local
+metadata, not public evidence. Keep protected TMPDIR for replay.
+
+From repository root, for a completed original cycle and selected
+different-device replica:
+```bash
+python3 -B chain/scripts/knowledge_cycle_admission.py \
+  --source PRIVATE_CYCLES/100 --replica-dir PROTECTED_VOLUME/replica-100 \
+  --expect-cycle CYCLE_PIN --expect-replica REPLICA_PIN \
+  --primary PRIMARY_KEYFILE --recovery RECOVERY_KEYFILE \
+  --evidence NEW_PEER1.json --evidence NEW_PEER2.json \
+  --network CHAIN --authority ADDRESS --anchor ORIGINAL_PLAN_HEADER_HASH \
+  --anchor-height A --last-height H --trusting-seconds 86400
+```
+Review the returned fields locally; repeat with the same evidence
+and --expect-review REVIEW_PIN to reveal the exact unsigned
+message if all gates still pass. No automatic transfer to a
+wallet or SDK signer. If the original source is lost, isolated
+replica restore remains available but this specific two-copy
+admission review must stop. No unattended authorization or
+production registration.
+
+Extend actual local age fixture tests: successful two-step
+review with mock signed observation boundary, original nonce
+unchanged, default same-device rejection, duplicate identity,
+wrong anchor, inadequate block margin, wrong review pin,
+conflicting target, corrupt metadata and expired signed time.
+Real encrypted source and replica replays are exercised.
+The existing network test independently verifies signed SDK
+admission; the new review tool is not yet integrated with that
+network. New CI required. Next 51E: multi-window end-to-end
+test with distinct capture states, replica/review policy and
+explicit test-only signer, including gaps and interruption.
+F1–F6 and H1–H10 remain binding; no live migration.

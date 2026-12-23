@@ -13,6 +13,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 import knowledge_cycle_orchestrator as g
 import knowledge_cycle_resume as recovery
 import knowledge_cycle_replica as replica
+import knowledge_cycle_admission as admission
+from datetime import datetime, timezone, timedelta
 from test_private_genome_cycle import report
 from test_active_coordinated_genome import fixture_args
 
@@ -199,6 +201,57 @@ class OrchestratorTests(unittest.TestCase):
                 replica.verify(target,pin,cycle_pin,self.keys[1],self.root/"rejected-restore")
             self.assertFalse((self.root/"rejected-restore").exists())
             file.write_bytes(raw)
+
+
+    def test_two_step_admission_replays_replicas_and_rejects_stale_review(self):
+        completed=self.run_cycle()
+        source=self.output/"100"
+        target=self.root/"replica"
+        proof=replica.create(source,target,completed["cycle_sha256"],*self.keys,allow_same_device=True)
+        now=datetime(2026,1,1,12,0,tzinfo=timezone.utc)
+        signed_time=(now-timedelta(seconds=10)).isoformat()
+        e={"entries":[{"commit":{"signed_header":{"header":{"time":signed_time}}}}]}
+        evidence=[e,e]
+        linked=dict(report(115),anchor="b"*64,anchor_height=102)
+        kwargs=dict(source=source,replica_dir=target,expected_cycle=completed["cycle_sha256"],
+                    expected_replica=proof["replica_sha256"],primary=self.keys[0],recovery=self.keys[1],
+                    network="study",authority="inpi1fixture",anchor="b"*64,anchor_height=102,
+                    last_height=115,trusting_seconds=86400,allow_same_device_test=True)
+        original=(source/"outbox/100/opening.json").read_bytes()
+        with patch.object(admission,"utc_now",return_value=now),patch.object(g.cycle,"verify_pair",return_value=linked):
+            with self.assertRaises(ValueError):
+                admission.review(evidence,**dict(kwargs,allow_same_device_test=False))
+            with self.assertRaises(ValueError):
+                admission.review(evidence,**dict(kwargs,recovery=self.keys[0]))
+            with self.assertRaises(ValueError):
+                admission.review(evidence,**dict(kwargs,last_height=189))
+            with self.assertRaises(ValueError):
+                admission.review(evidence,**dict(kwargs,anchor="0"*64))
+            first=admission.review(evidence,**kwargs)
+            self.assertNotIn("unsigned_message",first)
+            self.assertFalse(first["execution_authorized"])
+            self.assertEqual(first["remaining_blocks_at_observation"],85)
+            self.assertTrue(first["same_device_fixture_mode"])
+            with self.assertRaises(ValueError):
+                admission.review(evidence,expected_review="0"*64,**kwargs)
+            final=admission.review(evidence,expected_review=first["review_sha256"],**kwargs)
+            self.assertEqual(final["review_sha256"],first["review_sha256"])
+            self.assertEqual(final["unsigned_message"],g.cycle.load_work(source/"outbox/100",completed["work_sha256"])["message"])
+            self.assertFalse(final["signed"]);self.assertFalse(final["broadcast"])
+            self.assertEqual((source/"outbox/100/opening.json").read_bytes(),original)
+            # Changing the commitment at the target is no longer pending.
+            conflict=dict(linked,record={"WindowEnd":100,"RecordSHA256":"d"*64,
+                        "CommitmentSHA256":"e"*64,"PreviousRecordSHA256":""})
+            with patch.object(g.cycle,"verify_pair",return_value=conflict):
+                with self.assertRaises(ValueError):admission.review(evidence,**kwargs)
+            # Fresh replay must reject corruption even with a retained review.
+            path=target/"metadata.age";raw=path.read_bytes();path.write_bytes(raw+b"x")
+            with self.assertRaises(ValueError):
+                admission.review(evidence,expected_review=first["review_sha256"],**kwargs)
+            path.write_bytes(raw)
+        with patch.object(admission,"utc_now",return_value=now+timedelta(seconds=181)):
+            with self.assertRaises(ValueError):
+                admission.review(evidence,expected_review=first["review_sha256"],**kwargs)
 
 
 if __name__=="__main__":unittest.main()

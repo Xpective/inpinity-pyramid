@@ -790,3 +790,8 @@ Explicit private stage verification and safe continuation retain original captur
 ### 51C. Sealed Continuity Replica
 
 Preserve original ciphertext and encrypt the exact commitment opening/work and completion receipt in a separate age capsule. Both recipients verify selected components before publication; one retained recovery identity and independently retained pins restore the selected state after source loss. Different filesystem devices are not proof of independent hardware. No live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51c--independent-recovery-replicas-candidate).
+
+
+### 51D. Recovery-Gated Admission Review
+
+Original cycle and replica replay plus fresh signed observation relative to the retained plan anchor. A detached review pin binds selected evidence, opaque commitment and provisional freshness/margin policy; repeat verification before revealing the unchanged unsigned message. No signature, permission or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51d--controlled-unsigned-admission-review-candidate).

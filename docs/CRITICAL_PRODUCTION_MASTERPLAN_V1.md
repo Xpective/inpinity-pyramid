@@ -2580,3 +2580,8 @@ bind the SDK scheduling callback before CometBFT initialization and
 keep the normal version map and Genesis validation. Ordinary and
 local operator profiles never set the hook. New CI pending; the
 failed two-binary test is not accepted.
+
+
+### Phase 51D recovery-gated unsigned review candidate
+
+51C repository 51278787127 passed; 51B isolated AI and native network jobs passed, overall bilateral IBC failure separately corrected by 82027e0 (acceptance pending). 51C ordinary Go job failed in concurrent native upgrade boundary (sealed BaseApp); fix ae12b0c on main. Preserve concurrent P0 through ae12b0c. Add explicit two-step review with original and replica encrypted replay, distinct devices/identities, fresh signed evidence relative to original plan, provisional 180s/12-block bounds and detached review pin. Second call reveals original unsigned message only after full revalidation. Actual local age fixture tests with mocked signed boundary; new CI required. No independent tip, physical independence, execution authority, live signing, P0 closure or migration. F1–F6 and H1–H10 remain binding.

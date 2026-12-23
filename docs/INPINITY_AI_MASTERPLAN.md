@@ -1449,3 +1449,8 @@ Explicit stage-chain inspection and pin-gated continuation from captured, sealed
 ### Phase 51C — Sealed Continuity Replica
 
 Explicit completed-cycle export copies exact Genome ciphertext and encrypts the original work/opening/completion metadata separately with age. Both recipients replay the copy; independent retained replica/cycle pins and a recovery identity suffice for isolated restoration after source loss. Different filesystem device required by default, not proof of independent hardware. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51c--independent-recovery-replicas-candidate).
+
+
+### Phase 51D — Two-Step Recovery-Gated Admission Review
+
+Original cycle plus selected replica replay, distinct recovery identities, fresh original-anchor-linked signed head observation and conservative admission margin. First review pin, then repeat all checks before revealing the identical unsigned message. No signer, fee or account sequence verification, broadcast or execution authorization. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51d--controlled-unsigned-admission-review-candidate).
