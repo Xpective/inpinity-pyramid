@@ -850,3 +850,8 @@ Independent persistent policy receipt history with stable governance principal a
 ### 52D.5B. Governance Continuity Envelope
 
 Versioned complete tagged archive preserves original checkpoint identities and every bounded policy revision. Full transition replay and exact atomic restore retain pause and revocation. No authenticated signer or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5b--complete-governance-history-recovery-candidate).
+
+
+### 52D.5C. Signer-Bound Scoped Admission
+
+Typed isolated SDK messages separate stable governance administration from authenticated operator admission. Existing revision/window/pause checks preserve historical record identities. Signed ABCI test extension pending acceptance; no regular app activation or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5c--typed-sdk-scoped-admission-candidate).

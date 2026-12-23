@@ -1509,3 +1509,8 @@ Persist scoped policy revisions in an independent SDK collection with canonical 
 ### Phase 52D.5B — Governance Continuity Envelope
 
 Complete bounded v2 tagged genesis nests original registry/checkpoint archive and full policy receipt history. Replay every original revision and atomically restore exact bytes and pause state; old codecs still reject policy state. Fix untagged error reference and cold-successor log-variable collision. New CI required; authenticated SDK routes and scalable policy history remain open. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5b--complete-governance-history-recovery-candidate).
+
+
+### Phase 52D.5C — Signer-Bound Scoped Admission
+
+Four typed staged SDK messages connect persisted policy to signer-annotated administration/scoped admission. Provisional policy gas and canonical address/scope checks; old routes denied once configured. Extend actual signed ABCI fixture and include previously omitted tagged policy tests. Full CI pending; no regular activation. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5c--typed-sdk-scoped-admission-candidate).

@@ -360,5 +360,49 @@ func TestKnowledgeCheckpointSignedABCI(t *testing.T){
  publicAfter,err:=query(a);require.NoError(t,err);require.Equal(t,got.Record,publicAfter.Record)
  assertBankSupply(t,a);assertBankSupply(t,restored)
  t.Log("PASS isolated private SDK admission, signer/fee/rollback/replay, two windows and matching restored app hashes")
+ // Actual signed policy transactions through SDK ante on two app copies.
+ initPolicy:=&types.MsgInitAdmissionPolicy{Authority:owner.String()}
+ foreignInit:=&types.MsgInitAdmissionPolicy{Authority:other.String()}
+ both(204,sign(peer,restoreChain,gas,foreignInit),false)
+ both(205,sign(key,restoreChain,gas,initPolicy),true)
+ blocked:=&types.MsgSubmitPrivateGenome{Authority:owner.String(),WindowEnd:200,
+  ExpectedPreviousRecordSha256:second.RecordSha256,CommitmentSha256:index}
+ both(206,sign(key,restoreChain,gas,blocked),false)
+ grant:=&types.MsgUpdateAdmissionPolicy{Authority:owner.String(),ExpectedRevision:1,
+  Operator:other.String(),Scope:2,WindowEnd:300,FromHeight:301,ThroughHeight:304}
+ both(207,sign(key,restoreChain,gas,grant),true)
+ wrongUpdate:=*grant;wrongUpdate.Authority=other.String();wrongUpdate.ExpectedRevision=2
+ both(208,sign(peer,restoreChain,gas,&wrongUpdate),false)
+ scoped:=&types.MsgSubmitScopedPrivateGenome{Signer:other.String(),ExpectedRevision:2,WindowEnd:300,
+  ExpectedPreviousRecordSha256:second.RecordSha256,CommitmentSha256:index}
+ signers,_,err=a.AppCodec().GetMsgV1Signers(scoped)
+ require.NoError(t,err);require.Equal(t,[][]byte{[]byte(other)},signers)
+ both(209,sign(peer,restoreChain,gas,scoped),false)
+ for h:=int64(210);h<=300;h++{step(a,h);step(restored,h)}
+ // Wrong predecessor and wrong chain signatures cannot admit state.
+ badScoped:=*scoped;badScoped.ExpectedPreviousRecordSha256=""
+ both(301,sign(peer,restoreChain,gas,&badScoped),false)
+ both(302,sign(peer,"wrong-chain",gas,scoped),false)
+ both(303,sign(peer,restoreChain,gas,scoped),true)
+ third,err:=privateQuery(a,300);require.NoError(t,err)
+ require.Equal(t,uint64(303),third.IncludedHeight)
+ var thirdRecord map[string]any
+ require.NoError(t,json.Unmarshal(third.Record,&thirdRecord))
+ require.Equal(t,owner.String(),thirdRecord["Authority"])
+ require.Equal(t,second.RecordSha256,thirdRecord["PreviousRecordSHA256"])
+ both(304,sign(peer,restoreChain,gas,scoped),false)
+ both(305,sign(peer,restoreChain,gas,scoped),false)
+ pause:=&types.MsgUpdateAdmissionPolicy{Authority:owner.String(),ExpectedRevision:2,Paused:true}
+ both(306,sign(key,restoreChain,gas,pause),true)
+ direct:=*scoped;direct.Signer=owner.String();direct.ExpectedRevision=3
+ both(307,sign(key,restoreChain,gas,&direct),false)
+ unpause:=&types.MsgUpdateAdmissionPolicy{Authority:owner.String(),ExpectedRevision:3}
+ both(308,sign(key,restoreChain,gas,unpause),true)
+ staleScoped:=*scoped;staleScoped.ExpectedRevision=4
+ both(309,sign(peer,restoreChain,gas,&staleScoped),false)
+ old,err:=privateQuery(a,100);require.NoError(t,err);require.Equal(t,first.Record,old.Record)
+ require.Equal(t,third.Record,privateHead(restored).Checkpoint.Record)
+ assertBankSupply(t,a);assertBankSupply(t,restored)
+ t.Log("PASS signed revision-bound policy initialization, scoped operator admission, pause, revocation and matching restored AppHashes")
 
 }

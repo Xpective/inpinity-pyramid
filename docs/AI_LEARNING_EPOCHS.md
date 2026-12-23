@@ -3601,3 +3601,71 @@ rejected by complete export. New CI required. Next 52D.5C:
 dedicated typed SDK messages, signer binding, gas and real signed
 authorization/rejection tests, after these CI corrections pass.
 F1–F6 and H1–H10 remain binding; no live migration.
+
+
+### Phase 52D.5C — Typed SDK scoped admission candidate
+
+52D.5B 93972fd and subsequent f4346cd contain the complete
+policy archive and earlier corrections. f4346cd repository
+workflow 51418089151 passed. Both native networks and both
+snapshot recovery jobs passed in 51418089366; isolated AI
+cold successor still running at review. Ordinary Go failed
+because an untagged test referenced tagged exportLegacyKnowledgeGenesis.
+The separate fix d262122 relocates this assertion to a tagged
+test and preserves the untagged policy guard test. Preserve
+concurrent economy and other P0 work through b900065. Full
+corrected Go and network acceptance still required.
+
+**Super-Idee — Signer-Bound Scoped Admission:** extend only
+the existing staged KnowledgeMsg protobuf service with four
+typed messages: InitAdmissionPolicy, UpdateAdmissionPolicy,
+SubmitScopedCheckpoint and SubmitScopedPrivateGenome. Policy
+administration explicitly annotates authority as SDK signer;
+scoped admission annotates signer instead and never accepts a
+caller-provided historical authority. Canonical SDK address
+bytes, not a worker-supplied identity assertion, are passed
+into the existing persisted policy decision after normal
+SDK ante/governance authentication. The handler itself is
+not an independent signature verifier and must never be
+exposed as direct unauthenticated RPC. Existing stable
+principal, revision, window, scope, pause and cache checks
+remain binding. Empty operator must have zero grant fields;
+reject scope narrowing/truncation before uint8 conversion.
+The public proof remains bounded at 65,536 bytes; private
+messages contain only opaque commitment and predecessor.
+Legacy checkpoint routes remain denied once configured.
+
+Candidate gas charge: 40,000 per policy initialization/update
+or additional scoped policy check, plus existing public proof
+charge (50,000 + 10/byte) or private 25,000. These provisional
+charges are not measured worst-case transaction limits or fee
+policy. No regular AppModule wiring, automatic initialization,
+production authority or operator key use. Generate protobuf
+bindings in the existing disposable overlay, not checked-in
+generated files or regular daemon.
+
+Extend isolated test selector to include Policy, AdmissionPolicy
+and PersistedAdmissionPolicy, including the full archive replay,
+legacy export guard and scoped handler regressions that the
+previous selector did not run. Add actual direct keeper handler
+tests for both scoped namespaces, malformed scope and pause.
+Extend existing signed ABCI fixture at heights 204–309 on two
+identical app copies with authorized/unauthorized initialization,
+grant, wrong update, too-early/wrong predecessor/wrong chain
+rejections, valid delegated private admission at 303, duplicate,
+expiry, pause and unpause without old grant revival; compare
+AppHashes, historical Authority and predecessor, original record
+bytes and bank supply. This adds signed-test expectations, not
+yet executed evidence. Public scoped success is handler-level
+only; full signed public/real governance proposal routing and
+policy proof query remain open. No new standalone public API.
+No claim of a cryptographically authenticated historical
+operator association beyond transaction/event evidence.
+
+Next: validate generated bindings and actual signed tests,
+measure policy gas and expiry/rotation on independent network
+fixtures, then proof-backed policy query and policy-aware
+segmented recovery. The bounded policy archive still needs
+long-horizon capacity work, and one-window grant governance
+cadence remains a design concern. No production authorization
+or live migration; F1–F6 and H1–H10 remain binding.

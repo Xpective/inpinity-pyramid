@@ -3990,3 +3990,8 @@ Changes 139–141:
   Synthetic signed receipt/topology regressions added to repository CI.
 No production authorization, formal F/H gate closure, migration,
 economic policy change or live node action.
+
+
+### Phase 52D.5C typed AI SDK authority candidate
+
+f4346cd repository passed; native networks/snapshots passed, isolated AI cold successor pending at review. Ordinary Go test build failed on tagged export reference; d262122 correction retained. Add staged signer-annotated policy/scoped messages, provisional deterministic gas, scoped handlers, signed ABCI and explicit tagged policy test selection. New CI required. No independent signer proof query, regular wiring, gate closure or migration. F1–F6 and H1–H10 binding.
