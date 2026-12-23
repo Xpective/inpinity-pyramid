@@ -21,7 +21,7 @@ var liquidityAmount = regexp.MustCompile("^(0|[1-9][0-9]{0,77})$")
 // not a membership proof or a demonstration of price accuracy.
 type LiquidityObservationContext struct {
     ChainID, GenesisHash, PolicyHash, PoolID, BaseDenom, QuoteDenom string
-    SnapshotHash string
+    SnapshotHash, RosterHash string
     EndOrdinal uint64
 }
 
@@ -72,7 +72,7 @@ func liquidityObservationBytes(o LiquidityObservation) ([]byte,error) {
        !liquidityID.MatchString(c.BaseDenom)||!liquidityID.MatchString(c.QuoteDenom)||
        c.BaseDenom==c.QuoteDenom||c.EndOrdinal==0||c.EndOrdinal%100!=0||
        !liquidityHash.MatchString(c.GenesisHash)||!liquidityHash.MatchString(c.PolicyHash)||
-       !liquidityHash.MatchString(c.SnapshotHash)||!liquidityHash.MatchString(o.EvidenceHash)||
+       !liquidityHash.MatchString(c.SnapshotHash)||!liquidityHash.MatchString(c.RosterHash)||!liquidityHash.MatchString(o.EvidenceHash)||
        !liquidityAmount.MatchString(o.QuoteReserve)||!liquidityAmount.MatchString(o.TradeNotional)||
        o.TradeNotional=="0"||o.DeviationBPS>1000000||o.DepegBPS>10000||o.VolatilityBPS>1000000 {
         return nil,fmt.Errorf("invalid observation body")
@@ -89,7 +89,7 @@ func VerifyLiquidityObservation(o LiquidityObservation, signatures []LiquidityOb
     roster LiquidityObservationRoster, expectedPin string, expected LiquidityObservationContext) error {
     pin,err:=LiquidityRosterPin(roster)
     if err!=nil {return err}
-    if !liquidityHash.MatchString(expectedPin)||pin!=expectedPin||o.Context!=expected {
+    if !liquidityHash.MatchString(expectedPin)||pin!=expectedPin||o.Context.RosterHash!=pin||o.Context!=expected {
         return fmt.Errorf("observation trust or context mismatch")
     }
     raw,err:=liquidityObservationBytes(o)
