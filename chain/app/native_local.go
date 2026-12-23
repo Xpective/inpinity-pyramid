@@ -30,6 +30,7 @@ import (
  dbm "github.com/cosmos/cosmos-db"
  "github.com/cosmos/cosmos-sdk/server"
  "github.com/xpective/inpinity-pyramid/chain/x/pyramid/geometry"
+ money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
 
 const localNativeDir=".inpinity-native-local-v1"
@@ -45,6 +46,7 @@ type LocalNativeObservation struct{
  CandidateRow,CandidatePosition uint64
  GeometryStatus string
  LocalSingleValidator,ProductionAuthorized,PublicRPCEnabled bool
+ Proof money.LocalNativeProof
 }
 
 func localNativeHome()(string,error){
@@ -180,12 +182,13 @@ func RunLocalNative(ctx context.Context,expectedPin string)error{
     h:=status.SyncInfo.LatestBlockHeight-2
     if h<2{cache.Store(nil);continue}
     if old:=cache.Load();old!=nil&&old.Point.Height==h{continue}
-    point,e:=daemonPoint(ctx,a,rpc,h,vals)
+    bundle:=money.LocalNativeProof{GenesisSHA256:id.GenesisSHA256}
+    point,e:=daemonPoint(ctx,a,rpc,h,vals,&bundle)
     if e!=nil{cache.Store(nil);fmt.Fprintf(os.Stderr,"native checkpoint %d unavailable: %v\n",h,e);continue}
     row,pos:=geometry.FromGlobalIndex(point.Settlement.Ordinal-1)
     scope:="genesis_reference";if point.Settlement.Ordinal>1000000{scope="extension_unverified"}
     cache.Store(&LocalNativeObservation{"inpinity.local-native-observation.v1",id.Network,id.GenesisSHA256,
-     time.Now().UTC().Format(time.RFC3339Nano),point,row,pos,scope,true,false,false})
+     time.Now().UTC().Format(time.RFC3339Nano),point,row,pos,scope,true,false,false,bundle})
    }
   }
  })

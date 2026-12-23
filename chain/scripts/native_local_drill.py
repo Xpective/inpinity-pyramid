@@ -3,6 +3,7 @@ import json,os,signal,subprocess as sp,sys,tempfile,time,urllib.request,urllib.e
 from pathlib import Path
 def main():
     binary=str(Path(sys.argv[1]).resolve())
+    verifier=str(Path(sys.argv[2]).resolve())
     with tempfile.TemporaryDirectory(prefix="native-local-ci-") as home:
         env=dict(os.environ,HOME=home)
         def run(*args,ok=True):
@@ -16,7 +17,13 @@ def main():
         with changed.open("ab") as f:f.write(b"changed")
         wrong=sp.run([str(changed),"start","--genesis-pin",pin],env=env,capture_output=True,text=True,timeout=20)
         assert wrong.returncode!=0 and "binary changed" in wrong.stderr,wrong.stderr
+        genesis=Path(home)/".inpinity-native-local-v1/config/genesis.json"
+        def verify(bundle,expected=pin,ok=True):
+            r=sp.run([verifier,"--native-local",str(genesis),expected],input=json.dumps(bundle),capture_output=True,text=True,timeout=10)
+            if (r.returncode==0)!=ok:raise RuntimeError(r.stdout+r.stderr)
+            return json.loads(r.stdout) if ok else None
         prior=None
+        saved=None
         for _ in range(2):
             with tempfile.TemporaryFile() as logs:
                 p=sp.Popen([binary,"start","--genesis-pin",pin],env=env,stdout=logs,stderr=logs)
@@ -38,7 +45,17 @@ def main():
                             except urllib.error.HTTPError as e:
                                 assert e.code==403,e.code
                             else:raise AssertionError("unexpected native endpoint")
-                        prior=point;break
+                        bundle=v["Proof"];checked=verify(bundle)
+                        assert checked["Height"]==point["Height"] and checked["AppHash"]==point["AppHash"]
+                        assert checked["MembershipsVerified"]==3 and not checked["HeldClaimsVerified"]
+                        assert checked["Amounts"]=={k:point["Settlement"][k] for k in checked["Amounts"]}
+                        verify(bundle,"0"*64,ok=False)
+                        bad=json.loads(json.dumps(bundle));bad["Memberships"]["Supply"]["Value"]="AA=="
+                        verify(bad,ok=False)
+                        bad=json.loads(json.dumps(bundle));bad["Following"]["commit"]["signatures"][0]["signature"]="AA=="
+                        verify(bad,ok=False)
+                        if saved is not None:assert verify(saved[0])==saved[1]
+                        saved=(bundle,checked);prior=point;break
                     else:raise RuntimeError("native checkpoint timeout")
                     run("start","--genesis-pin",pin,ok=False)
                 finally:

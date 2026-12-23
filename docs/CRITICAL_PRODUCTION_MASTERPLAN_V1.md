@@ -2413,3 +2413,29 @@ Bilateral review API check: CometBFT Header.Hash returns named
 HexBytes, unlike ValidatorSet.Hash and Tx.Hash. Normalize both header
 hash comparisons to []byte and compare consensus timestamps by instant.
 No change in cryptographic or amount expectations. Fresh CI required.
+
+
+### Certification 10 — portable native proof and separate Explorer verification
+
+Base 06102f8: repository checks succeeded; the corrected persistent local
+node start/restart CI step on 0fc8773 (51275374097, job 158389831614
+step 16) passed, remaining workflow steps pending. Parallel actual
+CometBFT hash/time comparison corrections preserved.
+
+Three changes: (1) export actual two signed adjacent headers and the
+three historical Monetary memberships in the existing local observation,
+without a new raw RPC or write endpoint. (2) extend checkpointverify
+--native-local GENESIS_FILE GENESIS_SHA256: independently check the
+exact externally pinned Genesis bytes, its fixed single validator,
+adjacent signed headers and the three memberships. Reject changed
+Genesis, signature or supply; CI re-verifies saved old evidence after
+process restart. Does not verify held claims, full historical replay,
+independent operators or general changing validator sets. (3) optional
+Explorer separate verifier process, explicitly pinned executable,
+fixed local Genesis path, exact matching returned fields, signed time
+freshness and in-process checkpoint regression/conflict guard. Default
+unverified observation remains visibly distinct. No fallback to
+unverified on configured verification failure. No live upgrade,
+identity change or migration. The portable proof can support a later
+upgrade rehearsal; actual two-binary persistent daemon activation
+remains open. New CI pending.

@@ -16,6 +16,7 @@ import (
  abci "github.com/cometbft/cometbft/abci/types"
  cmtcfg "github.com/cometbft/cometbft/config"
  cmtlog "github.com/cometbft/cometbft/libs/log"
+ cmtjson "github.com/cometbft/cometbft/libs/json"
  cmtnode "github.com/cometbft/cometbft/node"
  "github.com/cometbft/cometbft/p2p"
  "github.com/cometbft/cometbft/privval"
@@ -179,7 +180,7 @@ func reviewNodeConfig(home string)*cmtcfg.Config{
 // Capture a historical SDK state and the actual H/H+1 signed CometBFT
 // headers. H+1 commits the AppHash after H. The validator set is pinned
 // to the disposable Genesis public key, not an independently operated network.
-func daemonPoint(ctx context.Context,a *App,rpc *cmtlocal.Local,h int64,vals *cmttypes.ValidatorSet)(nativeDaemonPoint,error){
+func daemonPoint(ctx context.Context,a *App,rpc *cmtlocal.Local,h int64,vals *cmttypes.ValidatorSet,export ...*money.LocalNativeProof)(nativeDaemonPoint,error){
  var out nativeDaemonPoint
  network:=a.nativeRelease.network
  commits:=make([]*cmttypes.SignedHeader,0,2)
@@ -224,6 +225,12 @@ func daemonPoint(ctx context.Context,a *App,rpc *cmtlocal.Local,h int64,vals *cm
  _,pin,err:=k.ExportStore(q);if err!=nil{return out,err}
  p,err:=a.PyramidKeeper.ReadSlotSnapshot(q);if err!=nil{return out,err}
  ibc,err:=verifyNativeDaemonIBC(a,q,first,following,vals,proofs);if err!=nil{return out,err}
+ if len(export)>1{return out,fmt.Errorf("one proof export allowed")}
+ if len(export)==1&&export[0]!=nil{
+  f,err:=cmtjson.Marshal(first);if err!=nil{return out,err}
+  n,err:=cmtjson.Marshal(following);if err!=nil{return out,err}
+  export[0].Schema="inpinity.local-native-proof.v1";export[0].First=f;export[0].Following=n;export[0].Memberships=proofs
+ }
  return nativeDaemonPoint{h,hex.EncodeToString(first.Hash()),hex.EncodeToString(following.Hash()),
   hex.EncodeToString(following.AppHash),pin,hex.EncodeToString(p.Root[:]),s,3,ibc},nil
 }
