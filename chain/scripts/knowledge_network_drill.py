@@ -600,6 +600,67 @@ def drill(tmp,overlay):
               "delegated_network_admission_executed":False,"latest_network_tip_verified":False,
               "production_authorized":False},sort_keys=True),flush=True)
 
+        # A separate synthetic encrypted capture, after the five policy
+        # states above. Never reuse deleted original recovery identities.
+        # Public TEST-ONLY scalar 2, generated in the fresh disposable home.
+        cli(1,"keys","import-hex","scoped-fixture","0"*63+"2")
+        operator=cli(1,"keys","show","scoped-fixture","-a")
+        require(operator not in (actor,recipient),"separate scoped fixture signer")
+        submit(0,"knowledge-fixture",{"@type":"/cosmos.bank.v1beta1.MsgSend",
+               "from_address":actor,"to_address":operator,"amount":[{"denom":"stake","amount":"10000"}]},True)
+        tip=number(rpc("status")["sync_info"]["latest_block_height"])
+        scoped_window=((max(tip+30,fresh_window+100)+99)//100)*100
+        grant5,grant_anchor,_=submit(0,"knowledge-fixture",{"@type":"/inpinity.ai.v1.MsgUpdateAdmissionPolicy",
+             "authority":actor,"expected_revision":"4","operator":operator,"scope":2,
+             "window_end":str(scoped_window),"from_height":str(scoped_window+1),
+             "through_height":str(scoped_window+88)},True)
+        require(grant5<scoped_window,"scoped grant missed window")
+        scoped_parent=tmp/"scoped-encrypted-fixture";scoped_parent.mkdir(mode=0o700)
+        scoped_fixture=EncryptedNetworkFixture(scoped_parent,windows=(scoped_window,))
+        scoped_drill=PrivateDrill(network=network,actor=actor,recipient=operator,nodes=nodes,
+            anchor=grant_anchor,verify=verify,verifier=verifier,submit=submit,
+            wait=lambda h:ready(nodes,network,h),encrypted_fixture=scoped_fixture)
+        scoped_drill.height=grant5+1;scoped_drill.head=fresh_record
+        scoped_drill.observe(scoped_window+2)
+        scoped_msg=scoped_fixture.prepare(scoped_drill,scoped_window,operator=operator)
+        require(scoped_msg["expected_revision"]=="5","wrong scoped review revision")
+        # These signed failures exercise stale policy and the legacy bypass.
+        # They must not change the stored private head.
+        submit(1,"scoped-fixture",dict(scoped_msg,expected_revision="4"),False)
+        legacy_msg={"@type":"/inpinity.ai.v1.MsgSubmitPrivateGenome","authority":actor,
+             **{k:scoped_msg[k] for k in ("window_end","commitment_sha256","expected_previous_record_sha256")}}
+        submit(0,"knowledge-fixture",legacy_msg,False)
+        key=b"\x08"+scoped_window.to_bytes(8,"big")
+        obs.state_query(rpc,key,number(rpc("status")["sync_info"]["latest_block_height"])-1,allow_absence=True)
+        require(number(rpc("status")["sync_info"]["latest_block_height"])<=scoped_window+76,
+                "scoped signing margin exhausted")
+        scoped_at,scoped_successor,scoped_tx=submit(1,"scoped-fixture",scoped_msg,True)
+        require(scoped_window<scoped_at<=scoped_window+88,"scoped lease inclusion")
+        scoped_value=obs.state_query(rpc,key,scoped_at)["Value"]
+        scoped_record=json.loads(base64.b64decode(scoped_value,validate=True))
+        require(scoped_record["Authority"]==actor and scoped_record["IncludedHeight"]==scoped_at and
+                scoped_record["PreviousRecordSHA256"]==fresh_record["RecordSHA256"] and
+                scoped_record["CommitmentSHA256"]==scoped_msg["commitment_sha256"],"scoped historical lineage")
+        for n in nodes:
+            checked,_,_=scoped_drill.state(n[-1],scoped_window,scoped_at,scoped_successor,
+                 scoped_msg["commitment_sha256"],scoped_record["RecordSHA256"])
+            require(checked["record"]==scoped_record,"scoped validator membership")
+        scoped_drill.head=scoped_record
+        scoped_drill.observe(scoped_at+1)
+        # Reconciliation must use the work's retained original observation
+        # anchor (not the later review or transaction anchor).
+        scoped_fixture.admitted(scoped_window,scoped_drill.last_report)
+        restored_scoped=scoped_fixture.recover([(scoped_window,scoped_at,scoped_successor,
+                         scoped_record,scoped_value,scoped_tx["tx_hash"])])
+        require(restored_scoped["restored_lesson_versions"]==["1"] and
+                restored_scoped["private_openings_match_authenticated_records"] is True,
+                "scoped encrypted recovery")
+        print("PASS scoped outbox to signed network and encrypted recovery",json.dumps({
+              "window":scoped_window,"inclusion":scoped_at,"policy_revision":5,
+              "validator_membership_proofs":4,"stale_revision_rejected":True,"legacy_bypass_rejected":True,
+              "separate_synthetic_lesson_fixture":True,"recovery":restored_scoped,
+              "production_authorized":False},sort_keys=True),flush=True)
+
         print("PASS multi-epoch knowledge continuity",json.dumps({
             "network":network,"windows":[x[0] for x in records],"inclusion_heights":[x[1] for x in records],
             "record_pins":[x[3]["RecordSHA256"] for x in records],"content_pins":content_pins,

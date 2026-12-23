@@ -870,3 +870,8 @@ Collect and independently check raw policy and private head evidence from two di
 ### 52D.5F. Revision-Bound Outbox Seal
 
 Manual scoped admission review joins verified governance and private state, immutable encrypted recovery work and exact delegated unsigned SDK message through a separate review digest. Existing commitment identities remain unchanged. No execution permission or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5f--revision-bound-scoped-knowledge-outbox).
+
+
+### 52D.5G. End-to-End Scoped Recovery Witness
+
+Guarded disposable network links real scoped outbox review, signed admission and restored encrypted opening. Separate synthetic source; no change to original four learning epochs. No live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5g--scoped-outbox-network-admission-rehearsal).

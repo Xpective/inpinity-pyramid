@@ -3872,3 +3872,51 @@ separate. New CI required. Next: finish positive two-peer
 network evidence acceptance and connect real scoped review
 to guarded signed integration; scalable policy-aware segments
 and service scheduler remain open. F1–F6 and H1–H10 binding.
+
+
+### Phase 52D.5G — Scoped outbox network admission rehearsal
+
+52D.5E and 52D.5F repository and Go workflows remain queued at
+review (51429098635 / 51429098414 and 51438071856 /
+51438072026). No new CI pass claimed. Preserve concurrent
+changes through 919db0a.
+
+**Super-Idee — End-to-End Scoped Recovery Witness:** extend
+the guarded disposable four-validator cold-successor drill,
+after the existing five policy observations. Use a separate
+synthetic lesson fixture, fresh two-recipient encrypted backup
+and replica; do not reuse the four original removed cycles or
+their deleted primary identity. Generalize the existing
+fixture's explicit window tuple, preserving its default four
+windows and recovery checks. A second public test-only scalar
+in a fresh guarded home provides a distinct account, funded
+with synthetic stake from the fixture principal. No production
+keyring, owner data or external operator input.
+
+Grant revision 5, private-only, one future window, through
+window+88. Obtain two authenticated private-head observations
+and two policy proofs at the same state root, use the actual
+two-step scoped review including original and replica replay,
+and retain its exact unsigned message. Check the original
+work's window, opaque commitment and predecessor are unchanged.
+Submit signed stale-revision and legacy-bypass attempts,
+require failed delivery and absence of target state before
+successful scoped submission. Require observed signing margin
+of at least twelve blocks before lease expiry, actual inclusion
+within the grant, stable historical Authority and predecessor,
+and independently verify record membership on all four
+disposable peers at the successor root. Reconcile from the
+original work observation anchor. Remove only the new synthetic
+cycle, delete its primary test recovery key and reconstruct the
+original opening/work and lesson state from the separate replica.
+This is a new independent synthetic lesson version 1, not a
+fifth evolving version of the earlier four-cycle ledger.
+
+No signing or broadcasting in the outbox itself. Only the
+existing disposable harness signs. No independent operator or
+physical-device recovery guarantee. No altered historical
+hashes, gas/fee policy, production authorization or migration.
+New CI required for actual end-to-end execution. Next: resolve
+queued/failing CI, test policy-aware segmented recovery and
+prepare a fail-closed read-only 100-block service scheduler
+with no automatic signing. F1–F6 and H1–H10 remain binding.

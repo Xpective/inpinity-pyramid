@@ -1529,3 +1529,8 @@ Corrected full cold successor isolated network passed (36 exact record compariso
 ### Phase 52D.5F — Revision-Bound Outbox Seal
 
 Manual scoped review binds dual policy proofs and private head at one state, original encrypted replica replays, delegated signer, revision, lease and exact unsigned message. Two-step review, no signing/broadcast or legacy fallback on failed scoped verification. Existing isolated 52D.5C signed ABCI and governance archive tests passed. New local fixture CI required. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5f--revision-bound-scoped-knowledge-outbox).
+
+
+### Phase 52D.5G — End-to-End Scoped Recovery Witness
+
+Extend guarded network with a separately encrypted synthetic cycle, scoped review, signed stale/legacy rejection, actual delegated admission, four membership proofs and replica restoration. CI queued; no production authorization. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-52d5g--scoped-outbox-network-admission-rehearsal).

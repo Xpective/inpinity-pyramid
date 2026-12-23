@@ -21,7 +21,11 @@ WINDOWS=(100,200,400,500)
 
 
 class EncryptedNetworkFixture:
-    def __init__(self,tmp):
+    def __init__(self,tmp,windows=WINDOWS):
+        require(isinstance(windows,tuple) and 0<len(windows)<=4 and
+                all(type(w) is int and w>0 and w%100==0 for w in windows) and
+                tuple(sorted(set(windows)))==windows,"fixture windows")
+        self.windows=windows
         require(shutil.which("age") and shutil.which("age-keygen"),"age required for network recovery drill")
         self.root=tmp/"encrypted-network-fixture"
         self.root.mkdir(mode=0o700,exist_ok=False)
@@ -37,9 +41,9 @@ class EncryptedNetworkFixture:
                            stderr=subprocess.DEVNULL,check=True,timeout=20)
             key.chmod(0o600);self.keys.append(key)
 
-    def prepare(self,drill,window):
+    def prepare(self,drill,window,*,operator=None):
         from private_genome_network import capture
-        require(drill.network.startswith("inpinity-knowledge-") and window==WINDOWS[len(self.epochs)],
+        require(drill.network.startswith("inpinity-knowledge-") and len(self.epochs)<len(self.windows) and window==self.windows[len(self.epochs)],
                 "disposable fixture window")
         report=drill.last_report
         _,previous=cycle.head(report)
@@ -76,11 +80,16 @@ class EncryptedNetworkFixture:
             require(plan["observed_header"]<last<=window+88,"fixture admission margin")
             evidence=[capture(node[-1],drill.network,plan["observed_header"],last,drill.head is None)
                       for node in drill.nodes[:2]]
+            policy_evidence=None
+            if operator is not None:
+                import knowledge_policy_observation as policy_obs
+                policy_evidence=[policy_obs.capture(node[-1],drill.network,plan["observed_header"],last)
+                                 for node in drill.nodes[:2]]
         kwargs=dict(source=source,replica_dir=target,expected_cycle=result["cycle_sha256"],
                     expected_replica=proof["replica_sha256"],primary=self.keys[0],recovery=self.keys[1],
                     network=drill.network,authority=drill.actor,anchor=plan["observed_block"],
                     anchor_height=plan["observed_header"],last_height=last,trusting_seconds=86400,
-                    allow_same_device_test=True)
+                    allow_same_device_test=True,policy_evidence=policy_evidence,operator=operator)
         with timing.measure("review"):
             reviewed=admission.review(evidence,**kwargs)
         require("unsigned_message" not in reviewed and not reviewed["execution_authorized"],"first review profile")
@@ -88,16 +97,24 @@ class EncryptedNetworkFixture:
             released=admission.review(evidence,expected_review=reviewed["review_sha256"],**kwargs)
         work_dir=source/"outbox"/str(window)
         work=cycle.load_work(work_dir,result["work_sha256"])
-        require(released["unsigned_message"]==work["message"] and not released["signed"] and not released["broadcast"],
-                "reviewed original unsigned message")
+        message=released["unsigned_message"]
+        if operator is None:
+            require(message==work["message"],"reviewed original unsigned message")
+        else:
+            require(message["@type"]=="/inpinity.ai.v1.MsgSubmitScopedPrivateGenome" and
+                    message["signer"]==operator and message["expected_revision"]==reviewed["policy_revision"] and
+                    all(message[k]==work["message"][k] for k in ("window_end","commitment_sha256","expected_previous_record_sha256")) and
+                    released["same_state_policy_verified"] is True and released["execution_authorized"] is False,
+                    "scoped reviewed message binding")
+        require(not released["signed"] and not released["broadcast"],"unsigned message required")
         current=max(number(node[-1]("status")["sync_info"]["latest_block_height"]) for node in drill.nodes[:2])
         require(current<=window+88,"test signing margin exhausted after replay")
         self.epochs[window]={"source":source,"replica":target,"result":result,"replica_pin":proof["replica_sha256"],
                 "timing":timing,"observed_header":last,"pre_sign_tip":current,
                 "version":version,"lesson_head":self.args["expected_lesson_head"],
-                "message":work["message"],"original_opening":(work_dir/"opening.json").read_bytes(),
+                "message":message,"review_sha256":reviewed["review_sha256"],"original_opening":(work_dir/"opening.json").read_bytes(),
                 "original_work":(work_dir/"work.json").read_bytes(),"admitted":False}
-        return work["message"]
+        return message
 
     def admitted(self,window,report):
         epoch=self.epochs[window]
@@ -110,7 +127,7 @@ class EncryptedNetworkFixture:
         shutil.rmtree(epoch["source"])
 
     def recover(self,records):
-        require(list(self.epochs)==list(WINDOWS) and [r[0] for r in records]==list(WINDOWS),
+        require(list(self.epochs)==list(self.windows) and [r[0] for r in records]==list(self.windows),
                 "multi-epoch recovery coverage")
         self.keys[0].unlink()
         versions=[];timings=[]
@@ -135,10 +152,10 @@ class EncryptedNetworkFixture:
             require(any((dest/"state/models/models").glob("*.json")),"missing recovered model")
             versions.append(epoch["version"])
             timings.append(epoch["timing"].report(window,epoch["observed_header"],epoch["pre_sign_tip"],at))
-        require(versions==["1","2","3","4"] and len({e["lesson_head"] for e in self.epochs.values()})==4,
+        require(versions==[str(i+1) for i in range(len(self.windows))] and len({e["lesson_head"] for e in self.epochs.values()})==len(self.windows),
                 "distinct restored learning states")
         return {"encrypted_fixture_replay_verified":True,"recovery_recipient_verified":True,
-                "original_cycles_removed":4,"outbox_nonce_retained":True,"private_openings_match_authenticated_records":True,
+                "original_cycles_removed":len(self.windows),"outbox_nonce_retained":True,"private_openings_match_authenticated_records":True,
                 "cycle_timings":timings,"restored_lesson_versions":versions,"restored_components_per_window":5,
                 "same_device_fixture_mode":True,"historical_learning_existence_verified":False,
                 "owner_data_used":False,"production_authorized":False}
