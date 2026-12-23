@@ -3243,3 +3243,27 @@ Three changes (100–102):
   tampered certificate, wrong pin, replay and read-only lookup.
 New CI pending; no public deployment, migration, monetary change
 or formal F/H gate closure.
+
+
+### Persistent offline relay observation and intent journal (H2.5/H2.7/F6)
+Base 03b761d retained. 75e35a7 repository CI 51352561768
+SUCCESS; Go job 158651695605 completed ordinary Go regression, four
+native validators and same-process HTTP packet lifecycle; separate-
+process round trip still running at review. Add chain/scripts/
+relay_journal.py and six offline regressions. Route identity binds both
+network/Genesis hashes and channel paths, source+sequence, ICS-04
+packet commitment (timeout timestamp/revision/height + data hash).
+SQLite atomic initial creation, transactional append, externally pinned
+hash chain, strict fields, bounded replay, idempotent exact duplicate,
+conflicting packet rejection and monotonic lifecycle (send, receive
+success/error, matching acknowledgement or matured timeout claim).
+Persist prepared transaction hash before any future broadcast; observed
+conflicting settlement retained with ambiguity and further preparation
+blocked. No signing material, no actual submission, no retry scheduler,
+no chain proof verifier. Claimed receipt/timeout metadata references
+external artifact digests; cannot authenticate actual execution or
+maturity alone. Fresh authenticated chain evidence required before any
+later relay action; manual reconciliation interface still open. No live
+mutation or production approval. Repository CI exercises tests; fresh
+CI pending. Separate-process refund paths and journal integration into
+real relayer/controller remain open.

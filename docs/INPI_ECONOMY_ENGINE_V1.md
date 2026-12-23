@@ -694,3 +694,10 @@ units, return 30+70), historical bank/escrow/voucher and Monetary proofs,
 absence after acknowledgement and replay conservation. Timeout and error
 ack refunds remain covered by the same-process HTTP fixture. No live
 change; standalone relayer and journal still open. CI pending.
+
+Offline relay journal candidate retains pinned packet identity, claimed
+send/receive/ack/timeout evidence and prepared transaction hash in a
+transactional SQLite history. Conflicting observed settlement is retained
+and new preparations blocked pending manual reconciliation. It never
+broadcasts, authenticates proofs or automatically retries. Future relay
+integration and separate-process refund scenarios remain open.
