@@ -780,3 +780,8 @@ Selected verified coordinated or encrypted backup replay yields an allowlisted a
 ## 51. Controlled Knowledge Cycle (51A)
 
 Explicit signed-head plan and reviewed source configuration select a local capture, age encryption, two independent recovery replays, local health projection and immutable opaque outbox. Five linked private stage receipts preserve completed work; a final pin identifies the complete cycle. No auto-resume, signing, production autonomy or live migration. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51a--explicit-private-knowledge-cycle-orchestrator).
+
+
+### 51B. Immutable Recovery Frontier
+
+Explicit private stage verification and safe continuation retain original captured state, ciphertext and prepared nonce. Replay both recovery identities and verify existing work before completion; unreceipted artifacts require review. Local cooperating writer lock, no automatic recapture or live admission. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51b--persistent-cycle-recovery).

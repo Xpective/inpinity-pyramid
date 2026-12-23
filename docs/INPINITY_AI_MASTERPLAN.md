@@ -1439,3 +1439,8 @@ Explicit coordinated or encrypted backup replay produces a minimal private-local
 ### Phase 51A — Stage-Sealed Knowledge Cycle
 
 Explicit one-shot proof-backed orchestrator joins reviewed capture selection, coordinated snapshot, age sealing, two independent recipient replays, local health and immutable outbox. Exclusive stage-linked private receipts and final cycle pin; no live signing, automatic resume or production autonomy. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51a--explicit-private-knowledge-cycle-orchestrator).
+
+
+### Phase 51B — Immutable Recovery Frontier
+
+Explicit stage-chain inspection and pin-gated continuation from captured, sealed, recovered or prepared state. Recheck actual package, both age recipients, health and retained opaque outbox; shared local writer lock and fail-closed orphan boundary. Never recapture or replace a prepared nonce. See [AI Learning Epochs](AI_LEARNING_EPOCHS.md#phase-51b--persistent-cycle-recovery).

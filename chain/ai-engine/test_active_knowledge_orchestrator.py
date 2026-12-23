@@ -11,6 +11,7 @@ from unittest.mock import patch
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
 import knowledge_cycle_orchestrator as g
+import knowledge_cycle_resume as recovery
 from test_private_genome_cycle import report
 from test_active_coordinated_genome import fixture_args
 
@@ -75,6 +76,80 @@ class OrchestratorTests(unittest.TestCase):
         self.assertFalse((folder/"CYCLE.json").exists())
         self.assertFalse((folder/"outbox").exists())
         with self.assertRaises(FileExistsError):self.run_cycle()
+
+
+    def resume_cycle(self,expected_stage=None,**kwargs):
+        folder=self.output/"100"
+        options=dict(folder=folder,expected_config=self.config_pin,
+                     expected_stage=expected_stage or recovery.inspect(folder)["candidate_stage_sha256"],
+                     primary=self.keys[0],recovery=self.keys[1])
+        options.update(kwargs)
+        return recovery.resume(report(),"",self.plan,**options)
+
+    def test_resume_captured_without_recapture(self):
+        with patch.object(g.encrypted,"seal",side_effect=ValueError("test failure")):
+            with self.assertRaises(ValueError):self.run_cycle()
+        folder=self.output/"100"
+        before=(folder/"02-captured.json").read_bytes()
+        candidate=recovery.inspect(folder)
+        self.assertEqual(candidate["last_stage"],"captured")
+        self.assertFalse(candidate["external_pin_verified"])
+        self.assertFalse(candidate["artifact_replay_verified"])
+        with self.assertRaises(ValueError):self.resume_cycle("0"*64)
+        with self.assertRaises(ValueError):self.resume_cycle(expected_config="0"*64)
+        with g.locked(folder):
+            with self.assertRaises(BlockingIOError):self.resume_cycle()
+        with patch.object(g.coordinated,"capture",side_effect=AssertionError("recapture forbidden")):
+            result=self.resume_cycle()
+        self.assertEqual((folder/"02-captured.json").read_bytes(),before)
+        self.assertTrue(result["dual_recipient_replay_verified"])
+        self.assertFalse(result["execution_authorized"])
+        self.assertEqual(recovery.inspect(folder)["last_stage"],"prepared")
+
+    def test_resume_sealed_and_preserve_nonce_after_final_receipt_failure(self):
+        with patch.object(g.health,"inspect_encrypted",side_effect=ValueError("test failure")):
+            with self.assertRaises(ValueError):self.run_cycle()
+        folder=self.output/"100"
+        self.assertEqual(recovery.inspect(folder)["last_stage"],"sealed")
+        ciphertext=(folder/"backup.age").read_bytes()
+        real_write=g.local.write_new
+        def fail_final(path,body):
+            if Path(path).name=="CYCLE.json":raise OSError("simulated interruption")
+            return real_write(path,body)
+        with patch.object(g.encrypted,"seal",side_effect=AssertionError("reseal forbidden")),patch.object(g.local,"write_new",side_effect=fail_final):
+            with self.assertRaises(OSError):self.resume_cycle()
+        self.assertEqual(recovery.inspect(folder)["last_stage"],"prepared")
+        self.assertFalse((folder/"CYCLE.json").exists())
+        opening=folder/"outbox/100/opening.json";work=folder/"outbox/100/work.json"
+        original=(opening.read_bytes(),work.read_bytes())
+        with patch.object(g.cycle,"prepare",side_effect=AssertionError("nonce replacement forbidden")),patch.object(g.encrypted,"seal",side_effect=AssertionError("reseal forbidden")):
+            result=self.resume_cycle()
+            self.assertEqual(self.resume_cycle(),result)
+        self.assertEqual((opening.read_bytes(),work.read_bytes()),original)
+        self.assertEqual((folder/"backup.age").read_bytes(),ciphertext)
+        self.assertEqual(result["cycle_sha256"],g.c.pin(g.SCHEMA,json.loads((folder/"CYCLE.json").read_bytes())))
+        self.assertNotIn("unsigned_message",result)
+        # Recomputed stage pin alone cannot rescue altered artifacts.
+        (folder/"backup.age").write_bytes(ciphertext+b"x")
+        with self.assertRaises(ValueError):self.resume_cycle()
+
+    def test_orphan_and_stage_tamper_stop(self):
+        with patch.object(g.encrypted,"seal",side_effect=ValueError("test failure")):
+            with self.assertRaises(ValueError):self.run_cycle()
+        folder=self.output/"100"
+        stage=folder/"02-captured.json"
+        original=stage.read_bytes();pin=recovery.inspect(folder)["candidate_stage_sha256"]
+        (folder/"backup.age").write_bytes(b"orphan")
+        with self.assertRaises(ValueError):self.resume_cycle(pin)
+        (folder/"backup.age").unlink()
+        altered=json.loads(original);altered["payload"]["capture_sha256"]="0"*64
+        stage.write_bytes(g.c.canonical(altered))
+        with self.assertRaises(ValueError):self.resume_cycle(pin)
+        # Even if the operator recomputes the candidate pin, real
+        # component replay must reject the false capture identity.
+        with self.assertRaises(ValueError):self.resume_cycle()
+        stage.write_bytes(original)
+        self.assertEqual(recovery.inspect(folder)["candidate_stage_sha256"],pin)
 
 
 if __name__=="__main__":unittest.main()

@@ -2516,3 +2516,104 @@ exercise genuine signed admission separately. New CI required.
 Next 51B: verify persisted stage history, fail-closed restart
 inspection and explicit safe resume without replacing prepared
 nonces. F1–F6 and H1–H10 remain binding; no P0 closure.
+
+
+### Phase 51B — Persistent Cycle Recovery
+
+50D 635cad5 full repository/Go CI passed (51274262160 /
+51274262335). 51A 9a35b9f repository CI 51275765973 passed,
+including actual local age orchestration. Go 51275766061
+ordinary job failed in the concurrent bilateral IBC test
+TestNativeBilateralCommittedIBCClients; the targeted header
+hash bytes and timestamp instant comparison fix 06102f8
+is on main, acceptance pending at review. Preserve all P0
+changes. No production migration.
+
+**Super-Idee — Immutable Recovery Frontier:** continue only
+from a complete, explicitly selected stage boundary of the
+existing 51A private cycle. New knowledge_cycle_resume.py
+supports inspect and resume. Inspect checks exact canonical
+private stage receipts, contiguous ordinals, predecessor hashes,
+plan pin, reserved window and fixed payload schema, and expected
+artifact presence. Its returned candidate stage pin is not an
+independent trust source or semantic replay. Resume requires
+an externally retained/reviewed stage pin, original plan and
+configuration pins, original signed evidence inputs and two
+explicit recovery identities. The same historical verification
+timestamp is used to reproduce the original observation; it is
+not a fresh tip or transaction authorization. Prefer retaining
+the expected stage pin independently as stages complete; if
+only a locally recomputed pin survives a crash, inspect and
+review it explicitly rather than calling it external evidence.
+
+A single cooperating writer lock (flock, nonblocking, private
+regular .cycle.lock file) is used by new start and resume
+operations on a protected local Unix filesystem. The lock file
+is not removed; process exit releases the lock. Inspect CLI
+takes the same lock, creating the file if absent. This is not
+protection against a malicious local process, unsupported
+network filesystem semantics or arbitrary filesystem races.
+Keep all sources, pins, archives and cycle state protected.
+
+Safe boundaries:
+- Reserved only: stop for operator review; no captured package.
+- Captured: replay the original captured package with its exact
+  pins, then seal with the two explicitly supplied recipients.
+  The original 51A reservation did not bind recipient identities;
+  before sealing, operator selection of these recipients is
+  therefore required. Once sealed, ciphertext is never replaced.
+- Sealed: reauthenticate the original archive and replay all
+  five selected components with both distinct identities.
+- Recovered: additionally check original health report pin
+  and exact aggregate projection (retain original timestamp),
+  then prepare the first outbox only if absent.
+- Prepared: check the exact retained work pin, original plan,
+  opaque commitment and private opening binding to the original
+  ciphertext/capture/manifest pins. Never call prepare again.
+  Finish a missing CYCLE.json or verify its exact contents.
+  Repeated complete verification returns the identical receipt.
+
+Replay the selected plaintext package as well as both encrypted
+recipient paths. This resume tool requires the original protected
+package; encrypted-only disaster recovery remains the separate
+existing recovery tool. No source database recapture or deletion.
+If a later artifact exists without its corresponding receipt
+(even an empty outbox directory), if receipts have gaps, a
+receipt is malformed, the package or ciphertext changed, or
+unexpected artifacts are present, stop without adopting them.
+A crash between artifact creation and receipt publication is
+therefore deliberately not auto-repairable. The next frontier
+may have advanced if a new receipt was successfully published
+before a later failure. Never regenerate a prepared nonce.
+Preserve private files; do not commit them to Git.
+
+From repository root:
+```bash
+python3 -B chain/scripts/knowledge_cycle_resume.py inspect \
+  --folder PRIVATE_CYCLES_DIRECTORY/100
+python3 -B chain/scripts/knowledge_cycle_resume.py resume \
+  --folder PRIVATE_CYCLES_DIRECTORY/100 \
+  --evidence ORIGINAL_PEER1.json --evidence ORIGINAL_PEER2.json \
+  --network CHAIN --authority ADDRESS --anchor ANCHOR_PIN \
+  --anchor-height A --last-height H --as-of ORIGINAL_UTC_TIME \
+  --trusting-seconds 86400 --known-record PREVIOUS_PIN \
+  --expect-plan PLAN_PIN --expect-config CONFIG_PIN \
+  --expect-stage RETAINED_STAGE_PIN \
+  --primary PRIMARY_KEYFILE --recovery RECOVERY_KEYFILE
+```
+For first window use --known-record "". Output is the same
+completion receipt and pin as 51A; no unsigned message,
+automatic signing, broadcast, fee payment, live activation or
+stored-on-chain claim. Fresh linked reconciliation remains
+mandatory before separate manual admission review.
+
+Extend actual local age integration tests: fail after capture
+and resume without recapture; lock contention; fail after seal,
+resume without resealing; interrupt final receipt publication
+after outbox, then complete and reverify without replacing
+opening/work/ciphertext bytes; reject wrong pins, orphan
+artifact, modified stage and modified ciphertext. Tests use
+synthetic observation fixture, actual local cryptography and
+replay. New CI required. Next 51C: durable independently
+selected replica verification and explicit recovery policy,
+then transaction review. F1–F6 and H1–H10 remain binding.

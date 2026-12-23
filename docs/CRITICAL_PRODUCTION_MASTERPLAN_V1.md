@@ -2458,3 +2458,8 @@ validator sets for skipping header updates. No synthetic header or
 direct keeper mutation. Same process, no external relayer, independent
 operator trust or packet transfer. CI pending. No P0 gate closed, no
 live migration or Genesis/ordinary daemon changes.
+
+
+### Phase 51B private cycle recovery candidate
+
+50D full CI passed; 51A repository 51275765973 passed. Concurrent bilateral IBC test failed in 51275766061; targeted 06102f8 header/timestamp fix on main, acceptance open. Add explicit private stage inspection and pin-gated safe continuation, local cooperating lock, full original package and dual-recipient replay, original outbox verification and completion receipt recovery. Fail closed on orphan artifacts; actual local age interruption tests added, new CI required. No independent stage trust from local rehash, automatic recapture, live signing, P0 closure or migration. F1–F6 and H1–H10 remain binding.

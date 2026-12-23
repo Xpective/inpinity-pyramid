@@ -5,6 +5,10 @@ A fresh per-window directory retains completed steps, including private
 plaintext. Use protected storage. Incomplete runs require operator review.
 """
 import argparse
+from contextlib import contextmanager
+import fcntl
+import os
+import stat
 import json
 from pathlib import Path
 import shutil
@@ -31,6 +35,20 @@ def private_root(path):
     require(p.is_dir() and not p.is_symlink() and p.stat().st_mode&0o077==0,
             "existing private cycle directory required")
     return p
+
+
+@contextmanager
+def locked(folder):
+    """Single cooperating writer on a protected local Unix filesystem."""
+    fd=os.open(folder/".cycle.lock",os.O_RDWR|os.O_CREAT|os.O_NOFOLLOW,0o600)
+    try:
+        info=os.fstat(fd)
+        require(stat.S_ISREG(info.st_mode) and info.st_mode&0o077==0 and info.st_nlink==1,
+                "private cycle lock required")
+        fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        yield
+    finally:
+        os.close(fd)
 
 
 def recipient_for(identity):
@@ -83,47 +101,48 @@ def run(report,known_record,expected_plan,*,root,config,expected_config,primary,
     # The root must be dedicated to one network/authority. Existing
     # windows (including partial work) are never replaced or removed.
     folder.mkdir(mode=0o700,exist_ok=False)
-    previous="";stage_no=0
-    def stage(name,payload):
-        nonlocal previous,stage_no
-        stage_no+=1
-        body={"schema":STAGE,"stage":name,"ordinal":stage_no,"previous_sha256":previous,
-              "plan_sha256":expected_plan,"payload":payload}
-        pin=c.pin(STAGE,body)
-        local.write_new(folder/(str(stage_no).zfill(2)+"-"+name+".json"),body)
-        previous=pin
-    # Deliberately retain successful stages on any exception. No automatic
-    # cleanup or restart can silently regenerate an already prepared nonce.
-    stage("reserved",{"plan":p,"config_sha256":expected_config})
-    captured=coordinated.capture(**args,destination=folder/"package")
-    cp,mp=captured["capture_sha256"],captured["manifest_sha256"]
-    stage("captured",{"capture_sha256":cp,"manifest_sha256":mp})
-    sealed=encrypted.seal(folder/"package",cp,mp,recipients,folder/"backup.age")
-    cipher=sealed["ciphertext_sha256"]
-    stage("sealed",{"ciphertext_sha256":cipher})
-    # Two distinct identities must independently decrypt and replay the
-    # exact ciphertext. The original source package remains protected.
-    a=health.inspect_encrypted(folder/"backup.age",cipher,cp,mp,primary)
-    b=health.inspect_encrypted(folder/"backup.age",cipher,cp,mp,recovery)
-    require(a["components"]==b["components"]==health.project(captured["components"],"encrypted")["components"],
-            "recovery component disagreement")
-    health_pin=health.publish(folder/"health.json",b)["health_sha256"]
-    stage("recovered",{"primary_replay_verified":True,"recovery_replay_verified":True,
-                       "health_sha256":health_pin})
-    outbox=folder/"outbox";outbox.mkdir(mode=0o700)
-    work=cycle.prepare(report,known_record,expected_plan,outbox=outbox,archive=folder/"backup.age",
-                       ciphertext=cipher,capture=cp,manifest=mp,identity=primary)
-    require(work["archive_replay_verified_at_preparation"] is True and work["signed"] is False
-            and work["broadcast"] is False,"outbox preparation profile")
-    stage("prepared",{"work_sha256":work["work_sha256"],"commitment_sha256":work["commitment_sha256"]})
-    receipt={"schema":SCHEMA,"window_end":work["window_end"],"plan_sha256":expected_plan,
-             "last_stage_sha256":previous,"work_sha256":work["work_sha256"],
-             "commitment_sha256":work["commitment_sha256"],"health_sha256":health_pin,
-             "dual_recipient_replay_verified":True,"historical_observation_only":True,
-             "fresh_reconciliation_required":True,"signed":False,"broadcast":False,
-             "execution_authorized":False,"stored_on_chain":False}
-    local.write_new(folder/"CYCLE.json",receipt)
-    return dict(receipt,cycle_sha256=c.pin(SCHEMA,receipt))
+    with locked(folder):
+        previous="";stage_no=0
+        def stage(name,payload):
+            nonlocal previous,stage_no
+            stage_no+=1
+            body={"schema":STAGE,"stage":name,"ordinal":stage_no,"previous_sha256":previous,
+                  "plan_sha256":expected_plan,"payload":payload}
+            pin=c.pin(STAGE,body)
+            local.write_new(folder/(str(stage_no).zfill(2)+"-"+name+".json"),body)
+            previous=pin
+        # Deliberately retain successful stages on any exception. No automatic
+        # cleanup or restart can silently regenerate an already prepared nonce.
+        stage("reserved",{"plan":p,"config_sha256":expected_config})
+        captured=coordinated.capture(**args,destination=folder/"package")
+        cp,mp=captured["capture_sha256"],captured["manifest_sha256"]
+        stage("captured",{"capture_sha256":cp,"manifest_sha256":mp})
+        sealed=encrypted.seal(folder/"package",cp,mp,recipients,folder/"backup.age")
+        cipher=sealed["ciphertext_sha256"]
+        stage("sealed",{"ciphertext_sha256":cipher})
+        # Two distinct identities must independently decrypt and replay the
+        # exact ciphertext. The original source package remains protected.
+        a=health.inspect_encrypted(folder/"backup.age",cipher,cp,mp,primary)
+        b=health.inspect_encrypted(folder/"backup.age",cipher,cp,mp,recovery)
+        require(a["components"]==b["components"]==health.project(captured["components"],"encrypted")["components"],
+                "recovery component disagreement")
+        health_pin=health.publish(folder/"health.json",b)["health_sha256"]
+        stage("recovered",{"primary_replay_verified":True,"recovery_replay_verified":True,
+                           "health_sha256":health_pin})
+        outbox=folder/"outbox";outbox.mkdir(mode=0o700)
+        work=cycle.prepare(report,known_record,expected_plan,outbox=outbox,archive=folder/"backup.age",
+                           ciphertext=cipher,capture=cp,manifest=mp,identity=primary)
+        require(work["archive_replay_verified_at_preparation"] is True and work["signed"] is False
+                and work["broadcast"] is False,"outbox preparation profile")
+        stage("prepared",{"work_sha256":work["work_sha256"],"commitment_sha256":work["commitment_sha256"]})
+        receipt={"schema":SCHEMA,"window_end":work["window_end"],"plan_sha256":expected_plan,
+                 "last_stage_sha256":previous,"work_sha256":work["work_sha256"],
+                 "commitment_sha256":work["commitment_sha256"],"health_sha256":health_pin,
+                 "dual_recipient_replay_verified":True,"historical_observation_only":True,
+                 "fresh_reconciliation_required":True,"signed":False,"broadcast":False,
+                 "execution_authorized":False,"stored_on_chain":False}
+        local.write_new(folder/"CYCLE.json",receipt)
+        return dict(receipt,cycle_sha256=c.pin(SCHEMA,receipt))
 
 
 def main():
