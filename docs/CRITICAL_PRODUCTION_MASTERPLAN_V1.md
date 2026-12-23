@@ -3549,3 +3549,40 @@ reconstruction, wrong pin, tampered/omitted/duplicate rows, noncanonical
 archive, no overwrite and concurrent competing intent compare-and-swap.
 No external relayer, automatic recovery action or live migration.
 Repository CI already discovers test_relay_journal.py; new CI pending.
+
+
+### Certification 30 — consolidation, persistent execution and full research integration
+
+CI observation before changes: Certification 27 de3603a both workflows
+passed (51393876546 / 51393876488). Certification 28 9376f85
+repository checks 51394871089 passed; ordinary Go, native networks,
+P2P and SDK recovery jobs passed, isolated AI candidate still running
+in 51394871094. Certification 29 6f57b55 repository checks 51396239665
+passed; native network/P2P/SDK recovery jobs passed, ordinary Go and
+isolated AI jobs still running in 51396239499. Latest parallel relay
+journal base 5a51f0e repository checks passed, Go CI running.
+Do not mark remaining workflows or formal production gates complete.
+
+Changes 118–120:
+1. Consolidate actual acceptance evidence above. Preserve the existing
+   main branch, parallel portable relay journal and IBC refund tests.
+   No further new architecture until this backlog is reviewed.
+2. Refactor existing executor to reuse one bounded plan, exact result
+   and report implementation. mathematical-execution-journal init /
+   inspect / resume persists a detached plan and immutable prefix
+   checkpoints with sequence/previous hash. Every saved result and
+   source queue is reverified on reopen, stale heads and altered
+   arithmetic rejected. Resume requires confirmation and at most
+   four new tasks; cumulative selected budget fixed by original plan.
+   Inspect can recover the computed head after interrupted output;
+   compare with retained head for rollback detection. Final report
+   equals one-shot execution. Single local coordinator, no OS resource
+   sandbox, no signing, admission, reward or training.
+3. Full integration regression uses actual admitted Fibonacci and
+   prime certificates, inconclusive question, queue, persistent task
+   execution, separate reviewer quorum, explicit certificate admission,
+   revised finding and resolved queue, then unified Genome and
+   dashboard. Real Python outputs exercised through existing Node
+   Research Center validators and canonical digest checks (not a
+   browser automation test). No synthetic proof of operator independence.
+   New tests pending. No live migration, monetary change or F/H closure.

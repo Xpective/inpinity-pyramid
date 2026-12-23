@@ -353,6 +353,16 @@ def run(args):
         if args.expected is not None:
             raise ValueError("pyramid-controls is read-only research")
         return pyramid_controls.run(args.trials)
+    if args.command == "mathematical-execution-journal":
+        if args.expected is not None:raise ValueError("execution journal uses explicit pins")
+        from knowledge import mathematical_execution_journal as journal
+        if args.action=="init":
+            if args.plan_pin is not None or args.head is not None or args.max_new is not None:
+                raise ValueError("init uses queue and budget pins")
+            return journal.init(args.home,args.inventory,args.inventory_pin,args.queue_pin,args.max_tasks,args.max_limit_sum,args.directory,args.confirm)
+        if any(v is not None for v in (args.inventory_pin,args.queue_pin,args.max_tasks,args.max_limit_sum)):
+            raise ValueError("inspect/resume use stored plan budgets")
+        return journal.run(args.home,args.inventory,args.directory,args.plan_pin,args.action,args.head,args.max_new,args.confirm)
     if args.command == "mathematical-execute":
         if args.expected is not None:raise ValueError("executor uses explicit queue pin")
         from knowledge import mathematical_executor
@@ -627,6 +637,12 @@ def main():
     sky.add_argument("--catalogue-pin", required=True)
     sky.add_argument("--star", action="append", required=True)
     sky.add_argument("--slots", type=int, default=1000000)
+    ej=commands.add_parser("mathematical-execution-journal",help="init, inspect or resume a pinned unsigned research plan")
+    ej.add_argument("action",choices=("init","inspect","resume"))
+    for name in ("inventory","directory"):ej.add_argument("--"+name,type=Path,required=True)
+    for name in ("inventory-pin","queue-pin","plan-pin","head"):ej.add_argument("--"+name)
+    for name in ("max-tasks","max-limit-sum","max-new"):ej.add_argument("--"+name,type=int)
+    ej.add_argument("--confirm",action="store_true")
     ex=commands.add_parser("mathematical-execute",help="explicit bounded unsigned task execution")
     ex.add_argument("--inventory",type=Path,required=True)
     for name in ("inventory-pin","queue-pin"):ex.add_argument("--"+name,required=True)

@@ -46,6 +46,25 @@ class ResearchPriorityGeometryTest(unittest.TestCase):
         self.assertEqual(out["results"][0]["result"]["result"]["primes"],[2,3])
         self.assertFalse(out["reviewer_quorum_verified"])
         self.assertEqual(ex.run(*args,2,2,True)["body"]["results"],[])
+        from knowledge import mathematical_execution_journal as ej
+        root=self.root/"execution"
+        plan=ej.init(*args,2,12,root,True);pp=plan["plan_sha256"];head=plan["progress_head"]
+        self.assertEqual(plan["selected_tasks"],2)
+        with self.assertRaises(ValueError):ej.run(self.home,file,root,pp,"resume",head,1)
+        first=ej.run(self.home,file,root,pp,"resume",head,1,True)["body"]
+        self.assertEqual(first["completed_tasks"],1);self.assertIsNone(first["final_report"])
+        saved=ej.file(root,0).read_bytes()
+        with self.assertRaises(ValueError):ej.run(self.home,file,root,pp,"resume",head,1,True)
+        second=ej.run(self.home,file,root,pp,"resume",first["progress_head"],1,True)["body"]
+        self.assertEqual(second["final_report"],ex.run(*args,2,12,True))
+        self.assertEqual(ej.file(root,0).read_bytes(),saved)
+        self.assertEqual(ej.run(self.home,file,root,pp,"inspect",second["progress_head"])["body"],second)
+        self.assertEqual(ej.run(self.home,file,root,pp,"resume",second["progress_head"],1,True)["body"],second)
+        with self.assertRaises(ValueError):ej.run(self.home,file,root,"0"*64,"inspect")
+        part=ej.file(root,1);value=w.read(part,ej.MAX_RECORD);part.unlink()
+        value["body"]["result"]["result"]["result"]["primes"]=[2,3,5,7,9]
+        value["checkpoint_sha256"]=digest(value["body"]);w.write_new(part,value)
+        with self.assertRaisesRegex(ValueError,"checkpoint replay mismatch"):ej.run(self.home,file,root,pp,"inspect")
         self.assertEqual(sum(len(list(Path(v["journal"]).iterdir())) for v in inv),2)
 
     def test_geometry_reuses_existing_models(self):

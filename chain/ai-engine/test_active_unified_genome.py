@@ -133,6 +133,82 @@ class UnifiedGenomeTests(unittest.TestCase):
         self.assertFalse(b["production_authorized"])
         with self.assertRaises(ValueError):dash.build(*args[:-1],"0"*64)
 
+    def test_research_question_to_genome_and_explorer(self):
+        import sys,subprocess,shutil
+        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
+        sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"scripts"))
+        from test_research_arithmetic import admit
+        from block_evidence import digest
+        import canonical_work as w
+        import canonical_contributions as c
+        import research_protocol as p
+        from knowledge import (mathematical_cycle as cycle, mathematical_queue as queue,
+                               mathematical_execution_journal as ej, mathematical_evidence as evidence,
+                               mathematical_dashboard as dash, celestial_lab as celestial)
+        work=self.work.resolve()
+        home=work/"e2e-ai";home.mkdir()
+        fib=admit(home,work,"fibonacci-v1",{"n":7})
+        small=admit(home,work,"prime-list-v1",{"limit":2})
+        rows=sorted([fib,small],key=lambda x:x["task_pin"])
+        request={"kind":"fibonacci-prime-v1","fibonacci_task":fib["task_pin"],"prime_task":small["task_pin"]}
+        current=cycle.evaluate(home,rows,digest(rows),request,digest(request))
+        self.assertEqual(current["body"]["hypothesis_review"]["body"]["verdict"],"inconclusive")
+        findings=work/"findings";findings.mkdir()
+        first=cycle.append(home,findings,cycle.ZERO,rows,digest(rows),request,digest(request),current["cycle_sha256"],"initial",True)
+        inv=[{"journal":str(findings),"head":first["revision_sha256"]}];ip=digest(inv)
+        inventory=work/"inventory.json";w.write_new(inventory,inv)
+        q=queue.build(home,inv,ip)
+        tp=q["body"]["tasks"][0]["task_sha256"];task=q["body"]["tasks"][0]["task"]
+        job=work/"execution";plan=ej.init(home,inventory,ip,q["report_sha256"],1,3,job,True)
+        done=ej.run(home,inventory,job,plan["plan_sha256"],"resume",plan["progress_head"],1,True)["body"]["final_report"]
+        candidate=done["body"]["results"][0]["result"]
+        self.assertFalse(done["body"]["reviewer_quorum_verified"])
+        self.assertFalse((home/"mathematical-evidence"/(tp+".json")).exists())
+        keys={c.public(k):k for k in [Ed25519PrivateKey.generate() for _ in range(2)]}
+        authority=p.authority(tp,sorted(keys),2);ap=digest(authority)
+        attest=[p.attest(task,tp,authority,ap,keys[k]) for k in authority["keys"]]
+        cert=p.certify(task,tp,authority,ap,attest);cp=cert["certificate_sha256"]
+        self.assertEqual(cert["body"]["result"],candidate)
+        tf=work/"new-task.json";af=work/"new-authority.json";cf=work/"new-certificate.json"
+        for path,obj in ((tf,task),(af,authority),(cf,cert)):w.write_new(path,obj)
+        evidence.run(home,"admit",tf,tp,af,ap,cf,cp,confirm=True)
+        rows=sorted([fib,{"task":str(tf),"task_pin":tp,"authority":str(af),"authority_pin":ap,"certificate_pin":cp,"sources":None}],key=lambda x:x["task_pin"])
+        request=dict(request,prime_task=tp)
+        current=cycle.evaluate(home,rows,digest(rows),request,digest(request))
+        self.assertEqual(current["body"]["hypothesis_review"]["body"]["verdict"],"established")
+        second=cycle.append(home,findings,first["revision_sha256"],rows,digest(rows),request,digest(request),current["cycle_sha256"],"additional-evidence",True)
+        inv=[{"journal":str(findings),"head":second["revision_sha256"]}]
+        resolved=queue.build(home,inv,digest(inv));self.assertEqual(resolved["body"]["tasks"],[])
+        with self.assertRaises(ValueError):ej.run(home,inventory,job,plan["plan_sha256"],"inspect")
+        base=g.build(self.root,self.pins);bp=base["manifest_sha256"]
+        selection=work/"final-selection.json";w.write_new(selection,rows)
+        raw=celestial.CATALOG.read_bytes();cat=json.loads(raw)
+        focus=[x["id"] for x in cat["stars"] if x["active"]][:3]
+        req=[{"kind":"pyramid-row-v1","slot":1000001},{"kind":"flower-distance-v1","points":[[0,0],[1,0],[0,1]]},
+             {"kind":"celestial-triangle-v1","catalogue":str(celestial.CATALOG),"catalogue_pin":celestial.catalogue_pin(raw),"focus":focus,"slots":1000000}]
+        dashboard=dash.build(home,selection,digest(rows),self.root,bp,req,digest(req))
+        self.assertTrue(any(x["task_sha256"]==tp for x in dashboard["body"]["graph"]["body"]["certificates"]))
+        self.assertTrue(any(row[1]=="certificate" and row[2]==tp for row in dashboard["body"]["genome"]["body"]["records"]))
+        self.assertFalse(dashboard["body"]["automatic_learning"])
+        # Real Python-produced JSON through existing browser validators and
+        # canonical digest logic, rather than a synthetic JS-only fixture.
+        node=shutil.which("node")
+        if node is None:
+            import os
+            if os.getenv("CI")=="true":self.fail("Node required for cross-language regression")
+            return
+        module=Path(__file__).resolve().parents[1]/"explorer/research-center.js"
+        js="""const c=require(process.argv[1]),crypto=require('node:crypto'),assert=require('node:assert/strict');
+const v=JSON.parse(require('node:fs').readFileSync(0,'utf8'));
+const sha=x=>crypto.createHash('sha256').update(c.canonical(x)).digest('hex');
+const q=c.inspectQueue(v.queue),d=c.inspectDashboard(v.dashboard);
+assert.equal(sha(q),v.queue.report_sha256);assert.equal(q.tasks.length,0);
+assert.equal(q.findings[0].revisions.length,2);
+assert.equal(sha(d),v.dashboard.report_sha256);
+for(const [x,k] of [[d.graph,'graph_sha256'],[d.genome,'companion_sha256'],[d.control_census,'report_sha256'],...d.geometry.map(x=>[x,'report_sha256'])])assert.equal(sha(x.body),x[k]);"""
+        proc=subprocess.run([node,"-e",js,str(module)],input=json.dumps({"queue":resolved,"dashboard":dashboard}),text=True,capture_output=True,timeout=30)
+        self.assertEqual(proc.returncode,0,proc.stderr)
+
     def test_historical_optional(self):
         data=fixture();pins={k:commitment(v) for k,v in data.items()}
         gp=commitment(v3.manifest(pins));archive=historical.build(pins,data,gp)
