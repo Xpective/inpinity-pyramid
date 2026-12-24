@@ -5,6 +5,7 @@ import (
  "testing"
 
  sdkmath "cosmossdk.io/math"
+ sdk "github.com/cosmos/cosmos-sdk/types"
  dbm "github.com/cosmos/cosmos-db"
  "github.com/stretchr/testify/require"
  "github.com/xpective/inpinity-pyramid/chain/x/tokenfactory/policy"
@@ -37,4 +38,34 @@ func TestPublicProjectSettlementFirewall(t *testing.T){
  require.Equal(t,"900",b.GetSupply(ctx,denom).Amount.String())
  require.Equal(t,"99",b.GetSupply(ctx,"uinpi").Amount.String())
  require.True(t,k.moduleBalance(ctx,denom).IsZero())
+}
+
+
+func TestPublicProjectScopedMutationPort(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close()
+ _,b,_,ctx,_:=open(t,db)
+ b.put(ctx,"supply/uinpi",sdkmath.NewInt(99))
+ mint:=projectSettlementBank{bank:b,denom:denom,actor:alice,action:"mint"}
+ burn:=projectSettlementBank{bank:b,denom:denom,actor:alice,action:"burn"}
+ coin:=sdk.NewCoins(sdk.NewInt64Coin(denom,100))
+ native:=sdk.NewCoins(sdk.NewInt64Coin("uinpi",1))
+ foreign:=sdk.NewCoins(sdk.NewInt64Coin("factory/"+hex.EncodeToString(bob)+"/nova",1))
+ require.Error(t,mint.MintCoins(ctx,ModuleName,native))
+ require.Error(t,mint.MintCoins(ctx,ModuleName,foreign))
+ require.Error(t,mint.MintCoins(ctx,"mint",coin))
+ require.Error(t,mint.MintCoins(ctx,ModuleName,coin.Add(native...)))
+ require.Error(t,mint.BurnCoins(ctx,ModuleName,coin))
+ require.Error(t,burn.MintCoins(ctx,ModuleName,coin))
+ require.Error(t,mint.SendCoinsFromModuleToAccount(ctx,ModuleName,bob,coin))
+ require.Error(t,burn.SendCoinsFromAccountToModule(ctx,bob,ModuleName,coin))
+ require.True(t,b.GetSupply(ctx,denom).IsZero())
+ require.Equal(t,"99",b.GetSupply(ctx,"uinpi").Amount.String())
+ child,publish:=ctx.CacheContext()
+ require.NoError(t,mint.MintCoins(child,ModuleName,coin))
+ require.NoError(t,mint.SendCoinsFromModuleToAccount(child,ModuleName,alice,coin))
+ require.NoError(t,burn.SendCoinsFromAccountToModule(child,alice,ModuleName,coin))
+ require.NoError(t,burn.BurnCoins(child,ModuleName,coin))
+ publish()
+ require.True(t,b.GetSupply(ctx,denom).IsZero())
+ require.Equal(t,"99",b.GetSupply(ctx,"uinpi").Amount.String())
 }

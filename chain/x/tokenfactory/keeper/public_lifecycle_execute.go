@@ -5,7 +5,6 @@ import (
 
  sdkmath "cosmossdk.io/math"
  sdk "github.com/cosmos/cosmos-sdk/types"
- authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
  creator "github.com/xpective/inpinity-pyramid/chain/x/creator/store"
  "github.com/xpective/inpinity-pyramid/chain/x/tokenfactory/policy"
@@ -39,17 +38,18 @@ func(k Keeper) settlePublicPlan(ctx sdk.Context,actor sdk.AccAddress,plan policy
  case "mint","burn":
   c,e:=publicProjectCoin(plan.Next,plan.Units);if e!=nil{return e}
   coins:=sdk.NewCoins(c)
+  bank:=projectSettlementBank{bank:k.bank,denom:d,actor:actor,action:plan.Action}
   if plan.Action=="mint"{
-   if e=k.bank.MintCoins(ctx,ModuleName,coins);e!=nil{return e}
+   if e=bank.MintCoins(ctx,ModuleName,coins);e!=nil{return e}
    if k.supply(ctx,d).String()!=plan.SupplyAfter||!k.moduleBalance(ctx,d).Equal(c.Amount){return fmt.Errorf("public mint delta mismatch")}
-   if e=k.bank.SendCoinsFromModuleToAccount(ctx,ModuleName,actor,coins);e!=nil{return e}
+   if e=bank.SendCoinsFromModuleToAccount(ctx,ModuleName,actor,coins);e!=nil{return e}
    afterBalance=balance.Add(c.Amount)
   }else{
-   if e=k.bank.SendCoinsFromAccountToModule(ctx,actor,ModuleName,coins);e!=nil{return e}
+   if e=bank.SendCoinsFromAccountToModule(ctx,actor,ModuleName,coins);e!=nil{return e}
    afterBalance=balance.Sub(c.Amount)
    if k.supply(ctx,d).String()!=plan.SupplyBefore||!k.moduleBalance(ctx,d).Equal(c.Amount)||
     !k.bank.GetBalance(ctx,actor,d).Amount.Equal(afterBalance){return fmt.Errorf("public burn transfer delta mismatch")}
-   if e=k.bank.BurnCoins(ctx,ModuleName,coins);e!=nil{return e}
+   if e=bank.BurnCoins(ctx,ModuleName,coins);e!=nil{return e}
   }
  case "pause","resume","close","archive":
  default:return fmt.Errorf("unsupported public settlement")

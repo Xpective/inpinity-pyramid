@@ -64,6 +64,17 @@ type MsgRegisterPublicProject struct {
  FundingJson string `protobuf:"bytes,3,opt,name=funding_json,json=fundingJson,proto3" json:"funding_json,omitempty"`
  ApprovalJson string `protobuf:"bytes,4,opt,name=approval_json,json=approvalJson,proto3" json:"approval_json,omitempty"`
 }
+type MsgPublicLifecycle struct {
+ Owner string `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
+ Denom string `protobuf:"bytes,2,opt,name=denom,proto3" json:"denom,omitempty"`
+ Action string `protobuf:"bytes,3,opt,name=action,proto3" json:"action,omitempty"`
+ Units string `protobuf:"bytes,4,opt,name=units,proto3" json:"units,omitempty"`
+}
+func(m *MsgPublicLifecycle) Reset(){*m=MsgPublicLifecycle{}}
+func(*MsgPublicLifecycle) ProtoMessage(){}
+func(m *MsgPublicLifecycle) String()string{return gogo.CompactTextString(m)}
+func(*MsgPublicLifecycle) Descriptor()([]byte,[]int){return fixtureDescriptor,[]int{9}}
+
 func(m *MsgRegisterPublicProject) Reset(){*m=MsgRegisterPublicProject{}}
 func(*MsgRegisterPublicProject) ProtoMessage(){}
 func(m *MsgRegisterPublicProject) String()string{return gogo.CompactTextString(m)}
@@ -149,6 +160,12 @@ func init() {
  proto.SetExtension(launch.Options,msgv1.E_Signer,[]string{"owner"})
  fd.MessageType=append(fd.MessageType,launch)
  svc.Method=append(svc.Method,&d.MethodDescriptorProto{Name:proto.String("RegisterPublicProject"),InputType:proto.String("."+fixturePkg+".MsgRegisterPublicProject"),OutputType:proto.String("."+fixturePkg+".CitizenResponse")})
+ lifecycle:=&d.DescriptorProto{Name:proto.String("MsgPublicLifecycle"),Options:&d.MessageOptions{},
+  Field:[]*d.FieldDescriptorProto{field("owner",1,d.FieldDescriptorProto_TYPE_STRING),field("denom",2,d.FieldDescriptorProto_TYPE_STRING),
+   field("action",3,d.FieldDescriptorProto_TYPE_STRING),field("units",4,d.FieldDescriptorProto_TYPE_STRING)}}
+ proto.SetExtension(lifecycle.Options,msgv1.E_Signer,[]string{"owner"})
+ fd.MessageType=append(fd.MessageType,lifecycle)
+ svc.Method=append(svc.Method,&d.MethodDescriptorProto{Name:proto.String("PublicLifecycle"),InputType:proto.String("."+fixturePkg+".MsgPublicLifecycle"),OutputType:proto.String("."+fixturePkg+".CitizenResponse")})
 	raw, err := proto.Marshal(fd)
 	if err != nil { panic(err) }
 	var buf bytes.Buffer
@@ -165,6 +182,7 @@ func init() {
  gogo.RegisterType((*MsgManageCreatorProject)(nil), fixturePkg+".MsgManageCreatorProject")
  gogo.RegisterType((*MsgFundCreatorDraft)(nil),fixturePkg+".MsgFundCreatorDraft")
  gogo.RegisterType((*MsgRegisterPublicProject)(nil),fixturePkg+".MsgRegisterPublicProject")
+ gogo.RegisterType((*MsgPublicLifecycle)(nil),fixturePkg+".MsgPublicLifecycle")
  gogo.RegisterFile(fixtureFile, fixtureDescriptor)
 }
 
@@ -242,7 +260,8 @@ func fixtureFundingMethod(fund fixtureFundingHandler)grpc.MethodDesc{
 }
 func (s fixtureServer) register(a *App) {s.registerWithFunding(a,nil)}
 func (s fixtureServer) registerWithFunding(a *App,fund fixtureFundingHandler) {s.registerWithLaunch(a,fund,nil)}
-func (s fixtureServer) registerWithLaunch(a *App,fund fixtureFundingHandler,launch fixtureLaunchHandler) {
+func (s fixtureServer) registerWithLaunch(a *App,fund fixtureFundingHandler,launch fixtureLaunchHandler) {s.registerWithLifecycle(a,fund,launch,nil)}
+func (s fixtureServer) registerWithLifecycle(a *App,fund fixtureFundingHandler,launch fixtureLaunchHandler,lifecycle fixtureLifecycleHandler) {
 	desc := &grpc.ServiceDesc{ServiceName: fixturePkg+".Msg", Metadata: fixtureFile, HandlerType: (*interface{})(nil),
 		Methods: []grpc.MethodDesc{
 			fixtureMethod("ClaimSlot", func() sdk.Msg { return new(MsgClaimSlot) }),
@@ -253,6 +272,7 @@ func (s fixtureServer) registerWithLaunch(a *App,fund fixtureFundingHandler,laun
    fixtureMethod("ManageCreatorProject", func() sdk.Msg { return new(MsgManageCreatorProject) }),
    fixtureFundingMethod(fund),
    fixturePublicLaunchMethod(launch),
+   fixturePublicLifecycleMethod(lifecycle),
 		}}
 	msgservice.RegisterMsgServiceDesc(a.InterfaceRegistry(), desc)
 	a.MsgServiceRouter().RegisterService(desc, s)

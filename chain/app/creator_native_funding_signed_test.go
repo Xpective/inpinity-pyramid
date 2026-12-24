@@ -49,20 +49,24 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  gasBudget:=firstLaunchGasBudget
  principal:=escrow.NativeDeposit()
  vault:=escrow.NativeVault(owner)
+ var factoryStoreKey *storetypes.KVStoreKey
  open:=func(db dbm.DB)(*App,creator.Keeper,factory.Keeper,escrow.Keeper){
   t.Helper()
   t.Cleanup(func(){require.NoError(t,db.Close())})
   claims:=creator.Keeper{Store:creator.Store{Key:storetypes.NewKVStoreKey(creator.ModuleName)}}
   factoryKey:=storetypes.NewKVStoreKey(factory.ModuleName)
+  factoryStoreKey=factoryKey
   citizenKey:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
   a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(claims.Store.Key,factoryKey,citizenKey)})
   deposits,e:=escrow.NewNativeFixture(citizenKey,a.BankKeeper,restoreChain);require.NoError(t,e)
   tokens,e:=factory.New(factoryKey,a.BankKeeper,claims,deposits,restoreChain);require.NoError(t,e)
   if a.LastBlockHeight()>0{a.BankKeeper.AppendSendRestriction(deposits.Observe)}
-  fixtureServer{deposits,claims}.registerWithLaunch(a,func(ctx sdk.Context,addr sdk.AccAddress,name,units string)error{
+  fixtureServer{deposits,claims}.registerWithLifecycle(a,func(ctx sdk.Context,addr sdk.AccAddress,name,units string)error{
    _,e:=claims.FundDraftFromSDK(ctx,a.BankKeeper,cfg,addr,name,units);return e
   },func(ctx sdk.Context,addr sdk.AccAddress,intent access.LaunchIntent,funding,approval creator.SignedLaunchEvidence)error{
    _,e:=tokens.RegisterSignedPublicFixture(ctx,claims.Store,cfg,addr,intent,authorities,funding,approval);return e
+  },func(ctx sdk.Context,addr sdk.AccAddress,denom,action,units string)error{
+   _,e:=tokens.ExecuteSignedPublicStatusFixture(ctx,claims.Store,addr,denom,action,units);return e
   })
   return a,claims,tokens,deposits
  }
@@ -479,5 +483,52 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  finalPortfolio,e:=claims.Store.InstalledUnifiedPortfolio(view());require.NoError(t,e)
  require.Len(t,finalPortfolio.Rows,2);require.Len(t,finalPortfolio.LiveByOwner[hex.EncodeToString(owner)],1)
  require.Equal(t,"archived",finalPortfolio.Rows[finalPortfolio.ByDenom[denom]].Public.Status)
+ // Fault injection into the actual recovered factory store, never into
+ // the parent. Deletion or mutation of a lifecycle receipt must fail
+ // independent replay, even when original registration remains intact.
+ for _,op:=range []string{life("5"),life("6"),life("7"),life("8"),life("9")}{
+  broken,_:=view().CacheContext()
+  broken.KVStore(factoryStoreKey).Delete([]byte("receipt/"+op))
+  require.Error(t,tokens.AuditPublicRegistrations(broken,claims.Store))
+ }
+ broken,_:=view().CacheContext()
+ alteredReceipt:=retired
+ alteredEvidence:=*retired.Lifecycle;alteredEvidence.PreviousOperation=life("5")
+ alteredReceipt.Lifecycle=&alteredEvidence
+ rawLife,e:=json.Marshal(alteredReceipt);require.NoError(t,e)
+ broken.KVStore(factoryStoreKey).Set([]byte("receipt/"+life("9")),rawLife)
+ require.Error(t,tokens.AuditPublicRegistrations(broken,claims.Store))
+ require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
+ // Signed status/closure on the independently registered NOVA project.
+ // The signed adapter derives the operation ID from actual SDK bytes;
+ // supply-changing messages fail closed until real bank scope is ready.
+ statusMsg:=func(action string)*MsgPublicLifecycle{return &MsgPublicLifecycle{Owner:owner.String(),Denom:novaIntent.Terms.Denom,Action:action}}
+ fail(35,sign(peerKey,owner,statusMsg("pause")))
+ foreignLife:=statusMsg("pause");foreignLife.Owner=peer.String()
+ fail(36,sign(peerKey,peer,foreignLife))
+ mintLife:=statusMsg("mint");mintLife.Units="1"
+ fail(37,tx(mintLife))
+ mintLife.Denom=lock.NativeDenom
+ fail(38,tx(mintLife))
+ mixedLife:=step(39,tx(statusMsg("pause"),novaDraft))[0]
+ require.NotZero(t,mixedLife.Code);require.Contains(t,mixedLife.Log,"draft already exists")
+ unchangedNova,e:=tokens.State(view(),novaIntent.Terms.Denom);require.NoError(t,e);require.Nil(t,unchangedNova.Lifecycle)
+ signedStatus:=tx(statusMsg("pause"))
+ success(40,signedStatus)
+ digest:=sha256.Sum256(signedStatus)
+ op,e:=factory.SignedLifecycleOperationID(restoreChain,hex.EncodeToString(digest[:]),0);require.NoError(t,e)
+ signedReceipt,e:=tokens.Operation(view(),op);require.NoError(t,e)
+ require.Equal(t,"paused",signedReceipt.Lifecycle.StatusAfter)
+ require.EqualValues(t,40,signedReceipt.Height)
+ fail(41,signedStatus)
+ success(42,tx(statusMsg("resume")))
+ success(43,tx(statusMsg("close")))
+ success(44,tx(statusMsg("pause")))
+ success(45,tx(statusMsg("archive")))
+ checkCitizen(true,2)
+ finalNova,e:=tokens.State(view(),novaIntent.Terms.Denom);require.NoError(t,e)
+ require.True(t,finalNova.Record.MintClosed);require.Equal(t,"archived",finalNova.Lifecycle.Status)
+ require.EqualValues(t,5,finalNova.Lifecycle.Sequence)
+ require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
  pyramid,_:=exportPyramidGenesis(t,a);assertProductionGenesisEquivalent(t,expected,pyramid)
 }

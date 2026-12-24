@@ -1056,3 +1056,8 @@ Pure candidate reuses original supply/cap policy for mint/burn/close and propose
 #### K3.2B.3x — isolated lifecycle coordinator
 
 Host-only recomputed atomic lifecycle execution, exact project-only bank settlement guard, optional versioned head and ordered primary lifecycle receipts, full replay and Creator status reconciliation. Synthetic bank settlement and actual zero-supply host status/recovery regressions authored. Real BankKeeper mint permission and signed lifecycle route still pending, exact CI required. No production activation.
+
+
+#### K3.2B.3y — lifecycle CI repair and scoped signed status fixture
+
+Prior Go build failed on unused import; corrected. Scoped per-action bank mutation adapter and negative tests; test-only signed status/close route with actual tx-derived operation IDs, supply changes disabled; receipt omission/predecessor corruption and signed rollback/replay regressions authored. Real BankKeeper permission installation and signed mint/burn remain pending, exact CI required.

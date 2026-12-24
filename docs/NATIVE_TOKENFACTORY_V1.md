@@ -267,3 +267,8 @@ PreviewPublicLifecycle reuses existing gross-cap, own-spendable burn and irrever
 ### K3.2B.3x — atomic public lifecycle fixture
 
 ExecutePublicFixture joins existing signed charter review, scoped project-only bank deltas, Creator status change and original factory receipt namespace inside one SDK cache. Optional lifecycle head and sequenced receipts replay from original zero supply and reconcile final gross/burn/closure/status; original registration pin unchanged. Native denom rejected and native supply/actor/module balances checked. Existing generic Execute remains disabled for public records. No ordinary app mint permissions; actual App regression exercises zero-supply status actions, synthetic bank regression exercises mint/burn. Signed lifecycle operations and real BankKeeper scoped module permissions remain next. Exact CI required.
+
+
+### K3.2B.3y — scoped settlement and signed status
+
+Fix prior unused import CI failure. Per-operation bank mutation port checks module, exact project coin, authenticated actor and mint/burn direction; no account permissions installed. Test-only signed status adapter derives operation from actual SDK bytes and msg index, denies mint/burn. Recovery receipt deletion/mutation and signed status rollback/replay tests authored; CI pending. Actual real BankKeeper signed supply changes and full signed position receipts remain open.
