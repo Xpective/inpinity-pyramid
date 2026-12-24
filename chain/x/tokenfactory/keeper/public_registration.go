@@ -43,6 +43,11 @@ func(k Keeper) AuditPublicRegistrations(ctx sdk.Context,source creator.Store)err
 // No native transfer, fee, mint, close or public lifecycle action occurs.
 func(k Keeper) RegisterPublicFixture(ctx sdk.Context,source creator.Store,cfg creator.DraftFundingConfig,actor sdk.AccAddress,
  intent access.LaunchIntent,authorities creator.LaunchEvidenceAuthorities,funding,approval creator.SignedLaunchEvidence)(State,error){
+ return k.registerPublicFixture(ctx,source,cfg,actor,intent,authorities,funding,approval,nil)
+}
+
+func(k Keeper) registerPublicFixture(ctx sdk.Context,source creator.Store,cfg creator.DraftFundingConfig,actor sdk.AccAddress,
+ intent access.LaunchIntent,authorities creator.LaunchEvidenceAuthorities,funding,approval creator.SignedLaunchEvidence,position *SignedRegistrationPosition)(State,error){
  var empty State
  cache,publish:=ctx.CacheContext()
  if e:=k.AuditPublicRegistrations(cache,source);e!=nil{return empty,e}
@@ -51,6 +56,8 @@ func(k Keeper) RegisterPublicFixture(ctx sdk.Context,source creator.Store,cfg cr
  s:=State{Schema:PublicSchema,ChainID:k.chainID,Project:review.Charter.Origin.Project,Record:review.Charter.Record}
  receipt:=Receipt{ChainID:k.chainID,Operation:intent.Terms.Operation,Action:"register",Denom:s.Record.Denom,Actor:s.Record.Creator,
   Units:"0",SupplyBefore:"0",SupplyAfter:"0",Height:cache.BlockHeight(),Funding:&review.Evidence}
+ receipt.Funding.Registration=position
+ if position!=nil{if e=validateSignedRegistrationPosition(s,receipt);e!=nil{return empty,e}}
  if e=k.save(cache,s,receipt);e!=nil{return empty,e}
  if _,e=k.Operation(cache,receipt.Operation);e!=nil{return empty,e}
  if e=k.AuditPublicRegistrations(cache,source);e!=nil{return empty,e}

@@ -21,6 +21,7 @@ type LaunchFundingReceipt struct{
  Destination,Minimum string
  Authorities creator.LaunchEvidenceAuthorities
  Funding,Approval creator.SignedLaunchEvidence
+ Registration *SignedRegistrationPosition `json:",omitempty"`
 }
 
 // launchFundingSource is a host-injected, read-only isolated fixture port.
@@ -46,6 +47,7 @@ func validateFundingReceipt(s State,r Receipt)error{
   t.Decimals!=s.Record.Decimals||t.Operation!=r.Operation||r.Actor!=o.Owner{
   return fmt.Errorf("funding receipt charter mismatch")
  }
+ if p.Registration!=nil{if e:=validateSignedRegistrationPosition(s,r);e!=nil{return e}}
  height:=uint64(r.Height)
  if s.Schema==PublicSchema&&p.Allocation.Height>=height{return fmt.Errorf("public funding must precede registration")}
  if p.Funding.Statement.ObservedHeight<p.Allocation.Height{return fmt.Errorf("funding attestation predates transfer")}
@@ -58,6 +60,12 @@ func addFundingRefs(seen map[string]bool,p *LaunchFundingReceipt)error{
  for _,ref:=range []string{p.Intent.FundingRef,p.Intent.ApprovalRef}{
   if seen[ref]{return fmt.Errorf("launch funding or approval already consumed")}
   seen[ref]=true
+ }
+ if p.Registration!=nil{
+  for _,key:=range signedRegistrationKeys(*p.Registration){
+   if seen[key]{return fmt.Errorf("signed registration position already consumed")}
+   seen[key]=true
+  }
  }
  return nil
 }

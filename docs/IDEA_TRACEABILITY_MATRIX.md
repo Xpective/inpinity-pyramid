@@ -1019,3 +1019,8 @@ Existing Creator journal public rows and installed V4 rebuild; existing factory 
 #### K3.2B.3q — signed public launch fixture
 
 Test-only signed SDK registration message over exact canonical intent and reviewer attestations, host policy separate, existing atomic coordinator reused. Authored signed wrong signer/terms/approval/JSON, later-message rollback, success/replay, historical recovery and Citizen denial regression. Exact CI pending; no public production route or mint, no gate closure.
+
+
+#### K3.2B.3r — signed registration provenance
+
+Optional historical execution position in original funding receipt, signed fixture derives from actual SDK context; index checks tx/message and block position uniqueness, legacy host receipts remain unchanged. Authored position and recovery assertions; CI pending. No independent inclusion/finality proof or new authority.

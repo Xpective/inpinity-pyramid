@@ -232,3 +232,8 @@ RegisterPublicFixture re-runs existing public admission and stages Creator journ
 ### K3.2B.3q — signed public registration fixture route
 
 Test-only MsgRegisterPublicProject owner signer annotation and bounded canonical payload (existing intent plus attestations) route to RegisterPublicFixture with host-controlled policy. Signed integration test replaces host-only successful commit with actual signed ABCI transaction, verifies later-message failure rollback, retry, receipt/index/portfolio and recovery. No new state writes outside coordinator, no production Protobuf/API, mint or lifecycle activation. Full CI required.
+
+
+### K3.2B.3r — signed registration provenance
+
+RegisterSignedPublicFixture derives versioned transaction hash/height/position/actor/intent/network observation from trusted Finalize context. Original funded receipt and index pin persist it atomically; duplicate positions rejected. Host-only legacy receipts preserve absent field. No standalone inclusion proof, production route, mint or lifecycle activation. Full CI required.

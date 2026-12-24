@@ -49,7 +49,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
   fixtureServer{escrow.Keeper{},claims}.registerWithLaunch(a,func(ctx sdk.Context,addr sdk.AccAddress,name,units string)error{
    _,e:=claims.FundDraftFromSDK(ctx,a.BankKeeper,cfg,addr,name,units);return e
   },func(ctx sdk.Context,addr sdk.AccAddress,intent access.LaunchIntent,funding,approval creator.SignedLaunchEvidence)error{
-   _,e:=tokens.RegisterPublicFixture(ctx,claims.Store,cfg,addr,intent,authorities,funding,approval);return e
+   _,e:=tokens.RegisterSignedPublicFixture(ctx,claims.Store,cfg,addr,intent,authorities,funding,approval);return e
   })
   return a,claims,tokens
  }
@@ -244,7 +244,15 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  require.Empty(t,registered.Root);require.Zero(t,registered.Slot)
  require.Equal(t,"0",registered.Record.GrossMinted)
  receipt,e:=tokens.Operation(view(),intent.Terms.Operation);require.NoError(t,e)
- require.Equal(t,&ready.Evidence,receipt.Funding)
+ require.NotNil(t,receipt.Funding)
+ require.NotNil(t,receipt.Funding.Registration)
+ registrationHash:=sha256.Sum256(signedLaunch)
+ intentPin,e:=access.LaunchIntentPin(intent);require.NoError(t,e)
+ position:=factory.SignedRegistrationPosition{Version:factory.SignedRegistrationVersion,ChainID:restoreChain,GenesisHash:cfg.GenesisHash,
+  TxHash:hex.EncodeToString(registrationHash[:]),Actor:hex.EncodeToString(owner),IntentPin:intentPin,Height:16,TxIndex:0,MsgIndex:0}
+ expectedEvidence:=ready.Evidence
+ expectedEvidence.Registration=&position
+ require.Equal(t,&expectedEvidence,receipt.Funding)
  require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
  idx,e:=claims.Store.InstalledUnifiedPortfolio(view());require.NoError(t,e)
  require.Equal(t,expectedReview.PortfolioPreview,idx)
