@@ -31,6 +31,13 @@ jobs:
           cache: true
           cache-dependency-path: chain/go.sum
 
+      # Parse even build-tagged Go sources before expensive integration runs.
+      # Do not impose a new formatting requirement or modify tracked files.
+      - name: Parse all tracked Go sources (including build tags)
+        run: |
+          set -o pipefail
+          git ls-files -z -- '*.go' | xargs -0 -r gofmt -e > /dev/null
+
       - name: Verify module dependencies
         run: go mod verify
 

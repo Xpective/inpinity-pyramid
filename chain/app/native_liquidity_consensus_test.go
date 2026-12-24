@@ -96,8 +96,8 @@ func liquidityFixturePost(k nativeFixtureLedger,owner sdk.AccAddress,p monetary.
  }
 }
 
-func fixtureLiquidityRisk(t *testing.T,id liquidityproof.Identity,pool monetary.LiquidityPoolSnapshot)
- (monetary.LiquidityRiskReview,monetary.LiquidityObservationRoster,map[string]ed25519.PrivateKey,string){
+func fixtureLiquidityRisk(t *testing.T,id liquidityproof.Identity,pool monetary.LiquidityPoolSnapshot) (
+ monetary.LiquidityRiskReview,monetary.LiquidityObservationRoster,map[string]ed25519.PrivateKey,string){
  t.Helper()
  keys:=map[string]ed25519.PrivateKey{}
  roster:=monetary.LiquidityObservationRoster{Threshold:2}
