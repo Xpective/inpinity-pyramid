@@ -20,6 +20,7 @@ const (
 	claimsKey   = "claims"
 	projectsKey = "projects"
 	portfolioVersionKey = "portfolio-version"
+ multiRegistryKey="registry-multi-version"
 )
 
 // Genesis contains primary evidence and a versioned registry. The derived
@@ -38,6 +39,8 @@ type Store struct {
 
 func (g Genesis) validate() (map[uint64]registry.Claim, error) {
 	if err := validateDrafts(g.Drafts,g.Evidence.Now); err != nil { return nil,err }
+ if g.Registry.Version==registry.MultiVersion && g.Portfolio==nil{return nil,fmt.Errorf("multi registry requires portfolio")}
+ if g.Registry.Version!=registry.MultiVersion && len(g.Evidence.LastArchivedSlots)!=0{return nil,fmt.Errorf("unexpected slot archive index")}
 	for owner, h := range g.Evidence.Locks {
 		if _, err := lock.Replay(h, g.Evidence.Now); err != nil || h.Owner != owner {
 			return nil, fmt.Errorf("invalid lock evidence")
@@ -100,7 +103,8 @@ func (s Store) save(ctx sdk.Context, g Genesis) error {
 	}
 	cache,publish:=ctx.CacheContext()
 	kv := cache.KVStore(s.Key)
-	if kv.Has([]byte(portfolioVersionKey)) && (g.Portfolio==nil || string(kv.Get([]byte(portfolioVersionKey)))!="3") { return fmt.Errorf("portfolio downgrade or invalid version marker") }
+	if kv.Has([]byte(multiRegistryKey)) && (g.Registry.Version!=registry.MultiVersion || string(kv.Get([]byte(multiRegistryKey)))!="3"){return fmt.Errorf("multi registry downgrade or invalid marker")}
+ if kv.Has([]byte(portfolioVersionKey)) && (g.Portfolio==nil || string(kv.Get([]byte(portfolioVersionKey)))!="3") { return fmt.Errorf("portfolio downgrade or invalid version marker") }
 	for _, entry := range []struct {
 		key string
 		val any
@@ -112,6 +116,7 @@ func (s Store) save(ctx sdk.Context, g Genesis) error {
 		kv.Set([]byte(entry.key), data)
 	}
 	if g.Portfolio!=nil { kv.Set([]byte(portfolioVersionKey),[]byte("3")) }
+ if g.Registry.Version==registry.MultiVersion {kv.Set([]byte(multiRegistryKey),[]byte("3"))}
 	publish()
 	return nil
 }
@@ -130,7 +135,9 @@ func (s Store) load(ctx sdk.Context) (Genesis, error) {
 		}
 	}
 	g.Registry, g.Actions, g.Drafts, g.Portfolio = projects.Snapshot, projects.Actions, projects.Drafts, projects.Portfolio
-	marker:=kv.Get([]byte(portfolioVersionKey))
+	multiMarker:=kv.Get([]byte(multiRegistryKey))
+ if (g.Registry.Version==registry.MultiVersion && string(multiMarker)!="3") || (g.Registry.Version!=registry.MultiVersion && multiMarker!=nil){return Genesis{},fmt.Errorf("multi registry marker mismatch")}
+ marker:=kv.Get([]byte(portfolioVersionKey))
 	if (g.Portfolio==nil && marker!=nil)||(g.Portfolio!=nil && string(marker)!="3"){return Genesis{},fmt.Errorf("portfolio marker mismatch")}
 	if err := g.checkNetwork(ctx); err != nil {
 		return Genesis{}, err
@@ -149,7 +156,7 @@ func (s Store) load(ctx sdk.Context) (Genesis, error) {
 func (s Store) InitGenesis(ctx sdk.Context, raw []byte) error {
 	cache, publish := ctx.CacheContext()
 	kv := cache.KVStore(s.Key)
-	for _, key := range []string{evidenceKey, claimsKey, projectsKey, portfolioVersionKey} {
+	for _, key := range []string{evidenceKey, claimsKey, projectsKey, portfolioVersionKey,multiRegistryKey} {
 		if kv.Has([]byte(key)) {
 			return fmt.Errorf("creator store already populated")
 		}

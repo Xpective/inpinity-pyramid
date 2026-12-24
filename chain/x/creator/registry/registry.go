@@ -12,6 +12,7 @@ import (
 )
 
 const Version = 2
+const MultiVersion = 3
 
 // Claim is an upstream observation, not a way to acquire a slot.
 type Claim struct {
@@ -26,6 +27,7 @@ type Context struct {
 	Claims       map[uint64]Claim
 	Eligible     map[string]bool
 	LastArchived map[string]int64
+ LastArchivedSlots map[uint64]int64
 	Unavailable  map[string]bool
 }
 
@@ -50,6 +52,7 @@ type Snapshot struct {
 	Projects []Project
 	ByOwner  map[string]string
 	ByDenom  map[string]uint64
+ ByOwnerSet map[string][]string `json:",omitempty"`
 }
 
 func claimFor(ctx Context, owner string, slot uint64) (Claim, error) {
@@ -65,7 +68,7 @@ func rebuild(ctx Context, projects []Project) (Snapshot, error) {
 	if ctx.Now <= 0 || ctx.Claims == nil || ctx.Unavailable == nil || ctx.LastArchived == nil {
 		return Snapshot{}, fmt.Errorf("missing registry context")
 	}
-	next := Snapshot{Version, slices.Clone(projects), make(map[string]string), make(map[string]uint64)}
+	next := Snapshot{Version:Version, Projects:slices.Clone(projects), ByOwner:make(map[string]string), ByDenom:make(map[string]uint64)}
 	for i, p := range projects {
 		switch p.Status {
 		case "pending", "active", "paused", "disputed":
@@ -98,14 +101,15 @@ func rebuild(ctx Context, projects []Project) (Snapshot, error) {
 
 // Migrate accepts only the unindexed synthetic v1 representation.
 func Migrate(ctx Context, old Snapshot) (Snapshot, error) {
-	if old.Version != 1 || old.ByOwner != nil || old.ByDenom != nil {
+	if old.Version != 1 || old.ByOwner != nil || old.ByDenom != nil || old.ByOwnerSet != nil {
 		return Snapshot{}, fmt.Errorf("expected unindexed v1 snapshot")
 	}
 	return rebuild(ctx, old.Projects)
 }
 
 func Check(ctx Context, s Snapshot) error {
-	if s.Version != Version || s.ByOwner == nil || s.ByDenom == nil {
+	if s.Version==MultiVersion{return checkMulti(ctx,s)}
+ if s.Version != Version || s.ByOwner == nil || s.ByDenom == nil || s.ByOwnerSet!=nil {
 		return fmt.Errorf("expected indexed v2 snapshot")
 	}
 	want, err := rebuild(ctx, s.Projects)
@@ -124,10 +128,11 @@ func OpenBatch(ctx Context, s Snapshot, requests []Request) (Snapshot, error) {
 	if err := Check(ctx, s); err != nil {
 		return s, err
 	}
-	if len(requests) == 0 || ctx.Eligible == nil {
+	if s.Version==MultiVersion{return openMulti(ctx,s,requests)}
+ if len(requests) == 0 || ctx.Eligible == nil {
 		return s, fmt.Errorf("missing requests or lifecycle observations")
 	}
-	next := Snapshot{Version, slices.Clone(s.Projects), maps.Clone(s.ByOwner), maps.Clone(s.ByDenom)}
+	next := Snapshot{Version:Version, Projects:slices.Clone(s.Projects), ByOwner:maps.Clone(s.ByOwner), ByDenom:maps.Clone(s.ByDenom)}
 	for i, req := range requests {
 		claim, err := claimFor(ctx, req.Caller, req.Slot)
 		if err != nil {

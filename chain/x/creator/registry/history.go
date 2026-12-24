@@ -25,6 +25,7 @@ type Evidence struct {
 	Reserved     []claim.Slot
 	Transactions []ClaimTx
 	LastArchived map[string]int64
+ LastArchivedSlots map[uint64]int64 `json:",omitempty"`
 	Unavailable  map[string]bool
 }
 
@@ -80,7 +81,7 @@ func HistoricalContext(e Evidence, s Snapshot) (Context, error) {
 	if err != nil {
 		return Context{}, err
 	}
-	ctx := Context{Now: e.Now, Claims: claims, LastArchived: e.LastArchived, Unavailable: e.Unavailable}
+	ctx := Context{Now: e.Now, Claims: claims, LastArchived: e.LastArchived, LastArchivedSlots:e.LastArchivedSlots, Unavailable: e.Unavailable}
 	for i, p := range s.Projects {
 		h, err := e.at(p.Charter.Creator, p.OpenedAt)
 		if err != nil {

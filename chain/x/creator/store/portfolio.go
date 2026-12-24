@@ -60,3 +60,22 @@ func(s Store) InstallPortfolioIndex(ctx sdk.Context,height int64,expected string
  if _,e=s.load(cache);e!=nil{return e}
  publish();return nil
 }
+
+// InstallMultiRegistry is a pinned disposable transition of the existing
+// authoritative reservation registry. It grants no public launch or mint
+// permission, and is not registered as a chain upgrade.
+func(s Store) InstallMultiRegistry(ctx sdk.Context,height int64,expected string)error{
+ if height<=1||ctx.BlockHeight()!=height||ctx.ChainID()==""{return fmt.Errorf("invalid multi transition context")}
+ cache,publish:=ctx.CacheContext()
+ g,e:=s.load(cache);if e!=nil{return e}
+ if g.Registry.Version!=registry.Version||g.Portfolio==nil||ctx.BlockTime().Unix()<g.Evidence.Now{return fmt.Errorf("multi transition prerequisites")}
+ raw,e:=json.Marshal(g);if e!=nil{return e};sum:=sha256.Sum256(raw)
+ if hex.EncodeToString(sum[:])!=expected{return fmt.Errorf("multi transition pin mismatch")}
+ d,e:=g.directory();if e!=nil{return e}
+ if len(d.lastSlots)>0{g.Evidence.LastArchivedSlots=d.lastSlots}
+ view,e:=registry.HistoricalContext(g.Evidence,g.Registry);if e!=nil{return e}
+ g.Registry,e=registry.PromoteMulti(view,g.Registry);if e!=nil{return e}
+ if e=s.save(cache,g);e!=nil{return e}
+ if _,e=s.load(cache);e!=nil{return e}
+ publish();return nil
+}

@@ -3,6 +3,7 @@ package store
 import (
 	"encoding/hex"
 	"fmt"
+ "maps"
 	"regexp"
 	"slices"
 
@@ -51,6 +52,8 @@ type directory struct {
 	current               map[string]string
 	projects              map[string]*ProjectView
 	last                  map[string]int64
+ lastSlots map[uint64]int64
+ multi bool
 }
 
 func (d directory) apply(e ProjectEvent) error {
@@ -62,14 +65,15 @@ func (d directory) apply(e ProjectEvent) error {
 	v := d.projects[a.Project]
 	if a.Kind == "bind" {
 		p := e.Bound
-		if v != nil || d.current[e.Actor] != "" || p == nil || !handle.MatchString(a.Creator) || p.Charter.Creator != e.Actor ||
+		if v != nil || (!d.multi && d.current[e.Actor] != "") || p == nil || !handle.MatchString(a.Creator) || p.Charter.Creator != e.Actor ||
 			p.Status != "pending" || p.OpenedAt > e.At || d.denoms[p.Charter.Denom] != "" || (a.Denom != "" && a.Denom != p.Charter.Denom) ||
 			(d.names[a.Creator] != "" && d.names[a.Creator] != e.Actor) ||
 			(d.owners[e.Actor] != "" && d.owners[e.Actor] != a.Creator) {
 			return fmt.Errorf("invalid or occupied binding")
 		}
 		d.names[a.Creator], d.owners[e.Actor], d.denoms[p.Charter.Denom] = e.Actor, a.Creator, a.Project
-		d.current[e.Actor] = a.Project
+		if !d.multi {d.current[e.Actor] = a.Project}
+ if d.multi {for _,existing:=range d.projects{if existing.ArchivedAt==0 && existing.Project.Slot==p.Slot{return fmt.Errorf("slot already bound")}}}
 		d.projects[a.Project] = &ProjectView{Creator: a.Creator, Project: *p, Controller: e.Actor,
 			Objections: make(map[string]Objection), Roles: make(map[string]string)}
 		return nil
@@ -108,6 +112,7 @@ func (d directory) apply(e ProjectEvent) error {
 		v.Nominee, v.ProposedAt = "", 0
 		delete(d.current, p.Charter.Creator)
 		d.last[p.Charter.Creator] = e.At
+ d.lastSlots[p.Slot]=e.At
 	case a.Kind == "grant" && own && p.Status != "disputed" && account.MatchString(a.Member) &&
 		a.Member != e.Actor && a.Member != v.Nominee && v.Objections[a.Member].Status != "open" && v.Roles[a.Member] == "" && len(v.Roles) < 16 &&
 		(a.Role == "pauser" || a.Role == "reviewer"):
@@ -123,8 +128,9 @@ func (d directory) apply(e ProjectEvent) error {
 // Replay permissions in order and reconcile both live and retired charters.
 func (g Genesis) directory() (directory, error) {
 	d := directory{current: map[string]string{}, names: map[string]string{}, owners: map[string]string{}, denoms: map[string]string{},
-		projects: map[string]*ProjectView{}, last: map[string]int64{}}
+		projects: map[string]*ProjectView{}, last: map[string]int64{},lastSlots:map[uint64]int64{},multi:g.Registry.Version==registry.MultiVersion}
 	if len(g.Actions) == 0 {
+ if len(g.Evidence.LastArchivedSlots)!=0{return d,fmt.Errorf("orphan slot archive index")}
 		return d, nil
 	}
 	// Replay the claim history once for all original charters.
@@ -147,7 +153,9 @@ func (g Genesis) directory() (directory, error) {
 		if e.Bound != nil {
 			// Check the original charter against its claim, lock and preceding cooldown.
 			old := registry.Snapshot{Version: 1, Projects: []registry.Project{*e.Bound}}
-			if _, err := registry.Migrate(view, old); err != nil {
+			bindingView:=view
+ if d.multi{bindingView.LastArchived=map[string]int64{e.Bound.Charter.Creator:d.lastSlots[e.Bound.Slot]}}
+ if _, err := registry.Migrate(bindingView, old); err != nil {
 				return d, err
 			}
 		}
@@ -170,6 +178,8 @@ func (g Genesis) directory() (directory, error) {
 			return d, fmt.Errorf("project replay mismatch")
 		}
 	}
+ if d.multi && !maps.Equal(g.Evidence.LastArchivedSlots,d.lastSlots){return d,fmt.Errorf("slot archive index mismatch")}
+ if !d.multi && len(g.Evidence.LastArchivedSlots)!=0{return d,fmt.Errorf("unexpected slot archive index")}
 	return d, nil
 }
 
@@ -192,6 +202,7 @@ func (s Store) Manage(ctx sdk.Context, actor sdk.AccAddress, actions ...ProjectA
 	for _, a := range actions {
 		e := ProjectEvent{At: at, Actor: id, Action: a}
 		if a.Kind == "bind" {
+ if d.multi && a.Denom=="" {return fmt.Errorf("multi bind requires explicit denomination")}
 			for _, p := range g.Registry.Projects {
 				if p.Charter.Creator == id && (a.Denom == "" || a.Denom == p.Charter.Denom) {
 					if e.Bound != nil { return fmt.Errorf("ambiguous charter selection") }
@@ -214,11 +225,13 @@ func (s Store) Manage(ctx sdk.Context, actor sdk.AccAddress, actions ...ProjectA
 			delete(g.Registry.ByOwner, c.Creator)
 			delete(g.Registry.ByDenom, c.Denom)
 			g.Evidence.LastArchived[c.Creator], g.Evidence.Unavailable[c.Denom] = at, true
+ if d.multi {if g.Evidence.LastArchivedSlots==nil{g.Evidence.LastArchivedSlots=map[uint64]int64{}};g.Evidence.LastArchivedSlots[p.Slot]=at}
 		} else {
 			g.Registry.Projects[i] = p
 		}
 		g.Actions = append(g.Actions, e)
 	}
+ if d.multi {view,e:=registry.HistoricalContext(g.Evidence,g.Registry);if e!=nil{return e};g.Registry,e=registry.RebuildMulti(view,g.Registry.Projects);if e!=nil{return e}}
 	if err := s.save(cache, g); err != nil {
 		return err
 	}
@@ -269,7 +282,7 @@ func(s Store) reviewTokenAuthority(ctx sdk.Context, actor sdk.AccAddress, projec
  id:=hex.EncodeToString(actor)
  if v==nil||v.Project.Status!="active"||v.ArchivedAt!=0||v.Nominee!=""||
   v.Controller!=id||v.Project.Charter.Creator!=id||v.Project.Charter.Denom!=denom||
-  g.Registry.ByOwner[id]!=denom||g.Registry.ByDenom[denom]!=v.Project.Slot{
+  !registryOwns(g.Registry,id,denom)||g.Registry.ByDenom[denom]!=v.Project.Slot{
   return empty,fmt.Errorf("token charter not eligible")
  }
  claims,err:=g.validate();if err!=nil{return empty,err}
@@ -287,4 +300,9 @@ func(k Keeper) ReviewTokenAuthority(ctx sdk.Context,deposits escrow.Keeper,actor
  var empty TokenAuthorityReview
  if _,err:=deposits.Eligible(ctx,actor);err!=nil{return empty,err}
  return k.Store.reviewTokenAuthority(ctx,actor,project,denom)
+}
+
+func registryOwns(s registry.Snapshot,owner,denom string)bool{
+ if s.Version==registry.MultiVersion{return slices.Contains(s.ByOwnerSet[owner],denom)}
+ return s.ByOwner[owner]==denom
 }
