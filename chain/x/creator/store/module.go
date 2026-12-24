@@ -53,8 +53,8 @@ func (AppModule) ValidateGenesis(_ codec.JSONCodec, _ client.TxEncodingConfig, r
 	if err := decode(raw, &g); err != nil {
 		return err
 	}
-	_, err := g.validate()
-	return err
+	if _,err:=g.validate();err!=nil{return err}
+	return g.validatePortfolio()
 }
 
 func (m AppModule) InitGenesis(ctx sdk.Context, cdc codec.JSONCodec, raw json.RawMessage) {

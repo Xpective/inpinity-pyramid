@@ -19,6 +19,7 @@ const (
 	evidenceKey = "evidence"
 	claimsKey   = "claims"
 	projectsKey = "projects"
+	portfolioVersionKey = "portfolio-version"
 )
 
 // Genesis contains primary evidence and a versioned registry. The derived
@@ -28,6 +29,7 @@ type Genesis struct {
 	Registry registry.Snapshot
 	Actions  []ProjectEvent `json:",omitempty"`
 	Drafts []ProjectDraft `json:",omitempty"`
+	Portfolio *registry.PortfolioIndex `json:",omitempty"`
 }
 
 type Store struct {
@@ -71,6 +73,7 @@ type projectData struct {
 	registry.Snapshot
 	Actions []ProjectEvent `json:",omitempty"`
 	Drafts []ProjectDraft `json:",omitempty"`
+	Portfolio *registry.PortfolioIndex `json:",omitempty"`
 }
 
 func (g Genesis) checkNetwork(ctx sdk.Context) error {
@@ -91,17 +94,25 @@ func (s Store) save(ctx sdk.Context, g Genesis) error {
 	if err != nil {
 		return err
 	}
-	kv := ctx.KVStore(s.Key)
+	if g.Portfolio != nil {
+		if g.Portfolio.Version != registry.PortfolioVersion { return fmt.Errorf("invalid portfolio version") }
+		idx,e:=g.buildPortfolio();if e!=nil{return e};g.Portfolio=&idx
+	}
+	cache,publish:=ctx.CacheContext()
+	kv := cache.KVStore(s.Key)
+	if kv.Has([]byte(portfolioVersionKey)) && (g.Portfolio==nil || string(kv.Get([]byte(portfolioVersionKey)))!="3") { return fmt.Errorf("portfolio downgrade or invalid version marker") }
 	for _, entry := range []struct {
 		key string
 		val any
-	}{{evidenceKey, g.Evidence}, {claimsKey, claims}, {projectsKey, projectData{Snapshot:g.Registry, Actions:g.Actions, Drafts:g.Drafts}}} {
+	}{{evidenceKey, g.Evidence}, {claimsKey, claims}, {projectsKey, projectData{Snapshot:g.Registry, Actions:g.Actions, Drafts:g.Drafts, Portfolio:g.Portfolio}}} {
 		data, err := json.Marshal(entry.val)
 		if err != nil {
 			return err
 		}
 		kv.Set([]byte(entry.key), data)
 	}
+	if g.Portfolio!=nil { kv.Set([]byte(portfolioVersionKey),[]byte("3")) }
+	publish()
 	return nil
 }
 
@@ -118,7 +129,9 @@ func (s Store) load(ctx sdk.Context) (Genesis, error) {
 			return Genesis{}, fmt.Errorf("%s: %w", entry.key, err)
 		}
 	}
-	g.Registry, g.Actions, g.Drafts = projects.Snapshot, projects.Actions, projects.Drafts
+	g.Registry, g.Actions, g.Drafts, g.Portfolio = projects.Snapshot, projects.Actions, projects.Drafts, projects.Portfolio
+	marker:=kv.Get([]byte(portfolioVersionKey))
+	if (g.Portfolio==nil && marker!=nil)||(g.Portfolio!=nil && string(marker)!="3"){return Genesis{},fmt.Errorf("portfolio marker mismatch")}
 	if err := g.checkNetwork(ctx); err != nil {
 		return Genesis{}, err
 	}
@@ -129,13 +142,14 @@ func (s Store) load(ctx sdk.Context) (Genesis, error) {
 	if index == nil || !maps.Equal(index, claims) {
 		return Genesis{}, fmt.Errorf("claim index mismatch")
 	}
+	if err:=g.validatePortfolio();err!=nil{return Genesis{},err}
 	return g, nil
 }
 
 func (s Store) InitGenesis(ctx sdk.Context, raw []byte) error {
 	cache, publish := ctx.CacheContext()
 	kv := cache.KVStore(s.Key)
-	for _, key := range []string{evidenceKey, claimsKey, projectsKey} {
+	for _, key := range []string{evidenceKey, claimsKey, projectsKey, portfolioVersionKey} {
 		if kv.Has([]byte(key)) {
 			return fmt.Errorf("creator store already populated")
 		}
@@ -154,6 +168,7 @@ func (s Store) InitGenesis(ctx sdk.Context, raw []byte) error {
 			return err
 		}
 	}
+	if err:=g.validatePortfolio();err!=nil{return err}
 	if err := s.save(cache, g); err != nil {
 		return err
 	}
