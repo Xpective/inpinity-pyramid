@@ -44,6 +44,12 @@ jobs:
       - name: Run Go tests
         run: go test -mod=readonly -count=1 -timeout 30m ./...
 
+      - name: Run go vet
+        run: go vet -mod=readonly ./...
+
+      - name: Build all Go packages
+        run: go build -mod=readonly ./...
+
       - name: Set up Python for independent proof vectors
         uses: actions/setup-python@v5
         with:
@@ -135,12 +141,6 @@ jobs:
           name: native-range-history-review
           path: ${{ runner.temp }}/native-range-history
           if-no-files-found: error
-      - name: Run go vet
-        run: go vet -mod=readonly ./...
-
-      - name: Build all Go packages
-        run: go build -mod=readonly ./...
-
       - name: Regular native CometBFT signed blocks and persistent restart
         run: |
           DIR="$(mktemp -d)"

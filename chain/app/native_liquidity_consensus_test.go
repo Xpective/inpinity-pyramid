@@ -136,6 +136,16 @@ func fixtureLiquidityHash(t *testing.T,domain string,v any)string{
  return reviewSHA(append([]byte(domain+"\x00"),raw...))
 }
 
+// CometBFT hash methods return either HexBytes or []byte. Compare the
+// canonical 32-byte values, not the dynamic Go types; empty or truncated
+// commitments must never satisfy the test.
+func requireLiquidityFixtureHash(t *testing.T,expected,actual []byte){
+ t.Helper()
+ require.Len(t,expected,sha256.Size)
+ require.Len(t,actual,sha256.Size)
+ require.Equal(t,expected,actual)
+}
+
 func TestNativeLiquidityConsensusReview(t *testing.T){
  home:=t.TempDir();cfg:=reviewNodeConfig(home);cmtcfg.EnsureRoot(home)
  pv:=privval.GenFilePV(cfg.PrivValidatorKeyFile(),cfg.PrivValidatorStateFile());pv.Save()
@@ -243,20 +253,20 @@ func TestNativeLiquidityConsensusReview(t *testing.T){
  first,err:=rpc.Commit(ctx,&hgt);require.NoError(t,err)
  following,err:=rpc.Commit(ctx,&successor);require.NoError(t,err)
  for _,sh:=range []cmttypes.SignedHeader{first.SignedHeader,following.SignedHeader}{
-  require.Equal(t,id.ChainID,sh.ChainID);require.Equal(t,vals.Hash(),[]byte(sh.ValidatorsHash))
+  require.Equal(t,id.ChainID,sh.ChainID);requireLiquidityFixtureHash(t,vals.Hash(),sh.ValidatorsHash)
   require.NoError(t,sh.ValidateBasic(id.ChainID))
   require.NoError(t,vals.VerifyCommit(id.ChainID,sh.Commit.BlockID,sh.Height,sh.Commit))
  }
  require.Equal(t,hgt,first.SignedHeader.Height);require.Equal(t,successor,following.SignedHeader.Height)
  require.True(t,following.SignedHeader.LastBlockID.Equals(first.SignedHeader.Commit.BlockID))
- require.Equal(t,first.SignedHeader.Commit.Hash(),[]byte(following.SignedHeader.LastCommitHash))
+ requireLiquidityFixtureHash(t,first.SignedHeader.Commit.Hash(),following.SignedHeader.LastCommitHash)
  block,err:=rpc.Block(ctx,&hgt);require.NoError(t,err)
  require.Len(t,block.Block.Data.Txs,1)
  require.Equal(t,txRaw,[]byte(block.Block.Data.Txs[0]))
- require.Equal(t,cmttypes.Txs{cmttypes.Tx(txRaw)}.Hash(),[]byte(first.SignedHeader.DataHash))
+ requireLiquidityFixtureHash(t,cmttypes.Txs{cmttypes.Tx(txRaw)}.Hash(),first.SignedHeader.DataHash)
  results,err:=rpc.BlockResults(ctx,&hgt);require.NoError(t,err);require.Len(t,results.TxsResults,1)
  require.Zero(t,results.TxsResults[0].Code)
- require.Equal(t,cmttypes.NewResults(results.TxsResults).Hash(),[]byte(following.SignedHeader.LastResultsHash))
+ requireLiquidityFixtureHash(t,cmttypes.NewResults(results.TxsResults).Hash(),following.SignedHeader.LastResultsHash)
  root:=bytes.Clone(following.SignedHeader.AppHash);require.Len(t,root,32)
  id.StateHeight=hgt
  proof:=readLiquidityFixtureProofs(t,a,id)
