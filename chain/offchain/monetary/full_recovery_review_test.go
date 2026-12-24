@@ -24,7 +24,7 @@ func checkFullRecovery(t *testing.T,core MonetaryRecoveryPolicy,g GlobalRewardPo
  rp,e:=GenesisReleasePolicyPin(release);if e!=nil{t.Fatal(e)}
  revenue:=RevenuePolicy{Schema:RevenueReviewSchema,ChainID:allocation.ChainID,GenesisHash:allocation.GenesisHash,RosterHash:release.RosterHash,Assets:[]RevenueAsset{{base.Identity.QuoteDenom,"fixture","issuer",strings.Repeat("f",40),6}}}
  vp,e:=RevenuePolicyPin(revenue);if e!=nil{t.Fatal(e)}
- p:=FullRecoveryPolicy{FullRecoverySchema,corePin,ap,rp,vp,[]string{strings.Repeat("10",20),strings.Repeat("11",20)}}
+ p:=FullRecoveryPolicy{FullRecoverySchema,corePin,ap,rp,vp,[]string{strings.Repeat("10",20),strings.Repeat("12",20)}}
  pin,e:=FullRecoveryPolicyPin(p,core,g,v,base,routes,stake,exchange,allocation,release,revenue,releaseRoster);if e!=nil{t.Fatal(e)}
  gs:=GenesisBankSnapshot{allocation.ChainID,allocation.GenesisHash,"uinpi",PlannedGenesisUnits,nil}
  for _,x:=range allocation.Accounts{gs.Balances=append(gs.Balances,GenesisBankBalance{x.Address,x.Units})}
@@ -67,4 +67,10 @@ func checkFullRecovery(t *testing.T,core MonetaryRecoveryPolicy,g GlobalRewardPo
  }
  alias:=p;alias.PoolAccounts=append([]string{},p.PoolAccounts...);alias.PoolAccounts[0]=revenue.Assets[0].Custody
  if _,e=FullRecoveryPolicyPin(alias,core,g,v,base,routes,stake,exchange,allocation,release,revenue,releaseRoster);e==nil{t.Fatal("cross-domain account alias")}
+ // Regression for the actual CI failure: repeating "11" twenty times
+ // is the same address as repeating "1" forty times (native stake escrow).
+ alias.PoolAccounts[0]=p.PoolAccounts[0]
+ alias.PoolAccounts[1]=strings.Repeat("11",20)
+ if alias.PoolAccounts[1]!=stake.Bindings[0].Custody{t.Fatal("fixture no longer reproduces native escrow alias")}
+ if _,e=FullRecoveryPolicyPin(alias,core,g,v,base,routes,stake,exchange,allocation,release,revenue,releaseRoster);e==nil{t.Fatal("native stake alias accepted")}
 }
