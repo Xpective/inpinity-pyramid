@@ -19,8 +19,7 @@ func(k Keeper) AuditPublicRegistrations(ctx sdk.Context,source creator.Store)err
 func(k Keeper) auditPublicRows(ctx sdk.Context,source creator.Store)([]RegisteredLaunch,error){
  if source.Key==nil||source.Key.Name()!=creator.ModuleName{return nil,fmt.Errorf("invalid public charter source")}
  launches,e:=k.auditLaunchRows(ctx);if e!=nil{return nil,e}
- if _,e=source.InstalledUnifiedPortfolio(ctx);e!=nil{return nil,e}
- rows,e:=source.PublicCharterRecords(ctx);if e!=nil{return nil,e}
+ rows,e:=source.InstalledPublicCharterRecords(ctx);if e!=nil{return nil,e}
  byDenom:=map[string]creator.PublicCharterRecord{}
  for _,row:=range rows{byDenom[row.Source.Intent.Terms.Denom]=row}
  for _,launch:=range launches{
@@ -37,6 +36,7 @@ func(k Keeper) auditPublicRows(ctx sdk.Context,source creator.Store)([]Registere
   delete(byDenom,denom)
  }
  if len(byDenom)!=0{return nil,fmt.Errorf("orphan public charter")}
+ if e=k.auditCitizenAdmissions(ctx,launches);e!=nil{return nil,e}
  return launches,nil
 }
 

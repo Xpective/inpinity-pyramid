@@ -76,6 +76,14 @@ func(k Keeper) nativeHistory(ctx sdk.Context,owner sdk.AccAddress)(lock.History,
  h,b,e:=lock.NativeHistory(hex.EncodeToString(owner),raw,ctx.BlockTime().Unix())
  return h,b,raw,e
 }
+// ReviewNativeHistory returns the validated existing append-only journal,
+// without requiring current maturity or a currently funded vault. Used
+// only to reconcile historical admission receipts; no authority granted.
+func(k Keeper) ReviewNativeHistory(ctx sdk.Context,owner sdk.AccAddress)(lock.History,error){
+ h,_,_,e:=k.nativeHistory(ctx,owner)
+ return h,e
+}
+
 func(k Keeper) nativeSnapshot(ctx sdk.Context,owner sdk.AccAddress)(lock.NativeBalances,error){
  bank,ok:=k.Bank.(NativeBank);if !ok{return lock.NativeBalances{},fmt.Errorf("native bank port")}
  coins:=[]sdk.Coin{bank.GetBalance(ctx,owner,lock.NativeDenom),bank.GetBalance(ctx,NativeVault(owner),lock.NativeDenom),bank.GetSupply(ctx,lock.NativeDenom)}

@@ -1041,3 +1041,8 @@ K3.2B.3t follow-up: correct invalid initial workflow insertion (run 51638176368 
 #### K3.2B.3u — gas and historic admission
 
 Named corrected multi-launch regression passed on 0aedc84; full CI pending at inspection. Reuse reconciled rows in public review, preserve pre/post full checks; optional pinned per-key derived index and atomic append; SDK gas scaling test 1/10/100/1000 synthetic primary records, named CI; optional historical current Citizen observation in original receipt. No point-only admission, independent custody proof, production performance claim or mint. Fresh CI pending.
+
+
+#### K3.2B.3v — historical admission reconciliation
+
+Previous named multi-launch/point-index tests passed, raw gas logs unavailable and full Go pending at inspection. Reconcile stored Citizen history against actual native journal prefix; validate lifetime rank from complete receipts with explicit mixed-position ambiguity; reuse one Creator journal load. Authored pure and signed-recovery corruption regressions. No public lifecycle or mint activation, exact new CI pending.

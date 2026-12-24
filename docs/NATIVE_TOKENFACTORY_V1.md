@@ -252,3 +252,8 @@ First signed launch and provenance accepted in isolated CI. Second registration 
 ### K3.2B.3u — point lookups and historical Citizen admission
 
 Existing full reconciliation now returns validated rows for same-call reuse. Explicit optional InstallLaunchPoints derives fixed count and per-registration keys (project, denom, operation, evidence, position) from original receipts; same-cache append and independent completeness audit. Direct reads do not establish completeness on their own. Synthetic SDK gas scaling regression at 1/10/100/1000; real signed registration remains full-journal fixture. Additional public launches capture existing current native Eligible history and vault coverage in optional receipt CitizenAdmission, replay at original opening second; not current authorization or independent inclusion proof. Legacy bytes retained; mint/lifecycle disabled. See masterplan for gates.
+
+
+### K3.2B.3v — historical admission reconciliation
+
+Full cross-store audit now checks original mature Citizen observation against existing validated escrow journal prefix, and prior registration count against complete receipt ordering (exact for different heights/known signed positions; mixed legacy positions constrain possible ranks). Later refund/relock does not rewrite history. Timestamp-only escrow cannot prove same-second ordering or historical bank coverage; optional legacy receipt fields stay unchanged. One validated Creator load replaces duplicate V4 prerequisite/journal reads. No new authority or public lifecycle activation. See masterplan for gates.

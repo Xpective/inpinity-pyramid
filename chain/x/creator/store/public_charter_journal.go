@@ -48,6 +48,15 @@ func(s Store) PublicCharterRecords(ctx sdk.Context)([]PublicCharterRecord,error)
  return g.publicCharterRecords()
 }
 
+// InstalledPublicCharterRecords combines the installed V4 prerequisite
+// and authoritative journal read in one validated load, rather than
+// reloading and reconstructing the same portfolio twice.
+func(s Store) InstalledPublicCharterRecords(ctx sdk.Context)([]PublicCharterRecord,error){
+ g,e:=s.load(ctx);if e!=nil{return nil,e}
+ if g.UnifiedPortfolio==nil{return nil,fmt.Errorf("unified portfolio not installed")}
+ return g.publicCharterRecords()
+}
+
 // StagePublicCharterFixture is a trusted host-only staging port for the
 // existing TokenFactory coordinator. It is not a signed message handler.
 // The caller MUST own the outer SDK cache, reconcile both stores and

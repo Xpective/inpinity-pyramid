@@ -2,6 +2,7 @@ package app
 
 import(
  "crypto/sha256"
+ "encoding/binary"
  "encoding/hex"
  "encoding/json"
  "math/rand"
@@ -401,6 +402,15 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  denyCitizen(33,orbit);checkCitizen(true,2);absent(orbitIntent)
  oldReceipt,e:=tokens.Operation(view(),intent.Terms.Operation);require.NoError(t,e);require.Equal(t,receipt,oldReceipt)
  newReceipt,e:=tokens.Operation(view(),novaIntent.Terms.Operation);require.NoError(t,e);require.Equal(t,nr,newReceipt)
+ // A valid-shaped but altered original deposit timestamp must not be
+ // accepted as the original qualifying history. Fault stays in a cache.
+ corrupted,_:=view().CacheContext()
+ rawHistory:=append([]byte(nil),corrupted.KVStore(deposits.Key).Get(owner)...)
+ require.Len(t,rawHistory,24)
+ binary.BigEndian.PutUint64(rawHistory[:8],binary.BigEndian.Uint64(rawHistory[:8])-1)
+ corrupted.KVStore(deposits.Key).Set(owner,rawHistory)
+ require.ErrorContains(t,tokens.AuditPublicRegistrations(corrupted,claims.Store),"history prefix mismatch")
+ require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
  portfolio,e:=claims.Store.InstalledUnifiedPortfolio(view());require.NoError(t,e)
  require.Len(t,portfolio.Rows,2);require.Len(t,portfolio.LiveByOwner[hex.EncodeToString(owner)],2)
  require.Empty(t,portfolio.BySlot)
