@@ -68,24 +68,35 @@ func ValidateRevenueCustody(p RevenuePolicy,pin string,s RevenueState,balances [
  for i,a:=range p.Assets{b:=balances[i];if b.Denom!=a.Denom||b.Custody!=a.Custody||b.Held!=totals[a.Denom].String(){return fmt.Errorf("revenue custody mismatch")}}
  return nil
 }
+// VerifyRevenueReceiptAuthorization verifies only the canonical signed
+// receipt. Caller must independently authenticate evidence, reconcile custody
+// and consume the global event ID in the same transaction. No bank authority.
+func VerifyRevenueReceiptAuthorization(p RevenuePolicy,pin string,roster LiquidityObservationRoster,r RevenueReceipt,sigs []LiquidityObservationSignature,ordinal uint64)(RevenueEntry,error){
+ var empty RevenueEntry
+ h,e:=RevenuePolicyPin(p);if e!=nil||h!=pin||r.PolicyHash!=pin||ordinal<r.ValidFrom||ordinal>r.Deadline{return empty,fmt.Errorf("receipt policy or validity")}
+ rp,e:=LiquidityRosterPin(roster);if e!=nil||rp!=p.RosterHash||len(sigs)<roster.Threshold||len(sigs)>len(roster.Keys){return empty,fmt.Errorf("receipt roster")}
+ raw,e:=RevenueReceiptBytes(r);if e!=nil{return empty,e}
+ approved:=false;for _,a:=range p.Assets{if a.Denom==r.Denom&&a.SourceNetwork==r.SourceNetwork&&a.SourceAsset==r.SourceAsset{approved=true}}
+ if !approved{return empty,fmt.Errorf("unapproved revenue asset")}
+ id,e:=RevenueEventID(r);if e!=nil{return empty,e}
+ allowed:=map[string]bool{};for _,key:=range roster.Keys{allowed[key]=true}
+ for _,sig:=range sigs{
+  if !allowed[sig.PublicKey]{return empty,fmt.Errorf("unknown or duplicate signer")};delete(allowed,sig.PublicKey)
+  key,_:=hex.DecodeString(sig.PublicKey);v,e:=hex.DecodeString(sig.Signature)
+  if e!=nil||len(v)!=ed25519.SignatureSize||hex.EncodeToString(v)!=sig.Signature||!ed25519.Verify(ed25519.PublicKey(key),raw,v){return empty,fmt.Errorf("invalid receipt signature")}
+ }
+ digest:=sha256.Sum256(raw)
+ return RevenueEntry{id,hex.EncodeToString(digest[:]),r.Denom,r.Net},nil
+}
+
 // Requires actual independently obtained snapshots and an approved roster.
 // Signatures attest to evidence, not proof of external finality or asset
 // authenticity. No spending; admitted net amount must remain in custody.
 func ReviewRevenueReceipt(p RevenuePolicy,pin string,roster LiquidityObservationRoster,s RevenueState,r RevenueReceipt,sigs []LiquidityObservationSignature,ordinal uint64,before,after []RevenueBalance)(RevenueState,error){
  if e:=ValidateRevenueCustody(p,pin,s,before);e!=nil{return s,e}
- if len(s.Entries)>=4096||r.PolicyHash!=pin||ordinal<r.ValidFrom||ordinal>r.Deadline{return s,fmt.Errorf("receipt capacity or validity")}
- rp,e:=LiquidityRosterPin(roster);if e!=nil||rp!=p.RosterHash||len(sigs)<roster.Threshold||len(sigs)>len(roster.Keys){return s,fmt.Errorf("receipt roster")}
- raw,e:=RevenueReceiptBytes(r);if e!=nil{return s,e}
- approved:=false;for _,a:=range p.Assets{if a.Denom==r.Denom&&a.SourceNetwork==r.SourceNetwork&&a.SourceAsset==r.SourceAsset{approved=true}}
- if !approved{return s,fmt.Errorf("unapproved revenue asset")}
- id,e:=RevenueEventID(r);if e!=nil{return s,e};for _,x:=range s.Entries{if x.EventID==id{return s,fmt.Errorf("source event already booked")}}
- allowed:=map[string]bool{};for _,key:=range roster.Keys{allowed[key]=true}
- for _,sig:=range sigs{
-  if !allowed[sig.PublicKey]{return s,fmt.Errorf("unknown or duplicate signer")};delete(allowed,sig.PublicKey)
-  key,_:=hex.DecodeString(sig.PublicKey);v,e:=hex.DecodeString(sig.Signature)
-  if e!=nil||len(v)!=ed25519.SignatureSize||hex.EncodeToString(v)!=sig.Signature||!ed25519.Verify(ed25519.PublicKey(key),raw,v){return s,fmt.Errorf("invalid receipt signature")}
- }
- digest:=sha256.Sum256(raw)
- next:=RevenueState{pin,append(append([]RevenueEntry{},s.Entries...),RevenueEntry{id,hex.EncodeToString(digest[:]),r.Denom,r.Net})}
+ if len(s.Entries)>=4096{return s,fmt.Errorf("receipt capacity")}
+ entry,e:=VerifyRevenueReceiptAuthorization(p,pin,roster,r,sigs,ordinal);if e!=nil{return s,e}
+ for _,x:=range s.Entries{if x.EventID==entry.EventID{return s,fmt.Errorf("source event already booked")}}
+ next:=RevenueState{pin,append(append([]RevenueEntry{},s.Entries...),entry)}
  if e:=ValidateRevenueCustody(p,pin,next,after);e!=nil{return s,e};return next,nil
 }
