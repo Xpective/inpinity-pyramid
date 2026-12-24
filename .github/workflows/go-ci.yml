@@ -342,6 +342,19 @@ jobs:
           assert all(s["SiteIndex"]==i and s["Category"]==r["Sites"][i]["Review"]
                      and s["Status"]=="OPEN_SITE_REVIEW" for i,s in enumerate(c["Entries"]))
           assert not c["ReleaseReady"] and not c["RuntimeCoverageVerified"] and not c["ProductionAuthorized"]
+          d=r["DependencyReview"]
+          assert d["Schema"]=="inpinity.supply-package-import-review.v1" and d["SourceSHA256"]==r["SourceSHA256"]
+          assert all(d[k] is False for k in ("FunctionReachabilityVerified","RuntimeCoverageVerified","ProductionAuthorized","ReleaseReady"))
+          assert d["Packages"]>=r["Packages"] and d["Edges"]>0 and d["MonetaryRoots"]
+          assert {x["Package"] for x in d["Targets"]}=={s["Package"] for s in r["Sites"]}
+          assert len(d["Targets"])==len({x["Package"] for x in d["Targets"]})
+          for x in d["Targets"]:
+              assert x["DaemonPath"] or x["MonetaryPath"]
+              if x["DaemonPath"]:
+                  assert x["DaemonPath"][0]==d["DaemonRoot"] and x["DaemonPath"][-1]==x["Package"]
+              if x["MonetaryPath"]:
+                  assert x["MonetaryPath"][0] in d["MonetaryRoots"] and x["MonetaryPath"][-1]==x["Package"]
+          print(json.dumps({"package_import_review":d},indent=2))
           print(json.dumps({"source_sha256":r["SourceSHA256"],"modules":r["Modules"],
                             "files":r["Files"],"review_groups":groups,
                             "registry_sha256":c["RegistrySHA256"],"pending":c["Pending"]},indent=2))

@@ -39,9 +39,10 @@ type moduleInfo struct {
 }
 type pkg struct {
  ImportPath,Dir string
- Standard bool
+ Standard,DepOnly bool
  Module *moduleInfo
- GoFiles,CgoFiles []string
+ GoFiles,CgoFiles,Imports []string
+ ImportMap map[string]string
  Error *struct{Err string}
 }
 type site struct {
@@ -56,6 +57,7 @@ type report struct {
  ExcludedModules []string
  Sites []site
  Coverage coverageReport
+ DependencyReview dependencyReview
  RuntimeCoverageVerified,ProductionAuthorized,ReleaseReady bool
 }
 func family(path string)bool{
@@ -162,6 +164,8 @@ func collect(ctx context.Context)(report,error){
  if err!=nil{return out,err}
  dec:=json.NewDecoder(bytes.NewReader(raw));packages:=[]pkg{}
  seen:=map[string]bool{}
+ graph:=map[string][]string{}
+ monetaryRoots:=[]string{}
  for {
   var p pkg
   err=dec.Decode(&p);if err==io.EOF{break};if err!=nil{return out,err}
@@ -169,6 +173,17 @@ func collect(ctx context.Context)(report,error){
   if seen[p.ImportPath]{return out,fmt.Errorf("duplicate dependency package")}
   seen[p.ImportPath]=true
   if len(seen)>20000{return out,fmt.Errorf("package budget")}
+  imports:=[]string{}
+  direct:=map[string]bool{}
+  for _,q:=range p.Imports{
+   if mapped,ok:=p.ImportMap[q];ok{q=mapped}
+   // C is the cgo pseudo-import, not a Go package.
+   if q!="C"&&!direct[q]{imports=append(imports,q);direct[q]=true}
+  }
+  graph[p.ImportPath]=imports
+  if !p.DepOnly&&(p.ImportPath==project+"/x/monetary"||strings.HasPrefix(p.ImportPath,project+"/x/monetary/")){
+   monetaryRoots=append(monetaryRoots,p.ImportPath)
+  }
   if !p.Standard&&p.Module!=nil{packages=append(packages,p)}
  }
  sort.Slice(packages,func(i,j int)bool{return packages[i].ImportPath<packages[j].ImportPath})
@@ -204,6 +219,10 @@ func collect(ctx context.Context)(report,error){
  out.Coverage,err=buildCoverage(out.SourceSHA256,out.Sites)
  if err!=nil{return out,err}
  if err=checkReviewSources(filepath.Dir(info["GOMOD"]),out.Coverage.Rules);err!=nil{return out,err}
+ targetSet:=map[string]bool{};targets:=[]string{}
+ for _,s:=range out.Sites{if !targetSet[s.Package]{targets=append(targets,s.Package);targetSet[s.Package]=true}}
+ out.DependencyReview,err=buildDependencyReview(out.SourceSHA256,graph,project+"/cmd/chaind",monetaryRoots,targets)
+ if err!=nil{return out,err}
  return out,nil
 }
 func main(){
