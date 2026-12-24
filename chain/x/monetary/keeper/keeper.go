@@ -129,16 +129,28 @@ func (k Keeper) EmitBlock(ctx sdk.Context)error{
  if gross.IsPositive(){
   parts:=monetary.Split(gross.BigInt())
   supplyBefore:=k.bank.GetSupply(cache,k.config.Denom).Amount
+  // Pin every destination before minting. A later bank operation must
+  // not silently change a previously checked allocation.
+  beforeBuckets:=make(map[string]sdkmath.Int,len(buckets))
+  for _,b:=range buckets{
+   before:=k.balance(cache,ModuleName+"_"+b)
+   if before.IsNil()||before.IsNegative()||before.GT(supplyBefore){return fmt.Errorf("invalid initial bucket balance")}
+   beforeBuckets[b]=amount(before.BigInt())
+  }
   issuance:=k.coins(gross)
   ticket,e:=newMintContext(cache,mintNativeEmission,issuance);if e!=nil{return e}
   if err=k.bank.MintCoins(ticket,ModuleName,issuance);err!=nil{return err}
   if !k.bank.GetSupply(cache,k.config.Denom).Amount.Equal(supplyBefore.Add(gross))||
    !k.balance(cache,ModuleName).Equal(gross){return fmt.Errorf("mint delta mismatch")}
+  remainingModule:=gross
   for _,b:=range buckets{
    v:=amount(parts[b]);name:=ModuleName+"_"+b
-   before:=k.balance(cache,name)
+   before:=beforeBuckets[b]
+   if !k.balance(cache,name).Equal(before){return fmt.Errorf("bucket changed before allocation")}
    if v.IsPositive(){if err=k.bank.SendCoinsFromModuleToModule(cache,ModuleName,name,k.coins(v));err!=nil{return err}}
+   remainingModule=remainingModule.Sub(v)
    if !k.balance(cache,name).Equal(before.Add(v)){return fmt.Errorf("bucket delta mismatch")}
+   if !k.balance(cache,ModuleName).Equal(remainingModule){return fmt.Errorf("allocation source delta mismatch")}
    if !k.bank.GetSupply(cache,k.config.Denom).Amount.Equal(supplyBefore.Add(gross)){return fmt.Errorf("bucket supply delta mismatch")}
   }
   burn:=amount(parts["burn"])
@@ -146,6 +158,13 @@ func (k Keeper) EmitBlock(ctx sdk.Context)error{
   if burn.IsPositive(){if err=k.bank.BurnCoins(cache,ModuleName,k.coins(burn));err!=nil{return err}}
   if !k.bank.GetSupply(cache,k.config.Denom).Amount.Equal(supplyBefore.Add(gross).Sub(burn))||
    !k.balance(cache,ModuleName).IsZero(){return fmt.Errorf("regular burn delta mismatch")}
+  // Check all six allocations again after the regular burn. Per-call
+  // checks alone cannot detect later redistribution between buckets.
+  for _,b:=range buckets{
+   if !k.balance(cache,ModuleName+"_"+b).Equal(beforeBuckets[b].Add(amount(parts[b]))){
+    return fmt.Errorf("final allocation delta mismatch: %s",b)
+   }
+  }
   s.Gross=s.Gross.Add(gross);s.Burned=s.Burned.Add(burn)
  }
  s.Ordinal=ordinal

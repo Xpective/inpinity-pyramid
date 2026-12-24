@@ -260,3 +260,60 @@ func TestBurnPassportRejectsHistoricalCounterDrift(t *testing.T){
  }
  _,err=k.AuditBurns(ctx,1);require.NoError(t,err)
 }
+
+// A late transfer or burn may preserve total supply and the immediate
+// destination while moving previously allocated rewards elsewhere.
+type allocationDriftBank struct{fixtureBank;phase string}
+func(b allocationDriftBank) shift(c context.Context){
+ from,to:=bankKey(ModuleName+"_chain_creator"),bankKey(ModuleName+"_community")
+ b.write(c,from,b.read(c,from).SubRaw(1))
+ b.write(c,to,b.read(c,to).AddRaw(1))
+}
+func(b allocationDriftBank) SendCoinsFromModuleToModule(c context.Context,from,to string,coins sdk.Coins)error{
+ if err:=b.fixtureBank.SendCoinsFromModuleToModule(c,from,to,coins);err!=nil{return err}
+ if b.phase=="late-transfer"&&to==ModuleName+"_validators"{b.shift(c)}
+ if b.phase=="early-credit"&&to==ModuleName+"_chain_creator"{
+  // Credit a future bucket before its scheduled allocation, with no
+  // supply change. The original source debit remains correct.
+  key:=bankKey(ModuleName+"_community")
+  b.write(c,key,b.read(c,key).AddRaw(1))
+ }
+ if b.phase=="source-delta"&&to==ModuleName+"_chain_creator"{
+  b.write(c,bankKey(ModuleName),b.read(c,bankKey(ModuleName)).AddRaw(1))
+ }
+ return nil
+}
+func(b allocationDriftBank) BurnCoins(c context.Context,m string,coins sdk.Coins)error{
+ if err:=b.fixtureBank.BurnCoins(c,m,coins);err!=nil{return err}
+ if b.phase=="burn"{b.shift(c)}
+ return nil
+}
+func TestEmissionRejectsCrossBucketDrift(t *testing.T){
+ for _,tc:=range []struct{phase,message string}{
+  {"late-transfer","final allocation delta mismatch"},
+  {"burn","final allocation delta mismatch"},
+  {"early-credit","bucket changed before allocation"},
+  {"source-delta","allocation source delta mismatch"},
+ }{t.Run(tc.phase,func(t *testing.T){
+  db:=dbm.NewMemDB();defer db.Close()
+  k,b,ctx,_:=open(t,db,false)
+  require.NoError(t,k.Init(ctx,sdkmath.ZeroInt()))
+  ctx=ctx.WithBlockHeight(2)
+  require.NoError(t,k.EmitBlock(ctx))
+  initial,err:=k.State(ctx);require.NoError(t,err)
+  supply:=b.read(ctx,"supply")
+  balances:=map[string]sdkmath.Int{}
+  for _,name:=range buckets{balances[name]=k.balance(ctx,ModuleName+"_"+name)}
+  ctx=ctx.WithBlockHeight(3)
+  k.bank=allocationDriftBank{b,tc.phase}
+  require.ErrorContains(t,k.EmitBlock(ctx),tc.message)
+  after,err:=k.State(ctx);require.NoError(t,err);require.Equal(t,initial,after)
+  require.Equal(t,supply,b.read(ctx,"supply"))
+  require.True(t,k.balance(ctx,ModuleName).IsZero())
+  for _,name:=range buckets{require.Equal(t,balances[name],k.balance(ctx,ModuleName+"_"+name))}
+  k.bank=b;require.NoError(t,k.EmitBlock(ctx))
+  final,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err)
+  require.Equal(t,uint64(2),final.Ordinal)
+  require.Equal(t,supply.Add(amount(monetary.Reward(2))).Sub(amount(monetary.Split(monetary.Reward(2))["burn"])),final.ActualSupply)
+ })}
+}
