@@ -249,3 +249,8 @@ Dedicated authenticated SDK test handler `FundDraftFromSDK` transfers native uin
 ### K3.2B.3m — public charter review candidate
 
 `ReviewPublicCharter` reconstructs public origin and recorded native funding from existing validated Creator store, verifies exact independently signed launch terms and zero-supply charter and existing global project/denom namespace, including archived/unbound reservations. No claim slot, no persisted new charter or permission. Future explicit unified origin schema must reconcile existing directory, history and portfolio, preserve legacy encodings and reserve public and Pyramid namespaces atomically with factory registration. See masterplan for CI/test status.
+
+
+### K3.2B.3n — unified origin V4 portfolio preview
+
+Candidate V4 explicit Pyramid/Public variants retain original legacy PortfolioRows exactly and derive public charter from pinned launch terms. Canonical combined name/denom/owner/controller/origin/slot indexes; public rows have no slot. Public operation and evidence mappings are derived only, not a replacement for factory history. Existing public admission review now returns a hypothetical post-registration portfolio; no persistent state or new authority. Authoritative public charter journal and V4 index install/reconciliation remain open. See masterplan for gates.

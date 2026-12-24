@@ -142,6 +142,15 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  review:=func()(factory.PublicLaunchReview,error){return tokens.ReviewPublicLaunch(view(),claims.Store,cfg,owner,intent,authorities,funding,approval)}
  ready,e:=review();require.NoError(t,e)
  require.Zero(t,ready.PriorLaunches)
+ require.EqualValues(t,4,ready.PortfolioPreview.Version)
+ require.Len(t,ready.PortfolioPreview.Rows,1)
+ require.Empty(t,ready.PortfolioPreview.BySlot)
+ require.Equal(t,denom,ready.PortfolioPreview.ByName["pitrone"])
+ projected:=ready.PortfolioPreview.Rows[0]
+ require.Nil(t,projected.Pyramid)
+ require.NotNil(t,projected.Public)
+ require.Equal(t,intent,projected.Public.Intent)
+ require.Equal(t,ready.Charter.Record,projected.Charter)
  require.Equal(t,access.OriginPublic,ready.Charter.Origin.Kind)
  require.Zero(t,ready.Charter.Origin.Slot);require.Empty(t,ready.Charter.Origin.PyramidRoot)
  require.Equal(t,record,ready.Charter.Funding)

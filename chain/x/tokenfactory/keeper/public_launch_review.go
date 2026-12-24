@@ -7,6 +7,7 @@ import (
  sdk "github.com/cosmos/cosmos-sdk/types"
  access "github.com/xpective/inpinity-pyramid/chain/x/creator/policy"
  creator "github.com/xpective/inpinity-pyramid/chain/x/creator/store"
+ "github.com/xpective/inpinity-pyramid/chain/x/creator/registry"
 )
 
 const PublicLaunchReviewVersion="inpinity.tokenfactory.public-launch.review.v1"
@@ -20,6 +21,8 @@ type PublicLaunchReview struct{
  Charter creator.PublicCharterReview
  Evidence LaunchFundingReceipt
  PriorLaunches uint64
+ // Hypothetical post-registration portfolio; never committed state.
+ PortfolioPreview registry.UnifiedPortfolioIndex
 }
 
 // ReviewPublicLaunch joins the existing Creator bank-backed observation,
@@ -52,5 +55,6 @@ func(k Keeper) ReviewPublicLaunch(ctx sdk.Context,source creator.Store,cfg creat
   if row.State.Record.Creator==charter.Origin.Owner{prior++}
  }
  if e=k.ReviewNextLaunch(ctx,actor,true,true);e!=nil{return empty,e}
- return PublicLaunchReview{Version:PublicLaunchReviewVersion,Charter:charter,Evidence:evidence,PriorLaunches:prior},nil
+ preview,e:=source.PreviewPublicPortfolio(ctx,charter,intent);if e!=nil{return empty,e}
+ return PublicLaunchReview{Version:PublicLaunchReviewVersion,Charter:charter,Evidence:evidence,PriorLaunches:prior,PortfolioPreview:preview},nil
 }

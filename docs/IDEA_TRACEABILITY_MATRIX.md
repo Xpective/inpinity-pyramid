@@ -999,3 +999,8 @@ Baseline 626ac8b repository CI 4/4 and all 16 newly wired Python tests verified 
 #### K3.2B.3m — public charter / factory admission review
 
 Read-only explicit public zero-supply charter from original draft and recorded native transfer plus signed exact terms; existing live/unbound/retired namespace checks. Compose with existing factory replay/bank/index/evidence/Citizen review. Signed App/recovery and namespace regressions authored, exact CI pending. No new public charter persisted, no claim-slot substitution, no registration or mint. Unified versioned state and atomic transition remain P0.
+
+
+#### K3.2B.3n — explicit unified origin V4 projection
+
+Versioned V4 candidate over validated legacy portfolio and hypothetical public intent rows; explicit variant, no fake slot, common namespace and historical indexes, legacy byte preservation, public evidence/operation uniqueness within projection. Existing factory admission returns hypothetical post-registration portfolio. Tests authored, CI pending; no persisted V4 migration or public registration. Actual authoritative unified journal and atomic cross-store write remain P0.
