@@ -1,0 +1,92 @@
+package app
+
+import(
+ "context"
+ "encoding/json"
+ "fmt"
+ "testing"
+ "time"
+
+ sdkmath "cosmossdk.io/math"
+ "cosmossdk.io/log/v2"
+ abci "github.com/cometbft/cometbft/abci/types"
+ cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+ dbm "github.com/cosmos/cosmos-db"
+ "github.com/cosmos/cosmos-sdk/baseapp"
+ "github.com/cosmos/cosmos-sdk/client/flags"
+ "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
+ storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
+ simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
+ sdk "github.com/cosmos/cosmos-sdk/types"
+ authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+ banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+ "github.com/stretchr/testify/require"
+ "github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
+ "github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
+)
+
+type nativeCitizenFaultBank struct{escrow.NativeBank}
+func(b nativeCitizenFaultBank) SendCoins(c context.Context,from,to sdk.AccAddress,coins sdk.Coins)error{
+ if e:=b.NativeBank.SendCoins(c,from,to,coins);e!=nil{return e}
+ return fmt.Errorf("injected post-transfer error")
+}
+
+func TestNativeCitizenCustodyBankFixture(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close()
+ key:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
+ a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key)})
+ cfg:=simtestutil.DefaultStartUpConfig();defer cfg.DB.Close()
+ vals,e:=cfg.ValidatorSet();require.NoError(t,e)
+ pk,peerKey:=secp256k1.GenPrivKey(),secp256k1.GenPrivKey()
+ owner,peer:=sdk.AccAddress(pk.PubKey().Address()),sdk.AccAddress(peerKey.PubKey().Address())
+ principal:=escrow.NativeDeposit();require.Equal(t,lock.NativeDepositUnits,principal.Amount.String())
+ funds:=sdk.NewCoin(lock.NativeDenom,principal.Amount.MulRaw(2))
+ extra:=sdk.NewInt64Coin(lock.NativeDenom,7)
+ state,e:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),vals,[]authtypes.GenesisAccount{authtypes.NewBaseAccount(owner,pk.PubKey(),0,0),authtypes.NewBaseAccount(peer,peerKey.PubKey(),1,0)},banktypes.Balance{Address:owner.String(),Coins:sdk.NewCoins(funds)},banktypes.Balance{Address:peer.String(),Coins:sdk.NewCoins(extra)})
+ require.NoError(t,e)
+ genesis,_:=loadProductionGenesis(t);state["pyramid"]=a.AppCodec().MustMarshalJSON(genesis)
+ raw,e:=json.Marshal(state);require.NoError(t,e)
+ start:=time.Unix(1700000000,0).UTC();params:=*simtestutil.DefaultConsensusParams
+ _,e=a.InitChain(&abci.RequestInitChain{ChainId:restoreChain,InitialHeight:1,Time:start,AppStateBytes:raw,ConsensusParams:&params});require.NoError(t,e)
+ _,e=a.FinalizeBlock(&abci.RequestFinalizeBlock{Height:1,Time:start,NextValidatorsHash:vals.Hash()});require.NoError(t,e)
+ _,e=a.Commit();require.NoError(t,e)
+ ctx,_:=a.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:2,Time:start}).CacheContext()
+ k,e:=escrow.NewNativeFixture(key,a.BankKeeper,restoreChain);require.NoError(t,e)
+ require.NoError(t,k.InitNativeFixture(ctx));require.Error(t,k.InitNativeFixture(ctx))
+ a.BankKeeper.AppendSendRestriction(k.Observe)
+ vault:=escrow.NativeVault(owner);require.NotEqual(t,escrow.Vault(owner),vault)
+ supply:=a.BankKeeper.GetSupply(ctx,lock.NativeDenom)
+ require.NoError(t,a.BankKeeper.SendCoins(ctx,peer,vault,sdk.NewCoins(extra)))
+ _,e=k.Eligible(ctx.WithBlockTime(start.Add(time.Duration(lock.Year)*time.Second)),owner);require.Error(t,e)
+ require.Error(t,a.BankKeeper.SendCoins(ctx,owner,vault,sdk.NewCoins(principal)))
+ require.Error(t,k.LockNative(ctx.WithChainID("wrong"),owner))
+ require.Error(t,k.LockNative(ctx,peer))
+ damaged:=k;damaged.Bank=nativeCitizenFaultBank{a.BankKeeper}
+ require.Error(t,damaged.LockNative(ctx,owner))
+ require.Equal(t,funds,a.BankKeeper.GetBalance(ctx,owner,lock.NativeDenom))
+ require.Equal(t,extra,a.BankKeeper.GetBalance(ctx,vault,lock.NativeDenom))
+ require.False(t,ctx.KVStore(key).Has(owner))
+ require.NoError(t,k.LockNative(ctx,owner))
+ require.Error(t,k.LockNative(ctx,owner))
+ require.Equal(t,principal.Amount.AddRaw(7),a.BankKeeper.GetBalance(ctx,vault,lock.NativeDenom).Amount)
+ require.Error(t,a.BankKeeper.SendCoins(ctx,vault,peer,sdk.NewCoins(extra)))
+ mature:=ctx.WithBlockTime(start.Add(time.Duration(lock.Year)*time.Second))
+ require.Error(t,k.Release(mature.WithBlockTime(mature.BlockTime().Add(-time.Second)),owner))
+ _,e=k.Eligible(mature,owner);require.NoError(t,e)
+ broken,_:=mature.CacheContext();broken.KVStore(key).Set(vault,peer)
+ _,e=k.Eligible(broken,owner);require.Error(t,e);require.Error(t,k.Release(broken,owner))
+ require.Error(t,damaged.Release(mature,owner))
+ _,e=k.Eligible(mature,owner);require.NoError(t,e)
+ require.NoError(t,k.Release(mature,owner));require.Error(t,k.Release(mature,owner))
+ require.Equal(t,funds,a.BankKeeper.GetBalance(mature,owner,lock.NativeDenom))
+ require.Equal(t,extra,a.BankKeeper.GetBalance(mature,vault,lock.NativeDenom))
+ require.Equal(t,supply,a.BankKeeper.GetSupply(mature,lock.NativeDenom))
+ require.NoError(t,k.LockNative(mature,owner))
+ _,e=k.Eligible(mature,owner);require.Error(t,e)
+ _,e=k.Eligible(mature.WithBlockTime(mature.BlockTime().Add(time.Duration(lock.Year)*time.Second)),owner);require.NoError(t,e)
+ require.Equal(t,sdkmath.NewInt(0),a.BankKeeper.GetBalance(mature,escrow.Vault(owner),lock.NativeDenom).Amount)
+ // Everything after the committed setup block is an unpublished cache.
+ committed:=a.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:1,Time:start})
+ require.False(t,committed.KVStore(key).Has(owner))
+ require.Equal(t,funds,a.BankKeeper.GetBalance(committed,owner,lock.NativeDenom))
+}

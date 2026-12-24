@@ -23,6 +23,7 @@ type Bank interface {
 type Keeper struct {
 	Key  *storetypes.KVStoreKey
 	Bank Bank
+	nativeChain string // explicit isolated native profile; legacy fixture stays unchanged
 }
 
 func Vault(owner sdk.AccAddress) sdk.AccAddress {
@@ -37,6 +38,7 @@ func Deposit() sdk.Coin {
 // so it requires the SDK transaction cache to roll back on later failure.
 // Unrelated transfers do not confer rights, even if sent to another vault.
 func (k Keeper) Observe(c context.Context, from, to sdk.AccAddress, coins sdk.Coins) (sdk.AccAddress, error) {
+	if k.nativeChain != "" { return k.nativeObserve(c,from,to,coins) }
 	ctx := sdk.UnwrapSDKContext(c)
 	kv := ctx.KVStore(k.Key)
 	if len(from) == 32 && kv.Has(from) {
@@ -63,6 +65,7 @@ func (k Keeper) Observe(c context.Context, from, to sdk.AccAddress, coins sdk.Co
 // Eligible requires both the recorded deposit and current bank coverage.
 // Excess transfers confer no additional duration, stake or voting rights.
 func (k Keeper) Eligible(ctx sdk.Context, owner sdk.AccAddress) (lock.History, error) {
+	if k.nativeChain != "" { return k.nativeEligible(ctx,owner) }
 	if len(owner) != 20 {
 		return lock.History{}, fmt.Errorf("invalid citizen address")
 	}
@@ -94,6 +97,7 @@ type refundKey struct{}
 // Release is called with the authenticated SDK signer. No alternate payee.
 // The bank restriction admits exactly the fixed refund in this cache.
 func (k Keeper) Release(ctx sdk.Context, owner sdk.AccAddress) error {
+	if k.nativeChain != "" { return k.nativeMove(ctx,owner,true) }
 	cache, publish := ctx.CacheContext()
 	if _, err := k.Eligible(cache, owner); err != nil {
 		return err
