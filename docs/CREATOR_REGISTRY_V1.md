@@ -239,3 +239,8 @@ Read-only `Store.ReviewProjectOrigin` derives original provenance from existing 
 ### K3.2B.3c — evidence review and consumption boundary (candidate)
 
 Signed funding and approval attestations bind exact launch terms, stable evidence references and observation heights to distinct host-configured independent reviewers. Signature verification is not a bank or finality proof. Review is read-only and repeatable. Actual single-use authorization must reuse existing factory receipt/history in an atomic Creator+factory transition with stable verified allocation identity and rollback. Legacy registrations cannot be assigned invented evidence. Preserve immutable origin pin as future native/EVM/NFT association, not a separate registry or permission. Detailed CI correction and open gates in masterplan.
+
+
+### K3.2B.3l — native public draft funding (isolated candidate)
+
+Dedicated authenticated SDK test handler `FundDraftFromSDK` transfers native uinpi via trusted BankKeeper and stores a versioned original observation in the existing Creator state in the same cache, checks exact bank deltas and unchanged supply. Derive stable allocation from signed SDK transaction bytes and position; unrelated transfers do not generate records. Later committed view `ReviewDraftFunding` matches original draft and trusted configuration. No independent proof of commitment, approval, launch, mint, production fee, recipient, refund or custody rights. Legacy absent-field encoding preserved; actual public-origin charter and atomic TokenFactory consumption still open. See masterplan for test evidence/limitations.

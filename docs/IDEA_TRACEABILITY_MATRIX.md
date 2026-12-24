@@ -989,3 +989,8 @@ Bounded offline routing over existing manifest/evidence IDs, dedup and preserved
 #### K3.2B.3k — studio workflow rehearsal and mandatory Python tests
 
 Bounded offline DAG compiler, pinned supplied fixture outcomes, failure propagation, network barriers, event risk report and visual graph data. No actual VM simulation or UI. Explicit CI discovery added for all five new Python suites; prior green repository runs not proof of those suite executions. Native public funding/admission P0 unchanged; no gate closure.
+
+
+#### K3.2B.3l — bank-backed public draft funding observation
+
+Baseline 626ac8b repository CI 4/4 and all 16 newly wired Python tests verified in actual logs; Funding Guard Go tests passed. Dedicated signed SDK fixture handler and real BankKeeper observation capture candidate, same-cache transfer/record, exact wallet draft and tx position, versioned Creator export/recovery; signed rollback/replay/snapshot regression authored. No production route, actual funds or public charter/consumption. Exact new CI pending.

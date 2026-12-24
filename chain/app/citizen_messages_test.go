@@ -53,6 +53,15 @@ type MsgManageCreatorProject struct {
  Kind string `protobuf:"bytes,3,opt,name=kind,proto3" json:"kind,omitempty"`
 }
 type CitizenResponse struct{}
+type MsgFundCreatorDraft struct {
+ Owner string `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
+ Name string `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+ Units string `protobuf:"bytes,3,opt,name=units,proto3" json:"units,omitempty"`
+}
+func(m *MsgFundCreatorDraft) Reset(){*m=MsgFundCreatorDraft{}}
+func(*MsgFundCreatorDraft) ProtoMessage(){}
+func(m *MsgFundCreatorDraft) String()string{return gogo.CompactTextString(m)}
+func(*MsgFundCreatorDraft) Descriptor()([]byte,[]int){return fixtureDescriptor,[]int{7}}
 
 func (m *MsgClaimSlot) Reset()                   { *m = MsgClaimSlot{} }
 func (*MsgClaimSlot) ProtoMessage()              {}
@@ -118,6 +127,11 @@ func init() {
 			InputType: proto.String("."+fixturePkg+".Msg"+name), OutputType: proto.String("."+fixturePkg+".CitizenResponse")})
 	}
 	fd.MessageType = append(fd.MessageType, &d.DescriptorProto{Name: proto.String("CitizenResponse")})
+ funding:=&d.DescriptorProto{Name:proto.String("MsgFundCreatorDraft"),Options:&d.MessageOptions{},
+  Field:[]*d.FieldDescriptorProto{field("owner",1,d.FieldDescriptorProto_TYPE_STRING),field("name",2,d.FieldDescriptorProto_TYPE_STRING),field("units",3,d.FieldDescriptorProto_TYPE_STRING)}}
+ proto.SetExtension(funding.Options,msgv1.E_Signer,[]string{"owner"})
+ fd.MessageType=append(fd.MessageType,funding)
+ svc.Method=append(svc.Method,&d.MethodDescriptorProto{Name:proto.String("FundCreatorDraft"),InputType:proto.String("."+fixturePkg+".MsgFundCreatorDraft"),OutputType:proto.String("."+fixturePkg+".CitizenResponse")})
 	raw, err := proto.Marshal(fd)
 	if err != nil { panic(err) }
 	var buf bytes.Buffer
@@ -132,6 +146,7 @@ func init() {
 	gogo.RegisterType((*MsgOpenCreatorProject)(nil), fixturePkg+".MsgOpenCreatorProject")
  gogo.RegisterType((*MsgStartCreatorProject)(nil), fixturePkg+".MsgStartCreatorProject")
  gogo.RegisterType((*MsgManageCreatorProject)(nil), fixturePkg+".MsgManageCreatorProject")
+ gogo.RegisterType((*MsgFundCreatorDraft)(nil),fixturePkg+".MsgFundCreatorDraft")
  gogo.RegisterFile(fixtureFile, fixtureDescriptor)
 }
 
@@ -189,7 +204,26 @@ func fixtureMethod(name string, newRequest func() sdk.Msg) grpc.MethodDesc {
 	}}
 }
 
-func (s fixtureServer) register(a *App) {
+type fixtureFundingHandler func(sdk.Context,sdk.AccAddress,string,string)error
+
+func fixtureFundingMethod(fund fixtureFundingHandler)grpc.MethodDesc{
+ return grpc.MethodDesc{MethodName:"FundCreatorDraft",Handler:func(server any,ctx context.Context,decode func(any)error,interceptor grpc.UnaryServerInterceptor)(any,error){
+  req:=new(MsgFundCreatorDraft)
+  if e:=decode(req);e!=nil{return nil,e}
+  call:=func(c context.Context,m any)(any,error){
+   if fund==nil{return nil,fmt.Errorf("draft funding fixture disabled")}
+   v:=m.(*MsgFundCreatorDraft)
+   owner,e:=sdk.AccAddressFromBech32(v.Owner);if e!=nil{return nil,e}
+   if len(owner)!=20||owner.String()!=v.Owner{return nil,fmt.Errorf("noncanonical draft funding owner")}
+   if e=fund(sdk.UnwrapSDKContext(c),owner,v.Name,v.Units);e!=nil{return nil,e}
+   return &CitizenResponse{},nil
+  }
+  if interceptor==nil{return call(ctx,req)}
+  return interceptor(ctx,req,&grpc.UnaryServerInfo{Server:server,FullMethod:"/"+fixturePkg+".Msg/FundCreatorDraft"},call)
+ }}
+}
+func (s fixtureServer) register(a *App) {s.registerWithFunding(a,nil)}
+func (s fixtureServer) registerWithFunding(a *App,fund fixtureFundingHandler) {
 	desc := &grpc.ServiceDesc{ServiceName: fixturePkg+".Msg", Metadata: fixtureFile, HandlerType: (*interface{})(nil),
 		Methods: []grpc.MethodDesc{
 			fixtureMethod("ClaimSlot", func() sdk.Msg { return new(MsgClaimSlot) }),
@@ -198,6 +232,7 @@ func (s fixtureServer) register(a *App) {
    fixtureMethod("OpenCreatorProject", func() sdk.Msg { return new(MsgOpenCreatorProject) }),
    fixtureMethod("StartCreatorProject", func() sdk.Msg { return new(MsgStartCreatorProject) }),
    fixtureMethod("ManageCreatorProject", func() sdk.Msg { return new(MsgManageCreatorProject) }),
+   fixtureFundingMethod(fund),
 		}}
 	msgservice.RegisterMsgServiceDesc(a.InterfaceRegistry(), desc)
 	a.MsgServiceRouter().RegisterService(desc, s)
