@@ -4724,3 +4724,30 @@ Add narrow ManageFundedProjectFromSDK to the existing creator Keeper and test-on
 Extend the existing signed native SDK lifecycle from 33 to 42 ABCI blocks. Explicit host-only pinned V2-to-V3 migration after committed height 33, subsequently persisted by blocks; not a signed migration or registered upgrade. Reject reused live slot and preserve migrated export on failure, open a second claim-linked project with the same already-funded Citizen vault, reject foreign signer and a two-action activation with late failure, activate both distinct projects, verify current funded exact-project token authority and reject mismatched denom, archive first while second stays eligible, preserve historical portfolio, fourth database image restore at height 39 and exact export equality. Refund principal after maturity, verify remaining project loses funded token authority, allow protective pause but reject resume without current custody. Native supply and account conservation throughout, both factory supplies zero, Pyramid Genesis unchanged. This is a signed ordinary SDK fixture using synthetic balances and advanced block times, not an actual public launch, native release chain or real contract deployment. Authored tests, fresh pinned CI required; no local execution claimed.
 
 Additional migration regression starts with existing archived V2 project and migrates exact archive history. Check retained per-slot cooldown, rejection one second before expiry, immediate separate mature-slot reservation, reuse of archived slot with fresh denomination at maturity, historical and live owner sets. No new product wait periods or numeric Citizen project quota. Preserve public project drafts without Citizen, proposed first independently approved self-funded launch, one Citizen lock for multiple projects, independently bounded personal credit and reward budgets. K3.2B.3 remains next: explicit non-claim public launch origin, independently authenticated funding/approval, actual atomic registration and lifetime count consumption; then K3.2B.4 qualified additional token registrations, signed TokenFactory lifecycle, project transaction provenance and credit integration. SC.1b isolated EVM dependency/build gate remains open; no go.mod change or runtime activation. All K2 policies remain unchanged. No live migration, actual funds, new mint or formal production acceptance.
+
+
+#### SC.1b — full pinned manifest inventory (24.12.2026, static evidence only)
+
+Baseline `b3082e3d689ba8888985f897d31357982de8278b`. A concurrent main update already added the K3.2B.2c signed multi-project and legacy archive regression candidate; do not duplicate that work. Prior b294ed0 CI completed 10/10; for 52d69b2, repository-checks completed 4/4 and Go-CI 51599152551 had 5/6 successful jobs, isolated AI/Pyramid checks still running at last inspection. New b3082e3 runs 51602058449 and 51602058510 initially in progress. This documentation-only batch does not assert their final results.
+
+Compared full `chain/go.mod` blob 27b289cfe69006a0425556c795aa2ea8ccfd76bc and pinned cosmos/evm revision 1c66b7619e68d300c69127c7db9697f4ace9eee9 go.mod blob 97ae0ec1561867c32f6ca1fc5eea1a456a7c5272. Parsed direct and indirect require blocks by module path: chain 326 entries, EVM 368, intersection 322, 100 shared version mismatches, 4 chain-only, 46 EVM-only. This is a declared manifest comparison, not resolved MVS graph, vulnerability scan or compile evidence.
+
+| Replacement path | Chain | Pinned EVM |
+|---|---|---|
+| github.com/bytedance/sonic | v1.15.4 | absent |
+| github.com/libp2p/go-libp2p | v0.50.0 | absent |
+| github.com/quic-go/webtransport-go | v0.13.0 | absent |
+| github.com/syndtr/goleveldb | v1.0.1-0.20210819022825-2ae1ddf74ef7 | identical |
+| github.com/99designs/keyring | absent | github.com/cosmos/keyring v1.2.0 |
+| github.com/ethereum/go-ethereum | absent | github.com/cosmos/go-ethereum v1.17.2-cosmos-0 |
+| github.com/gin-gonic/gin | absent | v1.9.1 |
+| github.com/tidwall/btree | absent | github.com/cosmos/btree v0.0.0-20250924232609-2c6195d95951 |
+
+Additional shared require differences: grpc v1.84.0 / v1.85.1; quic-go v0.62.0 / v0.60.0; webtransport-go v0.13.0 / v0.11.1; sonic v1.15.1 / v1.15.5 (chain replacement v1.15.4); confix v0.2.0-rc.4 / v0.1.2. Resolve and review all replacements explicitly in a disposable separate module; never silently inherit or remove existing chain pins.
+
+SC.1b acceptance sequence (existing requirement, no new IDs):
+1. Pin exact native and EVM source revisions and Go toolchain; use disposable working directory, no existing node home, no production dependency edits, no runtime registration.
+2. Resolve module graph and effective replacements; capture go.mod, go.sum, module graph, toolchain and build environment hashes; reject unreviewed drift. Compare reproducible candidate build outputs under equivalent environments.
+3. Run upstream and native regression suites, especially P2P/state sync, IBC, bank/denom precision, gas and state commitments; inspect all failures. Native supply and state invariants must remain unchanged before SC.2 integration can begin.
+
+No changes to chain/go.mod, no EVM build or dependency download performed in this batch, no runtime activation or release approval. SC.1b remains open. Next native priority: confirm exact latest CI, then K3.2B.3 public non-claim origin and authenticated atomic first launch, followed by K3.2B.4 current funded Citizen additional registrations. Preserve existing F/H, K2, L/LV, CA and SC gates. No live migration, actual funds, new mint or production permissions.
