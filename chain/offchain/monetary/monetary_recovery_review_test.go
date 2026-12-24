@@ -67,4 +67,5 @@ func TestMonetaryRecoveryCrossLedger(t *testing.T){
  reduced:=s;reduced.Supply.ExternalBurned="1";reduced.Supply.Actual=new(big.Int).Sub(projected.Net,big.NewInt(1)).String();reduced.Bank.Supply=reduced.Supply.Actual
  reduced.StakeBank=append([]TimeStakeSnapshot{},s.StakeBank...);reduced.StakeBank[0].Supply=reduced.Supply.Actual
  if x,e:=review(reduced);e!=nil||x.CheckpointHash==got.CheckpointHash{t.Fatal("external burn",x,e)}
+ checkFullRecovery(t,p,g,v,base,routes,stake,exchange,pin,roster,s)
 }
