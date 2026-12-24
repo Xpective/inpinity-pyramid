@@ -72,3 +72,47 @@ func TestFactoryLaunchHistoryAndAccess(t *testing.T){
  require.Error(t,k.ReviewNextLaunch(ctx,alice,true,true))
  _,e=k.ReviewLaunchHistory(ctx.WithChainID("wrong"),alice);require.Error(t,e)
 }
+
+
+// A factory registration nested in a caller-owned transaction cache is
+// visible only to that cache until publication. Discarding the outer cache
+// must discard both the record and its lifetime registration receipt.
+// This is the existing claim-linked fixture, not public launch admission
+// or a bank-backed funding allocation consumption test.
+func TestFactoryOuterLaunchCacheAndRecovery(t *testing.T) {
+ dir:=t.TempDir()
+ db,e:=dbm.NewGoLevelDB("atomic-launch",dir,nil);require.NoError(t,e)
+ k,b,_,ctx,ms:=open(t,db)
+ before,e:=k.ReviewLaunchHistory(ctx,alice);require.NoError(t,e);require.Empty(t,before.Registrations)
+ id:=operation(41)
+ abandoned,_:=ctx.CacheContext()
+ staged,e:=k.Register(abandoned,alice,id,"pitrone","pitrone");require.NoError(t,e)
+ got,e:=k.ReviewLaunchHistory(abandoned,alice);require.NoError(t,e);require.Len(t,got.Registrations,1)
+ require.Equal(t,staged,got.Registrations[0].State)
+ _,e=k.Operation(abandoned,id);require.NoError(t,e)
+ // Simulate a later stage failing: do not publish the outer cache.
+ _,e=k.State(ctx,denom);require.Error(t,e)
+ _,e=k.Operation(ctx,id);require.Error(t,e)
+ got,e=k.ReviewLaunchHistory(ctx,alice);require.NoError(t,e);require.Equal(t,before,got)
+ require.True(t,b.GetSupply(ctx,denom).IsZero())
+
+ outer,publish:=ctx.CacheContext()
+ registered,e:=k.Register(outer,alice,id,"pitrone","pitrone");require.NoError(t,e)
+ require.Equal(t,staged,registered)
+ _,e=k.Register(outer,alice,id,"pitrone","pitrone");require.Error(t,e)
+ _,e=k.Operation(ctx,id);require.Error(t,e)
+ publish()
+ after,e:=k.ReviewLaunchHistory(ctx,alice);require.NoError(t,e);require.Len(t,after.Registrations,1)
+ require.Equal(t,id,after.Registrations[0].Registration.Operation)
+ require.True(t,b.GetSupply(ctx,denom).IsZero())
+ commit:=ms.Commit();require.NoError(t,db.Close())
+
+ db,e=dbm.NewGoLevelDB("atomic-launch",dir,nil);require.NoError(t,e);defer db.Close()
+ k,b,_,ctx,ms=open(t,db);require.Equal(t,commit,ms.LastCommitID())
+ ctx=ctx.WithBlockHeight(2)
+ recovered,e:=k.ReviewLaunchHistory(ctx,alice);require.NoError(t,e);require.Equal(t,after,recovered)
+ _,e=k.Register(ctx,alice,id,"pitrone","pitrone");require.Error(t,e)
+ _,e=k.Register(ctx,alice,operation(42),"pitrone","pitrone");require.Error(t,e)
+ require.Error(t,k.ReviewNextLaunch(ctx,alice,true,true))
+ require.True(t,b.GetSupply(ctx,denom).IsZero())
+}

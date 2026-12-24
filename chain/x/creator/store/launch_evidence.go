@@ -25,16 +25,16 @@ type LaunchEvidenceStatement struct {
 	ObservedHeight uint64
 }
 
-func evidenceDigest(s string) bool {
-	b, err := hex.DecodeString(s)
-	return err == nil && len(b) == 32 && hex.EncodeToString(b) == s &&
+// Reuse the existing package digest format; launch references also reject zero.
+func validLaunchEvidenceDigest(s string) bool {
+	return evidenceDigest.MatchString(s) &&
 		s != "0000000000000000000000000000000000000000000000000000000000000000"
 }
 
 func (s LaunchEvidenceStatement) SignBytes() ([]byte, error) {
 	if s.Domain != LaunchEvidenceVersion ||
 		(s.Role != LaunchFundingRole && s.Role != LaunchApprovalRole) ||
-		!evidenceDigest(s.TermsPin) || !evidenceDigest(s.Reference) || s.ObservedHeight == 0 {
+		!validLaunchEvidenceDigest(s.TermsPin) || !validLaunchEvidenceDigest(s.Reference) || s.ObservedHeight == 0 {
 		return nil, fmt.Errorf("invalid launch evidence statement")
 	}
 	return json.Marshal(s)
