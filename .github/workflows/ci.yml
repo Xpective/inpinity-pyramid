@@ -104,6 +104,11 @@ jobs:
           python -B -m unittest discover -s chain/scripts -p test_witness_external.py -v
           python -B -m unittest discover -s chain/scripts -p test_event_index.py -v
           python -B -m unittest discover -s chain/scripts -p test_contract_event_reader.py -v
+          python -B -m unittest discover -s chain/scripts -p test_project_compatibility.py -v
+          python -B -m unittest discover -s chain/scripts -p test_project_multichain.py -v
+          python -B -m unittest discover -s chain/scripts -p test_transaction_evidence.py -v
+          python -B -m unittest discover -s chain/scripts -p test_multichain_event_router.py -v
+          python -B -m unittest discover -s chain/scripts -p test_contract_composer.py -v
           python -B -m unittest discover -s chain/scripts -p test_relay_journal.py -v
           python -B -m unittest discover -s chain/scripts -p test_relay_ci_import.py -v
           python -B -m unittest discover -s chain/scripts -p test_relay_fixture_journal.py -v

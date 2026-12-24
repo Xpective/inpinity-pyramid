@@ -984,3 +984,8 @@ Detached dual native/Solana key proof with exact project/network/nonce/expiry ch
 #### K3.2B.3j — event router / finality boundary / interaction graph
 
 Bounded offline routing over existing manifest/evidence IDs, dedup and preserved divergent revisions, network-scoped declared graph edges, explicit checkpoint/model comparison without proof. Authored tests, full CI pending; no verified external finality or interactions, no new authority. Native funding/public admission P0 unchanged.
+
+
+#### K3.2B.3k — studio workflow rehearsal and mandatory Python tests
+
+Bounded offline DAG compiler, pinned supplied fixture outcomes, failure propagation, network barriers, event risk report and visual graph data. No actual VM simulation or UI. Explicit CI discovery added for all five new Python suites; prior green repository runs not proof of those suite executions. Native public funding/admission P0 unchanged; no gate closure.

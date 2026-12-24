@@ -229,3 +229,8 @@ Native/Solana dual-signature challenge candidate in Creator store; external wall
 ### Multichain event routing and finality boundary (SC.5 / SC.7 / H9)
 
 Offline `multichain_event_router.py` consumes pinned manifest, observations and declared trust profiles through existing adapters, preserving stable event IDs and all divergent variants. Graph edges remain declarations, not ownership or decoded execution evidence. Explicit CometBFT/Ethereum PoS/rollup/Solana trust models yield checkpoint consistency and missing-verifier requirements only. IBC adds packet/client evidence requirements. No finality or settlement from checkpoint equality, no second economic identity or persistent event store; actual network-specific proof integration and runtime adapters follow. See masterplan K3.2B.3j.
+
+
+### Visual Contract Composer candidate (SC.3–SC.5 / H9)
+
+Offline `contract_composer.py` compiles a bounded pinned DAG over existing multichain project components and exact interface references. Separate pinned fixture outcomes rehearse dependency failure propagation; cross-network edges always form non-atomic barriers. Event risk analysis reuses existing router and keeps all execution/finality/authority flags false. Graph read model is future UI input, not a visual editor or VM. Actual compiler/ABI/IDL, runtime sandbox, transaction preview and wallet consent remain required. See masterplan K3.2B.3k and explicit Python CI suite coverage.
