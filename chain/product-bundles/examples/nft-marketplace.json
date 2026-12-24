@@ -1,0 +1,136 @@
+{
+  "bindings": {
+    "market": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/market",
+    "nft": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/nft",
+    "payment": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/payment"
+  },
+  "manifest": {
+    "components": [
+      {
+        "artifact": "911d401f0329bcbd4b6241f40c8b548537365800c87857248306496effcc5236",
+        "id": "nft",
+        "interface": "0048aea5bdab6d3dc19afdc0435b4fdd623f9f0b3ec9548fc4b6a15e56464d9e",
+        "kind": "nft",
+        "locator": "0x0000000000000000000000000000000000000001",
+        "network": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd",
+        "version": "fixture-v1"
+      },
+      {
+        "artifact": "14349ffe8bbd5e127f15ecbbbaa9a6e27d1b2ba23d31f49d493109e8d31a17a2",
+        "id": "market",
+        "interface": "84863870df03d2e2c086b351576458f7f4c535507b98648e1f0616fbcab366d8",
+        "kind": "contract",
+        "locator": "0x0000000000000000000000000000000000000002",
+        "network": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd",
+        "version": "fixture-v1"
+      },
+      {
+        "artifact": "7319f0d3b3e94e5c28644d1537fc06f0b237a7e13585fca77fd9990e4f52bbb8",
+        "id": "payment",
+        "interface": "fbd247c771f782ad5adb4fcc0c38d111a45b0644ce2193e9d67164ae63747fc8",
+        "kind": "token",
+        "locator": "0x0000000000000000000000000000000000000003",
+        "network": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd",
+        "version": "fixture-v1"
+      }
+    ],
+    "dependencies": [
+      {
+        "caller": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/market",
+        "evidence_pin": "",
+        "kind": "local",
+        "target": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/nft"
+      },
+      {
+        "caller": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/market",
+        "evidence_pin": "",
+        "kind": "local",
+        "target": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/payment"
+      }
+    ],
+    "networks": [
+      {
+        "capabilities": [
+          "bank-read",
+          "event-read",
+          "module-read"
+        ],
+        "capability_pin": "0f80c5dc24f7bff73b920cbb203081516278d46c2c6d468ed13843e1a77fa4ec",
+        "family": "cosmos",
+        "genesis_hash": "d58aa6046349219aabb91532261911f43dda4d9ca40e953864ad6439ef5da07f",
+        "reference": "inpinity-fixture-1",
+        "runtime_version": "fixture-v1"
+      },
+      {
+        "capabilities": [
+          "contract-read",
+          "event-read"
+        ],
+        "capability_pin": "0069ff1737563ec2ae302ff7de68a26be5756ce7c4203a459e1e9476a25bea30",
+        "family": "evm",
+        "genesis_hash": "92373961b30d844e0acc275d0de461cb24909f389716d9b1f46135a7cc627adf",
+        "reference": "31337",
+        "runtime_version": "fixture-v1"
+      }
+    ],
+    "origin_network": "587ac00e32cc127878df2cac62ba178281280edbc36b57a59b935b9f32ac252c",
+    "origin_pin": "6c4a727aa7d811fb1985dfeb94650795e7fe380f5521fbe10fa5f37007108cce",
+    "schema": "inpinity.project-compatibility.study.v2"
+  },
+  "mode": "offline-draft",
+  "profiles": {
+    "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/market": {
+      "abi_sha256": "a9c7b2d5df8e44e0ece5a42d8394ca6df105ecf49fbe72e061a513173715ab06",
+      "artifact_pin": "14349ffe8bbd5e127f15ecbbbaa9a6e27d1b2ba23d31f49d493109e8d31a17a2",
+      "code_sha256": "722d4000ea8d4423e65b244f35f8cf8f5681ba56bd8e85732ab627b115b6cba2",
+      "inputs": {
+        "item_id": {
+          "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/nft",
+          "decimals": 0,
+          "type": "uint256",
+          "unit": "nft-id"
+        },
+        "price": {
+          "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/payment",
+          "decimals": 18,
+          "type": "uint256",
+          "unit": "token"
+        }
+      },
+      "interface_pin": "84863870df03d2e2c086b351576458f7f4c535507b98648e1f0616fbcab366d8",
+      "outputs": {}
+    },
+    "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/nft": {
+      "abi_sha256": "5365da0702f19b2583ddab7562712392d9dcbd23891fc1a94b636035f44ae856",
+      "artifact_pin": "911d401f0329bcbd4b6241f40c8b548537365800c87857248306496effcc5236",
+      "code_sha256": "9a94b71ac5afb2e1b9d78186cc52de5d8b08d0efb743f7154d5ebda58836fe63",
+      "inputs": {},
+      "interface_pin": "0048aea5bdab6d3dc19afdc0435b4fdd623f9f0b3ec9548fc4b6a15e56464d9e",
+      "outputs": {
+        "item_id": {
+          "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/nft",
+          "decimals": 0,
+          "type": "uint256",
+          "unit": "nft-id"
+        }
+      }
+    },
+    "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/payment": {
+      "abi_sha256": "0c7fe53b70f9b69b1a98d5442dfe8579533576959d23757509cdc8a4c1ae385c",
+      "artifact_pin": "7319f0d3b3e94e5c28644d1537fc06f0b237a7e13585fca77fd9990e4f52bbb8",
+      "code_sha256": "9ebba7028f17c87f957936339faa384077644c79eb0735479df14f5b1bc1f46a",
+      "inputs": {},
+      "interface_pin": "fbd247c771f782ad5adb4fcc0c38d111a45b0644ce2193e9d67164ae63747fc8",
+      "outputs": {
+        "amount": {
+          "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/payment",
+          "decimals": 18,
+          "type": "uint256",
+          "unit": "token"
+        }
+      }
+    }
+  },
+  "schema": "inpinity.product-bundle.study.v1",
+  "template": "nft-marketplace"
+}

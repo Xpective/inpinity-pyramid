@@ -1,0 +1,136 @@
+{
+  "bindings": {
+    "asset_in": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset_in",
+    "asset_out": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset_out",
+    "pool": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/pool"
+  },
+  "manifest": {
+    "components": [
+      {
+        "artifact": "670c0cfd41535197e9578504196038797b42d0b6db533ec63a792f84c62730c4",
+        "id": "asset_in",
+        "interface": "38e67b2c74988c193b35475dad70bd35b2bd0f808902accb9e30686af0cd2512",
+        "kind": "token",
+        "locator": "0x0000000000000000000000000000000000000001",
+        "network": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd",
+        "version": "fixture-v1"
+      },
+      {
+        "artifact": "158e8daf34124844682eaa7d2bb76222ecbad2ee2f730e70f3d846ca65dc9163",
+        "id": "asset_out",
+        "interface": "ed58e569810d59ab371f7cdf87bbf8f985148d9fdcd6da16117108916bb679e3",
+        "kind": "token",
+        "locator": "0x0000000000000000000000000000000000000002",
+        "network": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd",
+        "version": "fixture-v1"
+      },
+      {
+        "artifact": "1414b703cb16c741199e4831ffbd4bf26b5b13b70050b053fba58bb250f3f673",
+        "id": "pool",
+        "interface": "8dd32fca2b19106bf5c549ac6bfe8a55b1d7b5babd1384f378c6a7935787ba92",
+        "kind": "contract",
+        "locator": "0x0000000000000000000000000000000000000003",
+        "network": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd",
+        "version": "fixture-v1"
+      }
+    ],
+    "dependencies": [
+      {
+        "caller": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/pool",
+        "evidence_pin": "",
+        "kind": "local",
+        "target": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset_in"
+      },
+      {
+        "caller": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/pool",
+        "evidence_pin": "",
+        "kind": "local",
+        "target": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset_out"
+      }
+    ],
+    "networks": [
+      {
+        "capabilities": [
+          "bank-read",
+          "event-read",
+          "module-read"
+        ],
+        "capability_pin": "0f80c5dc24f7bff73b920cbb203081516278d46c2c6d468ed13843e1a77fa4ec",
+        "family": "cosmos",
+        "genesis_hash": "d58aa6046349219aabb91532261911f43dda4d9ca40e953864ad6439ef5da07f",
+        "reference": "inpinity-fixture-1",
+        "runtime_version": "fixture-v1"
+      },
+      {
+        "capabilities": [
+          "contract-read",
+          "event-read"
+        ],
+        "capability_pin": "0069ff1737563ec2ae302ff7de68a26be5756ce7c4203a459e1e9476a25bea30",
+        "family": "evm",
+        "genesis_hash": "92373961b30d844e0acc275d0de461cb24909f389716d9b1f46135a7cc627adf",
+        "reference": "31337",
+        "runtime_version": "fixture-v1"
+      }
+    ],
+    "origin_network": "587ac00e32cc127878df2cac62ba178281280edbc36b57a59b935b9f32ac252c",
+    "origin_pin": "ececbfaa46d42bd397a4e7af0fcebc3dd4c0a1a11dde00bb1e8af1c6066459a0",
+    "schema": "inpinity.project-compatibility.study.v2"
+  },
+  "mode": "offline-draft",
+  "profiles": {
+    "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset_in": {
+      "abi_sha256": "ee493620af0c68f391e5fd1aef6e87e336c23a2dcaa52ffa2b27974254efeb7e",
+      "artifact_pin": "670c0cfd41535197e9578504196038797b42d0b6db533ec63a792f84c62730c4",
+      "code_sha256": "8e0cdca1f5c3ae63f65d348b4d49eadb4ca7110a0898d56d0acd9b19b0c86eaf",
+      "inputs": {},
+      "interface_pin": "38e67b2c74988c193b35475dad70bd35b2bd0f808902accb9e30686af0cd2512",
+      "outputs": {
+        "amount": {
+          "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset_in",
+          "decimals": 18,
+          "type": "uint256",
+          "unit": "token"
+        }
+      }
+    },
+    "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset_out": {
+      "abi_sha256": "37580fbe0becca2afdb1f5b7e738d132e410a72702af745db388014d0d94c7e9",
+      "artifact_pin": "158e8daf34124844682eaa7d2bb76222ecbad2ee2f730e70f3d846ca65dc9163",
+      "code_sha256": "92d319aa50285a5f02faf00da8f1e6d0149a8ea2e19b8f2b50ed22eecd12a809",
+      "inputs": {},
+      "interface_pin": "ed58e569810d59ab371f7cdf87bbf8f985148d9fdcd6da16117108916bb679e3",
+      "outputs": {
+        "amount": {
+          "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset_out",
+          "decimals": 18,
+          "type": "uint256",
+          "unit": "token"
+        }
+      }
+    },
+    "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/pool": {
+      "abi_sha256": "8eff45d9e19c737a113adb5a80ebda6987188a62e1188eff6a6989594636fdff",
+      "artifact_pin": "1414b703cb16c741199e4831ffbd4bf26b5b13b70050b053fba58bb250f3f673",
+      "code_sha256": "421a2fbb534f9ac49a3a200e9262db2fea62400b8776abbceaf2341dc96ff489",
+      "inputs": {
+        "amount_in": {
+          "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset_in",
+          "decimals": 18,
+          "type": "uint256",
+          "unit": "token"
+        },
+        "minimum_out": {
+          "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset_out",
+          "decimals": 18,
+          "type": "uint256",
+          "unit": "token"
+        }
+      },
+      "interface_pin": "8dd32fca2b19106bf5c549ac6bfe8a55b1d7b5babd1384f378c6a7935787ba92",
+      "outputs": {}
+    }
+  },
+  "schema": "inpinity.product-bundle.study.v1",
+  "template": "dex-quote"
+}

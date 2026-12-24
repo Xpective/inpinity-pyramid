@@ -1,0 +1,7 @@
+# Product Guardian — detached study
+
+- Stable product identity derives from the existing origin network and origin pin, not contract addresses; version history binds manifest and profile pins. No second registry. Host authentication and completeness remain necessary.
+- EVM event automation uses the existing gateway and only creates reviewable intents for host-evidence-relative finalized events matching chain, genesis, emitter and topic. Stable rule IDs are retained across revisions; the detached candidate ledger reserves a cumulative fee budget and rejects duplicate events. Budget and consumed keys must be durably committed atomically before an actual executor can exist.
+- Guardian stops the proposed product batch on pause, divergence, stale revision, target fingerprint mismatch, capacity or insufficient budget. No actual chain, contract, wallet or funds are frozen. No auto-resume, no signing, no calldata or cross-chain execution.
+- Current fee units are synthetic integer reservation units, not an actual asset denomination or gas estimate. Budget resets, stable rule-ID enforcement, authenticated state, asset-scoped fee escrow, durable outbox and independent finality verification are future P0 work. A self-computed digest is not authorization.
+- No production gate closed. Existing creator admission (first project without Citizen; additional launches subject to Citizen), monetary constraints and no-live-migration rule remain unchanged.

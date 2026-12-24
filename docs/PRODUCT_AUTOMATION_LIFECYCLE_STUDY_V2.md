@@ -1,0 +1,9 @@
+# Automation lifecycle study V2
+
+Adds an opt-in V2 local SQLite schema using the same product identity, policy, event rules and proposal delegation as V1. No V1 migration or execution route is installed. V1 reserve refuses the V2 schema.
+
+Reservation (proposed intent and reserved budget in one transaction) → approved → submitted → confirmed → settled. Pre-submission cancellation and independently evidenced failed submissions are terminal. Unknown submission keeps the whole reservation. Actual fee is charged only at terminal reconciliation; unused reservation becomes available, never a new token mint. Replay keys are retained even on cancellation. One transaction hash per intent in this conservative study. No automatic retries.
+
+Each mutation requires the latest independently retained checkpoint pin, binding configuration, intent bodies and the ordered journal. Local rehashing, partial deletion and restoration of an older DB are rejected relative to the latest external pin. If both DB and external pin are rolled back the local check cannot detect it. There is no external signer, monotonic checkpoint service or authenticated consensus proof here. A crash between commit and publication of the next external pin fails closed; explicit authenticated reconciliation is required. Do not recover by trusting a digest calculated from the suspect database. Host evidence must authenticate action, transaction, network, fee, status and authority independently; no transaction broadcast, key management, bank custody, real fee settlement or automated approval.
+
+Bounded full replay (1024 intents, 8192 journal entries); not a production scalable or consensus ledger. Preserve existing P0 and production gates. Next: durable externally anchored checkpoint publication, authenticated receipts and bounded incremental replay. No live activation.

@@ -183,6 +183,11 @@ jobs:
           python -B -m unittest discover -s chain/scripts -p test_research_protocol.py -v
           python -B -m unittest discover -s chain/scripts -p test_research_arithmetic.py -v
           python -B -m unittest discover -s chain/scripts -p test_canonical_work_benchmark.py -v
+      - name: Offline Product Studio and Community Library regression
+        run: |
+          python -B -m unittest discover -s chain/scripts -p 'test_contract*.py' -v
+          python -B -m unittest discover -s chain/scripts -p test_event_finality_gateway.py -v
+          node chain/product-bundles/sdk/test.mjs
       - name: Synthetic liquidity candidate tests
         run: python -B -m unittest discover -s chain/scripts -p test_liquidity_study.py -v
 

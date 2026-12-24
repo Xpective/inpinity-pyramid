@@ -1,0 +1,99 @@
+{
+  "bindings": {
+    "governor": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/governor",
+    "voting_asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/voting_asset"
+  },
+  "manifest": {
+    "components": [
+      {
+        "artifact": "749b228568ff840d1fc8f8958d23f2936bca2dfbb4fc82a7843654044bf2af8c",
+        "id": "voting_asset",
+        "interface": "7845d2c478a74bee2f8487652a53988545489f4836c8e6f45972ce46bdac8e30",
+        "kind": "token",
+        "locator": "0x0000000000000000000000000000000000000001",
+        "network": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd",
+        "version": "fixture-v1"
+      },
+      {
+        "artifact": "79132b99d240987af08824d309e93e13bc40b8696fe3320f7eee1dfd1bc30b75",
+        "id": "governor",
+        "interface": "1a50e3cce310f23273fb5ef8ea9e27586b38deeeb07052cc760062e26b79b128",
+        "kind": "contract",
+        "locator": "0x0000000000000000000000000000000000000002",
+        "network": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd",
+        "version": "fixture-v1"
+      }
+    ],
+    "dependencies": [
+      {
+        "caller": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/governor",
+        "evidence_pin": "",
+        "kind": "local",
+        "target": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/voting_asset"
+      }
+    ],
+    "networks": [
+      {
+        "capabilities": [
+          "bank-read",
+          "event-read",
+          "module-read"
+        ],
+        "capability_pin": "0f80c5dc24f7bff73b920cbb203081516278d46c2c6d468ed13843e1a77fa4ec",
+        "family": "cosmos",
+        "genesis_hash": "d58aa6046349219aabb91532261911f43dda4d9ca40e953864ad6439ef5da07f",
+        "reference": "inpinity-fixture-1",
+        "runtime_version": "fixture-v1"
+      },
+      {
+        "capabilities": [
+          "contract-read",
+          "event-read"
+        ],
+        "capability_pin": "0069ff1737563ec2ae302ff7de68a26be5756ce7c4203a459e1e9476a25bea30",
+        "family": "evm",
+        "genesis_hash": "92373961b30d844e0acc275d0de461cb24909f389716d9b1f46135a7cc627adf",
+        "reference": "31337",
+        "runtime_version": "fixture-v1"
+      }
+    ],
+    "origin_network": "587ac00e32cc127878df2cac62ba178281280edbc36b57a59b935b9f32ac252c",
+    "origin_pin": "8208751532f653034cd94bd17371546ea42bb8f4dcfcc543e720ce1da8e54187",
+    "schema": "inpinity.project-compatibility.study.v2"
+  },
+  "mode": "offline-draft",
+  "profiles": {
+    "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/governor": {
+      "abi_sha256": "fc3377259eb38851497566da74a7e18af91a199be038b73efc8ccfe8f3a65b50",
+      "artifact_pin": "79132b99d240987af08824d309e93e13bc40b8696fe3320f7eee1dfd1bc30b75",
+      "code_sha256": "67f910cdc384200a3a6f8d3b7cbfe3dc4f251eb26d1545515ab5fab1e484026d",
+      "inputs": {
+        "voting_power": {
+          "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/voting_asset",
+          "decimals": 18,
+          "type": "uint256",
+          "unit": "token"
+        }
+      },
+      "interface_pin": "1a50e3cce310f23273fb5ef8ea9e27586b38deeeb07052cc760062e26b79b128",
+      "outputs": {}
+    },
+    "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/voting_asset": {
+      "abi_sha256": "36b6f43300b639f608d177c9ae255ad5c05b47e6504cfbc209078a6c27f34155",
+      "artifact_pin": "749b228568ff840d1fc8f8958d23f2936bca2dfbb4fc82a7843654044bf2af8c",
+      "code_sha256": "66a6d39d95cd838654ec9d1e9766e562f779a029d5644c6443bbeda64f9284ed",
+      "inputs": {},
+      "interface_pin": "7845d2c478a74bee2f8487652a53988545489f4836c8e6f45972ce46bdac8e30",
+      "outputs": {
+        "voting_power": {
+          "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/voting_asset",
+          "decimals": 18,
+          "type": "uint256",
+          "unit": "token"
+        }
+      }
+    }
+  },
+  "schema": "inpinity.product-bundle.study.v1",
+  "template": "dao-governance"
+}

@@ -1,0 +1,137 @@
+{
+  "bindings": {
+    "forge": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/forge",
+    "items": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/items",
+    "resources": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/resources"
+  },
+  "manifest": {
+    "components": [
+      {
+        "artifact": "14e9f54e8b7596552be2dfc66882c04d5d3db0b982df1331d4095b7e92b69cdb",
+        "id": "resources",
+        "interface": "e873a889a7968f04c65e6cf44f6d874d974b4e01dff8df26b8f44273f28acbf1",
+        "kind": "contract",
+        "locator": "0x0000000000000000000000000000000000000001",
+        "network": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd",
+        "version": "fixture-v1"
+      },
+      {
+        "artifact": "0eb2b09bfde441751f321f51855e4495f37a90fc2261291ddf9bbf8a240d7bd4",
+        "id": "forge",
+        "interface": "bf0ba9cfac68141503e2eaf82f36c6d592634faf4656d55c23b3fe73a067a2a5",
+        "kind": "contract",
+        "locator": "0x0000000000000000000000000000000000000002",
+        "network": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd",
+        "version": "fixture-v1"
+      },
+      {
+        "artifact": "576c3c043153c70ccc87ef63b4045a86cbbd5084febbc4d227ae608532d9d21d",
+        "id": "items",
+        "interface": "a9460e7a2d5bc810afeaa7936522a2203c2bf0b2abdba77f81ff780ac64cf6e8",
+        "kind": "nft",
+        "locator": "0x0000000000000000000000000000000000000003",
+        "network": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd",
+        "version": "fixture-v1"
+      }
+    ],
+    "dependencies": [
+      {
+        "caller": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/forge",
+        "evidence_pin": "",
+        "kind": "local",
+        "target": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/resources"
+      },
+      {
+        "caller": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/items",
+        "evidence_pin": "",
+        "kind": "local",
+        "target": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/forge"
+      }
+    ],
+    "networks": [
+      {
+        "capabilities": [
+          "bank-read",
+          "event-read",
+          "module-read"
+        ],
+        "capability_pin": "0f80c5dc24f7bff73b920cbb203081516278d46c2c6d468ed13843e1a77fa4ec",
+        "family": "cosmos",
+        "genesis_hash": "d58aa6046349219aabb91532261911f43dda4d9ca40e953864ad6439ef5da07f",
+        "reference": "inpinity-fixture-1",
+        "runtime_version": "fixture-v1"
+      },
+      {
+        "capabilities": [
+          "contract-read",
+          "event-read"
+        ],
+        "capability_pin": "0069ff1737563ec2ae302ff7de68a26be5756ce7c4203a459e1e9476a25bea30",
+        "family": "evm",
+        "genesis_hash": "92373961b30d844e0acc275d0de461cb24909f389716d9b1f46135a7cc627adf",
+        "reference": "31337",
+        "runtime_version": "fixture-v1"
+      }
+    ],
+    "origin_network": "587ac00e32cc127878df2cac62ba178281280edbc36b57a59b935b9f32ac252c",
+    "origin_pin": "9aa92dd84457ca67fd7003c9df9c1e7999a951d5be29f06a60d510ca4d5f4fee",
+    "schema": "inpinity.project-compatibility.study.v2"
+  },
+  "mode": "offline-draft",
+  "profiles": {
+    "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/forge": {
+      "abi_sha256": "7179f8338545d30f4708ba71c1eb317393696e1422ba817a76fad33528e79990",
+      "artifact_pin": "0eb2b09bfde441751f321f51855e4495f37a90fc2261291ddf9bbf8a240d7bd4",
+      "code_sha256": "77a43de999376434f66ee62332923f8c11c4a1195366d216ceed5b32e0dc23cf",
+      "inputs": {
+        "resources": {
+          "asset": "",
+          "decimals": 0,
+          "type": "uint256",
+          "unit": "raw"
+        }
+      },
+      "interface_pin": "bf0ba9cfac68141503e2eaf82f36c6d592634faf4656d55c23b3fe73a067a2a5",
+      "outputs": {
+        "item_id": {
+          "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/items",
+          "decimals": 0,
+          "type": "uint256",
+          "unit": "nft-id"
+        }
+      }
+    },
+    "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/items": {
+      "abi_sha256": "99193ebb95176b4cff52a7f77e5ab7cb2843b96abc1823730ed0a304fe76bfb3",
+      "artifact_pin": "576c3c043153c70ccc87ef63b4045a86cbbd5084febbc4d227ae608532d9d21d",
+      "code_sha256": "81eaefea0f3633b26a581b5a7f9ee4eb6f926b0f895a9b158bdfe14136b76886",
+      "inputs": {
+        "item_id": {
+          "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/items",
+          "decimals": 0,
+          "type": "uint256",
+          "unit": "nft-id"
+        }
+      },
+      "interface_pin": "a9460e7a2d5bc810afeaa7936522a2203c2bf0b2abdba77f81ff780ac64cf6e8",
+      "outputs": {}
+    },
+    "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/resources": {
+      "abi_sha256": "e25e78d4c0154c198b08d66309410d3618d4a107dd32f301c0bd91f0e752d399",
+      "artifact_pin": "14e9f54e8b7596552be2dfc66882c04d5d3db0b982df1331d4095b7e92b69cdb",
+      "code_sha256": "9a2bd0a0e6f6f7c04c868c12309778e4290966895e389cd6dc33c7a035a51b09",
+      "inputs": {},
+      "interface_pin": "e873a889a7968f04c65e6cf44f6d874d974b4e01dff8df26b8f44273f28acbf1",
+      "outputs": {
+        "available": {
+          "asset": "",
+          "decimals": 0,
+          "type": "uint256",
+          "unit": "raw"
+        }
+      }
+    }
+  },
+  "schema": "inpinity.product-bundle.study.v1",
+  "template": "game-crafting"
+}

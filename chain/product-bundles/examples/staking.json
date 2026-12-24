@@ -1,0 +1,99 @@
+{
+  "bindings": {
+    "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset",
+    "vault": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/vault"
+  },
+  "manifest": {
+    "components": [
+      {
+        "artifact": "1df68caee266d2c76f624adfa8b2890d2f566c5d110f6c16f82cf473441aad6a",
+        "id": "asset",
+        "interface": "b380545b2fdd97922f615f2b35f829cd1fff7af9d09df5f435ad9b586931bda8",
+        "kind": "token",
+        "locator": "0x0000000000000000000000000000000000000001",
+        "network": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd",
+        "version": "fixture-v1"
+      },
+      {
+        "artifact": "83269723758de06471628467acfcbd9eb5e6c72f49f5e7b3b336a87da0659b8b",
+        "id": "vault",
+        "interface": "a642f82b2c92790070b3d4735124941785d9611a37517609469aae3b77fd3326",
+        "kind": "contract",
+        "locator": "0x0000000000000000000000000000000000000002",
+        "network": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd",
+        "version": "fixture-v1"
+      }
+    ],
+    "dependencies": [
+      {
+        "caller": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/vault",
+        "evidence_pin": "",
+        "kind": "local",
+        "target": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset"
+      }
+    ],
+    "networks": [
+      {
+        "capabilities": [
+          "bank-read",
+          "event-read",
+          "module-read"
+        ],
+        "capability_pin": "0f80c5dc24f7bff73b920cbb203081516278d46c2c6d468ed13843e1a77fa4ec",
+        "family": "cosmos",
+        "genesis_hash": "d58aa6046349219aabb91532261911f43dda4d9ca40e953864ad6439ef5da07f",
+        "reference": "inpinity-fixture-1",
+        "runtime_version": "fixture-v1"
+      },
+      {
+        "capabilities": [
+          "contract-read",
+          "event-read"
+        ],
+        "capability_pin": "0069ff1737563ec2ae302ff7de68a26be5756ce7c4203a459e1e9476a25bea30",
+        "family": "evm",
+        "genesis_hash": "92373961b30d844e0acc275d0de461cb24909f389716d9b1f46135a7cc627adf",
+        "reference": "31337",
+        "runtime_version": "fixture-v1"
+      }
+    ],
+    "origin_network": "587ac00e32cc127878df2cac62ba178281280edbc36b57a59b935b9f32ac252c",
+    "origin_pin": "5c85ee8de608b38de05291d893a82bbb6b9bf52d3bcb5f4267c29c8d96a73a47",
+    "schema": "inpinity.project-compatibility.study.v2"
+  },
+  "mode": "offline-draft",
+  "profiles": {
+    "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset": {
+      "abi_sha256": "872bed78059fb2273ddd0f3c9a9ccaed134be724bc90507f94abac173d182ba1",
+      "artifact_pin": "1df68caee266d2c76f624adfa8b2890d2f566c5d110f6c16f82cf473441aad6a",
+      "code_sha256": "282d818034fb84db7fdede70699b985fb90e994958ca9d9d0e8405fb362cf6ae",
+      "inputs": {},
+      "interface_pin": "b380545b2fdd97922f615f2b35f829cd1fff7af9d09df5f435ad9b586931bda8",
+      "outputs": {
+        "amount": {
+          "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset",
+          "decimals": 18,
+          "type": "uint256",
+          "unit": "token"
+        }
+      }
+    },
+    "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/vault": {
+      "abi_sha256": "ba74da498bf9febec8119a169d2db97d8c15a45dbfcf2d0878ee8a5b83f0b623",
+      "artifact_pin": "83269723758de06471628467acfcbd9eb5e6c72f49f5e7b3b336a87da0659b8b",
+      "code_sha256": "26e3a7ef35f7e9c8d79b63b9fd0e4f11987fe165ea25235a1351df974dd4c072",
+      "inputs": {
+        "deposit_amount": {
+          "asset": "d11b5e71d6d21cd985a90b264515207a822c786b7bca4870d28e5c285dcb08bd/asset",
+          "decimals": 18,
+          "type": "uint256",
+          "unit": "token"
+        }
+      },
+      "interface_pin": "a642f82b2c92790070b3d4735124941785d9611a37517609469aae3b77fd3326",
+      "outputs": {}
+    }
+  },
+  "schema": "inpinity.product-bundle.study.v1",
+  "template": "staking"
+}
