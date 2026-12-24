@@ -96,7 +96,17 @@ func TestSignedNativeCitizenCustodyRecovery(t *testing.T) {
  fail:=func(h int64,at time.Time,bz []byte){t.Helper();require.NotZero(t,step(h,at,bz)[0].Code)}
  success:=func(h int64,at time.Time,bz []byte){t.Helper();out:=step(h,at,bz)[0];require.Zero(t,out.Code,out.Log)}
  at:=func(n int64)time.Time{return start.Add(time.Duration(n)*time.Second)}
- fail(2,at(2),tx(deposit,deposit))
+ // A wallet with no Citizen history may start a project immediately.
+ peerDraft:=&MsgStartCreatorProject{Owner:peer.String(),Name:"pitrone"}
+ outcomes:=step(2,at(2),tx(deposit,deposit),sign(peer,peerKey,restoreChain,gas,peerDraft))
+ require.NotZero(t,outcomes[0].Code)
+ require.Zero(t,outcomes[1].Code,outcomes[1].Log)
+ draft,e:=claims.Store.Draft(view(),peer,"pitrone");require.NoError(t,e)
+ require.EqualValues(t,2,draft.Height);require.EqualValues(t,1,draft.TxIndex)
+ require.False(t,view().KVStore(k.Key).Has(peer))
+ require.Equal(t,extra,balance(peer))
+ _,e=claims.Store.Project(view(),"pitrone");require.Error(t,e)
+ _,e=claims.ReviewTokenAuthority(view(),k,peer,"pitrone","factory/"+hex.EncodeToString(peer)+"/pitrone");require.Error(t,e)
  check(funds,zero);require.False(t,view().KVStore(k.Key).Has(owner))
  fail(3,at(3),sign(owner,pk,"wrong-chain",gas,deposit))
  fail(4,at(4),sign(owner,peerKey,restoreChain,gas,deposit))
@@ -201,5 +211,20 @@ func TestSignedNativeCitizenCustodyRecovery(t *testing.T) {
  // Pending charter does not confer token authority or mint rights.
  _,e=claims.ReviewTokenAuthority(view(),k,owner,"pitrone",project.Project.Charter.Denom);require.Error(t,e)
  require.True(t,a.BankKeeper.GetSupply(view(),project.Project.Charter.Denom).IsZero())
+ // Draft namespaces do not reserve other wallets' project names.
+ restoredDraft,e:=claims.Store.Draft(view(),peer,"pitrone");require.NoError(t,e);require.Equal(t,draft,restoredDraft)
+ ownerDraft:=&MsgStartCreatorProject{Owner:owner.String(),Name:"pitrone"}
+ success(30,deadline.Add(9*time.Second),tx(ownerDraft))
+ d2,e:=claims.Store.Draft(view(),owner,"pitrone");require.NoError(t,e);require.NotEqual(t,draft.Owner,d2.Owner)
+ fail(31,deadline.Add(10*time.Second),tx(ownerDraft))
+ foreignDraft:=&MsgStartCreatorProject{Owner:owner.String(),Name:"foreign"}
+ fail(32,deadline.Add(11*time.Second),sign(owner,peerKey,restoreChain,gas,foreignDraft))
+ _,e=claims.Store.Draft(view(),owner,"foreign");require.Error(t,e)
+ temp:=&MsgStartCreatorProject{Owner:peer.String(),Name:"rollback"}
+ fail(33,deadline.Add(12*time.Second),sign(peer,peerKey,restoreChain,gas,temp,peerDraft))
+ _,e=claims.Store.Draft(view(),peer,"rollback");require.Error(t,e)
+ _,e=k.Eligible(view(),peer);require.Error(t,e)
+ check(funds.Sub(principal),principal.Add(extra))
+ require.Equal(t,foreign,a.BankKeeper.GetBalance(view(),peer,foreign.Denom))
  pyramid,_:=exportPyramidGenesis(t,a);assertProductionGenesisEquivalent(t,expected,pyramid)
 }

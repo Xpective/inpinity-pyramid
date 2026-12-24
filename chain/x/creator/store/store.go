@@ -27,6 +27,7 @@ type Genesis struct {
 	Evidence registry.Evidence
 	Registry registry.Snapshot
 	Actions  []ProjectEvent `json:",omitempty"`
+	Drafts []ProjectDraft `json:",omitempty"`
 }
 
 type Store struct {
@@ -34,6 +35,7 @@ type Store struct {
 }
 
 func (g Genesis) validate() (map[uint64]registry.Claim, error) {
+	if err := validateDrafts(g.Drafts,g.Evidence.Now); err != nil { return nil,err }
 	for owner, h := range g.Evidence.Locks {
 		if _, err := lock.Replay(h, g.Evidence.Now); err != nil || h.Owner != owner {
 			return nil, fmt.Errorf("invalid lock evidence")
@@ -68,9 +70,11 @@ func decode(raw []byte, dst any) error {
 type projectData struct {
 	registry.Snapshot
 	Actions []ProjectEvent `json:",omitempty"`
+	Drafts []ProjectDraft `json:",omitempty"`
 }
 
 func (g Genesis) checkNetwork(ctx sdk.Context) error {
+	for _, draft := range g.Drafts { if draft.ChainID != ctx.ChainID() { return fmt.Errorf("draft belongs to another chain") } }
 	for _, event := range g.Actions {
 		if p := event.Action.Publication; p != nil && p.Revision.ChainID != ctx.ChainID() {
 			return fmt.Errorf("publication belongs to another chain")
@@ -91,7 +95,7 @@ func (s Store) save(ctx sdk.Context, g Genesis) error {
 	for _, entry := range []struct {
 		key string
 		val any
-	}{{evidenceKey, g.Evidence}, {claimsKey, claims}, {projectsKey, projectData{g.Registry, g.Actions}}} {
+	}{{evidenceKey, g.Evidence}, {claimsKey, claims}, {projectsKey, projectData{Snapshot:g.Registry, Actions:g.Actions, Drafts:g.Drafts}}} {
 		data, err := json.Marshal(entry.val)
 		if err != nil {
 			return err
@@ -114,7 +118,7 @@ func (s Store) load(ctx sdk.Context) (Genesis, error) {
 			return Genesis{}, fmt.Errorf("%s: %w", entry.key, err)
 		}
 	}
-	g.Registry, g.Actions = projects.Snapshot, projects.Actions
+	g.Registry, g.Actions, g.Drafts = projects.Snapshot, projects.Actions, projects.Drafts
 	if err := g.checkNetwork(ctx); err != nil {
 		return Genesis{}, err
 	}
