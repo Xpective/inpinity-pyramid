@@ -32,6 +32,7 @@ type Genesis struct {
 	Drafts []ProjectDraft `json:",omitempty"`
 	Portfolio *registry.PortfolioIndex `json:",omitempty"`
 	DraftFunding []DraftFundingRecord `json:",omitempty"`
+	UnifiedPortfolio *registry.UnifiedPortfolioIndex `json:",omitempty"`
 }
 
 type Store struct {
@@ -80,6 +81,7 @@ type projectData struct {
 	Drafts []ProjectDraft `json:",omitempty"`
 	Portfolio *registry.PortfolioIndex `json:",omitempty"`
 	DraftFunding []DraftFundingRecord `json:",omitempty"`
+	UnifiedPortfolio *registry.UnifiedPortfolioIndex `json:",omitempty"`
 }
 
 func (g Genesis) checkNetwork(ctx sdk.Context) error {
@@ -105,15 +107,20 @@ func (s Store) save(ctx sdk.Context, g Genesis) error {
 		if g.Portfolio.Version != registry.PortfolioVersion { return fmt.Errorf("invalid portfolio version") }
 		idx,e:=g.buildPortfolio();if e!=nil{return e};g.Portfolio=&idx
 	}
+	if g.UnifiedPortfolio!=nil {
+		if g.UnifiedPortfolio.Version!=registry.UnifiedPortfolioVersion{return fmt.Errorf("invalid unified portfolio version")}
+		idx,e:=g.buildInstalledUnifiedPortfolio();if e!=nil{return e};g.UnifiedPortfolio=&idx
+	}
 	cache,publish:=ctx.CacheContext()
 	kv := cache.KVStore(s.Key)
+	if kv.Has([]byte(unifiedPortfolioMarker))&&(g.UnifiedPortfolio==nil||string(kv.Get([]byte(unifiedPortfolioMarker)))!="4"){return fmt.Errorf("unified portfolio downgrade or invalid marker")}
 	if kv.Has([]byte(draftFundingMarker)) && (len(g.DraftFunding)==0 || string(kv.Get([]byte(draftFundingMarker)))!="1"){return fmt.Errorf("draft funding downgrade or invalid marker")}
 	if kv.Has([]byte(multiRegistryKey)) && (g.Registry.Version!=registry.MultiVersion || string(kv.Get([]byte(multiRegistryKey)))!="3"){return fmt.Errorf("multi registry downgrade or invalid marker")}
  if kv.Has([]byte(portfolioVersionKey)) && (g.Portfolio==nil || string(kv.Get([]byte(portfolioVersionKey)))!="3") { return fmt.Errorf("portfolio downgrade or invalid version marker") }
 	for _, entry := range []struct {
 		key string
 		val any
-	}{{evidenceKey, g.Evidence}, {claimsKey, claims}, {projectsKey, projectData{Snapshot:g.Registry, Actions:g.Actions, Drafts:g.Drafts, Portfolio:g.Portfolio, DraftFunding:g.DraftFunding}}} {
+	}{{evidenceKey, g.Evidence}, {claimsKey, claims}, {projectsKey, projectData{Snapshot:g.Registry, Actions:g.Actions, Drafts:g.Drafts, Portfolio:g.Portfolio, DraftFunding:g.DraftFunding, UnifiedPortfolio:g.UnifiedPortfolio}}} {
 		data, err := json.Marshal(entry.val)
 		if err != nil {
 			return err
@@ -122,6 +129,7 @@ func (s Store) save(ctx sdk.Context, g Genesis) error {
 	}
 	if g.Portfolio!=nil { kv.Set([]byte(portfolioVersionKey),[]byte("3")) }
 	if len(g.DraftFunding)>0 { kv.Set([]byte(draftFundingMarker),[]byte("1")) }
+	if g.UnifiedPortfolio!=nil { kv.Set([]byte(unifiedPortfolioMarker),[]byte("4")) }
  if g.Registry.Version==registry.MultiVersion {kv.Set([]byte(multiRegistryKey),[]byte("3"))}
 	publish()
 	return nil
@@ -141,6 +149,9 @@ func (s Store) load(ctx sdk.Context) (Genesis, error) {
 		}
 	}
 	g.Registry, g.Actions, g.Drafts, g.Portfolio, g.DraftFunding = projects.Snapshot, projects.Actions, projects.Drafts, projects.Portfolio, projects.DraftFunding
+	g.UnifiedPortfolio=projects.UnifiedPortfolio
+	unifiedMarker:=kv.Get([]byte(unifiedPortfolioMarker))
+	if (g.UnifiedPortfolio==nil&&unifiedMarker!=nil)||(g.UnifiedPortfolio!=nil&&string(unifiedMarker)!="4"){return Genesis{},fmt.Errorf("unified portfolio marker mismatch")}
 	fundingMarker:=kv.Get([]byte(draftFundingMarker))
 	if (len(g.DraftFunding)==0 && fundingMarker!=nil)||(len(g.DraftFunding)>0 && string(fundingMarker)!="1"){return Genesis{},fmt.Errorf("draft funding marker mismatch")}
 	multiMarker:=kv.Get([]byte(multiRegistryKey))
@@ -164,7 +175,7 @@ func (s Store) load(ctx sdk.Context) (Genesis, error) {
 func (s Store) InitGenesis(ctx sdk.Context, raw []byte) error {
 	cache, publish := ctx.CacheContext()
 	kv := cache.KVStore(s.Key)
-	for _, key := range []string{evidenceKey, claimsKey, projectsKey, portfolioVersionKey,multiRegistryKey,draftFundingMarker} {
+	for _, key := range []string{evidenceKey, claimsKey, projectsKey, portfolioVersionKey,multiRegistryKey,draftFundingMarker,unifiedPortfolioMarker} {
 		if kv.Has([]byte(key)) {
 			return fmt.Errorf("creator store already populated")
 		}

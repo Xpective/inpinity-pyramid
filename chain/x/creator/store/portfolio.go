@@ -38,9 +38,11 @@ func(g Genesis) buildPortfolio()(registry.PortfolioIndex,error){
 }
 
 func(g Genesis) validatePortfolio()error{
- if g.Portfolio==nil{return nil}
- want,e:=g.buildPortfolio();if e!=nil{return e}
- return registry.VerifyPortfolioIndex(want.Rows,g.Evidence.Now,*g.Portfolio)
+ if g.Portfolio!=nil{
+  want,e:=g.buildPortfolio();if e!=nil{return e}
+  if e=registry.VerifyPortfolioIndex(want.Rows,g.Evidence.Now,*g.Portfolio);e!=nil{return e}
+ }
+ return g.validateInstalledUnifiedPortfolio()
 }
 
 // InstallPortfolioIndex is an explicit isolated-store transition. The

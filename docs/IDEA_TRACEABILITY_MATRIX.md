@@ -1004,3 +1004,8 @@ Read-only explicit public zero-supply charter from original draft and recorded n
 #### K3.2B.3n — explicit unified origin V4 projection
 
 Versioned V4 candidate over validated legacy portfolio and hypothetical public intent rows; explicit variant, no fake slot, common namespace and historical indexes, legacy byte preservation, public evidence/operation uniqueness within projection. Existing factory admission returns hypothetical post-registration portfolio. Tests authored, CI pending; no persisted V4 migration or public registration. Actual authoritative unified journal and atomic cross-store write remain P0.
+
+
+#### K3.2B.3o — persistent derived V4 index fixture
+
+Optional V4 index and marker in existing Creator state, pinned explicit V3-to-V4 fixture transition, rebuild on legacy writes and reconcile on import/read, legacy preservation and corruption/rollback regression authored. Public rows remain uninstalled; actual public journal + factory atomic registration pending. No new authority or live migration, CI not yet accepted.

@@ -254,3 +254,8 @@ Dedicated authenticated SDK test handler `FundDraftFromSDK` transfers native uin
 ### K3.2B.3n — unified origin V4 portfolio preview
 
 Candidate V4 explicit Pyramid/Public variants retain original legacy PortfolioRows exactly and derive public charter from pinned launch terms. Canonical combined name/denom/owner/controller/origin/slot indexes; public rows have no slot. Public operation and evidence mappings are derived only, not a replacement for factory history. Existing public admission review now returns a hypothetical post-registration portfolio; no persistent state or new authority. Authoritative public charter journal and V4 index install/reconciliation remain open. See masterplan for gates.
+
+
+### K3.2B.3o — installed unified portfolio V4 fixture
+
+Host-only pinned InstallUnifiedPortfolio stores a derived V4 legacy-only index and version marker alongside existing V3 journal and index. No public state rows or new rights yet. Every subsequent legacy save rebuilds the derived view, reads/imports reconcile it against journal, version downgrade/marker mismatch rejected. Old fields preserved exactly. InstalledUnifiedPortfolio is separate from hypothetical public launch preview. Actual public charter and atomic TokenFactory registration still open; see masterplan and new regression.
