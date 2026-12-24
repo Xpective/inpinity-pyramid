@@ -71,6 +71,9 @@ func symbol(name string)bool{
 }
 func review(path,name string)string{
  switch {
+ // SDK simulation helper is a lexical reference, not a proven safe path.
+ case path==sdkModule+"/testutil/sims"&&name=="MintCoins":
+  return "SDK_TEST_HELPER_REACHABILITY_REVIEW"
  case strings.HasPrefix(path,ibcModule+"/"):
   return "IBC_NATIVE_ESCROW_VOUCHER_SEPARATION_REVIEW"
  case strings.HasPrefix(path,project+"/x/monetary/"):

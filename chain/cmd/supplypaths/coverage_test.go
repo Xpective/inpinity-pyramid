@@ -37,3 +37,12 @@ func TestCoverageRulesCoverAllKnownGroups(t *testing.T){
  if r.Total!=len(paths)||r.Unclassified!=1||r.Pending!=r.Total{t.Fatal("incorrect coverage accounting")}
  if err=checkReviewSources("../..",r.Rules);err!=nil{t.Fatal(err)}
 }
+
+func TestSDKTestHelperClassificationIsNotApproval(t *testing.T){
+ raw:=[]byte("package sims\nfunc fund(){ bank.MintCoins(); bank.BurnCoins() }\n")
+ rows,err:=scan(sdkModule+"/testutil/sims","address_helpers.go",raw);if err!=nil{t.Fatal(err)}
+ if len(rows)!=2||rows[0].Review!="SDK_TEST_HELPER_REACHABILITY_REVIEW"||rows[1].Review!="UNCLASSIFIED_MANUAL_REVIEW"{t.Fatalf("unexpected classification %+v",rows)}
+ r,err:=buildCoverage(strings.Repeat("d",64),rows);if err!=nil{t.Fatal(err)}
+ if r.Pending!=2||r.Unclassified!=1||r.RuntimeCoverageVerified||r.ProductionAuthorized||r.ReleaseReady||r.Entries[0].Status!="OPEN_SITE_REVIEW"{t.Fatal("classification must not imply approval")}
+ if review(sdkModule+"/testutil/sims-extra","MintCoins")!="UNCLASSIFIED_MANUAL_REVIEW"||review(project+"/unknown","MintCoins")!="UNCLASSIFIED_MANUAL_REVIEW"{t.Fatal("test helper classification too broad")}
+}

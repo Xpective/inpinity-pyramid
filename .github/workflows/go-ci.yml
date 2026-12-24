@@ -328,6 +328,10 @@ jobs:
           r=json.load(open(sys.argv[1]))
           assert not r["RuntimeCoverageVerified"] and not r["ReleaseReady"]
           groups=collections.Counter(s["Review"] for s in r["Sites"])
+          # The old in-place testnet CLI is a refusal only; it must never
+          # reintroduce a supply-changing reference in the ordinary build.
+          assert not any(s["Package"]=="github.com/xpective/inpinity-pyramid/chain/cmd/chaind/cmd"
+                         and s["File"]=="testnet.go" for s in r["Sites"])
           assert groups["IBC_NATIVE_ESCROW_VOUCHER_SEPARATION_REVIEW"]>0
           assert groups["BANK_SUPPLY_PRIMITIVE_REVIEW"]>0
           c=r["Coverage"]
