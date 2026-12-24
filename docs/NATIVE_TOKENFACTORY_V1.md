@@ -262,3 +262,8 @@ Full cross-store audit now checks original mature Citizen observation against ex
 ### K3.2B.3w — public lifecycle authority candidate
 
 PreviewPublicLifecycle reuses existing gross-cap, own-spendable burn and irreversible close policy; proposed active owner mint, owner pause/resume, paused and permanently closed archive, holder rights retained. ReviewPublicLifecycle binds actual reconciled signed public charter and original registration plus bank snapshot and unused operation. No plan grants authority; public State/Execute remain zero-supply and fail-closed. Archive and ongoing eligibility choices are candidates; future versioned actual BankKeeper fixture and signed lifecycle receipt replay required. See masterplan for gates.
+
+
+### K3.2B.3x — atomic public lifecycle fixture
+
+ExecutePublicFixture joins existing signed charter review, scoped project-only bank deltas, Creator status change and original factory receipt namespace inside one SDK cache. Optional lifecycle head and sequenced receipts replay from original zero supply and reconcile final gross/burn/closure/status; original registration pin unchanged. Native denom rejected and native supply/actor/module balances checked. Existing generic Execute remains disabled for public records. No ordinary app mint permissions; actual App regression exercises zero-supply status actions, synthetic bank regression exercises mint/burn. Signed lifecycle operations and real BankKeeper scoped module permissions remain next. Exact CI required.

@@ -46,6 +46,14 @@ func(k Keeper) auditPublicSnapshot(ctx sdk.Context,source creator.Store)(publicA
    return empty,fmt.Errorf("public charter and factory receipt mismatch")
   }
   if p.Citizen!=nil&&p.Citizen.At!=row.Source.OpenedAt{return empty,fmt.Errorf("citizen admission time mismatch")}
+  if launch.State.Lifecycle==nil{
+   if row.Source.Status!="active"||row.Source.ArchivedAt!=0{return empty,fmt.Errorf("public lifecycle status without receipts")}
+  }else{
+   head:=launch.State.Lifecycle
+   if head.Status!=row.Source.Status||head.ArchivedAt!=row.Source.ArchivedAt||head.StartedAt<row.Source.OpenedAt{
+    return empty,fmt.Errorf("public lifecycle charter mismatch")
+   }
+  }
   delete(byDenom,denom)
  }
  if len(byDenom)!=0{return empty,fmt.Errorf("orphan public charter")}

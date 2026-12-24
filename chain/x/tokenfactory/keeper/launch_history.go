@@ -34,6 +34,7 @@ func(k Keeper) scanLaunchNamespace(ctx sdk.Context, allowIndex bool)([]Registere
  defer it.Close()
  records:=map[string]State{}
  registrations:=map[string]Receipt{}
+ lifecycle:=map[string][]Receipt{}
  projects:=map[string]bool{}
  order:=[]string{}
  count:=0
@@ -56,6 +57,8 @@ func(k Keeper) scanLaunchNamespace(ctx sdk.Context, allowIndex bool)([]Registere
    if row.Action=="register"{
     if _,ok:=registrations[row.Denom];ok{return nil,fmt.Errorf("duplicate launch registration")}
     registrations[row.Denom]=row
+   }else if row.Lifecycle!=nil{
+    lifecycle[row.Denom]=append(lifecycle[row.Denom],row)
    }
   default:return nil,fmt.Errorf("unknown factory state key")
   }
@@ -69,6 +72,7 @@ func(k Keeper) scanLaunchNamespace(ctx sdk.Context, allowIndex bool)([]Registere
  for _,denom:=range order{
   s:=records[denom];row,ok:=registrations[denom]
   if !ok||row.Actor!=s.Record.Creator{return nil,fmt.Errorf("launch registration mismatch")}
+  if s.Schema==PublicSchema{if e:=replayPublicLifecycle(s,row,lifecycle[denom]);e!=nil{return nil,e}}
   out=append(out,RegisteredLaunch{s,row})
  }
  return out,nil

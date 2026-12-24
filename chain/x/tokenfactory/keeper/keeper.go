@@ -51,11 +51,13 @@ type State struct {
  Schema, ChainID, Root, Project string
  Slot uint64
  Record policy.Record
+ Lifecycle *PublicLifecycleHead `json:",omitempty"`
 }
 type Receipt struct {
  ChainID, Operation, Action, Denom, Actor, Units, SupplyBefore, SupplyAfter string
  Height int64
  Funding *LaunchFundingReceipt `json:",omitempty"`
+ Lifecycle *PublicLifecycleReceipt `json:",omitempty"`
 }
 type Keeper struct {
  key *storetypes.KVStoreKey
@@ -99,11 +101,13 @@ func (k Keeper) State(ctx sdk.Context,denom string)(State,error){
  case PublicSchema:
   // Legacy slot/root fields must be empty; the explicit public schema
   // and original funded receipt, not a sentinel slot, identify this path.
-  if s.Root!=""||s.Slot!=0||s.Record.GrossMinted!="0"||s.Record.Burned!="0"||s.Record.MintClosed{
-   return State{},fmt.Errorf("invalid public factory identity or disabled supply state")
-  }
+  if s.Root!=""||s.Slot!=0{return State{},fmt.Errorf("invalid public factory identity")}
+  if s.Lifecycle==nil{
+   if s.Record.GrossMinted!="0"||s.Record.Burned!="0"||s.Record.MintClosed{return State{},fmt.Errorf("public factory lifecycle disabled")}
+  }else if e:=validatePublicHead(ctx,s);e!=nil{return State{},e}
  default:return State{},fmt.Errorf("unknown factory record schema")
  }
+ if s.Schema!=PublicSchema&&s.Lifecycle!=nil{return State{},fmt.Errorf("public lifecycle on claim factory")}
  if err:=policy.ValidateRecord(s.Record,k.supply(ctx,denom).String());err!=nil{return State{},err}
  if !k.moduleBalance(ctx,denom).IsZero(){return State{},fmt.Errorf("unsettled factory module balance")}
  return s,nil
@@ -130,7 +134,11 @@ func(k Keeper) validateReceipt(ctx sdk.Context,id string,out Receipt)error{
  }
  units,before,after,cap:=n[0],n[1],n[2],n[3]
  if before.GT(cap)||after.GT(cap){return fmt.Errorf("receipt supply exceeds cap")}
- if s.Schema==PublicSchema&&(out.Action!="register"||out.Funding==nil){return fmt.Errorf("public factory requires funded registration receipt")}
+ if s.Schema==PublicSchema{
+  if out.Action=="register"{
+   if out.Funding==nil||out.Lifecycle!=nil{return fmt.Errorf("public factory requires funded registration receipt")}
+  }else if e:=validatePublicLifecycleReceipt(ctx,s,out);e!=nil{return e}
+ }else if out.Lifecycle!=nil{return fmt.Errorf("public lifecycle on claim receipt")}
  if out.Funding!=nil{
   if out.Action!="register"{return fmt.Errorf("funding evidence on non-registration")}
   if err:=validateFundingReceipt(s,out);err!=nil{return err}
@@ -146,6 +154,8 @@ func(k Keeper) validateReceipt(ctx sdk.Context,id string,out Receipt)error{
   if !units.IsPositive()||before.LT(after)||!before.Sub(after).Equal(units){return fmt.Errorf("burn receipt delta")}
  case "close":
   if out.Actor!=s.Record.Creator||!units.IsZero()||!before.Equal(after)||!s.Record.MintClosed{return fmt.Errorf("closure receipt delta")}
+ case "pause","resume","archive":
+  if s.Schema!=PublicSchema||out.Actor!=s.Record.Creator||!units.IsZero()||!before.Equal(after){return fmt.Errorf("public status receipt delta")}
  default:return fmt.Errorf("unknown receipt action")
  }
  return nil
@@ -212,7 +222,7 @@ func(k Keeper) register(ctx sdk.Context,actor sdk.AccAddress,id,project,subdenom
  s:=State{Schema:Schema,ChainID:k.chainID,Root:creator.AssetRoot,Project:project,Slot:a.Slot,Record:record}
  if a.Slot==0||a.Slot>1000000||a.ChainID!=s.ChainID||a.Root!=s.Root||a.Project!=project||
   a.Owner!=owner||a.Denom!=denom||a.Height!=cache.BlockHeight(){return State{},fmt.Errorf("factory charter authority mismatch")}
- receipt:=Receipt{k.chainID,id,"register",denom,owner,"0","0","0",cache.BlockHeight(),funding}
+ receipt:=Receipt{k.chainID,id,"register",denom,owner,"0","0","0",cache.BlockHeight(),funding,nil}
  if err=k.save(cache,s,receipt);err!=nil{return State{},err}
  if _,err=k.Operation(cache,id);err!=nil{return State{},err}
  publish();return s,nil
@@ -267,7 +277,7 @@ func(k Keeper) Execute(ctx sdk.Context,actor sdk.AccAddress,id,denom,action,unit
  }
  if !k.supply(cache,denom).Equal(after)||!k.moduleBalance(cache,denom).IsZero(){return empty,fmt.Errorf("factory settlement delta mismatch")}
  s.Record=next
- receipt:=Receipt{k.chainID,id,action,denom,owner,units,before.String(),after.String(),cache.BlockHeight(),nil}
+ receipt:=Receipt{k.chainID,id,action,denom,owner,units,before.String(),after.String(),cache.BlockHeight(),nil,nil}
  if err=k.save(cache,s,receipt);err!=nil{return empty,err}
  if _,err=k.Operation(cache,id);err!=nil{return empty,err}
  publish();return receipt,nil

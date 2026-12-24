@@ -1051,3 +1051,8 @@ Previous named multi-launch/point-index tests passed, raw gas logs unavailable a
 #### K3.2B.3w — public lifecycle review
 
 Pure candidate reuses original supply/cap policy for mint/burn/close and proposed owner pause/resume/archive rules, including paused + closed archive prerequisite. Read-only keeper review matches actual signed original charter/receipt and bank state, reuses cross-store snapshot. Authored pure and recovered SDK regression; Execute still rejects all public lifecycle writes. No production authorization or gate closure; exact CI pending.
+
+
+#### K3.2B.3x — isolated lifecycle coordinator
+
+Host-only recomputed atomic lifecycle execution, exact project-only bank settlement guard, optional versioned head and ordered primary lifecycle receipts, full replay and Creator status reconciliation. Synthetic bank settlement and actual zero-supply host status/recovery regressions authored. Real BankKeeper mint permission and signed lifecycle route still pending, exact CI required. No production activation.

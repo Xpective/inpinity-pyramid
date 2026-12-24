@@ -29,8 +29,13 @@ func(g Genesis) publicCharterRecords()([]PublicCharterRecord,error){
   f,ok:=byID[row.Intent.FundingRef]
   if !ok||f.Origin!=o||o.Kind!=access.OriginPublic||f.Allocation.Height>=row.RegisteredHeight||
    f.At>row.OpenedAt||row.OpenedAt>g.Evidence.Now||g.Evidence.Unavailable[t.Denom]||
-   row.Status!="active"||row.ArchivedAt!=0||row.Controller!=o.Owner{
+   row.Controller!=o.Owner{
    return nil,fmt.Errorf("invalid public charter funding or lifecycle")
+  }
+  switch row.Status{
+  case "active","paused":if row.ArchivedAt!=0{return nil,fmt.Errorf("unexpected public archive time")}
+  case "archived":if row.ArchivedAt<row.OpenedAt||row.ArchivedAt>g.Evidence.Now{return nil,fmt.Errorf("invalid public archive time")}
+  default:return nil,fmt.Errorf("invalid public charter status")
   }
   if e:=access.MatchLaunchIntent(row.Intent,row.Intent,row.RegisteredHeight);e!=nil{return nil,e}
   out=append(out,PublicCharterRecord{Source:row,Funding:f})
@@ -74,4 +79,32 @@ func(s Store) StagePublicCharterFixture(ctx sdk.Context,cfg DraftFundingConfig,a
  sort.Slice(g.PublicCharters,func(i,j int)bool{return g.PublicCharters[i].Intent.Terms.Denom<g.PublicCharters[j].Intent.Terms.Denom})
  g.Evidence.Now=row.OpenedAt
  return s.save(ctx,g)
+}
+
+
+// StagePublicLifecycleStatus is the trusted host-only status port for the
+// public factory coordinator. It does NOT grant mint/close authority.
+// Caller must atomically publish matching factory receipts and perform
+// cross-store reconciliation; standalone status edits fail that audit.
+func(s Store) StagePublicLifecycleStatus(ctx sdk.Context,actor sdk.AccAddress,denom,intentPin,action string)error{
+ g,e:=s.load(ctx);if e!=nil{return e}
+ if g.UnifiedPortfolio==nil||len(actor)!=20||ctx.BlockTime().Unix()<g.Evidence.Now{return fmt.Errorf("invalid public lifecycle status context")}
+ for i,row:=range g.PublicCharters{
+  if row.Intent.Terms.Denom!=denom{continue}
+  pin,e:=access.LaunchIntentPin(row.Intent);if e!=nil{return e}
+  if pin!=intentPin||row.Controller!=fmt.Sprintf("%x",[]byte(actor))||row.Controller!=row.Intent.Terms.Origin.Owner{return fmt.Errorf("public lifecycle status authority")}
+  switch action{
+  case "pause":if row.Status!="active"{return fmt.Errorf("public pause requires active project")};row.Status="paused"
+  case "resume":if row.Status!="paused"{return fmt.Errorf("public resume requires paused project")};row.Status="active"
+  case "archive":
+   // The factory coordinator validates permanent mint closure; the
+   // independent cross-store replay verifies it again before publication.
+   if row.Status!="paused"{return fmt.Errorf("public archive requires paused project")}
+   row.Status="archived";row.ArchivedAt=ctx.BlockTime().Unix()
+  default:return fmt.Errorf("unknown public status action")
+  }
+  g.PublicCharters[i]=row;g.Evidence.Now=ctx.BlockTime().Unix()
+  return s.save(ctx,g)
+ }
+ return fmt.Errorf("public charter not found")
 }

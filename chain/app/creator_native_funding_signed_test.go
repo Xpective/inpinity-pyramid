@@ -439,5 +439,45 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  }
  afterLifecycle,e:=claims.Store.ExportGenesis(view());require.NoError(t,e);require.Equal(t,beforeLifecycle,afterLifecycle)
  checkCitizen(true,2)
+ // Host-only atomic status/closure execution against the actual signed
+ // project in the ordinary BankKeeper app. No mint module permission is
+ // installed here. Real BankKeeper issuance is a separate next gate.
+ life:=func(n string)string{return strings.Repeat(n,64)}
+ execute:=func(ctx sdk.Context,id,action,units string)(factory.Receipt,error){
+  return tokens.ExecutePublicFixture(ctx,claims.Store,owner,id,denom,action,units)
+ }
+ abandonedLife,_:=view().CacheContext()
+ p1,e:=execute(abandonedLife,life("5"),"pause","");require.NoError(t,e)
+ require.NoError(t,tokens.AuditPublicRegistrations(abandonedLife,claims.Store))
+ _,e=tokens.Operation(view(),life("5"));require.Error(t,e)
+ initial,e:=tokens.State(view(),denom);require.NoError(t,e);require.Nil(t,initial.Lifecycle)
+ p2,e:=execute(view(),life("5"),"pause","");require.NoError(t,e);require.Equal(t,p1,p2)
+ _,e=execute(view(),life("6"),"mint","1");require.Error(t,e)
+ _,e=execute(view(),life("6"),"archive","");require.Error(t,e)
+ resumed,e:=execute(view(),life("6"),"resume","");require.NoError(t,e)
+ require.Equal(t,"active",resumed.Lifecycle.StatusAfter)
+ _,e=execute(view(),life("7"),"close","");require.NoError(t,e)
+ _,e=execute(view(),life("8"),"mint","1");require.Error(t,e)
+ _,e=execute(view(),life("8"),"pause","");require.NoError(t,e)
+ retired,e:=execute(view(),life("9"),"archive","");require.NoError(t,e)
+ require.EqualValues(t,5,retired.Lifecycle.Sequence)
+ _,e=execute(view(),life("a"),"resume","");require.Error(t,e)
+ _,e=tokens.ExecutePublicFixture(view(),claims.Store,peer,life("a"),denom,"mint","1");require.Error(t,e)
+ _,e=tokens.ExecutePublicFixture(view(),claims.Store,owner,life("a"),lock.NativeDenom,"mint","1");require.Error(t,e)
+ require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
+ stateFinal,e:=tokens.State(view(),denom);require.NoError(t,e)
+ require.True(t,stateFinal.Record.MintClosed);require.Equal(t,"archived",stateFinal.Lifecycle.Status)
+ checkCitizen(true,2)
+ step(34)
+ lifeImage:=recoveryImage(t,multiDB)
+ lifeDB,e:=restoreImage(lifeImage,sha256.Sum256(lifeImage));require.NoError(t,e)
+ a,claims,tokens,deposits=open(lifeDB)
+ require.EqualValues(t,34,a.LastBlockHeight());checkCitizen(true,2)
+ restoredLife,e:=tokens.State(view(),denom);require.NoError(t,e);require.Equal(t,stateFinal,restoredLife)
+ restoredReceipt,e:=tokens.Operation(view(),life("9"));require.NoError(t,e);require.Equal(t,retired,restoredReceipt)
+ originalReceipt,e:=tokens.Operation(view(),intent.Terms.Operation);require.NoError(t,e);require.Equal(t,receipt,originalReceipt)
+ finalPortfolio,e:=claims.Store.InstalledUnifiedPortfolio(view());require.NoError(t,e)
+ require.Len(t,finalPortfolio.Rows,2);require.Len(t,finalPortfolio.LiveByOwner[hex.EncodeToString(owner)],1)
+ require.Equal(t,"archived",finalPortfolio.Rows[finalPortfolio.ByDenom[denom]].Public.Status)
  pyramid,_:=exportPyramidGenesis(t,a);assertProductionGenesisEquivalent(t,expected,pyramid)
 }
