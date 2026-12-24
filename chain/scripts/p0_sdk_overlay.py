@@ -12,6 +12,14 @@ def replace_once(text,old,new):
     if text.count(old)!=1:raise ValueError("unexpected SDK app integration anchor: "+old)
     return text.replace(old,new)
 
+# Exact anchors for the private constructor body. The ordinary New
+# wrapper must not receive the overlay's private store variables.
+PRIVATE_APP_CONSTRUCTOR_ANCHOR = "config depinject.Config,baseAppOptions ...func(*baseapp.BaseApp)) *App {"
+APP_CONFIG_ANCHOR = "\n\t\t\tconfig,\n\t\t\tdepinject.Supply("
+def prepend_app_config(text, provider):
+    return replace_once(text, APP_CONFIG_ANCHOR,
+                        "\n\t\t\t"+provider+",\n\t\t\tconfig,\n\t\t\tdepinject.Supply(")
+
 def run(rarity_service=False,burn_runtime=False,migration_binaries=False):
     if sum((rarity_service,burn_runtime,migration_binaries))>1:raise ValueError("choose one isolated overlay")
     config=CHAIN/"app/app_config.go"
@@ -51,12 +59,11 @@ def run(rarity_service=False,burn_runtime=False,migration_binaries=False):
     app.SetPostHandler(recorder.Post)
     if err := app.Load(loadLatest); err != nil {''')
         if burn_runtime:
-            text=replace_once(text,'AppConfig(),','''p0money.NativeBurnDI(p0money.NativeBurnBindings{
+            text=prepend_app_config(text,'''p0money.NativeBurnDI(p0money.NativeBurnBindings{
                 Key:appOpts.Get("p0-monetary-key").(*storetypes.KVStoreKey),
                 Config:p0money.Config{ChainID:appOpts.Get("p0-burn-chain").(string),
                     Denom:"uinpi",Root:p0money.GenesisRoot,StartHeight:2},
-            }),
-            AppConfig(),''')
+            })''')
         (tmp/"app.go").write_text(text)
         overlay=tmp/"overlay.json"
         files={str(config):str(tmp/"app_config.go"),str(app):str(tmp/"app.go")}

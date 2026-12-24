@@ -37,6 +37,7 @@ func(k Keeper) scanLaunchNamespace(ctx sdk.Context, allowIndex bool)([]Registere
  lifecycle:=map[string][]Receipt{}
  projects:=map[string]bool{}
  order:=[]string{}
+ positions:=newGlobalExecutionPositions()
  count:=0
  for ;it.Valid();it.Next(){
   count++;if count>LaunchAuditLimit{return nil,fmt.Errorf("incomplete launch audit")}
@@ -53,6 +54,7 @@ func(k Keeper) scanLaunchNamespace(ctx sdk.Context, allowIndex bool)([]Registere
   case strings.HasPrefix(key,"receipt/"):
    id:=strings.TrimPrefix(key,"receipt/")
    row,e:=k.Operation(ctx,id);if e!=nil{return nil,e}
+   if e=positions.observe(row);e!=nil{return nil,e}
    if row.Funding!=nil&&!allowIndex{return nil,fmt.Errorf("funded receipt requires launch index")}
    if row.Action=="register"{
     if _,ok:=registrations[row.Denom];ok{return nil,fmt.Errorf("duplicate launch registration")}

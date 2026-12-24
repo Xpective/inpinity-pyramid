@@ -18,7 +18,7 @@ import tomllib
 
 from block_evidence import ROOT,block_record,digest,require,number,rpc_client
 from node_restore import CHAIN,configure
-from p0_sdk_overlay import replace_once
+from p0_sdk_overlay import replace_once, PRIVATE_APP_CONSTRUCTOR_ANCHOR, prepend_app_config
 from recovery_checkpoint import capture,verify_headers,validators
 import canonical_digits
 import math
@@ -68,7 +68,7 @@ def build(tmp,network,service_authority=None):
     # Only the four exact generated homes are accepted by the replacement
     # App constructor. The binary and overlay are destroyed on exit.
     homes=[str(tmp/"nodes"/f"validator{i}") for i in range(4)]
-    guard=''' ) *App {'''.strip()
+    guard=PRIVATE_APP_CONSTRUCTOR_ANCHOR
     require(text.count(guard)==1,"app constructor anchor")
     allowed=" || ".join("clean == "+json.dumps(h) for h in homes)
     text=replace_once(text,guard,guard+'''
@@ -95,10 +95,10 @@ def build(tmp,network,service_authority=None):
                 }),'''
     text=replace_once(text,'appOpts, // supply app options',hook)
     if service_authority:
-        text=replace_once(text,'AppConfig(),','''p0money.NativeBurnDI(p0money.NativeBurnBindings{
+        text=prepend_app_config(text,'''p0money.NativeBurnDI(p0money.NativeBurnBindings{
             Key:p0Key,Config:p0money.Config{ChainID: '''+json.dumps(network)+''',
                 Denom:"uinpi",Root:p0money.GenesisRoot,StartHeight:2},
-        }), AppConfig(),''')
+        })''')
     text=replace_once(text,'if err := app.Load(loadLatest); err != nil {','''if err:=app.registerNativeMonetaryCandidate(p0Key, '''+json.dumps(network)+''');err!=nil{panic(err)}
     recorder,err:=p0receipt.NewRecorder(p0Key,app.BankKeeper,p0money.GenesisRoot,"uinpi",2)
     if err!=nil{panic(err)}

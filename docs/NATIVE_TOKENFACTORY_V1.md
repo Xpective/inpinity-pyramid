@@ -281,3 +281,7 @@ Fix duplicate local in App regression. Check signed NOVA receipt IDs, heights an
 ### K3.2B.4a — isolated actual BankKeeper signed supply fixture
 
 Test-only copied permission configuration, extra factory module account and blocked normal transfers, exact PITRONE bank mutation wrapper and additional mint restriction on its copy. Ordinary app remains unchanged. Signed lifecycle optional execution position binds actual tx hash/height/index/actor/original intent and replay; test fork checks cap, rollback, transfer, holder burn including archive, recovery and native conservation. Synthetic test units; fresh CI required. No live permissions or inclusion proof.
+
+### K3.2B.4b — cross-project supply and reserve observation
+
+Existing full scan checks signed positions across projects; ReviewProjectSupply emits per-denom bank-backed report, VerifyProjectSupplyInventory compares independently enumerated supply and rejects orphan factory denominations. ReviewProjectLiquidityBacking observes exact candidate native/project balances for active signed project; pool identity and LP custody/authorization remain false. Report is not authenticated Explorer query or economic authority. Overlay repair and tests in masterplan. No new permission or pool activation.

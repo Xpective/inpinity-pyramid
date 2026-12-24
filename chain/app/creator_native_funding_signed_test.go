@@ -632,6 +632,13 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  require.True(t,moduleAccount.HasPermission(authtypes.Minter));require.True(t,moduleAccount.HasPermission(authtypes.Burner))
  success(39,tx(&banktypes.MsgSend{FromAddress:owner.String(),ToAddress:peer.String(),Amount:sdk.NewCoins(pitCoin(250000))}))
  checkPit(750000,250000)
+ // Actual bank-backed read-only candidate reserve observation, no LP
+ // account or pool installation. Peer is merely a separate candidate.
+ backing,err:=tokens.ReviewProjectLiquidityBacking(view(),claims.Store,denom,peer,"250000","311");require.NoError(t,err)
+ require.Equal(t,"250000",backing.ProjectReserve);require.Equal(t,"311",backing.NativeReserve)
+ require.False(t,backing.PoolIdentityVerified);require.False(t,backing.LPCustodyVerified);require.False(t,backing.ExecutionAuthorized)
+ _,err=tokens.ReviewProjectLiquidityBacking(view(),claims.Store,denom,peer,"250001","311");require.Error(t,err)
+ _,err=tokens.ReviewProjectLiquidityBacking(view(),claims.Store,denom,owner,"750000","690");require.Error(t,err)
  fail(40,tx(&banktypes.MsgSend{FromAddress:owner.String(),ToAddress:pitModule.String(),Amount:sdk.NewCoins(pitCoin(1))}))
  fail(41,sign(peerKey,peer,pitMsg(peer,"burn","250001")))
  signedPit(42,peerKey,peer,"burn","100000");checkPit(750000,150000)
@@ -661,6 +668,16 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  badPosition.KVStore(factoryStoreKey).Set([]byte("receipt/"+badReceipt.Operation),badRaw)
  require.Error(t,tokens.AuditPublicRegistrations(badPosition,claims.Store))
  require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
+ report,err:=tokens.ReviewProjectSupply(view(),claims.Store);require.NoError(t,err)
+ require.Len(t,report.Projects,2);require.False(t,report.ProductionAuthorized)
+ inventory:=sdk.NewCoins()
+ a.BankKeeper.IterateTotalSupply(view(),func(c sdk.Coin)bool{inventory=inventory.Add(c);return false})
+ require.NoError(t,factory.VerifyProjectSupplyInventory(report,inventory))
+ for _,row:=range report.Projects{
+  if row.Denom==denom{require.Equal(t,"850000",row.Supply);require.Equal(t,"archived",row.Status);require.EqualValues(t,6,row.LifecycleSequence)}
+ }
+ _,err=tokens.ReviewProjectLiquidityBacking(view(),claims.Store,denom,peer,"100000","311");require.Error(t,err)
+ rawReport,err:=json.Marshal(report);require.NoError(t,err);t.Logf("project supply report fixture: %s",rawReport)
  require.NotContains(t,GetMaccPerms(),factory.ModuleName)
  pyramid,_=exportPyramidGenesis(t,a);assertProductionGenesisEquivalent(t,expected,pyramid)
 }

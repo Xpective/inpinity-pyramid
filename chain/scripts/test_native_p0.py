@@ -6,6 +6,20 @@ import monetary_shadow as s
 import economy_distribution as d
 
 class NativeP0Test(unittest.TestCase):
+    def test_private_app_overlay_anchors(self):
+        from p0_sdk_overlay import CHAIN, PRIVATE_APP_CONSTRUCTOR_ANCHOR, APP_CONFIG_ANCHOR, prepend_app_config, replace_once
+        source=(CHAIN/"app/app.go").read_text()
+        self.assertEqual(source.count(PRIVATE_APP_CONSTRUCTOR_ANCHOR),1)
+        self.assertEqual(source.count(APP_CONFIG_ANCHOR),1)
+        private=source.index("func newAppWithConfig(")
+        self.assertGreater(source.index(PRIVATE_APP_CONSTRUCTOR_ANCHOR),private)
+        self.assertGreater(source.index(APP_CONFIG_ANCHOR),private)
+        patched=replace_once(source,PRIVATE_APP_CONSTRUCTOR_ANCHOR,PRIVATE_APP_CONSTRUCTOR_ANCHOR+"\n// isolated guard")
+        patched=prepend_app_config(patched,"isolatedProvider")
+        self.assertEqual(patched[:private],source[:private])
+        self.assertIn("isolatedProvider,\n\t\t\tconfig,",patched)
+        with self.assertRaises(ValueError):prepend_app_config(source.replace(APP_CONFIG_ANCHOR,""),"x")
+
     def test_exact_native_units_and_power(self):
         for x in (0,1,n.UNIT-1,n.UNIT,n.INITIAL,n.CAP):
             self.assertEqual(n.units(n.display(x)),x)
