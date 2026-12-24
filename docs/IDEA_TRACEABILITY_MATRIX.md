@@ -994,3 +994,8 @@ Bounded offline DAG compiler, pinned supplied fixture outcomes, failure propagat
 #### K3.2B.3l — bank-backed public draft funding observation
 
 Baseline 626ac8b repository CI 4/4 and all 16 newly wired Python tests verified in actual logs; Funding Guard Go tests passed. Dedicated signed SDK fixture handler and real BankKeeper observation capture candidate, same-cache transfer/record, exact wallet draft and tx position, versioned Creator export/recovery; signed rollback/replay/snapshot regression authored. No production route, actual funds or public charter/consumption. Exact new CI pending.
+
+
+#### K3.2B.3m — public charter / factory admission review
+
+Read-only explicit public zero-supply charter from original draft and recorded native transfer plus signed exact terms; existing live/unbound/retired namespace checks. Compose with existing factory replay/bank/index/evidence/Citizen review. Signed App/recovery and namespace regressions authored, exact CI pending. No new public charter persisted, no claim-slot substitution, no registration or mint. Unified versioned state and atomic transition remain P0.

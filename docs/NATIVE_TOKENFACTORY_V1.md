@@ -217,3 +217,8 @@ Optional versioned derived index in existing factory KV store, source pin and ex
 ### K3.2B.3h — funded receipt guard (isolated candidate)
 
 Existing Receipt gains optional Funding evidence for new isolated claim-linked funded fixture; no legacy encoding change. Unexported read-only source port supplies independently reconstructed terms/allocation and reviewer policy, checks exact intent, original authority, signed evidence and current Citizen for additional launch; no production implementation. Funding/approval refs unique across indexed funded receipts, stage with record/receipt/index and outer cache, revalidate at historical registration height on recovery. Legacy Register remains separate fixture and is not public admission. Actual funding settlement evidence, public origin authority, signed routing and scalable production index remain open. See masterplan for limits and tests.
+
+
+### K3.2B.3m — public launch admission review candidate
+
+`ReviewPublicLaunch` composes actual dedicated draft-funding observation with signed charter review, existing factory operation/denom/metadata checks, reconciled index, unused evidence and lifetime Citizen rule. Returns detached zero-supply charter and candidate evidence, not a stored receipt. Existing claim-only Register/State validation unchanged. Versioned public charter + factory state and atomic signed registration still required; no native mint or new authority.

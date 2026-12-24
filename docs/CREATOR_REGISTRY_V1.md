@@ -244,3 +244,8 @@ Signed funding and approval attestations bind exact launch terms, stable evidenc
 ### K3.2B.3l — native public draft funding (isolated candidate)
 
 Dedicated authenticated SDK test handler `FundDraftFromSDK` transfers native uinpi via trusted BankKeeper and stores a versioned original observation in the existing Creator state in the same cache, checks exact bank deltas and unchanged supply. Derive stable allocation from signed SDK transaction bytes and position; unrelated transfers do not generate records. Later committed view `ReviewDraftFunding` matches original draft and trusted configuration. No independent proof of commitment, approval, launch, mint, production fee, recipient, refund or custody rights. Legacy absent-field encoding preserved; actual public-origin charter and atomic TokenFactory consumption still open. See masterplan for test evidence/limitations.
+
+
+### K3.2B.3m — public charter review candidate
+
+`ReviewPublicCharter` reconstructs public origin and recorded native funding from existing validated Creator store, verifies exact independently signed launch terms and zero-supply charter and existing global project/denom namespace, including archived/unbound reservations. No claim slot, no persisted new charter or permission. Future explicit unified origin schema must reconcile existing directory, history and portfolio, preserve legacy encodings and reserve public and Pyramid namespaces atomically with factory registration. See masterplan for CI/test status.

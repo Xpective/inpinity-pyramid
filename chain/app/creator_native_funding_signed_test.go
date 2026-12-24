@@ -5,6 +5,7 @@ import(
  "encoding/hex"
  "encoding/json"
  "math/rand"
+ "strings"
  "testing"
  "time"
 
@@ -25,6 +26,7 @@ import(
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
  access "github.com/xpective/inpinity-pyramid/chain/x/creator/policy"
  creator "github.com/xpective/inpinity-pyramid/chain/x/creator/store"
+ factory "github.com/xpective/inpinity-pyramid/chain/x/tokenfactory/keeper"
 )
 
 // Real signed SDK messages, BankKeeper, ABCI commits and snapshot image;
@@ -35,18 +37,20 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  cfg:=creator.DraftFundingConfig{ChainID:restoreChain,Destination:peer,Minimum:"100"}
  start:=time.Unix(1700000000,0).UTC()
  last:=start
- open:=func(db dbm.DB)(*App,creator.Keeper){
+ open:=func(db dbm.DB)(*App,creator.Keeper,factory.Keeper){
   t.Helper()
   t.Cleanup(func(){require.NoError(t,db.Close())})
   claims:=creator.Keeper{Store:creator.Store{Key:storetypes.NewKVStoreKey(creator.ModuleName)}}
-  a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(claims.Store.Key)})
+  factoryKey:=storetypes.NewKVStoreKey(factory.ModuleName)
+  a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(claims.Store.Key,factoryKey)})
+  tokens,e:=factory.New(factoryKey,a.BankKeeper,claims,escrow.Keeper{},restoreChain);require.NoError(t,e)
   fixtureServer{escrow.Keeper{},claims}.registerWithFunding(a,func(ctx sdk.Context,addr sdk.AccAddress,name,units string)error{
    _,e:=claims.FundDraftFromSDK(ctx,a.BankKeeper,cfg,addr,name,units);return e
   })
-  return a,claims
+  return a,claims,tokens
  }
  db:=dbm.NewMemDB()
- a,claims:=open(db)
+ a,claims,tokens:=open(db)
  startup:=simtestutil.DefaultStartUpConfig();defer startup.DB.Close()
  vals,e:=startup.ValidatorSet();require.NoError(t,e)
  native:=func(n int64)sdk.Coin{return sdk.NewInt64Coin(lock.NativeDenom,n)}
@@ -89,6 +93,8 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  success:=func(h int64,bz []byte){t.Helper();out:=step(h,bz)[0];require.Zero(t,out.Code,out.Log)}
  fail:=func(h int64,bz []byte){t.Helper();require.NotZero(t,step(h,bz)[0].Code)}
  success(2,tx(draft))
+ sourcePin,e:=tokens.ReviewLaunchIndexSource(view());require.NoError(t,e)
+ require.NoError(t,tokens.InstallLaunchIndex(view(),2,sourcePin))
  initial,e:=claims.Store.ExportGenesis(view());require.NoError(t,e)
  fail(3,sign(peerKey,owner,fund));check(1000,1)
  bad:=*fund;bad.Units="1001";fail(4,tx(&bad));check(1000,1)
@@ -118,11 +124,56 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  _,e=claims.Store.Project(view(),"pitrone");require.Error(t,e)
  denom:="factory/"+hex.EncodeToString(owner)+"/pitrone"
  require.True(t,a.BankKeeper.GetSupply(view(),denom).IsZero())
+ // The public review consumes no state and needs no claim or Citizen.
+ fundingKey,approvalKey:=secp256k1.GenPrivKey(),secp256k1.GenPrivKey()
+ authorities:=creator.LaunchEvidenceAuthorities{FundingReviewer:hex.EncodeToString(fundingKey.PubKey().Address()),ApprovalReviewer:hex.EncodeToString(approvalKey.PubKey().Address())}
+ intent:=access.LaunchIntent{Terms:access.LaunchTerms{Origin:origin,Subdenom:"pitrone",Denom:denom,Cap:"1000000",Decimals:6,Operation:strings.Repeat("c",64),ValidUntilHeight:10},
+  FundingRef:id,ApprovalRef:strings.Repeat("d",64)}
+ terms,e:=access.LaunchTermsPin(intent.Terms);require.NoError(t,e)
+ attest:=func(key *secp256k1.PrivKey,role,ref string,height uint64)creator.SignedLaunchEvidence{
+  t.Helper()
+  statement:=creator.LaunchEvidenceStatement{Domain:creator.LaunchEvidenceVersion,Role:role,TermsPin:terms,Reference:ref,ObservedHeight:height}
+  raw,e:=statement.SignBytes();require.NoError(t,e)
+  sig,e:=key.Sign(raw);require.NoError(t,e)
+  return creator.SignedLaunchEvidence{Statement:statement,PublicKey:key.PubKey().Bytes(),Signature:sig}
+ }
+ funding:=attest(fundingKey,creator.LaunchFundingRole,id,8)
+ approval:=attest(approvalKey,creator.LaunchApprovalRole,intent.ApprovalRef,8)
+ review:=func()(factory.PublicLaunchReview,error){return tokens.ReviewPublicLaunch(view(),claims.Store,cfg,owner,intent,authorities,funding,approval)}
+ ready,e:=review();require.NoError(t,e)
+ require.Zero(t,ready.PriorLaunches)
+ require.Equal(t,access.OriginPublic,ready.Charter.Origin.Kind)
+ require.Zero(t,ready.Charter.Origin.Slot);require.Empty(t,ready.Charter.Origin.PyramidRoot)
+ require.Equal(t,record,ready.Charter.Funding)
+ require.Equal(t,allocation,ready.Evidence.Allocation)
+ require.Equal(t,"0",ready.Charter.Record.GrossMinted)
+ for _,change:=range []func(*access.LaunchIntent){
+  func(x *access.LaunchIntent){x.Terms.Cap="1000001"},
+  func(x *access.LaunchIntent){x.Terms.Decimals++},
+  func(x *access.LaunchIntent){x.Terms.Origin.Project="other"},
+  func(x *access.LaunchIntent){x.Terms.Origin.GenesisHash=strings.Repeat("e",64)},
+  func(x *access.LaunchIntent){x.FundingRef=strings.Repeat("e",64)},
+ }{
+  candidate:=intent;change(&candidate)
+  _,e=tokens.ReviewPublicLaunch(view(),claims.Store,cfg,owner,candidate,authorities,funding,approval);require.Error(t,e)
+ }
+ _,e=tokens.ReviewPublicLaunch(view(),claims.Store,cfg,peer,intent,authorities,funding,approval);require.Error(t,e)
+ early:=attest(fundingKey,creator.LaunchFundingRole,id,6)
+ _,e=tokens.ReviewPublicLaunch(view(),claims.Store,cfg,owner,intent,authorities,early,approval);require.Error(t,e)
+ _,e=tokens.ReviewPublicLaunch(view(),claims.Store,cfg,owner,intent,authorities,funding,creator.SignedLaunchEvidence{});require.Error(t,e)
+ _,e=tokens.ReviewPublicLaunch(view().WithBlockHeight(11),claims.Store,cfg,owner,intent,authorities,funding,approval);require.Error(t,e)
+ again,e:=review();require.NoError(t,e);require.Equal(t,ready,again)
+ history,e:=tokens.ReviewLaunchHistory(view(),owner);require.NoError(t,e);require.Empty(t,history.Registrations)
+ _,e=tokens.Operation(view(),intent.Terms.Operation);require.Error(t,e)
+ unchanged,e:=claims.Store.ExportGenesis(view());require.NoError(t,e);require.Equal(t,exported,unchanged)
+ check(890,111)
  image:=recoveryImage(t,db)
  restored,e:=restoreImage(image,sha256.Sum256(image));require.NoError(t,e)
- a,claims=open(restored)
+ a,claims,tokens=open(restored)
  require.EqualValues(t,9,a.LastBlockHeight());check(890,111)
  got,e:=claims.Store.ReviewDraftFunding(view(),cfg,owner,"pitrone",id);require.NoError(t,e);require.Equal(t,record,got)
  recovered,e:=claims.Store.ExportGenesis(view());require.NoError(t,e);require.Equal(t,exported,recovered)
+ recoveredReview,e:=review();require.NoError(t,e);require.Equal(t,ready,recoveredReview)
+ require.NoError(t,tokens.AuditLaunchIndex(view()))
  pyramid,_:=exportPyramidGenesis(t,a);assertProductionGenesisEquivalent(t,expected,pyramid)
 }
