@@ -7,6 +7,8 @@ import (
  "strings"
 
  sdk "github.com/cosmos/cosmos-sdk/types"
+ authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+ sdkmath "cosmossdk.io/math"
  transfer "github.com/cosmos/ibc-go/v11/modules/apps/transfer/types"
 )
 
@@ -18,6 +20,7 @@ import (
 type transferSupplyBank interface {
  transfer.BankKeeper
  GetSupply(context.Context,string) sdk.Coin
+ GetBalance(context.Context,sdk.AccAddress,string) sdk.Coin
 }
 type IBCTransferBank struct {
  transfer.BankKeeper
@@ -37,9 +40,13 @@ func voucherDenom(denom string) bool {
  return err==nil&&len(decoded)==32&&hash==strings.ToUpper(hex.EncodeToString(decoded))
 }
 
+func validIBCSupplyPair(supply,balance sdkmath.Int)bool{
+ return !supply.IsNil()&&!balance.IsNil()&&!supply.IsNegative()&&!balance.IsNegative()&&!balance.GT(supply)
+}
+
 func (b IBCTransferBank) change(c context.Context,module string,coins sdk.Coins,mint bool)error{
- if module!=transfer.ModuleName||!coins.IsValid()||len(coins)!=1||
-  !voucherDenom(coins[0].Denom)||!coins[0].Amount.IsPositive(){
+ if module!=transfer.ModuleName||len(coins)!=1||coins[0].Amount.IsNil()||
+  !coins.IsValid()||!voucherDenom(coins[0].Denom)||!coins[0].Amount.IsPositive(){
   return fmt.Errorf("IBC supply firewall: only positive canonical transfer vouchers")
  }
  // Nested cache also works in simulations and rolls back underlying bank
@@ -47,21 +54,37 @@ func (b IBCTransferBank) change(c context.Context,module string,coins sdk.Coins,
  ctx:=sdk.UnwrapSDKContext(c)
  cache,write:=ctx.CacheContext()
  coin:=coins[0]
+ addr:=authtypes.NewModuleAddress(module)
  native:=b.supply.GetSupply(cache,"uinpi").Amount
+ nativeBalance:=b.supply.GetBalance(cache,addr,"uinpi").Amount
  before:=b.supply.GetSupply(cache,coin.Denom).Amount
- expected:=before.Add(coin.Amount)
+ balance:=b.supply.GetBalance(cache,addr,coin.Denom).Amount
+ if !validIBCSupplyPair(native,nativeBalance)||!validIBCSupplyPair(before,balance){
+  return fmt.Errorf("IBC invalid initial supply or module balance")
+ }
+ var expected,expectedBalance sdkmath.Int
  var err error
  if mint {
+  // Compute bounded expectations before any bank write. Never calculate
+  // a mint delta on the burn path: a valid burn at max supply must work.
+  expected,err=before.SafeAdd(coin.Amount);if err!=nil{return fmt.Errorf("IBC voucher supply overflow: %w",err)}
+  expectedBalance,err=balance.SafeAdd(coin.Amount);if err!=nil{return fmt.Errorf("IBC voucher balance overflow: %w",err)}
   err=b.BankKeeper.MintCoins(mintContext(cache,coins),module,coins)
  }else{
-  if before.LT(coin.Amount){return fmt.Errorf("IBC voucher supply insufficient")}
+  if before.LT(coin.Amount)||balance.LT(coin.Amount){return fmt.Errorf("IBC voucher supply or module balance insufficient")}
   expected=before.Sub(coin.Amount)
+  expectedBalance=balance.Sub(coin.Amount)
   err=b.BankKeeper.BurnCoins(cache,module,coins)
  }
  if err!=nil{return err}
- if !b.supply.GetSupply(cache,"uinpi").Amount.Equal(native)||
-  !b.supply.GetSupply(cache,coin.Denom).Amount.Equal(expected){
-  return fmt.Errorf("IBC native or voucher supply delta mismatch")
+ nativeAfter:=b.supply.GetSupply(cache,"uinpi").Amount
+ nativeBalanceAfter:=b.supply.GetBalance(cache,addr,"uinpi").Amount
+ after:=b.supply.GetSupply(cache,coin.Denom).Amount
+ balanceAfter:=b.supply.GetBalance(cache,addr,coin.Denom).Amount
+ if !validIBCSupplyPair(nativeAfter,nativeBalanceAfter)||!validIBCSupplyPair(after,balanceAfter)||
+  !nativeAfter.Equal(native)||!nativeBalanceAfter.Equal(nativeBalance)||
+  !after.Equal(expected)||!balanceAfter.Equal(expectedBalance){
+  return fmt.Errorf("IBC native or voucher supply/balance delta mismatch")
  }
  write();return nil
 }
