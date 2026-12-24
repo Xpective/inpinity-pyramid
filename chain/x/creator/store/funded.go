@@ -200,3 +200,30 @@ func(k Keeper) OpenProjectFromSDK(ctx sdk.Context,deposits escrow.Keeper,owner s
  if e=k.Store.Manage(cache,owner,ProjectAction{Kind:"bind",Project:req.Name,Creator:req.Creator,Denom:denom});e!=nil{return e}
  publish();return nil
 }
+
+
+// ManageFundedProjectFromSDK is the narrow signed lifecycle fixture bridge.
+// The host authenticates the actor. Opening/resuming economic activity
+// requires current native Citizen coverage and the original controller.
+// Protective pause/archive remain available even after refund.
+// This does not grant mint permission or approve a public token launch.
+func(k Keeper) ManageFundedProjectFromSDK(ctx sdk.Context,deposits escrow.Keeper,actor sdk.AccAddress,project,kind string)error{
+ if len(actor)!=20||ctx.ChainID()==""||ctx.BlockHeight()<=0||ctx.TxIndex()<0||ctx.MsgIndex()<0||!handle.MatchString(project){return fmt.Errorf("invalid project lifecycle context")}
+ cache,publish:=ctx.CacheContext()
+ switch kind{
+ case "activate","resume":
+  if deposits.Key==nil||deposits.Key.Name()!=escrow.NativeFixtureStore{return fmt.Errorf("native citizen fixture required")}
+  h,e:=deposits.Eligible(cache,actor);if e!=nil{return e}
+  v,e:=k.Store.Project(cache,project);if e!=nil{return e}
+  id:=hex.EncodeToString(actor)
+  if h.Owner!=id||v.Controller!=id||v.Project.Charter.Creator!=id||v.Nominee!=""{return fmt.Errorf("original funded controller required")}
+  g,e:=k.Store.load(cache);if e!=nil{return e}
+  old,ok:=g.Evidence.Locks[id];if !ok||!extends(old,h)||cache.BlockTime().Unix()<g.Evidence.Now{return fmt.Errorf("conflicting lifecycle evidence")}
+  g.Evidence.Locks[id]=h;g.Evidence.Now=cache.BlockTime().Unix()
+  if e=k.Store.save(cache,g);e!=nil{return e}
+ case "pause","archive":
+ default:return fmt.Errorf("unsupported signed lifecycle action")
+ }
+ if e:=k.Store.Manage(cache,actor,ProjectAction{Kind:kind,Project:project});e!=nil{return e}
+ publish();return nil
+}

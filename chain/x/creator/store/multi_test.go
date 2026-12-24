@@ -64,3 +64,29 @@ func TestMultiRegistryMigrationAndIndependentArchive(t *testing.T){
  _,e=s.ExportGenesis(damaged);require.Error(t,e)
  after,e=s.ExportGenesis(ctx);require.NoError(t,e);require.Equal(t,raw,after)
 }
+
+
+func TestMultiMigrationRetainsLegacyArchiveCooldown(t *testing.T){
+ s,ctx,alice,_:=projectFixture(t)
+ ctx=ctx.WithChainID("archive-migration-fixture").WithBlockHeight(100)
+ require.NoError(t,s.Manage(ctx,alice,bindAtlas(),action("activate"),action("pause"),action("archive")))
+ pin:=func()string{raw,e:=s.ExportGenesis(ctx);require.NoError(t,e);h:=sha256.Sum256(raw);return hex.EncodeToString(h[:])}
+ require.NoError(t,s.InstallPortfolioIndex(ctx,100,pin()))
+ require.NoError(t,s.InstallMultiRegistry(ctx,100,pin()))
+ g,e:=s.load(ctx);require.NoError(t,e)
+ require.EqualValues(t,now,g.Evidence.LastArchivedSlots[2])
+ _,req:=inputs();req[0].Name="beta"
+ require.Error(t,s.Apply(ctx,now+policy.Wait-1,nil,req))
+ // The independently claimed slot 4 has already matured, so the old
+ // slot 2 archive does not prevent reserving a different project.
+ req[0].Slot=4
+ require.NoError(t,s.Apply(ctx,now,nil,req))
+ require.NoError(t,s.Manage(ctx,alice,ProjectAction{Kind:"bind",Project:"nova",Creator:"studio",Denom:"factory/"+owner+"/beta"}))
+ ctx=ctx.WithBlockTime(time.Unix(now+policy.Wait,0))
+ req[0].Slot=2;req[0].Name="gamma"
+ require.NoError(t,s.Apply(ctx,ctx.BlockTime().Unix(),nil,req))
+ require.NoError(t,s.Manage(ctx,alice,ProjectAction{Kind:"bind",Project:"third",Creator:"studio",Denom:"factory/"+owner+"/gamma"}))
+ idx,e:=s.PortfolioIndex(ctx);require.NoError(t,e)
+ require.Len(t,idx.ByOwner[owner],3);require.Len(t,idx.LiveByOwner[owner],2)
+ require.Len(t,idx.BySlot[2],2)
+}
