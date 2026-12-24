@@ -54,6 +54,6 @@ func TestGlobalRewardRoundingAndStart(t *testing.T){
  p,v,base,routes,pin,s,f,b,a=globalRewardFixture(t)
  // Choose a valid small reward: 400 gross -> 180 validator -> 9 vault.
  b=LiquidityFundingBalances{"180","0","0","0","360"};a=LiquidityFundingBalances{"171","8","1","0","360"}
- got,_,e=ReviewGlobalRewardFunding(p,v,base,routes,pin,s,f,1,"400","180",b.Validators,b,a)
+ got,_,e=ReviewGlobalRewardFunding(p,v,base,routes,pin,s,f,1,"400","180",b,a)
  if e!=nil||got.NativeFunded!="1"||got.Protected!="7"||got.Programs[0].Funded!="0"||got.Programs[1].Funded!="0"{t.Fatal(got,e)}
 }
