@@ -75,6 +75,25 @@ def project(blocks,genesis):
     return {"blocks":blocks,"genesis":genesis,"gross":gross,"burned":burn,"net":gross-burn,
             "buckets":buckets,"reward_bearing_blocks":issued_blocks,"unissued":CAP-gross}
 
+# Exact owner-selected fresh Genesis total. Earlier review fixtures may
+# retain their own supply; they are not the planned production allocation.
+PLANNED_GENESIS_UNITS=133029919700542365143803014
+def planned_genesis_review(actual):
+    d.amount(actual)
+    scheduled=project(MAX,0)["gross"]
+    target=CAP-scheduled
+    require(target==PLANNED_GENESIS_UNITS,"planned Genesis schedule mismatch")
+    ceiling=15000000000*UNIT
+    first=100000000*UNIT
+    return {"genesis_total_units":str(target),"scheduled_emission_units":str(scheduled),
+            "gross_cap_units":str(CAP),"liquidity_cap_units":str(ceiling),
+            "genesis_cap_reservation_units":str(target),
+            "remaining_liquidity_capacity_units":str(ceiling-target),
+            "initial_matching_ceiling_units":str(first),
+            "unallocated_above_matching_ceiling_units":str(target-first),
+            "actual_genesis_units":str(actual),"matches_planned_supply":actual==target,
+            "allocations_reconciled":False,"production_authorized":False}
+
 def vectors():
     from pyramid_range_study import cross_vectors
     ordinals=[1,1000000,1000001,499299025,499320000,boundary(1),boundary(1)+1,boundary(2),boundary(2)+1,MAX]

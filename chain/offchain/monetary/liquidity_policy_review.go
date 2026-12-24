@@ -59,7 +59,13 @@ func BuildLiquidityPolicyManifest(id LiquidityPolicyIdentity,p LiquidityBudgetPo
 // Pin rejects modified constants rather than accepting a new fee/risk
 // regime implicitly. Existing budget-only policy pins are not upgraded.
 func LiquidityPolicyManifestPin(m LiquidityPolicyManifest)(string,error){
- expected,e:=BuildLiquidityPolicyManifest(m.Identity,m.Budget,m.InitialCapacity)
+ var expected LiquidityPolicyManifest
+ var e error
+ if m.Version==PlannedLiquidityPolicyVersion{
+  expected,e=BuildPlannedLiquidityPolicyManifest(m.Identity,m.Budget)
+ }else{
+  expected,e=BuildLiquidityPolicyManifest(m.Identity,m.Budget,m.InitialCapacity)
+ }
  if e!=nil{return "",e}
  if m!=expected{return "",fmt.Errorf("unapproved policy parameters")}
  raw,e:=liquidityBytes("inpinity.liquidity-policy.manifest.review.v1\x00",m)

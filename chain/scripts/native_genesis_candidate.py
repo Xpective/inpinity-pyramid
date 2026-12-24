@@ -68,6 +68,7 @@ def build(raw,binary_sha,binary_size,revision,trail,proof):
           "artifact_provenance":trail,"proof_contract":proof,"binary_sha256":binary_sha,"binary_bytes":binary_size,
           "source_revision_declared":revision,"binary_revision_authenticated":False,"denom":"uinpi","decimals":18,
           "candidate_power_reduction":str(economy.UNIT),"gross_cap_units":str(economy.CAP),"bank":bank,
+          "genesis_funding_plan":economy.planned_genesis_review(int(bank["supply"]["uinpi"])),
           "validators":vals,"total_power":str(total),"required_power":str(2*total//3+1),
           "app_state_canonical_sha256":digest(state),"app_state_modules":sorted(state),
           "local_fixture_network":network.startswith("inpinity-local-"),
@@ -83,16 +84,25 @@ def inspect(genesis,binary,revision,expected=None):
     require(expected is None or expected==result["manifest_sha256"],"candidate manifest pin mismatch")
     require(read(genesis,64*1024*1024)==raw and binary_hash(binary)==(bs,size),"candidate bytes changed")
     return result
-def validate_manifest(doc,expected):
+def validate_manifest(doc,expected,require_planned_supply=False):
     b=doc["body"]
     require(pin(expected) and doc["manifest_sha256"]==expected==digest(b) and b["schema"]==SCHEMA
             and b["genesis_root"]==ROOT and b["denom"]=="uinpi" and b["decimals"]==18
             and b["status"]=="DRAFT_REVIEW_NOT_AUTHORIZED" and all(b[k] is False for k in ("genesis_allocations_approved","merkle_frozen","public_testnet_authorized","mainnet_authorized","production_authorized")),"candidate manifest scope or pin")
     require(pin(b["genesis_sha256"]) and pin(b["binary_sha256"]) and b["gross_cap_units"]==str(economy.CAP)
             and b["candidate_power_reduction"]==str(economy.UNIT) and b["candidate_reward_start_height"]==2,"candidate monetary scope")
+    if "genesis_funding_plan" in b:
+        plan=economy.planned_genesis_review(int(b["bank"]["supply"]["uinpi"]))
+        require(b["genesis_funding_plan"]==plan,"Genesis funding plan mismatch")
+    if require_planned_supply:
+        require("genesis_funding_plan" in b and b["genesis_funding_plan"]["matches_planned_supply"] is True,
+                "fresh Genesis does not match planned total")
     return b
 def main():
     p=argparse.ArgumentParser(description=__doc__);p.add_argument("--genesis",type=Path,required=True);p.add_argument("--binary",type=Path,required=True)
-    p.add_argument("--revision",required=True);p.add_argument("--expect");a=p.parse_args()
-    print(json.dumps(inspect(a.genesis,a.binary,a.revision,a.expect),indent=2,sort_keys=True))
+    p.add_argument("--revision",required=True);p.add_argument("--expect")
+    p.add_argument("--require-planned-supply",action="store_true");a=p.parse_args()
+    result=inspect(a.genesis,a.binary,a.revision,a.expect)
+    validate_manifest(result,result["manifest_sha256"],a.require_planned_supply)
+    print(json.dumps(result,indent=2,sort_keys=True))
 if __name__=="__main__":main()
