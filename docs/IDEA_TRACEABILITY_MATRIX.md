@@ -1009,3 +1009,8 @@ Versioned V4 candidate over validated legacy portfolio and hypothetical public i
 #### K3.2B.3o — persistent derived V4 index fixture
 
 Optional V4 index and marker in existing Creator state, pinned explicit V3-to-V4 fixture transition, rebuild on legacy writes and reconcile on import/read, legacy preservation and corruption/rollback regression authored. Public rows remain uninstalled; actual public journal + factory atomic registration pending. No new authority or live migration, CI not yet accepted.
+
+
+#### K3.2B.3p — atomic public fixture integration
+
+Existing Creator journal public rows and installed V4 rebuild; existing factory explicit public schema and historical funded receipt, zero-supply-only, lifecycle disabled. Host-only coordinator with cross-store reconciliation, cache rollback/recovery regression authored; signed public registration not yet routed. Bank funding Go build/tests/vet passed, exact new CI pending. No gate closure.

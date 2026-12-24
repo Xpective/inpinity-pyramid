@@ -259,3 +259,8 @@ Candidate V4 explicit Pyramid/Public variants retain original legacy PortfolioRo
 ### K3.2B.3o — installed unified portfolio V4 fixture
 
 Host-only pinned InstallUnifiedPortfolio stores a derived V4 legacy-only index and version marker alongside existing V3 journal and index. No public state rows or new rights yet. Every subsequent legacy save rebuilds the derived view, reads/imports reconcile it against journal, version downgrade/marker mismatch rejected. Old fields preserved exactly. InstalledUnifiedPortfolio is separate from hypothetical public launch preview. Actual public charter and atomic TokenFactory registration still open; see masterplan and new regression.
+
+
+### K3.2B.3p — public charter journal fixture
+
+Optional PublicCharters rows in existing Creator journal, linked to original dedicated funding, included in installed V4 rebuild and common namespace. StagePublicCharterFixture is host-only and must be used inside TokenFactory coordinator cache, never independently as launch admission. Public rows remain active-only; cross-store audit reconciles exact original receipt and registration height. Existing Pyramid journal and legacy encodings unchanged. No production route or mint authority; exact CI pending.

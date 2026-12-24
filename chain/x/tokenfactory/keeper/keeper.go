@@ -24,6 +24,7 @@ import (
 
 const ModuleName="tokenfactory_fixture"
 const Schema="inpinity.tokenfactory.fixture.v1"
+const PublicSchema="inpinity.tokenfactory.public.fixture.v1"
 var operationPattern=regexp.MustCompile("^[0-9a-f]{64}$")
 var projectPattern=regexp.MustCompile("^[a-z][a-z0-9]{2,23}$")
 
@@ -91,8 +92,18 @@ func (k Keeper) State(ctx sdk.Context,denom string)(State,error){
  if err:=sdk.ValidateDenom(denom);err!=nil{return s,err}
  raw:=ctx.KVStore(k.key).Get(recordKey(denom))
  if err:=canonical(raw,&s);err!=nil{return State{},err}
- if s.Schema!=Schema||s.ChainID!=k.chainID||s.Root!=creator.AssetRoot||!projectPattern.MatchString(s.Project)||
-  s.Slot==0||s.Slot>1000000||s.Record.Denom!=denom{return State{},fmt.Errorf("invalid factory record identity")}
+ if s.ChainID!=k.chainID||!projectPattern.MatchString(s.Project)||s.Record.Denom!=denom{return State{},fmt.Errorf("invalid factory record identity")}
+ switch s.Schema{
+ case Schema:
+  if s.Root!=creator.AssetRoot||s.Slot==0||s.Slot>1000000{return State{},fmt.Errorf("invalid claim factory identity")}
+ case PublicSchema:
+  // Legacy slot/root fields must be empty; the explicit public schema
+  // and original funded receipt, not a sentinel slot, identify this path.
+  if s.Root!=""||s.Slot!=0||s.Record.GrossMinted!="0"||s.Record.Burned!="0"||s.Record.MintClosed{
+   return State{},fmt.Errorf("invalid public factory identity or disabled supply state")
+  }
+ default:return State{},fmt.Errorf("unknown factory record schema")
+ }
  if err:=policy.ValidateRecord(s.Record,k.supply(ctx,denom).String());err!=nil{return State{},err}
  if !k.moduleBalance(ctx,denom).IsZero(){return State{},fmt.Errorf("unsettled factory module balance")}
  return s,nil
@@ -119,6 +130,7 @@ func(k Keeper) validateReceipt(ctx sdk.Context,id string,out Receipt)error{
  }
  units,before,after,cap:=n[0],n[1],n[2],n[3]
  if before.GT(cap)||after.GT(cap){return fmt.Errorf("receipt supply exceeds cap")}
+ if s.Schema==PublicSchema&&(out.Action!="register"||out.Funding==nil){return fmt.Errorf("public factory requires funded registration receipt")}
  if out.Funding!=nil{
   if out.Action!="register"{return fmt.Errorf("funding evidence on non-registration")}
   if err:=validateFundingReceipt(s,out);err!=nil{return err}
@@ -214,6 +226,7 @@ func(k Keeper) Execute(ctx sdk.Context,actor sdk.AccAddress,id,denom,action,unit
  cache,publish:=ctx.CacheContext()
  if err:=k.begin(cache,actor,id);err!=nil{return empty,err}
  s,err:=k.State(cache,denom);if err!=nil{return empty,err}
+ if s.Schema==PublicSchema{return empty,fmt.Errorf("public factory lifecycle disabled")}
  owner:=hex.EncodeToString(actor)
  before:=k.supply(cache,denom)
  balance:=k.bank.GetBalance(cache,actor,denom).Amount

@@ -27,7 +27,8 @@ func(s Store) PreviewPublicPortfolio(ctx sdk.Context,review PublicCharterReview,
  now:=ctx.BlockTime().Unix()
  source,e:=registry.UnifiedPortfolioSourcePin(legacy,now);if e!=nil{return empty,e}
  candidate:=registry.PublicPortfolioSource{Intent:intent,OpenedAt:now,RegisteredHeight:uint64(ctx.BlockHeight()),Controller:review.Origin.Owner,Status:"active"}
- out,e:=registry.PreviewUnifiedPortfolio(legacy,source,[]registry.PublicPortfolioSource{candidate},now,uint64(ctx.BlockHeight()));if e!=nil{return empty,e}
+ rows:=append(append([]registry.PublicPortfolioSource{},g.PublicCharters...),candidate)
+ out,e:=registry.PreviewUnifiedPortfolio(legacy,source,rows,now,uint64(ctx.BlockHeight()));if e!=nil{return empty,e}
  row:=out.Rows[out.ByDenom[intent.Terms.Denom]]
  if row.Charter!=review.Record{return empty,fmt.Errorf("public portfolio charter mismatch")}
  return out,nil

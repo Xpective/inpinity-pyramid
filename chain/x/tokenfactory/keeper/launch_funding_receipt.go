@@ -39,15 +39,15 @@ func validateFundingReceipt(s State,r Receipt)error{
   return fmt.Errorf("invalid funding receipt")
  }
  t,o:=p.Intent.Terms,p.Intent.Terms.Origin
- // This step intentionally supports only the existing Pyramid authority.
- // A public draft must not be assigned a fabricated claim slot.
- if o.Kind!=access.OriginPyramid||o.ChainID!=s.ChainID||o.Owner!=s.Record.Creator||
+ if (s.Schema==Schema&&o.Kind!=access.OriginPyramid)||(s.Schema==PublicSchema&&o.Kind!=access.OriginPublic)||
+  o.ChainID!=s.ChainID||o.Owner!=s.Record.Creator||
   o.Project!=s.Project||o.PyramidRoot!=s.Root||o.Slot!=s.Slot||
   t.Denom!=s.Record.Denom||t.Subdenom!=s.Record.Subdenom||t.Cap!=s.Record.Cap||
   t.Decimals!=s.Record.Decimals||t.Operation!=r.Operation||r.Actor!=o.Owner{
   return fmt.Errorf("funding receipt charter mismatch")
  }
  height:=uint64(r.Height)
+ if s.Schema==PublicSchema&&p.Allocation.Height>=height{return fmt.Errorf("public funding must precede registration")}
  if p.Funding.Statement.ObservedHeight<p.Allocation.Height{return fmt.Errorf("funding attestation predates transfer")}
  if e:=access.ReviewNativeFundingAllocation(p.Allocation,p.Allocation,p.Intent,p.Destination,p.Minimum,height);e!=nil{return e}
  return creator.ReviewSignedLaunchEvidence(p.Intent,height,p.Authorities,p.Funding,p.Approval)

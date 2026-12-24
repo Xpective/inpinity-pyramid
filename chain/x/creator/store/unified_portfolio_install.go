@@ -14,8 +14,8 @@ import (
 const unifiedPortfolioMarker="unified-portfolio-version"
 
 // Rebuild the derived V4 index from the authoritative V3 journal.
-// No public rows until the atomic public registration transition exists.
-// Height 1 is unused by this legacy-only projection.
+// Public rows are reconstructed from the same primary journal. The
+// actual context height is checked independently by checkNetwork.
 func(g Genesis) buildInstalledUnifiedPortfolio()(registry.UnifiedPortfolioIndex,error){
  var empty registry.UnifiedPortfolioIndex
  if g.Registry.Version!=registry.MultiVersion||g.Portfolio==nil||g.Portfolio.Version!=registry.PortfolioVersion{
@@ -23,7 +23,9 @@ func(g Genesis) buildInstalledUnifiedPortfolio()(registry.UnifiedPortfolioIndex,
  }
  legacy,e:=g.buildPortfolio();if e!=nil{return empty,e}
  pin,e:=registry.UnifiedPortfolioSourcePin(legacy,g.Evidence.Now);if e!=nil{return empty,e}
- return registry.PreviewUnifiedPortfolio(legacy,pin,nil,g.Evidence.Now,1)
+ height:=uint64(1)
+ for _,row:=range g.PublicCharters{if row.RegisteredHeight>height{height=row.RegisteredHeight}}
+ return registry.PreviewUnifiedPortfolio(legacy,pin,g.PublicCharters,g.Evidence.Now,height)
 }
 
 func(g Genesis) validateInstalledUnifiedPortfolio()error{
@@ -57,7 +59,7 @@ func(s Store) InstallUnifiedPortfolio(ctx sdk.Context,height int64,expected stri
  return nil
 }
 
-// InstalledUnifiedPortfolio is a reconciled legacy-only V4 view, not
+// InstalledUnifiedPortfolio is a reconciled V4 view, not
 // a hypothetical public launch preview or factory registration count.
 func(s Store) InstalledUnifiedPortfolio(ctx sdk.Context)(registry.UnifiedPortfolioIndex,error){
  var empty registry.UnifiedPortfolioIndex

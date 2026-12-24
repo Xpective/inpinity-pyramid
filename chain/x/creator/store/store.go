@@ -33,6 +33,7 @@ type Genesis struct {
 	Portfolio *registry.PortfolioIndex `json:",omitempty"`
 	DraftFunding []DraftFundingRecord `json:",omitempty"`
 	UnifiedPortfolio *registry.UnifiedPortfolioIndex `json:",omitempty"`
+	PublicCharters []registry.PublicPortfolioSource `json:",omitempty"`
 }
 
 type Store struct {
@@ -42,6 +43,7 @@ type Store struct {
 func (g Genesis) validate() (map[uint64]registry.Claim, error) {
 	if err := validateDrafts(g.Drafts,g.Evidence.Now); err != nil { return nil,err }
 	if err := g.validateDraftFunding(); err != nil { return nil,err }
+	if err := g.validatePublicCharters(); err != nil { return nil,err }
  if g.Registry.Version==registry.MultiVersion && g.Portfolio==nil{return nil,fmt.Errorf("multi registry requires portfolio")}
  if g.Registry.Version!=registry.MultiVersion && len(g.Evidence.LastArchivedSlots)!=0{return nil,fmt.Errorf("unexpected slot archive index")}
 	for owner, h := range g.Evidence.Locks {
@@ -82,9 +84,11 @@ type projectData struct {
 	Portfolio *registry.PortfolioIndex `json:",omitempty"`
 	DraftFunding []DraftFundingRecord `json:",omitempty"`
 	UnifiedPortfolio *registry.UnifiedPortfolioIndex `json:",omitempty"`
+	PublicCharters []registry.PublicPortfolioSource `json:",omitempty"`
 }
 
 func (g Genesis) checkNetwork(ctx sdk.Context) error {
+	for _, row := range g.PublicCharters { if row.Intent.Terms.Origin.ChainID!=ctx.ChainID()||ctx.BlockHeight()<=0||row.RegisteredHeight>uint64(ctx.BlockHeight()){return fmt.Errorf("public charter network or height mismatch")} }
 	for _, row := range g.DraftFunding { if row.Allocation.ChainID != ctx.ChainID() { return fmt.Errorf("funding belongs to another chain") } }
 	for _, draft := range g.Drafts { if draft.ChainID != ctx.ChainID() { return fmt.Errorf("draft belongs to another chain") } }
 	for _, event := range g.Actions {
@@ -120,7 +124,7 @@ func (s Store) save(ctx sdk.Context, g Genesis) error {
 	for _, entry := range []struct {
 		key string
 		val any
-	}{{evidenceKey, g.Evidence}, {claimsKey, claims}, {projectsKey, projectData{Snapshot:g.Registry, Actions:g.Actions, Drafts:g.Drafts, Portfolio:g.Portfolio, DraftFunding:g.DraftFunding, UnifiedPortfolio:g.UnifiedPortfolio}}} {
+	}{{evidenceKey, g.Evidence}, {claimsKey, claims}, {projectsKey, projectData{Snapshot:g.Registry, Actions:g.Actions, Drafts:g.Drafts, Portfolio:g.Portfolio, DraftFunding:g.DraftFunding, UnifiedPortfolio:g.UnifiedPortfolio, PublicCharters:g.PublicCharters}}} {
 		data, err := json.Marshal(entry.val)
 		if err != nil {
 			return err
@@ -150,6 +154,7 @@ func (s Store) load(ctx sdk.Context) (Genesis, error) {
 	}
 	g.Registry, g.Actions, g.Drafts, g.Portfolio, g.DraftFunding = projects.Snapshot, projects.Actions, projects.Drafts, projects.Portfolio, projects.DraftFunding
 	g.UnifiedPortfolio=projects.UnifiedPortfolio
+	g.PublicCharters=projects.PublicCharters
 	unifiedMarker:=kv.Get([]byte(unifiedPortfolioMarker))
 	if (g.UnifiedPortfolio==nil&&unifiedMarker!=nil)||(g.UnifiedPortfolio!=nil&&string(unifiedMarker)!="4"){return Genesis{},fmt.Errorf("unified portfolio marker mismatch")}
 	fundingMarker:=kv.Get([]byte(draftFundingMarker))

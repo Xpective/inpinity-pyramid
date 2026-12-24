@@ -31,6 +31,7 @@ func publicNamespaceAvailable(g Genesis,project,denom string)error{
   return fmt.Errorf("occupied or retired creator namespace")
  }
  if _,ok:=g.Registry.ByDenom[denom];ok{return fmt.Errorf("occupied creator reservation")}
+ for _,row:=range g.PublicCharters{t:=row.Intent.Terms;if t.Origin.Project==project||t.Denom==denom{return fmt.Errorf("occupied public charter namespace")}}
  return nil
 }
 

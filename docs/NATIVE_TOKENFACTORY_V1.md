@@ -222,3 +222,8 @@ Existing Receipt gains optional Funding evidence for new isolated claim-linked f
 ### K3.2B.3m — public launch admission review candidate
 
 `ReviewPublicLaunch` composes actual dedicated draft-funding observation with signed charter review, existing factory operation/denom/metadata checks, reconciled index, unused evidence and lifetime Citizen rule. Returns detached zero-supply charter and candidate evidence, not a stored receipt. Existing claim-only Register/State validation unchanged. Versioned public charter + factory state and atomic signed registration still required; no native mint or new authority.
+
+
+### K3.2B.3p — public registration fixture
+
+RegisterPublicFixture re-runs existing public admission and stages Creator journal and factory record/receipt/index in one outer SDK cache, with cross-store audit. Explicit PublicSchema with empty legacy claim fields; receipt carries actual public origin and funding proof. No public lifecycle actions or mint; no registered signed route. Cross-store audit detects orphan rows and mismatched receipts, not proof of arbitrary database authenticity. Exact CI required, see masterplan.
