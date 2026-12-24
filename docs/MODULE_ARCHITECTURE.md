@@ -209,3 +209,8 @@ flowchart TD
 ```
 
 H9 old/new binary tests must exercise deployed contracts and native invariants before activation; no auto-upgrades, arbitrary native mint, AI financial authority, or live migration implied. Detailed acceptance criteria in CRITICAL_PRODUCTION_MASTERPLAN_V1.md.
+
+
+### Project compatibility and dependency impact candidate (H9 / SC.3–SC.5)
+
+`chain/scripts/project_compatibility.py` compares pinned before/after project declarations with same origin/genesis and calculates reverse transitive impact across changed components and edges (cycles allowed). Component identity, artifact/interface digests and versions are declared observations, not verified deployed code. Report deliberately never certifies compatibility or authorizes upgrade. Future Contract Studio uses independently derived authoritative registry/artifact references; no new state owner. Native launch funding ID remains separate from generic contract dependencies. See masterplan K3.2B.3e.

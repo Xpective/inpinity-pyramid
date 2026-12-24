@@ -949,3 +949,8 @@ Baseline `0cf52729ca5a1128ba4c69e0d42d1cc79e54e47f`; Go-CI 51606566929 failed on
 #### K3.2B.3d — CI repair / atomic recovery regression (24.12.2026)
 
 Base `a52a419a2f18d6eb5019ac0b68afeb7178a75b22`. Previous Go-CI 51608061696 four failed jobs share duplicate evidenceDigest declaration; use existing format regexp and separate nonzero launch helper. Added outer cache discard/retry/publish/disk recovery regression to existing factory fixture; tests authored, fresh CI required. Atomic Commit Guard and Launch Recovery Proof extend existing authoritative receipt/cache boundary; actual public funding consumption still open. Project Compatibility Manifest design extends H9/SC.3/SC.5 with immutable origin and versioned artifact references, no competing registry. No formal gates closed.
+
+
+#### K3.2B.3e — approved allocation/migration/dependency ideas (24.12.2026)
+
+Pure native transfer ID and exact candidate allocation review; stable identity independent of amount/project/approval, no splitting or actual proof/consumption. Offline pinned project manifest comparison and transitive dependency impact graph, no upgrade authority. Authored Go/Python tests, no local execution claim; CI pending. Existing state owners and production gates unchanged.
