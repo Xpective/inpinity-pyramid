@@ -39,28 +39,34 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  authorities:=creator.LaunchEvidenceAuthorities{FundingReviewer:hex.EncodeToString(fundingKey.PubKey().Address()),ApprovalReviewer:hex.EncodeToString(approvalKey.PubKey().Address())}
  start:=time.Unix(1700000000,0).UTC()
  last:=start
- open:=func(db dbm.DB)(*App,creator.Keeper,factory.Keeper){
+ var shift time.Duration
+ principal:=escrow.NativeDeposit()
+ vault:=escrow.NativeVault(owner)
+ open:=func(db dbm.DB)(*App,creator.Keeper,factory.Keeper,escrow.Keeper){
   t.Helper()
   t.Cleanup(func(){require.NoError(t,db.Close())})
   claims:=creator.Keeper{Store:creator.Store{Key:storetypes.NewKVStoreKey(creator.ModuleName)}}
   factoryKey:=storetypes.NewKVStoreKey(factory.ModuleName)
-  a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(claims.Store.Key,factoryKey)})
-  tokens,e:=factory.New(factoryKey,a.BankKeeper,claims,escrow.Keeper{},restoreChain);require.NoError(t,e)
-  fixtureServer{escrow.Keeper{},claims}.registerWithLaunch(a,func(ctx sdk.Context,addr sdk.AccAddress,name,units string)error{
+  citizenKey:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
+  a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(claims.Store.Key,factoryKey,citizenKey)})
+  deposits,e:=escrow.NewNativeFixture(citizenKey,a.BankKeeper,restoreChain);require.NoError(t,e)
+  tokens,e:=factory.New(factoryKey,a.BankKeeper,claims,deposits,restoreChain);require.NoError(t,e)
+  if a.LastBlockHeight()>0{a.BankKeeper.AppendSendRestriction(deposits.Observe)}
+  fixtureServer{deposits,claims}.registerWithLaunch(a,func(ctx sdk.Context,addr sdk.AccAddress,name,units string)error{
    _,e:=claims.FundDraftFromSDK(ctx,a.BankKeeper,cfg,addr,name,units);return e
   },func(ctx sdk.Context,addr sdk.AccAddress,intent access.LaunchIntent,funding,approval creator.SignedLaunchEvidence)error{
    _,e:=tokens.RegisterSignedPublicFixture(ctx,claims.Store,cfg,addr,intent,authorities,funding,approval);return e
   })
-  return a,claims,tokens
+  return a,claims,tokens,deposits
  }
  db:=dbm.NewMemDB()
- a,claims,tokens:=open(db)
+ a,claims,tokens,deposits:=open(db)
  startup:=simtestutil.DefaultStartUpConfig();defer startup.DB.Close()
  vals,e:=startup.ValidatorSet();require.NoError(t,e)
  native:=func(n int64)sdk.Coin{return sdk.NewInt64Coin(lock.NativeDenom,n)}
  state,e:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),vals,
   []authtypes.GenesisAccount{authtypes.NewBaseAccount(owner,ownerKey.PubKey(),0,0),authtypes.NewBaseAccount(peer,peerKey.PubKey(),1,0)},
-  banktypes.Balance{Address:owner.String(),Coins:sdk.NewCoins(native(1000))},
+  banktypes.Balance{Address:owner.String(),Coins:sdk.NewCoins(principal.Add(native(1000)))},
   banktypes.Balance{Address:peer.String(),Coins:sdk.NewCoins(native(1))})
  require.NoError(t,e)
  genesis,expected:=loadProductionGenesis(t);state["pyramid"]=a.AppCodec().MustMarshalJSON(genesis)
@@ -71,16 +77,18 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  view:=func()sdk.Context{return a.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:a.LastBlockHeight(),Time:last})}
  step:=func(h int64,txs ...[]byte)[]*abci.ExecTxResult{
   t.Helper()
-  last=start.Add(time.Duration(h)*time.Second)
+  last=start.Add(time.Duration(h)*time.Second+shift)
   res,e:=a.FinalizeBlock(&abci.RequestFinalizeBlock{Height:h,Time:last,NextValidatorsHash:vals.Hash(),Txs:txs})
   require.NoError(t,e);require.Len(t,res.TxResults,len(txs))
   _,e=a.Commit();require.NoError(t,e);assertBankSupply(t,a);return res.TxResults
  }
  step(1)
+ require.NoError(t,deposits.InitNativeFixture(view()))
+ a.BankKeeper.AppendSendRestriction(deposits.Observe)
  mod:=creator.AppModule{Store:claims.Store};mod.InitGenesis(view(),nil,mod.DefaultGenesis(nil))
  supply:=a.BankKeeper.GetSupply(view(),lock.NativeDenom)
  check:=func(o,p int64){
-  t.Helper();require.Equal(t,native(o),a.BankKeeper.GetBalance(view(),owner,lock.NativeDenom))
+  t.Helper();require.Equal(t,principal.Add(native(o)),a.BankKeeper.GetBalance(view(),owner,lock.NativeDenom))
   require.Equal(t,native(p),a.BankKeeper.GetBalance(view(),peer,lock.NativeDenom))
   require.Equal(t,supply,a.BankKeeper.GetSupply(view(),lock.NativeDenom))
  }
@@ -101,7 +109,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  require.NoError(t,tokens.InstallLaunchIndex(view(),2,sourcePin))
  initial,e:=claims.Store.ExportGenesis(view());require.NoError(t,e)
  fail(3,sign(peerKey,owner,fund));check(1000,1)
- bad:=*fund;bad.Units="1001";fail(4,tx(&bad));check(1000,1)
+ bad:=*fund;bad.Units=principal.Add(native(1001)).Amount.String();fail(4,tx(&bad));check(1000,1)
  bad=*fund;bad.Units="99";fail(5,tx(&bad));check(1000,1)
  // First message transfers funds and records evidence, second fails.
  // SDK transaction rollback must discard both; ante sequence can advance.
@@ -180,7 +188,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  check(890,111)
  image:=recoveryImage(t,db)
  restored,e:=restoreImage(image,sha256.Sum256(image));require.NoError(t,e)
- a,claims,tokens=open(restored)
+ a,claims,tokens,deposits=open(restored)
  require.EqualValues(t,9,a.LastBlockHeight());check(890,111)
  got,e:=claims.Store.ReviewDraftFunding(view(),cfg,owner,"pitrone",id);require.NoError(t,e);require.Equal(t,record,got)
  recovered,e:=claims.Store.ExportGenesis(view());require.NoError(t,e);require.Equal(t,exported,recovered)
@@ -268,7 +276,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  committed,e:=claims.Store.ExportGenesis(view());require.NoError(t,e)
  image=recoveryImage(t,restored)
  finalDB,e:=restoreImage(image,sha256.Sum256(image));require.NoError(t,e)
- a,claims,tokens=open(finalDB)
+ a,claims,tokens,deposits=open(finalDB)
  require.EqualValues(t,19,a.LastBlockHeight());check(890,111)
  require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
  actual,e:=tokens.State(view(),denom);require.NoError(t,e);require.Equal(t,registered,actual)
@@ -277,5 +285,95 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  history,e=tokens.ReviewLaunchHistory(view(),owner);require.NoError(t,e);require.Len(t,history.Registrations,1)
  require.Error(t,tokens.ReviewNextLaunch(view(),owner,true,true))
  require.True(t,a.BankKeeper.GetSupply(view(),denom).IsZero())
+ // Two new public drafts, each with a separate dedicated bank transfer
+ // and independently signed approval. Existing first launch stays valid.
+ novaDraft:=&MsgStartCreatorProject{Owner:owner.String(),Name:"nova"}
+ orbitDraft:=&MsgStartCreatorProject{Owner:owner.String(),Name:"orbit"}
+ success(20,tx(novaDraft,orbitDraft))
+ novaFunds:=tx(&MsgFundCreatorDraft{Owner:owner.String(),Name:"nova",Units:"100"})
+ success(21,novaFunds)
+ orbitFunds:=tx(&MsgFundCreatorDraft{Owner:owner.String(),Name:"orbit",Units:"100"})
+ success(22,orbitFunds)
+ step(23)
+ makeLaunch:=func(name string,bz []byte,height uint64,op,approvalRef string)(*MsgRegisterPublicProject,access.LaunchIntent){
+  t.Helper()
+  o,e:=claims.Store.ReviewProjectOrigin(view(),owner,name,access.OriginPublic,cfg.GenesisHash);require.NoError(t,e)
+  hash:=sha256.Sum256(bz)
+  a:=access.NativeFundingAllocation{ChainID:restoreChain,GenesisHash:cfg.GenesisHash,TxHash:hex.EncodeToString(hash[:]),MsgIndex:0,TransferIndex:0,
+   Source:o.Owner,Destination:hex.EncodeToString(peer),Denom:lock.NativeDenom,Units:"100",Height:height}
+  ref,e:=access.FundingAllocationID(a);require.NoError(t,e)
+  row,e:=claims.Store.ReviewDraftFunding(view(),cfg,owner,name,ref);require.NoError(t,e);require.Equal(t,a,row.Allocation)
+  i:=access.LaunchIntent{Terms:access.LaunchTerms{Origin:o,Subdenom:name,Denom:"factory/"+o.Owner+"/"+name,Cap:"1000000",Decimals:6,Operation:op,ValidUntilHeight:40},FundingRef:ref,ApprovalRef:approvalRef}
+  pin,e:=access.LaunchTermsPin(i.Terms);require.NoError(t,e)
+  proof:=func(key *secp256k1.PrivKey,role,reference string)creator.SignedLaunchEvidence{
+   stmt:=creator.LaunchEvidenceStatement{Domain:creator.LaunchEvidenceVersion,Role:role,TermsPin:pin,Reference:reference,ObservedHeight:23}
+   raw,e:=stmt.SignBytes();require.NoError(t,e)
+   sig,e:=key.Sign(raw);require.NoError(t,e)
+   return creator.SignedLaunchEvidence{Statement:stmt,PublicKey:key.PubKey().Bytes(),Signature:sig}
+  }
+  return &MsgRegisterPublicProject{Owner:owner.String(),IntentJson:encode(i),FundingJson:encode(proof(fundingKey,creator.LaunchFundingRole,ref)),ApprovalJson:encode(proof(approvalKey,creator.LaunchApprovalRole,approvalRef))},i
+ }
+ nova,novaIntent:=makeLaunch("nova",novaFunds,21,strings.Repeat("1",64),strings.Repeat("2",64))
+ orbit,orbitIntent:=makeLaunch("orbit",orbitFunds,22,strings.Repeat("3",64),strings.Repeat("4",64))
+ checkCitizen:=func(locked bool,count int){
+  t.Helper()
+  liquid,held:=principal.Add(native(690)),native(0)
+  if locked{liquid,held=native(690),principal}
+  require.Equal(t,liquid,a.BankKeeper.GetBalance(view(),owner,lock.NativeDenom))
+  require.Equal(t,held,a.BankKeeper.GetBalance(view(),vault,lock.NativeDenom))
+  require.Equal(t,native(311),a.BankKeeper.GetBalance(view(),peer,lock.NativeDenom))
+  require.Equal(t,supply,a.BankKeeper.GetSupply(view(),lock.NativeDenom))
+  hist,e:=tokens.ReviewLaunchHistory(view(),owner);require.NoError(t,e);require.Len(t,hist.Registrations,count)
+  require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
+  for _,i:=range []access.LaunchIntent{intent,novaIntent,orbitIntent}{require.True(t,a.BankKeeper.GetSupply(view(),i.Terms.Denom).IsZero())}
+ }
+ absent:=func(i access.LaunchIntent){
+  t.Helper()
+  _,e:=tokens.State(view(),i.Terms.Denom);require.Error(t,e)
+  _,e=tokens.Operation(view(),i.Terms.Operation);require.Error(t,e)
+ }
+ denyCitizen:=func(height int64,m *MsgRegisterPublicProject){
+  t.Helper()
+  out:=step(height,tx(m))[0];require.NotZero(t,out.Code)
+  require.Contains(t,out.Log,"native citizen not mature or underfunded")
+ }
+ denyCitizen(24,nova);checkCitizen(false,1);absent(novaIntent)
+ deposit:=&MsgLockNativeCitizen{Owner:owner.String()}
+ refund:=&MsgReleaseCitizen{Owner:owner.String()}
+ success(25,tx(deposit));checkCitizen(true,1)
+ matureAt:=last.Add(time.Duration(lock.Year)*time.Second)
+ shift=time.Duration(lock.Year)*time.Second-2*time.Second
+ denyCitizen(26,nova);require.Equal(t,matureAt.Add(-time.Second),last)
+ checkCitizen(true,1);absent(novaIntent)
+ signedNova:=tx(nova)
+ success(27,signedNova);require.Equal(t,matureAt,last);checkCitizen(true,2)
+ _,e=deposits.Eligible(view(),owner);require.NoError(t,e)
+ nr,e:=tokens.Operation(view(),novaIntent.Terms.Operation);require.NoError(t,e)
+ require.NotNil(t,nr.Funding);require.NotNil(t,nr.Funding.Registration)
+ nh:=sha256.Sum256(signedNova);require.Equal(t,hex.EncodeToString(nh[:]),nr.Funding.Registration.TxHash)
+ require.EqualValues(t,27,nr.Height)
+ // A refund preceding a third launch in the same SDK transaction must
+ // invalidate current qualification and roll the refund back too.
+ mixed:=step(28,tx(refund,orbit))[0]
+ require.NotZero(t,mixed.Code);require.Contains(t,mixed.Log,"native citizen not mature or underfunded")
+ checkCitizen(true,2);absent(orbitIntent)
+ _,e=deposits.Eligible(view(),owner);require.NoError(t,e)
+ success(29,tx(refund));checkCitizen(false,2)
+ denyCitizen(30,orbit);checkCitizen(false,2);absent(orbitIntent)
+ success(31,tx(deposit));checkCitizen(true,2)
+ denyCitizen(32,orbit);checkCitizen(true,2);absent(orbitIntent)
+ // Restart with the new lock still immature. Neither the old mature
+ // history nor two historical registrations grants a third launch.
+ multiImage:=recoveryImage(t,finalDB)
+ multiDB,e:=restoreImage(multiImage,sha256.Sum256(multiImage));require.NoError(t,e)
+ a,claims,tokens,deposits=open(multiDB)
+ require.EqualValues(t,32,a.LastBlockHeight());checkCitizen(true,2)
+ _,e=deposits.Eligible(view(),owner);require.Error(t,e)
+ denyCitizen(33,orbit);checkCitizen(true,2);absent(orbitIntent)
+ oldReceipt,e:=tokens.Operation(view(),intent.Terms.Operation);require.NoError(t,e);require.Equal(t,receipt,oldReceipt)
+ newReceipt,e:=tokens.Operation(view(),novaIntent.Terms.Operation);require.NoError(t,e);require.Equal(t,nr,newReceipt)
+ portfolio,e:=claims.Store.InstalledUnifiedPortfolio(view());require.NoError(t,e)
+ require.Len(t,portfolio.Rows,2);require.Len(t,portfolio.LiveByOwner[hex.EncodeToString(owner)],2)
+ require.Empty(t,portfolio.BySlot)
  pyramid,_:=exportPyramidGenesis(t,a);assertProductionGenesisEquivalent(t,expected,pyramid)
 }

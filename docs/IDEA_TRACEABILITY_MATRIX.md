@@ -1024,3 +1024,8 @@ Test-only signed SDK registration message over exact canonical intent and review
 #### K3.2B.3r — signed registration provenance
 
 Optional historical execution position in original funding receipt, signed fixture derives from actual SDK context; index checks tx/message and block position uniqueness, legacy host receipts remain unchanged. Authored position and recovery assertions; CI pending. No independent inclusion/finality proof or new authority.
+
+
+#### K3.2B.3s — signed native Citizen multi-launch regression
+
+Actual isolated native custody in existing signed public SDK App test; distinct additional funded/approved drafts, deny before 365 days, success at boundary, refund-first multi-message rollback, withdrawal and relock denial, restart consistency. Test authored only; CI pending. No new admission rule, production authority, mint or gate closure.

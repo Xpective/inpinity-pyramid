@@ -237,3 +237,8 @@ Test-only MsgRegisterPublicProject owner signer annotation and bounded canonical
 ### K3.2B.3r — signed registration provenance
 
 RegisterSignedPublicFixture derives versioned transaction hash/height/position/actor/intent/network observation from trusted Finalize context. Original funded receipt and index pin persist it atomically; duplicate positions rejected. Host-only legacy receipts preserve absent field. No standalone inclusion proof, production route, mint or lifecycle activation. Full CI required.
+
+
+### K3.2B.3s — native Citizen multi-launch integration regression
+
+Existing ReviewNextLaunch is exercised through actual signed public registration and initialized native Citizen escrow, synthetic principal, exact consensus-time maturity boundary and refund/relock/recovery tests. First launch without Citizen; second requires current custody; third denied after withdrawal and immature relock. No production wiring, new economics or public mint. Exact CI required; same-transaction launch-before-refund policy and historical admission evidence remain open.
