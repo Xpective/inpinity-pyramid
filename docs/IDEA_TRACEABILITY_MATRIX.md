@@ -1079,3 +1079,12 @@ K3.2B.4b follow-up: knowledge network overlay uses shared exact private construc
 
 
 K1-R follow-up (existing recovery / migration gates): base 9810b5d Go CI cold-restore failed before overlay compilation; shared private constructor guard used by three drill callers; fail-closed and migration staging regressions added to existing cold-restore suite. Full CI and actual cold restore pending; no new idea IDs, production authority, or gate closure.
+
+
+### 2026-12-24 — K1-R accepted in fixture CI; K3 staged execution identity
+
+Baseline `2f2feaed7b3c4a3c9001ab82041510571fd67bdc`: go-ci run 51656226254 and repository-checks run 51656226244 completed successfully (10/10 jobs), including cold restore step 44. This clears the development CI blocker only; no production gate or live migration is authorized.
+
+K3 first slice: unify global registration/lifecycle position derivation and atomic write planning in the existing receipt audit. Three isolated Go tests cover conflicting receipts, 10,000 synthetic positions (four logical key reads for a new position), and replay order. Full SDK CI for this change is pending. No new persistent namespace, no removal of full scans, no changed launch admission, bank permission, balance, issuance or runtime activation.
+
+Next slices: (1) native keeper integration of a versioned derived index, with exact namespace reconciliation and authenticated source inventory; (2) actual bank/Creator pre/post conservation, including account-level balances and vault/counter invariants, not merely supplied synthetic inventories; (3) independent validator replay against authenticated committed AppHashes, failure injection, restart and migration journal. Detached cumulative SDK adapter, journal and capability candidates require separate review and complete SDK tests before merge. Existing F/H and 94 production gates remain in force.

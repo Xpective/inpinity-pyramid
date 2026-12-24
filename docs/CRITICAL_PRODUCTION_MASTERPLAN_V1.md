@@ -5089,3 +5089,12 @@ Previous 0001665 AI/Pyramid job 159639648654 subsequently failed before network 
 #### K1-R — cold restore private-constructor regression (P0)
 
 Base 9810b5d, go-ci run 51647136653, job 159643775075: named signed native draft recovery passed; cold restore failed in native_migration_rehearsal.py before overlay build because the legacy constructor suffix occurs twice. Consolidate private constructor guard insertion in p0_sdk_overlay.py and use it in native migration, native network and knowledge network drills. Fail closed on missing, duplicate or misplaced private anchor; retain exact disposable-home and chain checks. Existing ordinary New, app configuration, mint permissions and full CI commands unchanged. Existing cold-restore unittest suite now includes source-bound guard rejection and migration overlay staging with mocked Go subprocess; this is not a real Go build or recovery proof. Fresh full CI, including actual cold restore, required before K3 progression. No gate closure, no supply or balance changes, no live migration. K3-S incremental reconciliation remains pending; do not activate any economic or runtime profile.
+
+
+### 2026-12-24 — K1-R accepted in fixture CI; K3 staged execution identity
+
+Baseline `2f2feaed7b3c4a3c9001ab82041510571fd67bdc`: go-ci run 51656226254 and repository-checks run 51656226244 completed successfully (10/10 jobs), including cold restore step 44. This clears the development CI blocker only; no production gate or live migration is authorized.
+
+K3 first slice: unify global registration/lifecycle position derivation and atomic write planning in the existing receipt audit. Three isolated Go tests cover conflicting receipts, 10,000 synthetic positions (four logical key reads for a new position), and replay order. Full SDK CI for this change is pending. No new persistent namespace, no removal of full scans, no changed launch admission, bank permission, balance, issuance or runtime activation.
+
+Next slices: (1) native keeper integration of a versioned derived index, with exact namespace reconciliation and authenticated source inventory; (2) actual bank/Creator pre/post conservation, including account-level balances and vault/counter invariants, not merely supplied synthetic inventories; (3) independent validator replay against authenticated committed AppHashes, failure injection, restart and migration journal. Detached cumulative SDK adapter, journal and capability candidates require separate review and complete SDK tests before merge. Existing F/H and 94 production gates remain in force.
