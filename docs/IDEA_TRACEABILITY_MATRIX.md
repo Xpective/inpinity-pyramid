@@ -1061,3 +1061,8 @@ Host-only recomputed atomic lifecycle execution, exact project-only bank settlem
 #### K3.2B.3y — lifecycle CI repair and scoped signed status fixture
 
 Prior Go build failed on unused import; corrected. Scoped per-action bank mutation adapter and negative tests; test-only signed status/close route with actual tx-derived operation IDs, supply changes disabled; receipt omission/predecessor corruption and signed rollback/replay regressions authored. Real BankKeeper permission installation and signed mint/burn remain pending, exact CI required.
+
+
+#### K3.2B.3z — build correction and signed status recovery
+
+7a2b03f CI failed duplicate local initial; rename and extend actual signed receipt/recovery assertions. Prior green logs provide exact SDK gas baseline for 1/10/100/1000 primary records and first/second signed launches; see masterplan. Full lifecycle execution still unaccepted; no new module permission or supply changes until green.

@@ -454,7 +454,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  p1,e:=execute(abandonedLife,life("5"),"pause","");require.NoError(t,e)
  require.NoError(t,tokens.AuditPublicRegistrations(abandonedLife,claims.Store))
  _,e=tokens.Operation(view(),life("5"));require.Error(t,e)
- initial,e:=tokens.State(view(),denom);require.NoError(t,e);require.Nil(t,initial.Lifecycle)
+ initialLifecycleState,e:=tokens.State(view(),denom);require.NoError(t,e);require.Nil(t,initialLifecycleState.Lifecycle)
  p2,e:=execute(view(),life("5"),"pause","");require.NoError(t,e);require.Equal(t,p1,p2)
  _,e=execute(view(),life("6"),"mint","1");require.Error(t,e)
  _,e=execute(view(),life("6"),"archive","");require.Error(t,e)
@@ -521,14 +521,40 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  require.Equal(t,"paused",signedReceipt.Lifecycle.StatusAfter)
  require.EqualValues(t,40,signedReceipt.Height)
  fail(41,signedStatus)
- success(42,tx(statusMsg("resume")))
- success(43,tx(statusMsg("close")))
- success(44,tx(statusMsg("pause")))
- success(45,tx(statusMsg("archive")))
+ signedLifecycleReceipts:=[]factory.Receipt{signedReceipt}
+ for i,action:=range []string{"resume","close","pause","archive"}{
+  height:=int64(42+i)
+  signedBytes:=tx(statusMsg(action))
+  success(height,signedBytes)
+  signedHash:=sha256.Sum256(signedBytes)
+  signedID,err:=factory.SignedLifecycleOperationID(restoreChain,hex.EncodeToString(signedHash[:]),0);require.NoError(t,err)
+  recorded,err:=tokens.Operation(view(),signedID);require.NoError(t,err)
+  require.Equal(t,action,recorded.Action)
+  require.Equal(t,height,recorded.Height)
+  require.NotNil(t,recorded.Lifecycle)
+  require.EqualValues(t,i+2,recorded.Lifecycle.Sequence)
+  require.Equal(t,signedLifecycleReceipts[len(signedLifecycleReceipts)-1].Operation,recorded.Lifecycle.PreviousOperation)
+  signedLifecycleReceipts=append(signedLifecycleReceipts,recorded)
+ }
  checkCitizen(true,2)
  finalNova,e:=tokens.State(view(),novaIntent.Terms.Denom);require.NoError(t,e)
  require.True(t,finalNova.Record.MintClosed);require.Equal(t,"archived",finalNova.Lifecycle.Status)
  require.EqualValues(t,5,finalNova.Lifecycle.Sequence)
+ require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
+ // The signed lifecycle transactions are committed at their own heights.
+ // Restart from the actual database image and verify all five original
+ // tx-derived IDs, receipt contents and both archived projects.
+ signedLifecycleExport,err:=claims.Store.ExportGenesis(view());require.NoError(t,err)
+ signedLifecycleImage:=recoveryImage(t,lifeDB)
+ signedLifecycleDB,err:=restoreImage(signedLifecycleImage,sha256.Sum256(signedLifecycleImage));require.NoError(t,err)
+ a,claims,tokens,deposits=open(signedLifecycleDB)
+ require.EqualValues(t,45,a.LastBlockHeight());checkCitizen(true,2)
+ restoredNovaState,err:=tokens.State(view(),novaIntent.Terms.Denom);require.NoError(t,err);require.Equal(t,finalNova,restoredNovaState)
+ restoredPitState,err:=tokens.State(view(),denom);require.NoError(t,err);require.Equal(t,stateFinal,restoredPitState)
+ for _,expectedReceipt:=range signedLifecycleReceipts{
+  observed,err:=tokens.Operation(view(),expectedReceipt.Operation);require.NoError(t,err);require.Equal(t,expectedReceipt,observed)
+ }
+ recoveredLifecycleExport,err:=claims.Store.ExportGenesis(view());require.NoError(t,err);require.Equal(t,signedLifecycleExport,recoveredLifecycleExport)
  require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
  pyramid,_:=exportPyramidGenesis(t,a);assertProductionGenesisEquivalent(t,expected,pyramid)
 }

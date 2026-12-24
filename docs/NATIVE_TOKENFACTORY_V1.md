@@ -272,3 +272,8 @@ ExecutePublicFixture joins existing signed charter review, scoped project-only b
 ### K3.2B.3y — scoped settlement and signed status
 
 Fix prior unused import CI failure. Per-operation bank mutation port checks module, exact project coin, authenticated actor and mint/burn direction; no account permissions installed. Test-only signed status adapter derives operation from actual SDK bytes and msg index, denies mint/burn. Recovery receipt deletion/mutation and signed status rollback/replay tests authored; CI pending. Actual real BankKeeper signed supply changes and full signed position receipts remain open.
+
+
+### K3.2B.3z — measured gas and signed status recovery
+
+Fix duplicate local in App regression. Check signed NOVA receipt IDs, heights and predecessor sequence, recover both archived project states and all five signed receipts from actual database image. Exact CI required. Confirmed prior synthetic gas measurements: owner count 3273 and fixed project lookup 15958 at 1/10/100/1000 records; full history reaches 12806631 at 1000. These measurements do not cover full lifecycle or production fees. Real BankKeeper mint/burn permissions remain disabled pending successful lifecycle CI.
