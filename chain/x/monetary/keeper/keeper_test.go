@@ -317,3 +317,35 @@ func TestEmissionRejectsCrossBucketDrift(t *testing.T){
   require.Equal(t,supply.Add(amount(monetary.Reward(2))).Sub(amount(monetary.Split(monetary.Reward(2))["burn"])),final.ActualSupply)
  })}
 }
+
+// Seed the exact projected historical accounting in an isolated test store.
+// This is a boundary fixture, not a replay of billions of signed blocks.
+func TestEmissionHistoricalHalvingBoundary(t *testing.T){
+ for _,epoch:=range []uint64{1,2,67}{
+  t.Run(fmt.Sprint(epoch),func(t *testing.T){
+   db:=dbm.NewMemDB();defer db.Close()
+   k,b,ctx,_:=open(t,db,false)
+   genesis:=sdkmath.ZeroInt()
+   require.NoError(t,k.Init(ctx,genesis))
+   last:=monetary.Boundary(epoch).Uint64()
+   prior:=monetary.Project(last-1,genesis.BigInt())
+   s,err:=k.State(ctx);require.NoError(t,err)
+   s.Ordinal=last-1;s.Gross=amount(prior.Gross);s.Burned=amount(prior.Burned)
+   b.write(ctx,"supply",amount(prior.Net))
+   for _,name:=range buckets{b.write(ctx,bankKey(ModuleName+"_"+name),amount(prior.Buckets[name]))}
+   require.NoError(t,k.save(ctx,s))
+   for _,ordinal:=range []uint64{last,last+1}{
+    at:=ctx.WithBlockHeight(int64(ordinal)+1)
+    require.NoError(t,k.EmitBlock(at))
+    settled,err:=k.VerifyBlockSettlement(at);require.NoError(t,err)
+    want:=monetary.Project(ordinal,genesis.BigInt())
+    require.Equal(t,ordinal,settled.Ordinal)
+    require.Equal(t,amount(want.Gross),settled.Gross)
+    require.Equal(t,amount(want.Burned),settled.RegularBurned)
+    require.Equal(t,amount(want.Net),settled.ActualSupply)
+    for _,name:=range buckets{require.Equal(t,amount(want.Buckets[name]),k.balance(at,ModuleName+"_"+name))}
+    require.Error(t,k.EmitBlock(at))
+   }
+  })
+ }
+}

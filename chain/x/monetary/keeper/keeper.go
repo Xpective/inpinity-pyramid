@@ -168,6 +168,12 @@ func (k Keeper) EmitBlock(ctx sdk.Context)error{
   s.Gross=s.Gross.Add(gross);s.Burned=s.Burned.Add(burn)
  }
  s.Ordinal=ordinal
+ // Reconcile the new ordinal before publication, not at the next block.
+ // Direct per-block settlement and cumulative row projection must agree.
+ projected:=monetary.Project(ordinal,s.Genesis.BigInt())
+ if !amount(projected.Gross).Equal(s.Gross)||!amount(projected.Burned).Equal(s.Burned.Sub(s.ExternalBurned)){
+  return fmt.Errorf("final issuance projection mismatch")
+ }
  if err=k.invariant(cache,s);err!=nil{return err}
  if err=k.save(cache,s);err!=nil{return err};write();return nil
 }
