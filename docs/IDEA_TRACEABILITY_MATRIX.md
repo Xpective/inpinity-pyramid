@@ -1014,3 +1014,8 @@ Optional V4 index and marker in existing Creator state, pinned explicit V3-to-V4
 #### K3.2B.3p — atomic public fixture integration
 
 Existing Creator journal public rows and installed V4 rebuild; existing factory explicit public schema and historical funded receipt, zero-supply-only, lifecycle disabled. Host-only coordinator with cross-store reconciliation, cache rollback/recovery regression authored; signed public registration not yet routed. Bank funding Go build/tests/vet passed, exact new CI pending. No gate closure.
+
+
+#### K3.2B.3q — signed public launch fixture
+
+Test-only signed SDK registration message over exact canonical intent and reviewer attestations, host policy separate, existing atomic coordinator reused. Authored signed wrong signer/terms/approval/JSON, later-message rollback, success/replay, historical recovery and Citizen denial regression. Exact CI pending; no public production route or mint, no gate closure.

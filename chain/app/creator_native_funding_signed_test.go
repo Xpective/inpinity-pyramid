@@ -35,6 +35,8 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  ownerKey,peerKey:=secp256k1.GenPrivKey(),secp256k1.GenPrivKey()
  owner,peer:=sdk.AccAddress(ownerKey.PubKey().Address()),sdk.AccAddress(peerKey.PubKey().Address())
  cfg:=creator.DraftFundingConfig{ChainID:restoreChain,Destination:peer,Minimum:"100"}
+ fundingKey,approvalKey:=secp256k1.GenPrivKey(),secp256k1.GenPrivKey()
+ authorities:=creator.LaunchEvidenceAuthorities{FundingReviewer:hex.EncodeToString(fundingKey.PubKey().Address()),ApprovalReviewer:hex.EncodeToString(approvalKey.PubKey().Address())}
  start:=time.Unix(1700000000,0).UTC()
  last:=start
  open:=func(db dbm.DB)(*App,creator.Keeper,factory.Keeper){
@@ -44,8 +46,10 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
   factoryKey:=storetypes.NewKVStoreKey(factory.ModuleName)
   a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(claims.Store.Key,factoryKey)})
   tokens,e:=factory.New(factoryKey,a.BankKeeper,claims,escrow.Keeper{},restoreChain);require.NoError(t,e)
-  fixtureServer{escrow.Keeper{},claims}.registerWithFunding(a,func(ctx sdk.Context,addr sdk.AccAddress,name,units string)error{
+  fixtureServer{escrow.Keeper{},claims}.registerWithLaunch(a,func(ctx sdk.Context,addr sdk.AccAddress,name,units string)error{
    _,e:=claims.FundDraftFromSDK(ctx,a.BankKeeper,cfg,addr,name,units);return e
+  },func(ctx sdk.Context,addr sdk.AccAddress,intent access.LaunchIntent,funding,approval creator.SignedLaunchEvidence)error{
+   _,e:=tokens.RegisterPublicFixture(ctx,claims.Store,cfg,addr,intent,authorities,funding,approval);return e
   })
   return a,claims,tokens
  }
@@ -125,9 +129,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  denom:="factory/"+hex.EncodeToString(owner)+"/pitrone"
  require.True(t,a.BankKeeper.GetSupply(view(),denom).IsZero())
  // The public review consumes no state and needs no claim or Citizen.
- fundingKey,approvalKey:=secp256k1.GenPrivKey(),secp256k1.GenPrivKey()
- authorities:=creator.LaunchEvidenceAuthorities{FundingReviewer:hex.EncodeToString(fundingKey.PubKey().Address()),ApprovalReviewer:hex.EncodeToString(approvalKey.PubKey().Address())}
- intent:=access.LaunchIntent{Terms:access.LaunchTerms{Origin:origin,Subdenom:"pitrone",Denom:denom,Cap:"1000000",Decimals:6,Operation:strings.Repeat("c",64),ValidUntilHeight:10},
+ intent:=access.LaunchIntent{Terms:access.LaunchTerms{Origin:origin,Subdenom:"pitrone",Denom:denom,Cap:"1000000",Decimals:6,Operation:strings.Repeat("c",64),ValidUntilHeight:18},
   FundingRef:id,ApprovalRef:strings.Repeat("d",64)}
  terms,e:=access.LaunchTermsPin(intent.Terms);require.NoError(t,e)
  attest:=func(key *secp256k1.PrivKey,role,ref string,height uint64)creator.SignedLaunchEvidence{
@@ -170,7 +172,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  early:=attest(fundingKey,creator.LaunchFundingRole,id,6)
  _,e=tokens.ReviewPublicLaunch(view(),claims.Store,cfg,owner,intent,authorities,early,approval);require.Error(t,e)
  _,e=tokens.ReviewPublicLaunch(view(),claims.Store,cfg,owner,intent,authorities,funding,creator.SignedLaunchEvidence{});require.Error(t,e)
- _,e=tokens.ReviewPublicLaunch(view().WithBlockHeight(11),claims.Store,cfg,owner,intent,authorities,funding,approval);require.Error(t,e)
+ _,e=tokens.ReviewPublicLaunch(view().WithBlockHeight(19),claims.Store,cfg,owner,intent,authorities,funding,approval);require.Error(t,e)
  again,e:=review();require.NoError(t,e);require.Equal(t,ready,again)
  history,e:=tokens.ReviewLaunchHistory(view(),owner);require.NoError(t,e);require.Empty(t,history.Registrations)
  _,e=tokens.Operation(view(),intent.Terms.Operation);require.Error(t,e)
@@ -202,7 +204,42 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  require.NoError(t,tokens.AuditPublicRegistrations(abandoned,claims.Store))
  _,e=tokens.State(view(),denom);require.Error(t,e)
  afterAbandon,e:=claims.Store.ExportGenesis(view());require.NoError(t,e);require.Equal(t,beforeLaunch,afterAbandon)
- registered,e:=register(view());require.NoError(t,e);require.Equal(t,staged,registered)
+ // The actual public registration must now pass the SDK ante handler
+ // and be signed by the wallet over the exact intent and attestations.
+ encode:=func(v any)string{t.Helper();raw,e:=json.Marshal(v);require.NoError(t,e);return string(raw)}
+ launch:=&MsgRegisterPublicProject{Owner:owner.String(),IntentJson:encode(intent),FundingJson:encode(funding),ApprovalJson:encode(approval)}
+ assertUnregistered:=func(){
+  t.Helper()
+  _,e:=tokens.State(view(),denom);require.Error(t,e)
+  _,e=tokens.Operation(view(),intent.Terms.Operation);require.Error(t,e)
+  rows,e:=claims.Store.PublicCharterRecords(view());require.NoError(t,e);require.Empty(t,rows)
+  h,e:=tokens.ReviewLaunchHistory(view(),owner);require.NoError(t,e);require.Empty(t,h.Registrations)
+  raw,e:=claims.Store.ExportGenesis(view());require.NoError(t,e);require.Equal(t,beforeLaunch,raw)
+  require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
+  check(890,111)
+ }
+ fail(10,sign(peerKey,owner,launch));assertUnregistered()
+ foreign:=*launch;foreign.Owner=peer.String()
+ fail(11,sign(peerKey,peer,&foreign));assertUnregistered()
+ altered:=intent;altered.Terms.Cap="1000001"
+ badLaunch:=*launch;badLaunch.IntentJson=encode(altered)
+ fail(12,tx(&badLaunch));assertUnregistered()
+ badLaunch=*launch;badLaunch.IntentJson=" "+launch.IntentJson
+ fail(13,tx(&badLaunch));assertUnregistered()
+ badLaunch=*launch;badLaunch.ApprovalJson=encode(creator.SignedLaunchEvidence{})
+ fail(14,tx(&badLaunch));assertUnregistered()
+ // A later duplicate draft fails after successful registration handler.
+ // Require its error text, not just nonzero code, to establish the
+ // registration message reached success before transaction rollback.
+ multi:=step(15,tx(launch,draft))[0]
+ require.NotZero(t,multi.Code)
+ require.Contains(t,multi.Log,"draft already exists")
+ assertUnregistered()
+ expectedReview,e:=tokens.ReviewPublicLaunch(view().WithBlockHeight(16).WithBlockTime(start.Add(16*time.Second)),claims.Store,cfg,owner,intent,authorities,funding,approval)
+ require.NoError(t,e)
+ signedLaunch:=tx(launch)
+ success(16,signedLaunch)
+ registered,e:=tokens.State(view(),denom);require.NoError(t,e);require.Equal(t,staged,registered)
  require.Equal(t,factory.PublicSchema,registered.Schema)
  require.Empty(t,registered.Root);require.Zero(t,registered.Slot)
  require.Equal(t,"0",registered.Record.GrossMinted)
@@ -210,18 +247,21 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  require.Equal(t,&ready.Evidence,receipt.Funding)
  require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
  idx,e:=claims.Store.InstalledUnifiedPortfolio(view());require.NoError(t,e)
- require.Equal(t,ready.PortfolioPreview,idx)
+ require.Equal(t,expectedReview.PortfolioPreview,idx)
+ require.EqualValues(t,16,receipt.Height)
+ require.EqualValues(t,16,idx.Rows[idx.ByDenom[denom]].Public.RegisteredHeight)
+ fail(17,signedLaunch)
  _,e=register(view());require.Error(t,e)
  _,e=tokens.Execute(view(),owner,strings.Repeat("f",64),denom,"mint","1");require.Error(t,e)
  check(890,111);require.True(t,a.BankKeeper.GetSupply(view(),denom).IsZero())
- // Commit the host-only staged registration in the disposable app and
- // check both stores after recovery at a height beyond the intent expiry.
- step(10);step(11)
+ // Signed registration is already committed. Advance beyond expiry and
+ // verify immutable receipt and both stores after database recovery.
+ step(18);step(19)
  committed,e:=claims.Store.ExportGenesis(view());require.NoError(t,e)
  image=recoveryImage(t,restored)
  finalDB,e:=restoreImage(image,sha256.Sum256(image));require.NoError(t,e)
  a,claims,tokens=open(finalDB)
- require.EqualValues(t,11,a.LastBlockHeight());check(890,111)
+ require.EqualValues(t,19,a.LastBlockHeight());check(890,111)
  require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
  actual,e:=tokens.State(view(),denom);require.NoError(t,e);require.Equal(t,registered,actual)
  historical,e:=tokens.Operation(view(),intent.Terms.Operation);require.NoError(t,e);require.Equal(t,receipt,historical)

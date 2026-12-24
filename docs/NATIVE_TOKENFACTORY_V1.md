@@ -227,3 +227,8 @@ Existing Receipt gains optional Funding evidence for new isolated claim-linked f
 ### K3.2B.3p — public registration fixture
 
 RegisterPublicFixture re-runs existing public admission and stages Creator journal and factory record/receipt/index in one outer SDK cache, with cross-store audit. Explicit PublicSchema with empty legacy claim fields; receipt carries actual public origin and funding proof. No public lifecycle actions or mint; no registered signed route. Cross-store audit detects orphan rows and mismatched receipts, not proof of arbitrary database authenticity. Exact CI required, see masterplan.
+
+
+### K3.2B.3q — signed public registration fixture route
+
+Test-only MsgRegisterPublicProject owner signer annotation and bounded canonical payload (existing intent plus attestations) route to RegisterPublicFixture with host-controlled policy. Signed integration test replaces host-only successful commit with actual signed ABCI transaction, verifies later-message failure rollback, retry, receipt/index/portfolio and recovery. No new state writes outside coordinator, no production Protobuf/API, mint or lifecycle activation. Full CI required.
