@@ -69,7 +69,8 @@ func (b IBCTransferBank) change(c context.Context,module string,coins sdk.Coins,
   // a mint delta on the burn path: a valid burn at max supply must work.
   expected,err=before.SafeAdd(coin.Amount);if err!=nil{return fmt.Errorf("IBC voucher supply overflow: %w",err)}
   expectedBalance,err=balance.SafeAdd(coin.Amount);if err!=nil{return fmt.Errorf("IBC voucher balance overflow: %w",err)}
-  err=b.BankKeeper.MintCoins(mintContext(cache,coins),module,coins)
+  ticket,e:=newMintContext(cache,mintIBCVoucher,coins);if e!=nil{return e}
+  err=b.BankKeeper.MintCoins(ticket,module,coins)
  }else{
   if before.LT(coin.Amount)||balance.LT(coin.Amount){return fmt.Errorf("IBC voucher supply or module balance insufficient")}
   expected=before.Sub(coin.Amount)
