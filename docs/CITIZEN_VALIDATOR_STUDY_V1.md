@@ -193,3 +193,7 @@ bindet Member/Key/Netz/Zeiten an Evidence-Digest. Optionaler Creator-
 Passport ist Kontext, keine zusätzliche Guardian-Voraussetzung.
 Kein authentifizierter Slash-/Lock-Proof, keine Ernennung. Vierjährige
 Rotation/Quorum bleiben unverändert. Neue Tests und Abnahme offen.
+
+### K3.1 entry review (24.12.2026)
+
+See [K2.5B entry gate](CRITICAL_PRODUCTION_MASTERPLAN_V1.md). Existing escrow.Deposit() uses 1000 SDK default-denom BASE units solely for the test fixture. It must not be interpreted as the native 1000-INPI study: 1000 * 10^18 = 1000000000000000000000 uinpi. Continuous eligibility 365 days remains the existing model, not an activated production lock. Reuse signed MsgSend/claim/release tests and current keeper; isolate exact native unit conversion, distinct bank account bindings, current balance and refund deltas, foreign signer, replay, interruption and recovery. No changes to running chain or test balances. K3.1 code work waits for remaining K2 extended CI.
