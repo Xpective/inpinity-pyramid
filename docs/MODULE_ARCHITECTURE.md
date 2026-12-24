@@ -224,3 +224,8 @@ Single immutable native project origin, per-network capability declarations and 
 ### Multichain ownership and transaction evidence (SC.3–SC.7 / H9)
 
 Native/Solana dual-signature challenge candidate in Creator store; external wallets never inherit native owner permissions. Actual wallet linking must atomically consume nonce, support revocation and preserve original origin. EVM wallet verification remains separate. Offline `transaction_evidence.py` normalizes native message/event, EVM receipt log, Solana outer/inner instruction and IBC source packet observations with versioned adapter allowlist; reuses network ID and EVM reader. Stable identity independent of adapter revision, observation/report pin includes runtime/context. No evidence format authorizes execution or financial settlement. Future adapter updates require historical compatibility tests and independently verified network capabilities/finality. Native funding identity is separate and unchanged. See masterplan K3.2B.3i.
+
+
+### Multichain event routing and finality boundary (SC.5 / SC.7 / H9)
+
+Offline `multichain_event_router.py` consumes pinned manifest, observations and declared trust profiles through existing adapters, preserving stable event IDs and all divergent variants. Graph edges remain declarations, not ownership or decoded execution evidence. Explicit CometBFT/Ethereum PoS/rollup/Solana trust models yield checkpoint consistency and missing-verifier requirements only. IBC adds packet/client evidence requirements. No finality or settlement from checkpoint equality, no second economic identity or persistent event store; actual network-specific proof integration and runtime adapters follow. See masterplan K3.2B.3j.

@@ -979,3 +979,8 @@ Optional versioned funding evidence in existing register Receipt and index pin, 
 #### K3.2B.3i — ownership/evidence/adapter candidates
 
 Detached dual native/Solana key proof with exact project/network/nonce/expiry challenge; no durable association/replay consumption or EVM proof. Offline four versioned transaction-position adapters, reused EVM receipt parser and scoped network profiles, stable reference vs observation report separation. No external finality or settlement authority. Authored regressions, CI pending, native funding/public admission P0 unchanged; no gate closure.
+
+
+#### K3.2B.3j — event router / finality boundary / interaction graph
+
+Bounded offline routing over existing manifest/evidence IDs, dedup and preserved divergent revisions, network-scoped declared graph edges, explicit checkpoint/model comparison without proof. Authored tests, full CI pending; no verified external finality or interactions, no new authority. Native funding/public admission P0 unchanged.
