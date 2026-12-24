@@ -14,7 +14,7 @@ import (
 
 func TestProjectOriginSurvivesPortfolioMigrationAndArchive(t *testing.T) {
 	s, ctx, alice, bob := projectFixture(t)
-	ctx = ctx.WithChainID("origin-fixture").WithBlockHeight(100)
+	ctx = ctx.WithChainID("origin-fixture").WithBlockHeight(100).WithTxIndex(3).WithMsgIndex(1)
 	k := Keeper{Store: s}
 	genesis := strings.Repeat("a", 64)
 	require.NoError(t, s.Manage(ctx, alice, bindAtlas(), action("activate")))
@@ -24,6 +24,8 @@ func TestProjectOriginSurvivesPortfolioMigrationAndArchive(t *testing.T) {
 	require.Empty(t, pub.PyramidRoot)
 	require.Zero(t, pub.Slot)
 	require.EqualValues(t, 100, pub.Height)
+	require.EqualValues(t, 3, pub.TxIndex)
+	require.EqualValues(t, 1, pub.MsgIndex)
 	pyr, err := s.ReviewProjectOrigin(ctx, alice, "atlas", policy.OriginPyramid, genesis)
 	require.NoError(t, err)
 	require.Equal(t, AssetRoot, pyr.PyramidRoot)

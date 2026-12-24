@@ -234,3 +234,8 @@ Public origin derives from the existing authenticated wallet-scoped draft; Pyram
 ### K3.2B.3b — Project Genesis Passport and Launch Intent (candidate)
 
 Read-only `Store.ReviewProjectOrigin` derives original provenance from existing draft or bound Pyramid project plus claim history. Identity remains historical, independent of controller and archive status. The network genesis hash is host-pinned, not established by this fixture. `policy.LaunchTermsPin` binds origin, exact factory denomination, immutable gross cap, precision, operation and expiry; `LaunchIntentPin` adds independently authenticated funding/approval reference fields. Matching is not verification of those references or consumption of a launch. Future atomic registration must recheck current admission and enforce operation uniqueness. Preserve identity through H9 upgrades without changing current encoding. No new registry or economic authority; tests and integration status in masterplan.
+
+
+### K3.2B.3c — evidence review and consumption boundary (candidate)
+
+Signed funding and approval attestations bind exact launch terms, stable evidence references and observation heights to distinct host-configured independent reviewers. Signature verification is not a bank or finality proof. Review is read-only and repeatable. Actual single-use authorization must reuse existing factory receipt/history in an atomic Creator+factory transition with stable verified allocation identity and rollback. Legacy registrations cannot be assigned invented evidence. Preserve immutable origin pin as future native/EVM/NFT association, not a separate registry or permission. Detailed CI correction and open gates in masterplan.

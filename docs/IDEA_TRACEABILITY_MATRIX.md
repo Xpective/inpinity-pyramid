@@ -939,3 +939,8 @@ Base `15efe7f7d0f9c9cb7496c9cff896219f3ed4f118`. Added isolated pure launch orig
 #### K3.2B.3b — approved identity/intent ideas (24.12.2026)
 
 Base `aa0f5663eb82265a87f66440b6aae01078aa5d24`; signed multi-project reference b3082e3 CI 10/10 now confirmed. Existing Creator store read-only origin reconstruction; exact factory-compatible launch terms and evidence pins; migration/archive identity regression authored. No independent proof or actual funding/approval verification, no persisted new passport, no registration or local execution claimed. Full CI and atomic public admission remain open. No new requirement IDs or gate closure.
+
+
+#### K3.2B.3c — signed evidence candidate / CI correction (24.12.2026)
+
+Baseline `0cf52729ca5a1128ba4c69e0d42d1cc79e54e47f`; Go-CI 51606566929 failed on missing SDK tx/message indices in origin regression (job 159508052423). Correct fixture context, keep guards intact. Added independently configured reviewer signature checks for exact terms/reference/role/height. Single-use operation/funding consumption and unified cross-runtime origin linkage approved and specified using existing registry/receipt authority, not implemented as durable admission. No local test claim, fresh CI required. No gate closure.
