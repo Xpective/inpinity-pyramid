@@ -934,3 +934,8 @@ Owner-approved long-term direction documented in Critical Production Masterplan,
 #### K3.2B.3a — typed public/Pyramid origin policy evidence (24.12.2026)
 
 Base `15efe7f7d0f9c9cb7496c9cff896219f3ed4f118`. Added isolated pure launch origin validation/pin and tests, rejects fabricated public claim fields and identity/provenance substitution. Local Go 1.23.2 standalone file-list test passed; full SDK CI pending, no signed or persisted integration, no proof or admission from digest. See masterplan for exact CI observations and remaining atomic public registration, funding/approval and current Citizen checks. No new formal requirement IDs or gate closure.
+
+
+#### K3.2B.3b — approved identity/intent ideas (24.12.2026)
+
+Base `aa0f5663eb82265a87f66440b6aae01078aa5d24`; signed multi-project reference b3082e3 CI 10/10 now confirmed. Existing Creator store read-only origin reconstruction; exact factory-compatible launch terms and evidence pins; migration/archive identity regression authored. No independent proof or actual funding/approval verification, no persisted new passport, no registration or local execution claimed. Full CI and atomic public admission remain open. No new requirement IDs or gate closure.
