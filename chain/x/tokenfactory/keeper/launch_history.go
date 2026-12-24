@@ -51,6 +51,7 @@ func(k Keeper) scanLaunchNamespace(ctx sdk.Context, allowIndex bool)([]Registere
   case strings.HasPrefix(key,"receipt/"):
    id:=strings.TrimPrefix(key,"receipt/")
    row,e:=k.Operation(ctx,id);if e!=nil{return nil,e}
+   if row.Funding!=nil&&!allowIndex{return nil,fmt.Errorf("funded receipt requires launch index")}
    if row.Action=="register"{
     if _,ok:=registrations[row.Denom];ok{return nil,fmt.Errorf("duplicate launch registration")}
     registrations[row.Denom]=row

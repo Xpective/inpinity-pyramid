@@ -63,6 +63,7 @@ func(k Keeper) readLaunchIndex(ctx sdk.Context)(launchIndexSnapshot,bool,error){
 func(k Keeper) indexedLaunches(ctx sdk.Context,idx launchIndexSnapshot)([]RegisteredLaunch,error){
  out:=make([]RegisteredLaunch,0,len(idx.Entries))
  projects,operations:=map[string]bool{},map[string]bool{}
+ usedEvidence:=map[string]bool{}
  for i,entry:=range idx.Entries{
   if i>0&&idx.Entries[i-1].Denom>=entry.Denom||operations[entry.Operation]{return nil,fmt.Errorf("unordered or duplicate launch index")}
   s,e:=k.State(ctx,entry.Denom);if e!=nil{return nil,e}
@@ -72,6 +73,7 @@ func(k Keeper) indexedLaunches(ctx sdk.Context,idx launchIndexSnapshot)([]Regist
   }
   want,e:=indexEntryFor(s,r);if e!=nil{return nil,e}
   if want!=entry{return nil,fmt.Errorf("launch index entry pin mismatch")}
+  if e=addFundingRefs(usedEvidence,r.Funding);e!=nil{return nil,e}
   projects[s.Project],operations[entry.Operation]=true,true
   out=append(out,RegisteredLaunch{s,r})
  }
@@ -134,7 +136,10 @@ func(k Keeper) AuditLaunchIndex(ctx sdk.Context)error{
 // and receipt. Legacy fixture mode remains unchanged.
 func(k Keeper) nextLaunchIndex(ctx sdk.Context,s State,r Receipt)([]byte,error){
  idx,installed,e:=k.readLaunchIndex(ctx);if e!=nil{return nil,e}
- if !installed{return nil,nil}
+ if !installed{
+  if r.Funding!=nil{return nil,fmt.Errorf("funded registration requires launch index")}
+  return nil,nil
+ }
  rows,e:=k.indexedLaunches(ctx,idx);if e!=nil{return nil,e}
  if len(rows)>=LaunchIndexLimit{return nil,fmt.Errorf("launch index fixture bound")}
  for _,row:=range rows{
@@ -142,6 +147,7 @@ func(k Keeper) nextLaunchIndex(ctx sdk.Context,s State,r Receipt)([]byte,error){
    return nil,fmt.Errorf("duplicate indexed registration")
   }
  }
+ if e=reviewUnusedFunding(rows,r.Funding);e!=nil{return nil,e}
  entry,e:=indexEntryFor(s,r);if e!=nil{return nil,e}
  idx.Entries=append(idx.Entries,entry)
  sort.Slice(idx.Entries,func(i,j int)bool{return idx.Entries[i].Denom<idx.Entries[j].Denom})

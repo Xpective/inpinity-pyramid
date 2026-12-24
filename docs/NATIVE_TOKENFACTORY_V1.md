@@ -212,3 +212,8 @@ New regression `TestFactoryOuterLaunchCacheAndRecovery` covers nested existing R
 ### K3.2B.3g — indexed registration history candidate
 
 Optional versioned derived index in existing factory KV store, source pin and exact height transition, canonical sorted original receipt/charter pins, marker and independent full reconciliation. Register atomically updates index alongside record/receipt; mint/burn/close leave immutable pins unchanged. Indexed reads validate existing authoritative records, avoid normal cache scans; full audit detects omitted index rows. No new authority or production activation; 4096 fixture bound, not product quota. Public launch funding consumption and scalable bounded production index remain open. See masterplan for acceptance and limitations.
+
+
+### K3.2B.3h — funded receipt guard (isolated candidate)
+
+Existing Receipt gains optional Funding evidence for new isolated claim-linked funded fixture; no legacy encoding change. Unexported read-only source port supplies independently reconstructed terms/allocation and reviewer policy, checks exact intent, original authority, signed evidence and current Citizen for additional launch; no production implementation. Funding/approval refs unique across indexed funded receipts, stage with record/receipt/index and outer cache, revalidate at historical registration height on recovery. Legacy Register remains separate fixture and is not public admission. Actual funding settlement evidence, public origin authority, signed routing and scalable production index remain open. See masterplan for limits and tests.

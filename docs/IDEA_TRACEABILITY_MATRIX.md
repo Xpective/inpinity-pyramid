@@ -969,3 +969,8 @@ Baseline `8766218e3aeec780e484e27d5f4723a0bc0d7b24` CI 10/10 confirmed. Versione
 #### K3.2B.3g — native registration index fixture
 
 Existing factory derived index installed only by pinned explicit isolated transition; atomic append in existing Register/save; immutable receipt/charter pins and full reconciliation for migration/recovery. Normal indexed history avoids cache scan but complete-history trust/gas-bounded production index and funding consumption remain open. Authored regression, CI pending, no gate closure.
+
+
+#### K3.2B.3h — durable funding receipt candidate
+
+Optional versioned funding evidence in existing register Receipt and index pin, unregistered host source port, exact claim/terms and signed evidence verification, single-use allocation/approval check, atomic outer cache and historical recovery tests authored. Legacy encoding preserved; legacy Register unchanged and public admission not enabled. Synthetic source only, no real funding proof, full CI pending. No new registry or gate closure.

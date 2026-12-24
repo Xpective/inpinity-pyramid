@@ -54,6 +54,7 @@ type State struct {
 type Receipt struct {
  ChainID, Operation, Action, Denom, Actor, Units, SupplyBefore, SupplyAfter string
  Height int64
+ Funding *LaunchFundingReceipt `json:",omitempty"`
 }
 type Keeper struct {
  key *storetypes.KVStoreKey
@@ -118,6 +119,10 @@ func(k Keeper) validateReceipt(ctx sdk.Context,id string,out Receipt)error{
  }
  units,before,after,cap:=n[0],n[1],n[2],n[3]
  if before.GT(cap)||after.GT(cap){return fmt.Errorf("receipt supply exceeds cap")}
+ if out.Funding!=nil{
+  if out.Action!="register"{return fmt.Errorf("funding evidence on non-registration")}
+  if err:=validateFundingReceipt(s,out);err!=nil{return err}
+ }
  switch out.Action{
  case "register":
   if out.Actor!=s.Record.Creator||!units.IsZero()||!before.IsZero()||!after.IsZero(){return fmt.Errorf("registration receipt delta")}
@@ -175,6 +180,12 @@ func(k Keeper) authorize(ctx sdk.Context,actor sdk.AccAddress,s State)error{
 // It creates no supply. Bank metadata is checked for collisions but not set
 // in this fixture. The host must authenticate actor and derive operation ID.
 func(k Keeper) Register(ctx sdk.Context,actor sdk.AccAddress,id,project,subdenom string)(State,error){
+ return k.register(ctx,actor,id,project,subdenom,nil)
+}
+
+// register is shared by the legacy claim fixture and the isolated funded
+// fixture. No new public charter authority or production message route.
+func(k Keeper) register(ctx sdk.Context,actor sdk.AccAddress,id,project,subdenom string,funding *LaunchFundingReceipt)(State,error){
  cache,publish:=ctx.CacheContext()
  if err:=k.begin(cache,actor,id);err!=nil{return State{},err}
  owner:=hex.EncodeToString(actor)
@@ -188,7 +199,7 @@ func(k Keeper) Register(ctx sdk.Context,actor sdk.AccAddress,id,project,subdenom
  s:=State{Schema:Schema,ChainID:k.chainID,Root:creator.AssetRoot,Project:project,Slot:a.Slot,Record:record}
  if a.Slot==0||a.Slot>1000000||a.ChainID!=s.ChainID||a.Root!=s.Root||a.Project!=project||
   a.Owner!=owner||a.Denom!=denom||a.Height!=cache.BlockHeight(){return State{},fmt.Errorf("factory charter authority mismatch")}
- receipt:=Receipt{k.chainID,id,"register",denom,owner,"0","0","0",cache.BlockHeight()}
+ receipt:=Receipt{k.chainID,id,"register",denom,owner,"0","0","0",cache.BlockHeight(),funding}
  if err=k.save(cache,s,receipt);err!=nil{return State{},err}
  if _,err=k.Operation(cache,id);err!=nil{return State{},err}
  publish();return s,nil
@@ -242,7 +253,7 @@ func(k Keeper) Execute(ctx sdk.Context,actor sdk.AccAddress,id,denom,action,unit
  }
  if !k.supply(cache,denom).Equal(after)||!k.moduleBalance(cache,denom).IsZero(){return empty,fmt.Errorf("factory settlement delta mismatch")}
  s.Record=next
- receipt:=Receipt{k.chainID,id,action,denom,owner,units,before.String(),after.String(),cache.BlockHeight()}
+ receipt:=Receipt{k.chainID,id,action,denom,owner,units,before.String(),after.String(),cache.BlockHeight(),nil}
  if err=k.save(cache,s,receipt);err!=nil{return empty,err}
  if _,err=k.Operation(cache,id);err!=nil{return empty,err}
  publish();return receipt,nil
