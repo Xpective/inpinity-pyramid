@@ -59,6 +59,19 @@ func(a *App) validateNativeReviewGenesis(req *abci.RequestInitChain)error{
  reserve:=map[string]bool{}
  for name:=range money.PermissionPlan(){reserve[authtypes.NewModuleAddress(name).String()]=true}
  reserve[authtypes.NewModuleAddress("mint").String()]=true
+ // Detached Genesis custody accounts must never enter the existing
+ // startup profile, even if supplied as ordinary base accounts.
+ custody:=map[string]bool{}
+ for _,name:=range genesisReviewReserveNames(){
+  addr:=authtypes.NewModuleAddress(name).String()
+  reserve[addr]=true;custody[addr]=true
+ }
+ var auth authtypes.GenesisState
+ if err:=decode("auth",&auth);err!=nil{return err}
+ accounts,err:=authtypes.UnpackAccounts(auth.Accounts);if err!=nil{return err}
+ for _,acc:=range accounts{
+  if custody[acc.GetAddress().String()]{return fmt.Errorf("detached Genesis custody account not enabled")}
+ }
  capInt,err:=monetary.Parse("100000000000");if err!=nil{return err}
  cap:=sdkmath.NewIntFromBigInt(capInt)
  total:=sdkmath.ZeroInt()

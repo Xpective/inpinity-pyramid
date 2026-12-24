@@ -36,6 +36,12 @@ type NativeGenesisAccountReview struct {
 // Missing module accounts may be initialized by the SDK, but every
 // declared module account must exactly match the actual native profile.
 func(a *App) nativeGenesisAccounts(state GenesisState,expected []cmttypes.GenesisValidator)(NativeGenesisAccountReview,error){
+ return a.nativeGenesisAccountsReview(state,expected,false)
+}
+
+// The additional custody account types are recognized only for detached
+// inspection. They are NOT installed in the native release profile.
+func(a *App) nativeGenesisAccountsReview(state GenesisState,expected []cmttypes.GenesisValidator,custody bool)(NativeGenesisAccountReview,error){
  var out NativeGenesisAccountReview
  fail:=func(s string)(NativeGenesisAccountReview,error){return out,fmt.Errorf("native account reconciliation: %s",s)}
  if a.nativeRelease==nil{return fail("native profile required")}
@@ -55,6 +61,12 @@ func(a *App) nativeGenesisAccounts(state GenesisState,expected []cmttypes.Genesi
  names:=map[string][]string{};moduleAddresses:=map[string]string{}
  for _,p:=range a.nativeRelease.permissions{
   names[p.Account]=p.Permissions;moduleAddresses[authtypes.NewModuleAddress(p.Account).String()]=p.Account
+ }
+ for _,name:=range genesisReviewReserveNames(){
+  addr:=authtypes.NewModuleAddress(name).String()
+  if _,ok:=moduleAddresses[addr];ok{return fail("review custody address collision")}
+  moduleAddresses[addr]=name
+  if custody{names[name]=nil}
  }
  accounts,err:=authtypes.UnpackAccounts(auth.Accounts);if err!=nil{return out,err}
  owners:=map[string]bool{}
@@ -82,12 +94,15 @@ func(a *App) nativeGenesisAccounts(state GenesisState,expected []cmttypes.Genesi
   if _,ok:=balances[row.Address];ok{return fail("duplicate balance account")}
   _,module:=moduleAddresses[row.Address]
   if !module&&!owners[row.Address]{return fail("balance missing auth account")}
-  if len(row.Coins)!=1||row.Coins[0].Denom!="uinpi"||!row.Coins[0].Amount.IsPositive(){return fail("invalid native balance")}
+  if len(row.Coins)!=1||row.Coins[0].Denom!="uinpi"||row.Coins[0].Amount.IsNil()||!row.Coins[0].Amount.IsPositive(){return fail("invalid native balance")}
   n:=row.Coins[0].Amount
   // Only the bonded pool may hold funds at initial height in this
   // deliberately narrow candidate profile.
-  if module&&moduleAddresses[row.Address]!=stakingtypes.BondedPoolName{return fail("unexpected initial module balance")}
-  totals=totals.Add(n);balances[row.Address]=n
+  if module&&moduleAddresses[row.Address]!=stakingtypes.BondedPoolName{
+   if !custody||!genesisReviewReserveName(moduleAddresses[row.Address])||!owners[row.Address]{return fail("unexpected initial module balance")}
+  }
+  next,err:=totals.SafeAdd(n);if err!=nil{return fail("bank balance total overflow")}
+  totals=next;balances[row.Address]=n
  }
  cap:=sdkmath.NewInt(100000000000).Mul(sdk.DefaultPowerReduction)
  if !totals.IsPositive()||totals.GT(cap){return fail("supply cap")}
