@@ -954,3 +954,8 @@ Base `a52a419a2f18d6eb5019ac0b68afeb7178a75b22`. Previous Go-CI 51608061696 four
 #### K3.2B.3e — approved allocation/migration/dependency ideas (24.12.2026)
 
 Pure native transfer ID and exact candidate allocation review; stable identity independent of amount/project/approval, no splitting or actual proof/consumption. Offline pinned project manifest comparison and transitive dependency impact graph, no upgrade authority. Authored Go/Python tests, no local execution claim; CI pending. Existing state owners and production gates unchanged.
+
+
+#### K3.2B.3e follow-up — cache EOF behavior
+
+Prior job 159518845072 failed on outer cache history scan. Verified pinned store/v2.0.0 Error semantics; tolerate only exact invalid cacheMergeIterator at exhaustion in isolated fixture, preserve other returned errors and semantic checks. Production completeness/index gate remains open; no new state authority, local test claim or gate closure.

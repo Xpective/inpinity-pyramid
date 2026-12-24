@@ -62,7 +62,11 @@ func(k Keeper) ReviewLaunchHistory(ctx sdk.Context,owner sdk.AccAddress)(LaunchH
   default:return empty,fmt.Errorf("unknown factory state key")
   }
  }
- if e:=it.Error();e!=nil{return empty,e}
+ // Pinned SDK store/v2.0.0 cacheMergeIterator.Error reports this
+ // exact error on normal exhaustion, including empty outer caches.
+ // All other iterator errors remain fatal; this is a fixture scan,
+ // not an independently proven complete production index.
+ if e:=it.Error();e!=nil&&(it.Valid()||e.Error()!="invalid cacheMergeIterator"){return empty,e}
  if len(records)!=len(registrations){return empty,fmt.Errorf("launch history incomplete")}
  out:=LaunchHistory{ChainID:k.chainID,Owner:hex.EncodeToString(owner),Registrations:[]RegisteredLaunch{}}
  for _,denom:=range order{
