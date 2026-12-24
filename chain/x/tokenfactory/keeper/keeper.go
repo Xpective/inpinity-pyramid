@@ -152,8 +152,13 @@ func(k Keeper) save(ctx sdk.Context,s State,r Receipt)error{
  if kv.Has(receiptKey(r.Operation)){return fmt.Errorf("factory operation replay")}
  a,e:=json.Marshal(s);if e!=nil{return e}
  b,e:=json.Marshal(r);if e!=nil{return e}
+ var indexBytes []byte
+ if r.Action=="register"{
+  indexBytes,e=k.nextLaunchIndex(ctx,s,r);if e!=nil{return e}
+ }
  kv.Set(recordKey(s.Record.Denom),a)
  kv.Set(receiptKey(r.Operation),b)
+ if indexBytes!=nil{kv.Set([]byte(launchIndexKey),indexBytes)}
  return nil
 }
 func(k Keeper) authorize(ctx sdk.Context,actor sdk.AccAddress,s State)error{

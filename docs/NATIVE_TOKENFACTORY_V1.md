@@ -207,3 +207,8 @@ Next K3.2B.2b.2c: verify CI, exercise migration of nonempty archive histories, s
 ### K3.2B.3d — outer transaction cache and recovery boundary (candidate)
 
 New regression `TestFactoryOuterLaunchCacheAndRecovery` covers nested existing Register, outer discard without receipt/count, retry, publish once, disk reopen and replay rejection at zero supply. No keeper/schema changes or actual public funding consumed. Future public launch must use the same outer cache for authenticated evidence allocation, Creator promotion and TokenFactory registration, preserving existing lifetime counts. Project Compatibility Manifest is a future derived read model over existing native registration and versioned SC contract/artifact references keyed to immutable origin; it grants no mint/upgrade authority. See masterplan for CI failure correction and explicit acceptance sequence.
+
+
+### K3.2B.3g — indexed registration history candidate
+
+Optional versioned derived index in existing factory KV store, source pin and exact height transition, canonical sorted original receipt/charter pins, marker and independent full reconciliation. Register atomically updates index alongside record/receipt; mint/burn/close leave immutable pins unchanged. Indexed reads validate existing authoritative records, avoid normal cache scans; full audit detects omitted index rows. No new authority or production activation; 4096 fixture bound, not product quota. Public launch funding consumption and scalable bounded production index remain open. See masterplan for acceptance and limitations.

@@ -964,3 +964,8 @@ Prior job 159518845072 failed on outer cache history scan. Verified pinned store
 #### K3.2B.3f — multichain compatibility V2 / capability declarations (24.12.2026)
 
 Baseline `8766218e3aeec780e484e27d5f4723a0bc0d7b24` CI 10/10 confirmed. Versioned offline multichain manifest for Cosmos, EVM, Solana; stable network namespace and independent scoped deployment locators, explicit cross-network observation/route edges, capability/profile impact, existing V1 traversal reused. Authored tests, full CI pending. No wallet binding, RPC, finality, bridge, external funding or runtime authority. Native bounded launch index and funding consumption remain P0; H9/SC gates unchanged.
+
+
+#### K3.2B.3g — native registration index fixture
+
+Existing factory derived index installed only by pinned explicit isolated transition; atomic append in existing Register/save; immutable receipt/charter pins and full reconciliation for migration/recovery. Normal indexed history avoids cache scan but complete-history trust/gas-bounded production index and funding consumption remain open. Authored regression, CI pending, no gate closure.
