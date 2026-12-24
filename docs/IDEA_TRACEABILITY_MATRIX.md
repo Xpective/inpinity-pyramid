@@ -974,3 +974,8 @@ Existing factory derived index installed only by pinned explicit isolated transi
 #### K3.2B.3h — durable funding receipt candidate
 
 Optional versioned funding evidence in existing register Receipt and index pin, unregistered host source port, exact claim/terms and signed evidence verification, single-use allocation/approval check, atomic outer cache and historical recovery tests authored. Legacy encoding preserved; legacy Register unchanged and public admission not enabled. Synthetic source only, no real funding proof, full CI pending. No new registry or gate closure.
+
+
+#### K3.2B.3i — ownership/evidence/adapter candidates
+
+Detached dual native/Solana key proof with exact project/network/nonce/expiry challenge; no durable association/replay consumption or EVM proof. Offline four versioned transaction-position adapters, reused EVM receipt parser and scoped network profiles, stable reference vs observation report separation. No external finality or settlement authority. Authored regressions, CI pending, native funding/public admission P0 unchanged; no gate closure.
