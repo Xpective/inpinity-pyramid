@@ -172,3 +172,28 @@ func TestTokenAuthorityRegistryBoundary(t *testing.T){
  require.NoError(t,restored.Manage(next,bob,action("pause"),action("archive")))
  _,err=restored.reviewTokenAuthority(next,bob,"atlas",denom);require.Error(t,err)
 }
+
+func TestExplicitProjectCharterBinding(t *testing.T){
+ s,ctx,alice,bob:=projectFixture(t)
+ g,e:=s.load(ctx);require.NoError(t,e)
+ denom:=g.Registry.Projects[0].Charter.Denom
+ before,e:=s.ExportGenesis(ctx);require.NoError(t,e)
+ bad:=bindAtlas();bad.Denom=denom+"wrong"
+ require.Error(t,s.Manage(ctx,alice,bad))
+ good:=bindAtlas();good.Denom=denom
+ require.Error(t,s.Manage(ctx,bob,good))
+ after,e:=s.ExportGenesis(ctx);require.NoError(t,e);require.Equal(t,before,after)
+ require.NoError(t,s.Manage(ctx,alice,good))
+ v,e:=s.Project(ctx,"atlas");require.NoError(t,e);require.Equal(t,denom,v.Project.Charter.Denom)
+ invalid:=action("activate");invalid.Denom=denom
+ require.Error(t,s.Manage(ctx,alice,invalid))
+ require.NoError(t,s.Manage(ctx,alice,action("activate")))
+ raw,e:=s.ExportGenesis(ctx);require.NoError(t,e)
+ require.NoError(t,json.Unmarshal(raw,&g))
+ require.Equal(t,denom,g.Actions[0].Action.Denom)
+ g.Actions[0].Action.Denom=denom+"wrong"
+ require.Error(t,(AppModule{}).ValidateGenesis(nil,nil,encode(t,g)))
+ restored,next,_:=mount(t,dbm.NewMemDB());next=next.WithBlockTime(ctx.BlockTime())
+ require.NoError(t,restored.InitGenesis(next,raw))
+ got,e:=restored.Project(next,"atlas");require.NoError(t,e);require.Equal(t,v.Project.Charter,got.Project.Charter)
+}

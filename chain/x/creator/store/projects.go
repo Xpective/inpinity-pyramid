@@ -20,6 +20,7 @@ var (
 // ProjectAction uses separate namespaces. Only bind takes a creator name.
 type ProjectAction struct {
 	Kind, Project, Creator, Member, Role string
+	Denom string `json:",omitempty"` // explicit charter selection on bind; legacy events omit it
 	Evidence string `json:",omitempty"`
 	Publication *Publication `json:",omitempty"`
 }
@@ -54,7 +55,7 @@ type directory struct {
 
 func (d directory) apply(e ProjectEvent) error {
 	a := e.Action
-	if (a.Kind != "publish" && a.Publication != nil) || (a.Kind != "object" && a.Evidence != "") || !account.MatchString(e.Actor) || !handle.MatchString(a.Project) || e.At <= 0 ||
+	if (a.Kind != "bind" && a.Denom != "") || (a.Kind != "publish" && a.Publication != nil) || (a.Kind != "object" && a.Evidence != "") || !account.MatchString(e.Actor) || !handle.MatchString(a.Project) || e.At <= 0 ||
 		(a.Kind != "grant" && a.Role != "") || (a.Kind != "grant" && a.Kind != "revoke" && a.Kind != "nominate" && a.Kind != "escalate" && a.Member != "") {
 		return fmt.Errorf("invalid project action")
 	}
@@ -62,7 +63,7 @@ func (d directory) apply(e ProjectEvent) error {
 	if a.Kind == "bind" {
 		p := e.Bound
 		if v != nil || d.current[e.Actor] != "" || p == nil || !handle.MatchString(a.Creator) || p.Charter.Creator != e.Actor ||
-			p.Status != "pending" || p.OpenedAt > e.At || d.denoms[p.Charter.Denom] != "" ||
+			p.Status != "pending" || p.OpenedAt > e.At || d.denoms[p.Charter.Denom] != "" || (a.Denom != "" && a.Denom != p.Charter.Denom) ||
 			(d.names[a.Creator] != "" && d.names[a.Creator] != e.Actor) ||
 			(d.owners[e.Actor] != "" && d.owners[e.Actor] != a.Creator) {
 			return fmt.Errorf("invalid or occupied binding")
@@ -192,10 +193,10 @@ func (s Store) Manage(ctx sdk.Context, actor sdk.AccAddress, actions ...ProjectA
 		e := ProjectEvent{At: at, Actor: id, Action: a}
 		if a.Kind == "bind" {
 			for _, p := range g.Registry.Projects {
-				if p.Charter.Creator == id {
+				if p.Charter.Creator == id && (a.Denom == "" || a.Denom == p.Charter.Denom) {
+					if e.Bound != nil { return fmt.Errorf("ambiguous charter selection") }
 					copyOfProject := p
 					e.Bound = &copyOfProject
-					break
 				}
 			}
 		}

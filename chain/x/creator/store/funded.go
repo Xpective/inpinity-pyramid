@@ -12,6 +12,7 @@ import (
 	"github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
 	"github.com/xpective/inpinity-pyramid/chain/x/creator/claim"
 	"github.com/xpective/inpinity-pyramid/chain/x/creator/registry"
+ factory "github.com/xpective/inpinity-pyramid/chain/x/tokenfactory/policy"
 )
 
 // ClaimFundedBlock joins the two fixture stores in a single SDK cache.
@@ -195,6 +196,7 @@ func(k Keeper) OpenProjectFromSDK(ctx sdk.Context,deposits escrow.Keeper,owner s
  g.Registry,e=registry.OpenFromHistory(g.Evidence,g.Registry,[]registry.Request{{Caller:id,Slot:req.Slot,Name:req.Name,Cap:req.Cap,Decimals:req.Decimals}})
  if e!=nil{return e}
  if e=k.Store.save(cache,g);e!=nil{return e}
- if e=k.Store.Manage(cache,owner,ProjectAction{Kind:"bind",Project:req.Name,Creator:req.Creator});e!=nil{return e}
+ denom,e:=factory.Denom(id,req.Name);if e!=nil{return e}
+ if e=k.Store.Manage(cache,owner,ProjectAction{Kind:"bind",Project:req.Name,Creator:req.Creator,Denom:denom});e!=nil{return e}
  publish();return nil
 }
