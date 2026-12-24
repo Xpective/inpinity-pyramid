@@ -257,3 +257,8 @@ Existing full reconciliation now returns validated rows for same-call reuse. Exp
 ### K3.2B.3v — historical admission reconciliation
 
 Full cross-store audit now checks original mature Citizen observation against existing validated escrow journal prefix, and prior registration count against complete receipt ordering (exact for different heights/known signed positions; mixed legacy positions constrain possible ranks). Later refund/relock does not rewrite history. Timestamp-only escrow cannot prove same-second ordering or historical bank coverage; optional legacy receipt fields stay unchanged. One validated Creator load replaces duplicate V4 prerequisite/journal reads. No new authority or public lifecycle activation. See masterplan for gates.
+
+
+### K3.2B.3w — public lifecycle authority candidate
+
+PreviewPublicLifecycle reuses existing gross-cap, own-spendable burn and irreversible close policy; proposed active owner mint, owner pause/resume, paused and permanently closed archive, holder rights retained. ReviewPublicLifecycle binds actual reconciled signed public charter and original registration plus bank snapshot and unused operation. No plan grants authority; public State/Execute remain zero-supply and fail-closed. Archive and ongoing eligibility choices are candidates; future versioned actual BankKeeper fixture and signed lifecycle receipt replay required. See masterplan for gates.

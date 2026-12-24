@@ -17,9 +17,22 @@ func(k Keeper) AuditPublicRegistrations(ctx sdk.Context,source creator.Store)err
 }
 
 func(k Keeper) auditPublicRows(ctx sdk.Context,source creator.Store)([]RegisteredLaunch,error){
- if source.Key==nil||source.Key.Name()!=creator.ModuleName{return nil,fmt.Errorf("invalid public charter source")}
- launches,e:=k.auditLaunchRows(ctx);if e!=nil{return nil,e}
- rows,e:=source.InstalledPublicCharterRecords(ctx);if e!=nil{return nil,e}
+ snapshot,e:=k.auditPublicSnapshot(ctx,source)
+ return snapshot.launches,e
+}
+
+type publicAuditSnapshot struct{
+ launches []RegisteredLaunch
+ charters []creator.PublicCharterRecord
+}
+
+// Reuse the same reconciled state in callers that need charter and
+// factory provenance together. No snapshot survives the current call.
+func(k Keeper) auditPublicSnapshot(ctx sdk.Context,source creator.Store)(publicAuditSnapshot,error){
+ var empty publicAuditSnapshot
+ if source.Key==nil||source.Key.Name()!=creator.ModuleName{return empty,fmt.Errorf("invalid public charter source")}
+ launches,e:=k.auditLaunchRows(ctx);if e!=nil{return empty,e}
+ rows,e:=source.InstalledPublicCharterRecords(ctx);if e!=nil{return empty,e}
  byDenom:=map[string]creator.PublicCharterRecord{}
  for _,row:=range rows{byDenom[row.Source.Intent.Terms.Denom]=row}
  for _,launch:=range launches{
@@ -30,14 +43,14 @@ func(k Keeper) auditPublicRows(ctx sdk.Context,source creator.Store)([]Registere
   if !ok||p==nil||row.Source.Intent!=p.Intent||row.Funding.Allocation!=p.Allocation||
    row.Source.RegisteredHeight!=uint64(launch.Registration.Height)||
    launch.Registration.Operation!=row.Source.Intent.Terms.Operation{
-   return nil,fmt.Errorf("public charter and factory receipt mismatch")
+   return empty,fmt.Errorf("public charter and factory receipt mismatch")
   }
-  if p.Citizen!=nil&&p.Citizen.At!=row.Source.OpenedAt{return nil,fmt.Errorf("citizen admission time mismatch")}
+  if p.Citizen!=nil&&p.Citizen.At!=row.Source.OpenedAt{return empty,fmt.Errorf("citizen admission time mismatch")}
   delete(byDenom,denom)
  }
- if len(byDenom)!=0{return nil,fmt.Errorf("orphan public charter")}
- if e=k.auditCitizenAdmissions(ctx,launches);e!=nil{return nil,e}
- return launches,nil
+ if len(byDenom)!=0{return empty,fmt.Errorf("orphan public charter")}
+ if e=k.auditCitizenAdmissions(ctx,launches);e!=nil{return empty,e}
+ return publicAuditSnapshot{launches:launches,charters:rows},nil
 }
 
 // RegisterPublicFixture joins the existing read-only admission and two

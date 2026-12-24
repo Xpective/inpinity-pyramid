@@ -1046,3 +1046,8 @@ Named corrected multi-launch regression passed on 0aedc84; full CI pending at in
 #### K3.2B.3v — historical admission reconciliation
 
 Previous named multi-launch/point-index tests passed, raw gas logs unavailable and full Go pending at inspection. Reconcile stored Citizen history against actual native journal prefix; validate lifetime rank from complete receipts with explicit mixed-position ambiguity; reuse one Creator journal load. Authored pure and signed-recovery corruption regressions. No public lifecycle or mint activation, exact new CI pending.
+
+
+#### K3.2B.3w — public lifecycle review
+
+Pure candidate reuses original supply/cap policy for mint/burn/close and proposed owner pause/resume/archive rules, including paused + closed archive prerequisite. Read-only keeper review matches actual signed original charter/receipt and bank state, reuses cross-store snapshot. Authored pure and recovered SDK regression; Execute still rejects all public lifecycle writes. No production authorization or gate closure; exact CI pending.

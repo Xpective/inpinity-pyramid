@@ -414,5 +414,30 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  portfolio,e:=claims.Store.InstalledUnifiedPortfolio(view());require.NoError(t,e)
  require.Len(t,portfolio.Rows,2);require.Len(t,portfolio.LiveByOwner[hex.EncodeToString(owner)],2)
  require.Empty(t,portfolio.BySlot)
+ // Read-only public lifecycle candidate, on actual recovered signed
+ // registrations with current Citizen relock still immature. No mint
+ // authority or bank mutation is enabled by these reviews.
+ beforeLifecycle,e:=claims.Store.ExportGenesis(view());require.NoError(t,e)
+ lifeOp:=strings.Repeat("5",64)
+ for _,i:=range []access.LaunchIntent{intent,novaIntent}{
+  plan,e:=tokens.ReviewPublicLifecycle(view(),claims.Store,owner,lifeOp,i.Terms.Denom,"mint","100");require.NoError(t,e)
+  require.Equal(t,i.Terms.Operation,plan.RegistrationOperation)
+  pin,e:=access.LaunchIntentPin(i);require.NoError(t,e);require.Equal(t,pin,plan.IntentPin)
+  require.Equal(t,"100",plan.Plan.SupplyAfter);require.Equal(t,"0",plan.Plan.SupplyBefore)
+  _,e=tokens.ReviewPublicLifecycle(view(),claims.Store,peer,lifeOp,i.Terms.Denom,"mint","1");require.Error(t,e)
+  _,e=tokens.ReviewPublicLifecycle(view(),claims.Store,owner,lifeOp,i.Terms.Denom,"mint","1000001");require.Error(t,e)
+  _,e=tokens.ReviewPublicLifecycle(view(),claims.Store,peer,lifeOp,i.Terms.Denom,"burn","1");require.Error(t,e)
+  pause,e:=tokens.ReviewPublicLifecycle(view(),claims.Store,owner,lifeOp,i.Terms.Denom,"pause","");require.NoError(t,e)
+  require.Equal(t,"paused",pause.Plan.StatusAfter)
+  closePlan,e:=tokens.ReviewPublicLifecycle(view(),claims.Store,owner,lifeOp,i.Terms.Denom,"close","");require.NoError(t,e)
+  require.True(t,closePlan.Plan.Next.MintClosed)
+  _,e=tokens.ReviewPublicLifecycle(view(),claims.Store,owner,lifeOp,i.Terms.Denom,"archive","");require.Error(t,e)
+  _,e=tokens.ReviewPublicLifecycle(view(),claims.Store,owner,i.Terms.Operation,i.Terms.Denom,"mint","1");require.Error(t,e)
+  _,e=tokens.Execute(view(),owner,lifeOp,i.Terms.Denom,"mint","100");require.Error(t,e)
+  _,e=tokens.Operation(view(),lifeOp);require.Error(t,e)
+  state,e:=tokens.State(view(),i.Terms.Denom);require.NoError(t,e);require.Equal(t,"0",state.Record.GrossMinted);require.False(t,state.Record.MintClosed)
+ }
+ afterLifecycle,e:=claims.Store.ExportGenesis(view());require.NoError(t,e);require.Equal(t,beforeLifecycle,afterLifecycle)
+ checkCitizen(true,2)
  pyramid,_:=exportPyramidGenesis(t,a);assertProductionGenesisEquivalent(t,expected,pyramid)
 }
