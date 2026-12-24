@@ -9,7 +9,7 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 > [!IMPORTANT]
 > [**P0 / RELEASE BLOCKER — Critical Production Masterplan**](CRITICAL_PRODUCTION_MASTERPLAN_V1.md) — vor jedem Entwicklungsbatch zuerst prüfen.
 
-270 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
+274 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
 
 ## Testchain · 26
 
@@ -303,3 +303,10 @@ Der automatische [Coverage-Check](PRODUCTION_HARMONIZATION.md) prüft den aktuel
 - [docs/PRODUCT_SCRIPT_BUNDLES_STUDY_V1.md](PRODUCT_SCRIPT_BUNDLES_STUDY_V1.md)
 - [docs/PRODUCT_TRANSACTION_BRIDGE_STUDY_V1.md](PRODUCT_TRANSACTION_BRIDGE_STUDY_V1.md)
 - [docs/PRODUCT_WORKFLOW_ROUTER_WITNESS_STUDY_V1.md](PRODUCT_WORKFLOW_ROUTER_WITNESS_STUDY_V1.md)
+
+## Unique Citizen und Code Genome · 4
+
+- [docs/PRODUCT_CODE_GENOME_V18.md](PRODUCT_CODE_GENOME_V18.md)
+- [docs/PRODUCT_UNIQUE_CITIZEN_V19.md](PRODUCT_UNIQUE_CITIZEN_V19.md)
+- [docs/PRODUCT_UNIQUE_GATEWAY_V20.md](PRODUCT_UNIQUE_GATEWAY_V20.md)
+- [docs/PRODUCT_UNIQUE_MEMORY_V21.md](PRODUCT_UNIQUE_MEMORY_V21.md)

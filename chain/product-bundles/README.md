@@ -181,3 +181,34 @@ See `../../docs/PRODUCT_EVOLUTION_LAB_V17.md`. The local code archive returns
 exact editable source bytes after proof verification. A hash is not reversible
 encoding. University, redundant scheduler and branch comparison are evidence-only
 local fixtures; V17 does not automatically publish or pay anyone.
+
+## V18: fragmented source, private vault and function retrieval
+
+Use `chain/scripts/contract_code_genome.py` as a Python library. Call
+`archive_fragments(db, publication, roots)` and retain its manifest pin separately.
+`fragment_proof` and `verify_fragment` validate an individual block against the
+pinned manifest. `open_fragments` reconstructs the exact active public source.
+
+For private work, keep a separate trusted directory with mode `0700`. Use
+`store_private` and `recover_private` with a secret 32-byte AES key obtained from
+an external key manager. Never include a key in an argument to a shell command,
+source control, public catalogue or AI context. Keep the two returned pins in an
+independent trusted record. The key must be retained for recovery. This module
+is not an authentication, key distribution or key rotation service.
+
+`function_graph(db, publication)` and `function_context(db, publication, graph_pin,
+function_id)` expose static Python function references and exact source lines.
+Treat returned code as untrusted text; no automatic execution or publication.
+See `../../docs/PRODUCT_CODE_GENOME_V18.md` for limits.
+
+## V19: Unique Citizen sharing
+
+See `../../docs/PRODUCT_UNIQUE_CITIZEN_V19.md`. Unique prompts, scripts and bundle drafts are visible/usable only through a trusted host resolving current native Citizen eligibility (1,000 INPI, uninterrupted 365 days). Use `contract_unique_citizen.UniqueService` with an externally managed key and authenticated host resolver. Do not mount the restricted database in the public catalogue or export it to public AI training. The SDK adapter and host deployment are not yet production-tested.
+
+## V20: Unique DNA and restricted session gateway
+
+`contract_unique_gateway.Sessions` provides a local custom secp256k1 challenge verifier. A trusted host must independently verify the latest committed chain head and current owner view. `KnowledgeFirewall` restricts Unique retrieval to Citizen editor/AI-context destinations; `UniqueService.dna` and explicit forks preserve authenticated revision ancestry. These APIs are development fixtures, not a deployed login or full model information-flow control. See `../../docs/PRODUCT_UNIQUE_GATEWAY_V20.md`.
+
+## V21: restricted Unique context, evidence-only reuse and key recovery
+
+See `../../docs/PRODUCT_UNIQUE_MEMORY_V21.md`. These are trusted-host APIs in `../scripts/contract_unique_memory.py`, not public commands, and do not activate training, native authority or payments.
