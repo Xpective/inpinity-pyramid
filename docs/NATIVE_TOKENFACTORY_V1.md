@@ -277,3 +277,7 @@ Fix prior unused import CI failure. Per-operation bank mutation port checks modu
 ### K3.2B.3z — measured gas and signed status recovery
 
 Fix duplicate local in App regression. Check signed NOVA receipt IDs, heights and predecessor sequence, recover both archived project states and all five signed receipts from actual database image. Exact CI required. Confirmed prior synthetic gas measurements: owner count 3273 and fixed project lookup 15958 at 1/10/100/1000 records; full history reaches 12806631 at 1000. These measurements do not cover full lifecycle or production fees. Real BankKeeper mint/burn permissions remain disabled pending successful lifecycle CI.
+
+### K3.2B.4a — isolated actual BankKeeper signed supply fixture
+
+Test-only copied permission configuration, extra factory module account and blocked normal transfers, exact PITRONE bank mutation wrapper and additional mint restriction on its copy. Ordinary app remains unchanged. Signed lifecycle optional execution position binds actual tx hash/height/index/actor/original intent and replay; test fork checks cap, rollback, transfer, holder burn including archive, recovery and native conservation. Synthetic test units; fresh CI required. No live permissions or inclusion proof.

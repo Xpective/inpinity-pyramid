@@ -50,6 +50,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  principal:=escrow.NativeDeposit()
  vault:=escrow.NativeVault(owner)
  var factoryStoreKey *storetypes.KVStoreKey
+ supplyProfile:=false
  open:=func(db dbm.DB)(*App,creator.Keeper,factory.Keeper,escrow.Keeper){
   t.Helper()
   t.Cleanup(func(){require.NoError(t,db.Close())})
@@ -57,15 +58,27 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
   factoryKey:=storetypes.NewKVStoreKey(factory.ModuleName)
   factoryStoreKey=factoryKey
   citizenKey:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
-  a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(claims.Store.Key,factoryKey,citizenKey)})
+  options:=simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()}
+  mount:=func(b *baseapp.BaseApp){b.MountStores(claims.Store.Key,factoryKey,citizenKey)}
+  var a *App
+  if supplyProfile{
+   a=newAppWithConfig(log.NewNopLogger(),db,true,options,publicSupplyFixtureConfig(),baseapp.SetChainID(restoreChain),mount)
+  }else{
+   a=New(log.NewNopLogger(),db,true,options,baseapp.SetChainID(restoreChain),mount)
+  }
   deposits,e:=escrow.NewNativeFixture(citizenKey,a.BankKeeper,restoreChain);require.NoError(t,e)
-  tokens,e:=factory.New(factoryKey,a.BankKeeper,claims,deposits,restoreChain);require.NoError(t,e)
+  var factoryBank factory.Bank=a.BankKeeper
+  if supplyProfile{factoryBank=newPublicSupplyFixtureBank(a,hex.EncodeToString(owner))}
+  tokens,e:=factory.New(factoryKey,factoryBank,claims,deposits,restoreChain);require.NoError(t,e)
   if a.LastBlockHeight()>0{a.BankKeeper.AppendSendRestriction(deposits.Observe)}
   fixtureServer{deposits,claims}.registerWithLifecycle(a,func(ctx sdk.Context,addr sdk.AccAddress,name,units string)error{
    _,e:=claims.FundDraftFromSDK(ctx,a.BankKeeper,cfg,addr,name,units);return e
   },func(ctx sdk.Context,addr sdk.AccAddress,intent access.LaunchIntent,funding,approval creator.SignedLaunchEvidence)error{
    _,e:=tokens.RegisterSignedPublicFixture(ctx,claims.Store,cfg,addr,intent,authorities,funding,approval);return e
   },func(ctx sdk.Context,addr sdk.AccAddress,denom,action,units string)error{
+   if supplyProfile{
+    _,e:=tokens.ExecuteSignedPublicSupplyFixture(ctx,claims.Store,addr,denom,action,units);return e
+   }
    _,e:=tokens.ExecuteSignedPublicStatusFixture(ctx,claims.Store,addr,denom,action,units);return e
   })
   return a,claims,tokens,deposits
@@ -443,6 +456,10 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  }
  afterLifecycle,e:=claims.Store.ExportGenesis(view());require.NoError(t,e);require.Equal(t,beforeLifecycle,afterLifecycle)
  checkCitizen(true,2)
+ // Preserve active registered PITRONE in an independent disposable
+ // fork for actual BankKeeper mint/burn, leaving the ordinary fixture
+ // and its existing signed status/recovery tests unchanged.
+ activeSupplyImage:=recoveryImage(t,multiDB)
  // Host-only atomic status/closure execution against the actual signed
  // project in the ordinary BankKeeper app. No mint module permission is
  // installed here. Real BankKeeper issuance is a separate next gate.
@@ -557,4 +574,93 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  recoveredLifecycleExport,err:=claims.Store.ExportGenesis(view());require.NoError(t,err);require.Equal(t,signedLifecycleExport,recoveredLifecycleExport)
  require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
  pyramid,_:=exportPyramidGenesis(t,a);assertProductionGenesisEquivalent(t,expected,pyramid)
+ // Private actual BankKeeper supply fixture. No ordinary New() profile
+ // or productive chain state is altered. Restore the earlier active
+ // registration in an isolated DB and explicitly select the test config.
+ require.NotContains(t,GetMaccPerms(),factory.ModuleName)
+ supplyProfile=true
+ supplyDB,err:=restoreImage(activeSupplyImage,sha256.Sum256(activeSupplyImage));require.NoError(t,err)
+ last=start.Add(33*time.Second+shift)
+ a,claims,tokens,deposits=open(supplyDB)
+ require.EqualValues(t,33,a.LastBlockHeight());checkCitizen(true,2)
+ scopedBank:=newPublicSupplyFixtureBank(a,hex.EncodeToString(owner))
+ deniedBank,_:=view().CacheContext()
+ require.Error(t,scopedBank.MintCoins(deniedBank,factory.ModuleName,sdk.NewCoins(native(1))))
+ require.Error(t,scopedBank.BurnCoins(deniedBank,factory.ModuleName,sdk.NewCoins(native(1))))
+ require.Error(t,scopedBank.MintCoins(deniedBank,"mint",sdk.NewCoins(sdk.NewInt64Coin(denom,1))))
+ pitMsg:=func(addr sdk.AccAddress,action,units string)*MsgPublicLifecycle{return &MsgPublicLifecycle{Owner:addr.String(),Denom:denom,Action:action,Units:units}}
+ pitCoin:=func(n int64)sdk.Coin{return sdk.NewInt64Coin(denom,n)}
+ pitModule:=authtypes.NewModuleAddress(factory.ModuleName)
+ checkPit:=func(ownerUnits,peerUnits int64){
+  t.Helper()
+  require.Equal(t,pitCoin(ownerUnits),a.BankKeeper.GetBalance(view(),owner,denom))
+  require.Equal(t,pitCoin(peerUnits),a.BankKeeper.GetBalance(view(),peer,denom))
+  require.Equal(t,pitCoin(ownerUnits+peerUnits),a.BankKeeper.GetSupply(view(),denom))
+  require.True(t,a.BankKeeper.GetBalance(view(),pitModule,denom).IsZero())
+  require.Equal(t,native(690),a.BankKeeper.GetBalance(view(),owner,lock.NativeDenom))
+  require.Equal(t,native(311),a.BankKeeper.GetBalance(view(),peer,lock.NativeDenom))
+  require.Equal(t,principal,a.BankKeeper.GetBalance(view(),vault,lock.NativeDenom))
+  require.Equal(t,supply,a.BankKeeper.GetSupply(view(),lock.NativeDenom))
+  require.True(t,a.BankKeeper.GetBalance(view(),pitModule,lock.NativeDenom).IsZero())
+  require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
+ }
+ fail(34,sign(peerKey,peer,pitMsg(peer,"mint","1")))
+ fail(35,tx(pitMsg(owner,"mint","1000001")))
+ nativeAttempt:=pitMsg(owner,"mint","1");nativeAttempt.Denom=lock.NativeDenom
+ fail(36,tx(nativeAttempt))
+ rolledMint:=step(37,tx(pitMsg(owner,"mint","1000000"),draft))[0]
+ require.NotZero(t,rolledMint.Code);require.Contains(t,rolledMint.Log,"draft already exists")
+ checkPit(0,0)
+ pitReceipts:=[]factory.Receipt{}
+ signedPit:=func(height int64,key *secp256k1.PrivKey,addr sdk.AccAddress,action,units string){
+  t.Helper()
+  bz:=sign(key,addr,pitMsg(addr,action,units))
+  success(height,bz)
+  hash:=sha256.Sum256(bz)
+  id,err:=factory.SignedLifecycleOperationID(restoreChain,hex.EncodeToString(hash[:]),0);require.NoError(t,err)
+  rec,err:=tokens.Operation(view(),id);require.NoError(t,err)
+  require.NotNil(t,rec.Lifecycle);require.NotNil(t,rec.Lifecycle.Position)
+  p:=rec.Lifecycle.Position
+  require.Equal(t,hex.EncodeToString(hash[:]),p.TxHash);require.Equal(t,hex.EncodeToString(addr),p.Actor)
+  require.EqualValues(t,height,p.Height);require.Zero(t,p.TxIndex);require.Zero(t,p.MsgIndex)
+  pin,err:=access.LaunchIntentPin(intent);require.NoError(t,err);require.Equal(t,pin,p.IntentPin)
+  require.EqualValues(t,len(pitReceipts)+1,rec.Lifecycle.Sequence)
+  pitReceipts=append(pitReceipts,rec)
+ }
+ signedPit(38,ownerKey,owner,"mint","1000000");checkPit(1000000,0)
+ moduleAccount:=a.AuthKeeper.GetModuleAccount(view(),factory.ModuleName);require.NotNil(t,moduleAccount)
+ require.True(t,moduleAccount.HasPermission(authtypes.Minter));require.True(t,moduleAccount.HasPermission(authtypes.Burner))
+ success(39,tx(&banktypes.MsgSend{FromAddress:owner.String(),ToAddress:peer.String(),Amount:sdk.NewCoins(pitCoin(250000))}))
+ checkPit(750000,250000)
+ fail(40,tx(&banktypes.MsgSend{FromAddress:owner.String(),ToAddress:pitModule.String(),Amount:sdk.NewCoins(pitCoin(1))}))
+ fail(41,sign(peerKey,peer,pitMsg(peer,"burn","250001")))
+ signedPit(42,peerKey,peer,"burn","100000");checkPit(750000,150000)
+ fail(43,tx(pitMsg(owner,"mint","1")))
+ signedPit(44,ownerKey,owner,"close","")
+ signedPit(45,ownerKey,owner,"pause","")
+ signedPit(46,ownerKey,owner,"archive","")
+ signedPit(47,peerKey,peer,"burn","50000");checkPit(750000,100000)
+ fail(48,tx(pitMsg(owner,"resume","")))
+ finalPit,err:=tokens.State(view(),denom);require.NoError(t,err)
+ require.Equal(t,"1000000",finalPit.Record.GrossMinted);require.Equal(t,"150000",finalPit.Record.Burned)
+ require.True(t,finalPit.Record.MintClosed);require.Equal(t,"archived",finalPit.Lifecycle.Status)
+ require.EqualValues(t,6,finalPit.Lifecycle.Sequence)
+ imageSupply:=recoveryImage(t,supplyDB)
+ restoredSupplyDB,err:=restoreImage(imageSupply,sha256.Sum256(imageSupply));require.NoError(t,err)
+ a,claims,tokens,deposits=open(restoredSupplyDB)
+ require.EqualValues(t,48,a.LastBlockHeight());checkPit(750000,100000)
+ recoveredPit,err:=tokens.State(view(),denom);require.NoError(t,err);require.Equal(t,finalPit,recoveredPit)
+ for _,receipt:=range pitReceipts{
+  observed,err:=tokens.Operation(view(),receipt.Operation);require.NoError(t,err);require.Equal(t,receipt,observed)
+ }
+ // Alter a signed execution position without changing the operation ID.
+ badPosition,_:=view().CacheContext()
+ badReceipt:=pitReceipts[0];badLife:=*badReceipt.Lifecycle;badPos:=*badLife.Position
+ badPos.TxHash=strings.Repeat("a",64);badLife.Position=&badPos;badReceipt.Lifecycle=&badLife
+ badRaw,err:=json.Marshal(badReceipt);require.NoError(t,err)
+ badPosition.KVStore(factoryStoreKey).Set([]byte("receipt/"+badReceipt.Operation),badRaw)
+ require.Error(t,tokens.AuditPublicRegistrations(badPosition,claims.Store))
+ require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
+ require.NotContains(t,GetMaccPerms(),factory.ModuleName)
+ pyramid,_=exportPyramidGenesis(t,a);assertProductionGenesisEquivalent(t,expected,pyramid)
 }

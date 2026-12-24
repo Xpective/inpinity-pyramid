@@ -24,6 +24,7 @@ type PublicLifecycleReceipt struct{
  Version,PreviousOperation,StatusBefore,StatusAfter string
  Sequence uint64
  At int64
+ Position *SignedLifecyclePosition `json:",omitempty"`
 }
 
 func validatePublicHead(ctx sdk.Context,s State)error{
@@ -47,6 +48,7 @@ func validatePublicLifecycleReceipt(ctx sdk.Context,s State,r Receipt)error{
   p.At<h.StartedAt||p.At>h.At||p.At>ctx.BlockTime().Unix(){
   return fmt.Errorf("invalid public lifecycle receipt")
  }
+ if p.Position!=nil{if e:=validateSignedLifecyclePosition(r);e!=nil{return e}}
  for _,status:=range []string{p.StatusBefore,p.StatusAfter}{
   switch status{case "active","paused","archived":default:return fmt.Errorf("invalid lifecycle receipt status")}
  }
@@ -70,11 +72,22 @@ func replayPublicLifecycle(s State,registration Receipt,receipts []Receipt)error
  status,supply,previous:="active","0",registration.Operation
  height,at:=registration.Height,registration.Funding.Intent.Terms.Origin.At
  var started,archived int64
+ original:=registration.Funding.Registration
+ lastHeight,lastTx,lastMsg:=original.Height,original.TxIndex,original.MsgIndex
  for i,event:=range ordered{
   p:=event.Lifecycle
   if p.Sequence!=uint64(i+1)||p.PreviousOperation!=previous||p.StatusBefore!=status||
    event.Denom!=r.Denom||event.Height<height||p.At<at||event.SupplyBefore!=supply{
    return fmt.Errorf("public lifecycle history sequence mismatch")
+  }
+  if p.Position!=nil{
+   v:=p.Position
+   if e:=validateSignedLifecyclePosition(event);e!=nil{return e}
+   if v.IntentPin!=original.IntentPin||v.Height<lastHeight||
+    (v.Height==lastHeight&&(v.TxIndex<lastTx||(v.TxIndex==lastTx&&v.MsgIndex<=lastMsg))){
+    return fmt.Errorf("signed lifecycle order or origin mismatch")
+   }
+   lastHeight,lastTx,lastMsg=v.Height,v.TxIndex,v.MsgIndex
   }
   units:=event.Units
   if event.Action!="mint"&&event.Action!="burn"{units=""}

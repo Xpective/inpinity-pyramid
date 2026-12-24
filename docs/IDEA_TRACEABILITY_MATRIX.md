@@ -1066,3 +1066,7 @@ Prior Go build failed on unused import; corrected. Scoped per-action bank mutati
 #### K3.2B.3z — build correction and signed status recovery
 
 7a2b03f CI failed duplicate local initial; rename and extend actual signed receipt/recovery assertions. Prior green logs provide exact SDK gas baseline for 1/10/100/1000 primary records and first/second signed launches; see masterplan. Full lifecycle execution still unaccepted; no new module permission or supply changes until green.
+
+#### K3.2B.4a — real BankKeeper private fixture candidate
+
+Prior named lifecycle regression green; new private DI permission profile and denom-scoped actual BankKeeper adapter, signed position receipts, forked PITRONE mint/transfer/burn/archive/recovery test authored. CI pending. Ordinary New/production permissions and signed status-only route unchanged; no production authority or gate closure.

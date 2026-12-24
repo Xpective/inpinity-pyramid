@@ -138,13 +138,21 @@ func New(
 	appOpts servertypes.AppOptions,
 	baseAppOptions ...func(*baseapp.BaseApp),
 ) *App {
+	return newAppWithConfig(logger,db,loadLatest,appOpts,AppConfig(),baseAppOptions...)
+}
+
+// Private constructor seam for independently configured disposable SDK
+// fixtures. New always supplies the ordinary config; no CLI option or
+// external input can select the test permission profile.
+func newAppWithConfig(logger log.Logger,db dbm.DB,loadLatest bool,appOpts servertypes.AppOptions,
+ config depinject.Config,baseAppOptions ...func(*baseapp.BaseApp)) *App {
 	var (
 		app        = &App{}
 		appBuilder *runtime.AppBuilder
 
 		// merge the AppConfig and other configuration in one config
 		appConfig = depinject.Configs(
-			AppConfig(),
+			config,
 			depinject.Supply(
 				appOpts, // supply app options
 				logger,  // supply logger

@@ -66,6 +66,10 @@ func(k Keeper) settlePublicPlan(ctx sdk.Context,actor sdk.AccAddress,plan policy
 // charter. No production app/Msg/module account is installed here.
 // Existing Execute remains fail-closed for every public record.
 func(k Keeper) ExecutePublicFixture(ctx sdk.Context,source creator.Store,actor sdk.AccAddress,id,denom,action,units string)(Receipt,error){
+ return k.executePublicFixture(ctx,source,actor,id,denom,action,units,nil)
+}
+
+func(k Keeper) executePublicFixture(ctx sdk.Context,source creator.Store,actor sdk.AccAddress,id,denom,action,units string,position *SignedLifecyclePosition)(Receipt,error){
  var empty Receipt
  cache,publish:=ctx.CacheContext()
  review,e:=k.ReviewPublicLifecycle(cache,source,actor,id,denom,action,units);if e!=nil{return empty,e}
@@ -77,6 +81,11 @@ func(k Keeper) ExecutePublicFixture(ctx sdk.Context,source creator.Store,actor s
  if now<head.At||head.Sequence>=LaunchAuditLimit||head.Status!=plan.StatusBefore{return empty,fmt.Errorf("public lifecycle head transition")}
  evidence:=PublicLifecycleReceipt{Version:PublicLifecycleHistoryVersion,PreviousOperation:head.LastOperation,StatusBefore:plan.StatusBefore,
   StatusAfter:plan.StatusAfter,Sequence:head.Sequence+1,At:now}
+ if position!=nil{
+  pos:=*position
+  pos.IntentPin=review.IntentPin
+  evidence.Position=&pos
+ }
  if e=k.settlePublicPlan(cache,actor,plan);e!=nil{return empty,e}
  if plan.StatusAfter!=plan.StatusBefore{
   if e=source.StagePublicLifecycleStatus(cache,actor,denom,review.IntentPin,action);e!=nil{return empty,e}
