@@ -70,6 +70,11 @@ func TestLiquidityOrderReview(t *testing.T){
  fallback,_,nonce,e:=call(o,paused,view,governance)
  if e!=nil||fallback!=normal||fallback.Budget!=s||nonce!=2{t.Fatal("paused fallback",fallback,e)}
  if _,_,nonce,e=call(strict,paused,view,governance);e==nil||nonce!=1{t.Fatal("paused strict order")}
+ // A consistent public LP pool is valid, but cannot draw the hybrid vault.
+ public:=pool;public.LockedShares="99999"
+ fallback,_,nonce,e=ReviewProtectedAuthorizedLiquidityBuy(o,sig,key,id,1,14000,p,s,public,risk,circuit,governance,public.Shares,public.LockedShares,view)
+ if e!=nil||fallback!=normal||fallback.Budget!=s||nonce!=2{t.Fatal("public LP fallback",fallback,e)}
+ if _,_,nonce,e=ReviewProtectedAuthorizedLiquidityBuy(strict,sign(strict),key,id,1,14000,p,s,public,risk,circuit,governance,public.Shares,public.LockedShares,view);e==nil||nonce!=1{t.Fatal("public LP strict order")}
  view.EnforcedProtocolLock=false
  fallback,_,nonce,e=call(o,circuit,view,governance)
  if e!=nil||fallback!=normal||nonce!=2{t.Fatal("unproved lock",fallback,e)}

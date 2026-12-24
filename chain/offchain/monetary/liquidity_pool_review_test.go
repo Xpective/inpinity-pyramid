@@ -79,6 +79,9 @@ func TestFundedMicroSeedConsumesExistingBudget(t *testing.T){
   {false,true,"1000","1000000"},{true,false,"1000","1000000"},{true,true,"0","1000000"},
   {true,true,"999","1000000"},{true,true,"1000","999999"},
  }{if _,e=run(v.enabled,v.approved,v.quote,v.custody);e==nil{t.Fatal("unsafe seed accepted",v)}}
+ // Public LP is consistent bank state, not permission for protocol seed.
+ public:=pool;public.LockedShares="999999"
+ if _,e=ReviewFundedSeedDeposit(p,prior,cap,1,"100000000000000000000",before.Validators,before,after,public,public.Shares,public.LockedShares,"1000","1",true,true);e==nil{t.Fatal("public LP funded seed")}
  // The same prior ordinal cannot be reused once the host publishes the
  // returned shared budget. There is no separate per-pool funding state.
  if _,e=ReviewFundedSeedDeposit(p,plan.Funding,cap,1,"100000000000000000000",before.Validators,before,after,pool,pool.Shares,pool.LockedShares,"1000","1",true,true);e==nil{t.Fatal("seed replay")}
