@@ -38,6 +38,21 @@ def _manifest(doc, pin):
     return components, deps
 
 
+def affected_components(changed, edges):
+    """Bounded reverse dependency traversal shared by v1 and v2 reviews."""
+    reverse = {}
+    for caller, target in edges:
+        reverse.setdefault(target, set()).add(caller)
+    affected = set(changed)
+    todo = list(changed)
+    while todo:
+        for caller in reverse.get(todo.pop(), ()):
+            if caller not in affected:
+                affected.add(caller)
+                todo.append(caller)
+    return affected
+
+
 def review(before, before_pin, after, after_pin):
     """Compare independently pinned observations, not live code or proof.
 
@@ -71,16 +86,7 @@ def review(before, before_pin, after, after_pin):
     for caller, target in changed_edges:
         changed.add(caller)
         changed.add(target)
-    reverse = {}
-    for caller, target in old_edges | new_edges:
-        reverse.setdefault(target, set()).add(caller)
-    affected = set(changed)
-    todo = list(changed)
-    while todo:
-        for caller in reverse.get(todo.pop(), ()):
-            if caller not in affected:
-                affected.add(caller)
-                todo.append(caller)
+    affected = affected_components(changed, old_edges | new_edges)
     body = {"schema": SCHEMA, "before_pin": before_pin, "after_pin": after_pin,
             "matrix": matrix, "changed_dependencies": [list(e) for e in sorted(changed_edges)],
             "affected": sorted(affected), "execution_verified": False,

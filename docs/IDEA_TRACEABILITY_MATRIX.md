@@ -959,3 +959,8 @@ Pure native transfer ID and exact candidate allocation review; stable identity i
 #### K3.2B.3e follow-up — cache EOF behavior
 
 Prior job 159518845072 failed on outer cache history scan. Verified pinned store/v2.0.0 Error semantics; tolerate only exact invalid cacheMergeIterator at exhaustion in isolated fixture, preserve other returned errors and semantic checks. Production completeness/index gate remains open; no new state authority, local test claim or gate closure.
+
+
+#### K3.2B.3f — multichain compatibility V2 / capability declarations (24.12.2026)
+
+Baseline `8766218e3aeec780e484e27d5f4723a0bc0d7b24` CI 10/10 confirmed. Versioned offline multichain manifest for Cosmos, EVM, Solana; stable network namespace and independent scoped deployment locators, explicit cross-network observation/route edges, capability/profile impact, existing V1 traversal reused. Authored tests, full CI pending. No wallet binding, RPC, finality, bridge, external funding or runtime authority. Native bounded launch index and funding consumption remain P0; H9/SC gates unchanged.

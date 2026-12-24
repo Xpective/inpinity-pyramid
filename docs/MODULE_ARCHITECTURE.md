@@ -214,3 +214,8 @@ H9 old/new binary tests must exercise deployed contracts and native invariants b
 ### Project compatibility and dependency impact candidate (H9 / SC.3–SC.5)
 
 `chain/scripts/project_compatibility.py` compares pinned before/after project declarations with same origin/genesis and calculates reverse transitive impact across changed components and edges (cycles allowed). Component identity, artifact/interface digests and versions are declared observations, not verified deployed code. Report deliberately never certifies compatibility or authorizes upgrade. Future Contract Studio uses independently derived authoritative registry/artifact references; no new state owner. Native launch funding ID remains separate from generic contract dependencies. See masterplan K3.2B.3e.
+
+
+### Multichain project compatibility V2 (H9 / SC.3–SC.7)
+
+Single immutable native project origin, per-network capability declarations and per-network deployment/asset locators. Candidate Cosmos chain ID, EVM decimal chain ID and Solana full genesis reference plus canonical genesis digest, never infer network equivalence from label or address. V2 offline `project_multichain.py` reuses V1 dependency traversal. Local edges stay on one network; cross-network edges require explicitly pinned external observation or bridge route. Profiles/manifest pins are not proof, network capability detection, custody or authority. Future readers use network-specific receipts/instructions/finality and independently verified ownership/deployment associations; native bank and IBC backing remain authoritative. No external payment or contract launch enabled. See K3.2B.3f in masterplan.
