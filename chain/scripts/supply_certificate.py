@@ -16,6 +16,7 @@ import tempfile
 import relay_journal as journal
 import relay_ci_import as relay_import
 import relay_fixture_journal as relay_fixture
+import supply_inventory_integrity as inventory_integrity
 from block_evidence import ROOT, digest, require
 
 SCHEMA="inpinity.supply-certificate-review.v1"
@@ -73,8 +74,13 @@ def registry(r):
         ids.add(identity);groups[site["Review"]]+=1
     require(groups["UNCLASSIFIED_MANUAL_REVIEW"]==uint(c["Unclassified"])
             and groups["IBC_NATIVE_ESCROW_VOUCHER_SEPARATION_REVIEW"]>0,"review groups")
-    return {"source_sha256":pin(r["SourceSHA256"]),"registry_sha256":pin(c["RegistrySHA256"]),
+    result={"source_sha256":pin(r["SourceSHA256"]),"registry_sha256":pin(c["RegistrySHA256"]),
             "open_sites":len(sites),"unclassified":c["Unclassified"],"groups":dict(groups)}
+    # Historical v1 summaries remain reproducible. New import-aware reports
+    # must pass independent canonical ID and summary-digest checks.
+    if "DependencyReview" in r:
+        result["inventory_integrity"]=inventory_integrity.verify(r)
+    return result
 
 def receipts(rows,expected,networks,seen):
     require(len(rows)==len(expected),"receipt count")
