@@ -242,3 +242,8 @@ RegisterSignedPublicFixture derives versioned transaction hash/height/position/a
 ### K3.2B.3s — native Citizen multi-launch integration regression
 
 Existing ReviewNextLaunch is exercised through actual signed public registration and initialized native Citizen escrow, synthetic principal, exact consensus-time maturity boundary and refund/relock/recovery tests. First launch without Citizen; second requires current custody; third denied after withdrawal and immature relock. No production wiring, new economics or public mint. Exact CI required; same-transaction launch-before-refund policy and historical admission evidence remain open.
+
+
+### K3.2B.3t — multi-launch gas test correction
+
+First signed launch and provenance accepted in isolated CI. Second registration exceeded 1M gas in expanded fixture; full completion not yet established. Keep first-phase budget, bounded 5M second-phase test ceiling and actual per-transaction gas instrumentation in named verbose CI. Existing security assertions retained. Full scans remain P0 scaling blocker, no production fee/gas limit change. Historical Citizen receipt evidence and launch/refund ordering pending.

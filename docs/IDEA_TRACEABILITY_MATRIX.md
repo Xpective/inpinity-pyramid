@@ -1029,3 +1029,8 @@ Optional historical execution position in original funding receipt, signed fixtu
 #### K3.2B.3s — signed native Citizen multi-launch regression
 
 Actual isolated native custody in existing signed public SDK App test; distinct additional funded/approved drafts, deny before 365 days, success at boundary, refund-first multi-message rollback, withdrawal and relock denial, restart consistency. Test authored only; CI pending. No new admission rule, production authority, mint or gate closure.
+
+
+#### K3.2B.3t — multi-launch CI correction
+
+619c13e Go test failed at second registration on 1M gas meter (ReadPerByte, used 1000008 at exhaustion); 9/10 jobs green. Prior signed launch/provenance fully green. Test-only separate bounded 5M multi-launch budget, actual ABCI gas log, explicit verbose CI regression and no out-of-gas as generic rejection evidence. Fresh CI pending. No production gas/performance fix or lifecycle changes.

@@ -40,6 +40,12 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  start:=time.Unix(1700000000,0).UTC()
  last:=start
  var shift time.Duration
+ // Keep the accepted first-launch budget. The expanded fixture exercises
+ // multiple full Creator/index reconciliations with additional projects.
+ // The higher ceiling is a TEST bound, not a production gas schedule.
+ const firstLaunchGasBudget uint64=1000000
+ const multiLaunchGasBudget uint64=5000000
+ gasBudget:=firstLaunchGasBudget
  principal:=escrow.NativeDeposit()
  vault:=escrow.NativeVault(owner)
  open:=func(db dbm.DB)(*App,creator.Keeper,factory.Keeper,escrow.Keeper){
@@ -80,6 +86,13 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
   last=start.Add(time.Duration(h)*time.Second+shift)
   res,e:=a.FinalizeBlock(&abci.RequestFinalizeBlock{Height:h,Time:last,NextValidatorsHash:vals.Hash(),Txs:txs})
   require.NoError(t,e);require.Len(t,res.TxResults,len(txs))
+  for i,out:=range res.TxResults{
+   t.Logf("public launch fixture: height=%d tx=%d code=%d gas_used=%d gas_wanted=%d",h,i,out.Code,out.GasUsed,out.GasWanted)
+   if out.Code==0{
+    require.Positive(t,out.GasWanted)
+    require.LessOrEqual(t,out.GasUsed,out.GasWanted)
+   }
+  }
   _,e=a.Commit();require.NoError(t,e);assertBankSupply(t,a);return res.TxResults
  }
  step(1)
@@ -95,7 +108,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  sign:=func(key *secp256k1.PrivKey,addr sdk.AccAddress,msgs ...sdk.Msg)[]byte{
   t.Helper()
   acc:=a.AuthKeeper.GetAccount(view(),addr);require.NotNil(t,acc)
-  tx,e:=simtestutil.GenSignedMockTx(rand.New(rand.NewSource(1)),a.TxConfig(),msgs,nil,1000000,restoreChain,
+  tx,e:=simtestutil.GenSignedMockTx(rand.New(rand.NewSource(1)),a.TxConfig(),msgs,nil,gasBudget,restoreChain,
    []uint64{acc.GetAccountNumber()},[]uint64{acc.GetSequence()},key);require.NoError(t,e)
   bz,e:=a.TxConfig().TxEncoder()(tx);require.NoError(t,e);return bz
  }
@@ -103,7 +116,12 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  draft:=&MsgStartCreatorProject{Owner:owner.String(),Name:"pitrone"}
  fund:=&MsgFundCreatorDraft{Owner:owner.String(),Name:"pitrone",Units:"100"}
  success:=func(h int64,bz []byte){t.Helper();out:=step(h,bz)[0];require.Zero(t,out.Code,out.Log)}
- fail:=func(h int64,bz []byte){t.Helper();require.NotZero(t,step(h,bz)[0].Code)}
+ fail:=func(h int64,bz []byte){
+  t.Helper()
+  out:=step(h,bz)[0]
+  require.NotZero(t,out.Code)
+  require.NotContains(t,out.Log,"out of gas","expected an admission/transaction rejection, not an exhausted gas meter")
+ }
  success(2,tx(draft))
  sourcePin,e:=tokens.ReviewLaunchIndexSource(view());require.NoError(t,e)
  require.NoError(t,tokens.InstallLaunchIndex(view(),2,sourcePin))
@@ -285,6 +303,11 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  history,e=tokens.ReviewLaunchHistory(view(),owner);require.NoError(t,e);require.Len(t,history.Registrations,1)
  require.Error(t,tokens.ReviewNextLaunch(view(),owner,true,true))
  require.True(t,a.BankKeeper.GetSupply(view(),denom).IsZero())
+ // CI at 619c13e exhausted the 1M meter during the second registration
+ // (ReadPerByte, gasUsed=1000008). Retain all maturity, rejection, rollback
+ // and recovery assertions; use a finite larger test budget for this phase
+ // and record actual ABCI gas in CI. Scalable point indexes remain P0.
+ gasBudget=multiLaunchGasBudget
  // Two new public drafts, each with a separate dedicated bank transfer
  // and independently signed approval. Existing first launch stays valid.
  novaDraft:=&MsgStartCreatorProject{Owner:owner.String(),Name:"nova"}
