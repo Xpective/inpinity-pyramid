@@ -125,7 +125,8 @@ func TestNativeLiquidityRealBankReview(t *testing.T){
  quote:=sdkmath.NewInt(22000000000)
  state,err:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),vals,
  []authtypes.GenesisAccount{owner.GenesisAccount},
- banktypes.Balance{Address:owner.GetAddress().String(),Coins:owner.Coins.Add(sdk.NewCoin(nativeFixtureDenom,initial),sdk.NewCoin(reviewQuoteDenom,quote))})
+ // SDK Coins.Add requires its variadic coin set to already be sorted.
+ banktypes.Balance{Address:owner.GetAddress().String(),Coins:owner.Coins.Add(sdk.NewCoins(sdk.NewCoin(nativeFixtureDenom,initial),sdk.NewCoin(reviewQuoteDenom,quote))...)})
  require.NoError(t,err)
  state["pyramid"]=a.AppCodec().MustMarshalJSON(genesis)
  raw,err:=json.Marshal(state);require.NoError(t,err)
