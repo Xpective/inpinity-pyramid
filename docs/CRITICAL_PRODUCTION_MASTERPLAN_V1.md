@@ -5084,3 +5084,8 @@ Fresh CI required, no local Go execution claimed. Next P0: confirm repaired netw
 #### K3.2B.4b follow-up — knowledge network overlay anchor
 
 Previous 0001665 AI/Pyramid job 159639648654 subsequently failed before network startup in knowledge_network_drill.py:34, same ambiguous app constructor guard. Use the shared exact private constructor anchor and strict replacement, retaining every disposable-home condition. No AI or monetary logic changed; fresh CI required. Source-level scan of all overlay callers not completed; any further anchor failure remains P0.
+
+
+#### K1-R — cold restore private-constructor regression (P0)
+
+Base 9810b5d, go-ci run 51647136653, job 159643775075: named signed native draft recovery passed; cold restore failed in native_migration_rehearsal.py before overlay build because the legacy constructor suffix occurs twice. Consolidate private constructor guard insertion in p0_sdk_overlay.py and use it in native migration, native network and knowledge network drills. Fail closed on missing, duplicate or misplaced private anchor; retain exact disposable-home and chain checks. Existing ordinary New, app configuration, mint permissions and full CI commands unchanged. Existing cold-restore unittest suite now includes source-bound guard rejection and migration overlay staging with mocked Go subprocess; this is not a real Go build or recovery proof. Fresh full CI, including actual cold restore, required before K3 progression. No gate closure, no supply or balance changes, no live migration. K3-S incremental reconciliation remains pending; do not activate any economic or runtime profile.

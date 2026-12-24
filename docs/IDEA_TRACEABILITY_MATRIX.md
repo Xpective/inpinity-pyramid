@@ -1076,3 +1076,6 @@ Prior named lifecycle regression green; new private DI permission profile and de
 Private BankKeeper named regression passed; two network jobs failed constructor anchor before startup. Repair both overlay seams and add static regression. Global signed position audit, registered project supply report and independent bank inventory comparison, candidate reserve backing observation; Explorer JSON-ready report only. No pool/LP execution, endpoint or production authorization; fresh CI required.
 
 K3.2B.4b follow-up: knowledge network overlay uses shared exact private constructor anchor after prior AI job failed before startup. Fresh CI pending.
+
+
+K1-R follow-up (existing recovery / migration gates): base 9810b5d Go CI cold-restore failed before overlay compilation; shared private constructor guard used by three drill callers; fail-closed and migration staging regressions added to existing cold-restore suite. Full CI and actual cold restore pending; no new idea IDs, production authority, or gate closure.

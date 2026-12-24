@@ -14,7 +14,7 @@ from block_evidence import ROOT,number,require,digest,block_record
 from recovery_checkpoint import capture
 from native_migration_draft import draft
 from native_migration_plan import balances,normalize
-from p0_sdk_overlay import replace_once
+from p0_sdk_overlay import replace_once, insert_private_app_guard
 from native_network_drill import sdk_reader
 from validator_profile import paged,integer
 import node_restore as restore
@@ -24,8 +24,7 @@ def build(tmp,home,network):
     src=restore.CHAIN/"app/app.go";config=restore.CHAIN/"app/config.go"
     app=src.read_text()
     app=replace_once(app,'"context"','"context"\n\t"fmt"\n\t"path/filepath"')
-    guard=") *App {"
-    app=replace_once(app,guard,guard+'''
+    app=insert_private_app_guard(app,'''
     rawHome,ok:=appOpts.Get("home").(string)
     clean,err:=filepath.Abs(rawHome)
     if !ok||err!=nil||clean!='''+json.dumps(str(home))+'''{panic("disposable migration home required")}

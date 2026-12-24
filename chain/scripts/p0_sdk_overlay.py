@@ -16,6 +16,16 @@ def replace_once(text,old,new):
 # wrapper must not receive the overlay's private store variables.
 PRIVATE_APP_CONSTRUCTOR_ANCHOR = "config depinject.Config,baseAppOptions ...func(*baseapp.BaseApp)) *App {"
 APP_CONFIG_ANCHOR = "\n\t\t\tconfig,\n\t\t\tdepinject.Supply("
+def insert_private_app_guard(text, body):
+    """Insert a test-only guard at the private constructor, never the public wrapper."""
+    private = "func newAppWithConfig("
+    if text.count(private) != 1 or text.count(PRIVATE_APP_CONSTRUCTOR_ANCHOR) != 1:
+        raise ValueError("unexpected SDK app integration anchor: private constructor")
+    if text.index(PRIVATE_APP_CONSTRUCTOR_ANCHOR) < text.index(private):
+        raise ValueError("SDK app integration anchor outside private constructor")
+    return replace_once(text, PRIVATE_APP_CONSTRUCTOR_ANCHOR,
+                        PRIVATE_APP_CONSTRUCTOR_ANCHOR + body)
+
 def prepend_app_config(text, provider):
     return replace_once(text, APP_CONFIG_ANCHOR,
                         "\n\t\t\t"+provider+",\n\t\t\tconfig,\n\t\t\tdepinject.Supply(")

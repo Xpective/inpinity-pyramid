@@ -325,3 +325,53 @@ class DrillTransactionBoundaryTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"Missing committed"):
             drill.wait_drill_transaction(lambda *_: self.fail("unexpected RPC"),
                                          "a"*64,101,0)
+
+
+class PrivateMigrationOverlayTest(unittest.TestCase):
+    def test_private_guard_fails_closed(self):
+        from p0_sdk_overlay import CHAIN, PRIVATE_APP_CONSTRUCTOR_ANCHOR, insert_private_app_guard
+        source = (CHAIN / "app/app.go").read_text()
+        anchor = PRIVATE_APP_CONSTRUCTOR_ANCHOR
+        private = source.index("func newAppWithConfig(")
+        self.assertGreater(source.count(") *App {"), 1)
+        patched = insert_private_app_guard(source, "\n// test-only marker")
+        self.assertEqual(patched[:private], source[:private])
+        self.assertEqual(patched.count("// test-only marker"), 1)
+        for bad in (source.replace(anchor, ""), source + anchor,
+                    source.replace("func newAppWithConfig(", "func renamed("),
+                    anchor + source.replace(anchor, "")):
+            with self.subTest(case=bad[:80]):
+                with self.assertRaises(ValueError):
+                    insert_private_app_guard(bad, "\n// test-only marker")
+
+    def test_migration_build_stages_guard_only_in_private_constructor(self):
+        import native_migration_rehearsal as migration
+        from p0_sdk_overlay import CHAIN, PRIVATE_APP_CONSTRUCTOR_ANCHOR
+        src = CHAIN / "app/app.go"
+        cfg = CHAIN / "app/config.go"
+        before, config_before = src.read_bytes(), cfg.read_bytes()
+        original = before.decode()
+        with tempfile.TemporaryDirectory() as directory:
+            tmp = Path(directory)
+            home = tmp / "disposable-home"
+            network = "migration-overlay-test"
+            with patch.object(migration.sp, "run") as build:
+                binary = migration.build(tmp, home, network)
+            spec = tmp / "migration-overlay/overlay.json"
+            files = json.loads(spec.read_text())["Replace"]
+            self.assertEqual(set(files), {str(src), str(cfg)})
+            staged = Path(files[str(src)]).read_text()
+            wrapper = lambda s: s[s.index("func New("):s.index("func newAppWithConfig(")]
+            self.assertEqual(wrapper(staged), wrapper(original))
+            self.assertIn(PRIVATE_APP_CONSTRUCTOR_ANCHOR + "\n    rawHome", staged)
+            self.assertEqual(staged.count("disposable migration home required"), 1)
+            self.assertIn("clean!=" + json.dumps(str(home)), staged)
+            self.assertIn("ctx.ChainID()!=" + json.dumps(network), staged)
+            self.assertIn("disposable migration chain required", staged)
+            self.assertIn('sdk.DefaultBondDenom = "uinpi"', Path(files[str(cfg)]).read_text())
+            self.assertEqual(binary, tmp / "chaind-migration-fixture")
+            build.assert_called_once_with(
+                ["go", "build", "-mod=readonly", "-overlay=" + str(spec), "-o", binary, "./cmd/chaind"],
+                cwd=CHAIN, check=True, timeout=180)
+        self.assertEqual(src.read_bytes(), before)
+        self.assertEqual(cfg.read_bytes(), config_before)

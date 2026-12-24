@@ -18,7 +18,7 @@ import tomllib
 
 from block_evidence import ROOT,block_record,digest,require,number,rpc_client
 from node_restore import CHAIN,configure
-from p0_sdk_overlay import replace_once, PRIVATE_APP_CONSTRUCTOR_ANCHOR, prepend_app_config
+from p0_sdk_overlay import replace_once, insert_private_app_guard, prepend_app_config
 from recovery_checkpoint import capture,verify_headers,validators
 import canonical_digits
 import math
@@ -68,10 +68,8 @@ def build(tmp,network,service_authority=None):
     # Only the four exact generated homes are accepted by the replacement
     # App constructor. The binary and overlay are destroyed on exit.
     homes=[str(tmp/"nodes"/f"validator{i}") for i in range(4)]
-    guard=PRIVATE_APP_CONSTRUCTOR_ANCHOR
-    require(text.count(guard)==1,"app constructor anchor")
     allowed=" || ".join("clean == "+json.dumps(h) for h in homes)
-    text=replace_once(text,guard,guard+'''
+    text=insert_private_app_guard(text,'''
     rawHome, ok := appOpts.Get("home").(string)
     clean, err := filepath.Abs(rawHome)
     if !ok || err != nil || !('''+allowed+''') { panic("isolated native drill home required") }
