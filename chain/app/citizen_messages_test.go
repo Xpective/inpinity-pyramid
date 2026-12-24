@@ -31,6 +31,9 @@ type MsgClaimSlot struct {
 type MsgReleaseCitizen struct {
 	Owner string `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
 }
+type MsgLockNativeCitizen struct {
+ Owner string `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
+}
 type CitizenResponse struct{}
 
 func (m *MsgClaimSlot) Reset()                   { *m = MsgClaimSlot{} }
@@ -46,7 +49,12 @@ func (*MsgReleaseCitizen) Descriptor() ([]byte, []int) { return fixtureDescripto
 func (m *CitizenResponse) Reset()                { *m = CitizenResponse{} }
 func (*CitizenResponse) ProtoMessage()           {}
 func (*CitizenResponse) String() string          { return "{}" }
-func (*CitizenResponse) Descriptor() ([]byte, []int) { return fixtureDescriptor, []int{2} }
+func (*CitizenResponse) Descriptor() ([]byte, []int) { return fixtureDescriptor, []int{3} }
+
+func (m *MsgLockNativeCitizen) Reset() { *m = MsgLockNativeCitizen{} }
+func (*MsgLockNativeCitizen) ProtoMessage() {}
+func (m *MsgLockNativeCitizen) String() string { return gogo.CompactTextString(m) }
+func (*MsgLockNativeCitizen) Descriptor() ([]byte, []int) { return fixtureDescriptor, []int{2} }
 
 var fixtureDescriptor []byte
 
@@ -60,7 +68,7 @@ func init() {
 	fd := &d.FileDescriptorProto{Name: proto.String(fixtureFile), Package: proto.String(fixturePkg),
 		Syntax: proto.String("proto3"), Dependency: []string{"cosmos/msg/v1/msg.proto"},
 		Service: []*d.ServiceDescriptorProto{svc}}
-	for _, name := range []string{"ClaimSlot", "ReleaseCitizen"} {
+	for _, name := range []string{"ClaimSlot", "ReleaseCitizen", "LockNativeCitizen"} {
 		m := &d.DescriptorProto{Name: proto.String("Msg"+name), Options: &d.MessageOptions{},
 			Field: []*d.FieldDescriptorProto{field("owner", 1, d.FieldDescriptorProto_TYPE_STRING)}}
 		proto.SetExtension(m.Options, msgv1.E_Signer, []string{"owner"})
@@ -82,6 +90,7 @@ func init() {
 	gogo.RegisterType((*MsgClaimSlot)(nil), fixturePkg+".MsgClaimSlot")
 	gogo.RegisterType((*MsgReleaseCitizen)(nil), fixturePkg+".MsgReleaseCitizen")
 	gogo.RegisterType((*CitizenResponse)(nil), fixturePkg+".CitizenResponse")
+ gogo.RegisterType((*MsgLockNativeCitizen)(nil), fixturePkg+".MsgLockNativeCitizen")
 	gogo.RegisterFile(fixtureFile, fixtureDescriptor)
 }
 
@@ -94,7 +103,12 @@ func (s fixtureServer) handle(c context.Context, req any) (any, error) {
 	ctx := sdk.UnwrapSDKContext(c)
 	var err error
 	switch m := req.(type) {
-	case *MsgClaimSlot:
+	case *MsgLockNativeCitizen:
+  addr, e := sdk.AccAddressFromBech32(m.Owner)
+  if e != nil { return nil, e }
+  if len(addr)!=20 || addr.String()!=m.Owner { return nil, fmt.Errorf("noncanonical native citizen owner") }
+  err = s.deposits.LockNative(ctx, addr)
+ case *MsgClaimSlot:
 		addr, e := sdk.AccAddressFromBech32(m.Owner)
 		if e != nil { return nil, e }
 		err = s.claims.ClaimFromSDK(ctx, s.deposits, addr, claim.Slot{Row: m.Row, Position: m.Position})
@@ -124,6 +138,7 @@ func (s fixtureServer) register(a *App) {
 		Methods: []grpc.MethodDesc{
 			fixtureMethod("ClaimSlot", func() sdk.Msg { return new(MsgClaimSlot) }),
 			fixtureMethod("ReleaseCitizen", func() sdk.Msg { return new(MsgReleaseCitizen) }),
+   fixtureMethod("LockNativeCitizen", func() sdk.Msg { return new(MsgLockNativeCitizen) }),
 		}}
 	msgservice.RegisterMsgServiceDesc(a.InterfaceRegistry(), desc)
 	a.MsgServiceRouter().RegisterService(desc, s)
