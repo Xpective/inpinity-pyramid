@@ -103,6 +103,7 @@ jobs:
           python -B -m unittest discover -s chain/scripts -p test_guardian_attestation.py -v
           python -B -m unittest discover -s chain/scripts -p test_witness_external.py -v
           python -B -m unittest discover -s chain/scripts -p test_event_index.py -v
+          python -B -m unittest discover -s chain/scripts -p test_contract_event_reader.py -v
           python -B -m unittest discover -s chain/scripts -p test_relay_journal.py -v
           python -B -m unittest discover -s chain/scripts -p test_relay_ci_import.py -v
           python -B -m unittest discover -s chain/scripts -p test_relay_fixture_journal.py -v

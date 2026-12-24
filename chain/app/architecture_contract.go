@@ -38,7 +38,7 @@ func validateArchitectureBoundary(p ArchitectureProfile, native bool, monetaryNa
  for _,name:=range []string{"pyramid","chain"}{
   if p.Versions[name]!=1||!slices.Contains(p.StoreProbes,name){return fmt.Errorf("core version or store mismatch: %s",name)}
  }
- for _,name:=range []string{"ai","citizen","creator","creator_fixture","tokenfactory","recovery","guardian","evolution","poc","subbatch","validator","evm"}{
+ for _,name:=range []string{"ai","citizen","creator","creator_fixture","tokenfactory","recovery","guardian","evolution","poc","subbatch","validator","evm","wasm","svm","feemarket","erc20"}{
   if slices.Contains(p.Modules,name)||slices.Contains(p.Genesis,name)||slices.Contains(p.StoreProbes,name)||p.Versions[name]!=0{return fmt.Errorf("unapproved candidate wiring: %s",name)}
   if _,ok:=p.AccountPermissions[name];ok{return fmt.Errorf("unapproved candidate account: %s",name)}
  }

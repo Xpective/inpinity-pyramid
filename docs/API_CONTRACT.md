@@ -92,3 +92,14 @@ These mappings describe the tested grpc-gateway behavior. Other status mappings,
 - gRPC and REST-gateway responses preserve field semantics.
 - Tests verify JSON Base64 representation of protobuf `bytes` fields.
 - Future additive fields do not change existing field numbers or meanings.
+
+## Contract event observation candidate (SC.5)
+
+Offline CLI (from repo root):
+
+```bash
+python3 -B chain/scripts/contract_event_reader.py --receipt receipt.json --context expected.json --address 0x1111111111111111111111111111111111111111
+python3 -B -m unittest discover -s chain/scripts -p test_contract_event_reader.py -v
+```
+
+Receipt input is the JSON-RPC **result object**, not the response envelope. Context must independently pin chain_id (positive hex quantity), genesis_hash, block_hash, tx_hash (32-byte lowercase 0x hex), block_number and transaction_index (canonical hex quantities). Optional address (20-byte lowercase 0x hex) and topic0 (32-byte lowercase 0x hex) filters; validate the full receipt first. Return stable receipt-local event_id and content_sha256 (SHA-256, not Ethereum log hash), raw topics/data, emitter address, block/tx identity and observed global index. No ABI decoding. No network request, actual deployment, chain authentication or finality. False proof and settlement flags are mandatory. Never use as bank or bridge authority. Conflicting block/content for same event_id requires quarantine, not overwrite. Bounds 4 MiB per JSON file, 4096 logs, 1 MiB aggregate decoded data; canonical lowercase inputs only. Synthetic tests only. See Critical Production Masterplan SC for real RPC, persisted event cursor, ABI/code-version binding and runtime acceptance.
