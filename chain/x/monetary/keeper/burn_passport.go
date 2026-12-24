@@ -4,6 +4,7 @@ import(
  "encoding/hex"
  "encoding/json"
  "fmt"
+ "sort"
 
  sdkmath "cosmossdk.io/math"
  sdk "github.com/cosmos/cosmos-sdk/types"
@@ -55,6 +56,11 @@ func(k Keeper) AuditBurns(ctx sdk.Context,maxRecords uint64)(BurnAudit,error){
  it:=ctx.KVStore(k.key).Iterator(prefix,end)
  closed:=false;defer func(){if !closed{_ = it.Close()}}()
  sum:=sdkmath.ZeroInt()
+ legacyTotal:=sdkmath.ZeroInt()
+ // Bounded by maxRecords. Keep only the counters and height needed
+ // for the independent interval audit, not a second persisted journal.
+ type interval struct{before,after sdkmath.Int;height int64}
+ intervals:=make([]interval,0)
  for ;it.Valid();it.Next(){
   if err:=it.Error();err!=nil{return out,err}
   if out.Records==maxRecords{return fail("incomplete record scan")}
@@ -93,12 +99,36 @@ func(k Keeper) AuditBurns(ctx sdk.Context,maxRecords uint64)(BurnAudit,error){
     return fail("passport historical supply mismatch")
    }
    n=r.Amount;out.PassportRecords++
+   intervals=append(intervals,interval{r.ExternalBefore,r.ExternalAfter,r.Height})
   }
   if n.GT(s.ExternalBurned.Sub(sum)){return fail("record total exceeds external burns")}
   sum=sum.Add(n);out.Records++
+  if header.Schema==""{legacyTotal=legacyTotal.Add(n)}
  }
  err=it.Close();closed=true;if err!=nil{return out,err}
  if !sum.Equal(s.ExternalBurned){return fail("external burn record sum mismatch")}
+ // Operation IDs are hash-ordered, not execution-ordered. Reconstruct
+ // the cumulative intervals instead. Zero burns may share a boundary:
+ // sort those before the positive interval and by height at equal points.
+ sort.Slice(intervals,func(i,j int)bool{
+  a,b:=intervals[i],intervals[j]
+  if !a.before.Equal(b.before){return a.before.LT(b.before)}
+  if !a.after.Equal(b.after){return a.after.LT(b.after)}
+  return a.height<b.height
+ })
+ cursor,gaps:=sdkmath.ZeroInt(),sdkmath.ZeroInt()
+ var lastHeight int64
+ for _,v:=range intervals{
+  if v.before.LT(cursor){return fail("overlapping passport intervals")}
+  if v.height<lastHeight{return fail("passport height order")}
+  gaps=gaps.Add(v.before.Sub(cursor))
+  cursor=v.after
+  lastHeight=v.height
+ }
+ gaps=gaps.Add(s.ExternalBurned.Sub(cursor))
+ // Legacy records contain no interval endpoints. Only their total may
+ // explain uncovered ranges; do not claim reconstructed legacy ordering.
+ if !gaps.Equal(legacyTotal){return fail("passport interval coverage mismatch")}
  projected:=monetary.Project(s.Ordinal,s.Genesis.BigInt())
  regular:=amount(projected.Burned)
  if !amount(projected.Gross).Equal(s.Gross)||!regular.Add(sum).Equal(s.Burned){

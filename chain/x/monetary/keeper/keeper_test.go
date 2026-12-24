@@ -349,3 +349,92 @@ func TestEmissionHistoricalHalvingBoundary(t *testing.T){
   })
  }
 }
+
+func TestBurnPassportIntervalCoverage(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close()
+ k,b,ctx,_:=open(t,db,false)
+ require.NoError(t,k.Init(ctx,sdkmath.ZeroInt()))
+ ctx=ctx.WithBlockHeight(2);require.NoError(t,k.EmitBlock(ctx))
+ run:=func(id string,units int64){
+  _,err:=k.ApplyStakingBurn(ctx,id,func(c sdk.Context)(sdkmath.Int,error){
+   b.write(c,"supply",b.read(c,"supply").SubRaw(units));return sdkmath.NewInt(units),nil
+  });require.NoError(t,err)
+ }
+ // IDs deliberately not in execution order; zero burns are allowed.
+ first,second,zero,third:=strings.Repeat("f",64),strings.Repeat("a",64),strings.Repeat("d",64),strings.Repeat("b",64)
+ run(first,9);run(zero,0);run(second,9)
+ ctx=ctx.WithBlockHeight(3);require.NoError(t,k.EmitBlock(ctx));run(third,9)
+ audit,err:=k.AuditBurns(ctx,4);require.NoError(t,err)
+ require.Equal(t,sdkmath.NewInt(27),audit.ExternalBurned)
+ require.Equal(t,uint64(4),audit.PassportRecords)
+ load:=func(c sdk.Context,id string)BurnPassport{
+  var p BurnPassport;require.NoError(t,json.Unmarshal(c.KVStore(k.key).Get([]byte(burnPrefix+id)),&p));return p
+ }
+ put:=func(c sdk.Context,id string,p BurnPassport){
+  raw,e:=json.Marshal(p);require.NoError(t,e);c.KVStore(k.key).Set([]byte(burnPrefix+id),raw)
+ }
+ // Two otherwise internally valid passports claim the same nine units.
+ // Total recorded amount, bank supply and historical projection remain valid.
+ cache,_:=ctx.CacheContext()
+ p:=load(cache,first);p.OperationID=second;put(cache,second,p)
+ _,err=k.AuditBurns(cache,4);require.ErrorContains(t,err,"overlapping passport intervals")
+ // A valid historical projection with a later interval assigned to an
+ // earlier height must fail even when the intervals themselves tile.
+ cache,_=ctx.CacheContext()
+ p=load(cache,first);q:=load(cache,third)
+ p.Height,p.Ordinal,p.Gross=q.Height,q.Ordinal,q.Gross
+ p.SupplyBefore=q.Gross.Sub(amount(monetary.Project(q.Ordinal,sdkmath.ZeroInt().BigInt()).Burned)).Sub(p.ExternalBefore)
+ p.SupplyAfter=p.SupplyBefore.Sub(p.Amount)
+ put(cache,first,p)
+ _,err=k.AuditBurns(cache,4);require.ErrorContains(t,err,"passport height order")
+ // A zero-value passport may not claim an interior point of a burn.
+ cache,_=ctx.CacheContext()
+ p=load(cache,zero);p.ExternalBefore=sdkmath.OneInt();p.ExternalAfter=sdkmath.OneInt()
+ p.SupplyBefore=p.Gross.Sub(amount(monetary.Project(p.Ordinal,sdkmath.ZeroInt().BigInt()).Burned)).Sub(p.ExternalBefore)
+ p.SupplyAfter=p.SupplyBefore;put(cache,zero,p)
+ _,err=k.AuditBurns(cache,4);require.ErrorContains(t,err,"overlapping passport intervals")
+ // Old records can explain gaps, not duplicated v2 ranges.
+ cache,_=ctx.CacheContext()
+ old,e:=json.Marshal(legacyBurn{"staking",sdkmath.NewInt(9),2});require.NoError(t,e)
+ cache.KVStore(k.key).Set([]byte(burnPrefix+first),old)
+ audit,err=k.AuditBurns(cache,4);require.NoError(t,err)
+ require.Equal(t,uint64(1),audit.LegacyRecords)
+ require.Equal(t,uint64(3),audit.PassportRecords)
+ audit,err=k.AuditBurns(ctx,4);require.NoError(t,err)
+ require.Equal(t,uint64(4),audit.PassportRecords)
+}
+
+func TestPlannedGenesisBurnNeverReopensCap(t *testing.T){
+ db:=dbm.NewMemDB();defer db.Close()
+ k,b,ctx,_:=open(t,db,false)
+ target,ok:=sdkmath.NewIntFromString(monetary.PlannedGenesisUnits);require.True(t,ok)
+ b.write(ctx,"supply",target);require.NoError(t,k.Init(ctx,target))
+ // Seed the independently projected last positive-reward predecessor,
+ // not an actual replay of billions of blocks.
+ last:=monetary.Boundary(67).Uint64()
+ prior:=monetary.Project(last-1,target.BigInt())
+ s,err:=k.State(ctx);require.NoError(t,err)
+ s.Ordinal=last-1;s.Gross=amount(prior.Gross);s.Burned=amount(prior.Burned)
+ b.write(ctx,"supply",amount(prior.Net))
+ for _,name:=range buckets{b.write(ctx,bankKey(ModuleName+"_"+name),amount(prior.Buckets[name]))}
+ require.NoError(t,k.save(ctx,s))
+ ctx=ctx.WithBlockHeight(int64(last)+1);require.NoError(t,k.EmitBlock(ctx))
+ atCap,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err)
+ require.Equal(t,capAmount(),atCap.Gross)
+ id:=strings.Repeat("e",64)
+ burned,err:=k.ApplyStakingBurn(ctx,id,func(c sdk.Context)(sdkmath.Int,error){
+  b.write(c,"supply",b.read(c,"supply").SubRaw(17));return sdkmath.NewInt(17),nil
+ })
+ require.NoError(t,err);require.Equal(t,sdkmath.NewInt(17),burned)
+ for i:=int64(1);i<=3;i++{
+  at:=ctx.WithBlockHeight(ctx.BlockHeight()+i);require.NoError(t,k.EmitBlock(at))
+  point,err:=k.VerifyBlockSettlement(at);require.NoError(t,err)
+  require.Equal(t,capAmount(),point.Gross)
+  require.Equal(t,atCap.RegularBurned,point.RegularBurned)
+  require.Equal(t,sdkmath.NewInt(17),point.ExternalBurned)
+  require.Equal(t,atCap.ActualSupply.SubRaw(17),point.ActualSupply)
+ }
+ audit,err:=k.AuditBurns(ctx.WithBlockHeight(ctx.BlockHeight()+3),1);require.NoError(t,err)
+ require.Equal(t,capAmount(),audit.Gross)
+ require.Equal(t,sdkmath.NewInt(17),audit.ExternalBurned)
+}
