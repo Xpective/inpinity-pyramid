@@ -17,6 +17,7 @@ import tomllib
 
 from block_evidence import ROOT,block_record,number,require,rpc_client
 from node_restore import CHAIN,configure
+from p0_sdk_overlay import PRIVATE_APP_CONSTRUCTOR_ANCHOR, replace_once
 from validator_drill import free_ports,ready,identities,stop
 import recovery_checkpoint as cp
 import knowledge_observation as obs
@@ -30,10 +31,10 @@ def build(tmp,overlay):
     app=CHAIN/"app/app.go"
     source=app.read_text()
     allowed=[str(tmp/"bootstrap")]+[str(tmp/folder/f"validator{i}") for folder in ("nodes","recovered") for i in range(4)]
-    guard=") *App {"
+    guard=PRIVATE_APP_CONSTRUCTOR_ANCHOR
     require(source.count(guard)==1 and source.count('"context"')==1,"app guard anchor")
     source=source.replace('"context"','"context"\n "path/filepath"')
-    source=source.replace(guard,guard+'''
+    source=replace_once(source,guard,guard+'''
  rawHome,ok:=appOpts.Get("home").(string)
  clean,err:=filepath.Abs(rawHome)
  if !ok||err!=nil||!('''+" || ".join("clean=="+json.dumps(h) for h in allowed)+'''){panic("disposable knowledge drill home required")}

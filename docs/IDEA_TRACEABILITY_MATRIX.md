@@ -1074,3 +1074,5 @@ Prior named lifecycle regression green; new private DI permission profile and de
 #### K3.2B.4b — native network overlay repair and project read model
 
 Private BankKeeper named regression passed; two network jobs failed constructor anchor before startup. Repair both overlay seams and add static regression. Global signed position audit, registered project supply report and independent bank inventory comparison, candidate reserve backing observation; Explorer JSON-ready report only. No pool/LP execution, endpoint or production authorization; fresh CI required.
+
+K3.2B.4b follow-up: knowledge network overlay uses shared exact private constructor anchor after prior AI job failed before startup. Fresh CI pending.
