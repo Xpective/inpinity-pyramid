@@ -24,6 +24,7 @@ import (
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
  creator "github.com/xpective/inpinity-pyramid/chain/x/creator/store"
+ creatorpolicy "github.com/xpective/inpinity-pyramid/chain/x/creator/policy"
 )
 
 // Signed SDK messages and committed ABCI blocks on a disposable ordinary
@@ -133,6 +134,9 @@ func TestSignedNativeCitizenCustodyRecovery(t *testing.T) {
  success(15,mature.Add(3*time.Second),tx(refund))
  check(funds,extra)
  _,e=k.Eligible(view(),owner);require.Error(t,e)
+ // The old funded claim remains recorded, but a released Citizen
+ // lock cannot authorize a new project even after the claim cooldown.
+ require.Error(t,claims.OpenProjectFromSDK(view(),k,owner,creator.OpenProjectRequest{Root:creator.AssetRoot,Name:"pitrone",Creator:"studio",Cap:"1000000",Slot:2,Decimals:6}))
  success(16,mature.Add(4*time.Second),tx(deposit))
  check(funds.Sub(principal),principal.Add(extra))
  laterClaim:=&MsgClaimSlot{Owner:owner.String(),Row:2,Position:2}
@@ -151,5 +155,51 @@ func TestSignedNativeCitizenCustodyRecovery(t *testing.T) {
  final,e:=claims.ReceiptFor(view(),expected.GenesisSlotRoot[:],3);require.NoError(t,e)
  require.Equal(t,hex.EncodeToString(owner),final.Owner);require.EqualValues(t,19,final.Height)
  check(funds.Sub(principal),principal.Add(extra))
+ // K3.2A extends this already CI-tested lifecycle with a signed
+ // project opening. The second claim's own 30-day wait applies.
+ openProject:=&MsgOpenCreatorProject{Owner:owner.String(),Root:creator.AssetRoot,Slot:3,Name:"pitrone",Creator:"studio",Cap:"1000000",Decimals:6}
+ deadline:=nextMaturity.Add(time.Duration(creatorpolicy.Wait)*time.Second)
+ oldRegistry,e:=claims.Store.ExportGenesis(view());require.NoError(t,e)
+ fail(20,deadline.Add(-time.Second),tx(openProject))
+ fail(21,deadline,sign(owner,peerKey,restoreChain,gas,openProject))
+ bad:=*openProject;bad.Slot=999999
+ fail(22,deadline.Add(time.Second),tx(&bad))
+ bad=*openProject;bad.Root="wrong"
+ fail(23,deadline.Add(2*time.Second),tx(&bad))
+ bad=*openProject;bad.Decimals=256
+ fail(24,deadline.Add(3*time.Second),tx(&bad))
+ // Both message orders must roll back without preserving a charter
+ // or refund: current coverage and timestamp history are inseparable.
+ fail(25,deadline.Add(4*time.Second),tx(refund,openProject))
+ check(funds.Sub(principal),principal.Add(extra))
+ fail(26,deadline.Add(5*time.Second),tx(openProject,refund))
+ check(funds.Sub(principal),principal.Add(extra))
+ unchanged,e:=claims.Store.ExportGenesis(view());require.NoError(t,e);require.Equal(t,oldRegistry,unchanged)
+ _,e=claims.Store.Project(view(),"pitrone");require.Error(t,e)
+ signedProject:=tx(openProject)
+ success(27,deadline.Add(6*time.Second),signedProject)
+ project,e:=claims.Store.Project(view(),"pitrone");require.NoError(t,e)
+ require.Equal(t,"pending",project.Project.Status)
+ require.Equal(t,"studio",project.Creator)
+ require.Equal(t,hex.EncodeToString(owner),project.Controller)
+ require.EqualValues(t,3,project.Project.Slot)
+ require.Equal(t,"1000000",project.Project.Charter.Cap)
+ require.EqualValues(t,6,project.Project.Charter.Decimals)
+ require.Equal(t,"factory/"+hex.EncodeToString(owner)+"/pitrone",project.Project.Charter.Denom)
+ require.True(t,a.BankKeeper.GetSupply(view(),project.Project.Charter.Denom).IsZero())
+ fail(28,deadline.Add(7*time.Second),signedProject)
+ second:=*openProject;second.Name="other";second.Slot=2
+ fail(29,deadline.Add(8*time.Second),tx(&second))
+ check(funds.Sub(principal),principal.Add(extra))
+ projectImage:=recoveryImage(t,finalDB)
+ projectDB,e:=restoreImage(projectImage,sha256.Sum256(projectImage));require.NoError(t,e)
+ a,k,claims=open(projectDB,true)
+ require.EqualValues(t,29,a.LastBlockHeight())
+ recovered,e:=claims.Store.Project(view(),"pitrone");require.NoError(t,e);require.Equal(t,project,recovered)
+ recoveredClaim,e:=claims.ReceiptFor(view(),expected.GenesisSlotRoot[:],3);require.NoError(t,e);require.Equal(t,final,recoveredClaim)
+ check(funds.Sub(principal),principal.Add(extra))
+ // Pending charter does not confer token authority or mint rights.
+ _,e=claims.ReviewTokenAuthority(view(),k,owner,"pitrone",project.Project.Charter.Denom);require.Error(t,e)
+ require.True(t,a.BankKeeper.GetSupply(view(),project.Project.Charter.Denom).IsZero())
  pyramid,_:=exportPyramidGenesis(t,a);assertProductionGenesisEquivalent(t,expected,pyramid)
 }

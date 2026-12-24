@@ -34,6 +34,15 @@ type MsgReleaseCitizen struct {
 type MsgLockNativeCitizen struct {
  Owner string `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
 }
+type MsgOpenCreatorProject struct {
+ Owner string `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
+ Root string `protobuf:"bytes,2,opt,name=root,proto3" json:"root,omitempty"`
+ Slot uint64 `protobuf:"varint,3,opt,name=slot,proto3" json:"slot,omitempty"`
+ Name string `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
+ Creator string `protobuf:"bytes,5,opt,name=creator,proto3" json:"creator,omitempty"`
+ Cap string `protobuf:"bytes,6,opt,name=cap,proto3" json:"cap,omitempty"`
+ Decimals uint32 `protobuf:"varint,7,opt,name=decimals,proto3" json:"decimals,omitempty"`
+}
 type CitizenResponse struct{}
 
 func (m *MsgClaimSlot) Reset()                   { *m = MsgClaimSlot{} }
@@ -49,12 +58,17 @@ func (*MsgReleaseCitizen) Descriptor() ([]byte, []int) { return fixtureDescripto
 func (m *CitizenResponse) Reset()                { *m = CitizenResponse{} }
 func (*CitizenResponse) ProtoMessage()           {}
 func (*CitizenResponse) String() string          { return "{}" }
-func (*CitizenResponse) Descriptor() ([]byte, []int) { return fixtureDescriptor, []int{3} }
+func (*CitizenResponse) Descriptor() ([]byte, []int) { return fixtureDescriptor, []int{4} }
 
 func (m *MsgLockNativeCitizen) Reset() { *m = MsgLockNativeCitizen{} }
 func (*MsgLockNativeCitizen) ProtoMessage() {}
 func (m *MsgLockNativeCitizen) String() string { return gogo.CompactTextString(m) }
 func (*MsgLockNativeCitizen) Descriptor() ([]byte, []int) { return fixtureDescriptor, []int{2} }
+
+func (m *MsgOpenCreatorProject) Reset() { *m = MsgOpenCreatorProject{} }
+func (*MsgOpenCreatorProject) ProtoMessage() {}
+func (m *MsgOpenCreatorProject) String() string { return gogo.CompactTextString(m) }
+func (*MsgOpenCreatorProject) Descriptor() ([]byte, []int) { return fixtureDescriptor, []int{3} }
 
 var fixtureDescriptor []byte
 
@@ -68,13 +82,16 @@ func init() {
 	fd := &d.FileDescriptorProto{Name: proto.String(fixtureFile), Package: proto.String(fixturePkg),
 		Syntax: proto.String("proto3"), Dependency: []string{"cosmos/msg/v1/msg.proto"},
 		Service: []*d.ServiceDescriptorProto{svc}}
-	for _, name := range []string{"ClaimSlot", "ReleaseCitizen", "LockNativeCitizen"} {
+	for _, name := range []string{"ClaimSlot", "ReleaseCitizen", "LockNativeCitizen", "OpenCreatorProject"} {
 		m := &d.DescriptorProto{Name: proto.String("Msg"+name), Options: &d.MessageOptions{},
 			Field: []*d.FieldDescriptorProto{field("owner", 1, d.FieldDescriptorProto_TYPE_STRING)}}
 		proto.SetExtension(m.Options, msgv1.E_Signer, []string{"owner"})
 		if name == "ClaimSlot" {
 			m.Field = append(m.Field, field("row", 2, d.FieldDescriptorProto_TYPE_UINT64), field("position", 3, d.FieldDescriptorProto_TYPE_UINT64))
 		}
+  if name == "OpenCreatorProject" {
+   m.Field = append(m.Field, field("root",2,d.FieldDescriptorProto_TYPE_STRING),field("slot",3,d.FieldDescriptorProto_TYPE_UINT64),field("name",4,d.FieldDescriptorProto_TYPE_STRING),field("creator",5,d.FieldDescriptorProto_TYPE_STRING),field("cap",6,d.FieldDescriptorProto_TYPE_STRING),field("decimals",7,d.FieldDescriptorProto_TYPE_UINT32))
+  }
 		fd.MessageType = append(fd.MessageType, m)
 		svc.Method = append(svc.Method, &d.MethodDescriptorProto{Name: proto.String(name),
 			InputType: proto.String("."+fixturePkg+".Msg"+name), OutputType: proto.String("."+fixturePkg+".CitizenResponse")})
@@ -91,7 +108,8 @@ func init() {
 	gogo.RegisterType((*MsgReleaseCitizen)(nil), fixturePkg+".MsgReleaseCitizen")
 	gogo.RegisterType((*CitizenResponse)(nil), fixturePkg+".CitizenResponse")
  gogo.RegisterType((*MsgLockNativeCitizen)(nil), fixturePkg+".MsgLockNativeCitizen")
-	gogo.RegisterFile(fixtureFile, fixtureDescriptor)
+	gogo.RegisterType((*MsgOpenCreatorProject)(nil), fixturePkg+".MsgOpenCreatorProject")
+ gogo.RegisterFile(fixtureFile, fixtureDescriptor)
 }
 
 type fixtureServer struct {
@@ -103,7 +121,12 @@ func (s fixtureServer) handle(c context.Context, req any) (any, error) {
 	ctx := sdk.UnwrapSDKContext(c)
 	var err error
 	switch m := req.(type) {
-	case *MsgLockNativeCitizen:
+	case *MsgOpenCreatorProject:
+  addr,e:=sdk.AccAddressFromBech32(m.Owner)
+  if e!=nil{return nil,e}
+  if len(addr)!=20||addr.String()!=m.Owner||m.Decimals>18{return nil,fmt.Errorf("invalid creator signer or decimals")}
+  err=s.claims.OpenProjectFromSDK(ctx,s.deposits,addr,creator.OpenProjectRequest{Root:m.Root,Name:m.Name,Creator:m.Creator,Cap:m.Cap,Slot:m.Slot,Decimals:uint8(m.Decimals)})
+ case *MsgLockNativeCitizen:
   addr, e := sdk.AccAddressFromBech32(m.Owner)
   if e != nil { return nil, e }
   if len(addr)!=20 || addr.String()!=m.Owner { return nil, fmt.Errorf("noncanonical native citizen owner") }
@@ -139,6 +162,7 @@ func (s fixtureServer) register(a *App) {
 			fixtureMethod("ClaimSlot", func() sdk.Msg { return new(MsgClaimSlot) }),
 			fixtureMethod("ReleaseCitizen", func() sdk.Msg { return new(MsgReleaseCitizen) }),
    fixtureMethod("LockNativeCitizen", func() sdk.Msg { return new(MsgLockNativeCitizen) }),
+   fixtureMethod("OpenCreatorProject", func() sdk.Msg { return new(MsgOpenCreatorProject) }),
 		}}
 	msgservice.RegisterMsgServiceDesc(a.InterfaceRegistry(), desc)
 	a.MsgServiceRouter().RegisterService(desc, s)

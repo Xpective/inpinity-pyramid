@@ -148,5 +148,53 @@ func (k Keeper) ReleaseFromSDK(ctx sdk.Context, deposits escrow.Keeper, owner sd
 			return fmt.Errorf("release must follow claim second")
 		}
 	}
+	// HistoricalContext evaluates all lock events at a timestamp before
+	// project openings. A refund at that same timestamp would invalidate
+	// the original charter on the next history refresh.
+	for _, p := range g.Registry.Projects {
+		if p.Charter.Creator == id && p.OpenedAt >= ctx.BlockTime().Unix() {
+			return fmt.Errorf("release must follow project opening second")
+		}
+	}
+	for _, event := range g.Actions {
+		if event.Bound != nil && event.Bound.Charter.Creator == id && event.Bound.OpenedAt >= ctx.BlockTime().Unix() {
+			return fmt.Errorf("release must follow project opening second")
+		}
+	}
 	return deposits.Release(ctx, owner)
+}
+
+// OpenProjectRequest contains no caller-provided lock evidence, owner or
+// timestamp. The host MUST supply an SDK-authenticated owner. The root
+// is an explicit client commitment to the immutable fixture asset root.
+type OpenProjectRequest struct {
+ Root, Name, Creator, Cap string
+ Slot uint64
+ Decimals uint8
+}
+
+// OpenProjectFromSDK joins the existing charter reservation and binding
+// in one cache. The existing registry remains the sole state owner.
+// This is an isolated fixture bridge, not a production Msg or bank mint.
+// Actual denomination availability is checked by the later TokenFactory.
+func(k Keeper) OpenProjectFromSDK(ctx sdk.Context,deposits escrow.Keeper,owner sdk.AccAddress,req OpenProjectRequest)error{
+ if len(owner)!=20||ctx.ChainID()==""||ctx.BlockHeight()<=0||ctx.TxIndex()<0||ctx.MsgIndex()<0||req.Root!=AssetRoot||!handle.MatchString(req.Name)||!handle.MatchString(req.Creator){
+  return fmt.Errorf("invalid funded project request")
+ }
+ cache,publish:=ctx.CacheContext()
+ h,e:=deposits.Eligible(cache,owner);if e!=nil{return e}
+ id:=hex.EncodeToString(owner)
+ if h.Owner!=id{return fmt.Errorf("funded project owner mismatch")}
+ g,e:=k.Store.load(cache);if e!=nil{return e}
+ at:=cache.BlockTime().Unix()
+ if at<g.Evidence.Now{return fmt.Errorf("retroactive project opening")}
+ old,ok:=g.Evidence.Locks[id]
+ if !ok||!extends(old,h){return fmt.Errorf("missing or conflicting claim lock history")}
+ g.Evidence.Locks[id]=h
+ g.Evidence.Now=at
+ g.Registry,e=registry.OpenFromHistory(g.Evidence,g.Registry,[]registry.Request{{Caller:id,Slot:req.Slot,Name:req.Name,Cap:req.Cap,Decimals:req.Decimals}})
+ if e!=nil{return e}
+ if e=k.Store.save(cache,g);e!=nil{return e}
+ if e=k.Store.Manage(cache,owner,ProjectAction{Kind:"bind",Project:req.Name,Creator:req.Creator});e!=nil{return e}
+ publish();return nil
 }
