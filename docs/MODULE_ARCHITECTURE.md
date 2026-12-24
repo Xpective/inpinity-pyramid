@@ -187,3 +187,25 @@ flowchart TD
 | Creator, TokenFactory, AI, Citizen | no registered account in this contract | no registered account in this contract |
 
 Source references: `app/native_release.go`, `app/native_candidate.go`, `app/ibc.go`, `x/monetary/keeper/mint_restriction.go`, `burn_di.go`, `x/creator/store/module.go`. Native mint restriction protects the app bank copy, not all prior DI copies; configured permissions do not prove runtime call coverage. Existing `cmd/supplypaths` remains the lexical inventory owner. Creator store has fixture Genesis/lifecycle; Tokenfactory policy has no native bank Msg. Future signed vertical slice must reuse Bank, preserve immutable Pyramid and settle in one cache with authoritative Creator state. DEC-002 remains open; no new state owner, migration or activation.
+
+
+### Generational runtime and Contract Studio target (H9 / SC.1–SC.8; 24.12.2026)
+
+Design only; current compiled profile and deny guards unchanged. Existing SDK x/upgrade and governed releases remain sole consensus upgrade owner. Runtime release/fork/schema/capability versions are pinned and deterministic; compiler/ABI artifacts are client metadata, never consensus fork selectors. EVM candidate uses native BankKeeper for INPI; no second native ledger. Historical execution and event decoding respect fork/code/ABI at the relevant height. Optional runtimes require separate review. Studio/AI services are outside consensus; wallets retain keys and sign every write. Generic contract deployment is distinct from Creator economic admission.
+
+```mermaid
+flowchart TD
+  U[User wallet and explicit approval] --> S[Contract Studio]
+  AI[AI code and test suggestions] -. reviewed diff .-> S
+  S --> C[Pinned compiler and artifacts]
+  S --> R[Version-aware JSON-RPC]
+  C --> T[Disposable simulation]
+  R --> E[EVM candidate]
+  E --> B[Scoped native Bank and Keeper ports]
+  G[Existing H9 governance and SDK upgrade] --> E
+  G --> B
+  E --> I[Derived event and ABI index]
+  I --> S
+```
+
+H9 old/new binary tests must exercise deployed contracts and native invariants before activation; no auto-upgrades, arbitrary native mint, AI financial authority, or live migration implied. Detailed acceptance criteria in CRITICAL_PRODUCTION_MASTERPLAN_V1.md.

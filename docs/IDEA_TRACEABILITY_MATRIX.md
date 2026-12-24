@@ -924,3 +924,8 @@ Additional migration regression starts with existing archived V2 project and mig
 #### SC.1b pinned manifest inventory — static evidence (24.12.2026)
 
 Source baseline `b3082e3d689ba8888985f897d31357982de8278b`: existing K3.2B.2c signed SDK and legacy archive regression candidate preserved, no duplicate implementation. Full native and pinned EVM go.mod compared: 326 native and 368 EVM require entries, 322 shared, 100 shared version differences; complete declared replacement matrix and isolated acceptance sequence added to Critical Production Masterplan. No resolved graph or build proof, no dependency edits, no runtime or production activation. Latest CI and public-origin/atomic factory registration remain open. No formal checkboxes closed or new requirement IDs.
+
+
+#### H9 / SC.1–SC.8 — generational runtime and Contract Studio refinement (24.12.2026)
+
+Owner-approved long-term direction documented in Critical Production Masterplan, baseline `6347fe5b9ff03618bc308ee3d70962cc09298d81`: existing H9 upgrade authority extended to versioned EVM fork/schema/capabilities and compiler/artifact compatibility; old/new binary digital-twin drill preserves legacy contract addresses, storage, native bank/supply, liabilities and history; independently reproduced new AppHash, no finalized rewind. Studio scope: beginner/advanced Solidity editor, pinned compiler, sandbox/testnet, wallet-signed deployment, ABI forms, events/trace/verification and human-reviewed AI assistance. Contract upgrades separate from chain runtime; no automatic bytecode rewrite, no AI signing, no new state authority. Existing SC.1–8 and H9.1–7 only, no formal gates closed. Specification only; actual EVM build, migration drills and UI remain unimplemented.
