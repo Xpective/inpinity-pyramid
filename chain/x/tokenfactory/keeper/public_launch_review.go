@@ -32,10 +32,16 @@ type PublicLaunchReview struct{
 // No bank/store mutation or public mint/registration route is introduced.
 func(k Keeper) ReviewPublicLaunch(ctx sdk.Context,source creator.Store,cfg creator.DraftFundingConfig,actor sdk.AccAddress,
  intent access.LaunchIntent,authorities creator.LaunchEvidenceAuthorities,funding,approval creator.SignedLaunchEvidence)(PublicLaunchReview,error){
+ rows,e:=k.auditLaunchRows(ctx);if e!=nil{return PublicLaunchReview{},e}
+ return k.reviewPublicLaunchRows(ctx,source,cfg,actor,intent,authorities,funding,approval,rows)
+}
+
+// Only used with rows independently reconciled in the current call/cache.
+func(k Keeper) reviewPublicLaunchRows(ctx sdk.Context,source creator.Store,cfg creator.DraftFundingConfig,actor sdk.AccAddress,
+ intent access.LaunchIntent,authorities creator.LaunchEvidenceAuthorities,funding,approval creator.SignedLaunchEvidence,rows []RegisteredLaunch)(PublicLaunchReview,error){
  var empty PublicLaunchReview
  if source.Key==nil||source.Key.Name()!=creator.ModuleName||cfg.ChainID!=k.chainID{return empty,fmt.Errorf("invalid public launch source")}
  if e:=k.begin(ctx,actor,intent.Terms.Operation);e!=nil{return empty,e}
- if e:=k.AuditLaunchIndex(ctx);e!=nil{return empty,e}
  charter,e:=source.ReviewPublicCharter(ctx,cfg,actor,intent,authorities,funding,approval);if e!=nil{return empty,e}
  denom:=charter.Record.Denom
  if e=sdk.ValidateDenom(denom);e!=nil{return empty,e}
@@ -43,9 +49,6 @@ func(k Keeper) ReviewPublicLaunch(ctx sdk.Context,source creator.Store,cfg creat
   return empty,fmt.Errorf("occupied factory denom")
  }
  if _,found:=k.bank.GetDenomMetaData(ctx,denom);found{return empty,fmt.Errorf("occupied bank metadata")}
- idx,installed,e:=k.readLaunchIndex(ctx);if e!=nil{return empty,e}
- if !installed{return empty,fmt.Errorf("launch index required")}
- rows,e:=k.indexedLaunches(ctx,idx);if e!=nil{return empty,e}
  evidence:=LaunchFundingReceipt{Version:LaunchFundingReceiptVersion,Intent:intent,Allocation:charter.Funding.Allocation,
   Destination:hex.EncodeToString(cfg.Destination),Minimum:cfg.Minimum,Authorities:authorities,Funding:funding,Approval:approval}
  if e=reviewUnusedFunding(rows,&evidence);e!=nil{return empty,e}
@@ -54,7 +57,10 @@ func(k Keeper) ReviewPublicLaunch(ctx sdk.Context,source creator.Store,cfg creat
   if row.State.Project==charter.Origin.Project{return empty,fmt.Errorf("occupied factory project")}
   if row.State.Record.Creator==charter.Origin.Owner{prior++}
  }
- if e=k.ReviewNextLaunch(ctx,actor,true,true);e!=nil{return empty,e}
+ history,e:=k.reviewLaunchCount(ctx,actor,prior,true,true);if e!=nil{return empty,e}
+ if prior>0{
+  evidence.Citizen,e=k.captureCitizenAdmission(ctx,actor,prior,history);if e!=nil{return empty,e}
+ }
  preview,e:=source.PreviewPublicPortfolio(ctx,charter,intent);if e!=nil{return empty,e}
  return PublicLaunchReview{Version:PublicLaunchReviewVersion,Charter:charter,Evidence:evidence,PriorLaunches:prior,PortfolioPreview:preview},nil
 }

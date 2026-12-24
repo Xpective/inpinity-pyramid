@@ -375,6 +375,12 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  require.NotNil(t,nr.Funding);require.NotNil(t,nr.Funding.Registration)
  nh:=sha256.Sum256(signedNova);require.Equal(t,hex.EncodeToString(nh[:]),nr.Funding.Registration.TxHash)
  require.EqualValues(t,27,nr.Height)
+ require.Nil(t,receipt.Funding.Citizen)
+ require.NotNil(t,nr.Funding.Citizen)
+ require.EqualValues(t,1,nr.Funding.Citizen.PriorLaunches)
+ require.Equal(t,matureAt.Unix(),nr.Funding.Citizen.At)
+ require.Equal(t,principal.Amount.String(),nr.Funding.Citizen.VaultUnits)
+ require.Len(t,nr.Funding.Citizen.History.Events,1)
  // A refund preceding a third launch in the same SDK transaction must
  // invalidate current qualification and roll the refund back too.
  mixed:=step(28,tx(refund,orbit))[0]

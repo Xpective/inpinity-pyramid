@@ -1036,3 +1036,8 @@ Actual isolated native custody in existing signed public SDK App test; distinct 
 619c13e Go test failed at second registration on 1M gas meter (ReadPerByte, used 1000008 at exhaustion); 9/10 jobs green. Prior signed launch/provenance fully green. Test-only separate bounded 5M multi-launch budget, actual ABCI gas log, explicit verbose CI regression and no out-of-gas as generic rejection evidence. Fresh CI pending. No production gas/performance fix or lifecycle changes.
 
 K3.2B.3t follow-up: correct invalid initial workflow insertion (run 51638176368 no jobs); exact prior workflow restored with single verified verbose regression step. No test acceptance claimed.
+
+
+#### K3.2B.3u — gas and historic admission
+
+Named corrected multi-launch regression passed on 0aedc84; full CI pending at inspection. Reuse reconciled rows in public review, preserve pre/post full checks; optional pinned per-key derived index and atomic append; SDK gas scaling test 1/10/100/1000 synthetic primary records, named CI; optional historical current Citizen observation in original receipt. No point-only admission, independent custody proof, production performance claim or mint. Fresh CI pending.

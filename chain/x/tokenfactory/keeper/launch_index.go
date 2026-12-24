@@ -123,13 +123,23 @@ func(k Keeper) InstallLaunchIndex(ctx sdk.Context,height int64,expected string)e
 // namespace. Run on a trusted committed state for migration/recovery.
 // The fixture cannot authenticate a consistently replaced database.
 func(k Keeper) AuditLaunchIndex(ctx sdk.Context)error{
- idx,installed,e:=k.readLaunchIndex(ctx);if e!=nil{return e}
- if !installed{return fmt.Errorf("launch index not installed")}
- if _,e=k.indexedLaunches(ctx,idx);e!=nil{return e}
- rows,e:=k.scanLaunchNamespace(ctx,true);if e!=nil{return e}
- want,e:=k.buildLaunchIndex(rows);if e!=nil{return e}
- if !slices.Equal(want.Entries,idx.Entries){return fmt.Errorf("launch index completeness mismatch")}
- return nil
+ _,e:=k.auditLaunchRows(ctx)
+ return e
+}
+
+// Reuse the independently reconciled primary rows within a single call.
+// scanLaunchNamespace validates every record and receipt; rebuilding the
+// exact sorted index verifies all pins, order and completeness without
+// a second independent read of every indexed receipt.
+func(k Keeper) auditLaunchRows(ctx sdk.Context)([]RegisteredLaunch,error){
+ idx,installed,e:=k.readLaunchIndex(ctx);if e!=nil{return nil,e}
+ if !installed{return nil,fmt.Errorf("launch index not installed")}
+ rows,e:=k.scanLaunchNamespace(ctx,true);if e!=nil{return nil,e}
+ want,e:=k.buildLaunchIndex(rows);if e!=nil{return nil,e}
+ if !slices.Equal(want.Entries,idx.Entries){return nil,fmt.Errorf("launch index completeness mismatch")}
+ if e=reviewUnusedFunding(rows,nil);e!=nil{return nil,e}
+ if e=k.auditLaunchPoints(ctx,rows);e!=nil{return nil,e}
+ return rows,nil
 }
 
 // nextLaunchIndex stages a derived entry for the same cache as record

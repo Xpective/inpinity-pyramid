@@ -7,6 +7,7 @@ import (
 
  sdk "github.com/cosmos/cosmos-sdk/types"
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
+ "github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
  access "github.com/xpective/inpinity-pyramid/chain/x/creator/policy"
 )
 
@@ -40,7 +41,7 @@ func(k Keeper) scanLaunchNamespace(ctx sdk.Context, allowIndex bool)([]Registere
   count++;if count>LaunchAuditLimit{return nil,fmt.Errorf("incomplete launch audit")}
   key:=string(it.Key())
   switch{
-  case allowIndex&&(key==launchIndexKey||key==launchIndexMarker):
+  case allowIndex&&(key==launchIndexKey||key==launchIndexMarker||key==pointIndexMarker||strings.HasPrefix(key,pointIndexPrefix)):
    // The caller independently checks both version marker and index bytes.
   case strings.HasPrefix(key,"record/"):
    denom:=strings.TrimPrefix(key,"record/")
@@ -98,11 +99,20 @@ func(k Keeper) ReviewLaunchHistory(ctx sdk.Context,owner sdk.AccAddress)(LaunchH
 // is persisted. Actual Register still uses existing claim-linked authority.
 func(k Keeper) ReviewNextLaunch(ctx sdk.Context,owner sdk.AccAddress,ownFundingVerified,projectApproved bool)error{
  h,e:=k.ReviewLaunchHistory(ctx,owner);if e!=nil{return e}
- v:=access.LaunchAccessView{PriorLaunches:uint64(len(h.Registrations)),OwnFundingVerified:ownFundingVerified,ProjectApproved:projectApproved}
- if v.PriorLaunches>0{
-  if k.deposits.Key==nil||k.deposits.Key.Name()!=escrow.NativeFixtureStore||k.deposits.Bank==nil{return fmt.Errorf("additional launch requires native citizen custody")}
-  if _,e=k.deposits.Eligible(ctx,owner);e!=nil{return e}
+ _,e=k.reviewLaunchCount(ctx,owner,uint64(len(h.Registrations)),ownFundingVerified,projectApproved)
+ return e
+}
+
+// Only callers holding validated registration rows may supply prior.
+// Never a message parameter or independently cached authorization.
+func(k Keeper) reviewLaunchCount(ctx sdk.Context,owner sdk.AccAddress,prior uint64,ownFundingVerified,projectApproved bool)(lock.History,error){
+ var history lock.History
+ v:=access.LaunchAccessView{PriorLaunches:prior,OwnFundingVerified:ownFundingVerified,ProjectApproved:projectApproved}
+ if prior>0{
+  if k.deposits.Key==nil||k.deposits.Key.Name()!=escrow.NativeFixtureStore||k.deposits.Bank==nil{return history,fmt.Errorf("additional launch requires native citizen custody")}
+  var e error
+  history,e=k.deposits.Eligible(ctx,owner);if e!=nil{return lock.History{},e}
   v.CitizenQualified=true
  }
- return access.ReviewLaunchAccess(v)
+ return history,access.ReviewLaunchAccess(v)
 }

@@ -22,6 +22,7 @@ type LaunchFundingReceipt struct{
  Authorities creator.LaunchEvidenceAuthorities
  Funding,Approval creator.SignedLaunchEvidence
  Registration *SignedRegistrationPosition `json:",omitempty"`
+ Citizen *CitizenAdmission `json:",omitempty"`
 }
 
 // launchFundingSource is a host-injected, read-only isolated fixture port.
@@ -48,6 +49,7 @@ func validateFundingReceipt(s State,r Receipt)error{
   return fmt.Errorf("funding receipt charter mismatch")
  }
  if p.Registration!=nil{if e:=validateSignedRegistrationPosition(s,r);e!=nil{return e}}
+ if p.Citizen!=nil{if e:=validateCitizenAdmission(s,r);e!=nil{return e}}
  height:=uint64(r.Height)
  if s.Schema==PublicSchema&&p.Allocation.Height>=height{return fmt.Errorf("public funding must precede registration")}
  if p.Funding.Statement.ObservedHeight<p.Allocation.Height{return fmt.Errorf("funding attestation predates transfer")}
