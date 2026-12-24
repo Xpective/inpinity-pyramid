@@ -9,7 +9,7 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 > [!IMPORTANT]
 > [**P0 / RELEASE BLOCKER — Critical Production Masterplan**](CRITICAL_PRODUCTION_MASTERPLAN_V1.md) — vor jedem Entwicklungsbatch zuerst prüfen.
 
-252 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
+270 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
 
 ## Testchain · 26
 
@@ -282,3 +282,24 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 - [docs/CRITICAL_PRODUCTION_MASTERPLAN_V1.md](CRITICAL_PRODUCTION_MASTERPLAN_V1.md)
 
 Der automatische [Coverage-Check](PRODUCTION_HARMONIZATION.md) prüft den aktuellen vollständigen Index; historische Zählungen der Lesepfade bleiben unverändert.
+
+## Product Studio und Community Library · 18
+
+- [chain/product-bundles/README.md](../chain/product-bundles/README.md)
+- [docs/CONTRACT_PRODUCT_CONTROLS_STUDY.md](CONTRACT_PRODUCT_CONTROLS_STUDY.md)
+- [docs/CONTRACT_PRODUCT_GUARDIAN_STUDY.md](CONTRACT_PRODUCT_GUARDIAN_STUDY.md)
+- [docs/CONTRACT_PRODUCT_LIFECYCLE_STUDY.md](CONTRACT_PRODUCT_LIFECYCLE_STUDY.md)
+- [docs/CONTRACT_PRODUCT_STUDIO_STUDY.md](CONTRACT_PRODUCT_STUDIO_STUDY.md)
+- [docs/PRODUCT_AUTOMATION_LEDGER_STUDY_V1.md](PRODUCT_AUTOMATION_LEDGER_STUDY_V1.md)
+- [docs/PRODUCT_AUTOMATION_LIFECYCLE_STUDY_V2.md](PRODUCT_AUTOMATION_LIFECYCLE_STUDY_V2.md)
+- [docs/PRODUCT_COMMUNITY_INTELLIGENCE_STUDY.md](PRODUCT_COMMUNITY_INTELLIGENCE_STUDY.md)
+- [docs/PRODUCT_COMMUNITY_KNOWLEDGE_STUDY_V14.md](PRODUCT_COMMUNITY_KNOWLEDGE_STUDY_V14.md)
+- [docs/PRODUCT_COMMUNITY_LIBRARY_STUDY.md](PRODUCT_COMMUNITY_LIBRARY_STUDY.md)
+- [docs/PRODUCT_DEVELOPER_EVOLUTION_V16.md](PRODUCT_DEVELOPER_EVOLUTION_V16.md)
+- [docs/PRODUCT_DEVELOPER_INFRASTRUCTURE_V15.md](PRODUCT_DEVELOPER_INFRASTRUCTURE_V15.md)
+- [docs/PRODUCT_DISPATCH_OUTBOX_STUDY_V1.md](PRODUCT_DISPATCH_OUTBOX_STUDY_V1.md)
+- [docs/PRODUCT_EVOLUTION_LAB_V17.md](PRODUCT_EVOLUTION_LAB_V17.md)
+- [docs/PRODUCT_SAGA_OBSERVATORY_STUDY_V1.md](PRODUCT_SAGA_OBSERVATORY_STUDY_V1.md)
+- [docs/PRODUCT_SCRIPT_BUNDLES_STUDY_V1.md](PRODUCT_SCRIPT_BUNDLES_STUDY_V1.md)
+- [docs/PRODUCT_TRANSACTION_BRIDGE_STUDY_V1.md](PRODUCT_TRANSACTION_BRIDGE_STUDY_V1.md)
+- [docs/PRODUCT_WORKFLOW_ROUTER_WITNESS_STUDY_V1.md](PRODUCT_WORKFLOW_ROUTER_WITNESS_STUDY_V1.md)
