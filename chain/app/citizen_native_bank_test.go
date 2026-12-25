@@ -128,6 +128,11 @@ func TestNativeCitizenCustodyBankFixture(t *testing.T){
  }
  derived,e:=k.ReviewNativeLiabilities(reservations,nil);require.NoError(t,e)
  require.ElementsMatch(t,claims,derived)
+ // Exhaustion is normal, but a malformed reverse binding remains fatal.
+ corrupt,_:=reservations.CacheContext()
+ corrupt.KVStore(key).Set(escrow.NativeVault(peer),owner)
+ _,e=k.ReviewNativeLiabilities(corrupt,nil);require.Error(t,e)
+
  require.NoError(t,monetary.ReviewNativeCustodyCoverage(bank,derived))
  for _,module:=range []string{"credit","rewards","staking"}{
   extraClaim:=monetary.NativeCustodyClaim{ID:module+"/1",Module:module,Owner:hex.EncodeToString(peer),Custody:hex.EncodeToString(vault),Units:"1"}

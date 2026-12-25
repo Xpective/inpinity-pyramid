@@ -23,6 +23,11 @@ git -C "$repo" checkout --detach FETCH_HEAD
 [[ $(git -C "$repo" rev-parse HEAD) == "$revision" ]]
 [[ $(git -C "$repo" rev-parse HEAD:go.mod) == 97ae0ec1561867c32f6ca1fc5eea1a456a7c5272 ]]
 [[ $(git -C "$repo" rev-parse HEAD:evmd/go.mod) == 9dbd6cea15fcaebff5e7ec59c2482bdfaef6fc04 ]]
+if [[ -n "${INPINITY_EVM_DEPENDENCY_REPORT:-}" ]]; then
+  scripts_dir="$(dirname -- "$fixture")/.."
+  python3 "$scripts_dir/evm_dependency_review.py" "$scripts_dir/../go.mod" "$repo/evmd/go.mod" > "$INPINITY_EVM_DEPENDENCY_REPORT"
+fi
+
 # A missing or skipped named test must not be interpreted as a pass.
 run_named() {
   local package=$1 filter=$2 timeout=$3 report=$4

@@ -228,6 +228,31 @@ func checkEVMFixtureBalances(t *testing.T, a *App, ctx sdk.Context, owner, peer,
 	require.Equal(t, supply, a.BankKeeper.GetSupply(orderedChild, lock.NativeDenom))
 	require.Equal(t, receiverBefore, balance(ctx, receiver))
 	require.Equal(t, p, balance(ctx, peer))
+ // Fee price=2, used=3, limit=5: charge 6, retain 4 unused.
+ // Targets represent post-fee balance. Revert discards value/account effects.
+ for _,reverted:=range []bool{false,true}{
+  feeTrial,_:=ctx.CacheContext()
+  feeTargets:=[]evmFixtureTarget{{owner,o.Amount.SubRaw(7).String()},{receiver,receiverBefore.Amount.AddRaw(1).String()}}
+  feeTrace:=[]monetary.EVMNativeTransfer{{From:hex.EncodeToString(owner),To:hex.EncodeToString(receiver),Amount:"1"}}
+  require.NoError(t,applyEVMFixtureFeeTransaction(a,feeTrial,owner,5,3,"2",feeTargets,feeTrace,reverted))
+  require.Equal(t,feeBefore.Amount.AddRaw(6),balance(feeTrial,fee).Amount)
+  require.Equal(t,v,balance(feeTrial,vault))
+  require.Equal(t,supply,a.BankKeeper.GetSupply(feeTrial,lock.NativeDenom))
+  if reverted{
+   require.Equal(t,o.Amount.SubRaw(6),balance(feeTrial,owner).Amount)
+   require.Equal(t,receiverBefore,balance(feeTrial,receiver))
+   require.Equal(t,accountBefore,a.AuthKeeper.GetAccount(feeTrial,receiver))
+  }else{
+   require.Equal(t,o.Amount.SubRaw(7),balance(feeTrial,owner).Amount)
+   require.Equal(t,receiverBefore.Amount.AddRaw(1),balance(feeTrial,receiver).Amount)
+  }
+  require.Error(t,applyEVMFixtureFeeTransaction(a,ctx,owner,5,6,"2",feeTargets,feeTrace,false))
+  badTargets:=[]evmFixtureTarget{{owner,o.Amount.SubRaw(7).String()},{vault,v.Amount.AddRaw(1).String()}}
+  badTrace:=[]monetary.EVMNativeTransfer{{From:hex.EncodeToString(owner),To:hex.EncodeToString(vault),Amount:"1"}}
+  require.Error(t,applyEVMFixtureFeeTransaction(a,ctx,owner,5,3,"2",badTargets,badTrace,false))
+  require.Equal(t,feeBefore,balance(ctx,fee))
+  require.Equal(t,o,balance(ctx,owner))
+ }
 
 	require.True(t, o.Amount.GT(sdkmath.NewInt(3)))
 	late := &evmFixtureLateFaultBank{NativeBank: a.BankKeeper}
@@ -248,4 +273,36 @@ func checkEVMFixtureBalances(t *testing.T, a *App, ctx sdk.Context, owner, peer,
 	require.Equal(t, p, balance(ctx, peer))
 	require.Equal(t, v, balance(ctx, vault))
 	require.Equal(t, supply, a.BankKeeper.GetSupply(ctx, lock.NativeDenom))
+}
+
+// Fixed-price test transaction: fee and message caches are separate.
+// Explicit VM revert discards attempted value effects but keeps the fee;
+// unexpected settlement failure discards both. This is not an ante handler,
+// does not assign a nonce or measure real VM gas.
+func applyEVMFixtureFeeTransaction(a *App, ctx sdk.Context, payer sdk.AccAddress, limit, used uint64, price string, targets []evmFixtureTarget, trace []monetary.EVMNativeTransfer, reverted bool) error {
+ if ctx.ChainID()!=restoreChain||ctx.BlockHeight()<1||evmFixtureProtection(a,ctx,payer)!=""{return fmt.Errorf("fee fixture scope")}
+ q,e:=monetary.ReviewEVMGasQuote(limit,used,price);if e!=nil{return e}
+ max,ok:=sdkmath.NewIntFromString(q.Maximum);if !ok{return fmt.Errorf("fee bound")}
+ charged,ok:=sdkmath.NewIntFromString(q.Charged);if !ok{return fmt.Errorf("fee charge")}
+ cache,write:=ctx.CacheContext()
+ inventory:=func(c sdk.Context)monetary.EVMNativeSnapshot{
+  out:=monetary.EVMNativeSnapshot{Supply:a.BankKeeper.GetSupply(c,lock.NativeDenom).Amount.String(),Balances:map[string]string{}}
+  a.BankKeeper.IterateAllBalances(c,func(addr sdk.AccAddress,coin sdk.Coin)bool{
+   if coin.Denom==lock.NativeDenom&&coin.Amount.IsPositive(){out.Balances[hex.EncodeToString(addr)]=coin.Amount.String()}
+   return false
+  });return out
+ }
+ before:=inventory(cache)
+ total:=a.BankKeeper.GetBalance(cache,payer,lock.NativeDenom).Amount
+ locked:=a.BankKeeper.LockedCoins(cache,payer).AmountOf(lock.NativeDenom)
+ if total.LT(locked)||total.Sub(locked).LT(max){return fmt.Errorf("maximum fee not funded")}
+ collector:=authtypes.NewModuleAddress(authtypes.FeeCollectorName)
+ if e=a.BankKeeper.SendCoinsFromAccountToModule(cache,payer,authtypes.FeeCollectorName,sdk.NewCoins(sdk.NewCoin(lock.NativeDenom,charged)));e!=nil{return e}
+ expected:=[]monetary.EVMNativeTransfer{{From:hex.EncodeToString(payer),To:hex.EncodeToString(collector),Amount:q.Charged}}
+ if e=monetary.ReviewEVMNativeConservation(before,inventory(cache),expected);e!=nil{return e}
+ message,commitMessage:=cache.CacheContext()
+ if e=applyEVMFixtureBalances(a,message,a.BankKeeper,targets,trace);e!=nil{return e}
+ if !reverted{commitMessage();expected=append(expected,trace...)}
+ if e=monetary.ReviewEVMNativeConservation(before,inventory(cache),expected);e!=nil{return e}
+ write();return nil
 }

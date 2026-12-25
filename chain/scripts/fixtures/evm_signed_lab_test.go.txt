@@ -12,6 +12,8 @@ import (
 	"github.com/cosmos/evm/testutil/integration/evm/network"
 	"github.com/cosmos/evm/testutil/keyring"
 	feemarkettypes "github.com/cosmos/evm/x/feemarket/types"
+ "github.com/cosmos/evm/x/vm/statedb"
+ authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	vmtypes "github.com/cosmos/evm/x/vm/types"
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/crypto"
@@ -158,6 +160,7 @@ func TestInpinitySignedBytecodeReference(t *testing.T) {
 // by the disposable reference launcher. No SDK registration, gas payment,
 // persisted contract state or actual production account authorization.
 func TestInpinityOrderedRuntimeBoundary(t *testing.T) {
+ t.Run("SDKStateDBAtomicCommit",checkInpinitySDKStateDB)
  owner:=common.HexToAddress("0x1111111111111111111111111111111111111111")
  contract:=common.HexToAddress("0x2222222222222222222222222222222222222222")
  receiver:=common.HexToAddress("0x3333333333333333333333333333333333333333")
@@ -208,4 +211,53 @@ func TestInpinityOrderedRuntimeBoundary(t *testing.T) {
    require.Error(t,ReviewEVMExecutionBoundary(before,changes,[]EVMNativeTransfer{trace[1],trace[0]}))
   }
  }
+}
+
+// Real upstream StateDB + SDK bank/auth/store commit boundary. This does
+// not install the keeper in INPINITY or accept arbitrary StateDB writes.
+func checkInpinitySDKStateDB(t *testing.T){
+ keys:=keyring.New(2)
+ nw:=network.NewUnitTestNetwork(CreateEvmd,network.WithPreFundedAccounts(keys.GetAllAccAddrs()...))
+ owner,peer:=keys.GetAddr(0),keys.GetAddr(1)
+ bank,keeper:=nw.App.GetBankKeeper(),nw.App.GetEVMKeeper()
+ denom:=nw.GetBaseDenom()
+ parent:=nw.GetContext()
+ addr:=func(a common.Address)string{return hex.EncodeToString(a.Bytes())}
+ snapshot:=func(ctx sdk.Context)EVMNativeSnapshot{
+  out:=EVMNativeSnapshot{Supply:bank.GetSupply(ctx,denom).Amount.String(),Balances:map[string]string{}}
+  bank.IterateAllBalances(ctx,func(a sdk.AccAddress,c sdk.Coin)bool{
+   if c.Denom==denom&&c.Amount.IsPositive(){out.Balances[hex.EncodeToString(a)]=c.Amount.String()}
+   return false
+  });return out
+ }
+ before:=snapshot(parent)
+ nonce:=keeper.GetNonce(parent,owner)
+ slot:=common.Hash{}
+ require.Equal(t,common.Hash{},keeper.GetState(parent,peer,slot))
+ child,_:=parent.CacheContext()
+ db:=statedb.New(child,keeper,statedb.NewEmptyTxConfig())
+ db.SubBalance(owner,uint256.NewInt(7),tracing.BalanceChangeUnspecified)
+ db.AddBalance(peer,uint256.NewInt(7),tracing.BalanceChangeUnspecified)
+ db.SetNonce(owner,nonce+1,tracing.NonceChangeUnspecified)
+ db.SetState(peer,slot,common.BytesToHash([]byte{42}))
+ require.NoError(t,db.Commit())
+ require.NoError(t,ReviewEVMNativeConservation(before,snapshot(child),[]EVMNativeTransfer{{addr(owner),addr(peer),"7"}}))
+ require.Equal(t,nonce+1,keeper.GetNonce(child,owner))
+ require.Equal(t,common.BytesToHash([]byte{42}),keeper.GetState(child,peer,slot))
+ require.Equal(t,nonce,keeper.GetNonce(parent,owner))
+ require.Equal(t,common.Hash{},keeper.GetState(parent,peer,slot))
+ require.NoError(t,ReviewEVMNativeConservation(before,snapshot(parent),nil))
+ // Real module account is refused by the upstream keeper. Regardless
+ // of commit order, the nonce, storage and all bank balances must survive.
+ denied,_:=parent.CacheContext()
+ fee:=common.BytesToAddress(authtypes.NewModuleAddress(authtypes.FeeCollectorName))
+ bad:=statedb.New(denied,keeper,statedb.NewEmptyTxConfig())
+ bad.SubBalance(owner,uint256.NewInt(1),tracing.BalanceChangeUnspecified)
+ bad.AddBalance(fee,uint256.NewInt(1),tracing.BalanceChangeUnspecified)
+ bad.SetNonce(owner,nonce+1,tracing.NonceChangeUnspecified)
+ bad.SetState(peer,slot,common.BytesToHash([]byte{99}))
+ require.Error(t,bad.Commit())
+ require.NoError(t,ReviewEVMNativeConservation(before,snapshot(denied),nil))
+ require.Equal(t,nonce,keeper.GetNonce(denied,owner))
+ require.Equal(t,common.Hash{},keeper.GetState(denied,peer,slot))
 }

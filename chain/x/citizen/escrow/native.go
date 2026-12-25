@@ -175,14 +175,14 @@ func(k Keeper) ReviewNativeLifecycle(ctx sdk.Context,owner sdk.AccAddress)(lock.
 // bounded fixture store, including immature deposits. Registered vaults
 // remain excluded from other module claims even after a refund. This is a
 // read-only review, not a consensus scan, loan/reward gate or new ledger.
-func(k Keeper) ReviewNativeLiabilities(ctx sdk.Context,other []monetary.NativeCustodyClaim)([]monetary.NativeCustodyClaim,error){
+func(k Keeper) ReviewNativeLiabilities(ctx sdk.Context,other []monetary.NativeCustodyClaim)(result []monetary.NativeCustodyClaim,err error){
  if e:=k.nativeCheck(ctx);e!=nil{return nil,e}
  if len(other)>100000{return nil,fmt.Errorf("native liability claim bound")}
  const maxOwners=4096
  owners:=[]sdk.AccAddress{}
  vaults:=map[string]bool{}
  it:=ctx.KVStore(k.Key).Iterator(nil,nil)
- defer it.Close()
+ defer func(){if e:=it.Close();err==nil&&e!=nil{result=nil;err=e}}()
  rows:=0
  for ;it.Valid();it.Next(){
   if e:=it.Error();e!=nil{return nil,e}
@@ -198,7 +198,9 @@ func(k Keeper) ReviewNativeLiabilities(ctx sdk.Context,other []monetary.NativeCu
   default:return nil,fmt.Errorf("unexpected native liability key")
   }
  }
- if e:=it.Error();e!=nil{return nil,e}
+ // SDK cacheMergeIterator.Error reports invalid on ordinary exhaustion.
+ // The iterator's contract is to traverse while Valid, not call Error
+ // after Next has exhausted it. Binding checks and Close still fail closed.
  if len(owners)>maxOwners||len(owners)!=len(vaults){return nil,fmt.Errorf("native liability binding count")}
  claims:=make([]monetary.NativeCustodyClaim,0,len(owners))
  for _,owner:=range owners{

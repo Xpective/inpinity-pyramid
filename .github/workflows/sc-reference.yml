@@ -7,6 +7,9 @@ on:
     paths:
       - '.github/workflows/sc-reference.yml'
       - 'chain/scripts/evm_reference_build.sh'
+      - 'chain/scripts/evm_dependency_review.py'
+      - 'chain/go.mod'
+      - 'chain/go.sum'
       - 'chain/scripts/fixtures/evm_signed_lab_test.go.txt'
       - 'chain/offchain/monetary/evm_supply_review.go'
       - 'chain/offchain/monetary/evm_balance_plan.go'
@@ -29,4 +32,13 @@ jobs:
           go-version: '1.26.12'
           cache: false
       - name: Pinned upstream reference only
+        env:
+          INPINITY_EVM_DEPENDENCY_REPORT: ${{ runner.temp }}/evm-dependency-review.json
         run: bash chain/scripts/evm_reference_build.sh
+      - name: Retain dependency comparison
+        uses: actions/upload-artifact@v4
+        with:
+          name: evm-dependency-review
+          path: ${{ runner.temp }}/evm-dependency-review.json
+          if-no-files-found: error
+
