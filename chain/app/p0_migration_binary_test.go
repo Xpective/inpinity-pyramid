@@ -54,7 +54,8 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
  key:=storetypes.NewKVStoreKey("p0_monetary_fixture")
  receipts:=storetypes.NewKVStoreKey("p0_receipt_fixture")
  evmStore:=storetypes.NewKVStoreKey("evm_contract_candidate_fixture")
- a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:filepath.Join(dir,"home"),"p0-monetary-key":key},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key,receipts,evmStore)})
+ executableStore:=storetypes.NewKVStoreKey("evm_upgrade_execution_fixture")
+ a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:filepath.Join(dir,"home"),"p0-monetary-key":key},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key,receipts,evmStore);if migrationExecutableEnabled{b.MountStores(executableStore)}})
  k,err:=money.New(key,a.BankKeeper,money.Config{ChainID:restoreChain,Denom:p0Denom,Root:money.GenesisRoot,StartHeight:2});require.NoError(t,err)
  start:=time.Unix(1700000000,0).UTC()
  view:=func()sdk.Context{return a.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:a.LastBlockHeight(),Time:start.Add(time.Duration(a.LastBlockHeight())*time.Second)})}
@@ -71,6 +72,7 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   Fund money.RarityFund
   OtherRowsSHA256 string
   EVMRowsSHA256 string
+  EVMLiveSHA256 string
  }
  capture:=func(valHash []byte)snapshot{
   t.Helper();ctx:=view()
@@ -85,7 +87,7 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   v,err:=a.UpgradeKeeper.GetModuleVersionMap(ctx);require.NoError(t,err)
   fund,err:=k.RarityFund(ctx,1);require.NoError(t,err)
   pyramid,err:=a.PyramidKeeper.ReadSlotSnapshot(ctx);require.NoError(t,err)
-  return snapshot{hex.EncodeToString(a.LastCommitID().Hash),pin,hex.EncodeToString(pyramid.Root[:]),hex.EncodeToString(valHash),a.LastBlockHeight(),s,v,fund,hex.EncodeToString(sum[:]),reviewMigrationEVMRows(t,ctx,evmStore)}
+  return snapshot{hex.EncodeToString(a.LastCommitID().Hash),pin,hex.EncodeToString(pyramid.Root[:]),hex.EncodeToString(valHash),a.LastBlockHeight(),s,v,fund,hex.EncodeToString(sum[:]),reviewMigrationEVMRows(t,ctx,evmStore),reviewExecutableMigrationEVM(t,a,ctx,executableStore)}
  }
  save:=func(name string,s snapshot){
   raw,err:=json.Marshal(s);require.NoError(t,err);require.NoError(t,os.WriteFile(filepath.Join(dir,name),raw,0600))
@@ -124,6 +126,7 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   require.NoError(t,a.UpgradeKeeper.SetModuleVersionMap(ctx,versions))
   require.NoError(t,a.UpgradeKeeper.ScheduleUpgrade(ctx,upgradetypes.Plan{Name:migrationBinaryPlan,Height:migrationBinaryHeight}))
   seedMigrationEVMRows(t,ctx,evmStore)
+  prepareExecutableMigrationEVM(t,a,ctx,executableStore,owner)
   step(4,vals.Hash())
   pre:=capture(vals.Hash());require.Equal(t,int64(4),pre.Height);require.Equal(t,money.GenesisRoot,pre.GenesisRoot)
   require.Error(t,k.RequireStateV2(view()));save("pre.json",pre)
@@ -140,6 +143,7 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   require.Equal(t,pre.GenesisRoot,post.GenesisRoot);require.Equal(t,pre.Fund,post.Fund)
   require.Equal(t,pre.OtherRowsSHA256,post.OtherRowsSHA256)
   require.Equal(t,pre.EVMRowsSHA256,post.EVMRowsSHA256)
+  require.Equal(t,pre.EVMLiveSHA256,post.EVMLiveSHA256)
   require.Equal(t,pre.Settlement.Ordinal+1,post.Settlement.Ordinal)
   require.Equal(t,pre.Settlement.Gross.Add(p0Amount(t,"100")),post.Settlement.Gross)
   require.Equal(t,pre.Settlement.Net.Add(p0Amount(t,"90")),post.Settlement.Net)
@@ -151,9 +155,11 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   save("post.json",post)
  }else{
   post:=load("post.json");require.Equal(t,post,capture(valHash),"successor restart differs")
+  resumeExecutableMigrationEVM(t,a,view(),executableStore)
   step(migrationBinaryHeight+1,valHash)
   final:=capture(valHash);require.Equal(t,post.GenesisRoot,final.GenesisRoot);require.Equal(t,post.Fund,final.Fund)
   require.Equal(t,post.EVMRowsSHA256,final.EVMRowsSHA256)
+  if migrationExecutableEnabled{require.NotEqual(t,post.EVMLiveSHA256,final.EVMLiveSHA256)}else{require.Equal(t,post.EVMLiveSHA256,final.EVMLiveSHA256)}
   require.Equal(t,post.OtherRowsSHA256,final.OtherRowsSHA256);require.Equal(t,post.Versions,final.Versions)
   require.Equal(t,post.Settlement.Net.Add(p0Amount(t,"90")),final.Settlement.Net)
   save("reopened.json",final)
