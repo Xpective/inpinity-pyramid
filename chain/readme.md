@@ -1,5 +1,12 @@
 # INPinity Cosmos-SDK-Chain
 
+## Aktueller Abendstand — 25.12.2026
+
+[Abend-Audit](../docs/PRODUCTION_HARMONIZATION.md#25122026--abend-audit-und-priorisierte-mainnet-konsolidierung) · [Module Health](explorer/module-health.html) · [CI](https://github.com/Xpective/inpinity-pyramid/actions)
+
+Basis `de5dc6a`. Native signed EVM, persistent journals, SDK custody und migration snapshots sind im isolierten tagged Kandidaten nachgewiesen (11/12 Tests des Vorgängers 4f6f9ba). Geplante Vier-Prozess-Monetary-Migration bei H=90 erreichte H>=92, Boundary-Test scheiterte am Go-Hash-Typvergleich; neuer Commit enthält Korrektur, CI noch offen. Neue Module Health und incremental custody review sind Beobachtungs-/Diagnosepfade. Kein regulärer chaind mit öffentlicher VM, kein Live-Migrationsauftrag. Nächster Schritt: vollständige CI und unabhängige CLI-Boundary-Verifikation, dann weitere authentifizierte Custody-Quellen und persistentes Shadow-Journal. Die frühere Mac-Beobachtung ist operator-reported, nicht aktueller Live-Zugriff.
+
+
 ## Aktueller Produktionsstand — 25.12.2026
 
 [Audit und Arbeitsbatches](../docs/PRODUCTION_HARMONIZATION.md#25122026--aktueller-produktionsaudit-und-verbindliche-arbeitsfolge) · [Masterplan](../docs/CRITICAL_PRODUCTION_MASTERPLAN_V1.md) · [CI](https://github.com/Xpective/inpinity-pyramid/actions)

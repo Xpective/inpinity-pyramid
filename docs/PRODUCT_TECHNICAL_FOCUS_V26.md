@@ -73,3 +73,9 @@ Add a bounded deterministic no-mint/no-burn final-balance planner in the existin
 > **Aktueller Produktionsaudit 25.12.2026:** [Arbeitsfolge, Risiko- und Evidenzmatrix](PRODUCTION_HARMONIZATION.md#25122026--aktueller-produktionsaudit-und-verbindliche-arbeitsfolge). Basis `3be342b`; vorheriger Referenzlauf grün, native EVM bleibt offen. Technisch 70/100, produktive SC 25/100, Mainnet 35/100 (qualitativ). Keine neue Freigabe oder Gate-Schließung. Historische Angaben unten behalten ihren jeweiligen Prüfstand.
 
 Die drei nächsten Batch-1-Punkte: vollständige Bank/Auth-Capability-Matrix, autoritative geschützte Konten, Fault-/Fee-/Lock- und Skalierungsgrenzentests. Bestehende Gate-/Ideen-IDs unverändert; keine pauschale Abnahme. CI des geprüften Heads vor Weiterarbeit vollständig prüfen.
+
+### 2026-12-25 — Abend-Audit: nächste Produktionsabnahme
+
+> **Abend-Audit 25.12.2026:** [Aktuelle Evidenz, 50 Verbesserungen und Arbeitsbatches](PRODUCTION_HARMONIZATION.md#25122026--abend-audit-und-priorisierte-mainnet-konsolidierung). Basis `de5dc6a`, Vorgänger `4f6f9ba` 11/12 native Kandidatentests; Hash-Typfehler im neuen main korrigiert, vollständige exakte CI noch offen. Originalmatrix 106 Teilziele / 267 Teilstände / 18 ohne Abnahme. Scores 70/25/35 bleiben qualitative Produktionsbasis; keine Gate-Schließung.
+
+P0 zuerst: korrigierten 12-Test-Lauf, vier Validatorzustände und ungetaggten Boundary-Replay vollständig bestätigen. Danach authentifizierte weitere Custody-Domänen, persistentes inkrementelles Journal und reguläre VM. Keine Runtime-Änderung durch diesen Audit.
