@@ -5,13 +5,15 @@ package app
 import (
  "bytes"
  "context"
- "encoding/binary"
+ "crypto/ed25519"
+ "crypto/rand"
+ "crypto/sha256"
  "encoding/hex"
  "encoding/json"
  "fmt"
  "io"
  "math/big"
- "math/rand"
+ mathrand "math/rand"
  "net"
  "net/http"
  "os"
@@ -62,6 +64,27 @@ type evmNetworkSpec struct {
  Network networkReviewSpec
  RPCPorts []int
  Restart bool
+ NativeMonetary bool
+ BinarySHA256 string
+ Admission *evmNetworkUpgradeAdmission
+}
+type evmNetworkUpgradeAdmission struct{
+ Plan monetary.EVMUpgradePlanReview
+ Pin string
+ Roster []ed25519.PublicKey
+ Acks []monetary.EVMUpgradeAcknowledgement
+}
+func evmNetworkBinarySHA(path string)(string,error){
+ info,e:=os.Lstat(path);if e!=nil{return "",e}
+ if !info.Mode().IsRegular()||info.Size()<1||info.Size()>512*1024*1024{return "",fmt.Errorf("EVM binary review file")}
+ f,e:=os.Open(path);if e!=nil{return "",e};defer f.Close()
+ h:=sha256.New();n,e:=io.Copy(h,io.LimitReader(f,512*1024*1024+1))
+ if e!=nil||n!=info.Size(){return "",fmt.Errorf("EVM binary review size changed")}
+ return hex.EncodeToString(h.Sum(nil)),nil
+}
+func evmNetworkChain(s evmNetworkSpec)string{
+ if s.NativeMonetary{return nativeReleaseNetwork}
+ return restoreChain
 }
 
 func evmNetworkConfig(s evmNetworkSpec)(*cmtcfg.Config,error){
@@ -77,53 +100,26 @@ func evmNetworkConfig(s evmNetworkSpec)(*cmtcfg.Config,error){
  return cfg,cfg.ValidateBasic()
 }
 
-func candidateStoreEmpty(ctx sdk.Context,key *storetypes.KVStoreKey)(bool,error){
- it:=ctx.KVStore(key).Iterator(nil,nil)
- empty:=!it.Valid()
- return empty,it.Close()
-}
-
-// Lazy fixture block roll-forward within the same message cache. Empty
-// heights carry zero candidate gas. This is not a consensus BeginBlock
-// hook or total SDK gas meter; stale/corrupt state and large gaps fail.
-func prepareEVMNetworkBlock(ctx sdk.Context,key *storetypes.KVStoreKey)error{
- h:=ctx.BlockHeight()
- if ctx.ChainID()!=restoreChain||h<2{return fmt.Errorf("EVM network block scope")}
- kv:=ctx.KVStore(key)
- raw:=kv.Get([]byte{3})
- if raw==nil{
-  empty,e:=candidateStoreEmpty(ctx,key);if e!=nil{return e}
-  if !empty{return fmt.Errorf("EVM partial initial store")}
-  parent:=binary.BigEndian.AppendUint64(nil,uint64(h-1))
-  for _,v:=range []uint64{1,0,1000000}{parent=binary.BigEndian.AppendUint64(parent,v)}
-  kv.Set([]byte{0},parent)
-  writeCandidateBlockGas(ctx,key,monetary.EVMBlockGas{Height:h,Limit:1000000})
-  return nil
- }
- if len(raw)!=24{return fmt.Errorf("EVM network gas record")}
- old:=int64(binary.BigEndian.Uint64(raw[:8]))
- if old<2||old>h||h-old>128{return fmt.Errorf("EVM network gas height")}
- at:=ctx.WithBlockHeight(old)
- for old<h{
-  var e error
-  at,e=advanceCandidateGasBlock(at,key);if e!=nil{return e}
-  old=at.BlockHeight()
- }
- _,e:=readCandidateBlockGas(ctx,key)
- return e
-}
-
 // Only the tagged disposable test executable can register this runtime.
-// The normal chaind, release network and external homes remain excluded.
+// The normal chaind, live networks and external homes remain excluded.
 func TestNativeEVMNetworkWorker(t *testing.T){
  if os.Getenv(evmNetworkWorkerEnv)!="1"{t.Skip("only disposable EVM child")}
  raw,e:=io.ReadAll(io.LimitReader(os.Stdin,65537));require.NoError(t,e);require.LessOrEqual(t,len(raw),65536)
  var s evmNetworkSpec;require.NoError(t,json.Unmarshal(raw,&s))
  cfg,e:=evmNetworkConfig(s);require.NoError(t,e)
+ self,e:=os.Executable();require.NoError(t,e)
+ pin,e:=evmNetworkBinarySHA(self);require.NoError(t,e);require.Equal(t,s.BinarySHA256,pin)
+ if evmNetworkSuccessor{
+  require.True(t,s.NativeMonetary&&s.Restart);require.NotNil(t,s.Admission)
+  p:=s.Admission
+  require.Equal(t,evmNetworkChain(s),p.Plan.ChainID);require.Equal(t,s.Network.GenesisPin,p.Plan.GenesisSHA256)
+  require.Equal(t,pin,p.Plan.SuccessorBinarySHA256)
+  require.NoError(t,monetary.VerifyEVMUpgradeAcknowledgements(p.Plan,p.Pin,p.Roster,p.Acks))
+ }else{require.Nil(t,s.Admission)}
  for _,p:=range []string{cfg.GenesisFile(),cfg.PrivValidatorKeyFile(),cfg.PrivValidatorStateFile(),cfg.NodeKeyFile()}{require.NoError(t,localCheckPath(p,false))}
  genesis,e:=boundedReviewRead(cfg.GenesisFile(),64*1024*1024);require.NoError(t,e);require.Equal(t,s.Network.GenesisPin,reviewSHA(genesis))
  doc,e:=cmttypes.GenesisDocFromJSON(genesis);require.NoError(t,e)
- require.Equal(t,restoreChain,doc.ChainID);require.Equal(t,int64(1),doc.InitialHeight);require.Len(t,doc.Validators,4)
+ require.Equal(t,evmNetworkChain(s),doc.ChainID);require.Equal(t,int64(1),doc.InitialHeight);require.Len(t,doc.Validators,4)
  seen:=map[string]bool{}
  for _,v:=range doc.Validators{
   require.Equal(t,int64(1),v.Power);require.NotNil(t,v.PubKey)
@@ -135,9 +131,14 @@ func TestNativeEVMNetworkWorker(t *testing.T){
  db,e:=dbm.NewGoLevelDB("application",filepath.Join(cfg.RootDir,"data"),nil);require.NoError(t,e);defer db.Close()
  key:=storetypes.NewKVStoreKey(money.EVMReceiptFixtureStore)
  citizen:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
- a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:cfg.RootDir},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(citizen,key)})
+ serve:=func(a *App){
  if s.Restart{require.Positive(t,a.LastBlockHeight())}else{require.Zero(t,a.LastBlockHeight())}
- k,e:=escrow.NewNativeFixture(citizen,a.BankKeeper,restoreChain);require.NoError(t,e)
+ if evmNetworkSuccessor{require.GreaterOrEqual(t,a.LastBlockHeight(),s.Admission.Plan.UpgradeHeight)}
+ var k escrow.Keeper
+ if s.NativeMonetary{
+  k,e=registerNativeEVMReview(a,citizen,key);require.NoError(t,e)
+ }else{
+ k,e=escrow.NewNativeFixture(citizen,a.BankKeeper,restoreChain);require.NoError(t,e)
  handler,e:=bindCandidateDelivery(a,k,key);require.NoError(t,e)
  fixtureServer{deposits:k}.registerWithEVM(a,nil,nil,nil,nil,func(c sdk.Context,relay sdk.AccAddress,raw string)error{
   if c.ChainID()!=restoreChain||c.ExecMode()!=sdk.ExecModeFinalize{return fmt.Errorf("EVM worker delivery scope")}
@@ -148,6 +149,7 @@ func TestNativeEVMNetworkWorker(t *testing.T){
   if e=handler(child,relay,raw);e!=nil{return e}
   write();return nil
  })
+ }
  // Bootstrap does not authorize direct custody transfers. After profile
  // initialization the existing Citizen hook is the sole fixture policy.
  a.BankKeeper.AppendSendRestriction(func(c context.Context,from,to sdk.AccAddress,coins sdk.Coins)(sdk.AccAddress,error){
@@ -168,6 +170,14 @@ func TestNativeEVMNetworkWorker(t *testing.T){
   require.True(t,os.IsNotExist(e))
   select{case <-ctx.Done():t.Fatal(ctx.Err());case <-ticker.C:}
  }
+ }
+ mount:=func(b *baseapp.BaseApp){b.MountStores(citizen,key)}
+ if s.NativeMonetary{
+  n,e:=newNativeReleaseOptions(cfg.RootDir);require.NoError(t,e);n.genesisPin=reviewSHA(doc.AppState)
+  require.NoError(t,withNativeReviewOptions(n,db,func(a *App)error{serve(a);return nil},mount))
+ }else{
+  serve(New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:cfg.RootDir},baseapp.SetChainID(restoreChain),mount))
+ }
 }
 
 // Four actual loopback CometBFT validator processes, fresh keys and
@@ -175,12 +185,15 @@ func TestNativeEVMNetworkWorker(t *testing.T){
 // Receipts are obtained via ABCI queries and authenticated to signed H/H+1
 // and actual SDK envelope Merkle inclusion. One node is stopped/reopened
 // using its own untouched consensus home. No external operator claim.
-func TestNativeEVMFourProcessNetwork(t *testing.T){
+func TestNativeEVMFourProcessNetwork(t *testing.T){runEVMFourProcessNetwork(t,false)}
+func TestNativeEVMFourProcessMonetaryNetwork(t *testing.T){runEVMFourProcessNetwork(t,true)}
+func runEVMFourProcessNetwork(t *testing.T,native bool){
  ctx,cancel:=context.WithTimeout(context.Background(),210*time.Second);defer cancel()
  root,e:=os.MkdirTemp("","inpinity-native-network-review-");require.NoError(t,e)
  t.Cleanup(func(){_ = os.RemoveAll(root)})
  root,e=filepath.EvalSymlinks(root);require.NoError(t,e)
- spec:=evmNetworkSpec{Network:networkReviewSpec{Root:root,Phase:1,Target:2}}
+ spec:=evmNetworkSpec{Network:networkReviewSpec{Root:root,Phase:1,Target:2},NativeMonetary:native}
+ chain:=evmNetworkChain(spec)
  var listeners []net.Listener
  port:=func()int{
   l,e:=net.Listen("tcp4","127.0.0.1:0");require.NoError(t,e);listeners=append(listeners,l);t.Cleanup(func(){_ = l.Close()});return l.Addr().(*net.TCPAddr).Port
@@ -235,12 +248,16 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
  state[minttypes.ModuleName]=cdc.MustMarshalJSON(&mint)
  g,_:=loadProductionGenesis(t);state["pyramid"]=cdc.MustMarshalJSON(g)
  appState,e:=json.Marshal(state);require.NoError(t,e)
- doc:=cmttypes.GenesisDoc{GenesisTime:time.Now().UTC(),ChainID:restoreChain,InitialHeight:1,ConsensusParams:cmttypes.DefaultConsensusParams(),Validators:validators,AppState:appState}
+ if native{
+  appState,e=nativeDaemonGenesisWithAccounts(validators,productionGenesisArtifactsDir(t),[]authtypes.GenesisAccount{authtypes.NewBaseAccount(relay,relayKey.PubKey(),0,0),authtypes.NewBaseAccount(sender,nil,1,0)},nil);require.NoError(t,e)
+ }
+ doc:=cmttypes.GenesisDoc{GenesisTime:time.Now().UTC(),ChainID:chain,InitialHeight:1,ConsensusParams:cmttypes.DefaultConsensusParams(),Validators:validators,AppState:appState}
  require.NoError(t,doc.ValidateAndComplete())
  // Exercise the same Genesis with actual decided votes before spawning
  // workers. The coordinator is disposable and never joins consensus.
+ preflight:=func(codec *App){
  params:=doc.ConsensusParams.ToProto()
- _,e=codec.InitChain(&abci.RequestInitChain{ChainId:restoreChain,InitialHeight:1,Time:doc.GenesisTime,AppStateBytes:appState,ConsensusParams:&params})
+ _,e=codec.InitChain(&abci.RequestInitChain{ChainId:chain,InitialHeight:1,Time:doc.GenesisTime,AppStateBytes:appState,ConsensusParams:&params})
  require.NoError(t,e)
  for h:=int64(1);h<=2;h++{
   req:=&abci.RequestFinalizeBlock{Height:h,Time:doc.GenesisTime.Add(time.Duration(h)*time.Second),NextValidatorsHash:vals.Hash(),ProposerAddress:vals.Validators[0].Address}
@@ -248,6 +265,12 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
   _,e=codec.FinalizeBlock(req);require.NoError(t,e)
   _,e=codec.Commit();require.NoError(t,e)
  }
+ }
+ if native{
+  db:=dbm.NewMemDB();defer db.Close()
+  n,e:=newNativeReleaseOptions(t.TempDir());require.NoError(t,e);n.genesisPin=reviewSHA(appState)
+  require.NoError(t,withNativeReviewOptions(n,db,func(a *App)error{preflight(a);return nil}))
+ }else{preflight(codec)}
  t.Log("EVM network Genesis and decided-vote BeginBlock preflight passed")
  var genesis []byte
  for i:=0;i<4;i++{
@@ -257,6 +280,17 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
  }
  for _,l:=range listeners{require.NoError(t,l.Close())}
  exe,e:=os.Executable();require.NoError(t,e)
+ require.False(t,evmNetworkSuccessor,"coordinator must be source binary")
+ sourcePin,e:=evmNetworkBinarySHA(exe);require.NoError(t,e)
+ var successor,successorPin,graphPin string
+ var admission *evmNetworkUpgradeAdmission
+ if native{
+  successor=os.Getenv("INPINITY_EVM_SUCCESSOR_BINARY");require.True(t,filepath.IsAbs(successor))
+  successorPin,e=evmNetworkBinarySHA(successor);require.NoError(t,e)
+  require.NotEqual(t,sourcePin,successorPin)
+  require.Equal(t,os.Getenv("INPINITY_EVM_SUCCESSOR_SHA256"),successorPin)
+  graphPin=os.Getenv("INPINITY_EVM_SUCCESSOR_GRAPH_SHA256")
+ }
  type child struct{cmd *exec.Cmd;done chan error;rpc *cmthttp.HTTP;home,log string;active bool}
  children:=make([]*child,4)
  stop:=func(x *child){
@@ -275,12 +309,14 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
  start:=func(i int,restart bool)*child{
   t.Helper()
   sub:=spec;sub.Network.Index=i;sub.Restart=restart
+  selected:=exe;sub.BinarySHA256=sourcePin
+  if native&&restart{require.NotNil(t,admission);selected=successor;sub.BinarySHA256=successorPin;sub.Admission=admission}
   cfg,e:=evmNetworkConfig(sub);require.NoError(t,e)
   raw,e:=json.Marshal(sub);require.NoError(t,e)
   if restart{require.NoError(t,os.Remove(filepath.Join(cfg.RootDir,"stop")))}
   path:=filepath.Join(cfg.RootDir,fmt.Sprintf("worker-%t.log",restart))
   logFile,e:=os.OpenFile(path,os.O_CREATE|os.O_EXCL|os.O_WRONLY,0600);require.NoError(t,e)
-  cmd:=exec.Command(exe,"-test.run=^TestNativeEVMNetworkWorker$","-test.v","-test.timeout=5m")
+  cmd:=exec.Command(selected,"-test.run=^TestNativeEVMNetworkWorker$","-test.v","-test.timeout=5m")
   cmd.Env=append(os.Environ(),evmNetworkWorkerEnv+"=1","GOMAXPROCS=2");cmd.Stdin=bytes.NewReader(raw);cmd.Stdout=logFile;cmd.Stderr=logFile
   e=cmd.Start();logFile.Close();require.NoError(t,e)
   x:=&child{cmd:cmd,done:make(chan error,1),home:cfg.RootDir,log:path,active:true};children[i]=x
@@ -308,7 +344,7 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
    status,e:=x.rpc.Status(ctx)
    lastError=e
    if e==nil{
-    require.Equal(t,restoreChain,status.NodeInfo.Network);require.Equal(t,spec.Network.IDs[i],string(status.NodeInfo.ID()))
+    require.Equal(t,chain,status.NodeInfo.Network);require.Equal(t,spec.Network.IDs[i],string(status.NodeInfo.ID()))
     lastHeight=status.SyncInfo.LatestBlockHeight
     info,e:=x.rpc.ABCIInfo(ctx);lastError=e
     if e==nil&&lastHeight>=h&&info.Response.LastBlockHeight>=h&&!status.SyncInfo.CatchingUp{return}
@@ -330,7 +366,9 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
   signed,e:=ethtypes.SignTx(tx,ethtypes.LatestSignerForChainID(id),secret);require.NoError(t,e)
   raw,e:=signed.MarshalBinary();require.NoError(t,e)
   a:=account(relay)
-  envelope,e:=simtestutil.GenSignedMockTx(rand.New(rand.NewSource(42)),codec.TxConfig(),[]sdk.Msg{&MsgEVMDeliveryFixture{Owner:relay.String(),Raw:hex.EncodeToString(raw)}},nil,8000000,restoreChain,[]uint64{a.GetAccountNumber()},[]uint64{a.GetSequence()},relayKey);require.NoError(t,e)
+  var fee sdk.Coins
+  if native{fee=sdk.NewCoins(sdk.NewInt64Coin(lock.NativeDenom,1))}
+  envelope,e:=simtestutil.GenSignedMockTx(mathrand.New(mathrand.NewSource(42)),codec.TxConfig(),[]sdk.Msg{&MsgEVMDeliveryFixture{Owner:relay.String(),Raw:hex.EncodeToString(raw)}},fee,8000000,chain,[]uint64{a.GetAccountNumber()},[]uint64{a.GetSequence()},relayKey);require.NoError(t,e)
   txRaw,e:=codec.TxConfig().TxEncoder()(envelope);require.NoError(t,e)
   result,e:=children[0].rpc.BroadcastTxCommit(ctx,cmttypes.Tx(txRaw));require.NoError(t,e);require.Zero(t,result.CheckTx.Code,result.CheckTx.Log);require.Zero(t,result.TxResult.Code,result.TxResult.Log);require.Equal(t,cmttypes.Tx(txRaw).Hash(),[]byte(result.Hash));require.Positive(t,result.Height)
   wait(0,result.Height+2)
@@ -340,6 +378,8 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
  addr:=crypto.CreateAddress(eth,nonce)
  _,_,_=send(nil,candidateInit(candidateRuntime(false)),nonce)
  h,txHash,txRaw:=send(&addr,nil,nonce+1)
+ verify:=money.VerifyEVMReceiptProof
+ if native{verify=money.VerifyNativeMonetaryEVMReceiptProof}
  var chosen money.EVMReceiptProof
  var verified money.EVMReceiptVerified
  observe:=func(i int,h int64,txHash string,txRaw []byte,expectedNonce uint64)(money.EVMReceiptProof,money.EVMReceiptVerified){
@@ -354,7 +394,7 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
   hash,e:=hex.DecodeString(txHash);require.NoError(t,e)
   query,e:=rpc.ABCIQueryWithOptions(ctx,"/store/"+money.EVMReceiptFixtureStore+"/key",append([]byte{4},hash...),cmtclient.ABCIQueryOptions{Height:h,Prove:true});require.NoError(t,e);q:=query.Response;require.Zero(t,q.Code,q.Log);require.Equal(t,h,q.Height)
   proof:=money.EVMReceiptProof{Schema:"inpinity.evm-candidate-proof.v1",GenesisSHA256:spec.Network.GenesisPin,First:firstRaw,Following:nextRaw,EnvelopeProof:txProof,Key:q.Key,Value:q.Value,Proof:q.ProofOps}
-  v,e:=money.VerifyEVMReceiptProof(genesis,spec.Network.GenesisPin,txHash,proof);require.NoError(t,e)
+  v,e:=verify(genesis,spec.Network.GenesisPin,txHash,proof);require.NoError(t,e)
   require.Equal(t,"success",v.Receipt.Status);require.Equal(t,expectedNonce,v.Receipt.Nonce);require.Equal(t,hex.EncodeToString(addr.Bytes()),v.Receipt.Contract)
   require.Equal(t,hex.EncodeToString(common.BytesToHash([]byte{42}).Bytes()),v.Receipt.SlotAfter)
   slotKey:=candidateContractKey(2,addr)
@@ -367,19 +407,38 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
   proof,v:=observe(i,h,txHash,txRaw,nonce+1)
   if i==0{chosen,verified=proof,v}else{require.Equal(t,verified,v)}
  }
+ if native{_,e=money.VerifyEVMReceiptProof(genesis,spec.Network.GenesisPin,txHash,chosen);require.Error(t,e)}else{_,e=money.VerifyNativeMonetaryEVMReceiptProof(genesis,spec.Network.GenesisPin,txHash,chosen);require.Error(t,e)}
  bad:=chosen;bad.Value=bytes.Clone(chosen.Value);bad.Value[0]^=1
- _,e=money.VerifyEVMReceiptProof(genesis,spec.Network.GenesisPin,txHash,bad);require.Error(t,e)
+ _,e=verify(genesis,spec.Network.GenesisPin,txHash,bad);require.Error(t,e)
  bad=chosen;bad.EnvelopeProof=bytes.Clone(chosen.First)
- _,e=money.VerifyEVMReceiptProof(genesis,spec.Network.GenesisPin,txHash,bad);require.Error(t,e)
+ _,e=verify(genesis,spec.Network.GenesisPin,txHash,bad);require.Error(t,e)
  wrongPin:="0"+spec.Network.GenesisPin[1:]
  if wrongPin==spec.Network.GenesisPin{wrongPin="1"+wrongPin[1:]}
- _,e=money.VerifyEVMReceiptProof(genesis,wrongPin,txHash,chosen);require.Error(t,e)
+ _,e=verify(genesis,wrongPin,txHash,chosen);require.Error(t,e)
  wrongTx:="0"+txHash[1:];if wrongTx==txHash{wrongTx="1"+wrongTx[1:]}
- _,e=money.VerifyEVMReceiptProof(genesis,spec.Network.GenesisPin,wrongTx,chosen);require.Error(t,e)
+ _,e=verify(genesis,spec.Network.GenesisPin,wrongTx,chosen);require.Error(t,e)
+ if native{
+  // Planned admission boundary based on the verified historical quorum
+  // checkpoint. Four fresh, non-consensus fixture keys attest one plan.
+  // This switches binaries after the chosen height, not a simultaneous
+  // scheduled SDK migration or schema transition.
+  status,e:=children[0].rpc.Status(ctx);require.NoError(t,e)
+  p:=monetary.EVMUpgradePlanReview{ChainID:chain,GenesisSHA256:spec.Network.GenesisPin,CheckpointAppHash:verified.AppHash,SourceBinarySHA256:sourcePin,SuccessorBinarySHA256:successorPin,SuccessorGraphSHA256:graphPin,CheckpointHeight:h,UpgradeHeight:status.SyncInfo.LatestBlockHeight+2}
+  raw,e:=monetary.EVMUpgradePlanSignBytes(p);require.NoError(t,e)
+  hash:=sha256.Sum256(raw);admission=&evmNetworkUpgradeAdmission{Plan:p,Pin:hex.EncodeToString(hash[:])}
+  for i:=0;i<4;i++{
+   pub,priv,e:=ed25519.GenerateKey(rand.Reader);require.NoError(t,e)
+   admission.Roster=append(admission.Roster,pub)
+   admission.Acks=append(admission.Acks,monetary.EVMUpgradeAcknowledgement{PublicKey:pub,Signature:ed25519.Sign(priv,raw)})
+  }
+  require.NoError(t,monetary.VerifyEVMUpgradeAcknowledgements(p,admission.Pin,admission.Roster,admission.Acks))
+  for i:=0;i<4;i++{wait(i,p.UpgradeHeight)}
+ }
  // New signed execution under the remaining three-validator quorum.
  // Rejoin the stopped node from its own untouched consensus home,
- // then roll the other three. This is same-binary recovery, not an
- // upgrade handler or a production validator replacement.
+ // then roll the other three. Native review uses the distinct admitted
+ // role binary; ordinary review uses the same binary. Neither changes
+ // consensus schema or runs a production upgrade handler.
  stop(children[3]);require.False(t,t.Failed())
  offlineHeight,offlineHash,offlineRaw:=send(&addr,nil,nonce+2)
  require.Greater(t,offlineHeight,h)
@@ -411,14 +470,16 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
  require.Equal(t,nonce+4,account(sender).GetSequence())
  require.NotEqual(t,verified.BlockHash,finalVerified.BlockHash)
  require.NotEqual(t,verified.AppHash,finalVerified.AppHash)
- t.Log("EVM receipt continuity: signed call under three-validator quorum and after all four same-binary restarts")
+ if native{t.Log("Native EVM receipt continuity after all four distinct-successor binary replacements")}else{t.Log("EVM receipt continuity: signed call under three-validator quorum and after all four same-binary restarts")}
  if out:=os.Getenv("INPINITY_EVM_NETWORK_ARTIFACT_DIR");out!=""{
+  if native{out=filepath.Join(out,"native-monetary")}
   require.NoError(t,os.MkdirAll(out,0700))
   proof,e:=json.Marshal(chosen);require.NoError(t,e)
   result,e:=json.Marshal(verified);require.NoError(t,e)
   for name,raw:=range map[string][]byte{"genesis.json":genesis,"receipt-proof.json":proof,"receipt-verified.json":result,"genesis.sha256":[]byte(spec.Network.GenesisPin+"\n"),"transaction.hash":[]byte(txHash+"\n")}{
    require.NoError(t,localExclusive(filepath.Join(out,name),raw))
   }
+  if native{raw,e:=json.Marshal(admission);require.NoError(t,e);require.NoError(t,localExclusive(filepath.Join(out,"binary-admission.json"),raw))}
   post:=filepath.Join(out,"after-restarts");require.NoError(t,os.Mkdir(post,0700))
   proof,e=json.Marshal(finalProof);require.NoError(t,e)
   result,e=json.Marshal(finalVerified);require.NoError(t,e)

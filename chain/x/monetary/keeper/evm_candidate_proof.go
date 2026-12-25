@@ -47,13 +47,21 @@ func VerifyEVMFixtureMembership(root []byte,store string,key,value []byte,ops *c
 }
 
 func VerifyEVMReceiptProof(genesis []byte,pin,expectedTx string,p EVMReceiptProof)(EVMReceiptVerified,error){
+ return verifyEVMReceiptProofProfile(genesis,pin,expectedTx,EVMReceiptFixtureChain,p)
+}
+
+// Explicit separate private Monetary profile, never a production proof.
+func VerifyNativeMonetaryEVMReceiptProof(genesis []byte,pin,expectedTx string,p EVMReceiptProof)(EVMReceiptVerified,error){
+ return verifyEVMReceiptProofProfile(genesis,pin,expectedTx,"inpinity-native-release-review",p)
+}
+func verifyEVMReceiptProofProfile(genesis []byte,pin,expectedTx,chain string,p EVMReceiptProof)(EVMReceiptVerified,error){
  var out EVMReceiptVerified
  digest:=sha256.Sum256(genesis)
  if len(genesis)==0||len(genesis)>64*1024*1024||pin!=hex.EncodeToString(digest[:])||p.GenesisSHA256!=pin||p.Schema!="inpinity.evm-candidate-proof.v1"{return out,fmt.Errorf("EVM proof genesis pin")}
  hash,e:=hex.DecodeString(expectedTx)
  if e!=nil||len(hash)!=32||hex.EncodeToString(hash)!=expectedTx||bytes.Equal(hash,make([]byte,32)){return out,fmt.Errorf("EVM proof transaction pin")}
  doc,e:=cmttypes.GenesisDocFromJSON(genesis);if e!=nil{return out,e}
- if doc.ChainID!=EVMReceiptFixtureChain||doc.InitialHeight!=1||len(doc.Validators)!=4{return out,fmt.Errorf("EVM fixed four-validator genesis required")}
+ if doc.ChainID!=chain||doc.InitialHeight!=1||len(doc.Validators)!=4{return out,fmt.Errorf("EVM fixed four-validator genesis required")}
  vals:=[]*cmttypes.Validator{}
  seen:=map[string]bool{}
  for _,v:=range doc.Validators{

@@ -64,7 +64,15 @@ func registerNativeEVMReview(a *App,citizen,key *storetypes.KVStoreKey)(escrow.K
  if a==nil||a.nativeRelease==nil||citizen==nil||key==nil||citizen.Name()!=escrow.NativeFixtureStore||key.Name()!=money.EVMReceiptFixtureStore{return escrow.Keeper{},fmt.Errorf("native runtime store scope")}
  k,e:=escrow.NewNativeFixture(citizen,a.BankKeeper,nativeReleaseNetwork);if e!=nil{return k,e}
  handler,e:=bindNativeCandidateDelivery(a,k,key);if e!=nil{return k,e}
- fixtureServer{deposits:k}.registerWithEVM(a,nil,nil,nil,nil,handler)
+ fixtureServer{deposits:k}.registerWithEVM(a,nil,nil,nil,nil,func(ctx sdk.Context,relay sdk.AccAddress,raw string)error{
+  if ctx.ChainID()!=nativeReleaseNetwork||ctx.ExecMode()!=sdk.ExecModeFinalize{return fmt.Errorf("native runtime delivery scope")}
+  child,write:=ctx.CacheContext()
+  empty,e:=candidateStoreEmpty(child,citizen);if e!=nil{return e}
+  if empty{if e=k.InitNativeFixture(child);e!=nil{return e}}
+  if e=prepareEVMNetworkBlock(child,key);e!=nil{return e}
+  if e=handler(child,relay,raw);e!=nil{return e}
+  write();return nil
+ })
  return k,nil
 }
 
@@ -117,7 +125,7 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
     req:=&abci.RequestFinalizeBlock{Height:h,Time:header(h).Time,Hash:digest[:],NextValidatorsHash:vals.Hash(),ProposerAddress:v.Address,Txs:transactions}
     if h>1{req.DecidedLastCommit.Votes=[]abci.VoteInfo{{Validator:abci.Validator{Address:v.Address,Power:v.VotingPower},BlockIdFlag:cmtproto.BlockIDFlagCommit}}}
     res,e:=a.FinalizeBlock(req);require.NoError(t,e);require.Len(t,res.TxResults,len(expected))
-    for j,r:=range res.TxResults{if expected[j]{require.Zero(t,r.Code,r.Log)}else{require.NotZero(t,r.Code)}}
+    for j,r:=range res.TxResults{if expected[j]{require.Zero(t,r.Code,r.Log)}else{require.NotZero(t,r.Code);if j==9{require.Contains(t,r.Log,"candidate receipt replay")};if j==10{require.Contains(t,r.Log,"insufficient funds")}}}
     _,e=a.Commit();require.NoError(t,e);require.Equal(t,res.AppHash,a.LastCommitID().Hash)
    }
    step(1,nil,nil)
@@ -139,27 +147,36 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
    readCreate:=sign(nil,candidateInit(candidateNativeReadProgram()),nonce+2)
    readAddress:=crypto.CreateAddress(eth,nonce+2)
    readCall:=sign(&readAddress,nil,nonce+3)
-   msgs:=[]sdk.Msg{create,call,create,forbidden,incomplete,ordinary,readCreate,readCall,readCall}
+   fresh:=sign(&addr,nil,nonce+4)
+   recipient:=sdk.AccAddress(common.HexToAddress("0x4444444444444444444444444444444444444444").Bytes())
+   require.Nil(t,a.AuthKeeper.GetAccount(ctx,recipient))
+   payment:=func(n int64)sdk.Msg{return banktypes.NewMsgSend(relay,recipient,sdk.NewCoins(sdk.NewInt64Coin(lock.NativeDenom,n)))}
+   // Native SDK writes and the EVM message use the same signed envelope
+   // and message cache. SDK ante fee/sequence effects remain separate.
+   batches:=[][]sdk.Msg{{create},{call},{create},{forbidden},{incomplete},{ordinary},{readCreate},{readCall},{readCall},
+    {payment(3),readCall},{fresh,banktypes.NewMsgSend(relay,recipient,sdk.NewCoins(escrow.NativeDeposit()))},{payment(1),fresh}}
    if i==0{
     acc:=a.AuthKeeper.GetAccount(ctx,relay)
-    for j,msg:=range msgs{
-     tx,e:=simtestutil.GenSignedMockTx(rand.New(rand.NewSource(42)),a.TxConfig(),[]sdk.Msg{msg},sdk.NewCoins(sdk.NewInt64Coin(lock.NativeDenom,1)),8000000,nativeReleaseNetwork,[]uint64{acc.GetAccountNumber()},[]uint64{acc.GetSequence()+uint64(j)},relayKey);require.NoError(t,e)
+    for j,batch:=range batches{
+     tx,e:=simtestutil.GenSignedMockTx(rand.New(rand.NewSource(42)),a.TxConfig(),batch,sdk.NewCoins(sdk.NewInt64Coin(lock.NativeDenom,1)),8000000,nativeReleaseNetwork,[]uint64{acc.GetAccountNumber()},[]uint64{acc.GetSequence()+uint64(j)},relayKey);require.NoError(t,e)
      b,e:=a.TxConfig().TxEncoder()(tx);require.NoError(t,e);txs=append(txs,b)
     }
    }
-   step(2,txs,[]bool{true,true,false,false,false,true,true,true,false})
+   step(2,txs,[]bool{true,true,false,false,false,true,true,true,false,false,false,true})
    view:=a.NewUncachedContext(false,header(2))
    ledger,e:=money.New(n.key,a.BankKeeper,n.monetaryConfig());require.NoError(t,e)
    report,e:=ledger.VerifyBlockSettlement(view);require.NoError(t,e);require.Equal(t,uint64(1),report.Ordinal)
    observed,e:=eligibility.ReadObserved(view,n.key,2,5);require.NoError(t,e);require.Equal(t,hex.EncodeToString(relay),observed.Receipt.Owner)
-   require.Equal(t,nonce+4,a.AuthKeeper.GetAccount(view,sender).GetSequence())
+   require.Equal(t,nonce+5,a.AuthKeeper.GetAccount(view,sender).GetSequence())
+   require.Equal(t,"1",a.BankKeeper.GetBalance(view,recipient,lock.NativeDenom).Amount.String())
+   for _,index:=range []uint64{9,10,11}{_,e=eligibility.ReadObserved(view,n.key,2,index);require.Error(t,e,"multi-message envelopes are not single-transfer rarity observations")}
    require.False(t,view.KVStore(key).Has(candidateContractKey(5,readAddress)))
    for _,m:=range []*MsgEVMDeliveryFixture{forbidden,incomplete}{require.False(t,view.KVStore(key).Has(candidateReceiptKey(hashOf(m))))}
    var receipts []monetary.EVMReceiptReview
-   for j,m:=range []*MsgEVMDeliveryFixture{create,call,readCreate,readCall}{
+   for j,m:=range []*MsgEVMDeliveryFixture{create,call,readCreate,readCall,fresh}{
     value:=checkCandidateStoreMembership(t,a,key,candidateReceiptKey(hashOf(m)),2)
     r,e:=monetary.DecodeEVMReceipt(value);require.NoError(t,e)
-    require.Equal(t,nativeReleaseNetwork,r.ChainID);require.Equal(t,[]int{0,1,6,7}[j],r.TxIndex);require.Equal(t,nonce+uint64(j),r.Nonce)
+    require.Equal(t,nativeReleaseNetwork,r.ChainID);require.Equal(t,[]int{0,1,6,7,11}[j],r.TxIndex);require.Equal(t,nonce+uint64(j),r.Nonce)
     require.Equal(t,hex.EncodeToString(hashOf(m).Bytes()),r.TxHash)
     receipts=append(receipts,r)
    }
@@ -169,6 +186,7 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
    require.Equal(t,supplyWord.Bytes(),checkCandidateStoreMembership(t,a,key,candidateContractKey(2,readAddress),2))
    require.Equal(t,hex.EncodeToString(crypto.Keccak256(candidateNativeReadProgram())),receipts[3].CodeHash)
    gas,e:=readCandidateBlockGas(view,key);require.NoError(t,e)
+   finalEnvelope:=sha256.Sum256(txs[11]);require.Equal(t,hex.EncodeToString(finalEnvelope[:]),receipts[4].EnvelopeHash)
    var used uint64
    for _,r:=range receipts{used+=r.GasUsed}
    require.Equal(t,used,gas.Used)
@@ -182,3 +200,40 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
   require.NoError(t,db.Close())
  }
 }
+
+func candidateStoreEmpty(ctx sdk.Context,key *storetypes.KVStoreKey)(bool,error){
+ it:=ctx.KVStore(key).Iterator(nil,nil)
+ empty:=!it.Valid()
+ return empty,it.Close()
+}
+
+// Lazy fixture block roll-forward within the same message cache. Empty
+// heights carry zero candidate gas. This is not a consensus BeginBlock
+// hook or total SDK gas meter; stale/corrupt state and large gaps fail.
+func prepareEVMNetworkBlock(ctx sdk.Context,key *storetypes.KVStoreKey)error{
+ h:=ctx.BlockHeight()
+ if (ctx.ChainID()!=restoreChain&&ctx.ChainID()!=nativeReleaseNetwork)||h<2{return fmt.Errorf("EVM network block scope")}
+ kv:=ctx.KVStore(key)
+ raw:=kv.Get([]byte{3})
+ if raw==nil{
+  empty,e:=candidateStoreEmpty(ctx,key);if e!=nil{return e}
+  if !empty{return fmt.Errorf("EVM partial initial store")}
+  parent:=binary.BigEndian.AppendUint64(nil,uint64(h-1))
+  for _,v:=range []uint64{1,0,1000000}{parent=binary.BigEndian.AppendUint64(parent,v)}
+  kv.Set([]byte{0},parent)
+  writeCandidateBlockGas(ctx,key,monetary.EVMBlockGas{Height:h,Limit:1000000})
+  return nil
+ }
+ if len(raw)!=24{return fmt.Errorf("EVM network gas record")}
+ old:=int64(binary.BigEndian.Uint64(raw[:8]))
+ if old<2||old>h||h-old>128{return fmt.Errorf("EVM network gas height")}
+ at:=ctx.WithBlockHeight(old)
+ for old<h{
+  var e error
+  at,e=advanceCandidateGasBlock(at,key);if e!=nil{return e}
+  old=at.BlockHeight()
+ }
+ _,e:=readCandidateBlockGas(ctx,key)
+ return e
+}
+
