@@ -11,6 +11,8 @@ on:
       - 'chain/go.mod'
       - 'chain/go.sum'
       - 'chain/scripts/evm_native_candidate_build.sh'
+      - 'chain/scripts/evm_candidate_graph.py'
+      - 'chain/scripts/test_evm_candidate_graph.py'
       - 'chain/app/evm_native_candidate_test.go'
       - 'chain/app/evm_native_balance_fixture_test.go'
       - 'chain/app/citizen_native_bank_test.go'

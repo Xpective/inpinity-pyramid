@@ -126,11 +126,39 @@ func TestNativeEVMBuildCandidate(t *testing.T){
    signed,e:=ethtypes.SignTx(tx,ethtypes.LatestSignerForChainID(id),key);require.NoError(t,e)
    raw,e:=signed.MarshalBinary();require.NoError(t,e);return raw
   }
+  // Invalid requests must preserve actual bank/auth state, not just
+  // return an authentication error. None may reach fee settlement.
+  assertRejected:=func(raw []byte,who sdk.AccAddress,code []byte){
+   t.Helper()
+   beforeSender:=a.BankKeeper.GetBalance(c,sender,lock.NativeDenom)
+   beforeFee:=a.BankKeeper.GetBalance(c,fee,lock.NativeDenom)
+   beforeRecipient:=a.BankKeeper.GetBalance(c,recipient,lock.NativeDenom)
+   beforeNonce:=a.AuthKeeper.GetAccount(c,sender).GetSequence()
+   _,_,e:=executeEVMCandidate(a,c,raw,who,code);require.Error(t,e)
+   require.Equal(t,beforeSender,a.BankKeeper.GetBalance(c,sender,lock.NativeDenom))
+   require.Equal(t,beforeFee,a.BankKeeper.GetBalance(c,fee,lock.NativeDenom))
+   require.Equal(t,beforeRecipient,a.BankKeeper.GetBalance(c,recipient,lock.NativeDenom))
+   require.Equal(t,beforeNonce,a.AuthKeeper.GetAccount(c,sender).GetSequence())
+   require.Equal(t,supply,a.BankKeeper.GetSupply(c,lock.NativeDenom))
+  }
+  goodCode:=[]byte{0x60,42,0x60,0,0x55,0}
   wrong:=sign(nativeEVMCandidateChainID+1,initial)
   _,e=authenticateEVMCandidate(a,c,wrong,sender);require.Error(t,e)
   _,e=authenticateEVMCandidate(a,c,sign(nativeEVMCandidateChainID,initial+1),sender);require.Error(t,e)
   _,e=authenticateEVMCandidate(a,c,sign(nativeEVMCandidateChainID,initial),funder);require.Error(t,e)
   _,e=authenticateEVMCandidate(a,c,[]byte{2,0},sender);require.Error(t,e)
+  assertRejected(wrong,sender,goodCode)
+  assertRejected(sign(nativeEVMCandidateChainID,initial+1),sender,goodCode)
+  assertRejected(sign(nativeEVMCandidateChainID,initial),funder,goodCode)
+  assertRejected([]byte{2,0},sender,goodCode)
+  assertRejected(sign(nativeEVMCandidateChainID,initial),sender,[]byte{0})
+  // Canonically signed transaction, but max fee alone exceeds all funds.
+  id:=big.NewInt(nativeEVMCandidateChainID)
+  excessive:=ethtypes.NewTx(&ethtypes.DynamicFeeTx{ChainID:id,Nonce:initial,GasTipCap:big.NewInt(2),GasFeeCap:big.NewInt(10000000),Gas:100000,To:&contract,Value:big.NewInt(2)})
+  expensive,e:=ethtypes.SignTx(excessive,ethtypes.LatestSignerForChainID(id),key);require.NoError(t,e)
+  expensiveRaw,e:=expensive.MarshalBinary();require.NoError(t,e)
+  assertRejected(expensiveRaw,sender,goodCode)
+
   for i,revert:=range []bool{false,true}{
    raw:=sign(nativeEVMCandidateChainID,initial+uint64(i))
    code:=[]byte{0x60,42,0x60,0,0x55,0}
@@ -147,7 +175,7 @@ func TestNativeEVMBuildCandidate(t *testing.T){
    require.Equal(t,beforeRecipient.AddRaw(value),a.BankKeeper.GetBalance(c,recipient,lock.NativeDenom).Amount)
    require.Equal(t,initial+uint64(i)+1,a.AuthKeeper.GetAccount(c,sender).GetSequence())
    require.Equal(t,supply,a.BankKeeper.GetSupply(c,lock.NativeDenom))
-   _,_,e=executeEVMCandidate(a,c,raw,sender,code);require.Error(t,e)
+   assertRejected(raw,sender,code)
   }
   require.Equal(t,supply,a.BankKeeper.GetSupply(parent,lock.NativeDenom))
   require.Nil(t,a.AuthKeeper.GetAccount(parent,sender))

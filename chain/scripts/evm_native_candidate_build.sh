@@ -25,31 +25,13 @@ go mod edit -go=1.26.12 -require=github.com/ethereum/go-ethereum@v1.17.8 \
 go list -mod=mod -tags=inpinity_evm_candidate -test -deps ./app > "$out/candidate-packages.txt"
 go mod verify
 go list -mod=readonly -m -json all > "$out/candidate-modules.json"
-python3 - "$out/candidate-modules.json" <<'PY'
-import json
-import sys
-from pathlib import Path
-raw = Path(sys.argv[1]).read_text()
-decoder = json.JSONDecoder()
-modules = {}
-while raw.strip():
-    obj, end = decoder.raw_decode(raw.lstrip())
-    raw = raw.lstrip()[end:]
-    modules[obj["Path"]] = obj
-expected = {
-    "github.com/cosmos/cosmos-sdk": "v0.55.2",
-    "github.com/cosmos/cosmos-sdk/store/v2": "v2.0.0",
-    "github.com/cometbft/cometbft": "v0.40.1",
-    "github.com/holiman/uint256": "v1.3.2",
-}
-for path, version in expected.items():
-    obj = modules[path]
-    if obj["Version"] != version or obj.get("Replace"):
-        raise SystemExit("core candidate dependency drift: " + path)
-eth = modules["github.com/ethereum/go-ethereum"]
-if eth["Version"] != "v1.17.8" or eth.get("Replace", {}).get("Path") != "github.com/cosmos/go-ethereum" or eth["Replace"]["Version"] != "v1.17.2-cosmos-0":
-    raise SystemExit("Ethereum candidate pin drift")
-PY
+# Canonical observation ignores runner-specific paths and optionally compares
+# an independently reviewed pin. Without a pin this is evidence only.
+graph_args=()
+if [[ -n "${INPINITY_EVM_EXPECT_GRAPH:-}" ]]; then
+  graph_args+=(--expect "$INPINITY_EVM_EXPECT_GRAPH")
+fi
+python3 scripts/evm_candidate_graph.py "$out/candidate-modules.json" "${graph_args[@]}" > "$out/candidate-graph-review.json"
 cp go.mod "$out/candidate.go.mod"
 cp go.sum "$out/candidate.go.sum"
 # From this point on the proposed dependency graph must not change.
@@ -59,5 +41,8 @@ go version -m "$scratch/chaind" > "$out/candidate-daemon-build.txt"
 go test -mod=readonly -tags=inpinity_evm_candidate -count=1 -timeout 10m -v -run '^TestNativeEVMBuildCandidate$' ./app | tee "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMBuildCandidate (' "$out/candidate-test.log"
 sha256sum -c "$out/candidate-module-pins.sha256"
+go list -mod=readonly -m -json all > "$out/candidate-modules-after.json"
+python3 scripts/evm_candidate_graph.py "$out/candidate-modules-after.json" "${graph_args[@]}" > "$out/candidate-graph-after.json"
+cmp "$out/candidate-graph-review.json" "$out/candidate-graph-after.json"
 printf '%s\n' "$revision" > "$out/source-revision.txt"
 printf '%s\n' 'NATIVE_SOURCE_CANDIDATE_TEST_ONLY; no registered native VM; no production authorization' > "$out/scope.txt"
