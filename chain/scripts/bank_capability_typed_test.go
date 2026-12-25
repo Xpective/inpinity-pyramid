@@ -36,3 +36,15 @@ func TestCapabilityGroups(t *testing.T){
  for i,j:=0,len(rows)-1;i<j;i,j=i+1,j-1{rows[i],rows[j]=rows[j],rows[i]}
  if !reflect.DeepEqual(got,groupCapabilities(rows)){t.Fatal("unstable grouping")}
 }
+
+func TestCapabilityFingerprintDrift(t *testing.T){
+ a:=typedSite{capabilitySite:capabilitySite{Path:"a.go",Line:1,Column:2,Selector:"SendCoins",Kind:"transfer"},Consumer:"app",Receiver:"Port",DeclaringPackage:"bank",Selection:"method-value"}
+ b:=a;b.Line=100
+ pin:=capabilityFingerprint(groupCapabilities([]typedSite{a}))
+ if len(pin)!=64||pin!=capabilityFingerprint(groupCapabilities([]typedSite{b})){t.Fatal("location-only drift")}
+ b.Receiver="Raw"
+ if pin==capabilityFingerprint(groupCapabilities([]typedSite{b})){t.Fatal("receiver drift not detected")}
+ if pin==capabilityFingerprint(groupCapabilities([]typedSite{a,a})){t.Fatal("count drift not detected")}
+ if pin==capabilityFingerprint(groupCapabilities(nil)){t.Fatal("removal not detected")}
+ if capabilityFingerprint(groupCapabilities([]typedSite{a,b}))!=capabilityFingerprint(groupCapabilities([]typedSite{b,a})){t.Fatal("order drift")}
+}

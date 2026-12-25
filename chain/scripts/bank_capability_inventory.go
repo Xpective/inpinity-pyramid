@@ -3,6 +3,8 @@ package main
 
 import (
  "encoding/json"
+ "crypto/sha256"
+ "encoding/hex"
  "flag"
  "fmt"
  "go/ast"
@@ -69,11 +71,16 @@ func inventory(root string) ([]capabilitySite, error) {
 func main(){
  root:=flag.String("root",".","chain source directory")
  typed:=flag.Bool("typed",false,"resolve active non-test selectors using local Go export data")
+ expected:=flag.String("expect-capabilities","","independently reviewed capability fingerprint (typed mode only)")
  flag.Parse()
+ if !*typed&&*expected!=""{fmt.Fprintln(os.Stderr,"expected fingerprint requires typed mode");os.Exit(1)}
  if *typed{
   rows,err:=typedInventory(*root);if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
-  report:=struct{Status string `json:"status"`;ProductionAuthorized bool `json:"production_authorized"`;Sites []typedSite `json:"sites"`;Capabilities []capabilityGroup `json:"capabilities"`}{"TYPED_SELECTOR_REVIEW_ONLY",false,rows,groupCapabilities(rows)}
-  enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ");if err=enc.Encode(report);err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)};return
+  groups:=groupCapabilities(rows)
+  pin:=capabilityFingerprint(groups)
+  report:=struct{Status string `json:"status"`;ProductionAuthorized bool `json:"production_authorized"`;Sites []typedSite `json:"sites"`;Capabilities []capabilityGroup `json:"capabilities"`;Fingerprint string `json:"capability_sha256"`}{"TYPED_SELECTOR_REVIEW_ONLY",false,rows,groups,pin}
+  enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ");if err=enc.Encode(report);err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
+  if *expected!=""&&*expected!=pin{fmt.Fprintln(os.Stderr,"capability fingerprint drift");os.Exit(1)};return
  }
  rows,err:=inventory(*root);if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
  report:=struct{
@@ -172,4 +179,21 @@ func groupCapabilities(rows []typedSite) []capabilityGroup {
   return false
  })
  return out
+}
+
+// Fingerprint the sorted grouped selector identities and occurrence counts,
+// not line numbers. This detects review-surface drift, not semantic changes
+// at identical selector sites or runtime authorization changes.
+func capabilityFingerprint(groups []capabilityGroup) string {
+ type item struct{Consumer,Receiver,DeclaringPackage,Selector,Kind,Selection string;Count int}
+ rows:=make([]item,0,len(groups))
+ for _,g:=range groups{rows=append(rows,item{g.Consumer,g.Receiver,g.DeclaringPackage,g.Selector,g.Kind,g.Selection,len(g.Sites)})}
+ sort.Slice(rows,func(i,j int)bool{
+  a,b:=rows[i],rows[j]
+  x,y:=[]string{a.Consumer,a.Receiver,a.DeclaringPackage,a.Selector,a.Kind,a.Selection},[]string{b.Consumer,b.Receiver,b.DeclaringPackage,b.Selector,b.Kind,b.Selection}
+  for n:=range x{if x[n]!=y[n]{return x[n]<y[n]}};return a.Count<b.Count
+ })
+ raw,err:=json.Marshal(rows);if err!=nil{panic(err)} // only strings and integers
+ sum:=sha256.Sum256(append([]byte("inpinity.capability-selector-counts.v1\x00"),raw...))
+ return hex.EncodeToString(sum[:])
 }
