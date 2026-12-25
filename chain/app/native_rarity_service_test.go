@@ -132,6 +132,9 @@ func runRegularNativeRarityService(t *testing.T,combined bool){
   point:=monetary.NativeCheckpointReview{BankIdentity:id,ClaimsIdentity:id,State:monetary.NativePrecompileSnapshot{Bank:bank,Claims:expected,ModuleStateHash:moduleHash}}
   digest,err:=monetary.NativeCheckpointPin(point);require.NoError(t,err)
   require.NoError(t,k.VerifyRarityCustodyAt(ctx,id,point,digest))
+  inventory,err:=k.ReviewNativeReserveInventory(ctx,id,point,digest);require.NoError(t,err)
+  require.Len(t,inventory.Balances,6);require.Equal(t,unit.MulRaw(int64(len(expected))).String(),inventory.RarityHeld)
+  require.Equal(t,a.BankKeeper.GetBalance(ctx,authtypes.NewModuleAddress(money.ModuleName+"_validators"),"uinpi").Amount.String(),inventory.Balances["validators"])
   actual,err:=k.ReviewRarityLiabilities(ctx);require.NoError(t,err);require.ElementsMatch(t,expected,actual)
   if combined{
    citizen,err:=escrow.NewNativeFixture(citizenKey,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,err)

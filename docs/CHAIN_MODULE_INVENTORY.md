@@ -211,3 +211,6 @@ brach zuvor an der zu strengen Modulgleichheit ab. Neue CI ausstehend.
 
 
 > **25.12.2026 — Custody-Teilstand:** Supply delta/counter review, immutable active occurrence-link recovery and conservative funded-vault coverage authored; exact CI and actual additional owning-source adapters pending. No gate/score promotion. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-25--supply-transition-review-durable-active-provenance-and-backed-vault-classification).
+
+
+> **26.12.2026 — Custody-Teilstand:** Actual SDK cache supply rehearsal, immutable closed claim receipts and owning-store reserve/payment observations authored; exact CI and remaining liability sources pending. No gate/score promotion. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--actual-sdk-economic-rehearsal-closed-claim-receipts-and-source-observations).

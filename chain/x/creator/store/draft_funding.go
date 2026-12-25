@@ -142,3 +142,34 @@ func(s Store) ReviewDraftFunding(ctx sdk.Context,cfg DraftFundingConfig,owner sd
  if n.LT(min){return empty,fmt.Errorf("insufficient funding under current fixture policy")}
  return row,nil
 }
+
+// NativeFundingPaymentReview classifies only the existing dedicated
+// completed payments. These are historical receipts, not an outstanding
+// claim roster, refundable balance or launch authorization.
+type NativeFundingPaymentReview struct {
+ IDs []string
+ TotalPaid string
+}
+
+// ReviewNativeFundingPayments derives a bounded roster directly from
+// the validated owning store. The host authenticates the committed
+// context and matches the actual bank movement evidence separately.
+// A zero count is not evidence that Creator has no other liabilities.
+func(s Store) ReviewNativeFundingPayments(ctx sdk.Context,cfg DraftFundingConfig)(NativeFundingPaymentReview,error){
+ var empty NativeFundingPaymentReview
+ if s.Key==nil||s.Key.Name()!=ModuleName||ctx.ChainID()!=cfg.ChainID||ctx.BlockHeight()<1||
+  len(cfg.Destination)!=20||!validLaunchEvidenceDigest(cfg.GenesisHash){return empty,fmt.Errorf("funding roster context")}
+ min,err:=fundingUnits(cfg.Minimum);if err!=nil{return empty,err}
+ g,err:=s.load(ctx);if err!=nil{return empty,err}
+ total:=sdkmath.ZeroInt()
+ out:=NativeFundingPaymentReview{IDs:[]string{}}
+ for _,row:=range g.DraftFunding{
+  a:=row.Allocation
+  if a.ChainID!=cfg.ChainID||a.GenesisHash!=cfg.GenesisHash||a.Height>=uint64(ctx.BlockHeight())||a.Destination!=hex.EncodeToString(cfg.Destination){return empty,fmt.Errorf("funding roster identity or height")}
+  n,err:=fundingUnits(a.Units);if err!=nil||n.LT(min){return empty,fmt.Errorf("funding roster amount")}
+  total,err=total.SafeAdd(n);if err!=nil{return empty,err}
+  out.IDs=append(out.IDs,row.ID)
+ }
+ out.TotalPaid=total.String()
+ return out,nil
+}

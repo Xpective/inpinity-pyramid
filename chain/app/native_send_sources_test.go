@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"crypto/sha256"
+	"math/big"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -150,6 +151,13 @@ func (w principalWindowFixture) verifySources(t *testing.T, a *App, ctx sdk.Cont
 		return reconcileSendSources(cfg, owner, r, f, history.Value, last.Unix, supply)
 	}
 	require.NoError(t, check(rows, g.DraftFunding))
+	payments,err:=projects.ReviewNativeFundingPayments(ctx,cfg);require.NoError(t,err)
+	var ids []string
+	paid:=new(big.Int)
+	for _,record:=range decoded.DraftFunding{ids=append(ids,record.ID);n,ok:=new(big.Int).SetString(record.Allocation.Units,10);require.True(t,ok);paid.Add(paid,n)}
+	require.Equal(t,ids,payments.IDs);require.Equal(t,paid.String(),payments.TotalPaid)
+	wrongCfg:=cfg;wrongCfg.GenesisHash=reviewSHA([]byte("wrong creator genesis"))
+	rejected,err:=projects.ReviewNativeFundingPayments(ctx,wrongCfg);require.Error(t,err);require.Empty(t,rejected)
 	// The committed Creator transfers are settled payments, not debts.
 	// Bridge only the later principal window; ordinary transfers outside
 	// that window are not captured by this dedicated send store.

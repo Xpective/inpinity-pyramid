@@ -39,4 +39,21 @@ func TestNativeEconomicRegistryRecoveryAndMigration(t *testing.T){
  bad:=NativeEconomicRegistryReview{pin(successor),map[string]NativeClaimOccurrenceLink{claim.ID:altered}}
  bp,err:=NativeEconomicRegistryPin(bad,successor,pin(successor),keeper,journal);if err!=nil{t.Fatal(err)}
  if err=ReviewNativeEconomicRegistryUpgrade(r,bad,after,successor,upgrade,sc,tc,rp,bp,keeper,journal);err==nil{t.Fatal("migration rewrote provenance")}
+ // Close the active claim after the no-economic-change migration.
+ end:=makePoint(10,"c",EVMNativeSnapshot{"100",map[string]string{a:"100"}},nil)
+ closure:=NativeInvariantEntry{Sequence:1,Previous:pin(successor),Supply:"100",Transfers:[]EVMNativeTransfer{{b,a,"10"}},Observed:map[string]string{a:"100",b:"0"},Claim:&NativeInvariantClaimChange{"settle",claim,"10",opening}}
+ closed,cp,err:=ReviewNativeClaimClosure(successor,end,pin(successor),pin(end),next,np,keeper,journal,closure)
+ if err!=nil||closed.Opening!=link||closed.Kind!="settle"{t.Fatal("closure",err)}
+ closedPath:=filepath.Join(dir,"closed.json")
+ if err=SaveNativeClosedClaim(closedPath,closed,cp);err!=nil{t.Fatal(err)}
+ if err=SaveNativeClosedClaim(closedPath,closed,cp);err==nil{t.Fatal("closure overwrite")}
+ restored,err:=OpenNativeClosedClaim(closedPath,cp);if err!=nil||restored!=closed{t.Fatal("closed receipt recovery",err)}
+ if _,err=OpenNativeClosedClaim(closedPath,strings.Repeat("d",64));err==nil{t.Fatal("wrong closed pin")}
+ badClosure:=closure;badChange:=*closure.Claim;badChange.Cycle=keeperCycle;badClosure.Claim=&badChange
+ if _,_,err=ReviewNativeClaimClosure(successor,end,pin(successor),pin(end),next,np,keeper,journal,badClosure);err==nil{t.Fatal("stale closure identity")}
+ badChange=*closure.Claim;badChange.Units="9";badClosure.Claim=&badChange
+ if _,_,err=ReviewNativeClaimClosure(successor,end,pin(successor),pin(end),next,np,keeper,journal,badClosure);err==nil{t.Fatal("partial closure accepted")}
+ // A new opening on the same stable claim key is a distinct occurrence.
+ relock,err:=NativeClaimCycleID(pin(end),1,claim);if err!=nil||relock==closed.Opening.JournalCycle{t.Fatal("relock occurrence",err)}
+
 }
