@@ -49,7 +49,14 @@ func ReviewNativeVaultCustody(p NativeCheckpointReview,checkpointPin string,poli
  free:=budgetSub(balance,owed)
  if free.Sign()<0{return empty,fmt.Errorf("hybrid obligation coverage")}
  v,err:=funding.Budget.validate(policy.Budget);if err!=nil{return empty,err}
- ceiling:=budgetMin(free,v[3])
- for _,n:=range []*big.Int{v[9],budgetSub(v[4],v[5]),budgetSub(v[6],v[7])}{ceiling=budgetMin(ceiling,n)}
+ // Reserve both physical backing and aggregate funded spending headroom.
+ // Policy rollover can leave an outstanding claim without immediate
+ // budget capacity. Do not spend uncommitted funds in that case.
+ ceiling:=budgetMin(free,v[9])
+ for _,n:=range []*big.Int{v[3],budgetSub(v[4],v[5]),budgetSub(v[6],v[7])}{
+  available:=budgetSub(n,owed)
+  if available.Sign()<0{available=new(big.Int)}
+  ceiling=budgetMin(ceiling,available)
+ }
  return NativeVaultCustodyReview{b,owed.String(),free.String(),ceiling.String(),policyPin},nil
 }

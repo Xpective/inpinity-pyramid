@@ -156,6 +156,7 @@ func (w principalWindowFixture) verifySources(t *testing.T, a *App, ctx sdk.Cont
 	paid:=new(big.Int)
 	for _,record:=range decoded.DraftFunding{ids=append(ids,record.ID);n,ok:=new(big.Int).SetString(record.Allocation.Units,10);require.True(t,ok);paid.Add(paid,n)}
 	require.Equal(t,ids,payments.IDs);require.Equal(t,paid.String(),payments.TotalPaid)
+	verifyCreatorCompactAdmission(t,last.Identity,cfg,g.DraftFunding,proven)
 	wrongCfg:=cfg;wrongCfg.GenesisHash=reviewSHA([]byte("wrong creator genesis"))
 	rejected,err:=projects.ReviewNativeFundingPayments(ctx,wrongCfg);require.Error(t,err);require.Empty(t,rejected)
 	// The committed Creator transfers are settled payments, not debts.

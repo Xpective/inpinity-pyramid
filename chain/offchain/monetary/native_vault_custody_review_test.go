@@ -19,6 +19,17 @@ func TestNativeVaultCustodyReview(t *testing.T){
  accounts:=NativeVaultAccounts{a,b,c,d}
  got,err:=ReviewNativeVaultCustody(p,pin,policy,pp,accounts,state,1)
  if err!=nil||got.HybridObligations!="7"||got.HybridUncommitted!="13"||got.HybridCreditCeiling!="13"{t.Fatal(got,err)}
+ // A physical reserve of 20 with an outstanding 7 cannot expose the
+ // full remaining credit of 12. Reserve the same aggregate budget once.
+ limited,err:=BuildLiquidityPolicyManifest(identity,LiquidityBudgetPolicy{Burst:"12",PerTx:"10"},"100");if err!=nil{t.Fatal(err)}
+ lpPin,err:=LiquidityPolicyManifestPin(limited);if err!=nil{t.Fatal(err)}
+ limitedState,err:=ReconcileLiquidityFunding(limited.Budget,start,1,"2000",before,after);if err!=nil{t.Fatal(err)}
+ constrained,err:=ReviewNativeVaultCustody(p,pin,limited,lpPin,accounts,limitedState,1)
+ if err!=nil||constrained.HybridUncommitted!="13"||constrained.HybridCreditCeiling!="5"{t.Fatal("reserved budget reused",constrained,err)}
+ exhausted:=limitedState;exhausted.Budget.Credit="3"
+ constrained,err=ReviewNativeVaultCustody(p,pin,limited,lpPin,accounts,exhausted,1)
+ if err!=nil||constrained.HybridCreditCeiling!="0"{t.Fatal("insufficient settlement budget was exposed",constrained,err)}
+
  if _,err=ReviewNativeVaultCustody(p,pin,policy,pp,NativeVaultAccounts{a,b,c,c},state,1);err==nil{t.Fatal("aliased reserves")}
  if _,err=ReviewNativeVaultCustody(p,pin,policy,pp,accounts,state,2);err==nil{t.Fatal("wrong ordinal")}
  bad:=p;protected:=claim;protected.Custody=b;bad.State.Claims=[]NativeCustodyClaim{protected}

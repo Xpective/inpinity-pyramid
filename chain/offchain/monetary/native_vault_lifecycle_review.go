@@ -5,11 +5,16 @@ import "fmt"
 // Narrow transfer-only review. All snapshots, reward evidence, configured
 // addresses and existing claims must be independently authenticated.
 // Issuance is reconciled separately before the funding transition.
-func nativeVaultBoundary(before,after NativeCheckpointReview,beforePin,afterPin string)error{
+func nativeVaultCheckpoints(before,after NativeCheckpointReview,beforePin,afterPin string)error{
  a,b:=before.BankIdentity,after.BankIdentity
  if a.ChainID!=b.ChainID||a.GenesisHash!=b.GenesisHash||b.StateHeight<2||a.StateHeight!=b.StateHeight-1||a.AppHash==b.AppHash{return fmt.Errorf("vault checkpoint continuity")}
  if err:=VerifyNativeCheckpoint(before,a,beforePin);err!=nil{return err}
  if err:=VerifyNativeCheckpoint(after,b,afterPin);err!=nil{return err}
+ return nil
+}
+
+func nativeVaultBoundary(before,after NativeCheckpointReview,beforePin,afterPin string)error{
+ if err:=nativeVaultCheckpoints(before,after,beforePin,afterPin);err!=nil{return err}
  if len(before.State.Claims)!=len(after.State.Claims){return fmt.Errorf("vault claim roster changed")}
  expected:=map[string]NativeCustodyClaim{}
  for _,c:=range before.State.Claims{expected[c.ID]=c}

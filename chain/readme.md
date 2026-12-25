@@ -248,3 +248,9 @@ Produktions-Genesis Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore, u
 
 
 > **26.12.2026 — Pflicht-CI-Reparatur:** exact 45 INPI validator distribution leg identified in committed bank/event evidence; independent plan and allocation membership proof corrected, CI pending. No gate/score promotion. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-26--exact-committed-validator-distribution-regression-repair).
+
+
+> **26.12.2026 — Economic-state consolidation:** locally verified compact replay core transferred to chain; funded entitlement transition and actual IAVL cache/reopen tests authored. Exact SDK CI and additional owning sources pending. No gate/score promotion. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-26--compact-persistent-replay-core-entitlement-budget-isolation-and-sdk-recovery-candidate).
+
+
+> **26.12.2026 — Authenticated Creator admission:** compact successor rebased onto exact validator distribution repair; signed source proof and four IAVL recovery acceptance authored. SDK CI and actual network drill pending. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-26--rebased-compact-replay-acceptance-and-authenticated-creator-source).
