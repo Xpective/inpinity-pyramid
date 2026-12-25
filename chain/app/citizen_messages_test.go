@@ -120,6 +120,16 @@ func (*MsgManageCreatorProject) ProtoMessage() {}
 func (m *MsgManageCreatorProject) String() string { return gogo.CompactTextString(m) }
 func (*MsgManageCreatorProject) Descriptor() ([]byte, []int) { return fixtureDescriptor, []int{5} }
 
+// SDK envelope signer is the relayer, not the inner Ethereum signer.
+type MsgEVMDeliveryFixture struct {
+ Owner string `protobuf:"bytes,1,opt,name=owner,proto3" json:"owner,omitempty"`
+ Raw string `protobuf:"bytes,2,opt,name=raw,proto3" json:"raw,omitempty"`
+}
+func(m *MsgEVMDeliveryFixture) Reset(){*m=MsgEVMDeliveryFixture{}}
+func(*MsgEVMDeliveryFixture) ProtoMessage(){}
+func(m *MsgEVMDeliveryFixture) String()string{return gogo.CompactTextString(m)}
+func(*MsgEVMDeliveryFixture) Descriptor()([]byte,[]int){return fixtureDescriptor,[]int{11}}
+
 var fixtureDescriptor []byte
 
 func init() {
@@ -170,6 +180,10 @@ func init() {
  proto.SetExtension(bundle.Options,msgv1.E_Signer,[]string{"owner"})
  fd.MessageType=append(fd.MessageType,bundle)
  svc.Method=append(svc.Method,&d.MethodDescriptorProto{Name:proto.String("BundleAnchorFixture"),InputType:proto.String("."+fixturePkg+".MsgBundleAnchorFixture"),OutputType:proto.String("."+fixturePkg+".CitizenResponse")})
+ evm:=&d.DescriptorProto{Name:proto.String("MsgEVMDeliveryFixture"),Options:&d.MessageOptions{},Field:[]*d.FieldDescriptorProto{field("owner",1,d.FieldDescriptorProto_TYPE_STRING),field("raw",2,d.FieldDescriptorProto_TYPE_STRING)}}
+ proto.SetExtension(evm.Options,msgv1.E_Signer,[]string{"owner"})
+ fd.MessageType=append(fd.MessageType,evm)
+ svc.Method=append(svc.Method,&d.MethodDescriptorProto{Name:proto.String("EVMDeliveryFixture"),InputType:proto.String("."+fixturePkg+".MsgEVMDeliveryFixture"),OutputType:proto.String("."+fixturePkg+".CitizenResponse")})
 	raw, err := proto.Marshal(fd)
 	if err != nil { panic(err) }
 	var buf bytes.Buffer
@@ -188,6 +202,7 @@ func init() {
  gogo.RegisterType((*MsgRegisterPublicProject)(nil),fixturePkg+".MsgRegisterPublicProject")
  gogo.RegisterType((*MsgPublicLifecycle)(nil),fixturePkg+".MsgPublicLifecycle")
  gogo.RegisterType((*MsgBundleAnchorFixture)(nil),fixturePkg+".MsgBundleAnchorFixture")
+ gogo.RegisterType((*MsgEVMDeliveryFixture)(nil),fixturePkg+".MsgEVMDeliveryFixture")
  gogo.RegisterFile(fixtureFile, fixtureDescriptor)
 }
 
@@ -268,6 +283,26 @@ func (s fixtureServer) registerWithFunding(a *App,fund fixtureFundingHandler) {s
 func (s fixtureServer) registerWithLaunch(a *App,fund fixtureFundingHandler,launch fixtureLaunchHandler) {s.registerWithLifecycle(a,fund,launch,nil)}
 func (s fixtureServer) registerWithLifecycle(a *App,fund fixtureFundingHandler,launch fixtureLaunchHandler,lifecycle fixtureLifecycleHandler) {s.registerWithKnowledge(a,fund,launch,lifecycle,nil)}
 func (s fixtureServer) registerWithKnowledge(a *App,fund fixtureFundingHandler,launch fixtureLaunchHandler,lifecycle fixtureLifecycleHandler,knowledge fixtureKnowledgeHandler) {
+ s.registerWithEVM(a,fund,launch,lifecycle,knowledge,nil)
+}
+type fixtureEVMHandler func(sdk.Context,sdk.AccAddress,string)error
+func fixtureEVMMethod(run fixtureEVMHandler)grpc.MethodDesc{
+ return grpc.MethodDesc{MethodName:"EVMDeliveryFixture",Handler:func(server any,ctx context.Context,decode func(any)error,interceptor grpc.UnaryServerInterceptor)(any,error){
+  req:=new(MsgEVMDeliveryFixture)
+  if e:=decode(req);e!=nil{return nil,e}
+  call:=func(c context.Context,m any)(any,error){
+   if run==nil{return nil,fmt.Errorf("EVM delivery fixture disabled")}
+   v:=m.(*MsgEVMDeliveryFixture)
+   relay,e:=sdk.AccAddressFromBech32(v.Owner);if e!=nil{return nil,e}
+   if len(relay)!=20||relay.String()!=v.Owner{return nil,fmt.Errorf("noncanonical relay")}
+   if e=run(sdk.UnwrapSDKContext(c),relay,v.Raw);e!=nil{return nil,e}
+   return &CitizenResponse{},nil
+  }
+  if interceptor==nil{return call(ctx,req)}
+  return interceptor(ctx,req,&grpc.UnaryServerInfo{Server:server,FullMethod:"/"+fixturePkg+".Msg/EVMDeliveryFixture"},call)
+ }}
+}
+func (s fixtureServer) registerWithEVM(a *App,fund fixtureFundingHandler,launch fixtureLaunchHandler,lifecycle fixtureLifecycleHandler,knowledge fixtureKnowledgeHandler,evm fixtureEVMHandler) {
 	desc := &grpc.ServiceDesc{ServiceName: fixturePkg+".Msg", Metadata: fixtureFile, HandlerType: (*interface{})(nil),
 		Methods: []grpc.MethodDesc{
 			fixtureMethod("ClaimSlot", func() sdk.Msg { return new(MsgClaimSlot) }),
@@ -280,6 +315,7 @@ func (s fixtureServer) registerWithKnowledge(a *App,fund fixtureFundingHandler,l
    fixturePublicLaunchMethod(launch),
    fixturePublicLifecycleMethod(lifecycle),
    fixtureKnowledgeMethod(knowledge),
+   fixtureEVMMethod(evm),
 		}}
 	msgservice.RegisterMsgServiceDesc(a.InterfaceRegistry(), desc)
 	a.MsgServiceRouter().RegisterService(desc, s)

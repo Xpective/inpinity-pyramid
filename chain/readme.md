@@ -122,3 +122,6 @@ Am 20.12. bestand zusätzlich die REST-Stichprobe am Millionenprofil mit `Genesi
 ## Noch offene Abnahme-Gates
 
 Produktions-Genesis Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore, unabhängige Multi-Node-AppHash-Reproduzierbarkeit, reproduzierbare Protobuf-Codegenerierung, Clean-Checkout-Build/CI, Query-/Proof-Implementierung und Block-zu-Slot-Semantik sind offen.
+
+
+**2026-12-25 candidate evidence:** isolated native EVM build, stored contract execution and committed application-image recovery passed at `7b9c511bdf4dbe9ff554f50bef836b1498161041` (GitHub Actions 51775082166, job 160061242482). Next tagged rehearsal adds separately signed SDK-envelope/Ethereum transaction delivery and deterministic two-application ABCI replay with custody and fee reconciliation; its CI acceptance remains pending. No production EVM registration, new fee policy or mainnet activation. See `docs/CRITICAL_PRODUCTION_MASTERPLAN_V1.md` and `docs/PRODUCTION_HARMONIZATION.md` at repository root for scope and remaining gates.
