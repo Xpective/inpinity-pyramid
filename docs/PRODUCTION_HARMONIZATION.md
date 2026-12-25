@@ -542,3 +542,41 @@ Der Test verwendet `nativefixture` und `liquidityquote`. Diese Guthaben und LP-A
 3. [x] Der signierte SDK-Test entfernt einen Anspruch und verkleinert ihn in einer weiteren Gegenprobe auf eine Basiseinheit. Auch wenn der Prüfwert jeweils neu aus dem geänderten Bericht berechnet wird, lehnt der Keeper beide Abweichungen ab.
 
 Die vier anderen Meldungen in diesem Test sind ausdrücklich leere Kontrollmeldungen. Die Prüfung leitet keine Produktionsansprüche aus diesen Meldungen ab. Für einen integrierten Nachweis müssen alle fünf Keeper denselben authentifizierten Zustand belegen.
+
+## SDK-Journal und wechselnde Citizen-Ansprüche
+
+Stand 25. Dezember 2026. Die folgenden Teilnachweise stammen aus `TestSignedNativeDraftFundingRecovery` in `chain/app/creator_native_funding_signed_test.go`. Alle drei Erweiterungen laufen in der isolierten SDK-Testanwendung. Die produktive Anwendung erhält weder einen neuen Store noch zusätzliche Bankrechte.
+
+### 1 · Zahlungen im SDK-Cache
+
+[c1f5814 · signierte Regression](https://github.com/Xpective/inpinity-pyramid/actions/runs/51830535806/job/160238088018)
+
+1. [x] `chain/app/native_send_journal_test.go` erfasst die Bestände beider Konten direkt vor und nach dem Aufruf des BankKeepers. Betrag, Richtung und unveränderte Geldmenge müssen stimmen. Die Buchung und ihr Beleg werden im selben SDK-Cache veröffentlicht.
+2. [x] Das Journal verbindet die Belege über Sequenznummer, Vorgänger, Transaktionshash und Nachrichtenposition. Die fehlgeschlagene Finanzierung bei H6, der Replay bei H8 und der zurückgerollte Refund mit Projektstart bei H28 hinterlassen keinen zusätzlichen Eintrag.
+3. [x] Nach dem Neustart bei H32 stimmen die sechs bestätigten Zahlungen mit dem vorher festgehaltenen Prüfwert überein. Das Entfernen oder Ersetzen einer älteren Zeile und ein veralteter Endwert führen zur Ablehnung.
+
+### 2 · Dynamische Verbindlichkeiten
+
+[691347a · historische Nachweise](https://github.com/Xpective/inpinity-pyramid/actions/runs/51830990350/job/160239531332)
+
+1. [x] `chain/x/monetary/keeper/principal_window.go` prüft aufeinanderfolgende Zustände eines registrierten Eigentümers. Pro Höhe stammen Bankinventar, Profil, Vault-Zuordnung und Historie aus derselben bestätigten Zustandswurzel. Der Aufrufer liefert die vertrauenswürdigen Zeit- und Höhenangaben separat.
+2. [x] Die Historie darf gleich bleiben oder genau ein zeitlich passendes Ereignis hinzufügen. Eine Rückzahlung entfernt die Verbindlichkeit. Die erneute Einzahlung begründet sie wieder. Für die Änderung müssen der feste Betrag und die entsprechende Bankbewegung übereinstimmen.
+3. [x] `chain/app/native_principal_window_test.go` fragt die Belege von H25 bis H32 vor und nach dem Datenbank-Restore neu ab. Die Gegenproben umfassen einen falschen Eigentümer, eine gekürzte Folge, eine doppelte Höhe, eine falsche Zeit, eine veraltete Historie und eine veränderte Vault-Zuordnung.
+
+| Höhe | Beobachtung | Offener Citizen-Anspruch danach |
+|---:|---|---:|
+| 25 | Einzahlung | 1.000 INPI |
+| 26–27 | Erste Ablehnung und später erfolgreicher Projektstart | 1.000 INPI |
+| 28 | Rückzahlung und Projektstart gemeinsam zurückgerollt | 1.000 INPI |
+| 29–30 | Rückzahlung und anschließende Ablehnung eines Projektstarts | 0 INPI |
+| 31–32 | Erneute Sperre, erneute Prüfung nach Restore | 1.000 INPI |
+
+### 3 · Gemeinsamer Checkpoint
+
+[3a68013 · Quellenabgleich](https://github.com/Xpective/inpinity-pyramid/actions/runs/51831469598/job/160241048676)
+
+1. [x] `chain/x/monetary/keeper/review_membership.go` prüft einzelne SDK-Nachweise anhand eines separat festgelegten Stores und Schlüssels. `chain/app/native_send_sources_test.go` verbindet die Geldmenge, die Finanzierungsbelege, die Citizen-Historie und die sechs Journalzeilen mit dem AppHash bei H32.
+2. [x] Drei Creator-Zahlungen werden nach Höhe, Transaktionsindex und Nachrichtenposition genau einmal zugeordnet. Die drei Citizen-Bewegungen müssen zeitlich, betragsmäßig und in ihrer Richtung zur Historie passen. Bereits abgeschlossene Creator-Zahlungen zählen nicht als offene Verbindlichkeiten.
+3. [x] Die Prüfung weist einen fehlenden Beleg, doppelte Zuordnung, falschen Transaktionshash, umgekehrte Rückzahlung, fremden Schlüssel und veraltete Wurzel zurück. Sie läuft auch nach der Wiederherstellung.
+
+**Abnahmegrenzen.** Das Journal umfasst die eingebundenen Creator- und Citizen-Aufrufe. Die gewöhnliche Überweisung an H9 gehört zum separaten Ereignisabgleich. Direkte Store-Zugriffe und weitere Bankpfade sind nicht vollständig erfasst. Der historische Prüfer akzeptiert zwei bis 16 Höhen, einen Eigentümer und gebührenfreie Zustandswechsel ohne weitere Bankbewegungen. Das Testjournal ist auf 4.096 Einträge begrenzt. Es gibt keine produktive Rotation. Der Vertrauensanker ist der lokale SDK-Commit. Die gemeinsame produktive Abnahme mit Rarity, Vault und Liquidity sowie dynamischen Validatoren bleibt offen. Keine Änderung der Produktionsbewertungen oder der Freigaben.
