@@ -15,7 +15,10 @@ out="$(realpath -m -- "$1")"
 mkdir -p "$out"
 scratch="$(mktemp -d)"
 trap 'rm -rf -- "$scratch"' EXIT
-git -C "$root" archive "$revision" chain | tar -xf - -C "$scratch"
+git -C "$root" archive "$revision" chain artifacts/genesis | tar -xf - -C "$scratch"
+for artifact in manifest.json pi_dec.bin.gz phi_dec.bin.gz; do
+  [[ -s "$scratch/artifacts/genesis/$artifact" ]]
+done
 cd "$scratch/chain"
 export GOPATH="$scratch/gopath" GOMODCACHE="$scratch/gopath/pkg/mod" GOCACHE="$scratch/gocache"
 export GOFLAGS=-modcacherw
@@ -38,8 +41,9 @@ cp go.sum "$out/candidate.go.sum"
 sha256sum go.mod go.sum > "$out/candidate-module-pins.sha256"
 go build -mod=readonly -trimpath -o "$scratch/chaind" ./cmd/chaind
 go version -m "$scratch/chaind" > "$out/candidate-daemon-build.txt"
-go test -mod=readonly -tags=inpinity_evm_candidate -count=1 -timeout 10m -v -run '^TestNativeEVMBuildCandidate$' ./app | tee "$out/candidate-test.log"
+go test -mod=readonly -tags=inpinity_evm_candidate -count=1 -timeout 10m -v -run '^TestNativeEVM(BuildCandidate|StoredContractCandidate)$' ./app | tee "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMBuildCandidate (' "$out/candidate-test.log"
+grep -Fq -- '--- PASS: TestNativeEVMStoredContractCandidate (' "$out/candidate-test.log"
 sha256sum -c "$out/candidate-module-pins.sha256"
 go list -mod=readonly -m -json all > "$out/candidate-modules-after.json"
 python3 scripts/evm_candidate_graph.py "$out/candidate-modules-after.json" "${graph_args[@]}" > "$out/candidate-graph-after.json"

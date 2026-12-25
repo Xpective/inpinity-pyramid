@@ -9,6 +9,7 @@ import (
  "testing"
 
  sdk "github.com/cosmos/cosmos-sdk/types"
+ storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
  authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
  "github.com/ethereum/go-ethereum/common"
  "github.com/ethereum/go-ethereum/core/state"
@@ -31,30 +32,45 @@ const nativeEVMCandidateChainID int64 = 31337
 const nativeEVMCandidateIntrinsic uint64 = 21000
 
 func authenticateEVMCandidate(a *App,ctx sdk.Context,raw []byte,expected sdk.AccAddress)(*ethtypes.Transaction,error){
+ return authenticateEVMCandidateProfile(a,ctx,raw,expected,false)
+}
+
+func authenticateEVMCandidateProfile(a *App,ctx sdk.Context,raw []byte,expected sdk.AccAddress,creation bool)(*ethtypes.Transaction,error){
  if ctx.ChainID()!=restoreChain||ctx.BlockHeight()<1||len(raw)==0||len(raw)>4096||len(expected)!=20||evmFixtureProtection(a,ctx,expected)!=""{return nil,fmt.Errorf("candidate scope")}
  var tx ethtypes.Transaction
  if e:=tx.UnmarshalBinary(raw);e!=nil{return nil,e}
  encoded,e:=tx.MarshalBinary()
  if e!=nil||!bytes.Equal(encoded,raw){return nil,fmt.Errorf("noncanonical transaction")}
  id:=big.NewInt(nativeEVMCandidateChainID)
- if tx.Type()!=ethtypes.DynamicFeeTxType||tx.ChainId().Cmp(id)!=0||tx.To()==nil||len(tx.Data())!=0||len(tx.AccessList())!=0||tx.Gas()<=nativeEVMCandidateIntrinsic||tx.Gas()>500000||tx.Value().Sign()<0||tx.Value().BitLen()>256{return nil,fmt.Errorf("candidate transaction profile")}
+ if tx.Type()!=ethtypes.DynamicFeeTxType||tx.ChainId().Cmp(id)!=0||(tx.To()==nil)!=creation||(!creation&&len(tx.Data())!=0)||len(tx.AccessList())!=0||tx.Gas()<=nativeEVMCandidateIntrinsic||tx.Gas()>500000||tx.Value().Sign()<0||tx.Value().BitLen()>256{return nil,fmt.Errorf("candidate transaction profile")}
  sender,e:=ethtypes.Sender(ethtypes.LatestSignerForChainID(id),&tx)
  if e!=nil||!bytes.Equal(sender.Bytes(),expected){return nil,fmt.Errorf("candidate signature")}
- recipient:=sdk.AccAddress(tx.To().Bytes())
- if recipient.Equals(expected)||evmFixtureProtection(a,ctx,recipient)!=""{return nil,fmt.Errorf("candidate protected recipient")}
+ if !creation{
+  recipient:=sdk.AccAddress(tx.To().Bytes())
+  if recipient.Equals(expected)||evmFixtureProtection(a,ctx,recipient)!=""{return nil,fmt.Errorf("candidate protected recipient")}
+ }
  account:=a.AuthKeeper.GetAccount(ctx,expected)
  if account==nil||account.GetSequence()!=tx.Nonce()||tx.Nonce()==^uint64(0){return nil,fmt.Errorf("candidate nonce")}
  return &tx,nil
 }
 
-func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress,code []byte)(bool,uint64,error){
+func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress,code []byte,stores ...*storetypes.KVStoreKey)(bool,uint64,error){
  tx,e:=authenticateEVMCandidate(a,ctx,raw,sender);if e!=nil{return false,0,e}
+ var initialSlot common.Hash
+ base:="1"
+ if len(stores)>1{return false,0,fmt.Errorf("candidate store scope")}
+ if len(stores)==1{
+  if stores[0]==nil||code!=nil{return false,0,fmt.Errorf("stored candidate requires authoritative code")}
+  code,initialSlot,e=readCandidateContract(ctx,stores[0],*tx.To());if e!=nil{return false,0,e}
+  base,e=candidateStoredBaseFee(ctx,stores[0]);if e!=nil{return false,0,e}
+ }
+ basePrice,_:=new(big.Int).SetString(base,10)
  // Explicit test-only code allowlist, not contract deployment. Both
  // programs store 42, then STOP or REVERT.
  successCode:=[]byte{0x60,42,0x60,0,0x55,0}
  revertCode:=[]byte{0x60,42,0x60,0,0x55,0x60,0,0x60,0,0xfd}
  if !bytes.Equal(code,successCode)&&!bytes.Equal(code,revertCode){return false,0,fmt.Errorf("candidate bytecode scope")}
- q,e:=monetary.ReviewEVMDynamicFee(tx.Gas(),tx.Gas(),tx.GasFeeCap().String(),tx.GasTipCap().String(),"1");if e!=nil{return false,0,e}
+ q,e:=monetary.ReviewEVMDynamicFee(tx.Gas(),tx.Gas(),tx.GasFeeCap().String(),tx.GasTipCap().String(),base);if e!=nil{return false,0,e}
  max,_:=new(big.Int).SetString(q.Maximum,10)
  price,_:=new(big.Int).SetString(q.EffectivePrice,10)
  owner,contract:=common.BytesToAddress(sender),*tx.To()
@@ -67,6 +83,7 @@ func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress
  db.SetBalance(owner,uint256.MustFromBig(new(big.Int).Sub(start,max)),tracing.BalanceChangeUnspecified)
  db.SetBalance(contract,uint256.MustFromBig(held),tracing.BalanceChangeUnspecified)
  db.SetCode(contract,code,tracing.CodeChangeUnspecified)
+ if initialSlot!=(common.Hash{}){db.SetState(contract,common.Hash{},initialSlot)}
  config:=*params.AllDevChainProtocolChanges
  config.ChainID=big.NewInt(nativeEVMCandidateChainID)
  trace:=[]monetary.EVMNativeTransfer{}
@@ -76,12 +93,12 @@ func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress
   }
  }}
  gas:=tx.Gas()-nativeEVMCandidateIntrinsic
- _,left,vmErr:=runtime.Call(contract,nil,&runtime.Config{Origin:owner,State:db,ChainConfig:&config,BlockNumber:big.NewInt(ctx.BlockHeight()),Time:uint64(ctx.BlockTime().Unix()),GasLimit:gas,GasPrice:price,BaseFee:big.NewInt(1),Value:tx.Value(),EVMConfig:vm.Config{Tracer:hooks}})
+ _,left,vmErr:=runtime.Call(contract,nil,&runtime.Config{Origin:owner,State:db,ChainConfig:&config,BlockNumber:big.NewInt(ctx.BlockHeight()),Time:uint64(ctx.BlockTime().Unix()),GasLimit:gas,GasPrice:price,BaseFee:basePrice,Value:tx.Value(),EVMConfig:vm.Config{Tracer:hooks}})
  if left>gas{return false,0,fmt.Errorf("candidate gas bound")}
  reverted:=vmErr==vm.ErrExecutionReverted
  if vmErr!=nil&&!reverted{return false,0,vmErr}
  used:=tx.Gas()-left
- q,e=monetary.ReviewEVMDynamicFee(tx.Gas(),used,tx.GasFeeCap().String(),tx.GasTipCap().String(),"1");if e!=nil{return false,0,e}
+ q,e=monetary.ReviewEVMDynamicFee(tx.Gas(),used,tx.GasFeeCap().String(),tx.GasTipCap().String(),base);if e!=nil{return false,0,e}
  unused,_:=new(big.Int).SetString(q.Unused,10)
  finalOwner:=new(big.Int).Add(db.GetBalance(owner).ToBig(),unused)
  finalContract:=db.GetBalance(contract).ToBig()
@@ -89,7 +106,7 @@ func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress
  // code/storage and authenticating general VM traces remain separate.
  slot:=db.GetState(contract,common.Hash{})
  if reverted{
-  if slot!=(common.Hash{}){return false,0,fmt.Errorf("candidate storage revert")}
+  if slot!=initialSlot{return false,0,fmt.Errorf("candidate storage revert")}
   trace=nil
  }else if slot!=common.BytesToHash([]byte{42}){return false,0,fmt.Errorf("candidate storage effect")}
  targets:=[]evmFixtureTarget{{sender,finalOwner.String()},{sdk.AccAddress(contract.Bytes()),finalContract.String()}}
@@ -101,13 +118,14 @@ func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress
  if account==nil||account.GetSequence()!=tx.Nonce(){return false,0,fmt.Errorf("candidate changed nonce")}
  if e=account.SetSequence(tx.Nonce()+1);e!=nil{return false,0,e}
  a.AuthKeeper.SetAccount(cache,account)
+ if len(stores)==1&&!reverted{cache.KVStore(stores[0]).Set(candidateContractKey(2,contract),slot.Bytes())}
  if a.BankKeeper.GetBalance(cache,sender,lock.NativeDenom).Amount.String()!=finalOwner.String()||
   a.BankKeeper.GetBalance(cache,sdk.AccAddress(contract.Bytes()),lock.NativeDenom).Amount.String()!=finalContract.String(){return false,0,fmt.Errorf("candidate final balance")}
  write();return reverted,used,nil
 }
 
 func TestNativeEVMBuildCandidate(t *testing.T){
- runNativeCitizenCustodyBankFixture(t,func(t *testing.T,a *App,parent sdk.Context,funder sdk.AccAddress){
+ runNativeCitizenCustodyBankFixture(t,func(t *testing.T,a *App,parent sdk.Context,funder sdk.AccAddress,_ *storetypes.KVStoreKey){
   c,_:=parent.CacheContext()
   key,e:=crypto.GenerateKey();require.NoError(t,e)
   from:=crypto.PubkeyToAddress(key.PublicKey)

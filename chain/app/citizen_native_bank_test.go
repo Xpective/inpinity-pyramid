@@ -52,10 +52,11 @@ func TestNativeCitizenCustodyBankFixture(t *testing.T){
  runNativeCitizenCustodyBankFixture(t,nil)
 }
 
-func runNativeCitizenCustodyBankFixture(t *testing.T, candidate func(*testing.T,*App,sdk.Context,sdk.AccAddress)){
+func runNativeCitizenCustodyBankFixture(t *testing.T, candidate func(*testing.T,*App,sdk.Context,sdk.AccAddress,*storetypes.KVStoreKey)){
  db:=dbm.NewMemDB();defer db.Close()
  key:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
- a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key)})
+ contractKey:=storetypes.NewKVStoreKey("evm_contract_candidate_fixture")
+ a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key);if candidate!=nil{b.MountStores(contractKey)}})
  cfg:=simtestutil.DefaultStartUpConfig();defer cfg.DB.Close()
  vals,e:=cfg.ValidatorSet();require.NoError(t,e)
  pk,peerKey:=secp256k1.GenPrivKey(),secp256k1.GenPrivKey()
@@ -109,7 +110,7 @@ func runNativeCitizenCustodyBankFixture(t *testing.T, candidate func(*testing.T,
  resolved,found,e:=k.ReviewNativeVaultOwner(ctx,vault);require.NoError(t,e);require.True(t,found);require.Equal(t,owner,resolved)
  _,found,e=k.ReviewNativeVaultOwner(ctx,escrow.NativeVault(peer));require.NoError(t,e);require.False(t,found)
  checkEVMFixtureBalances(t,a,ctx,owner,peer,vault)
- if candidate!=nil{candidate(t,a,ctx,owner)}
+ if candidate!=nil{candidate(t,a,ctx,owner,contractKey)}
  // Sequential reservations use the existing journal and actual bank in
  // a shared outer cache. The first deposit consumes the last free principal;
  // a duplicate or another unfunded deposit cannot reserve it again.
