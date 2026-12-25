@@ -47,10 +47,44 @@ Danach [Explorer](http://127.0.0.1:8001/explorer/) oder [Bildgenerator](http://1
 
 Die Bereitschaftsprüfung zeigt die RPC-Höhe und prüft die drei Studio-Optionen. Sobald die Chain synchronisiert ist, kann der ausführlichere [Systemtest](explorer/LOCAL_CHECK.md) mit `python3 -B chain/explorer/local_check.py --port 8001 --wait 120` folgen.
 
+
+### Synchronisieren, alle lokalen Studio-Optionen starten und prüfen
+
+Im vorhandenen Git-Checkout (keine neue Genesis, kein Reset). Bei lokalen Änderungen oder einem abweichenden Branch abbrechen und diese zuerst prüfen. Der Block startet nur nach erfolgreichem Fast-forward; keine automatischen Stashes oder Force-Pulls.
+
+```bash
+(
+  set -e
+  cd "$HOME/Desktop/inpinity-pyramid-main"
+  git status --short
+  test "$(git branch --show-current)" = main
+  test -z "$(git status --porcelain)"
+  git fetch origin main
+  git merge-base --is-ancestor HEAD origin/main
+  ./chain/scripts/stop_explorer.sh
+  ./chain/scripts/stop_testchain.sh
+  git merge --ff-only origin/main
+  git log -1 --oneline
+  ./chain/scripts/start_testchain.sh
+  ./chain/scripts/start_explorer.sh --enable-visual-memory
+  ./chain/scripts/status_testchain.sh
+)
+```
+
+Das Bildgedächtnis ist bewusst explizit aktiviert; es speichert lokale Bildbeschreibungen und geprüfte Notizen, nicht die Originalbilder. Die vier Studio-Optionen werden danach getrennt geprüft:
+
+```bash
+cd "$HOME/Desktop/inpinity-pyramid-main"
+python3 -B chain/explorer/module_check.py --require-visual
+python3 -B chain/explorer/local_check.py --port 8001 --wait 120
+```
+
+Der Modulcheck liest die im SDK-Zustand gespeicherte Modulversionsliste über die lokale REST-API und prüft die Chain-ID über RPC und REST. Er ist kein vollständiger Funktionstest aller Module. Native Monetary-/EVM- und Citizen-Fixtures, externe Beweise und andere Review-Module bleiben separate Prüfprofile. Keine pauschale Aktivierung auf dem bestehenden Home. Kein automatischer Zugriff auf das MacBook aus GitHub.
+
 ### Verzeichnisse und Schutz vor Fehlstarts
 
 - Voraussetzungen sind Bash, Python 3.10 oder neuer, ps, lsof und für den ersten Node-Build die zum bestehenden `chain/go.mod` passende Go-Toolchain.
-- Der erste Node-Start baut `./cmd/chaind` mit `go build -mod=readonly` in `$HOME/.inpinity-local/bin/chaind`. Das Programm wird bei weiteren Starts wiederverwendet. Nach Go-Codeänderungen bei gestopptem Node gezielt neu bauen. Ein Git-Pull aktualisiert die Binärdatei nicht automatisch.
+- Der erste Node-Start baut `./cmd/chaind` mit `go build -mod=readonly` in `$HOME/.inpinity-local/bin/chaind`. Bei jedem Start eines gestoppten Nodes baut das Skript die aktuelle Quellbasis erneut; ein bereits laufender Prozess wird nicht ersetzt. Ein Git-Pull aktualisiert die Binärdatei nicht automatisch.
 - Nur das vorhandene Home `$HOME/inpinity-genesis-validation-1` wird verwendet. Der Start prüft Chain-ID, Slotzahl, Reihen, Genesis-Root, vorhandene Konfiguration, Schlüsseldateien, drei bestehende Standard-Datenbankverzeichnisse und einen positiven Validatorstand. Diese Vorprüfung ersetzt keine vollständige Datenbankprüfung. Abweichende DB-Backends oder Pfade müssen gesondert geprüft werden. Keine leeren Ersatzdateien anlegen.
 - Alle fünf Diensteingänge binden lokal an 127.0.0.1. Die Chain nutzt 26657, 26656, 1317 und 9090. Der Explorer nutzt 8001. Ein belegter Port oder ein bereits laufender Node mit demselben Home verhindert den Start einer weiteren Instanz. Niemals eine Kopie des Validators parallel starten.
 - Prozessinformationen, Verwaltungssperre und Logs liegen privat unter `$HOME/.inpinity-local/`. Die Skripte prüfen vor SIGINT die gespeicherte Prozessidentität und den Portinhaber. Sie übernehmen keine fremden oder manuell gestarteten Prozesse. Bei Zeitüberschreitung zuerst Status und Logs prüfen. Es gibt keinen erzwungenen Stopp, Reset oder automatischen Neustart.

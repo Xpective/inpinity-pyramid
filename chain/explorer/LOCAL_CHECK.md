@@ -27,3 +27,5 @@ draft Merkle reference, initial digits and synchronization state. It is not a
 state proof, an export/import or restore test, or a multi-validator attestation.
 No writes, secrets, private ledger content or full AI reports are exported.
 The tests use synthetic fixtures, not the user's local AI databases.
+
+After the managed start with explicit visual memory opt-in, run `python3 -B chain/explorer/module_check.py --require-visual` from the repository root. This checks the expected local RPC/REST network, SDK version inventory and all four Studio flags. It is not a module execution proof or production authorization. See [Mac synchronization](../readme.md#synchronisieren-alle-lokalen-studio-optionen-starten-und-prüfen).

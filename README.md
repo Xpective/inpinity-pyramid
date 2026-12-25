@@ -10,6 +10,10 @@ Entwicklung direkt auf `main` unter `chain/`, je Batch drei Verbesserungen, Test
 
 Batch-00-Nachprüfung (25.12.2026), geprüfter Head `0af18a6d89795eeaec22f5f363260c1aaf00cbdf`: sechs Commits seit b676e39, keine neuen Produktionsfreigaben. Repository-Checks 51757706390: 4/4 Jobs erfolgreich, Go-CI 51757706406: 4/6 erfolgreich, zwei laufend beim Abruf. LP-Code-Revision 1e4f6fc: Repository-Checks 51758073332 4/4, Go-CI 51758073339 3/6 erfolgreich. Head 51758274752: 3/4 erfolgreich, 51758274709: alle sechs noch offen beim letzten Abruf. Kein fehlgeschlagener Job in diesen Stichproben, keine vollständige Head-Abnahme. LP-Verwahrung ist kein Entnahmeschutz; Reward-Review ist kein finanzierter Anspruch. Details im verlinkten Produktionsaudit. Batch 01 bleibt bis zur vollständigen CI-Abnahme offen.
 
+## Lokaler Mac-Test
+
+[Git-Synchronisierung, Node-/Explorer-Start und Modulcheck](chain/readme.md#synchronisieren-alle-lokalen-studio-optionen-starten-und-prüfen). Der Modulcheck beobachtet lokale SDK-Versionen und Studio-Flags, keine Produktionsfreigabe.
+
 ## Stand vom 20. Dezember 2026
 
 [Projektbericht](docs/PROJECT_STATUS_2026-12-20.md) · [Ideen und Abnahmen](docs/PROJECT_STATUS_2026-12-20.md#ideen) · [Node anhalten](docs/PROJECT_STATUS_2026-12-20.md#betrieb) · [Dokumentationsverzeichnis](docs/DOCUMENTATION_INDEX.md)
