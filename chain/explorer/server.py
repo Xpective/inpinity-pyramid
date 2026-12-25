@@ -23,6 +23,7 @@ import transaction_observation
 import native_observation
 import evm_candidate_observation
 import native_validator_monitor
+import module_check
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -76,6 +77,8 @@ STATIC = {
     "/explorer/mathematical-knowledge.js": ("chain/explorer/mathematical-knowledge.js", "text/javascript; charset=utf-8"),
     "/explorer/validator-monitor.html": ("chain/explorer/validator-monitor.html", "text/html; charset=utf-8"),
     "/explorer/validator-monitor.js": ("chain/explorer/validator-monitor.js", "text/javascript; charset=utf-8"),
+    "/explorer/module-health.html": ("chain/explorer/module-health.html", "text/html; charset=utf-8"),
+    "/explorer/module-health.js": ("chain/explorer/module-health.js", "text/javascript; charset=utf-8"),
     "/explorer/mainnet-readiness.html": ("chain/explorer/mainnet-readiness.html", "text/html; charset=utf-8"),
     "/explorer/mainnet-readiness.js": ("chain/explorer/mainnet-readiness.js", "text/javascript; charset=utf-8"),
     "/explorer/research-center.html": ("chain/explorer/research-center.html", "text/html; charset=utf-8"),
@@ -195,6 +198,23 @@ class Handler(BaseHTTPRequestHandler):
             return
         if path == "/api/v1/local-validator-monitor":
             self.reply_json(200,native_validator_monitor.inspect(verifier=self.server.validator_verifier));return
+        if path == "/api/v1/module-health":
+            def read_module(port, route):
+                if (port, route) == (8001, "/api/v1/ai/studio"):
+                    return {"coach": self.server.word_coach_enabled,
+                            "visual": self.server.visual_memory_enabled,
+                            "research": self.server.research_review_enabled,
+                            "inbox": self.server.answer_inbox is not None}
+                return self.server.reader(port, route)
+            try:
+                report = module_check.review(read_module, require_enabled=False)
+                # Preserve uint64 versions exactly in the browser.
+                report["sdk_module_versions"] = {k: str(v) for k, v in report["sdk_module_versions"].items()}
+                report["observed_height"] = str(report["observed_height"])
+                self.reply_json(200, report)
+            except (OSError, EOFError, ValueError, TypeError, KeyError, AttributeError, http.client.HTTPException):
+                self.reply_json(503, {"error": "local module observations unavailable"})
+            return
         if path == "/api/v1/mainnet-readiness":
             try:self.reply_json(200,mainnet_readiness.inspect(self.server.root))
             except (OSError,ValueError,TypeError,KeyError,UnicodeError,subprocess.SubprocessError):self.reply_json(503,{"error":"local readiness review unavailable"})

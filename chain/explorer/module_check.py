@@ -31,7 +31,7 @@ def get(port, route):
         conn.close()
 
 
-def review(read=get, require_visual=False):
+def review(read=get, require_visual=False, *, require_enabled=True):
     status = read(26657, "/status")["result"]
     if status["node_info"]["network"] != CHAIN:
         raise ValueError("unexpected local chain")
@@ -60,7 +60,7 @@ def review(read=get, require_visual=False):
     if any(type(flags.get(name)) is not bool for name in STUDIO):
         raise ValueError("invalid Studio flags")
     expected = STUDIO if require_visual else STUDIO[:3]
-    if any(not flags[name] for name in expected):
+    if require_enabled and any(not flags[name] for name in expected):
         raise ValueError("requested Studio flags not enabled")
     return {"chain_id": CHAIN, "observed_height": height,
             "sdk_module_versions": dict(sorted(versions.items())),

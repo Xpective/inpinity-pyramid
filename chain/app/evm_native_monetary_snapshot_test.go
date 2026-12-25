@@ -199,6 +199,14 @@ func runNativeMonetarySnapshotCandidate(t *testing.T,upgrade bool){
    }
    charge:=a.BankKeeper.GetBalance(migrated,fee,lock.NativeDenom).Amount.Sub(chargeBefore).String()
    require.NoError(t,monetary.ReviewEVMNativeConservation(bankBefore,candidateDeliveryInventory(a,migrated),[]monetary.EVMNativeTransfer{{From:common.Bytes2Hex(sender),To:common.Bytes2Hex(fee),Amount:charge}}))
+   // Shadow the existing full oracle with the incremental reviewer. Keep
+   // the full before/after inventory and real Citizen claims as the truth.
+   index,e:=monetary.NewNativeCustodyReviewIndex(bankBefore,claims);require.NoError(t,e)
+   afterBank:=candidateDeliveryInventory(a,migrated)
+   touched:=map[string]string{}
+   for _,id:=range []string{common.Bytes2Hex(sender),common.Bytes2Hex(fee)}{v:=afterBank.Balances[id];if v==""{v="0"};touched[id]=v}
+   require.NoError(t,index.ApplyTransfers(afterBank.Supply,[]monetary.EVMNativeTransfer{{From:common.Bytes2Hex(sender),To:common.Bytes2Hex(fee),Amount:charge}},touched))
+   require.NoError(t,index.Reconcile(afterBank,claims))
    require.Equal(t,escrow.NativeDeposit(),a.BankKeeper.GetBalance(migrated,escrow.NativeVault(owner),lock.NativeDenom))
    expectedGas,e=readCandidateBlockGas(migrated,key);require.NoError(t,e);gasHeight=upgradeHeight
    step(snapshotHeight)

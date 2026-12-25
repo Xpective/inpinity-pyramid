@@ -32,6 +32,7 @@ on:
       - 'chain/offchain/monetary/evm_storage_journal*.go'
       - 'chain/offchain/monetary/evm_upgrade_plan*.go'
       - 'chain/offchain/monetary/evm_runtime_budget*.go'
+      - 'chain/offchain/monetary/native_custody_incremental*.go'
       - 'chain/app/native_network_review_test.go'
       - 'chain/x/monetary/keeper/evm_candidate_proof.go'
       - 'chain/x/monetary/keeper/evm_migration_boundary.go'

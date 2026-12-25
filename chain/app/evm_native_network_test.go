@@ -508,12 +508,12 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
    first,e:=rpc.Commit(ctx,&h);require.NoError(t,e)
    next,e:=rpc.Commit(ctx,&following);require.NoError(t,e)
    for _,sh:=range []cmttypes.SignedHeader{first.SignedHeader,next.SignedHeader}{
-    require.NoError(t,sh.ValidateBasic(chain));require.Equal(t,vals.Hash(),sh.ValidatorsHash);require.Equal(t,vals.Hash(),sh.NextValidatorsHash)
+    require.NoError(t,sh.ValidateBasic(chain));require.True(t,bytes.Equal(vals.Hash(),sh.ValidatorsHash));require.True(t,bytes.Equal(vals.Hash(),sh.NextValidatorsHash));require.True(t,bytes.Equal(sh.Hash(),sh.Commit.BlockID.Hash))
     require.NoError(t,vals.VerifyCommit(chain,sh.Commit.BlockID,sh.Height,sh.Commit))
    }
    require.Equal(t,h,first.SignedHeader.Height);require.Equal(t,following,next.SignedHeader.Height)
    require.True(t,next.SignedHeader.LastBlockID.Equals(first.SignedHeader.Commit.BlockID))
-   require.Equal(t,first.SignedHeader.Commit.Hash(),next.SignedHeader.LastCommitHash)
+   require.True(t,bytes.Equal(first.SignedHeader.Commit.Hash(),next.SignedHeader.LastCommitHash))
    root:=next.SignedHeader.AppHash
    read:=func(store string,key []byte)money.MonetaryStateValue{
     q,e:=rpc.ABCIQueryWithOptions(ctx,"/store/"+store+"/key",key,cmtclient.ABCIQueryOptions{Height:h,Prove:true});require.NoError(t,e);require.Zero(t,q.Response.Code,q.Response.Log);require.Equal(t,h,q.Response.Height);require.Equal(t,key,q.Response.Key)

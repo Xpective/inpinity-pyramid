@@ -40,6 +40,27 @@ class BridgeTests(unittest.TestCase):
         finally:
             c.close()
 
+    def test_module_health_reports_versions_and_disabled_flags(self):
+        from module_check import CHAIN, REQUIRED
+        def reader(port, path):
+            self.calls.append((port, path))
+            return {
+                (26657, "/status"): {"result": {"node_info": {"network": CHAIN}, "sync_info": {"latest_block_height": "10", "catching_up": False}}},
+                (1317, "/cosmos/base/tendermint/v1beta1/node_info"): {"default_node_info": {"network": CHAIN}},
+                (1317, "/cosmos/upgrade/v1beta1/module_versions"): {"module_versions": [{"name": k, "version": "1"} for k in sorted(REQUIRED)]},
+            }[port, path]
+        self.server.reader = reader
+        status, body, _ = self.request("/api/v1/module-health")
+        self.assertEqual(status, 200)
+        report = json.loads(body)
+        self.assertFalse(report["production_authorized"])
+        self.assertEqual(report["observed_height"], "10")
+        self.assertEqual(report["sdk_module_versions"]["bank"], "1")
+        self.assertFalse(report["studio_flags"]["visual"])
+        self.assertEqual(len(self.calls), 3)
+        self.server.reader = lambda *_: {}
+        self.assertEqual(self.request("/api/v1/module-health")[0], 503)
+
     def test_evm_receipt_disabled_by_default(self):
         status, body, _ = self.request("/api/v1/native/evm/receipt")
         self.assertEqual(status, 503)
