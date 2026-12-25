@@ -23,6 +23,7 @@ import(
  authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
  banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
  "github.com/stretchr/testify/require"
+ "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
  access "github.com/xpective/inpinity-pyramid/chain/x/creator/policy"
@@ -387,7 +388,37 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  denyCitizen(24,nova);checkCitizen(false,1);absent(novaIntent)
  deposit:=&MsgLockNativeCitizen{Owner:owner.String()}
  refund:=&MsgReleaseCitizen{Owner:owner.String()}
+ // Compare real committed BankKeeper inventories and all Citizen
+ // liabilities across signed Creator transactions. The digest covers
+ // this selected owner's escrow history, not the entire Creator store.
+ captureCustody:=func()(monetary.NativeCheckpointReview,string){
+  t.Helper()
+  ctx:=view()
+  commit:=a.LastCommitID()
+  require.Equal(t,ctx.BlockHeight(),commit.Version)
+  id:=monetary.NativeCheckpointIdentity{ChainID:ctx.ChainID(),GenesisHash:cfg.GenesisHash,StateHeight:commit.Version,AppHash:hex.EncodeToString(commit.Hash)}
+  inventory:=monetary.EVMNativeSnapshot{Supply:a.BankKeeper.GetSupply(ctx,lock.NativeDenom).Amount.String(),Balances:map[string]string{}}
+  a.BankKeeper.IterateAllBalances(ctx,func(addr sdk.AccAddress,coin sdk.Coin)bool{
+   if coin.Denom==lock.NativeDenom&&coin.Amount.IsPositive(){inventory.Balances[hex.EncodeToString(addr)]=coin.Amount.String()}
+   return false
+  })
+  rows,err:=deposits.ReviewNativeLiabilities(ctx,nil);require.NoError(t,err)
+  historyPin:=sha256.Sum256(ctx.KVStore(deposits.Key).Get(owner))
+  state:=monetary.NativePrecompileSnapshot{Bank:inventory,Claims:rows,ModuleStateHash:hex.EncodeToString(historyPin[:])}
+  point:=monetary.NativeCheckpointReview{BankIdentity:id,ClaimsIdentity:id,State:state}
+  digest,err:=monetary.NativeCheckpointPin(point);require.NoError(t,err)
+  return point,digest
+ }
+ who:=hex.EncodeToString(owner)
+ obligation:=monetary.NativeCustodyClaim{ID:"citizen/"+who,Module:"citizen",Owner:who,Custody:hex.EncodeToString(vault),Units:principal.Amount.String()}
+ beforeLock,lockPin:=captureCustody()
  success(25,tx(deposit));checkCitizen(true,1)
+ lockedPoint,lockedPin:=captureCustody()
+ require.NoError(t,monetary.ReviewNativePrincipalStep(beforeLock,lockedPoint,lockPin,lockedPin,obligation,1))
+ require.Error(t,monetary.ReviewNativePrincipalStep(beforeLock,lockedPoint,lockPin,lockedPin,obligation,0))
+ short:=lockedPoint.State.Bank
+ short.Balances=map[string]string{obligation.Owner:native(691).Amount.String(),obligation.Custody:principal.Amount.SubRaw(1).String(),hex.EncodeToString(peer):native(311).Amount.String()}
+ require.ErrorContains(t,monetary.ReviewNativeCustodyCoverage(short,lockedPoint.State.Claims),"combined custody underfunded")
  matureAt:=last.Add(time.Duration(lock.Year)*time.Second)
  shift=time.Duration(lock.Year)*time.Second-2*time.Second
  denyCitizen(26,nova);require.Equal(t,matureAt.Add(-time.Second),last)
@@ -407,11 +438,19 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  require.Len(t,nr.Funding.Citizen.History.Events,1)
  // A refund preceding a third launch in the same SDK transaction must
  // invalidate current qualification and roll the refund back too.
+ priorFailure,priorFailurePin:=captureCustody()
  mixed:=step(28,tx(refund,orbit))[0]
  require.NotZero(t,mixed.Code);require.Contains(t,mixed.Log,"native citizen not mature or underfunded")
  checkCitizen(true,2);absent(orbitIntent)
  _,e=deposits.Eligible(view(),owner);require.NoError(t,e)
+ rolledBack,rollbackPin:=captureCustody()
+ require.NoError(t,monetary.ReviewNativePrincipalStep(priorFailure,rolledBack,priorFailurePin,rollbackPin,obligation,0))
+ require.Error(t,monetary.ReviewNativePrincipalStep(priorFailure,rolledBack,priorFailurePin,rollbackPin,obligation,-1))
  success(29,tx(refund));checkCitizen(false,2)
+ refunded,refundPin:=captureCustody()
+ require.NoError(t,monetary.ReviewNativePrincipalStep(rolledBack,refunded,rollbackPin,refundPin,obligation,-1))
+ require.Error(t,monetary.ReviewNativePrincipalStep(priorFailure,refunded,priorFailurePin,refundPin,obligation,-1))
+ t.Log("Committed Citizen custody reconciled across signed lock, failed refund-plus-launch and refund")
  denyCitizen(30,orbit);checkCitizen(false,2);absent(orbitIntent)
  success(31,tx(deposit));checkCitizen(true,2)
  denyCitizen(32,orbit);checkCitizen(true,2);absent(orbitIntent)
