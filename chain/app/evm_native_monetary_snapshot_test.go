@@ -207,6 +207,20 @@ func runNativeMonetarySnapshotCandidate(t *testing.T,upgrade bool){
    for _,id:=range []string{common.Bytes2Hex(sender),common.Bytes2Hex(fee)}{v:=afterBank.Balances[id];if v==""{v="0"};touched[id]=v}
    require.NoError(t,index.ApplyTransfers(afterBank.Supply,[]monetary.EVMNativeTransfer{{From:common.Bytes2Hex(sender),To:common.Bytes2Hex(fee),Amount:charge}},touched))
    require.NoError(t,index.Reconcile(afterBank,claims))
+   // Persist and reopen a bounded diagnostic segment using the actual
+   // migration checkpoint and the observed fee delta. Pins here are
+   // local test evidence, not an independently authenticated quorum.
+   _,modulePin,e:=ledger.ExportStore(migrated);require.NoError(t,e)
+   checkpoint:=monetary.NativeCheckpointIdentity{ChainID:nativeReleaseNetwork,GenesisHash:reviewSHA(genesis),AppHash:common.Bytes2Hex(a.LastCommitID().Hash),StateHeight:upgradeHeight}
+   initialReview:=monetary.NativeCheckpointReview{BankIdentity:checkpoint,ClaimsIdentity:checkpoint,State:monetary.NativePrecompileSnapshot{Bank:bankBefore,Claims:claims,ModuleStateHash:modulePin}}
+   initialPin,e:=monetary.NativeCheckpointPin(initialReview);require.NoError(t,e)
+   entry:=monetary.NativeInvariantEntry{Sequence:1,Previous:initialPin,Supply:afterBank.Supply,Transfers:[]monetary.EVMNativeTransfer{{From:common.Bytes2Hex(sender),To:common.Bytes2Hex(fee),Amount:charge}},Observed:touched}
+   head,e:=monetary.NativeInvariantEntryPin(entry);require.NoError(t,e)
+   journal:=monetary.NativeInvariantJournal{Initial:initialReview,Entries:[]monetary.NativeInvariantEntry{entry}}
+   dir:=t.TempDir();require.NoError(t,os.Chmod(dir,0700));path:=filepath.Join(dir,"custody-invariant.json")
+   require.NoError(t,monetary.SaveNativeInvariantJournal(path,journal,checkpoint,initialPin,head,afterBank,claims))
+   reopened,e:=monetary.OpenNativeInvariantJournal(path,checkpoint,initialPin,head);require.NoError(t,e)
+   require.NoError(t,reopened.Reconcile(afterBank,claims))
    require.Equal(t,escrow.NativeDeposit(),a.BankKeeper.GetBalance(migrated,escrow.NativeVault(owner),lock.NativeDenom))
    expectedGas,e=readCandidateBlockGas(migrated,key);require.NoError(t,e);gasHeight=upgradeHeight
    step(snapshotHeight)
@@ -243,6 +257,14 @@ func runNativeMonetarySnapshotCandidate(t *testing.T,upgrade bool){
    claims,e:=k.ReviewNativeLiabilities(ctx,nil);require.NoError(t,e);require.Equal(t,expectedClaims,claims)
    require.Equal(t,escrow.NativeDeposit(),a.BankKeeper.GetBalance(ctx,escrow.NativeVault(owner),lock.NativeDenom))
    require.NoError(t,monetary.ReviewNativeCustodyCoverage(candidateDeliveryInventory(a,ctx),claims))
+   // Two actual owning keepers, on the same restored local committed root.
+   // Rarity has no active reservation in this fixture; do not infer a
+   // claim from the reserve alone or invent Creator/Vault/LP obligations.
+   rarityClaims,e:=ledger.ReviewRarityLiabilities(ctx);require.NoError(t,e);require.Empty(t,rarityClaims)
+   claims,e=k.ReviewNativeLiabilities(ctx,rarityClaims);require.NoError(t,e)
+   identity:=monetary.NativeCheckpointIdentity{ChainID:nativeReleaseNetwork,GenesisHash:reviewSHA(genesis),AppHash:common.Bytes2Hex(root),StateHeight:snapshotHeight}
+   combined,e:=monetary.ComposeNativeCustodyReview(candidateDeliveryInventory(a,ctx),identity,[]string{"citizen","rarity"},[]monetary.NativeCustodySource{{Identity:identity,Module:"citizen",Claims:claims},{Identity:identity,Module:"rarity",Claims:rarityClaims}})
+   require.NoError(t,e);require.Equal(t,expectedClaims,combined)
   }
   for i,addr:=range contracts{
    code,first,e:=readCandidateContract(ctx,key,addr);require.NoError(t,e);require.Equal(t,candidateMultiRuntime(i==1),code)

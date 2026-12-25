@@ -1,0 +1,49 @@
+package monetary
+
+import(
+ "bytes"
+ "encoding/json"
+ "fmt"
+ "io"
+ "os"
+ "path/filepath"
+)
+
+// SaveNativeInvariantJournal persists a new immutable review segment only.
+// The independently supplied final observation must match reconstructed
+// state. No file IO is used by consensus; no existing archive is replaced.
+func SaveNativeInvariantJournal(path string,j NativeInvariantJournal,identity NativeCheckpointIdentity,initialPin,head string,final EVMNativeSnapshot,claims []NativeCustodyClaim)error{
+ x,e:=ReplayNativeInvariantJournal(j,identity,initialPin,head);if e!=nil{return e}
+ if e=x.Reconcile(final,claims);e!=nil{return e}
+ raw,e:=json.Marshal(j);if e!=nil{return e}
+ if len(raw)>NativeInvariantJournalBytes{return fmt.Errorf("invariant archive size")}
+ dir:=filepath.Dir(path)
+ info,e:=os.Lstat(dir);if e!=nil{return e}
+ if !info.IsDir()||info.Mode().Perm()&0077!=0{return fmt.Errorf("private invariant directory required")}
+ f,e:=os.CreateTemp(dir,".invariant-");if e!=nil{return e}
+ tmp:=f.Name();defer os.Remove(tmp);defer f.Close()
+ if n,e:=f.Write(raw);e!=nil{return e}else if n!=len(raw){return io.ErrShortWrite}
+ if e=f.Sync();e!=nil{return e};if e=f.Close();e!=nil{return e}
+ if e=os.Link(tmp,path);e!=nil{return e}
+ d,e:=os.Open(dir);if e!=nil{return e};defer d.Close()
+ return d.Sync()
+}
+
+// OpenNativeInvariantJournal rejects noncanonical, oversized, substituted
+// or incomplete segments. Protected local directory and external pins are
+// required; this is not protection against a malicious local administrator.
+func OpenNativeInvariantJournal(path string,identity NativeCheckpointIdentity,initialPin,head string)(*NativeCustodyReviewIndex,error){
+ dir,e:=os.Lstat(filepath.Dir(path));if e!=nil{return nil,e}
+ if !dir.IsDir()||dir.Mode().Perm()&0077!=0{return nil,fmt.Errorf("private invariant directory required")}
+ info,e:=os.Lstat(path);if e!=nil{return nil,e}
+ if !info.Mode().IsRegular()||info.Mode().Perm()&0077!=0||info.Size()<1||info.Size()>NativeInvariantJournalBytes{return nil,fmt.Errorf("invariant archive profile")}
+ f,e:=os.Open(path);if e!=nil{return nil,e};defer f.Close()
+ actual,e:=f.Stat();if e!=nil{return nil,e}
+ if !os.SameFile(info,actual)||!actual.Mode().IsRegular()||actual.Mode().Perm()&0077!=0{return nil,fmt.Errorf("invariant archive changed")}
+ raw,e:=io.ReadAll(io.LimitReader(f,NativeInvariantJournalBytes+1));if e!=nil{return nil,e}
+ if len(raw)>NativeInvariantJournalBytes||int64(len(raw))!=info.Size(){return nil,fmt.Errorf("invariant archive size")}
+ var j NativeInvariantJournal
+ if e=json.Unmarshal(raw,&j);e!=nil{return nil,e}
+ canonical,e:=json.Marshal(j);if e!=nil||!bytes.Equal(raw,canonical){return nil,fmt.Errorf("noncanonical invariant archive")}
+ return ReplayNativeInvariantJournal(j,identity,initialPin,head)
+}

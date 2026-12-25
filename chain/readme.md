@@ -205,3 +205,6 @@ Produktions-Genesis Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore, u
 
 
 **2026-12-25 Mac regression and module health:** operator reported all regular Go tests and no vet errors at 4f6f9bab52cd0061d6b556b8519e52348e2957d6. New read-only [Module Health](explorer/module-health.html) page shows SDK version entries and Studio flags, with no production authorization. Native migration rehearsal reached height 92; equal hash bytes failed a Go type-sensitive assertion, now corrected. Added combined custody source review and a fixed-claims incremental transfer diagnostic alongside full reconciliation. New CI pending; no new runtime activation.
+
+
+**2026-12-25 invariant recovery:** predecessor de5dc6a passed 12/12 native EVM tests, scheduled four-validator Monetary migration at height 90 and independent boundary review (Actions 51817481173). Added bounded persistent diagnostic journal with full reconciliation, real Rarity keeper liability reader plus restored Citizen/Rarity composition, and reproducible 1k/10k/100k account benchmark. New exact-revision CI pending; no productive consensus index, Creator/Vault/LP claim authorization or mainnet activation.
