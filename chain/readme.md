@@ -230,3 +230,6 @@ Produktions-Genesis Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore, u
 
 
 > **25.12.2026 — Custody-Teilstand:** Positive signed Rarity and expiry roster checks, explicit carried journal cycles and known/unverified source classification authored; exact CI and remaining authenticated owning sources pending. No gate/score promotion. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-25--positive-rarity-explicit-liability-evidence-and-carried-claim-cycles).
+
+
+> **25.12.2026 — Custody-Teilstand:** Combined positive Citizen/Rarity test, explicit keeper/journal opening links and Rarity reserve/expiry replay authored. No gate/score promotion. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-25--combined-positive-custody-occurrence-links-and-rarity-entitlement-transitions).

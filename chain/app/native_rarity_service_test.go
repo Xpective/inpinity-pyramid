@@ -8,11 +8,15 @@ import (
  "encoding/json"
  "fmt"
  "math/rand"
+ "os"
  "path/filepath"
  "testing"
  "time"
 
  sdkmath "cosmossdk.io/math"
+ dbm "github.com/cosmos/cosmos-db"
+ "github.com/cosmos/cosmos-sdk/baseapp"
+ storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
  abci "github.com/cometbft/cometbft/abci/types"
  cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
  "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
@@ -26,12 +30,18 @@ import (
  govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
  "github.com/stretchr/testify/require"
  "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
+ "github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
  "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
  msg "github.com/xpective/inpinity-pyramid/chain/x/monetary/msgserver"
 )
 
 func TestRegularNativeRarityService(t *testing.T){
+ t.Run("rarity",func(t *testing.T){runRegularNativeRarityService(t,false)})
+ t.Run("combined-citizen-rarity",func(t *testing.T){runRegularNativeRarityService(t,true)})
+}
+
+func runRegularNativeRarityService(t *testing.T,combined bool){
  start:=time.Unix(1700000000,0).UTC()
  unit:=sdkmath.NewInt(1000000000000000000);fee:=unit.QuoRaw(100)
  coins:=func(n int64)sdk.Coins{return sdk.NewCoins(sdk.NewCoin("uinpi",unit.MulRaw(n)))}
@@ -40,11 +50,12 @@ func TestRegularNativeRarityService(t *testing.T){
  priv,peerKey:=secp256k1.GenPrivKey(),secp256k1.GenPrivKey()
  owner,peer:=sdk.AccAddress(priv.PubKey().Address()),sdk.AccAddress(peerKey.PubKey().Address())
  var initReq abci.RequestInitChain
+ ownerUnits:=int64(10);if combined{ownerUnits+=1000}
  require.NoError(t,withNativeRelease(func(a *App)error{
   require.Nil(t,a.MsgServiceRouter().Handler(&msg.MsgClaimRarity{}))
   state,err:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),vals,
    []authtypes.GenesisAccount{authtypes.NewBaseAccount(owner,priv.PubKey(),0,0),authtypes.NewBaseAccount(peer,peerKey.PubKey(),1,0)},
-   banktypes.Balance{Address:owner.String(),Coins:coins(10)},banktypes.Balance{Address:peer.String(),Coins:coins(10)})
+   banktypes.Balance{Address:owner.String(),Coins:coins(ownerUnits)},banktypes.Balance{Address:peer.String(),Coins:coins(10)})
   require.NoError(t,err)
   var mg minttypes.GenesisState
   a.AppCodec().MustUnmarshalJSON(state[minttypes.ModuleName],&mg);mg.Params.MintDenom="uinpi"
@@ -69,6 +80,19 @@ func TestRegularNativeRarityService(t *testing.T){
  // macOS may alias its temporary directory, resolve the private parent first.
  parent,err:=filepath.EvalSymlinks(t.TempDir());require.NoError(t,err)
  dir:=filepath.Join(parent,"native-review")
+ // The combined profile is a separate disposable test home, not a
+ // change to the pinned Rarity-only DB format or production registration.
+ var citizenKey *storetypes.KVStoreKey
+ open:=func(fn func(*App)error)error{
+  if !combined{return withPinnedNativeReviewDB(dir,pin,owner,fn)}
+  home:=filepath.Join(parent,"combined-review")
+  if err:=os.MkdirAll(home,0700);err!=nil{return err}
+  db,err:=dbm.NewGoLevelDB("application",home,nil);if err!=nil{return err};defer db.Close()
+  n,err:=newNativeReleaseOptions(filepath.Join(home,"home"));if err!=nil{return err}
+  n.genesisPin=pin;n.rarityAuthority=owner
+  citizenKey=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
+  return withNativeReviewOptions(n,db,fn,func(b *baseapp.BaseApp){b.MountStores(citizenKey)})
+ }
  var committedHash,archivePin string
  view:=func(a *App)sdk.Context{return a.NewUncachedContext(false,cmtproto.Header{
   ChainID:nativeReleaseNetwork,Height:a.LastBlockHeight(),Time:start.Add(time.Duration(a.LastBlockHeight())*time.Second)})}
@@ -109,6 +133,29 @@ func TestRegularNativeRarityService(t *testing.T){
   digest,err:=monetary.NativeCheckpointPin(point);require.NoError(t,err)
   require.NoError(t,k.VerifyRarityCustodyAt(ctx,id,point,digest))
   actual,err:=k.ReviewRarityLiabilities(ctx);require.NoError(t,err);require.ElementsMatch(t,expected,actual)
+  if combined{
+   citizen,err:=escrow.NewNativeFixture(citizenKey,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,err)
+   who:=hex.EncodeToString(owner)
+   principal:=monetary.NativeCustodyClaim{ID:"citizen/"+who,Module:"citizen",Owner:who,Custody:hex.EncodeToString(escrow.NativeVault(owner)),Units:escrow.NativeDeposit().Amount.String()}
+   all:=append([]monetary.NativeCustodyClaim{principal},expected...)
+   reports:=[]monetary.NativeCustodySource{{Identity:id,Module:"citizen",Claims:[]monetary.NativeCustodyClaim{principal}},{Identity:id,Module:"rarity",Claims:expected}}
+   for _,name:=range []string{"creator","vault","liquidity"}{reports=append(reports,monetary.NativeCustodySource{Identity:id,Module:name})}
+   full:=point;full.State.Claims=all
+   fullPin,err:=monetary.NativeCheckpointPin(full);require.NoError(t,err)
+   got,err:=k.ReviewKnownEconomicCustody(ctx,citizen,id,bank,reports,moduleHash,fullPin);require.NoError(t,err);require.ElementsMatch(t,all,got.Checkpoint.State.Claims)
+   require.Equal(t,[]string{"citizen","rarity"},got.VerifiedModules)
+   require.Equal(t,[]string{"creator","liquidity","vault"},got.UnverifiedModules)
+   // Independently re-pin an omitted principal or Rarity roster: neither
+   // a valid digest nor sufficient balances justify missing obligations.
+   omitted:=append([]monetary.NativeCustodySource(nil),reports...);omitted[0].Claims=nil
+   bad,err:=k.ReviewKnownEconomicCustody(ctx,citizen,id,bank,omitted,moduleHash,digest);require.Error(t,err);require.Empty(t,bad)
+   if len(expected)>0{
+    omitted=append([]monetary.NativeCustodySource(nil),reports...);omitted[1].Claims=nil
+    missing:=full;missing.State.Claims=[]monetary.NativeCustodyClaim{principal}
+    missingPin,err:=monetary.NativeCheckpointPin(missing);require.NoError(t,err)
+    bad,err=k.ReviewKnownEconomicCustody(ctx,citizen,id,bank,omitted,moduleHash,missingPin);require.ErrorContains(t,err,"incomplete Rarity");require.Empty(t,bad)
+   }
+  }
   if len(expected)>0{
    missing:=point;missing.State.Claims=nil
    missingPin,err:=monetary.NativeCheckpointPin(missing);require.NoError(t,err)
@@ -119,12 +166,20 @@ func TestRegularNativeRarityService(t *testing.T){
    require.ErrorContains(t,k.VerifyRarityCustodyAt(ctx,id,altered,alteredPin),"differs from keeper")
   }
  }
- require.NoError(t,withPinnedNativeReviewDB(dir,pin,owner,func(a *App)error{
+ require.NoError(t,open(func(a *App)error{
   require.NotNil(t,a.MsgServiceRouter().Handler(&msg.MsgClaimRarity{}))
   bad:=initReq;bad.AppStateBytes=append(append([]byte(nil),initReq.AppStateBytes...),' ')
   require.ErrorContains(t,a.validateNativeReviewGenesis(&bad),"pin mismatch")
   _,err:=a.InitChain(&initReq);require.NoError(t,err)
   for h:=int64(1);h<=108;h++{step(a,h)}
+  if combined{
+   citizen,err:=escrow.NewNativeFixture(citizenKey,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,err)
+   require.NoError(t,citizen.InitNativeFixture(view(a)))
+   a.BankKeeper.AppendSendRestriction(citizen.Observe)
+   // Direct isolated keeper deposit, committed in H109; Rarity service
+   // registration and payout remain signed SDK transactions.
+   require.NoError(t,citizen.LockNative(view(a),owner))
+  }
   r:=step(a,109,sign(a,priv,banktypes.NewMsgSend(owner,peer,coins(1))),
                  sign(a,peerKey,banktypes.NewMsgSend(peer,owner,coins(1))))
   for _,row:=range r{require.Zero(t,row.Code,row.Log)}
@@ -150,13 +205,16 @@ func TestRegularNativeRarityService(t *testing.T){
   _,archivePin,err=k.ExportStore(view(a));require.NoError(t,err)
   return nil
  }))
- deny:=func(*App)error{t.Fatal("mismatched DB opened");return nil}
- require.Error(t,withPinnedNativeReviewDB(dir,pin,peer,deny))
- other:=sha256.Sum256([]byte("other genesis"))
- require.Error(t,withPinnedNativeReviewDB(dir,hex.EncodeToString(other[:]),owner,deny))
- require.NoError(t,withPinnedNativeReviewDB(dir,pin,owner,func(a *App)error{
+ if !combined{
+  deny:=func(*App)error{t.Fatal("mismatched DB opened");return nil}
+  require.Error(t,withPinnedNativeReviewDB(dir,pin,peer,deny))
+  other:=sha256.Sum256([]byte("other genesis"))
+  require.Error(t,withPinnedNativeReviewDB(dir,hex.EncodeToString(other[:]),owner,deny))
+ }
+ require.NoError(t,open(func(a *App)error{
   require.Equal(t,int64(112),a.LastBlockHeight())
   require.Equal(t,committedHash,hex.EncodeToString(a.LastCommitID().Hash))
+  if combined{citizen,err:=escrow.NewNativeFixture(citizenKey,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,err);a.BankKeeper.AppendSendRestriction(citizen.Observe)}
   k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
   _,p,err:=k.ExportStore(view(a));require.NoError(t,err);require.Equal(t,archivePin,p)
   verifyRarity(a,k,owner,peer)

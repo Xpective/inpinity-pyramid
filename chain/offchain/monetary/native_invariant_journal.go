@@ -26,8 +26,9 @@ type NativeInvariantJournal struct {
 // Entries bind the ordered expected moves and exact touched observations.
 // The caller retains the initial checkpoint pin and final head separately.
 func NativeInvariantEntryPin(e NativeInvariantEntry)(string,error){
- if e.Sequence==0||!validCheckpointHash(e.Previous)||len(e.Transfers)==0||len(e.Transfers)>4096||len(e.Observed)>8192{return "",fmt.Errorf("invariant entry scope")}
+ if e.Sequence==0||!validCheckpointHash(e.Previous)||len(e.Transfers)>4096||len(e.Observed)>8192{return "",fmt.Errorf("invariant entry scope")}
  if _,err:=evmNativeInt(e.Supply);err!=nil{return "",err}
+ if e.Claim==nil&&len(e.Transfers)==0{return "",fmt.Errorf("empty invariant entry")}
  if err:=validateNativeInvariantClaim(e);err!=nil{return "",err}
  for _,t:=range e.Transfers{if !evmNativeAddress.MatchString(t.From)||!evmNativeAddress.MatchString(t.To){return "",fmt.Errorf("invariant transfer address")};if _,err:=evmNativeInt(t.Amount);err!=nil{return "",err}}
  for a,v:=range e.Observed{if !evmNativeAddress.MatchString(a){return "",fmt.Errorf("invariant observation address")};if _,err:=evmNativeInt(v);err!=nil{return "",err}}
@@ -74,7 +75,7 @@ func replayNativeInvariantJournal(j NativeInvariantJournal,identity NativeCheckp
  for i,e:=range j.Entries{
   if e.Sequence!=uint64(i+1)||e.Previous!=prev{return nil,nil,fmt.Errorf("invariant journal order")}
   pin,err:=NativeInvariantEntryPin(e);if err!=nil{return nil,nil,err}
-  if e.Claim!=nil&&e.Claim.Kind=="fund"{
+  if e.Claim!=nil&&(e.Claim.Kind=="fund"||e.Claim.Kind=="reserve"){
    if used[e.Claim.Cycle]{return nil,nil,fmt.Errorf("reused claim cycle")}
    used[e.Claim.Cycle]=true
   }

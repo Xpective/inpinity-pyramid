@@ -3,6 +3,7 @@ package monetary
 import (
 	"fmt"
 	"math/big"
+	"strings"
 )
 
 // ApplyClaimFunding reviews one new claim backed by an exact transfer from
@@ -94,4 +95,38 @@ func (x *NativeCustodyReviewIndex) applyClaimTransfer(supply, custody string, ow
 		delete(x.owed, custody)
 	}
 	return nil
+}
+
+// ApplyRarityReservation and ApplyRarityExpiry review an exact full
+// Rarity entitlement change against coins already held in the existing
+// custody account. No bank transfer, supply change, payout or new coin
+// is implied. Keeper authorization and historical slot uniqueness must
+// be verified separately; these functions only check observed economics.
+func (x *NativeCustodyReviewIndex) ApplyRarityReservation(supply string, claim NativeCustodyClaim, observed map[string]string) error {
+ return x.applyRarityEntitlement(supply,claim,observed,false)
+}
+
+func (x *NativeCustodyReviewIndex) ApplyRarityExpiry(supply string, claim NativeCustodyClaim, observed map[string]string) error {
+ return x.applyRarityEntitlement(supply,claim,observed,true)
+}
+
+func (x *NativeCustodyReviewIndex) applyRarityEntitlement(supply string, claim NativeCustodyClaim, observed map[string]string, expire bool) error {
+ if x==nil||x.claims==nil||x.owed==nil||supply!=x.supply||claim.Module!="rarity"||!strings.HasPrefix(claim.ID,"rarity/")||len(claim.ID)==len("rarity/")||len(observed)!=1 {
+  return fmt.Errorf("Rarity entitlement scope")
+ }
+ n,err:=nativeCustodyClaimAmount(claim);if err!=nil{return err}
+ current,exists:=x.claims[claim.ID]
+ if expire {
+  if !exists||current!=claim{return fmt.Errorf("stale Rarity entitlement")}
+ }else if exists||len(x.claims)>=100000{return fmt.Errorf("duplicate Rarity entitlement")}
+ balance:=new(big.Int)
+ if old:=x.balances[claim.Custody];old!=nil{balance.Set(old)}
+ actual,err:=evmNativeInt(observed[claim.Custody]);if err!=nil||actual.Cmp(balance)!=0{return fmt.Errorf("Rarity custody observation mismatch")}
+ owed:=new(big.Int)
+ if old:=x.owed[claim.Custody];old!=nil{owed.Set(old)}
+ if expire{owed.Sub(owed,n)}else{owed.Add(owed,n)}
+ if owed.Sign()<0||owed.Cmp(balance)>0{return fmt.Errorf("Rarity entitlement coverage")}
+ if owed.Sign()==0{delete(x.owed,claim.Custody)}else{x.owed[claim.Custody]=owed}
+ if expire{delete(x.claims,claim.ID)}else{x.claims[claim.ID]=claim}
+ return nil
 }

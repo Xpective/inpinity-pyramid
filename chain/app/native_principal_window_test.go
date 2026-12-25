@@ -138,6 +138,14 @@ func verifyPrincipalCycleSegments(t *testing.T, owner sdk.AccAddress, anchors []
 				Claim:&monetary.NativeInvariantClaimChange{Kind:kind,Claim:claim,Units:claim.Units,Cycle:cycle}}
 			var err error;head,err=monetary.NativeInvariantEntryPin(entry);require.NoError(t,err)
 			j.Entries=[]monetary.NativeInvariantEntry{entry}
+			if kind=="fund"{
+				link,pin,err:=monetary.ReviewNativeClaimOpeningLink(before,after,startPin,endPin,entry,active,keeperCycles[i]);require.NoError(t,err)
+				require.Equal(t,keeperCycles[i],link.KeeperCycle);require.Equal(t,cycle,link.JournalCycle)
+				require.NoError(t,monetary.VerifyNativeClaimOpeningLink(before,after,startPin,endPin,entry,active,keeperCycles[i],pin,link))
+				require.Error(t,monetary.VerifyNativeClaimOpeningLink(before,after,startPin,endPin,entry,active,keeperCycles[0],pin,link))
+				altered:=link;altered.JournalCycle=keeperCycles[0]
+				require.Error(t,monetary.VerifyNativeClaimOpeningLink(before,after,startPin,endPin,entry,active,keeperCycles[i],pin,altered))
+			}
 		}
 		path:=filepath.Join(dir,anchors[i].Identity.AppHash+".json")
 		next,err:=monetary.SaveNativeInvariantJournalWithCycles(path,j,before.BankIdentity,startPin,head,after.State.Bank,after.State.Claims,active)

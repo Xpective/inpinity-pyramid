@@ -42,14 +42,14 @@ func NativeClaimCycleID(previous string, sequence uint64, claim NativeCustodyCla
 	return hex.EncodeToString(sum[:]), nil
 }
 
-// Claim movements have exactly one canonical transfer. This preserves
-// the old journal's transfer observation and avoids double accounting.
+// Funding and settlement have one canonical transfer; reserve and expiry
+// have none. This avoids counting entitlement changes as new money.
 func validateNativeInvariantClaim(e NativeInvariantEntry) error {
 	c := e.Claim
 	if c == nil {
 		return nil
 	}
-	if !validCheckpointHash(c.Cycle) || len(e.Transfers) != 1 {
+	if !validCheckpointHash(c.Cycle) {
 		return fmt.Errorf("claim journal scope")
 	}
 	total, err := nativeCustodyClaimAmount(c.Claim)
@@ -60,6 +60,18 @@ func validateNativeInvariantClaim(e NativeInvariantEntry) error {
 	if err != nil || units.Sign() == 0 || units.Cmp(total) > 0 {
 		return fmt.Errorf("claim journal amount")
 	}
+	// Rarity binds existing reserve coins, or releases an expired full
+	// entitlement. These operations have no fabricated owner transfer.
+	if c.Kind=="reserve"||c.Kind=="expire"{
+		if c.Claim.Module!="rarity"||c.Units!=c.Claim.Units||len(e.Transfers)!=0||len(e.Observed)!=1{return fmt.Errorf("Rarity journal scope")}
+		if _,ok:=e.Observed[c.Claim.Custody];!ok{return fmt.Errorf("Rarity journal observation")}
+		if c.Kind=="reserve"{
+			cycle,err:=NativeClaimCycleID(e.Previous,e.Sequence,c.Claim)
+			if err!=nil||cycle!=c.Cycle{return fmt.Errorf("Rarity journal opening")}
+		}
+		return nil
+	}
+	if len(e.Transfers)!=1{return fmt.Errorf("claim journal transfer scope")}
 	move := EVMNativeTransfer{From: c.Claim.Owner, To: c.Claim.Custody, Amount: c.Units}
 	switch c.Kind {
 	case "fund":
@@ -94,6 +106,14 @@ func applyNativeInvariantEntry(x *NativeCustodyReviewIndex, cycles map[string]st
 			return err
 		}
 		cycles[c.Claim.ID] = c.Cycle
+	case "reserve":
+		if _,exists:=cycles[c.Claim.ID];exists{return fmt.Errorf("claim occurrence already open")}
+		if err:=x.ApplyRarityReservation(e.Supply,c.Claim,e.Observed);err!=nil{return err}
+		cycles[c.Claim.ID]=c.Cycle
+	case "expire":
+		if cycles[c.Claim.ID]!=c.Cycle{return fmt.Errorf("stale claim occurrence")}
+		if err:=x.ApplyRarityExpiry(e.Supply,c.Claim,e.Observed);err!=nil{return err}
+		delete(cycles,c.Claim.ID)
 	case "settle":
 		if cycles[c.Claim.ID] != c.Cycle {
 			return fmt.Errorf("stale claim occurrence")
