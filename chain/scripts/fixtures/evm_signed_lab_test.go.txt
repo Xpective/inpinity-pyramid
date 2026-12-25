@@ -1,0 +1,149 @@
+package integration
+
+// INPINITY disposable upstream reference. No INPINITY module or production key.
+import (
+	"encoding/hex"
+	"math/big"
+	"testing"
+
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	"github.com/cosmos/evm/testutil/integration/evm/factory"
+	"github.com/cosmos/evm/testutil/integration/evm/grpc"
+	"github.com/cosmos/evm/testutil/integration/evm/network"
+	"github.com/cosmos/evm/testutil/keyring"
+	feemarkettypes "github.com/cosmos/evm/x/feemarket/types"
+	vmtypes "github.com/cosmos/evm/x/vm/types"
+	"github.com/ethereum/go-ethereum/common"
+	"github.com/ethereum/go-ethereum/crypto"
+	"github.com/stretchr/testify/require"
+)
+
+// Callee: nonempty calldata stores 42, emits LOG1(topic=1, data=42),
+// returns 42. Empty calldata stores 99, emits LOG1(topic=2), then reverts.
+const inpiCallee = "3615601b57602a600055602a600052600160206000a160206000f35b60636000556063600052600260206000a160006000fd"
+
+// Caller: CALL with one zero byte of calldata and no value, return 32 bytes;
+// revert on call failure. The PUSH20 operand is filled with the callee address.
+const inpiCaller = "602060006001600060007300000000000000000000000000000000000000005af115602a5760206000f35b60006000fd"
+
+func inpiInit(runtime []byte) []byte {
+	// PUSH1 len; PUSH1 12; PUSH1 0; CODECOPY; PUSH1 len; PUSH1 0; RETURN.
+	if len(runtime) == 0 || len(runtime) > 255 {
+		panic("fixture runtime bound")
+	}
+	n := byte(len(runtime))
+	return append([]byte{0x60, n, 0x60, 12, 0x60, 0, 0x39, 0x60, n, 0x60, 0, 0xf3}, runtime...)
+}
+
+func TestInpinitySignedBytecodeReference(t *testing.T) {
+	keys := keyring.New(2)
+	fm := feemarkettypes.DefaultGenesisState()
+	fm.Params.NoBaseFee = true
+	nw := network.NewUnitTestNetwork(CreateEvmd, network.WithPreFundedAccounts(keys.GetAllAccAddrs()...), network.WithCustomGenesis(network.CustomGenesisState{feemarkettypes.ModuleName: fm}))
+	tf := factory.New(nw, grpc.NewIntegrationHandler(nw))
+	sender := keys.GetAddr(0)
+	priv := keys.GetPrivKey(0)
+	bank := nw.App.GetBankKeeper()
+	keeper := nw.App.GetEVMKeeper()
+	denom := nw.GetBaseDenom()
+	require.EqualValues(t, 18, vmtypes.GetEVMCoinDecimals().Uint32())
+	require.Equal(t, denom, vmtypes.GetEVMCoinDenom())
+	require.Equal(t, denom, vmtypes.GetEVMCoinExtendedDenom())
+	feePrice := big.NewInt(1000000000)
+	const gasLimit uint64 = 500000
+	balance := func(a common.Address) *big.Int {
+		return bank.GetBalance(nw.GetContext(), a.Bytes(), denom).Amount.BigInt()
+	}
+	inventory := func() *big.Int {
+		ctx := nw.GetContext()
+		total := new(big.Int)
+		bank.IterateAllBalances(ctx, func(_ sdk.AccAddress, c sdk.Coin) bool {
+			if c.Denom == denom {
+				total.Add(total, c.Amount.BigInt())
+			}
+			return false
+		})
+		supply := bank.GetSupply(ctx, denom).Amount.BigInt()
+		require.Equal(t, supply.String(), total.String(), "all native account balances equal bank supply at committed boundary")
+		return supply
+	}
+	supply := inventory()
+	require.Positive(t, supply.Sign())
+	send := func(to *common.Address, input []byte, value int64, failed bool) (*vmtypes.MsgEthereumTxResponse, []byte) {
+		t.Helper()
+		nonce := keeper.GetNonce(nw.GetContext(), sender)
+		before := balance(sender)
+		tx, e := tf.GenerateSignedEthTx(priv, vmtypes.EvmTxArgs{To: to, Input: input, Amount: big.NewInt(value), GasLimit: gasLimit, GasPrice: new(big.Int).Set(feePrice)})
+		require.NoError(t, e)
+		raw, e := nw.GetEncodingConfig().TxConfig.TxEncoder()(tx)
+		require.NoError(t, e)
+		block, e := nw.NextBlockWithTxs(raw)
+		require.NoError(t, e)
+		require.Len(t, block.TxResults, 1)
+		result := block.TxResults[0]
+		require.Zero(t, result.Code, result.Log)
+		res, e := vmtypes.DecodeTxResponse(result.Data)
+		require.NoError(t, e)
+		require.Equal(t, failed, res.Failed(), res.VmError)
+		require.NotEmpty(t, res.Hash)
+		require.Positive(t, res.GasUsed)
+		require.LessOrEqual(t, res.GasUsed, gasLimit)
+		require.Equal(t, nonce+1, keeper.GetNonce(nw.GetContext(), sender))
+		debit := new(big.Int).Mul(new(big.Int).SetUint64(res.GasUsed), feePrice)
+		if !failed {
+			debit.Add(debit, big.NewInt(value))
+		}
+		require.Equal(t, debit.String(), new(big.Int).Sub(before, balance(sender)).String(), "fee and value debit")
+		require.Equal(t, supply.String(), inventory().String(), "reference native supply unchanged")
+		return res, raw
+	}
+	deploy := func(runtime []byte) common.Address {
+		t.Helper()
+		address := crypto.CreateAddress(sender, keeper.GetNonce(nw.GetContext(), sender))
+		require.Empty(t, keeper.GetCode(nw.GetContext(), keeper.GetCodeHash(nw.GetContext(), address)))
+		send(nil, inpiInit(runtime), 0, false)
+		require.Equal(t, runtime, keeper.GetCode(nw.GetContext(), keeper.GetCodeHash(nw.GetContext(), address)))
+		return address
+	}
+	calleeCode, e := hex.DecodeString(inpiCallee)
+	require.NoError(t, e)
+	callee := deploy(calleeCode)
+	callerCode, e := hex.DecodeString(inpiCaller)
+	require.NoError(t, e)
+	copy(callerCode[11:31], callee.Bytes())
+	caller := deploy(callerCode)
+	require.NotEqual(t, caller, callee)
+	require.Equal(t, common.Hash{}, keeper.GetState(nw.GetContext(), callee, common.Hash{}))
+	res, _ := send(&caller, nil, 0, false)
+	require.Equal(t, common.LeftPadBytes([]byte{42}, 32), res.Ret)
+	require.Len(t, res.Logs, 1)
+	log := res.Logs[0].ToEthereum()
+	require.Equal(t, callee, log.Address)
+	require.Equal(t, []common.Hash{common.BytesToHash([]byte{1})}, log.Topics)
+	require.Equal(t, common.LeftPadBytes([]byte{42}, 32), log.Data)
+	require.Equal(t, common.BytesToHash([]byte{42}), keeper.GetState(nw.GetContext(), callee, common.Hash{}))
+	// A successful value-bearing call credits exactly the recipient.
+	initial := balance(callee)
+	send(&callee, []byte{1}, 7, false)
+	require.Equal(t, new(big.Int).Add(initial, big.NewInt(7)).String(), balance(callee).String())
+	// A failed call must discard its SSTORE, LOG and value transfer, but pay gas.
+	before := balance(callee)
+	res, raw := send(&callee, nil, 3, true)
+	require.Contains(t, res.VmError, "execution reverted")
+	require.Empty(t, res.Logs)
+	require.Equal(t, before.String(), balance(callee).String())
+	require.Equal(t, common.BytesToHash([]byte{42}), keeper.GetState(nw.GetContext(), callee, common.Hash{}))
+	// Replaying the same signed transaction must not execute it twice.
+	nonce := keeper.GetNonce(nw.GetContext(), sender)
+	senderBefore := balance(sender)
+	block, e := nw.NextBlockWithTxs(raw)
+	require.NoError(t, e)
+	require.Len(t, block.TxResults, 1)
+	require.NotZero(t, block.TxResults[0].Code)
+	require.Equal(t, nonce, keeper.GetNonce(nw.GetContext(), sender))
+	require.Equal(t, senderBefore.String(), balance(sender).String())
+	require.Equal(t, before.String(), balance(callee).String())
+	require.Equal(t, common.BytesToHash([]byte{42}), keeper.GetState(nw.GetContext(), callee, common.Hash{}))
+	require.Equal(t, supply.String(), inventory().String())
+	t.Logf("reference committed signed deploys=%s,%s; cross-call and revert checked; supply=%s %s", callee.Hex(), caller.Hex(), supply, denom)
+}
