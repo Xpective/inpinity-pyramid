@@ -36,15 +36,18 @@ if name == 'git':
     elif not any(x in args for x in ('fetch','checkout','diff')):
         sys.exit(9)
 elif name == 'go':
+    assert os.environ['GOFLAGS'] == '-mod=readonly -modcacherw'
     if args == ['env','GOVERSION']:
         print('go1.23.2' if mode=='old-go' else 'go1.26.12')
     elif args == ['mod','verify']:
         if mode=='bad-module': sys.exit(1)
     elif args[0]=='build':
+        assert '-tags=test' not in args, 'reference binary must not enable test hooks'
         binary=Path(args[args.index('-o')+1]); binary.write_text('#!/bin/sh\nexit 0\n'); binary.chmod(0o700)
     elif args[0]=='version':
         pass
     elif args[0]=='test':
+        assert '-tags=test' in args, 'upstream tests require test build tag'
         if '-run' in args:
             selector=args[args.index('-run')+1]
             names={'^Test(KeeperTestSuite|NestedEVMExtensionCallSuite|MsgEthereumTxDispatchedByAnotherMsg)$':['TestKeeperTestSuite','TestNestedEVMExtensionCallSuite','TestMsgEthereumTxDispatchedByAnotherMsg'],
