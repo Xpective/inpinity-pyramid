@@ -29,6 +29,7 @@ import (
  upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
  "github.com/stretchr/testify/require"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+ "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
 )
 
 const nativeUpgradeHeight int64=6
@@ -39,6 +40,7 @@ type nativeUpgradeSnapshot struct{
  PID int
  Height,SigningHeight,DoneHeight int64
  AppHash string
+ CheckpointPin string
  Versions map[string]uint64
  Point nativeDaemonPoint
  Settlement money.BlockSettlement
@@ -106,6 +108,18 @@ func TestRegularNativeDaemonUpgradeBoundary(t *testing.T){
  }
  require.NoError(t,withNativeReviewOptions(n,db,func(a *App)(retErr error){
   k,err:=money.New(n.key,a.BankKeeper,n.monetaryConfig());require.NoError(t,err)
+  // Bind the bank inventory and existing monetary store export to the
+  // committed identity. No claim completeness or capability proof is claimed.
+  checkpoint:=func(q sdk.Context,height int64,root string)(monetary.NativeCheckpointReview,error){
+   _,archivePin,err:=k.ExportStore(q);if err!=nil{return monetary.NativeCheckpointReview{},err}
+   bank:=monetary.EVMNativeSnapshot{Supply:a.BankKeeper.GetSupply(q,"uinpi").Amount.String(),Balances:map[string]string{}}
+   a.BankKeeper.IterateAllBalances(q,func(addr sdk.AccAddress,coin sdk.Coin)bool{
+    if coin.Denom=="uinpi"&&coin.Amount.IsPositive(){bank.Balances[hex.EncodeToString(addr)]=coin.Amount.String()}
+    return false
+   })
+   id:=monetary.NativeCheckpointIdentity{ChainID:nativeReleaseNetwork,GenesisHash:pin,AppHash:root,StateHeight:height}
+   return monetary.NativeCheckpointReview{BankIdentity:id,ClaimsIdentity:id,State:monetary.NativePrecompileSnapshot{Bank:bank,ModuleStateHash:archivePin}},nil
+  }
   if phase=="source"{
    require.Zero(t,a.LastBlockHeight())
    schedule=func(ctx sdk.Context)error{
@@ -115,6 +129,8 @@ func TestRegularNativeDaemonUpgradeBoundary(t *testing.T){
    require.Equal(t,prior.Height,a.LastBlockHeight());require.Equal(t,prior.AppHash,hex.EncodeToString(a.LastCommitID().Hash))
    q,err:=a.CreateQueryContext(prior.Height,false);require.NoError(t,err);q=q.WithChainID(nativeReleaseNetwork)
    before,err:=k.VerifyBlockSettlement(q);require.NoError(t,err);require.Equal(t,prior.Settlement,before)
+   observed,err:=checkpoint(q,prior.Height,prior.AppHash);require.NoError(t,err)
+   require.NoError(t,monetary.VerifyNativeCheckpoint(observed,observed.BankIdentity,prior.CheckpointPin))
    versions,err:=a.UpgradeKeeper.GetModuleVersionMap(q);require.NoError(t,err);require.Equal(t,prior.Versions,map[string]uint64(versions))
    if phase=="successor"{
     require.Equal(t,nativeUpgradeHeight-1,prior.Height)
@@ -166,9 +182,11 @@ func TestRegularNativeDaemonUpgradeBoundary(t *testing.T){
   }
   require.Equal(t,money.GenesisRoot,point.GenesisRoot)
   require.Equal(t,3,point.MonetaryMembershipsVerified)
+  observed,err:=checkpoint(q,height,hex.EncodeToString(a.LastCommitID().Hash));require.NoError(t,err)
+  checkpointPin,err:=monetary.NativeCheckpointPin(observed);require.NoError(t,err)
   snapshot=nativeUpgradeSnapshot{pin,string(nk.ID()),hex.EncodeToString(pub.Address()),nativeUpgradeRole,binary,
    os.Getpid(),height,privval.LoadFilePV(cfg.PrivValidatorKeyFile(),cfg.PrivValidatorStateFile()).LastSignState.Height,done,
-   hex.EncodeToString(a.LastCommitID().Hash),versions,point,settlement}
+   hex.EncodeToString(a.LastCommitID().Hash),checkpointPin,versions,point,settlement}
   require.GreaterOrEqual(t,snapshot.SigningHeight,height)
   return nil
  }))

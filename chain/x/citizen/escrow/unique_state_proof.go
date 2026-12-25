@@ -12,6 +12,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
+ "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
 	"math"
 )
 
@@ -119,4 +120,25 @@ func VerifyUniqueGatewayView(h UniqueProofHead, owner sdk.AccAddress, p UniqueSt
 		return nil, e
 	}
 	return map[string]any{"owner": v.Owner, "chain_id": v.ChainID, "genesis_hash": h.GenesisHash, "height": v.Height, "app_hash": hex.EncodeToString(h.AppHash), "block_time": v.BlockTime, "lock_since": v.LockSince, "vault_units": v.VaultUnits, "denom": v.Denom, "eligible": v.Eligible}, nil
+}
+
+// VerifyUniqueCheckpointClaim binds ONE mature Citizen fixture claim and
+// its exact vault balance and native supply to a pinned common observation.
+// Other balances/claims and the module digest are not authenticated here.
+// The host still authenticates the header, owner and snapshot completeness.
+func VerifyUniqueCheckpointClaim(h UniqueProofHead, owner sdk.AccAddress,p UniqueStateProof,s monetary.NativeCheckpointReview,pin string)error{
+ v,err:=VerifyUniqueState(h,owner,p);if err!=nil{return err}
+ id:=monetary.NativeCheckpointIdentity{ChainID:h.ChainID,GenesisHash:h.GenesisHash,AppHash:hex.EncodeToString(h.AppHash),StateHeight:h.StateHeight}
+ if err=monetary.VerifyNativeCheckpoint(s,id,pin);err!=nil{return err}
+ total,err:=sdk.IntValue.Decode(p.Supply.Value);if err!=nil{return err}
+ vault:=hex.EncodeToString(NativeVault(owner))
+ if s.State.Bank.Supply!=total.String()||s.State.Bank.Balances[vault]!=v.VaultUnits{return fmt.Errorf("Citizen checkpoint bank mismatch")}
+ claim:=monetary.NativeCustodyClaim{ID:"citizen/"+v.Owner,Module:"citizen",Custody:vault,Owner:v.Owner,Units:NativeDeposit().Amount.String()}
+ for _,r:=range s.State.Claims{
+  if r.ID==claim.ID{
+   if r!=claim{return fmt.Errorf("Citizen checkpoint claim mismatch")}
+   return nil
+  }
+ }
+ return fmt.Errorf("Citizen checkpoint claim missing")
 }

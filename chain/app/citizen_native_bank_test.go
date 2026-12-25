@@ -3,6 +3,7 @@ package app
 import(
  "context"
  "encoding/json"
+ "encoding/hex"
  "fmt"
  "testing"
  "time"
@@ -23,6 +24,7 @@ import(
  "github.com/stretchr/testify/require"
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
+ "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
 )
 
 type nativeCitizenFaultBank struct{escrow.NativeBank}
@@ -103,6 +105,34 @@ func TestNativeCitizenCustodyBankFixture(t *testing.T){
  resolved,found,e:=k.ReviewNativeVaultOwner(ctx,vault);require.NoError(t,e);require.True(t,found);require.Equal(t,owner,resolved)
  _,found,e=k.ReviewNativeVaultOwner(ctx,escrow.NativeVault(peer));require.NoError(t,e);require.False(t,found)
  checkEVMFixtureBalances(t,a,ctx,owner,peer,vault)
+ // Sequential reservations use the existing journal and actual bank in
+ // a shared outer cache. The first deposit consumes the last free principal;
+ // a duplicate or another unfunded deposit cannot reserve it again.
+ reservations,_:=ctx.CacheContext()
+ require.NoError(t,a.BankKeeper.SendCoins(reservations,owner,peer,sdk.NewCoins(principal)))
+ require.NoError(t,k.LockNative(reservations,peer))
+ require.Error(t,k.LockNative(reservations,peer))
+ require.Error(t,k.LockNative(reservations,owner))
+ bank:=monetary.EVMNativeSnapshot{Supply:a.BankKeeper.GetSupply(reservations,lock.NativeDenom).Amount.String(),Balances:map[string]string{}}
+ a.BankKeeper.IterateAllBalances(reservations,func(addr sdk.AccAddress,coin sdk.Coin)bool{
+  if coin.Denom==lock.NativeDenom&&coin.Amount.IsPositive(){bank.Balances[hex.EncodeToString(addr)]=coin.Amount.String()}
+  return false
+ })
+ claims:=[]monetary.NativeCustodyClaim{}
+ for _,addr:=range []sdk.AccAddress{owner,peer}{
+  h,e:=k.ReviewNativeHistory(reservations,addr);require.NoError(t,e)
+  state,e:=lock.Replay(h,reservations.BlockTime().Unix());require.NoError(t,e)
+  require.EqualValues(t,lock.Minimum,state.Citizen)
+  who:=hex.EncodeToString(addr)
+  claims=append(claims,monetary.NativeCustodyClaim{ID:"citizen/"+who,Module:"citizen",Owner:who,Custody:hex.EncodeToString(escrow.NativeVault(addr)),Units:principal.Amount.String()})
+ }
+ require.NoError(t,monetary.ReviewNativeCustodyCoverage(bank,claims))
+ over:=claims[1];over.ID="review/extra-reservation"
+ require.Error(t,monetary.ReviewNativeCustodyCoverage(bank,append(claims,over)))
+ require.Equal(t,principal.Amount,a.BankKeeper.GetBalance(ctx,owner,lock.NativeDenom).Amount)
+ require.False(t,ctx.KVStore(key).Has(peer))
+ require.Equal(t,supply,a.BankKeeper.GetSupply(ctx,lock.NativeDenom))
+
  require.Error(t,a.BankKeeper.SendCoins(ctx,vault,peer,sdk.NewCoins(extra)))
  mature:=ctx.WithBlockTime(start.Add(time.Duration(lock.Year)*time.Second))
  require.Error(t,k.Release(mature.WithBlockTime(mature.BlockTime().Add(-time.Second)),owner))
