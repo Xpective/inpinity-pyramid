@@ -224,3 +224,7 @@ See `../../docs/PRODUCT_KNOWLEDGE_SETTLEMENT_V23.md`. Public and Unique bundle r
 ## V24: reward decay, active use and knowledge legacy
 
 See `../../docs/PRODUCT_REWARD_EVOLUTION_V24.md`. Reuse is tested with a ten-year declining schedule, canonical family/product and verified integration evidence. Legacy status does not grant access. No real payout.
+
+## V25: public copy review, native time proof and Knowledge Legacy Hall
+
+See `../../docs/PRODUCT_KNOWLEDGE_LEGACY_V25.md`. Bounded copy conflicts block synthetic reuse; no public accusation or new entitlement. The existing Knowledge History Center accepts a pinned public legacy report. Native membership tests are fixture-only.

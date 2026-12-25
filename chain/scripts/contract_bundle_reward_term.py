@@ -103,6 +103,8 @@ def review_terms(c, prior, claims, attestation, expected, epoch):
         ag={ids[a] for a in authors};cg=ids[proof['consumer']];rg=ids[q['reviewer']]
         require(cg==ids[proof['controller']] and cg not in ag and rg not in ag|{cg},'independent active use required')
         if q['channel']=='public-reuse':
+            from contract_knowledge_legacy import copy_review
+            require(copy_review(c,t['publication'])['reward_review_allowed'],'ambiguous copied source family')
             _revision(c,t['publication'],True);dna=_dna(c,t['publication'])
             require(dna['root']==t['root'] and authors==sorted({r['publisher'] for r in dna['chain']}),'public family or contributors mismatch')
         key=(t['root'],proof['product'])

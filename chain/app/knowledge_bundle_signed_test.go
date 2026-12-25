@@ -28,6 +28,7 @@ import (
 	gogo "github.com/cosmos/gogoproto/proto"
 	"github.com/stretchr/testify/require"
 	"github.com/xpective/inpinity-pyramid/chain/x/ai/commitment"
+	"github.com/xpective/inpinity-pyramid/chain/x/ai/stateproof"
 	"google.golang.org/grpc"
 )
 
@@ -192,6 +193,28 @@ func TestSignedPublicBundleAnchorFixture(t *testing.T) {
 	require.Zero(t, q.Code, q.Log)
 	require.NotNil(t, q.ProofOps)
 	require.True(t, bytes.Equal(q.Value, view().KVStore(key).Get([]byte("publication/"+p1))))
+	read := func(p string) stateproof.Evidence {
+		r, e := a.Query(context.Background(), &abci.RequestQuery{Path: "/store/public_bundle_anchor_fixture/key", Data: []byte("publication/" + p), Height: 6, Prove: true})
+		require.NoError(t, e)
+		require.Zero(t, r.Code, r.Log)
+		require.EqualValues(t, 6, r.Height)
+		return stateproof.Evidence{Key: r.Key, Value: r.Value, Proof: r.ProofOps}
+	}
+	h := stateproof.BundleTimeHead{ChainID: restoreChain, GenesisHash: strings.Repeat("a", 64), StateHeight: 6, HeaderHeight: 7, BlockTime: start.Add(6 * time.Second).Unix(), AppHash: bytes.Clone(a.LastCommitID().Hash)}
+	root, selected := read(p1), read(p3)
+	r, e := stateproof.VerifyBundleTime(h, p1, p3, root, selected)
+	require.NoError(t, e)
+	require.Equal(t, start.Add(3*time.Second).Unix(), r.FirstPublished)
+	bad := h
+	bad.AppHash = bytes.Repeat([]byte{1}, 32)
+	_, e = stateproof.VerifyBundleTime(bad, p1, p3, root, selected)
+	require.Error(t, e)
+	_, e = stateproof.VerifyBundleTime(h, p1, p2, root, selected)
+	require.Error(t, e)
+	bad = h
+	bad.HeaderHeight = 6
+	_, e = stateproof.VerifyBundleTime(bad, p1, p3, root, selected)
+	require.Error(t, e)
 	for _, p := range []string{p1, p2, p3} {
 		var record commitment.BundleRegistration
 		require.NoError(t, json.Unmarshal(view().KVStore(key).Get([]byte("publication/"+p)), &record))

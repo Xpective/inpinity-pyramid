@@ -189,6 +189,7 @@ jobs:
           python -B -m unittest discover -s chain/scripts -p test_event_finality_gateway.py -v
           node chain/product-bundles/sdk/test.mjs
           node chain/explorer/test_bundle_knowledge.js
+          node chain/explorer/test_knowledge_legacy.js
       - name: Synthetic liquidity candidate tests
         run: python -B -m unittest discover -s chain/scripts -p test_liquidity_study.py -v
 
