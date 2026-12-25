@@ -21,6 +21,7 @@ import live_batches
 import wallet_observation
 import transaction_observation
 import native_observation
+import evm_candidate_observation
 import native_validator_monitor
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -217,6 +218,14 @@ class Handler(BaseHTTPRequestHandler):
                 finally:self.server.range_gate.release()
             try:self.reply_json(200,frontier_pair.pair(native,canonical))
             except (ValueError,TypeError,KeyError,AttributeError):self.reply_json(503,{"error":"frontier scope invalid"})
+            return
+        if path == "/api/v1/native/evm/receipt":
+            if self.server.evm_receipt is None:
+                self.reply_json(503, {"error":"archived EVM receipt not selected"});return
+            try:
+                self.reply_json(200,self.server.evm_receipt.read())
+            except (OSError,ValueError,TypeError,KeyError,AttributeError,subprocess.SubprocessError):
+                self.reply_json(503,{"error":"archived EVM receipt unavailable or invalid"})
             return
         if path == "/api/v1/native/monetary":
             if self.server.native_genesis_pin is None:
@@ -574,7 +583,7 @@ class Handler(BaseHTTPRequestHandler):
 class Server(ThreadingHTTPServer):
     daemon_threads = True
 
-    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False, word_coach_enabled=False, visual_memory_enabled=False, event_database=None, range_database=None, range_pin=None, native_genesis_pin=None, native_verifier=None, native_verifier_pin=None, canonical_range_review=False, validator_verifier=None, validator_verifier_pin=None, validator_genesis_pin=None):
+    def __init__(self, port: int = 8000, root: Path = ROOT, reader=upstream, ai_reader=ai_bridge.run, inbox=None, research_review_enabled=False, word_coach_enabled=False, visual_memory_enabled=False, event_database=None, range_database=None, range_pin=None, native_genesis_pin=None, native_verifier=None, native_verifier_pin=None, canonical_range_review=False, validator_verifier=None, validator_verifier_pin=None, validator_genesis_pin=None, evm_receipt=None):
         if (native_verifier is None)!=(native_verifier_pin is None):raise ValueError("verifier path and pin must be paired")
         self.native_verifier=native_observation.LocalVerifier(native_verifier,native_verifier_pin,native_genesis_pin) if native_verifier is not None else None
         if native_genesis_pin is not None and not re.fullmatch(r"[a-f0-9]{64}",native_genesis_pin):raise ValueError("invalid native Genesis pin")
@@ -582,6 +591,7 @@ class Server(ThreadingHTTPServer):
         supplied=(validator_verifier,validator_verifier_pin,validator_genesis_pin)
         if any(x is not None for x in supplied) and not all(x is not None for x in supplied):raise ValueError("validator verifier, binary and Genesis pins required together")
         self.validator_verifier=native_validator_monitor.FixedSetVerifier(*supplied) if all(x is not None for x in supplied) else None
+        self.evm_receipt=evm_receipt
         self.visual_memory_enabled = visual_memory_enabled is True
         self.word_coach_enabled = word_coach_enabled is True
         self.root = root.resolve()
@@ -623,8 +633,17 @@ def main() -> None:
     parser.add_argument("--validator-verifier",type=Path,help="optional fixed-set validator proof verifier")
     parser.add_argument("--validator-verifier-pin")
     parser.add_argument("--validator-genesis-pin")
+    parser.add_argument("--evm-proof-dir",type=Path,help="read one archived disposable EVM proof")
+    parser.add_argument("--evm-genesis-pin")
+    parser.add_argument("--evm-tx-hash")
+    parser.add_argument("--evm-verifier",type=Path)
+    parser.add_argument("--evm-verifier-pin")
     args = parser.parse_args()
-    with Server(args.port, validator_verifier=args.validator_verifier, validator_verifier_pin=args.validator_verifier_pin, validator_genesis_pin=args.validator_genesis_pin, event_database=args.event_database, range_database=args.range_database, range_pin=args.range_pin, canonical_range_review=args.canonical_range_review, native_genesis_pin=args.native_genesis_pin, native_verifier=args.native_verifier, native_verifier_pin=args.native_verifier_pin, inbox=answer_inbox.default() if args.enable_answer_inbox else None,
+    evidence=(args.evm_proof_dir,args.evm_genesis_pin,args.evm_tx_hash,args.evm_verifier,args.evm_verifier_pin)
+    if any(x is not None for x in evidence) and not all(x is not None for x in evidence):
+        parser.error("EVM proof directory, Genesis pin, transaction hash, verifier and verifier pin are required together")
+    evm_receipt=evm_candidate_observation.ArchivedReceipt(*evidence) if all(x is not None for x in evidence) else None
+    with Server(args.port, evm_receipt=evm_receipt, validator_verifier=args.validator_verifier, validator_verifier_pin=args.validator_verifier_pin, validator_genesis_pin=args.validator_genesis_pin, event_database=args.event_database, range_database=args.range_database, range_pin=args.range_pin, canonical_range_review=args.canonical_range_review, native_genesis_pin=args.native_genesis_pin, native_verifier=args.native_verifier, native_verifier_pin=args.native_verifier_pin, inbox=answer_inbox.default() if args.enable_answer_inbox else None,
                 research_review_enabled=args.enable_research_review,
                 word_coach_enabled=args.enable_word_coach, visual_memory_enabled=args.enable_visual_memory) as server:
         print(f"INPINITY Explorer: http://127.0.0.1:{server.server_port}/explorer/", flush=True)

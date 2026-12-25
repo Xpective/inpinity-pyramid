@@ -172,6 +172,7 @@ func run(in io.Reader,out io.Writer)error{
 func main(){
  var err error
  if len(os.Args)==7&&os.Args[1]=="--range-history"{err=runRangeHistory(os.Stdin,os.Stdout,os.Args[2:])
+ }else if len(os.Args)==5&&os.Args[1]=="--evm-candidate-receipt"{err=runEVMReceipt(os.Stdin,os.Stdout,os.Args[2],os.Args[3],os.Args[4])
  }else if len(os.Args)==4&&(os.Args[1]=="--native-local"||os.Args[1]=="--native-four"){err=runNativeLocal(os.Stdin,os.Stdout,os.Args[2],os.Args[3],os.Args[1]=="--native-four")
  }else if len(os.Args)==4&&os.Args[1]=="--product-tx"{err=runProductTx(os.Stdin,os.Stdout,os.Args[2],os.Args[3])
  }else if len(os.Args)==3&&os.Args[1]=="--knowledge-tx"{err=runKnowledgeTx(os.Stdin,os.Stdout,os.Args[2])
@@ -192,6 +193,6 @@ func main(){
  }else if len(os.Args)==3&&os.Args[1]=="--governance-burn"{err=runGovernanceBurn(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==3&&os.Args[1]=="--fund-roster"{err=runFundRoster(os.Stdin,os.Stdout,os.Args[2])
  }else if len(os.Args)==1{err=run(os.Stdin,os.Stdout)
- }else{err=fmt.Errorf("usage: checkpointverify --product-tx SUCCESSOR PLAN_PIN | --liquidity-admission SUCCESSOR NETWORK HEIGHT GENESIS_HASH POLICY_HASH ORDINAL ROSTER_HASH PRIOR_RISK_HASH | --liquidity-state SUCCESSOR NETWORK HEIGHT GENESIS_HASH POLICY_HASH ORDINAL | --native-local|--native-four GENESIS_FILE GENESIS_SHA256 | [--adjacent|--range|--single-tx|--knowledge-tx|--paid-bank|--rarity-fund|--fund-roster|--governance-burn trusted-block-hash] or --bank-key address | --knowledge-anchor SUCCESSOR INDEX NETWORK GENESIS WINDOW | --knowledge-state SUCCESSOR NETWORK GENESIS AUTHORITY INDEX RECORD WINDOW INCLUDED_HEIGHT | --knowledge-head ANCHOR NETWORK GENESIS AUTHORITY AS_OF TRUST_SECONDS LAST_HEIGHT | --private-genome-state SUCCESSOR NETWORK GENESIS AUTHORITY COMMITMENT RECORD WINDOW INCLUDED_HEIGHT | --policy-head ANCHOR NETWORK GENESIS PRINCIPAL_HEX AS_OF TRUST_SECONDS LAST_HEIGHT | --private-genome-head ANCHOR NETWORK GENESIS AUTHORITY AS_OF TRUST_SECONDS LAST_HEIGHT")}
+ }else{err=fmt.Errorf("usage: checkpointverify --product-tx SUCCESSOR PLAN_PIN | --liquidity-admission SUCCESSOR NETWORK HEIGHT GENESIS_HASH POLICY_HASH ORDINAL ROSTER_HASH PRIOR_RISK_HASH | --liquidity-state SUCCESSOR NETWORK HEIGHT GENESIS_HASH POLICY_HASH ORDINAL | --evm-candidate-receipt GENESIS_FILE GENESIS_SHA256 TX_HASH | --native-local|--native-four GENESIS_FILE GENESIS_SHA256 | [--adjacent|--range|--single-tx|--knowledge-tx|--paid-bank|--rarity-fund|--fund-roster|--governance-burn trusted-block-hash] or --bank-key address | --knowledge-anchor SUCCESSOR INDEX NETWORK GENESIS WINDOW | --knowledge-state SUCCESSOR NETWORK GENESIS AUTHORITY INDEX RECORD WINDOW INCLUDED_HEIGHT | --knowledge-head ANCHOR NETWORK GENESIS AUTHORITY AS_OF TRUST_SECONDS LAST_HEIGHT | --private-genome-state SUCCESSOR NETWORK GENESIS AUTHORITY COMMITMENT RECORD WINDOW INCLUDED_HEIGHT | --policy-head ANCHOR NETWORK GENESIS PRINCIPAL_HEX AS_OF TRUST_SECONDS LAST_HEIGHT | --private-genome-head ANCHOR NETWORK GENESIS AUTHORITY AS_OF TRUST_SECONDS LAST_HEIGHT")}
  if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
 }

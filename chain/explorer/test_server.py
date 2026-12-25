@@ -40,6 +40,22 @@ class BridgeTests(unittest.TestCase):
         finally:
             c.close()
 
+    def test_evm_receipt_disabled_by_default(self):
+        status, body, _ = self.request("/api/v1/native/evm/receipt")
+        self.assertEqual(status, 503)
+        self.assertIn(b"archived EVM receipt not selected", body)
+        self.assertEqual(self.calls, [])
+
+    def test_evm_receipt_uses_only_configured_reader(self):
+        class Reader:
+            def read(self):
+                return {"historical_only": True, "production_authorized": False}
+        self.server.evm_receipt = Reader()
+        status, body, _ = self.request("/api/v1/native/evm/receipt")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(body), {"historical_only": True, "production_authorized": False})
+        self.assertEqual(self.calls, [])
+
     def test_ai_scripts_are_served(self):
         self.server.root = Path(__file__).resolve().parents[2]
         for name in ("research-confirm", "research-path", "ai", "tripixel", "vision", "inpimage", "image-lab"):

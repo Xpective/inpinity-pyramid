@@ -28,3 +28,26 @@
  }
  el("refresh").onclick=refresh;refresh();
 })();
+
+(()=>{
+ const b=document.getElementById("evm-receipt-refresh"),s=document.getElementById("evm-receipt-status"),o=document.getElementById("evm-receipt-output");
+ if(!b||!s||!o)return;
+ let busy=false;
+ b.addEventListener("click",async()=>{
+  if(busy)return;busy=true;b.disabled=true;s.textContent="Rechecking historical proof…";o.textContent="";
+  try{
+   const response=await fetch("/api/v1/native/evm/receipt",{cache:"no-store",signal:AbortSignal.timeout(15000)});
+   if(!response.ok)throw Error("archived proof not selected or unavailable");
+   const v=await response.json();
+   if(v.schema!=="inpinity.explorer.evm-candidate-receipt.v1"||v.historical_only!==true||
+      v.production_authorized!==false||v.independent_operators_authenticated!==false||
+      ["fixed_genesis_quorum_verified","receipt_membership_verified","envelope_inclusion_verified"].some(k=>v[k]!==true))throw Error("unexpected proof scope");
+   const r=v.receipt;
+   if(!r||!["success","reverted"].includes(r.Status)||typeof r.Fee!=="string"||! /^[1-9][0-9]{0,77}$/.test(r.Fee))throw Error("invalid receipt");
+   o.textContent=["Genesis: "+v.genesis_sha256,"AppHash: "+v.app_hash,"Block: "+v.block_hash,
+    ...Object.entries(r).map(([k,value])=>k+": "+value+(k==="Fee"?" uinpi":""))].join("\n");
+   s.textContent="Historical fixed-Genesis quorum, SDK envelope inclusion and receipt membership reverified. Not a live network status or production proof.";
+  }catch(e){s.textContent="Unavailable: "+e.message;}
+  finally{busy=false;b.disabled=false;}
+ });
+})();

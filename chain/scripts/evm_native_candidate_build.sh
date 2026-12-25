@@ -25,7 +25,7 @@ export GOFLAGS=-modcacherw
 go mod edit -go=1.26.12 -require=github.com/ethereum/go-ethereum@v1.17.8 \
   -replace=github.com/ethereum/go-ethereum=github.com/cosmos/go-ethereum@v1.17.2-cosmos-0
 # Dependency resolution is explicitly permitted only in this scratch tree.
-go list -mod=mod -tags=inpinity_evm_candidate -test -deps ./app > "$out/candidate-packages.txt"
+go list -mod=mod -tags=inpinity_evm_candidate,native_network_review -test -deps ./app > "$out/candidate-packages.txt"
 go mod verify
 go list -mod=readonly -m -json all > "$out/candidate-modules.json"
 # Canonical observation ignores runner-specific paths and optionally compares
@@ -41,11 +41,26 @@ cp go.sum "$out/candidate.go.sum"
 sha256sum go.mod go.sum > "$out/candidate-module-pins.sha256"
 go build -mod=readonly -trimpath -o "$scratch/chaind" ./cmd/chaind
 go version -m "$scratch/chaind" > "$out/candidate-daemon-build.txt"
-go test -mod=readonly -tags=inpinity_evm_candidate -count=1 -timeout 10m -v -run '^TestNativeEVM(BuildCandidate|StoredContractCandidate|StoredContractRecovery|ConsensusDeliveryCandidate)$' ./app | tee "$out/candidate-test.log"
+INPINITY_EVM_NETWORK_ARTIFACT_DIR="$out/network" go test -mod=readonly -tags=inpinity_evm_candidate,native_network_review -count=1 -timeout 10m -v -run '^TestNativeEVM(BuildCandidate|StoredContractCandidate|StoredContractRecovery|ConsensusDeliveryCandidate|FourProcessNetwork)$' ./app | tee "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMBuildCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMStoredContractCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMStoredContractRecovery (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMConsensusDeliveryCandidate (' "$out/candidate-test.log"
+grep -Fq -- '--- PASS: TestNativeEVMFourProcessNetwork (' "$out/candidate-test.log"
+# The ordinary read-only verifier, without candidate build tags, must
+# independently recheck the archived signed proof. No private keys copied.
+go build -mod=readonly -trimpath -o "$scratch/checkpointverify" ./cmd/checkpointverify
+"$scratch/checkpointverify" --evm-candidate-receipt "$out/network/genesis.json" "$(cat "$out/network/genesis.sha256")" "$(cat "$out/network/transaction.hash")" < "$out/network/receipt-proof.json" > "$out/network/receipt-cli-verified.json"
+python3 - "$out/network" <<'PY'
+import json,sys
+from pathlib import Path
+p=Path(sys.argv[1])
+a=json.loads((p/"receipt-verified.json").read_text())
+b=json.loads((p/"receipt-cli-verified.json").read_text())
+assert a==b
+assert all(b[k] is True for k in ("ReceiptMembershipVerified","EnvelopeInclusionVerified","FixedGenesisQuorumVerified"))
+assert b["IndependentOperatorsAuthenticated"] is False and b["ProductionAuthorized"] is False
+PY
 sha256sum -c "$out/candidate-module-pins.sha256"
 go list -mod=readonly -m -json all > "$out/candidate-modules-after.json"
 python3 scripts/evm_candidate_graph.py "$out/candidate-modules-after.json" "${graph_args[@]}" > "$out/candidate-graph-after.json"

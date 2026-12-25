@@ -20,14 +20,12 @@ import (
  "cosmossdk.io/log/v2"
  abci "github.com/cometbft/cometbft/abci/types"
  cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
- cmtmerkle "github.com/cometbft/cometbft/crypto/merkle"
  cmtcrypto "github.com/cometbft/cometbft/proto/tendermint/crypto"
  dbm "github.com/cosmos/cosmos-db"
  "github.com/cosmos/cosmos-sdk/baseapp"
  "github.com/cosmos/cosmos-sdk/client/flags"
  "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
  storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
- "github.com/cosmos/cosmos-sdk/store/v2/rootmulti"
  simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
  sdk "github.com/cosmos/cosmos-sdk/types"
  authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
@@ -40,6 +38,7 @@ import (
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
  "github.com/xpective/inpinity-pyramid/chain/x/monetary/liquidityproof"
+ money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
 
 func candidateDeliveryInventory(a *App,ctx sdk.Context)monetary.EVMNativeSnapshot{
@@ -298,11 +297,7 @@ func candidateReceiptKey(hash common.Hash)[]byte{return append([]byte{4},hash.By
 // Local membership only: the caller independently authenticates the
 // committed AppHash. This is not a signed-header or freshness verifier.
 func verifyCandidateStoreMembership(root []byte,store string,key,value []byte,ops *cmtcrypto.ProofOps)error{
- if len(root)!=32||store!="evm_contract_candidate_fixture"||len(key)==0||len(key)>33||len(value)==0||len(value)>4096||ops==nil||len(ops.Ops)!=2{return fmt.Errorf("candidate membership envelope")}
- if ops.Ops[0].Type!=storetypes.ProofOpIAVLCommitment||ops.Ops[1].Type!=storetypes.ProofOpSimpleMerkleCommitment{return fmt.Errorf("candidate proof type")}
- for _,op:=range ops.Ops{if len(op.Data)==0||len(op.Data)>4*1024*1024{return fmt.Errorf("candidate proof budget")}}
- path:=cmtmerkle.KeyPath{}.AppendKey([]byte(store),cmtmerkle.KeyEncodingURL).AppendKey(key,cmtmerkle.KeyEncodingHex)
- return rootmulti.DefaultProofRuntime().VerifyValue(ops,root,path.String(),value)
+ return money.VerifyEVMFixtureMembership(root,store,key,value,ops)
 }
 
 func checkCandidateStoreMembership(t *testing.T,a *App,store *storetypes.KVStoreKey,key []byte,height int64)[]byte{
