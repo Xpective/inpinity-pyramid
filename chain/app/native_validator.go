@@ -191,6 +191,7 @@ func RunLocalValidator(ctx context.Context,slot int,genesisPin,rosterPin string,
   obs:=LocalValidatorStatus{Schema:"inpinity.local-validator-observation.v1",Network:doc.ChainID,GenesisSHA256:genesisPin,RosterSHA256:rosterPin,NodeID:id.NodeID,ValidatorAddress:id.ValidatorAddress,Slot:slot,Running:true,CatchingUp:true,PeerPolicySHA256:peerPolicy.pin,PrivateTopology:peerPolicy.private,AuthenticatedPeers:[]ValidatorPeerObservation{}}
   defer func(){obs.Running=false;obs.ObservedAt=time.Now().UTC().Format(time.RFC3339Nano);if e:=writeValidatorObservation(home,obs);retErr==nil&&e!=nil{retErr=e}}()
   ticker:=time.NewTicker(time.Second);defer ticker.Stop()
+  nextRepair:=time.Now().Add(5*time.Second)
   for{
    select{
    case <-ctx.Done():return nil
@@ -206,6 +207,16 @@ func RunLocalValidator(ctx context.Context,slot int,genesisPin,rosterPin string,
      }
     }
     obs.AuthenticatedPeers=observeValidatorPeers(node.Switch(),peerPolicy)
+    // Initial simultaneous dials can lose an edge during a handshake.
+    // Retry only pinned missing edges, with one deterministic dial owner.
+    // Comet's asynchronous dial retains its transport and ID filters.
+    if time.Now().After(nextRepair){
+     nextRepair=time.Now().Add(5*time.Second)
+     targets:=missingValidatorRepairPeers(id.NodeID,cfg.P2P.PersistentPeers,peerPolicy,obs.AuthenticatedPeers)
+     if len(targets)>0{
+      if e:=node.Switch().DialPeersAsync(targets);e!=nil{return fmt.Errorf("validator pinned peer repair: %w",e)}
+     }
+    }
     obs.ObservedAt=time.Now().UTC().Format(time.RFC3339Nano)
     if err=writeValidatorObservation(home,obs);err!=nil{return err}
    }

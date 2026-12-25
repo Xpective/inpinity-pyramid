@@ -1,6 +1,7 @@
 """Four real persistent local validator processes in a fresh temporary HOME."""
 import argparse,hashlib,json,os,signal,subprocess as sp,sys,tempfile,time
 from native_validator_namespaces import network
+from native_validator_drill_gate import checkpoint_gate
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/"explorer"))
 import native_validator_monitor as monitor
@@ -84,12 +85,10 @@ def main():
         assert all(w["Height"]==0 for w in initial)
         signer=root/".inpinity-native-validator-v1-1/data/priv_validator_state.json"
         initial_signer=signer.read_bytes()
-        def verify_proofs(obs):
-            for row in obs["nodes"]:
-                path=root/(".inpinity-native-validator-v1-%d"%row["slot"])/"observation.json"
-                value=json.loads(path.read_bytes())
-                # Independently verify the exact snapshot read now; it
-                # may have advanced since the monitor's previous read.
+        def verify_proofs(snapshots):
+            for value in snapshots:
+                # Verify the exact immutable sample accepted by wait,
+                # not a newer observation read from disk.
                 proof=value["Proof"];point=value["Point"]
                 if proof is None or point is None:raise AssertionError("proof unavailable")
                 result=json.loads(sp.check_output([verifier,"--native-four",str(genesis),gp],input=json.dumps(proof).encode(),timeout=20))
@@ -126,24 +125,25 @@ def main():
             if strict:assert all(c==0 for c in codes),codes
         def wait(min_height):
             deadline=time.monotonic()+80
+            addresses={i["Slot"]:(net.address(i["Slot"]) if net else "127.0.0.1") for i in ids}
+            reason="no sample";snapshots=[];obs={}
             while time.monotonic()<deadline:
                 assert all(p.poll() is None for p in processes),"validator exited"
                 obs=monitor.inspect(root)
-                if obs["checkpoint_agreement"]=="four_peer_reported_match" and min(n["checkpoint"]["height"] for n in obs["nodes"])>=min_height:
-                    # Actual Comet SecretConnection peer IDs, not TCP probes.
+                if obs["checkpoint_agreement"]=="four_peer_reported_match":
+                    # Atomic observation files can advance between reads.
+                    # Require exact agreement with the monitor's sample.
                     snapshots=[json.loads((root/(".inpinity-native-validator-v1-%d"%i["Slot"])/"observation.json").read_bytes()) for i in ids]
-                    if all(v["PeerPolicySHA256"]==plan_pin and v["PrivateTopology"]==(net is not None) and
-                           len(v["AuthenticatedPeers"])==3 and
-                           {p["NodeID"]:p["RemoteIP"] for p in v["AuthenticatedPeers"] if p["IdentityAndAddressMatch"]}==
-                           {i["NodeID"]:(net.address(i["Slot"]) if net else "127.0.0.1") for i in ids if i["Slot"]!=v["Slot"]} for v in snapshots):
-                        points=[v.get("Point") for v in snapshots]
-                        if all(p is not None for p in points) and len({(p["Height"],p["AppHash"],p["BlockHash"],p["FollowingBlockHash"]) for p in points})==1 and points[0]["Height"]>=min_height:
-                            return obs,snapshots
+                    reason=checkpoint_gate(obs,snapshots,ids,plan_pin,net is not None,addresses,min_height)
+                    if reason is None:return obs,snapshots
+                else:reason=obs["checkpoint_agreement"]
                 time.sleep(.2)
-            raise RuntimeError("common checkpoint unavailable: "+json.dumps(monitor.inspect(root)))
+            diagnostics=[{"slot":v.get("Slot"),"height":v.get("LatestHeight"),"point":(v.get("Point") or {}).get("Height"),
+                          "peers":v.get("AuthenticatedPeers"),"policy":v.get("PeerPolicySHA256")} for v in snapshots]
+            raise RuntimeError("common checkpoint unavailable: "+json.dumps({"reason":reason,"min_height":min_height,"observations":obs,"last_peer_sample":diagnostics}))
         try:
             start(first=True);a,before_snapshots=wait(2);run("first-start",1,gp,rp,policies[1],ok=False)
-            verify_proofs(a);run("audit",1,gp,rp,ok=False)
+            verify_proofs(before_snapshots);run("audit",1,gp,rp,ok=False)
             h=a["nodes"][0]["checkpoint"]["height"]
             stop(strict=True)
             assert monitor.inspect(root)["fresh_observations"]==0
@@ -167,7 +167,7 @@ def main():
                 signer.write_bytes(initial_signer)
                 run("audit",1,gp,rp,ok=False);run("start",1,gp,rp,policies[1],*receipts[1],ok=False)
             finally:signer.write_bytes(current)
-            start();b,after_snapshots=wait(h+2);verify_proofs(b)
+            start();b,after_snapshots=wait(h+2);verify_proofs(after_snapshots)
             fixed=monitor.FixedSetVerifier(verifier,sha(Path(verifier)),gp)
             verified=monitor.inspect(root,verifier=fixed)
             assert verified["verified_checkpoint_count"]==4,verified

@@ -5,6 +5,8 @@ import tempfile
 import unittest
 from unittest.mock import patch
 import native_local_tools as n
+from native_validator_drill_gate import checkpoint_gate
+import copy
 
 class NativeLocalToolsTests(unittest.TestCase):
     def setUp(self):
@@ -59,5 +61,33 @@ class NativeLocalToolsTests(unittest.TestCase):
         other=self.user/"other";other.write_bytes(b"old binary");other.chmod(0o700)
         self.binary.symlink_to(other)
         with self.assertRaises(ValueError):n.prepare(self.user)
+
+class ValidatorDrillGateTests(unittest.TestCase):
+    def test_exact_four_peer_sample(self):
+        ids=[{"Slot":i,"NodeID":str(i)*40} for i in range(1,5)]
+        addresses={i:"10.20.0."+str(i) for i in range(1,5)}
+        point={"Height":38,"AppHash":"a"*64,"BlockHash":"b"*64,"FollowingBlockHash":"c"*64,"ArchivePin":"d"*64}
+        cp={"height":38,"app_hash":"a"*64,"block_hash":"b"*64,"following_block_hash":"c"*64,"archive_pin":"d"*64}
+        obs={"checkpoint_agreement":"four_peer_reported_match","nodes":[{"slot":i["Slot"],"node_id":i["NodeID"],"status":"observed","checkpoint":dict(cp)} for i in ids]}
+        snapshots=[{"Slot":i["Slot"],"NodeID":i["NodeID"],"Running":True,"CatchingUp":False,"PeerPolicySHA256":"e"*64,
+                    "PrivateTopology":True,"Point":dict(point),"Proof":{},"AuthenticatedPeers":[{"NodeID":j["NodeID"],"RemoteIP":addresses[j["Slot"]],"IdentityAndAddressMatch":True} for j in ids if j!=i]} for i in ids]
+        def gate(samples,minimum=38):
+            return checkpoint_gate(obs,samples,ids,"e"*64,True,addresses,minimum)
+        self.assertIsNone(gate(snapshots))
+        self.assertEqual(gate(snapshots,39),"minimum checkpoint height")
+        bad=copy.deepcopy(snapshots);bad[0]["AuthenticatedPeers"].pop()
+        self.assertEqual(gate(bad),"missing authenticated peer")
+        bad=copy.deepcopy(snapshots);bad[0]["AuthenticatedPeers"][0]["RemoteIP"]="8.8.8.8"
+        self.assertEqual(gate(bad),"authenticated peer mismatch")
+        bad=copy.deepcopy(snapshots);bad[0]["Point"]["Height"]+=1
+        self.assertEqual(gate(bad),"monitor snapshot advanced")
+        bad=copy.deepcopy(snapshots);bad[0]["Point"]["ArchivePin"]="f"*64
+        self.assertEqual(gate(bad),"monitor snapshot advanced")
+        bad=copy.deepcopy(snapshots);bad[0]["PeerPolicySHA256"]="0"*64
+        self.assertEqual(gate(bad),"peer policy")
+        bad=copy.deepcopy(snapshots);bad[0]["Proof"]=None
+        self.assertEqual(gate(bad),"checkpoint or proof unavailable")
+        bad=copy.deepcopy(snapshots);bad[0]["Slot"]=2
+        self.assertEqual(gate(bad),"snapshot identity")
 
 if __name__=="__main__":unittest.main()

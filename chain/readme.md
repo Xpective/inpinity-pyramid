@@ -224,3 +224,6 @@ Produktions-Genesis Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore, u
 
 
 > **25.12.2026 — Custody-Teilstand:** Keeper-history-derived Citizen occurrence provenance, ordered source matching and compact SDK-to-dynamic-journal replay authored. Isolated provenance test passed; exact CI and remaining authenticated liability sources pending. No gate/score promotion. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-25--verified-citizen-cycle-provenance-and-compact-sdk-journal-bridge).
+
+
+> **25.12.2026 — P0 CI-Reparatur:** Validator restart full-mesh gate repair and regression tests authored; exact CI pending. Feature work paused, scores unchanged. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-25--p0-validator-restart-ci-repair-feature-work-paused).

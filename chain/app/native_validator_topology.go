@@ -216,3 +216,27 @@ func observeValidatorPeers(sw p2p.Switcher,policy validatorPeerPolicy)[]Validato
  sort.Slice(rows,func(i,j int)bool{return rows[i].NodeID<rows[j].NodeID})
  return rows
 }
+
+// missingValidatorRepairPeers selects only absent configured endpoints that
+// match the already verified identity/IP allowlist. The lower NodeID owns
+// each repair dial; simultaneous retries from both ends are unnecessary.
+// This is a local/private review-profile liveness aid, not new peer admission.
+func missingValidatorRepairPeers(local,persistent string,policy validatorPeerPolicy,observed []ValidatorPeerObservation)[]string{
+ present:=map[string]bool{}
+ for _,p:=range observed{
+  if p.IdentityAndAddressMatch{present[p.NodeID]=true}
+ }
+ targets:=[]string{}
+ seen:=map[string]bool{}
+ for _,endpoint:=range strings.Split(persistent,","){
+  id,address,ok:=strings.Cut(endpoint,"@")
+  if !ok||local>=id||present[id]||seen[id]{continue}
+  want,known:=policy.byID[id]
+  ip,_,e:=net.SplitHostPort(address)
+  if !known||e!=nil||net.ParseIP(ip)==nil||!net.ParseIP(ip).Equal(net.ParseIP(want)){continue}
+  seen[id]=true
+  targets=append(targets,endpoint)
+ }
+ sort.Strings(targets)
+ return targets
+}

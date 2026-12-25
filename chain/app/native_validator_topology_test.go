@@ -79,3 +79,15 @@ func TestSignedPrivateValidatorTopology(t *testing.T){
  plan,acks,pin=build()
  _,_,e=verifyPrivateTopology(plan,acks,pin,bind,ids,policy);require.Error(t,e)
 }
+
+func TestMissingValidatorRepairPeers(t *testing.T){
+ a,b,c,d:=strings.Repeat("a",40),strings.Repeat("b",40),strings.Repeat("c",40),strings.Repeat("d",40)
+ policy:=validatorPeerPolicy{byID:map[string]string{b:"10.20.0.2",c:"10.20.0.3",d:"10.20.0.4"}}
+ p:=func(id,ip string)string{return id+"@"+ip+":27660"}
+ peers:=strings.Join([]string{p(d,"10.20.0.4"),p(b,"10.20.0.2"),p(c,"10.20.0.3"),p(d,"10.20.0.4"),p(c,"8.8.8.8"),p(strings.Repeat("e",40),"10.20.0.5"),"bad"},",")
+ observed:=[]ValidatorPeerObservation{{NodeID:b,RemoteIP:"10.20.0.2",IdentityAndAddressMatch:true},{NodeID:c,RemoteIP:"8.8.8.8",IdentityAndAddressMatch:false}}
+ require.Equal(t,[]string{p(c,"10.20.0.3"),p(d,"10.20.0.4")},missingValidatorRepairPeers(a,peers,policy,observed))
+ require.Empty(t,missingValidatorRepairPeers(d,peers,policy,nil))
+ require.Empty(t,missingValidatorRepairPeers(a,p(c,"8.8.8.8"),policy,nil))
+ require.Empty(t,missingValidatorRepairPeers(a,p(a,"10.20.0.1"),policy,nil))
+}
