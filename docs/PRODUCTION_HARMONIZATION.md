@@ -223,3 +223,16 @@ Dokumentationsabnahme: alle 279 MD inventarisieren, betroffene Texte fachlich ge
 - [SLSA Build Provenance](https://slsa.dev/spec/v1.2/build-provenance): signierte Herkunft und Verifikation von Release-Binaries und Nachweisen.
 
 Nächster Chat beginnt mit Batch 0, anschließend Batch 1. Nicht behaupten, dass alle Markdown-Inhalte, sämtliche Ideen oder alle 603 Go-Dateien bereits einzeln auditiert sind. Der hier dokumentierte Audit ändert keine Runtime und keine formale Abnahme.
+
+
+### 25.12.2026 — Batch 00: CI- und Custody-Nachprüfung
+
+Batch-00-Nachprüfung (25.12.2026), geprüfter Head `0af18a6d89795eeaec22f5f363260c1aaf00cbdf`: sechs Commits seit b676e39, keine neuen Produktionsfreigaben. Repository-Checks 51757706390: 4/4 Jobs erfolgreich, Go-CI 51757706406: 4/6 erfolgreich, zwei laufend beim Abruf. LP-Code-Revision 1e4f6fc: Repository-Checks 51758073332 4/4, Go-CI 51758073339 3/6 erfolgreich. Head 51758274752: 3/4 erfolgreich, 51758274709: alle sechs noch offen beim letzten Abruf. Kein fehlgeschlagener Job in diesen Stichproben, keine vollständige Head-Abnahme.
+
+Drei synchronisierte Arbeitspunkte (keine neue ID, keine Gate-Schließung):
+
+1. **Commitgebundene Evidenz:** Die vorgenannten Runs getrennt behandeln; [Head-Go-CI](https://github.com/Xpective/inpinity-pyramid/actions/runs/51758274709) und [Repository-Checks](https://github.com/Xpective/inpinity-pyramid/actions/runs/51758274752) vor Batch 01 vollständig abnehmen. Kein lokaler SDK-Lauf in dieser Nachprüfung.
+2. **Custody-Grenze:** `chain/x/monetary/liquidityproof/lp_bank.go` und `chain/app/native_liquidity_lp_bank_test.go`, Test `TestNativeLiquidityLPBankProofReview`: fünf Memberships, Policy-Pin, synthetische Supply-/Custody-Bestände. Testquelle enthält direkten Banktransfer von einer LP-Einheit und Stale-/Partial-Custody-Prüfung. Keine tatsächliche Entnahmesperre; `WithdrawalLockVerified` und `ProductionAuthorized` bleiben false. Null-Custody-Nichtmitgliedschaft nicht unterstützt. Batch 01 muss den späteren autoritativen Schutz auch über Send/MultiSend, Precompiles und interne Bankpfade nachweisen, ohne legitime autorisierte Settlement-/Refund-Pfade zu blockieren.
+3. **Funding-Grenze:** `chain/x/monetary/keeper/liquidity_reward_review.go` und `chain/app/native_daemon_review.go`: ReviewLiquidityRewardProof ist read-only, der verbleibende Kapazitätsparameter eine Annahme, kein finanzierter Anspruch. Bestehende K2.4-/T2.24–T2.26- und SC/F/H-Gates verbinden: nachweisbare Reserve-/Verbindlichkeitsdeltas, getrennte Fee-/Revert-Semantik und atomare Fehlerpfade. Keine wirtschaftliche Neufestlegung.
+
+Batch 00 bleibt bis zur vollständigen CI-Auswertung offen; Batch 01 Runtime-Änderungen in dieser Nachprüfung nicht gestartet. Scores 70/25/35 unverändert. Historische Nachweise erhalten.
