@@ -32,7 +32,7 @@ type sendReviewBank struct {
 type sendReviewRow struct {
 	Sequence uint64
 	Previous, Chain, Purpose, TxHash string
-	Height int64
+	Height, Unix int64
 	TxIndex, MsgIndex int
 	Move monetary.EVMNativeTransfer
 	BeforeFrom, AfterFrom, BeforeTo, AfterTo, Supply string
@@ -119,7 +119,7 @@ func (b sendReviewBank) SendCoins(c context.Context, from, to sdk.AccAddress, co
 	tx := sha256.Sum256(ctx.TxBytes())
 	row := sendReviewRow{
 		Sequence: h.Sequence+1, Previous: h.Digest, Chain: b.chain, Purpose: b.purpose,
-		Height: ctx.BlockHeight(), TxIndex: ctx.TxIndex(), MsgIndex: int(ctx.MsgIndex()), TxHash: hex.EncodeToString(tx[:]),
+		Height: ctx.BlockHeight(), Unix: ctx.BlockTime().Unix(), TxIndex: ctx.TxIndex(), MsgIndex: int(ctx.MsgIndex()), TxHash: hex.EncodeToString(tx[:]),
 		Move: monetary.EVMNativeTransfer{From: hex.EncodeToString(from), To: hex.EncodeToString(to), Amount: coins[0].Amount.String()},
 		BeforeFrom: src.String(), AfterFrom: srcEnd.String(), BeforeTo: dst.String(), AfterTo: dstEnd.String(), Supply: supply.String(),
 	}
@@ -190,7 +190,7 @@ func checkReviewSend(t *testing.T, b sendReviewBank, ctx sdk.Context, previous s
 		return "0"
 	}
 	require.Equal(t, sendReviewRow{
-		Sequence: h.Sequence, Previous: previous.Digest, Chain: ctx.ChainID(), Purpose: purpose, Height: ctx.BlockHeight(),
+		Sequence: h.Sequence, Previous: previous.Digest, Chain: ctx.ChainID(), Purpose: purpose, Height: ctx.BlockHeight(), Unix: ctx.BlockTime().Unix(),
 		TxHash: hex.EncodeToString(hash[:]), Move: move, Supply: before.Supply,
 		BeforeFrom: value(before, move.From), AfterFrom: value(after, move.From),
 		BeforeTo: value(before, move.To), AfterTo: value(after, move.To),

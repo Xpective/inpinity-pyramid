@@ -1,0 +1,159 @@
+package app
+
+import (
+	"context"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"testing"
+
+	abci "github.com/cometbft/cometbft/abci/types"
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
+	"github.com/stretchr/testify/require"
+	"github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
+	"github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
+	access "github.com/xpective/inpinity-pyramid/chain/x/creator/policy"
+	creator "github.com/xpective/inpinity-pyramid/chain/x/creator/store"
+	money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+)
+
+// Exact matching by SDK transaction and message position. Funding is
+// already settled. It must not be added to outstanding Citizen principal.
+func reconcileSendSources(cfg creator.DraftFundingConfig, owner sdk.AccAddress, rows []sendReviewRow,
+	funding []creator.DraftFundingRecord, history []byte, now int64, supply string) error {
+	who := hex.EncodeToString(owner)
+	vault := hex.EncodeToString(escrow.NativeVault(owner))
+	h, _, err := lock.NativeHistory(who, history, now)
+	if err != nil || len(rows) != len(funding)+len(h.Events) || len(rows) > 4096 {
+		return fmt.Errorf("send source count")
+	}
+	type position struct {
+		height, tx, msg uint64
+	}
+	payments := make(map[position]creator.DraftFundingRecord, len(funding))
+	for _, record := range funding {
+		a := record.Allocation
+		key := position{a.Height, record.TxIndex, a.MsgIndex}
+		id, err := access.FundingAllocationID(a)
+		if _, exists := payments[key]; exists || err != nil || record.ID != id ||
+			a.GenesisHash != cfg.GenesisHash || a.ChainID != cfg.ChainID || a.Denom != lock.NativeDenom ||
+			a.Source != who || a.Destination != hex.EncodeToString(cfg.Destination) || a.TransferIndex != 0 {
+			return fmt.Errorf("invalid funding position")
+		}
+		payments[key] = record
+	}
+	event := 0
+	seen := map[position]bool{}
+	for _, row := range rows {
+		key := position{uint64(row.Height), uint64(row.TxIndex), uint64(row.MsgIndex)}
+		if row.Height <= 0 || row.TxIndex < 0 || row.MsgIndex < 0 || seen[key] ||
+			row.Supply != supply || row.Chain != cfg.ChainID {
+			return fmt.Errorf("invalid bank position")
+		}
+		seen[key] = true
+		switch row.Purpose {
+		case "creator":
+			record, ok := payments[key]
+			a := record.Allocation
+			if !ok || row.TxHash != a.TxHash || row.Move.From != a.Source ||
+				row.Move.To != a.Destination || row.Move.Amount != a.Units || row.Unix != record.At {
+				return fmt.Errorf("unmatched Creator payment")
+			}
+			delete(payments, key)
+		case "citizen":
+			if event >= len(h.Events) || h.Events[event].At != row.Unix || row.Move.Amount != lock.NativeDepositUnits {
+				return fmt.Errorf("unexpected principal event")
+			}
+			from, to := who, vault
+			if h.Events[event].Release {
+				from, to = vault, who
+			}
+			if row.Move.From != from || row.Move.To != to {
+				return fmt.Errorf("principal direction")
+			}
+			event++
+		default:
+			return fmt.Errorf("unknown send source")
+		}
+	}
+	if len(payments) != 0 || event != len(h.Events) {
+		return fmt.Errorf("missing committed movement")
+	}
+	return nil
+}
+
+func (w principalWindowFixture) verifySources(t *testing.T, a *App, ctx sdk.Context, owner sdk.AccAddress,
+	cfg creator.DraftFundingConfig, projects creator.Store, expected sendReviewHead) {
+	t.Helper()
+	last := w.anchors[len(w.anchors)-1]
+	root, err := hex.DecodeString(last.Identity.AppHash)
+	require.NoError(t, err)
+	require.Equal(t, last.Identity.StateHeight, ctx.BlockHeight())
+	require.Equal(t, last.Identity.GenesisHash, cfg.GenesisHash)
+	require.Equal(t, last.Identity.ChainID, cfg.ChainID)
+	read := func(store string, key []byte) money.MonetaryStateValue {
+		t.Helper()
+		r, e := a.Query(context.Background(), &abci.RequestQuery{Path: "/store/"+store+"/key", Height: last.Identity.StateHeight, Data: key, Prove:true})
+		require.NoError(t, e)
+		require.Zero(t, r.Code, r.Log)
+		require.Equal(t, last.Identity.StateHeight, r.Height)
+		row := money.MonetaryStateValue{Key:r.Key, Value:r.Value, Proof:r.ProofOps}
+		require.NoError(t, money.VerifyReviewMembership(root, store, key, row))
+		return row
+	}
+	head := read(sendReviewStore, []byte("head"))
+	raw, err := json.Marshal(expected)
+	require.NoError(t, err)
+	require.Equal(t, raw, head.Value)
+	require.EqualValues(t, 6, expected.Sequence)
+	var rows []sendReviewRow
+	prev := ""
+	for n := uint64(1); n <= expected.Sequence; n++ {
+		value := read(sendReviewStore, reviewRowKey(n))
+		var row sendReviewRow
+		require.NoError(t, json.Unmarshal(value.Value, &row))
+		require.Equal(t, n, row.Sequence)
+		require.Equal(t, prev, row.Previous)
+		prev = reviewRowDigest(value.Value)
+		rows = append(rows, row)
+	}
+	require.Equal(t, expected.Digest, prev)
+	export, err := projects.ExportGenesis(ctx)
+	require.NoError(t, err)
+	var g creator.Genesis
+	require.NoError(t, json.Unmarshal(export, &g))
+	proven := read(creator.ModuleName, []byte("projects"))
+	var decoded struct{ DraftFunding []creator.DraftFundingRecord }
+	require.NoError(t, json.Unmarshal(proven.Value, &decoded))
+	require.Equal(t, g.DraftFunding, decoded.DraftFunding)
+	require.Len(t, decoded.DraftFunding, 3)
+	_, historyKey, _, _, _, err := escrow.UniqueProofKeys(owner)
+	require.NoError(t, err)
+	history := read(escrow.NativeFixtureStore, historyKey)
+	_, supplyKey, _, err := money.NativeMonetaryProofKeys()
+	require.NoError(t, err)
+	backing, err := sdk.IntValue.Decode(read(banktypes.StoreKey, supplyKey).Value)
+	require.NoError(t, err)
+	require.True(t, backing.Equal(a.BankKeeper.GetSupply(ctx, lock.NativeDenom).Amount))
+	supply := backing.String()
+	check := func(r []sendReviewRow, f []creator.DraftFundingRecord) error {
+		return reconcileSendSources(cfg, owner, r, f, history.Value, last.Unix, supply)
+	}
+	require.NoError(t, check(rows, g.DraftFunding))
+	require.Error(t, check(rows, g.DraftFunding[:2]))
+	bad := append([]sendReviewRow(nil), rows...)
+	bad[1] = bad[0]
+	require.Error(t, check(bad, g.DraftFunding))
+	bad[1] = rows[1]
+	bad[0].TxHash = rows[1].TxHash
+	require.Error(t, check(bad, g.DraftFunding))
+	bad[0] = rows[0]
+	bad[4].Move = rows[3].Move
+	require.Error(t, check(bad, g.DraftFunding))
+	require.Error(t, money.VerifyReviewMembership(root, creator.ModuleName, []byte("projects"), head))
+	stale, err := hex.DecodeString(w.anchors[0].Identity.AppHash)
+	require.NoError(t, err)
+	require.Error(t, money.VerifyReviewMembership(stale, creator.ModuleName, []byte("projects"), proven))
+	t.Log("Shared SDK root: three Creator payments and three Citizen movements matched once each")
+}

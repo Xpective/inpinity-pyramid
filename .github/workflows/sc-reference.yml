@@ -44,6 +44,8 @@ on:
       - 'chain/app/native_custody_bank_test.go'
       - 'chain/app/creator_native_funding_signed_test.go'
       - 'chain/app/native_send_journal_test.go'
+      - 'chain/app/native_send_sources_test.go'
+      - 'chain/x/monetary/keeper/review_membership.go'
       - 'chain/app/native_principal_window_test.go'
       - 'chain/x/monetary/keeper/principal_window.go'
       - 'chain/x/monetary/keeper/evm_migration_boundary.go'
