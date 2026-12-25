@@ -405,7 +405,7 @@ Quellbasis: `de5dc6ad0f6011cf0de693c199c17ff306993e7c` (18:51:50 EET), [main](ht
 - [x] Neuer main de5dc6a enthält bereits bytes.Equal für beide Validator-Hashes und LastCommitHash sowie Header-Hash-/Commit-BlockID-Prüfung. Keine doppelte Korrektur. Kein kryptografisches Prüfkriterium entfernt.
 - [x] Neuer Quellstand enthält ComposeNativeCustodyReview und NativeCustodyReviewIndex (Diagnose, feste Claims, staged Transfers, keine Authentifizierung oder persistente Vollständigkeit), Module Health und zusätzliche Shadow-/Regressionstests. Source presence, keine bestätigte Ausführung dieser neuen Tests.
 - [x] Originalmatrix 1–391 direkt gezählt: 106 ✓ Teilziel, 267 ◐ Teilstand, 18 —. Keine Vollabnahme aus diesen Labels ableiten. Erweiterungen 392–427, AIC, GOV und F/H separat behandeln.
-- [ ] CI für de5dc6a: [Repository 51817481319](https://github.com/Xpective/inpinity-pyramid/actions/runs/51817481319), [SC 51817481173](https://github.com/Xpective/inpinity-pyramid/actions/runs/51817481173), [Go 51817481211](https://github.com/Xpective/inpinity-pyramid/actions/runs/51817481211).
+- [x] CI für de5dc6a: [Repository 51817481319](https://github.com/Xpective/inpinity-pyramid/actions/runs/51817481319), [SC 51817481173](https://github.com/Xpective/inpinity-pyramid/actions/runs/51817481173), [Go 51817481211](https://github.com/Xpective/inpinity-pyramid/actions/runs/51817481211).
 - [x] Vier-Prozess-Migration und separater Archiv-Replay (siehe Nachtrag unten).
 - [ ] Alle nativen Custody-Domänen, persistenter metered Journal, regulärer produktiver VM-/RPC-/Wallet-Pfad, dynamischer Light Client, unabhängige Betreiber, Produktionsfreigaben. Kein F/H/SC/K-Gate geschlossen.
 
@@ -474,3 +474,29 @@ Three approved scoped improvements: (1) NativeInvariantJournal bounded to 256 or
 Der Beleg gilt für das feste Genesis-Set des Testnetzes. Die Genesis im Archiv ist kein unabhängiger öffentlicher Vertrauensanker. Betreiberunabhängigkeit, dynamische Validatoren und vollständige Modulmigration bleiben offen. DEC-022, die 94 F/H-Gates, SC.1–SC.8 und K3/K4/K5 bleiben unverändert.
 
 `4824371` ergänzt Rarity und das diagnostische Journal. Die Go-Gesamtläufe und die CI dieses Folgestands waren beim Nachtrag noch offen. Nächster Schritt ist der Abgleich der Custody-Quellen.
+
+## Custody und Journal am 25.12.2026
+
+**CI-Nachtrag.** Alle drei Workflows von de5dc6a und die Go-CI von b038ad7 bestanden. Der [erneute Archivtest](https://github.com/Xpective/inpinity-pyramid/actions/runs/51818868252/job/160204740365) bestand ebenfalls. Der Launcher in 4824371 scheiterte in Zeile 55 beim Shell-Parsing. Mit 5d384c9 bestanden [Kandidat](https://github.com/Xpective/inpinity-pyramid/actions/runs/51819284846/job/160202196585) und [Archivprüfung](https://github.com/Xpective/inpinity-pyramid/actions/runs/51819284846/job/160206610878). Die schnellen Repository-Checks prüfen nun zusätzlich die Syntax des nativen Launchers und des Replay-Skripts.
+
+### Batch 01 · Teilnachweise
+
+1. [x] `VerifyEconomicCustodyRoster` verlangt alle fünf Berichte, modulgebundene IDs und einen separat vorgegebenen Pin. `TestEconomicCustodyRoster` prüft unter anderem ausgelassene Verbindlichkeiten und geteilte Rücklagen. Synthetische Eingaben für diesen Test.
+2. [x] `ReviewNativePrincipalStep` prüft benachbarte Höhen, identische Chain und Genesis, beide Pins sowie den vollständigen nativen Bestand. Striktes Profil für eine gebührenfreie Citizen-Einzahlung, Rückzahlung oder einen Rollback bei weiter bestehendem Anspruch.
+3. [x] [0e40c31, Go-Job](https://github.com/Xpective/inpinity-pyramid/actions/runs/51819635550/job/160203331375) Schritte 6–8 erfolgreich. `TestSignedNativeDraftFundingRecovery` liest reale SDK-Testbestände und Citizen-Verbindlichkeiten bei H=24/25 und H=27–29. Die kombinierte Rückzahlung mit fehlgeschlagenem Creator-Start erhält den Anspruch. Eine um eine Basiseinheit zu niedrige Deckung wird separat im Testbestand verworfen.
+
+**Offen** bleiben insbesondere die vollständigen Keeper-Quellen für Vault, Liquidity und Creator sowie ein unabhängiger Vertrauensanker für alle fünf Quellen. Creator-Zahlungen sind nicht automatisch offene Ansprüche. LP-Anteile dürfen nicht als native INPI-Reserven zählen. Der Pin allein authentifiziert keine selbst gemeldeten Daten.
+
+### Batch 02 · Bestehendes Diagnosejournal
+
+1. `RecoverNativeInvariantSegments` liest bis zu 16 unveränderliche Segmente mit vorgegebenen Start- und Endpins. Pro Segment ist genau ein Höhenübergang bei unveränderten Verpflichtungen zulässig.
+2. Vollständiger Abgleich nach jedem Replay mit einem separat beobachteten Checkpoint. Bei einem Fehler wird kein Teilindex ausgegeben. `TestCustodySegmentRotation` prüft Neustart, Kürzung, Vertauschung, Wiederholung, falschen Journal-Head und einen abweichenden, balancierten Endbestand. CI-Abnahme dieses Zusatzes steht beim Commit aus.
+3. [Messlauf 5d384c9](https://github.com/Xpective/inpinity-pyramid/actions/runs/51819284846/job/160202196585) mit `TestNativeInvariantJournalRecovery` und `BenchmarkNativeInvariantReview` im isolierten Kandidaten.
+
+| Konten | Vollprüfung ns/op | Inkrementell ns/op | Vollprüfung B/op | Inkrementell B/op |
+|---:|---:|---:|---:|---:|
+| 1.000 | 1.593.559 | 1.404 | 543.757 | 344 |
+| 10.000 | 16.771.580 | 1.419 | 4.781.694 | 344 |
+| 100.000 | 214.375.289 | 1.442 | 42.571.856 | 344 |
+
+Gemessen wurde ein synthetischer Transfer zwischen zwei Konten. Der inkrementelle Zeitwert schließt Initialisierung und Schlussprüfung aus. Bei 100.000 Konten lief die Vollprüfung nur einmal. Keine Aussage über Gas, Validatorleistung oder Produktionskapazität. Gleichbleibende Endbestände beweisen keine lückenlose Erfassung zwischenzeitlicher Bewegungen. Die tatsächliche Schreibfolge, Claim-Wechsel, Migrationen und externe Pin-Aufbewahrung bleiben gesonderte Abnahmepunkte. Keine Freigabe für Batch 03 oder Mainnet.

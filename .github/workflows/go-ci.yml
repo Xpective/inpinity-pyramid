@@ -45,7 +45,7 @@ jobs:
       # rejection and rollback paths, before the ordinary full Go suite.
       - name: Signed public launch fixture gas and custody regression
         run: |
-          go test -mod=readonly -count=1 -v -run '^TestEconomicCustodyRoster$' ./offchain/monetary
+          go test -mod=readonly -count=1 -v -run '^Test(EconomicCustodyRoster|CustodySegmentRotation)$' ./offchain/monetary
           go test -mod=readonly -count=1 -timeout 4m -v -run '^TestSignedNativeDraftFundingRecovery$' ./app
           go test -mod=readonly -count=1 -timeout 4m -v -run '^TestLaunchPoint(GasScaling|MigrationAndAtomicAppend)$' ./x/tokenfactory/keeper
 

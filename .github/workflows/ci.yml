@@ -67,6 +67,8 @@ jobs:
       - name: SC reference launcher fail-closed regression (no EVM execution)
         run: |
           bash -n chain/scripts/evm_reference_build.sh
+          bash -n chain/scripts/evm_native_candidate_build.sh
+          python -B -c "from pathlib import Path; p = Path('chain/scripts/evm_archive_replay.py'); compile(p.read_bytes(), str(p), 'exec')"
           python -B -m unittest discover -s chain/scripts -p test_evm_reference_build.py -v
       - name: Documentation and idea coverage tests
         run: |
