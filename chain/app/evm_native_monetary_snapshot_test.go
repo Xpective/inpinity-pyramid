@@ -265,6 +265,38 @@ func runNativeMonetarySnapshotCandidate(t *testing.T,upgrade bool){
    identity:=monetary.NativeCheckpointIdentity{ChainID:nativeReleaseNetwork,GenesisHash:reviewSHA(genesis),AppHash:common.Bytes2Hex(root),StateHeight:snapshotHeight}
    combined,e:=monetary.ComposeNativeCustodyReview(candidateDeliveryInventory(a,ctx),identity,[]string{"citizen","rarity"},[]monetary.NativeCustodySource{{Identity:identity,Module:"citizen",Claims:claims},{Identity:identity,Module:"rarity",Claims:rarityClaims}})
    require.NoError(t,e);require.Equal(t,expectedClaims,combined)
+   // Actual Citizen and Rarity readers at the same restored root.
+   // The other three reports are explicit empty fixture observations,
+   // NOT evidence of their production completeness.
+   sources:=[]monetary.NativeCustodySource{
+    {Identity:identity,Module:"citizen",Claims:expectedClaims},
+    {Identity:identity,Module:"rarity"},
+    {Identity:identity,Module:"creator"},
+    {Identity:identity,Module:"vault"},
+    {Identity:identity,Module:"liquidity"},
+   }
+   pinned:=monetary.NativeCheckpointReview{BankIdentity:identity,ClaimsIdentity:identity,State:monetary.NativePrecompileSnapshot{Bank:expectedBank,Claims:expectedClaims,ModuleStateHash:identity.AppHash}}
+   pin,e:=monetary.NativeCheckpointPin(pinned);require.NoError(t,e)
+   reviewed,e:=ledger.ReviewEconomicCustodyWithRarity(ctx,k,identity,candidateDeliveryInventory(a,ctx),sources,identity.AppHash,pin)
+   require.NoError(t,e);require.Equal(t,expectedClaims,reviewed.State.Claims)
+   // Even a separately pinned fabricated Rarity liability with bank
+   // coverage must fail the exact owning keeper comparison.
+   var fabricated monetary.NativeCustodyClaim
+   for addr:=range expectedBank.Balances{
+    if addr!=expectedClaims[0].Custody&&addr!=expectedClaims[0].Owner {
+     fabricated=monetary.NativeCustodyClaim{ID:"rarity/fabricated",Module:"rarity",Custody:addr,Owner:expectedClaims[0].Owner,Units:"1"}
+     break
+    }
+   }
+   require.NotEmpty(t,fabricated.ID)
+   wrong:=append([]monetary.NativeCustodySource(nil),sources...)
+   wrong[1].Claims=[]monetary.NativeCustodyClaim{fabricated}
+   wrongPinned:=pinned
+   wrongPinned.State.Claims=append(append([]monetary.NativeCustodyClaim(nil),expectedClaims...),fabricated)
+   wrongPin,e:=monetary.NativeCheckpointPin(wrongPinned);require.NoError(t,e)
+   _,e=ledger.ReviewEconomicCustodyWithRarity(ctx,k,identity,candidateDeliveryInventory(a,ctx),wrong,identity.AppHash,wrongPin)
+   require.ErrorContains(t,e,"Rarity claim roster")
+
   }
   for i,addr:=range contracts{
    code,first,e:=readCandidateContract(ctx,key,addr);require.NoError(t,e);require.Equal(t,candidateMultiRuntime(i==1),code)

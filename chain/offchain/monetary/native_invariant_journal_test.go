@@ -14,9 +14,9 @@ func TestNativeInvariantJournalRecovery(t *testing.T){
  before:=EVMNativeSnapshot{"100",map[string]string{a:"50",v:"50"}}
  initial:=NativeCheckpointReview{id,id,NativePrecompileSnapshot{before,claims,strings.Repeat("3",64)}}
  pin,e:=NativeCheckpointPin(initial);if e!=nil{t.Fatal(e)}
- first:=NativeInvariantEntry{1,pin,"100",[]EVMNativeTransfer{{a,b,"10"}},map[string]string{a:"40",b:"10"}}
+ first:=NativeInvariantEntry{1,pin,"100",[]EVMNativeTransfer{{a,b,"10"}},map[string]string{a:"40",b:"10"},nil}
  p,e:=NativeInvariantEntryPin(first);if e!=nil{t.Fatal(e)}
- second:=NativeInvariantEntry{2,p,"100",[]EVMNativeTransfer{{b,a,"1"}},map[string]string{a:"41",b:"9"}}
+ second:=NativeInvariantEntry{2,p,"100",[]EVMNativeTransfer{{b,a,"1"}},map[string]string{a:"41",b:"9"},nil}
  head,e:=NativeInvariantEntryPin(second);if e!=nil{t.Fatal(e)}
  j:=NativeInvariantJournal{initial,[]NativeInvariantEntry{first,second}}
  end:=EVMNativeSnapshot{"100",map[string]string{a:"41",b:"9",v:"50"}}
