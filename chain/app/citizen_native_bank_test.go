@@ -40,6 +40,12 @@ func(b *nativeCitizenReplayBank) SendCoins(c context.Context,from,to sdk.AccAddr
  return b.NativeBank.SendCoins(c,from,to,coins)
 }
 
+// Alter the execution context before the real bank restriction observes it.
+type nativeCitizenContextBank struct{escrow.NativeBank; mutate func(sdk.Context)sdk.Context}
+func(b nativeCitizenContextBank) SendCoins(c context.Context,from,to sdk.AccAddress,coins sdk.Coins)error{
+ return b.NativeBank.SendCoins(b.mutate(sdk.UnwrapSDKContext(c)),from,to,coins)
+}
+
 func TestNativeCitizenCustodyBankFixture(t *testing.T){
  db:=dbm.NewMemDB();defer db.Close()
  key:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
@@ -73,6 +79,21 @@ func TestNativeCitizenCustodyBankFixture(t *testing.T){
  require.Error(t,k.LockNative(ctx,peer))
  damaged:=k;damaged.Bank=nativeCitizenFaultBank{a.BankKeeper}
  require.Error(t,damaged.LockNative(ctx,owner))
+ for _,mutate:=range []func(sdk.Context)sdk.Context{
+  func(c sdk.Context)sdk.Context{return c.WithBlockHeight(c.BlockHeight()+1)},
+  func(c sdk.Context)sdk.Context{return c.WithTxBytes([]byte("different fixture transaction"))},
+  func(c sdk.Context)sdk.Context{return c.WithTxIndex(c.TxIndex()+1)},
+  func(c sdk.Context)sdk.Context{return c.WithBlockTime(c.BlockTime().Add(time.Second))},
+  func(c sdk.Context)sdk.Context{return c.WithExecMode(sdk.ExecModeFinalize)},
+ }{
+  attempt:=k;attempt.Bank=nativeCitizenContextBank{a.BankKeeper,mutate}
+  // Explicit simulation mode makes the final mutation non-identical.
+  bound:=ctx.WithExecMode(sdk.ExecModeSimulate).WithTxBytes([]byte("original fixture transaction"))
+  require.ErrorContains(t,attempt.LockNative(bound,owner),"native citizen transfer permit mismatch")
+  require.Equal(t,funds,a.BankKeeper.GetBalance(ctx,owner,lock.NativeDenom))
+  require.Equal(t,extra,a.BankKeeper.GetBalance(ctx,vault,lock.NativeDenom))
+  require.False(t,ctx.KVStore(key).Has(owner))
+ }
  require.Equal(t,funds,a.BankKeeper.GetBalance(ctx,owner,lock.NativeDenom))
  require.Equal(t,extra,a.BankKeeper.GetBalance(ctx,vault,lock.NativeDenom))
  require.False(t,ctx.KVStore(key).Has(owner))

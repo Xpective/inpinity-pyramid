@@ -72,7 +72,7 @@ func main(){
  flag.Parse()
  if *typed{
   rows,err:=typedInventory(*root);if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
-  report:=struct{Status string `json:"status"`;ProductionAuthorized bool `json:"production_authorized"`;Sites []typedSite `json:"sites"`}{"TYPED_SELECTOR_REVIEW_ONLY",false,rows}
+  report:=struct{Status string `json:"status"`;ProductionAuthorized bool `json:"production_authorized"`;Sites []typedSite `json:"sites"`;Capabilities []capabilityGroup `json:"capabilities"`}{"TYPED_SELECTOR_REVIEW_ONLY",false,rows,groupCapabilities(rows)}
   enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ");if err=enc.Encode(report);err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)};return
  }
  rows,err:=inventory(*root);if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
@@ -140,4 +140,36 @@ func typedInventory(root string) ([]typedSite,error) {
  }
  sort.Slice(rows,func(i,j int)bool{a,b:=rows[i],rows[j];if a.Path!=b.Path{return a.Path<b.Path};if a.Line!=b.Line{return a.Line<b.Line};return a.Column<b.Column})
  return rows,nil
+}
+
+// Aggregate observed capabilities, never an authorization allowlist.
+// Every group retains source evidence and the exact static receiver.
+type capabilityGroup struct {
+ Consumer string `json:"consumer"`
+ Receiver string `json:"receiver"`
+ DeclaringPackage string `json:"declaring_package"`
+ Selector string `json:"selector"`
+ Kind string `json:"kind"`
+ Selection string `json:"selection"`
+ Sites []capabilitySite `json:"sites"`
+}
+func groupCapabilities(rows []typedSite) []capabilityGroup {
+ type key struct{consumer,receiver,pkg,selector,kind,selection string}
+ groups:=map[key][]capabilitySite{}
+ for _,r:=range rows {
+  k:=key{r.Consumer,r.Receiver,r.DeclaringPackage,r.Selector,r.Kind,r.Selection}
+  groups[k]=append(groups[k],r.capabilitySite)
+ }
+ out:=make([]capabilityGroup,0,len(groups))
+ for k,sites:=range groups {
+  sort.Slice(sites,func(i,j int)bool{a,b:=sites[i],sites[j];if a.Path!=b.Path{return a.Path<b.Path};if a.Line!=b.Line{return a.Line<b.Line};return a.Column<b.Column})
+  out=append(out,capabilityGroup{k.consumer,k.receiver,k.pkg,k.selector,k.kind,k.selection,sites})
+ }
+ sort.Slice(out,func(i,j int)bool{
+  a,b:=out[i],out[j]
+  x,y:=[]string{a.Consumer,a.Receiver,a.DeclaringPackage,a.Selector,a.Kind,a.Selection},[]string{b.Consumer,b.Receiver,b.DeclaringPackage,b.Selector,b.Kind,b.Selection}
+  for n:=range x {if x[n]!=y[n]{return x[n]<y[n]}}
+  return false
+ })
+ return out
 }

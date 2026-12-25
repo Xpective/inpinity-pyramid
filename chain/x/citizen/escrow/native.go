@@ -2,6 +2,7 @@ package escrow
 
 import (
  "context"
+ "crypto/sha256"
  "encoding/binary"
  "encoding/hex"
  "fmt"
@@ -51,7 +52,25 @@ func(k Keeper) nativeCheck(ctx sdk.Context)error{
 }
 
 type nativePermitKey struct{}
-type nativePermit struct{ From,To string; used atomic.Bool }
+type nativePermit struct{
+ From,To,Chain,Denom,Units,Purpose string
+ Height,Time int64
+ TxHash [32]byte
+ TxIndex int
+ Mode sdk.ExecMode
+ used atomic.Bool
+}
+func(p *nativePermit) matches(ctx sdk.Context,from,to sdk.AccAddress,coins sdk.Coins)bool{
+ if p==nil||p.Chain!=ctx.ChainID()||p.Height!=ctx.BlockHeight()||p.Time!=ctx.BlockTime().UnixNano()||
+  p.TxHash!=sha256.Sum256(ctx.TxBytes())||p.TxIndex!=ctx.TxIndex()||p.Mode!=ctx.ExecMode()||
+  p.From!=string(from)||p.To!=string(to)||len(coins)!=1||coins[0].Amount.IsNil()||
+  coins[0].Denom!=p.Denom||coins[0].Amount.String()!=p.Units{return false}
+ switch p.Purpose{
+ case "deposit":return len(from)==20&&to.Equals(NativeVault(from))
+ case "refund":return len(to)==20&&from.Equals(NativeVault(to))
+ default:return false
+ }
+}
 
 // Only explicit nativeMove calls can deposit or debit the vault. The
 // conservative test-only restriction denies unrelated 32-byte senders too;
@@ -60,7 +79,7 @@ func(k Keeper) nativeObserve(c context.Context,from,to sdk.AccAddress,coins sdk.
  ctx:=sdk.UnwrapSDKContext(c)
  if e:=k.nativeCheck(ctx);e!=nil{return nil,e}
  if p,ok:=ctx.Value(nativePermitKey{}).(*nativePermit);ok{
-  if p!=nil&&p.From==string(from)&&p.To==string(to)&&coins.Equal(sdk.NewCoins(NativeDeposit()))&&p.used.CompareAndSwap(false,true){return to,nil}
+  if p.matches(ctx,from,to,coins)&&p.used.CompareAndSwap(false,true){return to,nil}
   return nil,fmt.Errorf("native citizen transfer permit mismatch")
  }
  if len(from)==32||ctx.KVStore(k.Key).Has(from)||(len(from)==20&&to.Equals(NativeVault(from))){
@@ -123,7 +142,12 @@ func(k Keeper) nativeMove(ctx sdk.Context,owner sdk.AccAddress,refund bool)error
  before,e:=k.nativeSnapshot(c,owner);if e!=nil{return e}
  vault:=NativeVault(owner);from,to:=owner,vault
  if refund{from,to=vault,owner}
- if e=k.Bank.SendCoins(c.WithValue(nativePermitKey{},&nativePermit{From:string(from),To:string(to)}),from,to,sdk.NewCoins(NativeDeposit()));e!=nil{return e}
+ purpose:="deposit";if refund{purpose="refund"}
+ coin:=NativeDeposit()
+ p:=&nativePermit{From:string(from),To:string(to),Chain:c.ChainID(),Denom:coin.Denom,Units:coin.Amount.String(),Purpose:purpose,
+ Height:c.BlockHeight(),Time:c.BlockTime().UnixNano(),TxHash:sha256.Sum256(c.TxBytes()),TxIndex:c.TxIndex(),Mode:c.ExecMode()}
+ if e=k.Bank.SendCoins(c.WithValue(nativePermitKey{},p),from,to,sdk.NewCoins(coin));e!=nil{return e}
+ if !p.used.Load(){return fmt.Errorf("native citizen transfer permit not consumed")}
  after,e:=k.nativeSnapshot(c,owner);if e!=nil{return e}
  if e=lock.CheckNativeDelta(before,after,refund);e!=nil{return e}
  kv:=c.KVStore(k.Key);kv.Set(vault,owner);kv.Set(owner,binary.BigEndian.AppendUint64(append([]byte(nil),raw...),uint64(c.BlockTime().Unix())))

@@ -184,9 +184,13 @@ func TestSignedNativeCitizenCustodyRecovery(t *testing.T) {
  fail(24,deadline.Add(3*time.Second),tx(&bad))
  // Both message orders must roll back without preserving a charter
  // or refund: current coverage and timestamp history are inseparable.
- fail(25,deadline.Add(4*time.Second),tx(refund,openProject))
+ peerBefore:=balance(peer)
+ payment:=banktypes.NewMsgSend(owner,peer,sdk.NewCoins(sdk.NewInt64Coin(lock.NativeDenom,1)))
+ fail(25,deadline.Add(4*time.Second),tx(refund,payment,openProject))
+ require.Equal(t,peerBefore,balance(peer))
  check(funds.Sub(principal),principal.Add(extra))
- fail(26,deadline.Add(5*time.Second),tx(openProject,refund))
+ fail(26,deadline.Add(5*time.Second),tx(openProject,payment,refund))
+ require.Equal(t,peerBefore,balance(peer))
  check(funds.Sub(principal),principal.Add(extra))
  unchanged,e:=claims.Store.ExportGenesis(view());require.NoError(t,e);require.Equal(t,oldRegistry,unchanged)
  _,e=claims.Store.Project(view(),"pitrone");require.Error(t,e)

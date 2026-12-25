@@ -25,3 +25,14 @@ func TestTypedCapabilityInventory(t *testing.T){
  write("offchain/o.go","package offchain\nvar _ = missing\n")
  if _,e=typedInventory(root);e==nil{t.Fatal("accepted broken package")}
 }
+
+func TestCapabilityGroups(t *testing.T){
+ site:=func(consumer,recv string,line int)typedSite{
+  return typedSite{capabilitySite:capabilitySite{Path:"app/a.go",Line:line,Column:1,Selector:"SendCoins",Kind:"transfer"},Consumer:consumer,Receiver:recv,DeclaringPackage:"bank",Selection:"method-value"}
+ }
+ rows:=[]typedSite{site("app","Raw",9),site("app","Port",2),site("app","Raw",1),site("citizen","Port",3)}
+ got:=groupCapabilities(rows)
+ if len(got)!=3||got[0].Receiver!="Port"||len(got[1].Sites)!=2||got[1].Sites[0].Line!=1||got[2].Consumer!="citizen"{t.Fatal(got)}
+ for i,j:=0,len(rows)-1;i<j;i,j=i+1,j-1{rows[i],rows[j]=rows[j],rows[i]}
+ if !reflect.DeepEqual(got,groupCapabilities(rows)){t.Fatal("unstable grouping")}
+}
