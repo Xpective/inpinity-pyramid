@@ -192,12 +192,27 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
   for _,p:=range a.nativeRelease.permissions{
    acc:=a.AuthKeeper.GetModuleAccount(cache,p.Account);require.NotNil(t,acc)
    require.ElementsMatch(t,p.Permissions,acc.GetPermissions())
+   // The actual AuthKeeper account must bind to the canonical module
+   // address, not merely present a matching permissions slice.
+   addr:=authtypes.NewModuleAddress(p.Account)
+   require.Equal(t,addr,acc.GetAddress())
+   stored,ok:=a.AuthKeeper.GetAccount(cache,addr).(sdk.ModuleAccountI)
+   require.True(t,ok,"module account identity at canonical address")
+   require.Equal(t,p.Account,stored.GetName())
+   require.ElementsMatch(t,p.Permissions,stored.GetPermissions())
+   _,reserved:=money.PermissionPlan()[p.Account]
+   if reserved||p.Account=="mint"{
+    require.True(t,a.BankKeeper.BlockedAddr(addr),"protected module recipient: %s",p.Account)
+   }
    if p.Account=="mint"||p.Account==money.ModuleName+"_rarity"{
     require.Error(t,a.BankKeeper.MintCoins(cache,p.Account,coins(1)))
     require.Panics(t,func(){_ = a.BankKeeper.BurnCoins(cache,p.Account,coins(1))})
    }
   }
-  port,err:=money.NewIBCTransferBank(a.BankKeeper);require.NoError(t,err)
+  // Inspect the consumer actually registered by app/ibc.go, rather than
+  // constructing a second port that might conceal a DI/wiring regression.
+  port:=a.TransferKeeper.BankKeeper
+  require.IsType(t,money.IBCTransferBank{},port)
   require.Error(t,port.MintCoins(cache,"transfer",coins(1)))
   require.Error(t,port.BurnCoins(cache,"transfer",coins(1)))
   require.Equal(t,first.Settlement.ActualSupply,a.BankKeeper.GetSupply(cache,"uinpi").Amount)
@@ -206,7 +221,38 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
   voucher:=sdk.NewCoins(sdk.NewInt64Coin("ibc/AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",7))
   require.Error(t,a.BankKeeper.MintCoins(cache,"transfer",voucher))
   require.NoError(t,port.MintCoins(cache,"transfer",voucher))
+  // Check wrong-module and mixed-denom denial with a funded voucher
+  // account. Verify actual bank supply and module balances are unchanged.
+  transferAddr:=authtypes.NewModuleAddress("transfer")
+  monetaryAddr:=authtypes.NewModuleAddress(money.ModuleName)
+  voucherDenom:=voucher[0].Denom
+  read:=func()[]sdk.Coin{
+   return []sdk.Coin{
+    a.BankKeeper.GetSupply(cache,"uinpi"),
+    a.BankKeeper.GetSupply(cache,voucherDenom),
+    a.BankKeeper.GetBalance(cache,transferAddr,"uinpi"),
+    a.BankKeeper.GetBalance(cache,transferAddr,voucherDenom),
+    a.BankKeeper.GetBalance(cache,monetaryAddr,"uinpi"),
+    a.BankKeeper.GetBalance(cache,monetaryAddr,voucherDenom),
+   }
+  }
+  funded:=read()
+  require.Equal(t,voucher[0],funded[1])
+  require.Equal(t,voucher[0],funded[3])
+  mixed:=sdk.NewCoins(coins(1)[0],voucher[0])
+  for _,attempt:=range []struct{module string; value sdk.Coins}{
+   {money.ModuleName,voucher},
+   {"transfer",coins(1)},
+   {"transfer",mixed},
+  }{
+   require.ErrorContains(t,port.MintCoins(cache,attempt.module,attempt.value),"IBC supply firewall")
+   require.Equal(t,funded,read())
+   require.ErrorContains(t,port.BurnCoins(cache,attempt.module,attempt.value),"IBC supply firewall")
+   require.Equal(t,funded,read())
+  }
   require.NoError(t,port.BurnCoins(cache,"transfer",voucher))
+  require.True(t,a.BankKeeper.GetSupply(cache,voucherDenom).Amount.IsZero())
+  require.True(t,a.BankKeeper.GetBalance(cache,transferAddr,voucherDenom).Amount.IsZero())
   // SDK v0.55 key rotation pays a fee to a dedicated pool then
   // burns via the staking consumer port. Exercise that exact bank
   // sequence in a discarded FinalizeBlock cache, not a signed rotation.
