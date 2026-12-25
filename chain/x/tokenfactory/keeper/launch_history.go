@@ -39,7 +39,13 @@ func(k Keeper) scanLaunchNamespace(ctx sdk.Context, allowIndex bool)([]Registere
  order:=[]string{}
  positions:=newGlobalExecutionPositions()
  count:=0
+ executionRows:=map[string]string{}
  for ;it.Valid();it.Next(){
+  if allowIndex&&strings.HasPrefix(string(it.Key()),executionPointPrefix){
+   if len(executionRows)>=executionPointLimit{return nil,fmt.Errorf("execution index fixture bound")}
+   executionRows[strings.TrimPrefix(string(it.Key()),executionPointPrefix)]=string(it.Value())
+   continue
+  }
   count++;if count>LaunchAuditLimit{return nil,fmt.Errorf("incomplete launch audit")}
   key:=string(it.Key())
   switch{
@@ -69,6 +75,7 @@ func(k Keeper) scanLaunchNamespace(ctx sdk.Context, allowIndex bool)([]Registere
  // exact error on normal exhaustion, including empty outer caches.
  // All other iterator errors remain fatal; fixture audit only.
  if e:=it.Error();e!=nil&&(it.Valid()||e.Error()!="invalid cacheMergeIterator"){return nil,e}
+ if len(executionRows)!=0{if e:=verifyExecutionPointRows(executionPointSnapshot(positions.entries),executionRows);e!=nil{return nil,e}}
  if len(records)!=len(registrations){return nil,fmt.Errorf("launch history incomplete")}
  out:=[]RegisteredLaunch{}
  for _,denom:=range order{

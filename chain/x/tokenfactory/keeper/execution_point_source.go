@@ -9,7 +9,8 @@ import (
 
 // executionPointSource is read-only. Reconcile the installed legacy
 // launch index first, then reconstruct the candidate solely from the
-// validated primary receipts. No new namespace is accepted or installed.
+// validated primary receipts. Any installed derived namespace is audited;
+// this read does not install or modify it.
 // The source pin must be independently anchored to committed state before
 // any future upgrade handler uses it.
 func (k Keeper) executionPointSource(ctx sdk.Context) (string, map[string]string, error) {

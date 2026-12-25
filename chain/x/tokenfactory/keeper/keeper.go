@@ -184,6 +184,7 @@ func(k Keeper) save(ctx sdk.Context,s State,r Receipt)error{
   indexBytes,e=k.nextLaunchIndex(ctx,s,r);if e!=nil{return e}
   if e=k.stageLaunchPoints(ctx,s,r);e!=nil{return e}
  }
+ if e=k.stageExecutionPoints(ctx,r);e!=nil{return e}
  kv.Set(recordKey(s.Record.Denom),a)
  kv.Set(receiptKey(r.Operation),b)
  if indexBytes!=nil{kv.Set([]byte(launchIndexKey),indexBytes)}

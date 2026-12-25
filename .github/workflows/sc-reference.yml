@@ -1,0 +1,23 @@
+name: sc-reference
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  upstream-reference:
+    name: Isolated Cosmos EVM v0.8.0 reference build and VM tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Pinned upstream reference only
+        run: bash chain/scripts/evm_reference_build.sh

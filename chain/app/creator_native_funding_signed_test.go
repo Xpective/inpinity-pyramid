@@ -143,6 +143,8 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  success(2,tx(draft))
  sourcePin,e:=tokens.ReviewLaunchIndexSource(view());require.NoError(t,e)
  require.NoError(t,tokens.InstallLaunchIndex(view(),2,sourcePin))
+ executionPin,e:=tokens.ReviewExecutionPointSource(view());require.NoError(t,e)
+ require.NoError(t,tokens.InstallExecutionPoints(view(),2,executionPin))
  initial,e:=claims.Store.ExportGenesis(view());require.NoError(t,e)
  fail(3,sign(peerKey,owner,fund));check(1000,1)
  bad:=*fund;bad.Units=principal.Add(native(1001)).Amount.String();fail(4,tx(&bad));check(1000,1)
@@ -297,6 +299,8 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  expectedEvidence:=ready.Evidence
  expectedEvidence.Registration=&position
  require.Equal(t,&expectedEvidence,receipt.Funding)
+ pointReceipt,e:=tokens.ReviewExecutionByHash(view(),position.TxHash,position.MsgIndex);require.NoError(t,e);require.Equal(t,receipt,pointReceipt)
+ pointReceipt,e=tokens.ReviewExecutionAt(view(),position.Height,position.TxIndex,position.MsgIndex);require.NoError(t,e);require.Equal(t,receipt,pointReceipt)
  require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
  idx,e:=claims.Store.InstalledUnifiedPortfolio(view());require.NoError(t,e)
  require.Equal(t,expectedReview.PortfolioPreview,idx)
@@ -317,6 +321,8 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  require.NoError(t,tokens.AuditPublicRegistrations(view(),claims.Store))
  actual,e:=tokens.State(view(),denom);require.NoError(t,e);require.Equal(t,registered,actual)
  historical,e:=tokens.Operation(view(),intent.Terms.Operation);require.NoError(t,e);require.Equal(t,receipt,historical)
+ pointReceipt,e=tokens.ReviewExecutionByHash(view(),position.TxHash,position.MsgIndex);require.NoError(t,e);require.Equal(t,receipt,pointReceipt)
+ require.NoError(t,tokens.AuditExecutionPoints(view()))
  recovered,e=claims.Store.ExportGenesis(view());require.NoError(t,e);require.Equal(t,committed,recovered)
  history,e=tokens.ReviewLaunchHistory(view(),owner);require.NoError(t,e);require.Len(t,history.Registrations,1)
  require.Error(t,tokens.ReviewNextLaunch(view(),owner,true,true))
@@ -622,6 +628,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
   require.NotNil(t,rec.Lifecycle);require.NotNil(t,rec.Lifecycle.Position)
   p:=rec.Lifecycle.Position
   require.Equal(t,hex.EncodeToString(hash[:]),p.TxHash);require.Equal(t,hex.EncodeToString(addr),p.Actor)
+  point,err:=tokens.ReviewExecutionByHash(view(),p.TxHash,p.MsgIndex);require.NoError(t,err);require.Equal(t,rec,point)
   require.EqualValues(t,height,p.Height);require.Zero(t,p.TxIndex);require.Zero(t,p.MsgIndex)
   pin,err:=access.LaunchIntentPin(intent);require.NoError(t,err);require.Equal(t,pin,p.IntentPin)
   require.EqualValues(t,len(pitReceipts)+1,rec.Lifecycle.Sequence)
@@ -660,6 +667,13 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  for _,receipt:=range pitReceipts{
   observed,err:=tokens.Operation(view(),receipt.Operation);require.NoError(t,err);require.Equal(t,receipt,observed)
  }
+ require.NoError(t,tokens.AuditExecutionPoints(view()))
+ lastPoint:=pitReceipts[0].Lifecycle.Position
+ damagedPoints,_:=view().CacheContext()
+ damagedPoints.KVStore(factoryStoreKey).Delete([]byte("execution-index/v1/point/tx/hash/"+lastPoint.TxHash))
+ _,err=tokens.ReviewExecutionByHash(damagedPoints,lastPoint.TxHash,lastPoint.MsgIndex);require.Error(t,err)
+ require.Error(t,tokens.AuditExecutionPoints(damagedPoints))
+ require.NoError(t,tokens.AuditExecutionPoints(view()))
  // Alter a signed execution position without changing the operation ID.
  badPosition,_:=view().CacheContext()
  badReceipt:=pitReceipts[0];badLife:=*badReceipt.Lifecycle;badPos:=*badLife.Position
