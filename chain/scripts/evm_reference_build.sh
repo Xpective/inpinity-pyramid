@@ -23,7 +23,7 @@ git -C "$repo" checkout --detach FETCH_HEAD
 (
   cd "$repo"
   go mod verify
-  go test -count=1 -timeout 10m ./x/vm/statedb ./x/vm/runner
+  go test -count=1 -timeout 10m ./x/vm/statedb ./x/vm/runner ./x/vm/wrappers
 )
 (
   cd "$repo/evmd"
@@ -31,7 +31,16 @@ git -C "$repo" checkout --detach FETCH_HEAD
   go build -trimpath -o "$scratch/evmd" ./cmd/evmd
   go version -m "$scratch/evmd"
   "$scratch/evmd" version --long
-  go test -count=1 -timeout 20m -v -run '^Test(KeeperTestSuite|NestedEVMExtensionCallSuite)$' ./tests/integration
+  go test -count=1 -timeout 20m -v -run '^Test(KeeperTestSuite|NestedEVMExtensionCallSuite|MsgEthereumTxDispatchedByAnotherMsg)
+)
+git -C "$repo" diff --exit-code -- go.mod go.sum evmd/go.mod evmd/go.sum
+printf '%s\n' 'SC.1b upstream reference only; INPINITY runtime and production readiness not verified.'
+ ./tests/integration
+  go test -count=1 -timeout 10m -v -run '^TestBalanceHandlerTestSuite
+)
+git -C "$repo" diff --exit-code -- go.mod go.sum evmd/go.mod evmd/go.sum
+printf '%s\n' 'SC.1b upstream reference only; INPINITY runtime and production readiness not verified.'
+ ./tests/integration/balance_handler
 )
 git -C "$repo" diff --exit-code -- go.mod go.sum evmd/go.mod evmd/go.sum
 printf '%s\n' 'SC.1b upstream reference only; INPINITY runtime and production readiness not verified.'

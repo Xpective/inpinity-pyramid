@@ -146,3 +146,31 @@ func (k Keeper) ReviewExecutionAt(ctx sdk.Context, height, tx, message uint64) (
 	}
 	return k.reviewExecutionPoint(ctx, fmt.Sprintf("message/block/%d/%d/%d", height, tx, message))
 }
+
+// ReviewExecutionRecovery requires an installed index and reconciles every
+// derived row before issuing a checkpoint. Retain it outside the database,
+// at the same trusted committed height, with the authenticated chain anchor.
+func (k Keeper) ReviewExecutionRecovery(ctx sdk.Context) (ExecutionRecovery, error) {
+	installed, err := k.executionInstalled(ctx)
+	if err != nil {
+		return ExecutionRecovery{}, err
+	}
+	if !installed {
+		return ExecutionRecovery{}, fmt.Errorf("execution index required")
+	}
+	source, rows, err := k.executionPointSource(ctx)
+	if err != nil {
+		return ExecutionRecovery{}, err
+	}
+	return executionRecoveryCheckpoint(k.chainID, ctx.BlockHeight(), source, rows)
+}
+
+// VerifyExecutionRecovery is read-only. The expected checkpoint must come
+// from an independently trusted pre-recovery observation, not the restored DB.
+func (k Keeper) VerifyExecutionRecovery(ctx sdk.Context, expected ExecutionRecovery) error {
+	actual, err := k.ReviewExecutionRecovery(ctx)
+	if err != nil {
+		return err
+	}
+	return verifyExecutionRecovery(expected, actual)
+}

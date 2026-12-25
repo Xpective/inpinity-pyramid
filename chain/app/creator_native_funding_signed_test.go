@@ -659,10 +659,14 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  require.Equal(t,"1000000",finalPit.Record.GrossMinted);require.Equal(t,"150000",finalPit.Record.Burned)
  require.True(t,finalPit.Record.MintClosed);require.Equal(t,"archived",finalPit.Lifecycle.Status)
  require.EqualValues(t,6,finalPit.Lifecycle.Sequence)
+ executionRecovery,err:=tokens.ReviewExecutionRecovery(view());require.NoError(t,err)
  imageSupply:=recoveryImage(t,supplyDB)
  restoredSupplyDB,err:=restoreImage(imageSupply,sha256.Sum256(imageSupply));require.NoError(t,err)
  a,claims,tokens,deposits=open(restoredSupplyDB)
  require.EqualValues(t,48,a.LastBlockHeight());checkPit(750000,100000)
+ require.NoError(t,tokens.VerifyExecutionRecovery(view(),executionRecovery))
+ wrongRecovery:=executionRecovery;wrongRecovery.Height--
+ require.Error(t,tokens.VerifyExecutionRecovery(view(),wrongRecovery))
  recoveredPit,err:=tokens.State(view(),denom);require.NoError(t,err);require.Equal(t,finalPit,recoveredPit)
  for _,receipt:=range pitReceipts{
   observed,err:=tokens.Operation(view(),receipt.Operation);require.NoError(t,err);require.Equal(t,receipt,observed)
@@ -673,6 +677,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  damagedPoints.KVStore(factoryStoreKey).Delete([]byte("execution-index/v1/point/tx/hash/"+lastPoint.TxHash))
  _,err=tokens.ReviewExecutionByHash(damagedPoints,lastPoint.TxHash,lastPoint.MsgIndex);require.Error(t,err)
  require.Error(t,tokens.AuditExecutionPoints(damagedPoints))
+ require.Error(t,tokens.VerifyExecutionRecovery(damagedPoints,executionRecovery))
  require.NoError(t,tokens.AuditExecutionPoints(view()))
  // Alter a signed execution position without changing the operation ID.
  badPosition,_:=view().CacheContext()
