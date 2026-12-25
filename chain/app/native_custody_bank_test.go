@@ -4,6 +4,9 @@ import (
 	"context"
 	"encoding/hex"
 	"strings"
+	"fmt"
+	"os"
+	"path/filepath"
 	"testing"
 
 	abci "github.com/cometbft/cometbft/abci/types"
@@ -79,4 +82,65 @@ func provenFixtureInventory(t *testing.T, a *App, ctx sdk.Context, genesis strin
 		break
 	}
 	return id, bank, evidence
+}
+
+// Reopen three adjacent, committed SDK transitions. The middle block
+// rejected a signed replay. Neither its nonce nor its failed payment
+// may create an additional native movement in the diagnostic journal.
+func replayFundingSegments(t *testing.T, points []monetary.NativeCheckpointReview, results []*abci.ExecTxResult, plans [][]monetary.EVMNativeTransfer) {
+	t.Helper()
+	require.Len(t, points, 4)
+	require.Len(t, results, 3)
+	require.Len(t, plans, 3)
+	dir := t.TempDir()
+	require.NoError(t, os.Chmod(dir, 0700))
+	pin := func(p monetary.NativeCheckpointReview) string {
+		v, err := monetary.NativeCheckpointPin(p)
+		require.NoError(t, err)
+		return v
+	}
+	var anchors []monetary.NativeSegmentAnchor
+	for i, result := range results {
+		start, end := points[i], points[i+1]
+		require.NoError(t, money.ReviewNativeSendEvents(result, plans[i]))
+		initial := pin(start)
+		head := initial
+		j := monetary.NativeInvariantJournal{Initial: start}
+		if len(plans[i]) != 0 {
+			observed := map[string]string{}
+			for _, move := range plans[i] {
+				for _, addr := range []string{move.From, move.To} {
+					v, ok := end.State.Bank.Balances[addr]
+					if !ok {
+						v = "0"
+					}
+					observed[addr] = v
+				}
+			}
+			entry := monetary.NativeInvariantEntry{Sequence: 1, Previous: initial, Supply: end.State.Bank.Supply, Transfers: plans[i], Observed: observed}
+			var err error
+			head, err = monetary.NativeInvariantEntryPin(entry)
+			require.NoError(t, err)
+			j.Entries = []monetary.NativeInvariantEntry{entry}
+		}
+		path := filepath.Join(dir, fmt.Sprintf("height-%d.json", end.BankIdentity.StateHeight))
+		require.NoError(t, monetary.SaveNativeInvariantJournal(path, j, start.BankIdentity, initial, head, end.State.Bank, end.State.Claims))
+		anchors = append(anchors, monetary.NativeSegmentAnchor{Path: path, Start: start.BankIdentity, End: end.BankIdentity, StartPin: initial, Head: head, EndPin: pin(end)})
+	}
+	idx, err := monetary.RecoverNativeInvariantSegments(anchors, points[1:], pin(points[0]), pin(points[3]))
+	require.NoError(t, err)
+	require.NoError(t, idx.Reconcile(points[3].State.Bank, points[3].State.Claims))
+	require.Error(t, money.ReviewNativeSendEvents(results[0], nil))
+	require.Error(t, money.ReviewNativeSendEvents(results[1], plans[0]))
+	require.Error(t, money.ReviewNativeSendEvents(results[2], plans[0]))
+	duplicate := *results[0]
+	duplicate.Events = append(append([]abci.Event(nil), duplicate.Events...), duplicate.Events...)
+	require.Error(t, money.ReviewNativeSendEvents(&duplicate, plans[0]))
+	// Net zero would satisfy a balance-only comparison. Extra events must fail.
+	roundTrip := append([]monetary.EVMNativeTransfer{}, plans[0]...)
+	m := plans[0][0]
+	roundTrip = append(roundTrip, m, monetary.EVMNativeTransfer{From: m.To, To: m.From, Amount: m.Amount})
+	require.NoError(t, monetary.ReviewEVMNativeConservation(points[0].State.Bank, points[1].State.Bank, roundTrip))
+	require.Error(t, money.ReviewNativeSendEvents(results[0], roundTrip))
+	t.Log("Committed Creator transfers, rejected replay and ordinary payment reconciled after journal reopen")
 }

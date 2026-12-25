@@ -135,12 +135,13 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  tx:=func(msgs ...sdk.Msg)[]byte{return sign(ownerKey,owner,msgs...)}
  draft:=&MsgStartCreatorProject{Owner:owner.String(),Name:"pitrone"}
  fund:=&MsgFundCreatorDraft{Owner:owner.String(),Name:"pitrone",Units:"100"}
- success:=func(h int64,bz []byte){t.Helper();out:=step(h,bz)[0];require.Zero(t,out.Code,out.Log)}
- fail:=func(h int64,bz []byte){
+ success:=func(h int64,bz []byte)*abci.ExecTxResult{t.Helper();out:=step(h,bz)[0];require.Zero(t,out.Code,out.Log);return out}
+ fail:=func(h int64,bz []byte)*abci.ExecTxResult{
   t.Helper()
   out:=step(h,bz)[0]
   require.NotZero(t,out.Code)
   require.NotContains(t,out.Log,"out of gas","expected an admission/transaction rejection, not an exhausted gas meter")
+  return out
  }
  success(2,tx(draft))
  sourcePin,e:=tokens.ReviewLaunchIndexSource(view());require.NoError(t,e)
@@ -158,8 +159,17 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  fundingStart,unpaidBank,unpaidProof:=provenFixtureInventory(t,a,view(),cfg.GenesisHash)
  require.Equal(t,preFailureBank,unpaidBank)
  after,e:=claims.Store.ExportGenesis(view());require.NoError(t,e);require.Equal(t,initial,after)
+ fundingPoint:=func(id monetary.NativeCheckpointIdentity,bank monetary.EVMNativeSnapshot)monetary.NativeCheckpointReview{
+  t.Helper()
+  ctx:=view()
+  require.Equal(t,id.StateHeight,ctx.BlockHeight())
+  rows,err:=deposits.ReviewNativeLiabilities(ctx,nil);require.NoError(t,err);require.Empty(t,rows)
+  historyPin:=sha256.Sum256(ctx.KVStore(deposits.Key).Get(owner))
+  return monetary.NativeCheckpointReview{BankIdentity:id,ClaimsIdentity:id,State:monetary.NativePrecompileSnapshot{Bank:bank,Claims:rows,ModuleStateHash:hex.EncodeToString(historyPin[:])}}
+ }
+ startPoint:=fundingPoint(fundingStart,unpaidBank)
  signed:=tx(fund)
- success(7,signed);check(900,101)
+ paidResult:=success(7,signed);check(900,101)
  fundingEnd,paidBank,paidProof:=provenFixtureInventory(t,a,view(),cfg.GenesisHash)
  origin,e:=claims.Store.ReviewProjectOrigin(view(),owner,"pitrone",access.OriginPublic,cfg.GenesisHash);require.NoError(t,e)
  hash:=sha256.Sum256(signed)
@@ -167,7 +177,8 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
   Source:hex.EncodeToString(owner),Destination:hex.EncodeToString(peer),Denom:lock.NativeDenom,Units:"100",Height:7}
  id,e:=access.FundingAllocationID(allocation);require.NoError(t,e)
  _,e=claims.Store.ReviewDraftFunding(view(),cfg,owner,"pitrone",id);require.Error(t,e)
- fail(8,signed);check(900,101)
+ paidPoint:=fundingPoint(fundingEnd,paidBank)
+ retryResult:=fail(8,signed);check(900,101)
  retryEnd,retryBank,retryProof:=provenFixtureInventory(t,a,view(),cfg.GenesisHash)
  require.Equal(t,paidBank,retryBank)
  record,e:=claims.Store.ReviewDraftFunding(view(),cfg,owner,"pitrone",id);require.NoError(t,e)
@@ -185,7 +196,15 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  other:=cfg;other.GenesisHash=hex.EncodeToString(make([]byte,32))
  _,e=claims.Store.ReviewDraftFunding(view(),other,owner,"pitrone",id);require.Error(t,e)
  // A plain bank transfer does not create dedicated project evidence.
- success(9,tx(banktypes.NewMsgSend(owner,peer,sdk.NewCoins(native(10)))));check(890,111)
+ retryPoint:=fundingPoint(retryEnd,retryBank)
+ ordinaryResult:=success(9,tx(banktypes.NewMsgSend(owner,peer,sdk.NewCoins(native(10)))));check(890,111)
+ ordinaryEnd,ordinaryBank,_:=provenFixtureInventory(t,a,view(),cfg.GenesisHash)
+ replayFundingSegments(t,[]monetary.NativeCheckpointReview{startPoint,paidPoint,retryPoint,fundingPoint(ordinaryEnd,ordinaryBank)},
+  []*abci.ExecTxResult{paidResult,retryResult,ordinaryResult},[][]monetary.EVMNativeTransfer{
+   {{From:record.Allocation.Source,To:record.Allocation.Destination,Amount:record.Allocation.Units}},
+   nil,
+   {{From:hex.EncodeToString(owner),To:hex.EncodeToString(peer),Amount:"10"}},
+  })
  exported,e:=claims.Store.ExportGenesis(view());require.NoError(t,e)
  var g creator.Genesis;require.NoError(t,json.Unmarshal(exported,&g));require.Len(t,g.DraftFunding,1)
  _,e=claims.Store.Project(view(),"pitrone");require.Error(t,e)
