@@ -5,6 +5,27 @@ import (
 	"strings"
 )
 
+// Validate active principal identities separately from total coverage.
+// Registered but inactive vaults require the owning escrow keeper.
+func reviewPrincipalIsolation(rows []NativeCustodyClaim) error {
+	reserved := map[string]bool{}
+	for _, c := range rows {
+		if c.Module != "citizen" {
+			continue
+		}
+		if len(c.Owner) != 40 || len(c.Custody) != 64 || c.ID != "citizen/"+c.Owner || reserved[c.Custody] {
+			return fmt.Errorf("invalid or reused Citizen vault")
+		}
+		reserved[c.Custody] = true
+	}
+	for _, c := range rows {
+		if c.Module != "citizen" && reserved[c.Custody] {
+			return fmt.Errorf("Citizen vault shared with another module")
+		}
+	}
+	return nil
+}
+
 // VerifyEconomicCustodyRoster requires all five native reports, including
 // explicit empty reports. The caller must supply a checkpoint pin from an
 // independently trusted complete inventory. This does not turn a self-
@@ -19,6 +40,9 @@ func VerifyEconomicCustodyRoster(bank EVMNativeSnapshot, id NativeCheckpointIden
 		if !strings.HasPrefix(c.ID, c.Module+"/") || len(c.ID) == len(c.Module)+1 {
 			return NativeCheckpointReview{}, fmt.Errorf("unscoped economic claim")
 		}
+	}
+	if err = reviewPrincipalIsolation(claims); err != nil {
+		return NativeCheckpointReview{}, err
 	}
 	// Do not retain aliases to a collector's bank map.
 	copyBank := EVMNativeSnapshot{Supply: bank.Supply, Balances: make(map[string]string, len(bank.Balances))}
@@ -45,6 +69,11 @@ func ReviewNativePrincipalStep(before, after NativeCheckpointReview, beforePin, 
 	}
 	if err := VerifyNativeCheckpoint(after, b, afterPin); err != nil {
 		return err
+	}
+	for _, point := range []NativeCheckpointReview{before, after} {
+		if err := reviewPrincipalIsolation(point.State.Claims); err != nil {
+			return err
+		}
 	}
 	if claim.Module != "citizen" || claim.ID != "citizen/"+claim.Owner {
 		return fmt.Errorf("principal identity")

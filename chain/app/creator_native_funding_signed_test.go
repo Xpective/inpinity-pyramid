@@ -435,6 +435,26 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
   state:=monetary.NativePrecompileSnapshot{Bank:inventory,Claims:rows,ModuleStateHash:hex.EncodeToString(historyPin[:])}
   point:=monetary.NativeCheckpointReview{BankIdentity:id,ClaimsIdentity:id,State:state}
   digest,err:=monetary.NativeCheckpointPin(point);require.NoError(t,err)
+  // The other four reports are explicit empty controls in this
+  // principal-only fixture. Their production completeness is not asserted.
+  reports:=[]monetary.NativeCustodySource{{Identity:id,Module:"citizen",Claims:rows}}
+  for _,name:=range []string{"vault","rarity","liquidity","creator"}{
+   reports=append(reports,monetary.NativeCustodySource{Identity:id,Module:name})
+  }
+  verified,err:=deposits.ReviewEconomicCustody(ctx,id,inventory,reports,state.ModuleStateHash,digest)
+  require.NoError(t,err);require.ElementsMatch(t,rows,verified.State.Claims)
+  if len(rows)>0{
+   missing:=point;missing.State.Claims=nil
+   missingPin,err:=monetary.NativeCheckpointPin(missing);require.NoError(t,err)
+   reports[0].Claims=nil
+   _,err=deposits.ReviewEconomicCustody(ctx,id,inventory,reports,state.ModuleStateHash,missingPin)
+   require.ErrorContains(t,err,"incomplete Citizen claim roster")
+   altered:=rows[0];altered.Units="1"
+   missing.State.Claims=[]monetary.NativeCustodyClaim{altered};reports[0].Claims=missing.State.Claims
+   alteredPin,err:=monetary.NativeCheckpointPin(missing);require.NoError(t,err)
+   _,err=deposits.ReviewEconomicCustody(ctx,id,inventory,reports,state.ModuleStateHash,alteredPin)
+   require.ErrorContains(t,err,"Citizen claim differs from keeper")
+  }
   return point,digest
  }
  who:=hex.EncodeToString(owner)
