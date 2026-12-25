@@ -2,6 +2,7 @@ package escrow
 
 import (
  "context"
+ "strings"
  "crypto/sha256"
  "encoding/binary"
  "encoding/hex"
@@ -13,6 +14,7 @@ import (
  sdk "github.com/cosmos/cosmos-sdk/types"
  "github.com/cosmos/cosmos-sdk/types/address"
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
+ "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
 )
 
 // Native profile is isolated, not registered by chaind. The legacy fixture
@@ -167,4 +169,48 @@ func(k Keeper) ReviewNativeLifecycle(ctx sdk.Context,owner sdk.AccAddress)(lock.
   if !ok||held.LT(NativeDeposit().Amount){return lock.NativeLifecycle{},fmt.Errorf("native citizen retention underfunded")}
  }
  return view,nil
+}
+
+// ReviewNativeLiabilities derives ALL active principal obligations in the
+// bounded fixture store, including immature deposits. Registered vaults
+// remain excluded from other module claims even after a refund. This is a
+// read-only review, not a consensus scan, loan/reward gate or new ledger.
+func(k Keeper) ReviewNativeLiabilities(ctx sdk.Context,other []monetary.NativeCustodyClaim)([]monetary.NativeCustodyClaim,error){
+ if e:=k.nativeCheck(ctx);e!=nil{return nil,e}
+ if len(other)>100000{return nil,fmt.Errorf("native liability claim bound")}
+ const maxOwners=4096
+ owners:=[]sdk.AccAddress{}
+ vaults:=map[string]bool{}
+ it:=ctx.KVStore(k.Key).Iterator(nil,nil)
+ defer it.Close()
+ rows:=0
+ for ;it.Valid();it.Next(){
+  if e:=it.Error();e!=nil{return nil,e}
+  rows++;if rows>2*maxOwners+1{return nil,fmt.Errorf("native liability scan bound")}
+  key:=it.Key()
+  if string(key)==nativeProfileKey{continue}
+  switch len(key){
+  case 20:owners=append(owners,sdk.AccAddress(append([]byte(nil),key...)))
+  case 32:
+   addr:=sdk.AccAddress(append([]byte(nil),key...))
+   _,found,e:=k.ReviewNativeVaultOwner(ctx,addr);if e!=nil{return nil,e};if !found{return nil,fmt.Errorf("native liability missing binding")}
+   vaults[hex.EncodeToString(addr)]=true
+  default:return nil,fmt.Errorf("unexpected native liability key")
+  }
+ }
+ if e:=it.Error();e!=nil{return nil,e}
+ if len(owners)>maxOwners||len(owners)!=len(vaults){return nil,fmt.Errorf("native liability binding count")}
+ claims:=make([]monetary.NativeCustodyClaim,0,len(owners))
+ for _,owner:=range owners{
+  who:=hex.EncodeToString(owner);vault:=hex.EncodeToString(NativeVault(owner))
+  if !vaults[vault]{return nil,fmt.Errorf("native liability owner binding missing")}
+  view,e:=k.ReviewNativeLifecycle(ctx,owner);if e!=nil{return nil,e}
+  if view.Status!="unlocked"{
+   claims=append(claims,monetary.NativeCustodyClaim{ID:"citizen/"+who,Module:"citizen",Owner:who,Custody:vault,Units:NativeDeposit().Amount.String()})
+  }
+ }
+ for _,c:=range other{
+  if vaults[c.Custody]||c.Module=="citizen"||strings.HasPrefix(c.ID,"citizen/"){return nil,fmt.Errorf("Citizen custody reserved for principal")}
+ }
+ return claims,nil
 }

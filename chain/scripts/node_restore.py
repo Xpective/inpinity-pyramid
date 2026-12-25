@@ -258,7 +258,8 @@ def run_node(binary, home, env, network, last, log, peer=None, *, probe_http=Fal
                 proc.kill()
                 proc.wait()
                 raise
-            require(proc.returncode == 0, "Unclean shutdown")
+            if proc.returncode != 0:
+                raise startup_error(home, proc.returncode, log, "Unclean shutdown")
 
 
 def compare_nodes(primary, follower, network, first, second):

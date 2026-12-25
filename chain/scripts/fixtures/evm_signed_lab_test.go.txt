@@ -15,6 +15,12 @@ import (
 	vmtypes "github.com/cosmos/evm/x/vm/types"
 	"github.com/ethereum/go-ethereum/common"
 	"github.com/ethereum/go-ethereum/crypto"
+ "github.com/ethereum/go-ethereum/core/state"
+ "github.com/ethereum/go-ethereum/core/tracing"
+ ethtypes "github.com/ethereum/go-ethereum/core/types"
+ "github.com/ethereum/go-ethereum/core/vm"
+ "github.com/ethereum/go-ethereum/core/vm/runtime"
+ "github.com/holiman/uint256"
 	"github.com/stretchr/testify/require"
 )
 
@@ -146,4 +152,60 @@ func TestInpinitySignedBytecodeReference(t *testing.T) {
 	require.Equal(t, common.BytesToHash([]byte{42}), keeper.GetState(nw.GetContext(), callee, common.Hash{}))
 	require.Equal(t, supply.String(), inventory().String())
 	t.Logf("reference committed signed deploys=%s,%s; cross-call and revert checked; supply=%s %s", callee.Hex(), caller.Hex(), supply, denom)
+}
+
+// This real VM execution shares the exact INPINITY review source copied
+// by the disposable reference launcher. No SDK registration, gas payment,
+// persisted contract state or actual production account authorization.
+func TestInpinityOrderedRuntimeBoundary(t *testing.T) {
+ owner:=common.HexToAddress("0x1111111111111111111111111111111111111111")
+ contract:=common.HexToAddress("0x2222222222222222222222222222222222222222")
+ receiver:=common.HexToAddress("0x3333333333333333333333333333333333333333")
+ address:=func(a common.Address)string{return hex.EncodeToString(a.Bytes())}
+ before:=EVMNativeSnapshot{Supply:"10",Balances:map[string]string{address(owner):"10"}}
+ for _,revert:=range []bool{false,true}{
+  db,err:=state.New(ethtypes.EmptyRootHash,state.NewDatabaseForTesting());require.NoError(t,err)
+  db.SetBalance(owner,uint256.NewInt(10),tracing.BalanceChangeUnspecified)
+  // Contract CALLs receiver with one unit, stores 42, then STOP or REVERT.
+  code:=append([]byte{0x60,0,0x60,0,0x60,0,0x60,0,0x60,1,0x73},receiver.Bytes()...)
+  code=append(code,0x5a,0xf1,0x50,0x60,42,0x60,0,0x55)
+  if revert{code=append(code,0x60,0,0x60,0,0xfd)}else{code=append(code,0x00)}
+  db.SetCode(contract,code,tracing.CodeChangeUnspecified)
+  trace:=[]EVMNativeTransfer{}
+  hooks:=&tracing.Hooks{OnEnter:func(depth int,typ byte,from,to common.Address,input []byte,gas uint64,value *big.Int){
+   if typ==byte(vm.CALL)&&value!=nil&&value.Sign()>0{
+    trace=append(trace,EVMNativeTransfer{From:address(from),To:address(to),Amount:value.String()})
+   }
+  }}
+  const limit=uint64(200000)
+  _,remaining,err:=runtime.Call(contract,nil,&runtime.Config{Origin:owner,State:db,GasLimit:limit,Value:big.NewInt(2),EVMConfig:vm.Config{Tracer:hooks}})
+  require.Less(t,remaining,limit)
+  require.Equal(t,[]EVMNativeTransfer{{address(owner),address(contract),"2"},{address(contract),address(receiver),"1"}},trace)
+  changes:=[]EVMNativeBalanceChange{}
+  after:=EVMNativeSnapshot{Supply:"10",Balances:map[string]string{}}
+  for _,addr:=range []common.Address{owner,contract,receiver}{
+   start:=before.Balances[address(addr)];if start==""{start="0"}
+   final:=db.GetBalance(addr).String()
+   changes=append(changes,EVMNativeBalanceChange{Address:address(addr),Before:start,After:final,Locked:"0"})
+   if final!="0"{after.Balances[address(addr)]=final}
+  }
+  if revert{
+   require.ErrorIs(t,err,vm.ErrExecutionReverted)
+   require.Equal(t,common.Hash{},db.GetState(contract,common.Hash{}))
+   require.NoError(t,ReviewEVMNativeConservation(before,after,nil))
+   require.NoError(t,ReviewEVMExecutionBoundary(before,changes,nil))
+   require.Error(t,ReviewEVMExecutionBoundary(before,changes,trace))
+  }else{
+   require.NoError(t,err)
+   require.Equal(t,common.BytesToHash([]byte{42}),db.GetState(contract,common.Hash{}))
+   require.Equal(t,"8",after.Balances[address(owner)])
+   require.Equal(t,"1",after.Balances[address(contract)])
+   require.Equal(t,"1",after.Balances[address(receiver)])
+   require.NoError(t,ReviewEVMExecutionBoundary(before,changes,trace))
+   require.NoError(t,ReviewEVMNativeConservation(before,after,trace))
+   protected:=append([]EVMNativeBalanceChange(nil),changes...);protected[2].Protected=true
+   require.Error(t,ReviewEVMExecutionBoundary(before,protected,trace))
+   require.Error(t,ReviewEVMExecutionBoundary(before,changes,[]EVMNativeTransfer{trace[1],trace[0]}))
+  }
+ }
 }

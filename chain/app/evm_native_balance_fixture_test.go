@@ -57,7 +57,7 @@ func evmFixtureProtection(a *App, ctx sdk.Context, addr sdk.AccAddress) string {
 	return ""
 }
 
-func applyEVMFixtureBalances(a *App, ctx sdk.Context, bank escrow.NativeBank, targets []evmFixtureTarget) error {
+func applyEVMFixtureBalances(a *App, ctx sdk.Context, bank escrow.NativeBank, targets []evmFixtureTarget, ordered ...[]monetary.EVMNativeTransfer) error {
 	if ctx.ChainID() != restoreChain || ctx.BlockHeight() < 1 || len(targets) > 256 {
 		return fmt.Errorf("EVM balance fixture scope")
 	}
@@ -80,6 +80,12 @@ func applyEVMFixtureBalances(a *App, ctx sdk.Context, bank escrow.NativeBank, ta
 	plan, e := monetary.PlanEVMNativeBalanceChanges(changes)
 	if e != nil {
 		return e
+	}
+	if len(ordered) > 1 {
+		return fmt.Errorf("one ordered execution trace required")
+	}
+	if len(ordered) == 1 {
+		plan = ordered[0]
 	}
 	if e = monetary.ReviewEVMExecutionBoundary(before, changes, plan); e != nil {
 		return e
@@ -203,6 +209,26 @@ func checkEVMFixtureBalances(t *testing.T, a *App, ctx sdk.Context, owner, peer,
 	require.NotEqual(t, peer, receiver)
 	receiverBefore := balance(ctx, receiver)
 	accountBefore := a.AuthKeeper.GetAccount(ctx, receiver)
+	// Rehearse a VM-like two-hop trace rather than silently netting it.
+	// The actual VM reference executes the same kind of ordered value flow;
+	// this local SDK fixture supplies the trace and does not run bytecode.
+	orderedTargets := []evmFixtureTarget{
+		{owner, o.Amount.SubRaw(2).String()},
+		{peer, p.Amount.AddRaw(1).String()},
+		{receiver, receiverBefore.Amount.AddRaw(1).String()},
+	}
+	trace := []monetary.EVMNativeTransfer{
+		{From: hex.EncodeToString(owner), To: hex.EncodeToString(peer), Amount: "2"},
+		{From: hex.EncodeToString(peer), To: hex.EncodeToString(receiver), Amount: "1"},
+	}
+	orderedChild, _ := ctx.CacheContext()
+	require.NoError(t, applyEVMFixtureBalances(a, orderedChild, a.BankKeeper, orderedTargets, trace))
+	require.Equal(t, p.Amount.AddRaw(1), balance(orderedChild, peer).Amount)
+	require.Equal(t, receiverBefore.Amount.AddRaw(1), balance(orderedChild, receiver).Amount)
+	require.Equal(t, supply, a.BankKeeper.GetSupply(orderedChild, lock.NativeDenom))
+	require.Equal(t, receiverBefore, balance(ctx, receiver))
+	require.Equal(t, p, balance(ctx, peer))
+
 	require.True(t, o.Amount.GT(sdkmath.NewInt(3)))
 	late := &evmFixtureLateFaultBank{NativeBank: a.BankKeeper}
 	lateTargets := []evmFixtureTarget{

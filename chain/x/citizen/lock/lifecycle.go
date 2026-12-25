@@ -9,6 +9,8 @@ type NativeLifecycle struct {
  LockSince, MatureAt, DecisionUntil int64
  Eligible, RefundAvailable, Continuing bool
  CompletedCycles int
+ FirstDepositAt, LastRefundAt int64
+ LifetimeLockedSeconds, LifetimeEligibleSeconds, CurrentEligibleSeconds int64
 }
 
 // ReviewNativeLifecycle derives the timeline from the existing journal.
@@ -17,6 +19,15 @@ type NativeLifecycle struct {
 func ReviewNativeLifecycle(owner string, raw []byte, now int64)(NativeLifecycle,error){
  h,b,e:=NativeHistory(owner,raw,now);if e!=nil{return NativeLifecycle{},e}
  out:=NativeLifecycle{Status:"unlocked",CompletedCycles:len(h.Events)/2}
+ // Validated intervals are disjoint and bounded by now, so sums fit int64.
+ for i:=0;i<len(h.Events);i+=2{
+  start:=h.Events[i].At
+  if i==0{out.FirstDepositAt=start}
+  end:=now
+  if i+1<len(h.Events){end=h.Events[i+1].At;out.LastRefundAt=end}
+  duration:=end-start;out.LifetimeLockedSeconds+=duration
+  if duration>=Year{out.LifetimeEligibleSeconds+=duration-Year}
+ }
  if b.Citizen==0{return out,nil}
  out.Status="maturing";out.LockSince=b.Since
  // Saturate informational timestamps rather than overflowing int64.
@@ -25,6 +36,7 @@ func ReviewNativeLifecycle(owner string, raw []byte, now int64)(NativeLifecycle,
  out.MatureAt=add(b.Since,Year);out.DecisionUntil=add(out.MatureAt,NativeRetentionWindow)
  out.Eligible=b.Eligible;out.RefundAvailable=b.Eligible
  if b.Eligible{
+  out.CurrentEligibleSeconds=now-b.Since-Year
   out.Status="decision-window"
   if now-out.MatureAt>=NativeRetentionWindow{out.Status="continuing";out.Continuing=true}
  }

@@ -126,6 +126,14 @@ func TestNativeCitizenCustodyBankFixture(t *testing.T){
   who:=hex.EncodeToString(addr)
   claims=append(claims,monetary.NativeCustodyClaim{ID:"citizen/"+who,Module:"citizen",Owner:who,Custody:hex.EncodeToString(escrow.NativeVault(addr)),Units:principal.Amount.String()})
  }
+ derived,e:=k.ReviewNativeLiabilities(reservations,nil);require.NoError(t,e)
+ require.ElementsMatch(t,claims,derived)
+ require.NoError(t,monetary.ReviewNativeCustodyCoverage(bank,derived))
+ for _,module:=range []string{"credit","rewards","staking"}{
+  extraClaim:=monetary.NativeCustodyClaim{ID:module+"/1",Module:module,Owner:hex.EncodeToString(peer),Custody:hex.EncodeToString(vault),Units:"1"}
+  _,e=k.ReviewNativeLiabilities(reservations,[]monetary.NativeCustodyClaim{extraClaim})
+  require.ErrorContains(t,e,"Citizen custody reserved for principal")
+ }
  require.NoError(t,monetary.ReviewNativeCustodyCoverage(bank,claims))
  over:=claims[1];over.ID="review/extra-reservation"
  require.Error(t,monetary.ReviewNativeCustodyCoverage(bank,append(claims,over)))
@@ -149,6 +157,10 @@ func TestNativeCitizenCustodyBankFixture(t *testing.T){
  require.NoError(t,k.Release(continuing,owner))
  view,e=k.ReviewNativeLifecycle(continuing,owner);require.NoError(t,e)
  require.Equal(t,"unlocked",view.Status);require.False(t,view.Eligible)
+ releasedClaims,e:=k.ReviewNativeLiabilities(continuing,nil);require.NoError(t,e);require.Empty(t,releasedClaims)
+ _,e=k.ReviewNativeLiabilities(continuing,[]monetary.NativeCustodyClaim{{ID:"credit/1",Module:"credit",Owner:hex.EncodeToString(peer),Custody:hex.EncodeToString(vault),Units:"1"}})
+ require.Error(t,e)
+
  require.Equal(t,funds,a.BankKeeper.GetBalance(continuing,owner,lock.NativeDenom))
  require.NoError(t,k.LockNative(continuing,owner))
  view,e=k.ReviewNativeLifecycle(continuing,owner);require.NoError(t,e)

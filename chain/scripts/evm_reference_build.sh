@@ -43,6 +43,17 @@ run_named() {
 target="$repo/evmd/tests/integration/inpinity_signed_lab_test.go"
 [[ ! -e "$target" ]]
 cp -- "$fixture" "$target"
+# Copy the actual INPINITY oracle, changing ONLY its package declaration.
+# No source modifications in the working tree or dependency changes.
+oracle_dir="$(dirname -- "$fixture")/../../offchain/monetary"
+for name in evm_supply_review.go evm_balance_plan.go evm_execution_boundary.go; do
+  src="$oracle_dir/$name"
+  dst="$repo/evmd/tests/integration/inpinity_$name"
+  [[ -f "$src" && ! -e "$dst" ]]
+  [[ $(head -n 1 "$src") == 'package monetary' ]]
+  sed '1s/^package monetary$/package integration/' "$src" > "$dst"
+done
+
 (
   cd "$repo/evmd"
   go mod verify
@@ -51,7 +62,11 @@ cp -- "$fixture" "$target"
   "$scratch/evmd" version --long
   run_named ./tests/integration '^Test(KeeperTestSuite|NestedEVMExtensionCallSuite|MsgEthereumTxDispatchedByAnotherMsg)$' 20m "$scratch/suites.log" TestKeeperTestSuite TestNestedEVMExtensionCallSuite TestMsgEthereumTxDispatchedByAnotherMsg
   run_named ./tests/integration/balance_handler '^TestBalanceHandlerTestSuite$' 10m "$scratch/balance.log" TestBalanceHandlerTestSuite
-  run_named ./tests/integration '^TestInpinitySignedBytecodeReference$' 10m "$scratch/signed.log" TestInpinitySignedBytecodeReference
+  run_named ./tests/integration '^TestInpinity(SignedBytecodeReference|OrderedRuntimeBoundary)
+)
+git -C "$repo" diff --exit-code -- go.mod go.sum evmd/go.mod evmd/go.sum
+printf '%s\n' 'SC.1b upstream reference only; INPINITY runtime and production readiness not verified.'
+ 10m "$scratch/signed.log" TestInpinitySignedBytecodeReference TestInpinityOrderedRuntimeBoundary
 )
 git -C "$repo" diff --exit-code -- go.mod go.sum evmd/go.mod evmd/go.sum
 printf '%s\n' 'SC.1b upstream reference only; INPINITY runtime and production readiness not verified.'

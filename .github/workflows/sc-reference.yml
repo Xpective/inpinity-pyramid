@@ -8,6 +8,9 @@ on:
       - '.github/workflows/sc-reference.yml'
       - 'chain/scripts/evm_reference_build.sh'
       - 'chain/scripts/fixtures/evm_signed_lab_test.go.txt'
+      - 'chain/offchain/monetary/evm_supply_review.go'
+      - 'chain/offchain/monetary/evm_balance_plan.go'
+      - 'chain/offchain/monetary/evm_execution_boundary.go'
 
 permissions:
   contents: read
