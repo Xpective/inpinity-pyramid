@@ -9,7 +9,7 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 > [!IMPORTANT]
 > [**P0 / RELEASE BLOCKER — Critical Production Masterplan**](CRITICAL_PRODUCTION_MASTERPLAN_V1.md) — vor jedem Entwicklungsbatch zuerst prüfen.
 
-278 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
+279 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
 
 ## Testchain · 26
 
@@ -326,3 +326,7 @@ Der automatische [Coverage-Check](PRODUCTION_HARMONIZATION.md) prüft den aktuel
 ## Knowledge Legacy · 1
 
 - [docs/PRODUCT_KNOWLEDGE_LEGACY_V25.md](PRODUCT_KNOWLEDGE_LEGACY_V25.md)
+
+## Technical Production Focus · 1
+
+- [docs/PRODUCT_TECHNICAL_FOCUS_V26.md](PRODUCT_TECHNICAL_FOCUS_V26.md)

@@ -228,3 +228,7 @@ See `../../docs/PRODUCT_REWARD_EVOLUTION_V24.md`. Reuse is tested with a ten-yea
 ## V25: public copy review, native time proof and Knowledge Legacy Hall
 
 See `../../docs/PRODUCT_KNOWLEDGE_LEGACY_V25.md`. Bounded copy conflicts block synthetic reuse; no public accusation or new entitlement. The existing Knowledge History Center accepts a pinned public legacy report. Native membership tests are fixture-only.
+
+## V26: production focus
+
+See `../../docs/PRODUCT_TECHNICAL_FOCUS_V26.md` for the owner-approved focus on native technical delivery and real smart-contract runtime acceptance. Guardian and native transaction reviews are not settlement or deployment authority.
