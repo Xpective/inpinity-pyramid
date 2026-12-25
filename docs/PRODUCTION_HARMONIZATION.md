@@ -490,7 +490,7 @@ Der Beleg gilt für das feste Genesis-Set des Testnetzes. Die Genesis im Archiv 
 ### Batch 02 · Bestehendes Diagnosejournal
 
 1. `RecoverNativeInvariantSegments` liest bis zu 16 unveränderliche Segmente mit vorgegebenen Start- und Endpins. Pro Segment ist genau ein Höhenübergang bei unveränderten Verpflichtungen zulässig.
-2. Vollständiger Abgleich nach jedem Replay mit einem separat beobachteten Checkpoint. Bei einem Fehler wird kein Teilindex ausgegeben. `TestCustodySegmentRotation` prüft Neustart, Kürzung, Vertauschung, Wiederholung, falschen Journal-Head und einen abweichenden, balancierten Endbestand. CI-Abnahme dieses Zusatzes steht beim Commit aus.
+2. Vollständiger Abgleich nach jedem Replay mit einem separat beobachteten Checkpoint. Bei einem Fehler wird kein Teilindex ausgegeben. `TestCustodySegmentRotation` prüft Neustart, Kürzung, Vertauschung, Wiederholung, falschen Journal-Head und einen abweichenden, balancierten Endbestand. [26db0b9, Go-Job 160208238598](https://github.com/Xpective/inpinity-pyramid/actions/runs/51821172748/job/160208238598) bestand die gezielte Regression, die Go-Tests und go vet. [Repository-Checks](https://github.com/Xpective/inpinity-pyramid/actions/runs/51821172735) bestanden. Die übrigen Netzwerk- und AI-Schritte liefen beim Nachtrag noch.
 3. [Messlauf 5d384c9](https://github.com/Xpective/inpinity-pyramid/actions/runs/51819284846/job/160202196585) mit `TestNativeInvariantJournalRecovery` und `BenchmarkNativeInvariantReview` im isolierten Kandidaten.
 
 | Konten | Vollprüfung ns/op | Inkrementell ns/op | Vollprüfung B/op | Inkrementell B/op |
