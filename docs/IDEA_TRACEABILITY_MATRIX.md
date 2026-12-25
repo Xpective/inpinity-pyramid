@@ -1410,3 +1410,6 @@ Three approved scoped improvements: (1) NativeInvariantJournal bounded to 256 or
 
 
 > **26.12.2026 — Pflicht-CI-Reparatur:** committed supply fixture inventory failure; explicit previous-block fee sweep and full transfer/bank diagnostics added. Exact CI pending; no gate promotion. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--required-ci-repair-committed-supply-transition-inventory).
+
+
+> **26.12.2026 — Pflicht-CI-Reparatur:** exact 45 INPI validator distribution leg identified in committed bank/event evidence; independent plan and allocation membership proof corrected, CI pending. No gate/score promotion. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--exact-committed-validator-distribution-regression-repair).
