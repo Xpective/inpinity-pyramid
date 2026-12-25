@@ -220,3 +220,7 @@ See `../../docs/PRODUCT_NATIVE_KNOWLEDGE_REVIEW_V22.md`. The existing Citizen cu
 ## V23: public bundle registration and ten-year reuse term
 
 See `../../docs/PRODUCT_KNOWLEDGE_SETTLEMENT_V23.md`. Public and Unique bundle reuse has a maximum ten-year family lifetime in the synthetic settlement. No automatic payout, renewal or real token transfer.
+
+## V24: reward decay, active use and knowledge legacy
+
+See `../../docs/PRODUCT_REWARD_EVOLUTION_V24.md`. Reuse is tested with a ten-year declining schedule, canonical family/product and verified integration evidence. Legacy status does not grant access. No real payout.

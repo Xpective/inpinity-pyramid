@@ -46,9 +46,11 @@ def inspect(path,funding_pin,expected):
 
 def settle(path,funding_pin,expected,epoch,existing_head,policy,policy_pin,claims,claims_pin,term_attestation,term_pin):
     require(type(claims) is list and 0<len(claims)<=LIMIT and pin(claims_pin) and digest(claims)==claims_pin,'claim pin')
+    require(all(type(q) is dict and set(q)=={'work','evidence','channel','beneficiary','reviewer','amount'} and pin(q['work']) and pin(q['evidence']) and type(q['channel']) is str and _int(q['amount'],1) for q in claims),'claim fields')
+    require(len({q['work'] for q in claims})==len(claims) and len({q['evidence'] for q in claims})==len(claims),'duplicate batch')
     with _connection(path,True) as c:
         s=_state(c,funding_pin);require(pin(expected) and s['checkpoint']==expected,'stale settlement checkpoint')
-        prior=s['entries'];now,terms=review_terms(c,prior,claims,term_attestation,term_pin);require(len(prior)+len(claims)<=LIMIT,'settlement fixture capacity')
+        prior=s['entries'];now,terms,claims=review_terms(c,prior,claims,term_attestation,term_pin,epoch);require(len(prior)+len(claims)<=LIMIT,'settlement fixture capacity')
         work={d['claim']['work'] for d in prior};evidence={d['claim']['evidence'] for d in prior}
         # The writer lock excludes concurrent catalogue or epoch changes while
         # the existing V22 read-only router reads the committed SQL snapshot.
