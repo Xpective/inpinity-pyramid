@@ -4,6 +4,9 @@ package app
 
 import (
  "encoding/binary"
+ "bytes"
+ "context"
+ "crypto/sha256"
  "encoding/hex"
  "encoding/json"
  "fmt"
@@ -17,11 +20,14 @@ import (
  "cosmossdk.io/log/v2"
  abci "github.com/cometbft/cometbft/abci/types"
  cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
+ cmtmerkle "github.com/cometbft/cometbft/crypto/merkle"
+ cmtcrypto "github.com/cometbft/cometbft/proto/tendermint/crypto"
  dbm "github.com/cosmos/cosmos-db"
  "github.com/cosmos/cosmos-sdk/baseapp"
  "github.com/cosmos/cosmos-sdk/client/flags"
  "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
  storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
+ "github.com/cosmos/cosmos-sdk/store/v2/rootmulti"
  simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
  sdk "github.com/cosmos/cosmos-sdk/types"
  authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
@@ -51,6 +57,14 @@ func candidateDeliveryInventory(a *App,ctx sdk.Context)monetary.EVMNativeSnapsho
 // exact transfer is already reconciled by the inner settlement adapter.
 // Not a universal keeper restriction: unknown dynamic custody and other
 // module obligations are not proved by these fixture observations.
+// The message router receives only this narrowly scoped execution callback;
+// no raw BankKeeper/AuthKeeper capability is exported to its caller.
+// This is still a fixture binding, not a production keeper DI firewall.
+func bindCandidateDelivery(a *App,k escrow.Keeper,key *storetypes.KVStoreKey)(fixtureEVMHandler,error){
+ if a==nil||a.nativeRelease!=nil||key==nil||key.Name()!="evm_contract_candidate_fixture"||k.Key==nil||k.Key.Name()!=escrow.NativeFixtureStore{return nil,fmt.Errorf("candidate registration scope")}
+ return func(ctx sdk.Context,relay sdk.AccAddress,raw string)error{return deliverCandidateEVM(a,k,key,ctx,relay,raw)},nil
+}
+
 func deliverCandidateEVM(a *App,k escrow.Keeper,key *storetypes.KVStoreKey,ctx sdk.Context,relay sdk.AccAddress,encoded string)error{
  if ctx.ChainID()!=restoreChain||ctx.ExecMode()!=sdk.ExecModeFinalize||len(encoded)==0||len(encoded)>8192||evmFixtureProtection(a,ctx,relay)!=""{return fmt.Errorf("candidate delivery scope")}
  raw,e:=hex.DecodeString(encoded);if e!=nil||hex.EncodeToString(raw)!=encoded{return fmt.Errorf("candidate canonical envelope")}
@@ -66,11 +80,27 @@ func deliverCandidateEVM(a *App,k escrow.Keeper,key *storetypes.KVStoreKey,ctx s
  claims,e:=k.ReviewNativeLiabilities(cache,nil);if e!=nil{return e}
  if e=monetary.ReviewNativeCustodyCoverage(before,claims);e!=nil{return e}
  gasBefore,e:=readCandidateBlockGas(cache,key);if e!=nil{return e}
+ receiptKey:=candidateReceiptKey(tx.Hash())
+ if cache.KVStore(key).Has(receiptKey){return fmt.Errorf("candidate receipt replay")}
+ base,e:=candidateStoredBaseFee(cache,key);if e!=nil{return e}
+ envelope:=sha256.Sum256(ctx.TxBytes())
+ if len(ctx.TxBytes())==0{return fmt.Errorf("missing candidate envelope")}
+ r:=monetary.EVMReceiptReview{ChainID:ctx.ChainID(),Height:ctx.BlockHeight(),TxIndex:ctx.TxIndex(),TxHash:hex.EncodeToString(tx.Hash().Bytes()),EnvelopeHash:hex.EncodeToString(envelope[:]),Sender:hex.EncodeToString(sender),Relayer:hex.EncodeToString(relay),Nonce:tx.Nonce(),Kind:"create",Status:"success",GasLimit:tx.Gas(),FeeCap:tx.GasFeeCap().String(),TipCap:tx.GasTipCap().String(),BasePrice:base}
+ var addr common.Address
+ var previous common.Hash
  if tx.To()==nil{
-  if _,e=deployCandidateContract(a,cache,key,raw,sender);e!=nil{return e}
+  addr,e=deployCandidateContract(a,cache,key,raw,sender);if e!=nil{return e}
  }else{
-  if _,_,e=executeEVMCandidate(a,cache,raw,sender,nil,key);e!=nil{return e}
+  addr=*tx.To();r.Kind="call"
+  // Preserve authentication before accessing the stored code.
+  if _,e=authenticateEVMCandidate(a,cache,raw,sender);e!=nil{return e}
+  if _,previous,e=readCandidateContract(cache,key,addr);e!=nil{return e}
+  reverted,_,err:=executeEVMCandidate(a,cache,raw,sender,nil,key);if err!=nil{return err}
+  if reverted{r.Status="reverted"}
  }
+ code,slot,e:=readCandidateContract(cache,key,addr);if e!=nil{return e}
+ r.Contract=hex.EncodeToString(addr.Bytes());r.CodeHash=hex.EncodeToString(crypto.Keccak256(code))
+ r.SlotBefore=hex.EncodeToString(previous.Bytes());r.SlotAfter=hex.EncodeToString(slot.Bytes())
  gasAfter,e:=readCandidateBlockGas(cache,key);if e!=nil{return e}
  if gasAfter.Used<=gasBefore.Used||gasAfter.Used-gasBefore.Used>tx.Gas(){return fmt.Errorf("candidate delivered gas delta")}
  after:=candidateDeliveryInventory(a,cache)
@@ -88,13 +118,21 @@ func deliverCandidateEVM(a *App,k escrow.Keeper,key *storetypes.KVStoreKey,ctx s
  for id:=range after.Balances{if _,ok:=before.Balances[id];!ok{ids=append(ids,id)}}
  sort.Strings(ids)
  for _,id:=range ids{if e=check(id);e!=nil{return e}}
+ r.GasUsed=gasAfter.Used-gasBefore.Used
+ q,e:=monetary.ReviewEVMDynamicFee(r.GasLimit,r.GasUsed,r.FeeCap,r.TipCap,r.BasePrice);if e!=nil{return e}
+ r.Fee=q.Charged
+ get:=func(m map[string]string)*big.Int{n,ok:=new(big.Int).SetString(m[fee],10);if !ok{return new(big.Int)};return n}
+ if new(big.Int).Sub(get(after.Balances),get(before.Balances)).String()!=r.Fee{return fmt.Errorf("candidate receipt fee reconciliation")}
+ receipt,e:=monetary.CanonicalEVMReceipt(r);if e!=nil{return e}
+ cache.KVStore(key).Set(receiptKey,receipt)
+ cache.EventManager().EmitEvent(sdk.NewEvent("evm_candidate_receipt",sdk.NewAttribute("tx_hash",r.TxHash),sdk.NewAttribute("status",r.Status),sdk.NewAttribute("gas_used",fmt.Sprint(r.GasUsed))))
  // Charge the measured EVM gas additionally to SDK message gas. The SDK
  // outer ante sequence may advance even for a rejected inner transaction.
  ctx.GasMeter().ConsumeGas(gasAfter.Used-gasBefore.Used,"fixture measured EVM gas")
  write();return nil
 }
 
-// Independent deterministic ABCI application replay, not four networked
+// Independent deterministic four-application ABCI replay, not four networked
 // validators or a public Ethereum transaction decoder/RPC. The same
 // signed SDK envelopes carry the same separately signed Ethereum bytes.
 func TestNativeEVMConsensusDeliveryCandidate(t *testing.T){
@@ -107,16 +145,18 @@ func TestNativeEVMConsensusDeliveryCandidate(t *testing.T){
  vals,e:=cfg.ValidatorSet();require.NoError(t,e)
  at:=time.Unix(1700000000,0).UTC()
  principal:=escrow.NativeDeposit()
- type instance struct{a *App;k escrow.Keeper;key *storetypes.KVStoreKey}
+ type instance struct{a *App;k escrow.Keeper;key *storetypes.KVStoreKey;db dbm.DB}
  var apps []instance
  var genesisRaw []byte
- for i:=0;i<2;i++{
+ for i:=0;i<4;i++{
   db:=dbm.NewMemDB();t.Cleanup(func(){require.NoError(t,db.Close())})
   key:=storetypes.NewKVStoreKey("evm_contract_candidate_fixture")
   citizen:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
   a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(citizen,key)})
   k,e:=escrow.NewNativeFixture(citizen,a.BankKeeper,restoreChain);require.NoError(t,e)
-  fixtureServer{deposits:k}.registerWithEVM(a,nil,nil,nil,nil,func(c sdk.Context,r sdk.AccAddress,raw string)error{return deliverCandidateEVM(a,k,key,c,r,raw)})
+  _,e=bindCandidateDelivery(a,k,storetypes.NewKVStoreKey("wrong"));require.Error(t,e)
+  handler,e:=bindCandidateDelivery(a,k,key);require.NoError(t,e)
+  fixtureServer{deposits:k}.registerWithEVM(a,nil,nil,nil,nil,handler)
   if i==0{
    state,e:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),vals,
     []authtypes.GenesisAccount{authtypes.NewBaseAccount(relay,relayKey.PubKey(),0,0),authtypes.NewBaseAccount(sender,nil,1,0)},
@@ -137,9 +177,9 @@ func TestNativeEVMConsensusDeliveryCandidate(t *testing.T){
   for _,n:=range []uint64{1,100,200}{parent=binary.BigEndian.AppendUint64(parent,n)}
   ctx.KVStore(key).Set([]byte{0},parent)
   writeCandidateBlockGas(ctx,key,monetary.EVMBlockGas{Height:2,Limit:1000000})
-  apps=append(apps,instance{a,k,key})
+  apps=append(apps,instance{a,k,key,db})
  }
- require.Equal(t,apps[0].a.LastCommitID(),apps[1].a.LastCommitID())
+ for _,node:=range apps[1:]{require.Equal(t,apps[0].a.LastCommitID(),node.a.LastCommitID())}
  first:=apps[0].a
  start:=first.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:1,Time:at})
  initial:=candidateDeliveryInventory(first,start)
@@ -204,10 +244,85 @@ func TestNativeEVMConsensusDeliveryCandidate(t *testing.T){
    {From:hex.EncodeToString(relay),To:hex.EncodeToString(sender),Amount:"1"},
    {From:hex.EncodeToString(sender),To:hex.EncodeToString(authtypes.NewModuleAddress(authtypes.FeeCollectorName)),Amount:charged},
   }))
+  // Receipts are committed at the same root as bank and storage.
+  var receiptGas uint64
+  for _,j:=range []int{1,2,7,8}{
+   raw,e:=hex.DecodeString(msgs[j].(*MsgEVMDeliveryFixture).Raw);require.NoError(t,e)
+   var inner ethtypes.Transaction;require.NoError(t,inner.UnmarshalBinary(raw))
+   r:=checkCandidateReceiptMembership(t,node.a,node.key,inner.Hash(),2)
+   require.Equal(t,j,r.TxIndex);require.Equal(t,uint64(nonce)+uint64(map[int]int{1:0,2:1,7:2,8:3}[j]),r.Nonce)
+   digest:=sha256.Sum256(txs[j]);require.Equal(t,hex.EncodeToString(digest[:]),r.EnvelopeHash)
+   if j==8{require.Equal(t,"reverted",r.Status)}else{require.Equal(t,"success",r.Status)}
+   receiptGas+=r.GasUsed
+   if j==2||j==8{
+    contract:=common.HexToAddress(r.Contract)
+    value:=checkCandidateStoreMembership(t,node.a,node.key,candidateContractKey(2,contract),2)
+    require.Equal(t,r.SlotAfter,hex.EncodeToString(value))
+    record:=checkCandidateStoreMembership(t,node.a,node.key,candidateContractKey(1,contract),2)
+    require.GreaterOrEqual(t,len(record),33);require.Equal(t,r.CodeHash,hex.EncodeToString(record[:32]))
+    require.Equal(t,record[:32],crypto.Keccak256(record[32:]))
+   }
+  }
+  require.Equal(t,gas.Used,receiptGas)
+  for _,j:=range []int{5,6}{
+   raw,e:=hex.DecodeString(msgs[j].(*MsgEVMDeliveryFixture).Raw);require.NoError(t,e)
+   var inner ethtypes.Transaction;require.NoError(t,inner.UnmarshalBinary(raw))
+   require.False(t,ctx.KVStore(node.key).Has(candidateReceiptKey(inner.Hash())))
+  }
   if i==0{appHash=res.AppHash;results=res.TxResults;observed=bank;observedGas=gas}else{
    require.Equal(t,appHash,res.AppHash)
    require.Equal(t,observed,bank);require.Equal(t,observedGas,gas)
    for j,r:=range res.TxResults{require.Equal(t,results[j].Code,r.Code);require.Equal(t,results[j].GasUsed,r.GasUsed);require.Equal(t,results[j].GasWanted,r.GasWanted)}
   }
+  if i==3{
+   // Reopen a copy of the fourth committed application image, not a
+   // network state sync. The same receipt must still have membership.
+   image:=recoveryImage(t,node.db)
+   restored,e:=restoreImage(image,sha256.Sum256(image));require.NoError(t,e);defer restored.Close()
+   restoredKey:=storetypes.NewKVStoreKey("evm_contract_candidate_fixture")
+   citizen:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
+   reopened:=New(log.NewNopLogger(),restored,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(citizen,restoredKey)})
+   require.Equal(t,node.a.LastCommitID(),reopened.LastCommitID())
+   var inner ethtypes.Transaction
+   raw,e:=hex.DecodeString(msgs[8].(*MsgEVMDeliveryFixture).Raw);require.NoError(t,e);require.NoError(t,inner.UnmarshalBinary(raw))
+   receipt:=checkCandidateReceiptMembership(t,reopened,restoredKey,inner.Hash(),2)
+   require.Equal(t,"reverted",receipt.Status)
+   view:=reopened.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:2,Time:at.Add(time.Second)})
+   require.NoError(t,monetary.ReviewEVMNativeConservation(bank,candidateDeliveryInventory(reopened,view),nil))
+  }
  }
+}
+
+func candidateReceiptKey(hash common.Hash)[]byte{return append([]byte{4},hash.Bytes()...)}
+
+// Local membership only: the caller independently authenticates the
+// committed AppHash. This is not a signed-header or freshness verifier.
+func verifyCandidateStoreMembership(root []byte,store string,key,value []byte,ops *cmtcrypto.ProofOps)error{
+ if len(root)!=32||store!="evm_contract_candidate_fixture"||len(key)==0||len(key)>33||len(value)==0||len(value)>4096||ops==nil||len(ops.Ops)!=2{return fmt.Errorf("candidate membership envelope")}
+ if ops.Ops[0].Type!=storetypes.ProofOpIAVLCommitment||ops.Ops[1].Type!=storetypes.ProofOpSimpleMerkleCommitment{return fmt.Errorf("candidate proof type")}
+ for _,op:=range ops.Ops{if len(op.Data)==0||len(op.Data)>4*1024*1024{return fmt.Errorf("candidate proof budget")}}
+ path:=cmtmerkle.KeyPath{}.AppendKey([]byte(store),cmtmerkle.KeyEncodingURL).AppendKey(key,cmtmerkle.KeyEncodingHex)
+ return rootmulti.DefaultProofRuntime().VerifyValue(ops,root,path.String(),value)
+}
+
+func checkCandidateStoreMembership(t *testing.T,a *App,store *storetypes.KVStoreKey,key []byte,height int64)[]byte{
+ t.Helper()
+ r,e:=a.Query(context.Background(),&abci.RequestQuery{Path:"/store/"+store.Name()+"/key",Data:key,Height:height,Prove:true})
+ require.NoError(t,e);require.Zero(t,r.Code,r.Log);require.Equal(t,height,r.Height);require.Equal(t,key,r.Key)
+ root:=a.LastCommitID().Hash
+ require.NoError(t,verifyCandidateStoreMembership(root,store.Name(),key,r.Value,r.ProofOps))
+ altered:=bytes.Clone(r.Value);altered[0]^=1
+ require.Error(t,verifyCandidateStoreMembership(root,store.Name(),key,altered,r.ProofOps))
+ wrong:=bytes.Clone(root);wrong[0]^=1
+ require.Error(t,verifyCandidateStoreMembership(wrong,store.Name(),key,r.Value,r.ProofOps))
+ return r.Value
+}
+
+func checkCandidateReceiptMembership(t *testing.T,a *App,key *storetypes.KVStoreKey,hash common.Hash,height int64)monetary.EVMReceiptReview{
+ t.Helper()
+ raw:=checkCandidateStoreMembership(t,a,key,candidateReceiptKey(hash),height)
+ r,e:=monetary.DecodeEVMReceipt(raw);require.NoError(t,e)
+ require.Equal(t,restoreChain,r.ChainID);require.Equal(t,height,r.Height)
+ require.Equal(t,hex.EncodeToString(hash.Bytes()),r.TxHash)
+ return r
 }

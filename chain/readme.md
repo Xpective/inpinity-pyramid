@@ -125,3 +125,6 @@ Produktions-Genesis Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore, u
 
 
 **2026-12-25 candidate evidence:** isolated native EVM build, stored contract execution and committed application-image recovery passed at `7b9c511bdf4dbe9ff554f50bef836b1498161041` (GitHub Actions 51775082166, job 160061242482). Next tagged rehearsal adds separately signed SDK-envelope/Ethereum transaction delivery and deterministic two-application ABCI replay with custody and fee reconciliation; its CI acceptance remains pending. No production EVM registration, new fee policy or mainnet activation. See `docs/CRITICAL_PRODUCTION_MASTERPLAN_V1.md` and `docs/PRODUCTION_HARMONIZATION.md` at repository root for scope and remaining gates.
+
+
+**2026-12-25 EVM candidate follow-up:** canonical execution receipts and IAVL membership checks, scoped test-only delivery callback, four independently initialized ABCI applications and fourth application image reopen are now authored in the existing candidate. Local receipt oracle passed; full SDK/VM CI pending. Four actual P2P validators, independently authenticated headers, public query/RPC and production runtime/capability registration remain open. No mainnet activation. See repository-root production masterplan and harmonization for precise gates.

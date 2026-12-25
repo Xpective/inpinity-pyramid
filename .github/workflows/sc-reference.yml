@@ -19,6 +19,7 @@ on:
       - 'chain/offchain/monetary/evm_block_gas*.go'
       - 'chain/app/evm_native_contract_recovery_test.go'
       - 'chain/app/evm_native_delivery_test.go'
+      - 'chain/offchain/monetary/evm_receipt_review*.go'
       - 'chain/app/citizen_messages_test.go'
       - 'chain/app/citizen_native_bank_test.go'
       - 'artifacts/genesis/**'
