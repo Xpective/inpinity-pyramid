@@ -124,3 +124,6 @@ Die [AI Citizen Roadmap](docs/AI_CITIZEN_PRODUCTION_ROADMAP.md) ist die ergänze
 
 
 **2026-12-25 Monetary/EVM follow-up:** at `75a109218981a3b381fe43d24961113088781e03`, Go CI 6/6 and repository checks 4/4 passed; upstream EVM reference passed. Four native EVM tests passed, but the new four-process startup timed out before transaction delivery. Genesis signing-information correction, preflight and diagnostics are authored; root cause remains provisional. The new private native Monetary review test exercises two-slot signed direct VM operations and an SDK snapshot transfer into a fresh application DB; no general StateDB, production message registration, signed snapshot trust or mainnet activation. Exact-revision CI remains required. See the production masterplan and harmonization for scope.
+
+
+**2026-12-25 execution boundary follow-up:** the bounded EVM value-settlement fixture now uses a SendCoins-only ordered port; a new local nested storage/event journal review passed Go test and vet. Actual hooked-VM nested CALL/revert tests and preservation of synthetic EVM-format records across the existing two-binary scheduled SDK migration are authored, CI pending. No general persistent StateDB, universal production capability firewall, EVM runtime migration or mainnet activation. See production masterplan and harmonization for scope.

@@ -4,6 +4,7 @@ package app
 
 import (
  "crypto/sha256"
+ "encoding/binary"
  "encoding/hex"
  "encoding/json"
  "os"
@@ -28,6 +29,8 @@ import (
  banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
  minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
  "github.com/stretchr/testify/require"
+ "github.com/ethereum/go-ethereum/crypto"
+ "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
  "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"
  "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rarity"
@@ -50,7 +53,8 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
  db,err:=dbm.NewGoLevelDB("migration-fixture",dir,nil);require.NoError(t,err);defer db.Close()
  key:=storetypes.NewKVStoreKey("p0_monetary_fixture")
  receipts:=storetypes.NewKVStoreKey("p0_receipt_fixture")
- a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:filepath.Join(dir,"home"),"p0-monetary-key":key},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key,receipts)})
+ evmStore:=storetypes.NewKVStoreKey("evm_contract_candidate_fixture")
+ a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:filepath.Join(dir,"home"),"p0-monetary-key":key},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key,receipts,evmStore)})
  k,err:=money.New(key,a.BankKeeper,money.Config{ChainID:restoreChain,Denom:p0Denom,Root:money.GenesisRoot,StartHeight:2});require.NoError(t,err)
  start:=time.Unix(1700000000,0).UTC()
  view:=func()sdk.Context{return a.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:a.LastBlockHeight(),Time:start.Add(time.Duration(a.LastBlockHeight())*time.Second)})}
@@ -66,6 +70,7 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   Versions map[string]uint64
   Fund money.RarityFund
   OtherRowsSHA256 string
+  EVMRowsSHA256 string
  }
  capture:=func(valHash []byte)snapshot{
   t.Helper();ctx:=view()
@@ -80,7 +85,7 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   v,err:=a.UpgradeKeeper.GetModuleVersionMap(ctx);require.NoError(t,err)
   fund,err:=k.RarityFund(ctx,1);require.NoError(t,err)
   pyramid,err:=a.PyramidKeeper.ReadSlotSnapshot(ctx);require.NoError(t,err)
-  return snapshot{hex.EncodeToString(a.LastCommitID().Hash),pin,hex.EncodeToString(pyramid.Root[:]),hex.EncodeToString(valHash),a.LastBlockHeight(),s,v,fund,hex.EncodeToString(sum[:])}
+  return snapshot{hex.EncodeToString(a.LastCommitID().Hash),pin,hex.EncodeToString(pyramid.Root[:]),hex.EncodeToString(valHash),a.LastBlockHeight(),s,v,fund,hex.EncodeToString(sum[:]),reviewMigrationEVMRows(t,ctx,evmStore)}
  }
  save:=func(name string,s snapshot){
   raw,err:=json.Marshal(s);require.NoError(t,err);require.NoError(t,os.WriteFile(filepath.Join(dir,name),raw,0600))
@@ -118,6 +123,7 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   versions,err:=a.UpgradeKeeper.GetModuleVersionMap(ctx);require.NoError(t,err);versions[money.ModuleName]=1
   require.NoError(t,a.UpgradeKeeper.SetModuleVersionMap(ctx,versions))
   require.NoError(t,a.UpgradeKeeper.ScheduleUpgrade(ctx,upgradetypes.Plan{Name:migrationBinaryPlan,Height:migrationBinaryHeight}))
+  seedMigrationEVMRows(t,ctx,evmStore)
   step(4,vals.Hash())
   pre:=capture(vals.Hash());require.Equal(t,int64(4),pre.Height);require.Equal(t,money.GenesisRoot,pre.GenesisRoot)
   require.Error(t,k.RequireStateV2(view()));save("pre.json",pre)
@@ -133,6 +139,7 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   post:=capture(valHash);require.NoError(t,k.RequireStateV2(view()))
   require.Equal(t,pre.GenesisRoot,post.GenesisRoot);require.Equal(t,pre.Fund,post.Fund)
   require.Equal(t,pre.OtherRowsSHA256,post.OtherRowsSHA256)
+  require.Equal(t,pre.EVMRowsSHA256,post.EVMRowsSHA256)
   require.Equal(t,pre.Settlement.Ordinal+1,post.Settlement.Ordinal)
   require.Equal(t,pre.Settlement.Gross.Add(p0Amount(t,"100")),post.Settlement.Gross)
   require.Equal(t,pre.Settlement.Net.Add(p0Amount(t,"90")),post.Settlement.Net)
@@ -146,8 +153,60 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   post:=load("post.json");require.Equal(t,post,capture(valHash),"successor restart differs")
   step(migrationBinaryHeight+1,valHash)
   final:=capture(valHash);require.Equal(t,post.GenesisRoot,final.GenesisRoot);require.Equal(t,post.Fund,final.Fund)
+  require.Equal(t,post.EVMRowsSHA256,final.EVMRowsSHA256)
   require.Equal(t,post.OtherRowsSHA256,final.OtherRowsSHA256);require.Equal(t,post.Versions,final.Versions)
   require.Equal(t,post.Settlement.Net.Add(p0Amount(t,"90")),final.Settlement.Net)
   save("reopened.json",final)
  }
+}
+
+// Synthetic canonical candidate records only: the existing actual SDK
+// two-binary scheduled migration must preserve their bytes. This does
+// not execute a deployed EVM contract in either migration binary.
+func seedMigrationEVMRows(t *testing.T,ctx sdk.Context,key *storetypes.KVStoreKey){
+ t.Helper()
+ kv:=ctx.KVStore(key)
+ address,err:=hex.DecodeString(strings.Repeat("c",40));require.NoError(t,err)
+ hash,err:=hex.DecodeString(strings.Repeat("d",64));require.NoError(t,err)
+ code:=[]byte{0x60,42,0x60,0,0x55,0}
+ zero:=make([]byte,32);value:=make([]byte,32);value[31]=42
+ codeHash:=crypto.Keccak256(code)
+ r:=monetary.EVMReceiptReview{ChainID:restoreChain,Height:3,TxIndex:0,TxHash:hex.EncodeToString(hash),EnvelopeHash:strings.Repeat("e",64),Sender:strings.Repeat("a",40),Relayer:strings.Repeat("b",40),Contract:hex.EncodeToString(address),Nonce:0,Kind:"call",Status:"success",CodeHash:hex.EncodeToString(codeHash),SlotBefore:hex.EncodeToString(zero),SlotAfter:hex.EncodeToString(value),GasLimit:100000,GasUsed:43106,FeeCap:"5",TipCap:"2",BasePrice:"1",Fee:"129318"}
+ raw,err:=monetary.CanonicalEVMReceipt(r);require.NoError(t,err)
+ parent:=binary.BigEndian.AppendUint64(nil,2)
+ for _,n:=range []uint64{1,100,200}{parent=binary.BigEndian.AppendUint64(parent,n)}
+ gas:=binary.BigEndian.AppendUint64(nil,3)
+ for _,n:=range []uint64{1000000,43106}{gas=binary.BigEndian.AppendUint64(gas,n)}
+ kv.Set([]byte{0},parent)
+ kv.Set([]byte{3},gas)
+ kv.Set(append([]byte{1},address...),append(codeHash,code...))
+ kv.Set(append([]byte{2},address...),value)
+ kv.Set(append([]byte{4},hash...),raw)
+}
+func reviewMigrationEVMRows(t *testing.T,ctx sdk.Context,key *storetypes.KVStoreKey)string{
+ t.Helper()
+ kv:=ctx.KVStore(key)
+ address,err:=hex.DecodeString(strings.Repeat("c",40));require.NoError(t,err)
+ hash,err:=hex.DecodeString(strings.Repeat("d",64));require.NoError(t,err)
+ code:=kv.Get(append([]byte{1},address...));require.Greater(t,len(code),32)
+ require.Equal(t,code[:32],crypto.Keccak256(code[32:]))
+ slot:=kv.Get(append([]byte{2},address...));require.Len(t,slot,32)
+ receipt,err:=monetary.DecodeEVMReceipt(kv.Get(append([]byte{4},hash...)));require.NoError(t,err)
+ require.Equal(t,hex.EncodeToString(hash),receipt.TxHash)
+ require.Equal(t,hex.EncodeToString(address),receipt.Contract)
+ require.Equal(t,hex.EncodeToString(slot),receipt.SlotAfter)
+ require.Equal(t,hex.EncodeToString(code[:32]),receipt.CodeHash)
+ require.Len(t,kv.Get([]byte{0}),32);require.Len(t,kv.Get([]byte{3}),24)
+ it:=kv.Iterator(nil,nil);defer func(){require.NoError(t,it.Close())}()
+ h:=sha256.New();h.Write([]byte("inpinity.evm-candidate-migration-rows.v1"))
+ count:=0
+ for ;it.Valid();it.Next(){
+  require.NoError(t,it.Error());count++;require.LessOrEqual(t,count,5)
+  k,v:=it.Key(),it.Value()
+  require.LessOrEqual(t,len(k),33);require.LessOrEqual(t,len(v),4096)
+  h.Write(binary.BigEndian.AppendUint64(nil,uint64(len(k))));h.Write(k)
+  h.Write(binary.BigEndian.AppendUint64(nil,uint64(len(v))));h.Write(v)
+ }
+ require.Equal(t,5,count)
+ return hex.EncodeToString(h.Sum(nil))
 }

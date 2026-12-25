@@ -41,11 +41,12 @@ cp go.sum "$out/candidate.go.sum"
 sha256sum go.mod go.sum > "$out/candidate-module-pins.sha256"
 go build -mod=readonly -trimpath -o "$scratch/chaind" ./cmd/chaind
 go version -m "$scratch/chaind" > "$out/candidate-daemon-build.txt"
-INPINITY_EVM_NETWORK_ARTIFACT_DIR="$out/network" go test -mod=readonly -tags=inpinity_evm_candidate,native_network_review -count=1 -timeout 10m -v -run '^TestNativeEVM(BuildCandidate|StoredContractCandidate|StoredContractRecovery|ConsensusDeliveryCandidate|MonetarySnapshotCandidate|FourProcessNetwork)$' ./app | tee "$out/candidate-test.log"
+INPINITY_EVM_NETWORK_ARTIFACT_DIR="$out/network" go test -mod=readonly -tags=inpinity_evm_candidate,native_network_review -count=1 -timeout 10m -v -run '^TestNativeEVM(BuildCandidate|StoredContractCandidate|StoredContractRecovery|ConsensusDeliveryCandidate|MonetarySnapshotCandidate|NestedJournalCandidate|FourProcessNetwork)$' ./app | tee "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMBuildCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMStoredContractCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMStoredContractRecovery (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMConsensusDeliveryCandidate (' "$out/candidate-test.log"
+grep -Fq -- '--- PASS: TestNativeEVMNestedJournalCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMMonetarySnapshotCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMFourProcessNetwork (' "$out/candidate-test.log"
 # The ordinary read-only verifier, without candidate build tags, must

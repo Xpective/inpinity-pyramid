@@ -68,7 +68,29 @@ func evmFixtureChain(a *App,ctx sdk.Context)bool{
  return a.nativeRelease.network==nativeReleaseNetwork&&ctx.ChainID()==nativeReleaseNetwork
 }
 
-func applyEVMFixtureBalances(a *App, ctx sdk.Context, bank escrow.NativeBank, targets []evmFixtureTarget, ordered ...[]monetary.EVMNativeTransfer) error {
+// Only SendCoins is available to the ordered value adapter. No mint,
+// burn, module transfer, account mutation or arbitrary context argument.
+type evmValueBank interface {
+ SendCoins(context.Context,sdk.AccAddress,sdk.AccAddress,sdk.Coins)error
+}
+type evmOrderedValuePort struct {
+ next int
+ failed bool
+ plan []monetary.EVMNativeTransfer
+ send func(monetary.EVMNativeTransfer)error
+}
+func(p *evmOrderedValuePort) Move(v monetary.EVMNativeTransfer)error{
+ if p.failed||p.next>=len(p.plan)||p.plan[p.next]!=v{p.failed=true;return fmt.Errorf("EVM value capability mismatch")}
+ p.next++
+ if e:=p.send(v);e!=nil{p.failed=true;return e}
+ return nil
+}
+func(p *evmOrderedValuePort) Complete()error{
+ if p.failed||p.next!=len(p.plan){return fmt.Errorf("EVM value capability incomplete")}
+ return nil
+}
+
+func applyEVMFixtureBalances(a *App, ctx sdk.Context, bank evmValueBank, targets []evmFixtureTarget, ordered ...[]monetary.EVMNativeTransfer) error {
 	if !evmFixtureChain(a,ctx) || ctx.BlockHeight() < 1 || len(targets) > 256 {
 		return fmt.Errorf("EVM balance fixture scope")
 	}
@@ -101,7 +123,7 @@ func applyEVMFixtureBalances(a *App, ctx sdk.Context, bank escrow.NativeBank, ta
 	if e = monetary.ReviewEVMExecutionBoundary(before, changes, plan); e != nil {
 		return e
 	}
-	for _, r := range plan {
+	port:=evmOrderedValuePort{plan:append([]monetary.EVMNativeTransfer(nil),plan...),send:func(r monetary.EVMNativeTransfer)error{
 		from, e := hex.DecodeString(r.From)
 		if e != nil {
 			return e
@@ -114,10 +136,11 @@ func applyEVMFixtureBalances(a *App, ctx sdk.Context, bank escrow.NativeBank, ta
 		if !ok {
 			return fmt.Errorf("native fixture amount")
 		}
-		if e = bank.SendCoins(cache, sdk.AccAddress(from), sdk.AccAddress(to), sdk.NewCoins(sdk.NewCoin(lock.NativeDenom, n))); e != nil {
-			return e
-		}
-	}
+		if evmFixtureProtection(a,cache,sdk.AccAddress(from))!=""||evmFixtureProtection(a,cache,sdk.AccAddress(to))!=""{return fmt.Errorf("EVM value capability protected")}
+		return bank.SendCoins(cache, sdk.AccAddress(from), sdk.AccAddress(to), sdk.NewCoins(sdk.NewCoin(lock.NativeDenom,n)))
+	}}
+	for _,r:=range plan{if e=port.Move(r);e!=nil{return e}}
+	if e=port.Complete();e!=nil{return e}
 	if e = monetary.ReviewEVMNativeConservation(before, inventory(), plan); e != nil {
 		return e
 	}
@@ -331,4 +354,15 @@ func applyEVMFixtureQuotedTransaction(a *App,ctx sdk.Context,payer sdk.AccAddres
  if !reverted{commitMessage();expected=append(expected,trace...)}
  if e=monetary.ReviewEVMNativeConservation(before,inventory(cache),expected);e!=nil{return e}
  write();return nil
+}
+
+func TestEVMOrderedValueCapability(t *testing.T){
+ a:=monetary.EVMNativeTransfer{From:"a",To:"b",Amount:"1"}
+ b:=monetary.EVMNativeTransfer{From:"b",To:"c",Amount:"1"}
+ calls:=0
+ fresh:=func()evmOrderedValuePort{return evmOrderedValuePort{plan:[]monetary.EVMNativeTransfer{a,b},send:func(monetary.EVMNativeTransfer)error{calls++;return nil}}}
+ p:=fresh();require.Error(t,p.Move(b));require.Error(t,p.Move(a));require.Error(t,p.Complete());require.Zero(t,calls)
+ p=fresh();require.NoError(t,p.Move(a));require.Error(t,p.Complete());require.NoError(t,p.Move(b));require.NoError(t,p.Complete());require.Error(t,p.Move(b));require.Equal(t,2,calls)
+ p=fresh();p.send=func(monetary.EVMNativeTransfer)error{return fmt.Errorf("injected")}
+ require.Error(t,p.Move(a));require.Error(t,p.Move(b));require.Error(t,p.Complete())
 }

@@ -21,6 +21,8 @@ on:
       - 'chain/app/evm_native_delivery_test.go'
       - 'chain/app/evm_native_network_test.go'
       - 'chain/app/evm_native_monetary_snapshot_test.go'
+      - 'chain/app/evm_native_journal_test.go'
+      - 'chain/offchain/monetary/evm_storage_journal*.go'
       - 'chain/app/native_network_review_test.go'
       - 'chain/x/monetary/keeper/evm_candidate_proof.go'
       - 'chain/cmd/checkpointverify/**'
