@@ -112,7 +112,7 @@ func (w principalWindowFixture) verifySources(t *testing.T, a *App, ctx sdk.Cont
 	for n := uint64(1); n <= expected.Sequence; n++ {
 		value := read(sendReviewStore, reviewRowKey(n))
 		var row sendReviewRow
-		require.NoError(t, json.Unmarshal(value.Value, &row))
+		require.NoError(t, decodeSend(value.Value, &row))
 		require.Equal(t, n, row.Sequence)
 		require.Equal(t, prev, row.Previous)
 		prev = reviewRowDigest(value.Value)

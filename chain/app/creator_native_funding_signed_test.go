@@ -177,6 +177,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  paidResult:=success(7,signed);check(900,101)
  fundingEnd,paidBank,paidProof:=provenFixtureInventory(t,a,view(),cfg.GenesisHash)
  firstSend:=checkReviewSend(t,reviewBank,view(),sendReviewHead{},signed,"creator",monetary.EVMNativeTransfer{From:hex.EncodeToString(owner),To:hex.EncodeToString(peer),Amount:"100"},unpaidBank,paidBank)
+ checkSendSegments(t,reviewBank,view(),firstSend)
  origin,e:=claims.Store.ReviewProjectOrigin(view(),owner,"pitrone",access.OriginPublic,cfg.GenesisHash);require.NoError(t,e)
  hash:=sha256.Sum256(signed)
  allocation:=access.NativeFundingAllocation{ChainID:restoreChain,GenesisHash:cfg.GenesisHash,TxHash:hex.EncodeToString(hash[:]),MsgIndex:0,TransferIndex:0,

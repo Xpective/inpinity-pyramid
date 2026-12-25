@@ -62,7 +62,7 @@ func (b sendReviewBank) head(ctx sdk.Context) (sendReviewHead, error) {
 		}
 		return h, nil
 	}
-	if len(raw) > 256 || json.Unmarshal(raw, &h) != nil || h.Sequence == 0 || h.Sequence > 4096 {
+	if len(raw) > 256 || json.Unmarshal(raw, &h) != nil || h.Sequence == 0 {
 		return h, fmt.Errorf("invalid send head")
 	}
 	canonical, err := json.Marshal(h)
@@ -70,7 +70,39 @@ func (b sendReviewBank) head(ctx sdk.Context) (sendReviewHead, error) {
 	if err != nil || !bytes.Equal(raw, canonical) || len(last) == 0 || len(last) > 2048 || reviewRowDigest(last) != h.Digest {
 		return h, fmt.Errorf("send head mismatch")
 	}
+	if h.Sequence%sendSegment == 0 && last[0] == reviewCompact && !bytes.Equal(kv.Get(sendSealKey(h.Sequence)), raw) {
+		return h, fmt.Errorf("send segment mismatch")
+	}
 	return h, nil
+}
+
+const sendSegment = 256
+
+// A suffix orders each seal immediately after its final row during replay.
+func sendSealKey(n uint64) []byte { return append(reviewRowKey(n), '~') }
+
+// Caller supplies the checked head and publishes the cache only on success.
+func (b sendReviewBank) appendSend(ctx sdk.Context, h sendReviewHead, row sendReviewRow) error {
+	kv := ctx.KVStore(b.key)
+	if h.Sequence == ^uint64(0) || row.Sequence != h.Sequence+1 || row.Previous != h.Digest ||
+		row.Chain != ctx.ChainID() || kv.Has(reviewRowKey(row.Sequence)) ||
+		(row.Sequence%sendSegment == 0 && kv.Has(sendSealKey(row.Sequence))) {
+		return fmt.Errorf("send sequence unavailable")
+	}
+	raw, err := compactSend(row)
+	if err != nil {
+		return err
+	}
+	head, err := json.Marshal(sendReviewHead{Sequence: row.Sequence, Digest: reviewRowDigest(raw)})
+	if err != nil {
+		return err
+	}
+	kv.Set(reviewRowKey(row.Sequence), raw)
+	if row.Sequence%sendSegment == 0 {
+		kv.Set(sendSealKey(row.Sequence), head)
+	}
+	kv.Set([]byte("head"), head)
+	return nil
 }
 
 func (b sendReviewBank) SendCoins(c context.Context, from, to sdk.AccAddress, coins sdk.Coins) error {
@@ -100,10 +132,6 @@ func (b sendReviewBank) SendCoins(c context.Context, from, to sdk.AccAddress, co
 	if err != nil {
 		return err
 	}
-	kv := cache.KVStore(b.key)
-	if h.Sequence >= 4096 || kv.Has(reviewRowKey(h.Sequence+1)) {
-		return fmt.Errorf("send sequence unavailable")
-	}
 	src := b.GetBalance(cache, from, lock.NativeDenom).Amount
 	dst := b.GetBalance(cache, to, lock.NativeDenom).Amount
 	supply := b.GetSupply(cache, lock.NativeDenom).Amount
@@ -123,29 +151,28 @@ func (b sendReviewBank) SendCoins(c context.Context, from, to sdk.AccAddress, co
 		Move: monetary.EVMNativeTransfer{From: hex.EncodeToString(from), To: hex.EncodeToString(to), Amount: coins[0].Amount.String()},
 		BeforeFrom: src.String(), AfterFrom: srcEnd.String(), BeforeTo: dst.String(), AfterTo: dstEnd.String(), Supply: supply.String(),
 	}
-	raw, err := json.Marshal(row)
-	if err != nil || len(raw) > 2048 {
-		return fmt.Errorf("invalid review row")
-	}
-	newHead, err := json.Marshal(sendReviewHead{Sequence: row.Sequence, Digest: reviewRowDigest(raw)})
-	if err != nil {
+	if err := b.appendSend(cache, h, row); err != nil {
 		return err
 	}
-	kv.Set(reviewRowKey(row.Sequence), raw)
-	kv.Set([]byte("head"), newHead)
 	publish()
 	return nil
 }
 
 // Walk the complete dedicated store, not just the head. Compare against
 // the separately retained sequence and digest when reopening a snapshot.
-func (b sendReviewBank) audit(ctx sdk.Context, expected sendReviewHead) error {
+func (b sendReviewBank) audit(ctx sdk.Context, expected sendReviewHead) (result error) {
 	h, err := b.head(ctx)
 	if err != nil || h != expected {
 		return fmt.Errorf("send anchor mismatch")
 	}
 	it := ctx.KVStore(b.key).Iterator(nil, nil)
-	defer it.Close()
+	defer func() {
+		if err := it.Close(); result == nil {
+			result = err
+		}
+	}()
+	var seal []byte
+	var compact bool
 	var n uint64
 	var prev string
 	var height int64
@@ -153,20 +180,36 @@ func (b sendReviewBank) audit(ctx sdk.Context, expected sendReviewHead) error {
 		if bytes.Equal(it.Key(), []byte("head")) {
 			continue
 		}
+		if seal != nil {
+			if !bytes.Equal(it.Key(), sendSealKey(n)) || !bytes.Equal(it.Value(), seal) {
+				return fmt.Errorf("missing or changed send seal")
+			}
+			seal = nil
+			continue
+		}
+		if n >= h.Sequence {
+			return fmt.Errorf("extra send key")
+		}
 		n++
 		var row sendReviewRow
 		raw := it.Value()
-		if n > h.Sequence || !bytes.Equal(it.Key(), reviewRowKey(n)) || len(raw) > 2048 || json.Unmarshal(raw, &row) != nil {
+		if n > h.Sequence || !bytes.Equal(it.Key(), reviewRowKey(n)) || decodeSend(raw, &row) != nil || (compact && raw[0] != reviewCompact) {
 			return fmt.Errorf("unexpected send row")
 		}
-		canonical, err := json.Marshal(row)
-		if err != nil || !bytes.Equal(raw, canonical) || row.Sequence != n || row.Previous != prev || row.Chain != ctx.ChainID() ||
+		compact = raw[0] == reviewCompact
+		if row.Sequence != n || row.Previous != prev || row.Chain != ctx.ChainID() ||
 			row.Height < 1 || row.Height < height || row.Height > ctx.BlockHeight() {
 			return fmt.Errorf("send continuity")
 		}
 		prev, height = reviewRowDigest(raw), row.Height
+		if compact && n%sendSegment == 0 {
+			seal, err = json.Marshal(sendReviewHead{Sequence: n, Digest: prev})
+			if err != nil {
+				return err
+			}
+		}
 	}
-	if n != h.Sequence || prev != h.Digest {
+	if seal != nil || n != h.Sequence || prev != h.Digest {
 		return fmt.Errorf("send history truncated")
 	}
 	return nil
@@ -181,7 +224,11 @@ func checkReviewSend(t *testing.T, b sendReviewBank, ctx sdk.Context, previous s
 	require.NoError(t, b.audit(ctx, h))
 	raw := ctx.KVStore(b.key).Get(reviewRowKey(h.Sequence))
 	var row sendReviewRow
-	require.NoError(t, json.Unmarshal(raw, &row))
+	require.NoError(t, decodeSend(raw, &row))
+	legacy, err := json.Marshal(row)
+	require.NoError(t, err)
+	require.Less(t, len(raw), len(legacy))
+	t.Logf("send storage height=%d compact=%d json=%d", row.Height, len(raw), len(legacy))
 	hash := sha256.Sum256(tx)
 	value := func(bank monetary.EVMNativeSnapshot, addr string) string {
 		if v, ok := bank.Balances[addr]; ok {
