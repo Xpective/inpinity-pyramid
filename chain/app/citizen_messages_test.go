@@ -166,6 +166,10 @@ func init() {
  proto.SetExtension(lifecycle.Options,msgv1.E_Signer,[]string{"owner"})
  fd.MessageType=append(fd.MessageType,lifecycle)
  svc.Method=append(svc.Method,&d.MethodDescriptorProto{Name:proto.String("PublicLifecycle"),InputType:proto.String("."+fixturePkg+".MsgPublicLifecycle"),OutputType:proto.String("."+fixturePkg+".CitizenResponse")})
+ bundle:=&d.DescriptorProto{Name:proto.String("MsgBundleAnchorFixture"),Options:&d.MessageOptions{},Field:[]*d.FieldDescriptorProto{field("owner",1,d.FieldDescriptorProto_TYPE_STRING),field("candidate",2,d.FieldDescriptorProto_TYPE_STRING),field("manifest",3,d.FieldDescriptorProto_TYPE_STRING),field("pin",4,d.FieldDescriptorProto_TYPE_STRING)}}
+ proto.SetExtension(bundle.Options,msgv1.E_Signer,[]string{"owner"})
+ fd.MessageType=append(fd.MessageType,bundle)
+ svc.Method=append(svc.Method,&d.MethodDescriptorProto{Name:proto.String("BundleAnchorFixture"),InputType:proto.String("."+fixturePkg+".MsgBundleAnchorFixture"),OutputType:proto.String("."+fixturePkg+".CitizenResponse")})
 	raw, err := proto.Marshal(fd)
 	if err != nil { panic(err) }
 	var buf bytes.Buffer
@@ -183,6 +187,7 @@ func init() {
  gogo.RegisterType((*MsgFundCreatorDraft)(nil),fixturePkg+".MsgFundCreatorDraft")
  gogo.RegisterType((*MsgRegisterPublicProject)(nil),fixturePkg+".MsgRegisterPublicProject")
  gogo.RegisterType((*MsgPublicLifecycle)(nil),fixturePkg+".MsgPublicLifecycle")
+ gogo.RegisterType((*MsgBundleAnchorFixture)(nil),fixturePkg+".MsgBundleAnchorFixture")
  gogo.RegisterFile(fixtureFile, fixtureDescriptor)
 }
 
@@ -261,7 +266,8 @@ func fixtureFundingMethod(fund fixtureFundingHandler)grpc.MethodDesc{
 func (s fixtureServer) register(a *App) {s.registerWithFunding(a,nil)}
 func (s fixtureServer) registerWithFunding(a *App,fund fixtureFundingHandler) {s.registerWithLaunch(a,fund,nil)}
 func (s fixtureServer) registerWithLaunch(a *App,fund fixtureFundingHandler,launch fixtureLaunchHandler) {s.registerWithLifecycle(a,fund,launch,nil)}
-func (s fixtureServer) registerWithLifecycle(a *App,fund fixtureFundingHandler,launch fixtureLaunchHandler,lifecycle fixtureLifecycleHandler) {
+func (s fixtureServer) registerWithLifecycle(a *App,fund fixtureFundingHandler,launch fixtureLaunchHandler,lifecycle fixtureLifecycleHandler) {s.registerWithKnowledge(a,fund,launch,lifecycle,nil)}
+func (s fixtureServer) registerWithKnowledge(a *App,fund fixtureFundingHandler,launch fixtureLaunchHandler,lifecycle fixtureLifecycleHandler,knowledge fixtureKnowledgeHandler) {
 	desc := &grpc.ServiceDesc{ServiceName: fixturePkg+".Msg", Metadata: fixtureFile, HandlerType: (*interface{})(nil),
 		Methods: []grpc.MethodDesc{
 			fixtureMethod("ClaimSlot", func() sdk.Msg { return new(MsgClaimSlot) }),
@@ -273,6 +279,7 @@ func (s fixtureServer) registerWithLifecycle(a *App,fund fixtureFundingHandler,l
    fixtureFundingMethod(fund),
    fixturePublicLaunchMethod(launch),
    fixturePublicLifecycleMethod(lifecycle),
+   fixtureKnowledgeMethod(knowledge),
 		}}
 	msgservice.RegisterMsgServiceDesc(a.InterfaceRegistry(), desc)
 	a.MsgServiceRouter().RegisterService(desc, s)

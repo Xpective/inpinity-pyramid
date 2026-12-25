@@ -216,3 +216,7 @@ See `../../docs/PRODUCT_UNIQUE_MEMORY_V21.md`. These are trusted-host APIs in `.
 ## V22: native state proof review, shared reward review and public anchors
 
 See `../../docs/PRODUCT_NATIVE_KNOWLEDGE_REVIEW_V22.md`. The existing Citizen custody and public catalogue are authoritative. The review APIs do not register or pay anyone; no Unique content is exported.
+
+## V23: public bundle registration and ten-year reuse term
+
+See `../../docs/PRODUCT_KNOWLEDGE_SETTLEMENT_V23.md`. Public and Unique bundle reuse has a maximum ten-year family lifetime in the synthetic settlement. No automatic payout, renewal or real token transfer.
