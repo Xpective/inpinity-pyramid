@@ -1380,3 +1380,6 @@ Three approved scoped improvements: (1) NativeInvariantJournal bounded to 256 or
 
 > **Deep Mainnet Audit 25.12.2026:** [Modul-Scores, fehlende Fähigkeiten, Mermaid, 50 Verbesserungen und Arbeitsbatches](PRODUCTION_HARMONIZATION.md#25122026--deep-mainnet-audit-und-superierung). Basis `580413c`: alle drei Workflows erfolgreich, 13 Jobs PASS/1 übersprungen, 12/12 EVM-Kandidatentests und separater H=90-Boundary-Replay PASS. Keine Produktionsfreigabe. DEC-022 Scope explizit entscheiden.
 106 Teilziele / 267 Teilstände / 18 ohne Vermerk. Statuslabels unverändert.
+
+
+> **25.12.2026 — Custody-Teilstand:** Incremental claim lifecycle review and negative regressions authored under `chain/offchain/monetary/`; exact CI and production integration pending. No new gate closure or score promotion. See [production harmonization](PRODUCTION_HARMONIZATION.md#2026-12-25--batch-0102-incremental-claim-lifecycle-review).

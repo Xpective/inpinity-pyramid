@@ -175,3 +175,6 @@ Die [AI Citizen Roadmap](docs/AI_CITIZEN_PRODUCTION_ROADMAP.md) ist die ergänze
 
 
 **2026-12-25 invariant recovery:** predecessor de5dc6a passed 12/12 native EVM tests, scheduled four-validator Monetary migration at height 90 and independent boundary review (Actions 51817481173). Added bounded persistent diagnostic journal with full reconciliation, real Rarity keeper liability reader plus restored Citizen/Rarity composition, and reproducible 1k/10k/100k account benchmark. New exact-revision CI pending; no productive consensus index, Creator/Vault/LP claim authorization or mainnet activation.
+
+
+> **25.12.2026 — Custody-Teilstand:** Incremental claim lifecycle review and negative regressions authored under `chain/offchain/monetary/`; exact CI and production integration pending. No new gate closure or score promotion. See [production harmonization](docs/PRODUCTION_HARMONIZATION.md#2026-12-25--batch-0102-incremental-claim-lifecycle-review).

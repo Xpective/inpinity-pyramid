@@ -193,3 +193,6 @@ das ist keine vollständige semantische Prüfung der Parameter. Diese
 bekannten Auslassungen werden explizit berichtet, andere fehlende oder zusätzliche Module
 weiter abgelehnt. Beide signierten Quorum-Drills bestanden; Cold-Restore
 brach zuvor an der zu strengen Modulgleichheit ab. Neue CI ausstehend.
+
+
+> **25.12.2026 — Custody-Teilstand:** Incremental claim lifecycle review and negative regressions authored under `chain/offchain/monetary/`; exact CI and production integration pending. No new gate closure or score promotion. See [production harmonization](PRODUCTION_HARMONIZATION.md#2026-12-25--batch-0102-incremental-claim-lifecycle-review).
