@@ -52,6 +52,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  principal:=escrow.NativeDeposit()
  vault:=escrow.NativeVault(owner)
  var factoryStoreKey *storetypes.KVStoreKey
+ var reviewBank sendReviewBank
  supplyProfile:=false
  open:=func(db dbm.DB)(*App,creator.Keeper,factory.Keeper,escrow.Keeper){
   t.Helper()
@@ -59,22 +60,25 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
   claims:=creator.Keeper{Store:creator.Store{Key:storetypes.NewKVStoreKey(creator.ModuleName)}}
   factoryKey:=storetypes.NewKVStoreKey(factory.ModuleName)
   factoryStoreKey=factoryKey
+  reviewKey:=storetypes.NewKVStoreKey(sendReviewStore)
   citizenKey:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
   options:=simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()}
-  mount:=func(b *baseapp.BaseApp){b.MountStores(claims.Store.Key,factoryKey,citizenKey)}
+  mount:=func(b *baseapp.BaseApp){b.MountStores(claims.Store.Key,factoryKey,citizenKey,reviewKey)}
   var a *App
   if supplyProfile{
    a=newAppWithConfig(log.NewNopLogger(),db,true,options,publicSupplyFixtureConfig(),baseapp.SetChainID(restoreChain),mount)
   }else{
    a=New(log.NewNopLogger(),db,true,options,baseapp.SetChainID(restoreChain),mount)
   }
-  deposits,e:=escrow.NewNativeFixture(citizenKey,a.BankKeeper,restoreChain);require.NoError(t,e)
+  reviewBank=sendReviewBank{NativeBank:a.BankKeeper,key:reviewKey,chain:restoreChain,purpose:"citizen"}
+  creatorBank:=reviewBank;creatorBank.purpose="creator"
+  deposits,e:=escrow.NewNativeFixture(citizenKey,reviewBank,restoreChain);require.NoError(t,e)
   var factoryBank factory.Bank=a.BankKeeper
   if supplyProfile{factoryBank=newPublicSupplyFixtureBank(a,hex.EncodeToString(owner))}
   tokens,e:=factory.New(factoryKey,factoryBank,claims,deposits,restoreChain);require.NoError(t,e)
   if a.LastBlockHeight()>0{a.BankKeeper.AppendSendRestriction(deposits.Observe)}
   fixtureServer{deposits,claims}.registerWithLifecycle(a,func(ctx sdk.Context,addr sdk.AccAddress,name,units string)error{
-   _,e:=claims.FundDraftFromSDK(ctx,a.BankKeeper,cfg,addr,name,units);return e
+   _,e:=claims.FundDraftFromSDK(ctx,creatorBank,cfg,addr,name,units);return e
   },func(ctx sdk.Context,addr sdk.AccAddress,intent access.LaunchIntent,funding,approval creator.SignedLaunchEvidence)error{
    _,e:=tokens.RegisterSignedPublicFixture(ctx,claims.Store,cfg,addr,intent,authorities,funding,approval);return e
   },func(ctx sdk.Context,addr sdk.AccAddress,denom,action,units string)error{
@@ -158,6 +162,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  fail(6,tx(fund,draft));check(1000,1)
  fundingStart,unpaidBank,unpaidProof:=provenFixtureInventory(t,a,view(),cfg.GenesisHash)
  require.Equal(t,preFailureBank,unpaidBank)
+ require.NoError(t,reviewBank.audit(view(),sendReviewHead{}))
  after,e:=claims.Store.ExportGenesis(view());require.NoError(t,e);require.Equal(t,initial,after)
  fundingPoint:=func(id monetary.NativeCheckpointIdentity,bank monetary.EVMNativeSnapshot)monetary.NativeCheckpointReview{
   t.Helper()
@@ -171,6 +176,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  signed:=tx(fund)
  paidResult:=success(7,signed);check(900,101)
  fundingEnd,paidBank,paidProof:=provenFixtureInventory(t,a,view(),cfg.GenesisHash)
+ firstSend:=checkReviewSend(t,reviewBank,view(),sendReviewHead{},signed,"creator",monetary.EVMNativeTransfer{From:hex.EncodeToString(owner),To:hex.EncodeToString(peer),Amount:"100"},unpaidBank,paidBank)
  origin,e:=claims.Store.ReviewProjectOrigin(view(),owner,"pitrone",access.OriginPublic,cfg.GenesisHash);require.NoError(t,e)
  hash:=sha256.Sum256(signed)
  allocation:=access.NativeFundingAllocation{ChainID:restoreChain,GenesisHash:cfg.GenesisHash,TxHash:hex.EncodeToString(hash[:]),MsgIndex:0,TransferIndex:0,
@@ -181,6 +187,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  retryResult:=fail(8,signed);check(900,101)
  retryEnd,retryBank,retryProof:=provenFixtureInventory(t,a,view(),cfg.GenesisHash)
  require.Equal(t,paidBank,retryBank)
+ require.NoError(t,reviewBank.audit(view(),firstSend))
  record,e:=claims.Store.ReviewDraftFunding(view(),cfg,owner,"pitrone",id);require.NoError(t,e)
  require.Equal(t,origin,record.Origin);require.Equal(t,allocation,record.Allocation)
  require.NoError(t,fundingproof.VerifyDraftBankStep(fundingStart,fundingEnd,unpaidProof,paidProof,record.Allocation,id,signed))
@@ -460,8 +467,12 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  who:=hex.EncodeToString(owner)
  obligation:=monetary.NativeCustodyClaim{ID:"citizen/"+who,Module:"citizen",Owner:who,Custody:hex.EncodeToString(vault),Units:principal.Amount.String()}
  beforeLock,lockPin:=captureCustody()
- success(25,tx(deposit));checkCitizen(true,1)
+ priorSend,e:=reviewBank.head(view());require.NoError(t,e);require.EqualValues(t,3,priorSend.Sequence)
+ depositTx:=tx(deposit)
+ success(25,depositTx);checkCitizen(true,1)
  lockedPoint,lockedPin:=captureCustody()
+ lockMove:=monetary.EVMNativeTransfer{From:who,To:obligation.Custody,Amount:obligation.Units}
+ lockedHead:=checkReviewSend(t,reviewBank,view(),priorSend,depositTx,"citizen",lockMove,beforeLock.State.Bank,lockedPoint.State.Bank)
  require.NoError(t,monetary.ReviewNativePrincipalStep(beforeLock,lockedPoint,lockPin,lockedPin,obligation,1))
  require.Error(t,monetary.ReviewNativePrincipalStep(beforeLock,lockedPoint,lockPin,lockedPin,obligation,0))
  short:=lockedPoint.State.Bank
@@ -492,15 +503,23 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  checkCitizen(true,2);absent(orbitIntent)
  _,e=deposits.Eligible(view(),owner);require.NoError(t,e)
  rolledBack,rollbackPin:=captureCustody()
+ require.NoError(t,reviewBank.audit(view(),lockedHead))
  require.NoError(t,monetary.ReviewNativePrincipalStep(priorFailure,rolledBack,priorFailurePin,rollbackPin,obligation,0))
  require.Error(t,monetary.ReviewNativePrincipalStep(priorFailure,rolledBack,priorFailurePin,rollbackPin,obligation,-1))
- success(29,tx(refund));checkCitizen(false,2)
+ refundTx:=tx(refund)
+ success(29,refundTx);checkCitizen(false,2)
  refunded,refundPin:=captureCustody()
+ refundMove:=monetary.EVMNativeTransfer{From:obligation.Custody,To:who,Amount:obligation.Units}
+ refundHead:=checkReviewSend(t,reviewBank,view(),lockedHead,refundTx,"citizen",refundMove,rolledBack.State.Bank,refunded.State.Bank)
  require.NoError(t,monetary.ReviewNativePrincipalStep(rolledBack,refunded,rollbackPin,refundPin,obligation,-1))
  require.Error(t,monetary.ReviewNativePrincipalStep(priorFailure,refunded,priorFailurePin,refundPin,obligation,-1))
  t.Log("Committed Citizen custody reconciled across signed lock, failed refund-plus-launch and refund")
  denyCitizen(30,orbit);checkCitizen(false,2);absent(orbitIntent)
- success(31,tx(deposit));checkCitizen(true,2)
+ require.NoError(t,reviewBank.audit(view(),refundHead))
+ relockTx:=tx(deposit)
+ success(31,relockTx);checkCitizen(true,2)
+ relocked,_:=captureCustody()
+ relockHead:=checkReviewSend(t,reviewBank,view(),refundHead,relockTx,"citizen",lockMove,refunded.State.Bank,relocked.State.Bank)
  denyCitizen(32,orbit);checkCitizen(true,2);absent(orbitIntent)
  // Restart with the new lock still immature. Neither the old mature
  // history nor two historical registrations grants a third launch.
@@ -508,6 +527,16 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  multiDB,e:=restoreImage(multiImage,sha256.Sum256(multiImage));require.NoError(t,e)
  a,claims,tokens,deposits=open(multiDB)
  require.EqualValues(t,32,a.LastBlockHeight());checkCitizen(true,2)
+ require.NoError(t,reviewBank.audit(view(),relockHead))
+ require.Error(t,reviewBank.audit(view(),refundHead))
+ damagedReview,_:=view().CacheContext()
+ damagedReview.KVStore(reviewBank.key).Delete(reviewRowKey(2))
+ require.Error(t,reviewBank.audit(damagedReview,relockHead))
+ changedReview,_:=view().CacheContext()
+ changedReview.KVStore(reviewBank.key).Set(reviewRowKey(2),changedReview.KVStore(reviewBank.key).Get(reviewRowKey(1)))
+ require.Error(t,reviewBank.audit(changedReview,relockHead))
+ require.NoError(t,reviewBank.audit(view(),relockHead))
+ t.Log("SDK cached send journal: six committed sends, failed funding and refund rolled back, snapshot restored")
  _,e=deposits.Eligible(view(),owner);require.Error(t,e)
  denyCitizen(33,orbit);checkCitizen(true,2);absent(orbitIntent)
  oldReceipt,e:=tokens.Operation(view(),intent.Terms.Operation);require.NoError(t,e);require.Equal(t,receipt,oldReceipt)

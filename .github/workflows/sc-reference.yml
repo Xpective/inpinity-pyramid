@@ -43,6 +43,7 @@ on:
       - 'chain/x/creator/fundingproof/**'
       - 'chain/app/native_custody_bank_test.go'
       - 'chain/app/creator_native_funding_signed_test.go'
+      - 'chain/app/native_send_journal_test.go'
       - 'chain/x/monetary/keeper/evm_migration_boundary.go'
       - 'chain/cmd/checkpointverify/**'
       - 'chain/explorer/evm_candidate_observation.py'
