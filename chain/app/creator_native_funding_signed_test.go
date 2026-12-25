@@ -26,6 +26,7 @@ import(
  "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
+ "github.com/xpective/inpinity-pyramid/chain/x/creator/fundingproof"
  access "github.com/xpective/inpinity-pyramid/chain/x/creator/policy"
  creator "github.com/xpective/inpinity-pyramid/chain/x/creator/store"
  factory "github.com/xpective/inpinity-pyramid/chain/x/tokenfactory/keeper"
@@ -152,10 +153,14 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  bad=*fund;bad.Units="99";fail(5,tx(&bad));check(1000,1)
  // First message transfers funds and records evidence, second fails.
  // SDK transaction rollback must discard both; ante sequence can advance.
+ _,preFailureBank,_:=provenFixtureInventory(t,a,view(),cfg.GenesisHash)
  fail(6,tx(fund,draft));check(1000,1)
+ fundingStart,unpaidBank,unpaidProof:=provenFixtureInventory(t,a,view(),cfg.GenesisHash)
+ require.Equal(t,preFailureBank,unpaidBank)
  after,e:=claims.Store.ExportGenesis(view());require.NoError(t,e);require.Equal(t,initial,after)
  signed:=tx(fund)
  success(7,signed);check(900,101)
+ fundingEnd,paidBank,paidProof:=provenFixtureInventory(t,a,view(),cfg.GenesisHash)
  origin,e:=claims.Store.ReviewProjectOrigin(view(),owner,"pitrone",access.OriginPublic,cfg.GenesisHash);require.NoError(t,e)
  hash:=sha256.Sum256(signed)
  allocation:=access.NativeFundingAllocation{ChainID:restoreChain,GenesisHash:cfg.GenesisHash,TxHash:hex.EncodeToString(hash[:]),MsgIndex:0,TransferIndex:0,
@@ -163,8 +168,19 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  id,e:=access.FundingAllocationID(allocation);require.NoError(t,e)
  _,e=claims.Store.ReviewDraftFunding(view(),cfg,owner,"pitrone",id);require.Error(t,e)
  fail(8,signed);check(900,101)
+ retryEnd,retryBank,retryProof:=provenFixtureInventory(t,a,view(),cfg.GenesisHash)
+ require.Equal(t,paidBank,retryBank)
  record,e:=claims.Store.ReviewDraftFunding(view(),cfg,owner,"pitrone",id);require.NoError(t,e)
  require.Equal(t,origin,record.Origin);require.Equal(t,allocation,record.Allocation)
+ require.NoError(t,fundingproof.VerifyDraftBankStep(fundingStart,fundingEnd,unpaidProof,paidProof,record.Allocation,id,signed))
+ require.Error(t,fundingproof.VerifyDraftBankStep(fundingStart,fundingEnd,unpaidProof,paidProof,record.Allocation,id,append([]byte{1},signed...)))
+ require.Error(t,fundingproof.VerifyDraftBankStep(fundingEnd,retryEnd,paidProof,retryProof,record.Allocation,id,signed))
+ changedAllocation:=record.Allocation
+ changedAllocation.Units="101"
+ changedID,e:=access.FundingAllocationID(changedAllocation);require.NoError(t,e)
+ require.Error(t,fundingproof.VerifyDraftBankStep(fundingStart,fundingEnd,unpaidProof,paidProof,changedAllocation,changedID,signed))
+ require.Error(t,fundingproof.VerifyDraftBankStep(fundingStart,fundingEnd,paidProof,unpaidProof,record.Allocation,id,signed))
+ t.Log("Creator funding verified against committed uinpi supply and all positive balance proofs")
  _,e=claims.Store.ReviewDraftFunding(view(),cfg,peer,"pitrone",id);require.Error(t,e)
  other:=cfg;other.GenesisHash=hex.EncodeToString(make([]byte,32))
  _,e=claims.Store.ReviewDraftFunding(view(),other,owner,"pitrone",id);require.Error(t,e)
@@ -394,14 +410,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  captureCustody:=func()(monetary.NativeCheckpointReview,string){
   t.Helper()
   ctx:=view()
-  commit:=a.LastCommitID()
-  require.Equal(t,ctx.BlockHeight(),commit.Version)
-  id:=monetary.NativeCheckpointIdentity{ChainID:ctx.ChainID(),GenesisHash:cfg.GenesisHash,StateHeight:commit.Version,AppHash:hex.EncodeToString(commit.Hash)}
-  inventory:=monetary.EVMNativeSnapshot{Supply:a.BankKeeper.GetSupply(ctx,lock.NativeDenom).Amount.String(),Balances:map[string]string{}}
-  a.BankKeeper.IterateAllBalances(ctx,func(addr sdk.AccAddress,coin sdk.Coin)bool{
-   if coin.Denom==lock.NativeDenom&&coin.Amount.IsPositive(){inventory.Balances[hex.EncodeToString(addr)]=coin.Amount.String()}
-   return false
-  })
+  id,inventory,_:=provenFixtureInventory(t,a,ctx,cfg.GenesisHash)
   rows,err:=deposits.ReviewNativeLiabilities(ctx,nil);require.NoError(t,err)
   historyPin:=sha256.Sum256(ctx.KVStore(deposits.Key).Get(owner))
   state:=monetary.NativePrecompileSnapshot{Bank:inventory,Claims:rows,ModuleStateHash:hex.EncodeToString(historyPin[:])}
