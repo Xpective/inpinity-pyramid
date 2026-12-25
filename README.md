@@ -8,6 +8,8 @@ Prüfbasis `3be342b`: acht Custom-Modulverzeichnisse, 279 Markdown-Dokumente; re
 
 Entwicklung direkt auf `main` unter `chain/`, je Batch drei Verbesserungen, Tests und aktualisierte betroffene MD/Ideenbelege. Keine neuen Release-Versionen vor Mainnet 1.0.0; keine Live-Migration oder Aktivierung ohne gesonderte Freigabe. Die folgenden datierten Abschnitte sind historische Nachweise, nicht der aktuelle Stand.
 
+Batch-00-Nachprüfung (25.12.2026), geprüfter Head `0af18a6d89795eeaec22f5f363260c1aaf00cbdf`: sechs Commits seit b676e39, keine neuen Produktionsfreigaben. Repository-Checks 51757706390: 4/4 Jobs erfolgreich, Go-CI 51757706406: 4/6 erfolgreich, zwei laufend beim Abruf. LP-Code-Revision 1e4f6fc: Repository-Checks 51758073332 4/4, Go-CI 51758073339 3/6 erfolgreich. Head 51758274752: 3/4 erfolgreich, 51758274709: alle sechs noch offen beim letzten Abruf. Kein fehlgeschlagener Job in diesen Stichproben, keine vollständige Head-Abnahme. LP-Verwahrung ist kein Entnahmeschutz; Reward-Review ist kein finanzierter Anspruch. Details im verlinkten Produktionsaudit. Batch 01 bleibt bis zur vollständigen CI-Abnahme offen.
+
 ## Stand vom 20. Dezember 2026
 
 [Projektbericht](docs/PROJECT_STATUS_2026-12-20.md) · [Ideen und Abnahmen](docs/PROJECT_STATUS_2026-12-20.md#ideen) · [Node anhalten](docs/PROJECT_STATUS_2026-12-20.md#betrieb) · [Dokumentationsverzeichnis](docs/DOCUMENTATION_INDEX.md)
