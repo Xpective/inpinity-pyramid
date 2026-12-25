@@ -280,10 +280,16 @@ func checkEVMFixtureBalances(t *testing.T, a *App, ctx sdk.Context, owner, peer,
 // unexpected settlement failure discards both. This is not an ante handler,
 // does not assign a nonce or measure real VM gas.
 func applyEVMFixtureFeeTransaction(a *App, ctx sdk.Context, payer sdk.AccAddress, limit, used uint64, price string, targets []evmFixtureTarget, trace []monetary.EVMNativeTransfer, reverted bool) error {
- if ctx.ChainID()!=restoreChain||ctx.BlockHeight()<1||evmFixtureProtection(a,ctx,payer)!=""{return fmt.Errorf("fee fixture scope")}
  q,e:=monetary.ReviewEVMGasQuote(limit,used,price);if e!=nil{return e}
- max,ok:=sdkmath.NewIntFromString(q.Maximum);if !ok{return fmt.Errorf("fee bound")}
- charged,ok:=sdkmath.NewIntFromString(q.Charged);if !ok{return fmt.Errorf("fee charge")}
+ return applyEVMFixtureQuotedTransaction(a,ctx,payer,q.Maximum,q.Charged,targets,trace,reverted)
+}
+
+// Test-only common settlement boundary for independently calculated quotes.
+func applyEVMFixtureQuotedTransaction(a *App,ctx sdk.Context,payer sdk.AccAddress,maximum,charge string,targets []evmFixtureTarget,trace []monetary.EVMNativeTransfer,reverted bool)error{
+ if ctx.ChainID()!=restoreChain||ctx.BlockHeight()<1||evmFixtureProtection(a,ctx,payer)!=""{return fmt.Errorf("fee fixture scope")}
+ max,ok:=sdkmath.NewIntFromString(maximum);if !ok{return fmt.Errorf("fee bound")}
+ charged,ok:=sdkmath.NewIntFromString(charge);if !ok||!charged.IsPositive()||max.LT(charged){return fmt.Errorf("fee charge")}
+ var e error
  cache,write:=ctx.CacheContext()
  inventory:=func(c sdk.Context)monetary.EVMNativeSnapshot{
   out:=monetary.EVMNativeSnapshot{Supply:a.BankKeeper.GetSupply(c,lock.NativeDenom).Amount.String(),Balances:map[string]string{}}
@@ -297,8 +303,17 @@ func applyEVMFixtureFeeTransaction(a *App, ctx sdk.Context, payer sdk.AccAddress
  locked:=a.BankKeeper.LockedCoins(cache,payer).AmountOf(lock.NativeDenom)
  if total.LT(locked)||total.Sub(locked).LT(max){return fmt.Errorf("maximum fee not funded")}
  collector:=authtypes.NewModuleAddress(authtypes.FeeCollectorName)
- if e=a.BankKeeper.SendCoinsFromAccountToModule(cache,payer,authtypes.FeeCollectorName,sdk.NewCoins(sdk.NewCoin(lock.NativeDenom,charged)));e!=nil{return e}
- expected:=[]monetary.EVMNativeTransfer{{From:hex.EncodeToString(payer),To:hex.EncodeToString(collector),Amount:q.Charged}}
+ // Reserve the entire maximum in the canonical collector, then return
+ // unused funds in the same unpublished outer cache. Reconcile both legs.
+ payerID,collectorID:=hex.EncodeToString(payer),hex.EncodeToString(collector)
+ if e=a.BankKeeper.SendCoinsFromAccountToModule(cache,payer,authtypes.FeeCollectorName,sdk.NewCoins(sdk.NewCoin(lock.NativeDenom,max)));e!=nil{return e}
+ expected:=[]monetary.EVMNativeTransfer{{From:payerID,To:collectorID,Amount:max.String()}}
+ if e=monetary.ReviewEVMNativeConservation(before,inventory(cache),expected);e!=nil{return e}
+ unused:=max.Sub(charged)
+ if unused.IsPositive(){
+  if e=a.BankKeeper.SendCoinsFromModuleToAccount(cache,authtypes.FeeCollectorName,payer,sdk.NewCoins(sdk.NewCoin(lock.NativeDenom,unused)));e!=nil{return e}
+  expected=append(expected,monetary.EVMNativeTransfer{From:collectorID,To:payerID,Amount:unused.String()})
+ }
  if e=monetary.ReviewEVMNativeConservation(before,inventory(cache),expected);e!=nil{return e}
  message,commitMessage:=cache.CacheContext()
  if e=applyEVMFixtureBalances(a,message,a.BankKeeper,targets,trace);e!=nil{return e}

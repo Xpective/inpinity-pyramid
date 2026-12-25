@@ -49,6 +49,10 @@ func(b nativeCitizenContextBank) SendCoins(c context.Context,from,to sdk.AccAddr
 }
 
 func TestNativeCitizenCustodyBankFixture(t *testing.T){
+ runNativeCitizenCustodyBankFixture(t,nil)
+}
+
+func runNativeCitizenCustodyBankFixture(t *testing.T, candidate func(*testing.T,*App,sdk.Context,sdk.AccAddress)){
  db:=dbm.NewMemDB();defer db.Close()
  key:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
  a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key)})
@@ -105,6 +109,7 @@ func TestNativeCitizenCustodyBankFixture(t *testing.T){
  resolved,found,e:=k.ReviewNativeVaultOwner(ctx,vault);require.NoError(t,e);require.True(t,found);require.Equal(t,owner,resolved)
  _,found,e=k.ReviewNativeVaultOwner(ctx,escrow.NativeVault(peer));require.NoError(t,e);require.False(t,found)
  checkEVMFixtureBalances(t,a,ctx,owner,peer,vault)
+ if candidate!=nil{candidate(t,a,ctx,owner)}
  // Sequential reservations use the existing journal and actual bank in
  // a shared outer cache. The first deposit consumes the last free principal;
  // a duplicate or another unfunded deposit cannot reserve it again.

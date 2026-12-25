@@ -10,6 +10,11 @@ on:
       - 'chain/scripts/evm_dependency_review.py'
       - 'chain/go.mod'
       - 'chain/go.sum'
+      - 'chain/scripts/evm_native_candidate_build.sh'
+      - 'chain/app/evm_native_candidate_test.go'
+      - 'chain/app/evm_native_balance_fixture_test.go'
+      - 'chain/app/citizen_native_bank_test.go'
+      - 'chain/offchain/monetary/evm_dynamic_fee*.go'
       - 'chain/scripts/fixtures/evm_signed_lab_test.go.txt'
       - 'chain/offchain/monetary/evm_supply_review.go'
       - 'chain/offchain/monetary/evm_balance_plan.go'
@@ -42,3 +47,25 @@ jobs:
           path: ${{ runner.temp }}/evm-dependency-review.json
           if-no-files-found: error
 
+
+  native-source-candidate:
+    name: Disposable INPINITY native source EVM candidate
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Resolve candidate graph and run bounded signed VM settlement
+        run: bash chain/scripts/evm_native_candidate_build.sh "${{ runner.temp }}/native-evm-candidate"
+      - name: Retain proposed graph and test evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: native-evm-candidate-review
+          path: ${{ runner.temp }}/native-evm-candidate/
+          if-no-files-found: error
+          retention-days: 14
