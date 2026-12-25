@@ -42,11 +42,12 @@ cp go.sum "$out/candidate.go.sum"
 sha256sum go.mod go.sum > "$out/candidate-module-pins.sha256"
 go build -mod=readonly -trimpath -o "$scratch/chaind" ./cmd/chaind
 go version -m "$scratch/chaind" > "$out/candidate-daemon-build.txt"
-go test -mod=readonly -count=1 -v -run '^Test(EVMUpgradePlanReview|EVMCombinedGasAdmission)$' ./offchain/monetary | tee "$out/upgrade-plan-review.log"
+go test -mod=readonly -count=1 -v -run '^Test(EVMUpgradePlanReview|EVMCombinedGasAdmission|EVMReviewRuntimeBudget)$' ./offchain/monetary | tee "$out/upgrade-plan-review.log"
 grep -Fq -- '--- PASS: TestEVMUpgradePlanReview (' "$out/upgrade-plan-review.log"
 grep -Fq -- '--- PASS: TestEVMCombinedGasAdmission (' "$out/upgrade-plan-review.log"
-# A distinct role-tagged executable uses the identical reviewed state
-# semantics. It is not a new protocol version or a migration handler.
+grep -Fq -- '--- PASS: TestEVMReviewRuntimeBudget (' "$out/upgrade-plan-review.log"
+# The distinct successor role installs the existing scheduled Monetary
+# schema migration only for the disposable native network.
 go test -mod=readonly -tags=inpinity_evm_candidate,native_network_review,evm_network_successor -c -o "$scratch/evm-network-successor.test" ./app
 export INPINITY_EVM_SUCCESSOR_BINARY="$scratch/evm-network-successor.test"
 export INPINITY_EVM_SUCCESSOR_SHA256="$(sha256sum "$INPINITY_EVM_SUCCESSOR_BINARY" | cut -d' ' -f1)"
@@ -64,6 +65,8 @@ grep -Fq -- '--- PASS: TestNativeEVMMonetarySnapshotCandidate (' "$out/candidate
 grep -Fq -- '--- PASS: TestNativeEVMFundedMigrationSnapshotCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMFourProcessNetwork (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMFourProcessMonetaryNetwork (' "$out/candidate-test.log"
+grep -Fq -- 'Native scheduled Monetary state V1 -> V2 at height 90, four matching authenticated roots, funded principal unchanged' "$out/candidate-test.log"
+test -s "$out/network/native-monetary/migration-boundary.json"
 # The ordinary read-only verifier, without candidate build tags, must
 # independently recheck the archived signed proof. No private keys copied.
 go build -mod=readonly -trimpath -o "$scratch/checkpointverify" ./cmd/checkpointverify

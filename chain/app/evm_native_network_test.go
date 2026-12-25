@@ -23,6 +23,8 @@ import (
  "time"
 
  "cosmossdk.io/log/v2"
+ "cosmossdk.io/collections"
+ cmtmerkle "github.com/cometbft/cometbft/crypto/merkle"
  abci "github.com/cometbft/cometbft/abci/types"
  cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
  cmtcfg "github.com/cometbft/cometbft/config"
@@ -41,6 +43,8 @@ import (
  "github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
  "github.com/cosmos/cosmos-sdk/server"
  storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
+ "github.com/cosmos/cosmos-sdk/store/v2/rootmulti"
+ upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
  simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
  sdk "github.com/cosmos/cosmos-sdk/types"
  authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
@@ -58,6 +62,21 @@ import (
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
 
+// Fixed disposable schedule, comfortably after the expected rolling
+// replacement window. Source workers do not have the upgrade handler.
+const evmNetworkMigrationHeight int64=90
+const evmNetworkMigrationPlan="native-evm-review-monetary-schema"
+func scheduleEVMNetworkMigration(n *nativeReleaseOptions,host **App){
+ n.reviewInitHook=func(ctx sdk.Context)error{
+  if *host==nil||ctx.ChainID()!=nativeReleaseNetwork{return fmt.Errorf("native upgrade genesis scope")}
+  return (*host).UpgradeKeeper.ScheduleUpgrade(ctx,upgradetypes.Plan{Name:evmNetworkMigrationPlan,Height:evmNetworkMigrationHeight})
+ }
+}
+func installEVMNetworkMigration(a *App)error{
+ if !evmNetworkSuccessor||a.nativeRelease==nil{return fmt.Errorf("native upgrade successor scope")}
+ k,e:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());if e!=nil{return e}
+ return registerPrivateMonetaryMigration(a,k,evmNetworkMigrationHeight,evmNetworkMigrationPlan,true)
+}
 const evmNetworkWorkerEnv="INPINITY_DISPOSABLE_EVM_NETWORK_WORKER"
 
 type evmNetworkSpec struct {
@@ -114,6 +133,7 @@ func TestNativeEVMNetworkWorker(t *testing.T){
   p:=s.Admission
   require.Equal(t,evmNetworkChain(s),p.Plan.ChainID);require.Equal(t,s.Network.GenesisPin,p.Plan.GenesisSHA256)
   require.Equal(t,pin,p.Plan.SuccessorBinarySHA256)
+  require.Equal(t,evmNetworkMigrationHeight,p.Plan.UpgradeHeight)
   require.NoError(t,monetary.VerifyEVMUpgradeAcknowledgements(p.Plan,p.Pin,p.Roster,p.Acks))
  }else{require.Nil(t,s.Admission)}
  for _,p:=range []string{cfg.GenesisFile(),cfg.PrivValidatorKeyFile(),cfg.PrivValidatorStateFile(),cfg.NodeKeyFile()}{require.NoError(t,localCheckPath(p,false))}
@@ -133,7 +153,15 @@ func TestNativeEVMNetworkWorker(t *testing.T){
  citizen:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
  serve:=func(a *App){
  if s.Restart{require.Positive(t,a.LastBlockHeight())}else{require.Zero(t,a.LastBlockHeight())}
- if evmNetworkSuccessor{require.GreaterOrEqual(t,a.LastBlockHeight(),s.Admission.Plan.UpgradeHeight)}
+ if evmNetworkSuccessor{
+  require.GreaterOrEqual(t,a.LastBlockHeight(),s.Admission.Plan.CheckpointHeight)
+  require.Less(t,a.LastBlockHeight(),s.Admission.Plan.UpgradeHeight)
+  view:=a.NewUncachedContext(false,cmtproto.Header{ChainID:nativeReleaseNetwork,Height:a.LastBlockHeight(),Time:doc.GenesisTime})
+  plan,e:=a.UpgradeKeeper.GetUpgradePlan(view);require.NoError(t,e)
+  require.Equal(t,evmNetworkMigrationPlan,plan.Name);require.Equal(t,s.Admission.Plan.UpgradeHeight,plan.Height)
+  versions,e:=a.UpgradeKeeper.GetModuleVersionMap(view);require.NoError(t,e);require.Equal(t,uint64(1),versions[money.ModuleName])
+  require.NoError(t,installEVMNetworkMigration(a))
+ }
  var k escrow.Keeper
  if s.NativeMonetary{
   k,e=registerNativeEVMReview(a,citizen,key);require.NoError(t,e)
@@ -174,7 +202,8 @@ func TestNativeEVMNetworkWorker(t *testing.T){
  mount:=func(b *baseapp.BaseApp){b.MountStores(citizen,key)}
  if s.NativeMonetary{
   n,e:=newNativeReleaseOptions(cfg.RootDir);require.NoError(t,e);n.genesisPin=reviewSHA(doc.AppState)
-  require.NoError(t,withNativeReviewOptions(n,db,func(a *App)error{serve(a);return nil},mount))
+  var host *App;scheduleEVMNetworkMigration(n,&host)
+  require.NoError(t,withNativeReviewOptions(n,db,func(a *App)error{host=a;serve(a);return nil},mount))
  }else{
   serve(New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:cfg.RootDir},baseapp.SetChainID(restoreChain),mount))
  }
@@ -250,6 +279,7 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
  appState,e:=json.Marshal(state);require.NoError(t,e)
  if native{
   appState,e=nativeDaemonGenesisWithAccounts(validators,productionGenesisArtifactsDir(t),[]authtypes.GenesisAccount{authtypes.NewBaseAccount(relay,relayKey.PubKey(),0,0),authtypes.NewBaseAccount(sender,nil,1,0)},nil);require.NoError(t,e)
+  appState,e=fundedNativeEVMGenesis(appState,relay,validators);require.NoError(t,e)
  }
  doc:=cmttypes.GenesisDoc{GenesisTime:time.Now().UTC(),ChainID:chain,InitialHeight:1,ConsensusParams:cmttypes.DefaultConsensusParams(),Validators:validators,AppState:appState}
  require.NoError(t,doc.ValidateAndComplete())
@@ -269,7 +299,8 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
  if native{
   db:=dbm.NewMemDB();defer db.Close()
   n,e:=newNativeReleaseOptions(t.TempDir());require.NoError(t,e);n.genesisPin=reviewSHA(appState)
-  require.NoError(t,withNativeReviewOptions(n,db,func(a *App)error{preflight(a);return nil}))
+  var host *App;scheduleEVMNetworkMigration(n,&host)
+  require.NoError(t,withNativeReviewOptions(n,db,func(a *App)error{host=a;preflight(a);return nil}))
  }else{preflight(codec)}
  t.Log("EVM network Genesis and decided-vote BeginBlock preflight passed")
  var genesis []byte
@@ -368,7 +399,9 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
   a:=account(relay)
   var fee sdk.Coins
   if native{fee=sdk.NewCoins(sdk.NewInt64Coin(lock.NativeDenom,1))}
-  envelope,e:=simtestutil.GenSignedMockTx(mathrand.New(mathrand.NewSource(42)),codec.TxConfig(),[]sdk.Msg{&MsgEVMDeliveryFixture{Owner:relay.String(),Raw:hex.EncodeToString(raw)}},fee,8000000,chain,[]uint64{a.GetAccountNumber()},[]uint64{a.GetSequence()},relayKey);require.NoError(t,e)
+  msgs:=[]sdk.Msg{&MsgEVMDeliveryFixture{Owner:relay.String(),Raw:hex.EncodeToString(raw)}}
+  if native&&to==nil{msgs=append(msgs,&MsgLockNativeCitizen{Owner:relay.String()})}
+  envelope,e:=simtestutil.GenSignedMockTx(mathrand.New(mathrand.NewSource(42)),codec.TxConfig(),msgs,fee,8000000,chain,[]uint64{a.GetAccountNumber()},[]uint64{a.GetSequence()},relayKey);require.NoError(t,e)
   txRaw,e:=codec.TxConfig().TxEncoder()(envelope);require.NoError(t,e)
   result,e:=children[0].rpc.BroadcastTxCommit(ctx,cmttypes.Tx(txRaw));require.NoError(t,e);require.Zero(t,result.CheckTx.Code,result.CheckTx.Log);require.Zero(t,result.TxResult.Code,result.TxResult.Log);require.Equal(t,cmttypes.Tx(txRaw).Hash(),[]byte(result.Hash));require.Positive(t,result.Height)
   wait(0,result.Height+2)
@@ -420,10 +453,9 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
  if native{
   // Planned admission boundary based on the verified historical quorum
   // checkpoint. Four fresh, non-consensus fixture keys attest one plan.
-  // This switches binaries after the chosen height, not a simultaneous
-  // scheduled SDK migration or schema transition.
+  // Replace workers before the signed, Genesis-scheduled schema height.
   status,e:=children[0].rpc.Status(ctx);require.NoError(t,e)
-  p:=monetary.EVMUpgradePlanReview{ChainID:chain,GenesisSHA256:spec.Network.GenesisPin,CheckpointAppHash:verified.AppHash,SourceBinarySHA256:sourcePin,SuccessorBinarySHA256:successorPin,SuccessorGraphSHA256:graphPin,CheckpointHeight:h,UpgradeHeight:status.SyncInfo.LatestBlockHeight+2}
+  p:=monetary.EVMUpgradePlanReview{ChainID:chain,GenesisSHA256:spec.Network.GenesisPin,CheckpointAppHash:verified.AppHash,SourceBinarySHA256:sourcePin,SuccessorBinarySHA256:successorPin,SuccessorGraphSHA256:graphPin,CheckpointHeight:h,UpgradeHeight:evmNetworkMigrationHeight}
   raw,e:=monetary.EVMUpgradePlanSignBytes(p);require.NoError(t,e)
   hash:=sha256.Sum256(raw);admission=&evmNetworkUpgradeAdmission{Plan:p,Pin:hex.EncodeToString(hash[:])}
   for i:=0;i<4;i++{
@@ -432,13 +464,14 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
    admission.Acks=append(admission.Acks,monetary.EVMUpgradeAcknowledgement{PublicKey:pub,Signature:ed25519.Sign(priv,raw)})
   }
   require.NoError(t,monetary.VerifyEVMUpgradeAcknowledgements(p,admission.Pin,admission.Roster,admission.Acks))
-  for i:=0;i<4;i++{wait(i,p.UpgradeHeight)}
+  require.Less(t,status.SyncInfo.LatestBlockHeight+2,p.UpgradeHeight)
+  for i:=0;i<4;i++{wait(i,status.SyncInfo.LatestBlockHeight+2)}
  }
  // New signed execution under the remaining three-validator quorum.
  // Rejoin the stopped node from its own untouched consensus home,
- // then roll the other three. Native review uses the distinct admitted
- // role binary; ordinary review uses the same binary. Neither changes
- // consensus schema or runs a production upgrade handler.
+ // then roll the other three. The native successor additionally runs
+ // the existing scheduled SDK Monetary schema migration; ordinary review
+ // remains same-binary recovery. Neither is production activation.
  stop(children[3]);require.False(t,t.Failed())
  offlineHeight,offlineHash,offlineRaw:=send(&addr,nil,nonce+2)
  require.Greater(t,offlineHeight,h)
@@ -459,6 +492,82 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
   _,again:=observe(i,offlineHeight,offlineHash,offlineRaw,nonce+2);require.Equal(t,offlineVerified,again)
  }
  require.Equal(t,nonce+3,account(sender).GetSequence())
+ var migrationEvidence []json.RawMessage
+ if native{
+  for i:=0;i<4;i++{wait(i,evmNetworkMigrationHeight+2)}
+  // Prove the actual V1 and V2 ledgers, supply, Rarity reserve and
+  // funded Citizen principal against independently verified quorum roots.
+  var principalHistory []byte
+  check:=func(i int,h int64,version uint64)(string,money.BlockSettlement){
+   rpc:=children[i].rpc
+   following:=h+1
+   first,e:=rpc.Commit(ctx,&h);require.NoError(t,e)
+   next,e:=rpc.Commit(ctx,&following);require.NoError(t,e)
+   for _,sh:=range []cmttypes.SignedHeader{first.SignedHeader,next.SignedHeader}{
+    require.NoError(t,sh.ValidateBasic(chain));require.Equal(t,vals.Hash(),sh.ValidatorsHash);require.Equal(t,vals.Hash(),sh.NextValidatorsHash)
+    require.NoError(t,vals.VerifyCommit(chain,sh.Commit.BlockID,sh.Height,sh.Commit))
+   }
+   require.Equal(t,h,first.SignedHeader.Height);require.Equal(t,following,next.SignedHeader.Height)
+   require.True(t,next.SignedHeader.LastBlockID.Equals(first.SignedHeader.Commit.BlockID))
+   require.Equal(t,first.SignedHeader.Commit.Hash(),next.SignedHeader.LastCommitHash)
+   root:=next.SignedHeader.AppHash
+   read:=func(store string,key []byte)money.MonetaryStateValue{
+    q,e:=rpc.ABCIQueryWithOptions(ctx,"/store/"+store+"/key",key,cmtclient.ABCIQueryOptions{Height:h,Prove:true});require.NoError(t,e);require.Zero(t,q.Response.Code,q.Response.Log);require.Equal(t,h,q.Response.Height);require.Equal(t,key,q.Response.Key)
+    return money.MonetaryStateValue{Key:q.Response.Key,Value:q.Response.Value,Proof:q.Response.ProofOps}
+   }
+   lk,sk,rk,e:=money.NativeMonetaryProofKeysVersion(version);require.NoError(t,e)
+   proof:=money.MonetaryStateProof{Ledger:read(money.ModuleName,lk),Supply:read(banktypes.StoreKey,sk),Rarity:read(banktypes.StoreKey,rk)}
+   report,e:=money.VerifyNativeMonetaryMembershipsVersion(root,money.Config{ChainID:chain,Denom:lock.NativeDenom,Root:money.GenesisRoot,StartHeight:2},h,version,proof);require.NoError(t,e)
+   vault:=escrow.NativeVault(relay)
+   vk,e:=collections.EncodeKeyWithPrefix(banktypes.BalancesPrefix.Bytes(),collections.PairKeyCodec(sdk.AccAddressKey,collections.StringKey),collections.Join(vault,lock.NativeDenom));require.NoError(t,e)
+   held:=read(banktypes.StoreKey,vk)
+   path:=cmtmerkle.KeyPath{}.AppendKey([]byte(banktypes.StoreKey),cmtmerkle.KeyEncodingURL).AppendKey(vk,cmtmerkle.KeyEncodingHex)
+   require.NoError(t,rootmulti.DefaultProofRuntime().VerifyValue(held.Proof,root,path.String(),held.Value))
+   amount,e:=banktypes.BalanceValueCodec.Decode(held.Value);require.NoError(t,e);require.True(t,amount.Equal(escrow.NativeDeposit().Amount))
+   journal:=read(escrow.NativeFixtureStore,relay)
+   binding:=read(escrow.NativeFixtureStore,vault)
+   for _,v:=range []money.MonetaryStateValue{journal,binding}{
+    p:=cmtmerkle.KeyPath{}.AppendKey([]byte(escrow.NativeFixtureStore),cmtmerkle.KeyEncodingURL).AppendKey(v.Key,cmtmerkle.KeyEncodingHex)
+    require.NoError(t,rootmulti.DefaultProofRuntime().VerifyValue(v.Proof,root,p.String(),v.Value))
+   }
+   require.Equal(t,[]byte(relay),binding.Value);require.Len(t,journal.Value,8)
+   if principalHistory==nil{principalHistory=bytes.Clone(journal.Value)}else{require.Equal(t,principalHistory,journal.Value)}
+   req,e:=cdc.Marshal(&upgradetypes.QueryModuleVersionsRequest{ModuleName:money.ModuleName});require.NoError(t,e)
+   result,e:=rpc.ABCIQueryWithOptions(ctx,"/cosmos.upgrade.v1beta1.Query/ModuleVersions",req,cmtclient.ABCIQueryOptions{Height:h});require.NoError(t,e);require.Zero(t,result.Response.Code,result.Response.Log)
+   var versions upgradetypes.QueryModuleVersionsResponse
+   require.NoError(t,cdc.Unmarshal(result.Response.Value,&versions));require.Len(t,versions.ModuleVersions,1)
+   require.Equal(t,money.ModuleName,versions.ModuleVersions[0].Name);require.Equal(t,version,versions.ModuleVersions[0].Version)
+   if version==2{
+    req,e=cdc.Marshal(&upgradetypes.QueryAppliedPlanRequest{Name:evmNetworkMigrationPlan});require.NoError(t,e)
+    result,e=rpc.ABCIQueryWithOptions(ctx,"/cosmos.upgrade.v1beta1.Query/AppliedPlan",req,cmtclient.ABCIQueryOptions{Height:h});require.NoError(t,e);require.Zero(t,result.Response.Code,result.Response.Log)
+    var applied upgradetypes.QueryAppliedPlanResponse;require.NoError(t,cdc.Unmarshal(result.Response.Value,&applied));require.Equal(t,evmNetworkMigrationHeight,applied.Height)
+   }
+   if i==0{
+    firstRaw,e:=cmtjson.Marshal(first.SignedHeader);require.NoError(t,e)
+    nextRaw,e:=cmtjson.Marshal(next.SignedHeader);require.NoError(t,e)
+    raw,e:=json.Marshal(struct{
+     Height int64
+     Version uint64
+     Root string
+     First,Following json.RawMessage
+     Monetary money.MonetaryStateProof
+     Vault,Journal,Binding money.MonetaryStateValue
+    }{h,version,hex.EncodeToString(root),firstRaw,nextRaw,proof,held,journal,binding});require.NoError(t,e)
+    migrationEvidence=append(migrationEvidence,raw)
+   }
+   return hex.EncodeToString(root),report
+  }
+  var beforeRoot,afterRoot string
+  var before,after money.BlockSettlement
+  for i:=0;i<4;i++{
+   r,b:=check(i,evmNetworkMigrationHeight-1,1)
+   q,a:=check(i,evmNetworkMigrationHeight,2)
+   require.Equal(t,b.Ordinal+1,a.Ordinal)
+   require.NotEqual(t,r,q)
+   if i==0{beforeRoot,afterRoot,before,after=r,q,b,a}else{require.Equal(t,beforeRoot,r);require.Equal(t,afterRoot,q);require.Equal(t,before,b);require.Equal(t,after,a)}
+  }
+  t.Logf("Native scheduled Monetary state V1 -> V2 at height %d, four matching authenticated roots, funded principal unchanged",evmNetworkMigrationHeight)
+ }
  finalHeight,finalHash,finalRaw:=send(&addr,nil,nonce+3)
  require.Greater(t,finalHeight,offlineHeight)
  finalProof,finalVerified:=observe(0,finalHeight,finalHash,finalRaw,nonce+3)
@@ -479,7 +588,12 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
   for name,raw:=range map[string][]byte{"genesis.json":genesis,"receipt-proof.json":proof,"receipt-verified.json":result,"genesis.sha256":[]byte(spec.Network.GenesisPin+"\n"),"transaction.hash":[]byte(txHash+"\n")}{
    require.NoError(t,localExclusive(filepath.Join(out,name),raw))
   }
-  if native{raw,e:=json.Marshal(admission);require.NoError(t,e);require.NoError(t,localExclusive(filepath.Join(out,"binary-admission.json"),raw))}
+  if native{
+   raw,e:=json.Marshal(admission);require.NoError(t,e);require.NoError(t,localExclusive(filepath.Join(out,"binary-admission.json"),raw))
+   require.Len(t,migrationEvidence,2)
+   raw,e=json.Marshal(migrationEvidence);require.NoError(t,e)
+   require.NoError(t,localExclusive(filepath.Join(out,"migration-boundary.json"),raw))
+  }
   post:=filepath.Join(out,"after-restarts");require.NoError(t,os.Mkdir(post,0700))
   proof,e=json.Marshal(finalProof);require.NoError(t,e)
   result,e=json.Marshal(finalVerified);require.NoError(t,e)

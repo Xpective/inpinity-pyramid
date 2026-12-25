@@ -53,7 +53,7 @@ func candidateDeliveryInventory(a *App,ctx sdk.Context)monetary.EVMNativeSnapsho
 // Bounded inventory for signed fixture execution, counting every coin
 // row including non-native denoms. No partial observation is accepted.
 // Large production state requires indexed/incremental reconciliation.
-const candidateMaxBankRows=4096
+const candidateMaxBankRows=monetary.EVMReviewMaxBankRows
 func candidateDeliveryInventoryBounded(a *App,ctx sdk.Context)(monetary.EVMNativeSnapshot,error){
  return candidateDeliveryInventoryWithLimit(a,ctx,candidateMaxBankRows)
 }
@@ -69,6 +69,17 @@ func candidateDeliveryInventoryWithLimit(a *App,ctx sdk.Context,maxRows int)(mon
  })
  if rows>maxRows{return monetary.EVMNativeSnapshot{},fmt.Errorf("candidate bank inventory row budget")}
  return out,nil
+}
+
+func candidateCheckStoreBudget(ctx sdk.Context,key *storetypes.KVStoreKey)(err error){
+ it:=ctx.KVStore(key).Iterator(nil,nil)
+ defer func(){if e:=it.Close();err==nil&&e!=nil{err=e}}()
+ var b monetary.EVMReviewStoreBudget
+ for ;it.Valid();it.Next(){
+  if e:=it.Error();e!=nil{return e}
+  if e:=b.Observe(uint64(len(it.Key())),uint64(len(it.Value())));e!=nil{return e}
+ }
+ return nil
 }
 
 // Review-only outer guard: actual Citizen principal liabilities and known
@@ -100,9 +111,12 @@ func deliverCandidateEVMProfile(a *App,k escrow.Keeper,key *storetypes.KVStoreKe
  recovered,e:=ethtypes.Sender(ethtypes.LatestSignerForChainID(id),&tx);if e!=nil{return e}
  sender:=sdk.AccAddress(recovered.Bytes())
  if sender.Equals(relay){return fmt.Errorf("candidate relayer must be separate")}
+ if e=monetary.ReviewEVMRuntimeAdmission(uint64(len(ctx.TxBytes())),uint64(len(raw)),tx.Gas(),uint64(ctx.GasMeter().GasRemaining()));e!=nil{return e}
  cache,write:=ctx.CacheContext()
+ if e=candidateCheckStoreBudget(cache,key);e!=nil{return e}
  before,e:=candidateDeliveryInventoryBounded(a,cache);if e!=nil{return e}
  claims,e:=k.ReviewNativeLiabilities(cache,nil);if e!=nil{return e}
+ if len(claims)>monetary.EVMReviewMaxClaimRows{return fmt.Errorf("EVM review claim budget")}
  if e=monetary.ReviewNativeCustodyCoverage(before,claims);e!=nil{return e}
  gasBefore,e:=readCandidateBlockGas(cache,key);if e!=nil{return e}
  if e=gasBefore.AdmitCombined(cache.BlockHeight(),tx.Gas(),cache.GasMeter().GasRemaining());e!=nil{return e}
@@ -134,6 +148,7 @@ func deliverCandidateEVMProfile(a *App,k escrow.Keeper,key *storetypes.KVStoreKe
  if gasAfter.Used<=gasBefore.Used||gasAfter.Used-gasBefore.Used>tx.Gas(){return fmt.Errorf("candidate delivered gas delta")}
  after,e:=candidateDeliveryInventoryBounded(a,cache);if e!=nil{return e}
  nextClaims,e:=k.ReviewNativeLiabilities(cache,nil);if e!=nil{return e}
+ if len(nextClaims)>monetary.EVMReviewMaxClaimRows{return fmt.Errorf("EVM review claim budget")}
  if !reflect.DeepEqual(claims,nextClaims)||before.Supply!=after.Supply{return fmt.Errorf("candidate liability or supply changed")}
  if e=monetary.ReviewNativeCustodyCoverage(after,nextClaims);e!=nil{return e}
  fee:=hex.EncodeToString(authtypes.NewModuleAddress(authtypes.FeeCollectorName))
@@ -154,6 +169,7 @@ func deliverCandidateEVMProfile(a *App,k escrow.Keeper,key *storetypes.KVStoreKe
  if new(big.Int).Sub(get(after.Balances),get(before.Balances)).String()!=r.Fee{return fmt.Errorf("candidate receipt fee reconciliation")}
  receipt,e:=monetary.CanonicalEVMReceipt(r);if e!=nil{return e}
  cache.KVStore(key).Set(receiptKey,receipt)
+ if e=candidateCheckStoreBudget(cache,key);e!=nil{return e}
  cache.EventManager().EmitEvent(sdk.NewEvent("evm_candidate_receipt",sdk.NewAttribute("tx_hash",r.TxHash),sdk.NewAttribute("status",r.Status),sdk.NewAttribute("gas_used",fmt.Sprint(r.GasUsed))))
  // Charge the measured EVM gas additionally to SDK message gas. The SDK
  // outer ante sequence may advance even for a rejected inner transaction.

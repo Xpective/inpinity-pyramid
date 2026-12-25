@@ -213,6 +213,11 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
    require.Equal(t,hex.EncodeToString(relay),claims[0].Owner);require.Equal(t,escrow.NativeDeposit().Amount.String(),claims[0].Units)
    require.Equal(t,escrow.NativeDeposit(),a.BankKeeper.GetBalance(view,escrow.NativeVault(relay),lock.NativeDenom))
    require.NoError(t,monetary.ReviewNativeCustodyCoverage(candidateDeliveryInventory(a,view),claims))
+   trial,_:=view.CacheContext()
+   vault:=escrow.NativeVault(relay)
+   require.Error(t,a.BankKeeper.SendCoins(trial,vault,relay,sdk.NewCoins(sdk.NewInt64Coin(lock.NativeDenom,1))))
+   require.Equal(t,escrow.NativeDeposit(),a.BankKeeper.GetBalance(trial,vault,lock.NativeDenom))
+   require.NoError(t,candidateCheckStoreBudget(view,key))
    require.Equal(t,"1",a.BankKeeper.GetBalance(view,recipient,lock.NativeDenom).Amount.String())
    for _,index:=range []uint64{9,10,11,12,13}{_,e=eligibility.ReadObserved(view,n.key,2,index);require.Error(t,e,"multi-message envelopes are not single-transfer rarity observations")}
    require.False(t,view.KVStore(key).Has(candidateContractKey(5,readAddress)))
