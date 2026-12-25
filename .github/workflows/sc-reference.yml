@@ -27,6 +27,7 @@ on:
       - 'chain/app/p0_migration_*test.go'
       - 'chain/scripts/p0_sdk_overlay.py'
       - 'chain/offchain/monetary/evm_storage_journal*.go'
+      - 'chain/offchain/monetary/evm_upgrade_plan*.go'
       - 'chain/app/native_network_review_test.go'
       - 'chain/x/monetary/keeper/evm_candidate_proof.go'
       - 'chain/cmd/checkpointverify/**'

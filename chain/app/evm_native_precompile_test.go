@@ -138,7 +138,7 @@ func checkNativeReadRegistry(t *testing.T,a *App,k escrow.Keeper,ctx sdk.Context
  expected:=[]*big.Int{report.ActualSupply.BigInt(),report.Net.BigInt(),report.RarityReserve.BigInt(),new(big.Int).SetUint64(uint64(len(claims))),new(big.Int).SetBytes(pyramid.Root[:])}
  for i,p:=range rows{
   selector:=nativeReadSelector(p.Name())
-  result,left,e:=machine.StaticCall(caller,p.Address(),selector,10000);require.NoError(t,e);require.Equal(t,uint64(5000),left);require.Len(t,result,32);require.Equal(t,expected[i],new(big.Int).SetBytes(result))
+  result,left,e:=machine.StaticCall(caller,p.Address(),selector,10000);require.NoError(t,e);require.Equal(t,uint64(5000),left);require.Len(t,result,32);require.Zero(t,expected[i].Cmp(new(big.Int).SetBytes(result)),"native registry numeric word %d",i)
   _,_,e=machine.StaticCall(caller,p.Address(),nativeReadSelector("unknown()"),10000);require.Error(t,e)
   _,_,e=machine.StaticCall(caller,p.Address(),selector,4999);require.ErrorIs(t,e,vm.ErrOutOfGas)
   _,_,e=machine.StaticCall(common.BytesToAddress([]byte{99}),p.Address(),selector,10000);require.Error(t,e)
@@ -149,4 +149,33 @@ func checkNativeReadRegistry(t *testing.T,a *App,k escrow.Keeper,ctx sdk.Context
  require.Empty(t,db.Logs())
  require.NoError(t,monetary.ReviewEVMNativeConservation(before,candidateDeliveryInventory(a,ctx),nil))
  next,nextPin,e:=ledger.ExportStore(ctx);require.NoError(t,e);require.Equal(t,archive,next);require.Equal(t,pin,nextPin)
+}
+
+// Fixed signed-contract program: STATICCALL nativeSupply(), reject failed
+// read, persist the returned uint256 in slot zero. No native writes.
+func candidateNativeReadProgram()[]byte{
+ code:=append([]byte{0x63},nativeReadSelector("nativeSupply()")...)
+ code=append(code,0x60,0xe0,0x1b,0x60,0,0x52,0x60,32,0x60,0,0x60,4,0x60,0,0x61,0x08,0x01,0x5a,0xfa,0x15,0x60,0)
+ jump:=len(code)-1
+ code=append(code,0x57,0x60,0,0x51,0x60,0,0x55,0x00)
+ code[jump]=byte(len(code))
+ return append(code,0x5b,0x60,0,0x60,0,0xfd)
+}
+func candidateReadCode(code []byte)bool{return bytes.Equal(code,candidateNativeReadProgram())}
+
+// Same fee and gas meter as the bounded signed adapter; only this
+// allowlisted program gets the per-execution native read capabilities.
+func callCandidateNativeRead(ctx sdk.Context,db *state.StateDB,config *params.ChainConfig,owner,contract common.Address,gas uint64,price,base *big.Int,hooks *tracing.Hooks,rows []nativeReadCandidate)(uint64,error){
+ random:=common.Hash{}
+ block:=vm.BlockContext{CanTransfer:core.CanTransfer,Transfer:core.Transfer,GetHash:func(uint64)common.Hash{return common.Hash{}},GasLimit:gas,BlockNumber:big.NewInt(ctx.BlockHeight()),Time:uint64(ctx.BlockTime().Unix()),Difficulty:new(big.Int),BaseFee:base,BlobBaseFee:big.NewInt(1),Random:&random}
+ machine:=vm.NewEVM(block,db,config,vm.Config{Tracer:hooks})
+ registry:=vm.PrecompiledContracts{}
+ addresses:=[]common.Address{}
+ for _,p:=range rows{registry[p.Address()]=p;addresses=append(addresses,p.Address())}
+ machine.SetPrecompiles(registry)
+ machine.SetTxContext(vm.TxContext{Origin:owner,GasPrice:uint256.MustFromBig(price)})
+ rules:=config.Rules(block.BlockNumber,true,block.Time)
+ db.Prepare(rules,owner,common.Address{},&contract,addresses,nil)
+ _,left,e:=machine.Call(owner,contract,nil,gas,uint256.NewInt(0))
+ return left,e
 }

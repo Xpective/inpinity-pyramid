@@ -23,6 +23,7 @@ import (
  "github.com/stretchr/testify/require"
  "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
+ "github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
 )
 
 // Candidate only: one bounded dynamic-fee call with empty calldata, no
@@ -58,6 +59,9 @@ func authenticateEVMCandidateProfile(a *App,ctx sdk.Context,raw []byte,expected 
 }
 
 func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress,code []byte,stores ...*storetypes.KVStoreKey)(bool,uint64,error){
+ return executeEVMCandidateRead(a,ctx,raw,sender,code,nil,stores...)
+}
+func executeEVMCandidateRead(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress,code []byte,citizen *escrow.Keeper,stores ...*storetypes.KVStoreKey)(bool,uint64,error){
  tx,e:=authenticateEVMCandidate(a,ctx,raw,sender);if e!=nil{return false,0,e}
  var initialSlot,initialSecond common.Hash
  var budget monetary.EVMBlockGas
@@ -75,7 +79,7 @@ func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress
  // programs store 42, then STOP or REVERT.
  successCode:=[]byte{0x60,42,0x60,0,0x55,0}
  revertCode:=[]byte{0x60,42,0x60,0,0x55,0x60,0,0x60,0,0xfd}
- if !bytes.Equal(code,successCode)&&!bytes.Equal(code,revertCode)&&!(a.nativeRelease!=nil&&len(stores)==1&&candidateMultiCode(code)){return false,0,fmt.Errorf("candidate bytecode scope")}
+ if !bytes.Equal(code,successCode)&&!bytes.Equal(code,revertCode)&&!(a.nativeRelease!=nil&&len(stores)==1&&(candidateMultiCode(code)||candidateReadCode(code))){return false,0,fmt.Errorf("candidate bytecode scope")}
  q,e:=monetary.ReviewEVMDynamicFee(tx.Gas(),tx.Gas(),tx.GasFeeCap().String(),tx.GasTipCap().String(),base);if e!=nil{return false,0,e}
  max,_:=new(big.Int).SetString(q.Maximum,10)
  price,_:=new(big.Int).SetString(q.EffectivePrice,10)
@@ -101,7 +105,18 @@ func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress
   }
  }}
  gas:=tx.Gas()-nativeEVMCandidateIntrinsic
- _,left,vmErr:=runtime.Call(contract,nil,&runtime.Config{Origin:owner,State:db,ChainConfig:&config,BlockNumber:big.NewInt(ctx.BlockHeight()),Time:uint64(ctx.BlockTime().Unix()),GasLimit:gas,GasPrice:price,BaseFee:basePrice,Value:tx.Value(),EVMConfig:vm.Config{Tracer:hooks}})
+ var left uint64
+ var vmErr error
+ expectedSlot:=common.BytesToHash([]byte{42})
+ if candidateReadCode(code){
+  if citizen==nil||a.nativeRelease==nil||tx.Value().Sign()!=0||len(stores)!=1{return false,0,fmt.Errorf("candidate signed read capability scope")}
+  rows,e:=nativeReadRegistry(a,*citizen,ctx,contract);if e!=nil{return false,0,e}
+  for _,p:=range rows{if ctx.KVStore(stores[0]).Has(candidateContractKey(1,p.Address()))||ctx.KVStore(stores[0]).Has(candidateContractKey(2,p.Address()))||ctx.KVStore(stores[0]).Has(candidateContractKey(5,p.Address())){return false,0,fmt.Errorf("candidate precompile code collision")}}
+  expectedSlot=common.BytesToHash(rows[0].word[:])
+  left,vmErr=callCandidateNativeRead(ctx,db,&config,owner,contract,gas,price,basePrice,hooks,rows)
+ }else{
+  _,left,vmErr=runtime.Call(contract,nil,&runtime.Config{Origin:owner,State:db,ChainConfig:&config,BlockNumber:big.NewInt(ctx.BlockHeight()),Time:uint64(ctx.BlockTime().Unix()),GasLimit:gas,GasPrice:price,BaseFee:basePrice,Value:tx.Value(),EVMConfig:vm.Config{Tracer:hooks}})
+ }
  if left>gas{return false,0,fmt.Errorf("candidate gas bound")}
  reverted:=vmErr==vm.ErrExecutionReverted
  if vmErr!=nil&&!reverted{return false,0,vmErr}
@@ -120,7 +135,7 @@ func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress
  if reverted{
   if slot!=initialSlot{return false,0,fmt.Errorf("candidate storage revert")}
   trace=nil
- }else if slot!=common.BytesToHash([]byte{42}){return false,0,fmt.Errorf("candidate storage effect")}
+ }else if slot!=expectedSlot{return false,0,fmt.Errorf("candidate storage effect")}
  targets:=[]evmFixtureTarget{{sender,finalOwner.String()},{sdk.AccAddress(contract.Bytes()),finalContract.String()}}
  cache,write:=ctx.CacheContext()
  if e=applyEVMFixtureQuotedTransaction(a,cache,sender,q.Maximum,q.Charged,targets,trace,reverted);e!=nil{return false,0,e}

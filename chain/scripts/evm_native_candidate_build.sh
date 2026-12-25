@@ -42,6 +42,8 @@ cp go.sum "$out/candidate.go.sum"
 sha256sum go.mod go.sum > "$out/candidate-module-pins.sha256"
 go build -mod=readonly -trimpath -o "$scratch/chaind" ./cmd/chaind
 go version -m "$scratch/chaind" > "$out/candidate-daemon-build.txt"
+go test -mod=readonly -count=1 -v -run '^TestEVMUpgradePlanReview$' ./offchain/monetary | tee "$out/upgrade-plan-review.log"
+grep -Fq -- '--- PASS: TestEVMUpgradePlanReview (' "$out/upgrade-plan-review.log"
 INPINITY_EVM_NETWORK_ARTIFACT_DIR="$out/network" go test -mod=readonly -tags=inpinity_evm_candidate,native_network_review -count=1 -timeout 10m -v -run '^TestNativeEVM(BuildCandidate|StoredContractCandidate|StoredContractRecovery|ConsensusDeliveryCandidate|MonetarySnapshotCandidate|NestedJournalCandidate|PersistentJournalCandidate|ReadPrecompileCandidate|MonetaryDeliveryCandidate|FourProcessNetwork)$' ./app | tee "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMBuildCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMStoredContractCandidate (' "$out/candidate-test.log"

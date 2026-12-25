@@ -57,6 +57,17 @@ func bindNativeCandidateDelivery(a *App,k escrow.Keeper,key *storetypes.KVStoreK
  },nil
 }
 
+// Shared private runtime assembly. Mounting the stores and selecting the
+// pinned native profile remain the responsibility of the disposable host.
+// No daemon or production CLI invokes this constructor.
+func registerNativeEVMReview(a *App,citizen,key *storetypes.KVStoreKey)(escrow.Keeper,error){
+ if a==nil||a.nativeRelease==nil||citizen==nil||key==nil||citizen.Name()!=escrow.NativeFixtureStore||key.Name()!=money.EVMReceiptFixtureStore{return escrow.Keeper{},fmt.Errorf("native runtime store scope")}
+ k,e:=escrow.NewNativeFixture(citizen,a.BankKeeper,nativeReleaseNetwork);if e!=nil{return k,e}
+ handler,e:=bindNativeCandidateDelivery(a,k,key);if e!=nil{return k,e}
+ fixtureServer{deposits:k}.registerWithEVM(a,nil,nil,nil,nil,handler)
+ return k,nil
+}
+
 // Real signed SDK messages on the private native Monetary profile,
 // serial independent applications because the SDK uses process globals.
 // No native network worker, public EVM endpoint or new supply policy.
@@ -98,8 +109,7 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
    k,e:=escrow.NewNativeFixture(citizen,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,e)
    _,e=bindCandidateDelivery(a,k,key);require.Error(t,e)
    _,e=bindNativeCandidateDelivery(a,k,storetypes.NewKVStoreKey("wrong"));require.Error(t,e)
-   handler,e:=bindNativeCandidateDelivery(a,k,key);require.NoError(t,e)
-   fixtureServer{deposits:k}.registerWithEVM(a,nil,nil,nil,nil,handler)
+   k,e=registerNativeEVMReview(a,citizen,key);require.NoError(t,e)
    params:=*simtestutil.DefaultConsensusParams
    _,e=a.InitChain(&abci.RequestInitChain{ChainId:nativeReleaseNetwork,InitialHeight:1,Time:at,AppStateBytes:raw,ConsensusParams:&params});require.NoError(t,e)
    step:=func(h int64,transactions [][]byte,expected []bool){
@@ -126,7 +136,10 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
    // Multi-slot direct fixtures must not escape through a single-slot receipt.
    incomplete:=sign(nil,candidateInit(candidateMultiRuntime(false)),nonce+2)
    ordinary:=banktypes.NewMsgSend(relay,sender,sdk.NewCoins(sdk.NewInt64Coin(lock.NativeDenom,1)))
-   msgs:=[]sdk.Msg{create,call,create,forbidden,incomplete,ordinary}
+   readCreate:=sign(nil,candidateInit(candidateNativeReadProgram()),nonce+2)
+   readAddress:=crypto.CreateAddress(eth,nonce+2)
+   readCall:=sign(&readAddress,nil,nonce+3)
+   msgs:=[]sdk.Msg{create,call,create,forbidden,incomplete,ordinary,readCreate,readCall,readCall}
    if i==0{
     acc:=a.AuthKeeper.GetAccount(ctx,relay)
     for j,msg:=range msgs{
@@ -134,24 +147,31 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
      b,e:=a.TxConfig().TxEncoder()(tx);require.NoError(t,e);txs=append(txs,b)
     }
    }
-   step(2,txs,[]bool{true,true,false,false,false,true})
+   step(2,txs,[]bool{true,true,false,false,false,true,true,true,false})
    view:=a.NewUncachedContext(false,header(2))
    ledger,e:=money.New(n.key,a.BankKeeper,n.monetaryConfig());require.NoError(t,e)
    report,e:=ledger.VerifyBlockSettlement(view);require.NoError(t,e);require.Equal(t,uint64(1),report.Ordinal)
    observed,e:=eligibility.ReadObserved(view,n.key,2,5);require.NoError(t,e);require.Equal(t,hex.EncodeToString(relay),observed.Receipt.Owner)
-   require.Equal(t,nonce+2,a.AuthKeeper.GetAccount(view,sender).GetSequence())
-   require.False(t,view.KVStore(key).Has(candidateContractKey(1,crypto.CreateAddress(eth,nonce+2))))
+   require.Equal(t,nonce+4,a.AuthKeeper.GetAccount(view,sender).GetSequence())
+   require.False(t,view.KVStore(key).Has(candidateContractKey(5,readAddress)))
    for _,m:=range []*MsgEVMDeliveryFixture{forbidden,incomplete}{require.False(t,view.KVStore(key).Has(candidateReceiptKey(hashOf(m))))}
    var receipts []monetary.EVMReceiptReview
-   for j,m:=range []*MsgEVMDeliveryFixture{create,call}{
+   for j,m:=range []*MsgEVMDeliveryFixture{create,call,readCreate,readCall}{
     value:=checkCandidateStoreMembership(t,a,key,candidateReceiptKey(hashOf(m)),2)
     r,e:=monetary.DecodeEVMReceipt(value);require.NoError(t,e)
-    require.Equal(t,nativeReleaseNetwork,r.ChainID);require.Equal(t,j,r.TxIndex);require.Equal(t,nonce+uint64(j),r.Nonce)
+    require.Equal(t,nativeReleaseNetwork,r.ChainID);require.Equal(t,[]int{0,1,6,7}[j],r.TxIndex);require.Equal(t,nonce+uint64(j),r.Nonce)
     require.Equal(t,hex.EncodeToString(hashOf(m).Bytes()),r.TxHash)
     receipts=append(receipts,r)
    }
    require.Equal(t,hex.EncodeToString(common.BytesToHash([]byte{42}).Bytes()),receipts[1].SlotAfter)
-   gas,e:=readCandidateBlockGas(view,key);require.NoError(t,e);require.Equal(t,receipts[0].GasUsed+receipts[1].GasUsed,gas.Used)
+   supplyWord:=common.BigToHash(report.ActualSupply.BigInt())
+   require.Equal(t,hex.EncodeToString(supplyWord.Bytes()),receipts[3].SlotAfter)
+   require.Equal(t,supplyWord.Bytes(),checkCandidateStoreMembership(t,a,key,candidateContractKey(2,readAddress),2))
+   require.Equal(t,hex.EncodeToString(crypto.Keccak256(candidateNativeReadProgram())),receipts[3].CodeHash)
+   gas,e:=readCandidateBlockGas(view,key);require.NoError(t,e)
+   var used uint64
+   for _,r:=range receipts{used+=r.GasUsed}
+   require.Equal(t,used,gas.Used)
    inventory:=candidateDeliveryInventory(a,view)
    if i==0{firstHash=bytes.Clone(a.LastCommitID().Hash);firstInventory=inventory;firstGas=gas;firstReceipts=receipts}else{
     require.Equal(t,firstHash,a.LastCommitID().Hash);require.Equal(t,firstInventory,inventory);require.Equal(t,firstGas,gas);require.Equal(t,firstReceipts,receipts)

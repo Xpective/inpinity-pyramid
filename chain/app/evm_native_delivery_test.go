@@ -99,7 +99,7 @@ func deliverCandidateEVMProfile(a *App,k escrow.Keeper,key *storetypes.KVStoreKe
   // Preserve authentication before accessing the stored code.
   if _,e=authenticateEVMCandidate(a,cache,raw,sender);e!=nil{return e}
   if _,previous,e=readCandidateContract(cache,key,addr);e!=nil{return e}
-  reverted,_,err:=executeEVMCandidate(a,cache,raw,sender,nil,key);if err!=nil{return err}
+  reverted,_,err:=executeEVMCandidateRead(a,cache,raw,sender,nil,&k,key);if err!=nil{return err}
   if reverted{r.Status="reverted"}
  }
  code,slot,e:=readCandidateContract(cache,key,addr);if e!=nil{return e}

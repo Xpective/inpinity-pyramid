@@ -64,9 +64,9 @@ func candidateInit(code []byte)[]byte{
 func readCandidateContract(ctx sdk.Context,key *storetypes.KVStoreKey,addr common.Address)([]byte,common.Hash,error){
  kv:=ctx.KVStore(key)
  raw:=kv.Get(candidateContractKey(1,addr))
- if len(raw)<33||len(raw)>64{return nil,common.Hash{},fmt.Errorf("candidate code unavailable")}
+ if len(raw)<33||len(raw)>96{return nil,common.Hash{},fmt.Errorf("candidate code unavailable")}
  code:=append([]byte(nil),raw[32:]...)
- if !bytes.Equal(raw[:32],crypto.Keccak256(code))||(!bytes.Equal(code,candidateRuntime(false))&&!bytes.Equal(code,candidateRuntime(true))&&!candidateMultiCode(code)){
+ if !bytes.Equal(raw[:32],crypto.Keccak256(code))||(!bytes.Equal(code,candidateRuntime(false))&&!bytes.Equal(code,candidateRuntime(true))&&!candidateMultiCode(code)&&!candidateReadCode(code)){
   return nil,common.Hash{},fmt.Errorf("candidate code hash or profile")
  }
  slot:=kv.Get(candidateContractKey(2,addr))
@@ -94,8 +94,8 @@ func deployCandidateContract(a *App,ctx sdk.Context,key *storetypes.KVStoreKey,r
  if e!=nil{return common.Address{},e}
  init:=tx.Data()
  expected:=candidateRuntime(false)
- for _,code:=range [][]byte{candidateRuntime(true),candidateMultiRuntime(false),candidateMultiRuntime(true)}{if bytes.Equal(init,candidateInit(code)){expected=code}}
- if (candidateMultiCode(expected)&&a.nativeRelease==nil)||!bytes.Equal(init,candidateInit(expected))||tx.Value().Sign()!=0{return common.Address{},fmt.Errorf("candidate creation profile")}
+ for _,code:=range [][]byte{candidateRuntime(true),candidateMultiRuntime(false),candidateMultiRuntime(true),candidateNativeReadProgram()}{if bytes.Equal(init,candidateInit(code)){expected=code}}
+ if ((candidateMultiCode(expected)||candidateReadCode(expected))&&a.nativeRelease==nil)||!bytes.Equal(init,candidateInit(expected))||tx.Value().Sign()!=0{return common.Address{},fmt.Errorf("candidate creation profile")}
  // EIP-3860 word charge and EIP-2028 calldata costs for the fixed init.
  intrinsic:=uint64(53000+2*((len(init)+31)/32))
  for _,b:=range init{if b==0{intrinsic+=4}else{intrinsic+=16}}
