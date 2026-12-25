@@ -16,6 +16,8 @@ on:
       - 'chain/app/evm_native_candidate_test.go'
       - 'chain/app/evm_native_contract_candidate_test.go'
       - 'chain/offchain/monetary/evm_block_fee*.go'
+      - 'chain/offchain/monetary/evm_block_gas*.go'
+      - 'chain/app/evm_native_contract_recovery_test.go'
       - 'artifacts/genesis/**'
       - 'chain/app/evm_native_balance_fixture_test.go'
       - 'chain/app/citizen_native_bank_test.go'

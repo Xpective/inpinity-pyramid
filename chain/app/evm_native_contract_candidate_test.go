@@ -87,6 +87,7 @@ func deployCandidateContract(a *App,ctx sdk.Context,key *storetypes.KVStoreKey,r
   return common.Address{},fmt.Errorf("candidate creation collision")
  }
  base,e:=candidateStoredBaseFee(ctx,key);if e!=nil{return common.Address{},e}
+ budget,e:=admitCandidateBlockGas(ctx,key,sender,tx.Gas());if e!=nil{return common.Address{},e}
  q,e:=monetary.ReviewEVMDynamicFee(tx.Gas(),tx.Gas(),tx.GasFeeCap().String(),tx.GasTipCap().String(),base);if e!=nil{return common.Address{},e}
  max,_:=new(big.Int).SetString(q.Maximum,10)
  price,_:=new(big.Int).SetString(q.EffectivePrice,10)
@@ -113,6 +114,8 @@ func deployCandidateContract(a *App,ctx sdk.Context,key *storetypes.KVStoreKey,r
  cache.KVStore(key).Set(candidateContractKey(1,addr),append(crypto.Keccak256(code),code...))
  cache.KVStore(key).Set(candidateContractKey(2,addr),make([]byte,32))
  if _,_,e=readCandidateContract(cache,key,addr);e!=nil{return common.Address{},e}
+ next,e:=budget.Record(ctx.BlockHeight(),tx.Gas(),tx.Gas()-left);if e!=nil{return common.Address{},e}
+ writeCandidateBlockGas(cache,key,next)
  write();return addr,nil
 }
 
@@ -123,6 +126,7 @@ func TestNativeEVMStoredContractCandidate(t *testing.T){
   observation:=binary.BigEndian.AppendUint64(nil,uint64(c.BlockHeight()-1))
   for _,n:=range []uint64{1,101,200}{observation=binary.BigEndian.AppendUint64(observation,n)}
   c.KVStore(store).Set([]byte{0},observation)
+  writeCandidateBlockGas(c,store,monetary.EVMBlockGas{Height:c.BlockHeight(),Limit:1000000})
   base,e:=candidateStoredBaseFee(c,store);require.NoError(t,e);require.Equal(t,"2",base)
   _,e=candidateStoredBaseFee(c.WithBlockHeight(c.BlockHeight()+1),store);require.Error(t,e)
   key,e:=crypto.GenerateKey();require.NoError(t,e)
@@ -155,13 +159,21 @@ func TestNativeEVMStoredContractCandidate(t *testing.T){
    for i:=0;i<2;i++{
     seq=nonce();raw=sign(&addr,nil,seq)
     fees=a.BankKeeper.GetBalance(c,fee,lock.NativeDenom).Amount
+    gasBefore,e:=readCandidateBlockGas(c,store);require.NoError(t,e)
     got,used,e:=executeEVMCandidate(a,c,raw,sender,nil,store)
     require.NoError(t,e);require.Equal(t,revert,got)
     require.Equal(t,fees.AddRaw(int64(used*4)),a.BankKeeper.GetBalance(c,fee,lock.NativeDenom).Amount)
     require.Equal(t,seq+1,nonce())
+    gasAfter,e:=readCandidateBlockGas(c,store);require.NoError(t,e);require.Equal(t,gasBefore.Used+used,gasAfter.Used)
     _,slot,e=readCandidateContract(c,store,addr);require.NoError(t,e)
     if revert{require.Equal(t,common.Hash{},slot)}else{require.Equal(t,common.BytesToHash([]byte{42}),slot)}
    }
+   // A valid signed call cannot exceed the remaining block budget.
+   full,_:=c.CacheContext()
+   writeCandidateBlockGas(full,store,monetary.EVMBlockGas{Height:c.BlockHeight(),Limit:200000,Used:100000})
+   seq=nonce();feeBefore:=a.BankKeeper.GetBalance(full,fee,lock.NativeDenom)
+   _,_,e=executeEVMCandidate(a,full,sign(&addr,nil,seq),sender,nil,store);require.ErrorContains(t,e,"EVM block gas budget")
+   require.Equal(t,seq,a.AuthKeeper.GetAccount(full,sender).GetSequence());require.Equal(t,feeBefore,a.BankKeeper.GetBalance(full,fee,lock.NativeDenom))
    // Tampered stored code cannot be executed even with a valid signature.
    broken,_:=c.CacheContext()
    broken.KVStore(store).Set(candidateContractKey(1,addr),append(make([]byte,32),code...))
@@ -169,7 +181,44 @@ func TestNativeEVMStoredContractCandidate(t *testing.T){
    require.False(t,parent.KVStore(store).Has(candidateContractKey(1,addr)))
    require.Equal(t,supply,a.BankKeeper.GetSupply(c,lock.NativeDenom))
   }
+  next,e:=advanceCandidateGasBlock(c,store);require.NoError(t,e)
+  nextBudget,e:=readCandidateBlockGas(next,store);require.NoError(t,e);require.Zero(t,nextBudget.Used)
+  _,e=candidateStoredBaseFee(next,store);require.NoError(t,e)
   require.False(t,parent.KVStore(store).Has([]byte{0}))
   require.Nil(t,a.AuthKeeper.GetAccount(parent,sender))
  })
+}
+
+func readCandidateBlockGas(ctx sdk.Context,key *storetypes.KVStoreKey)(monetary.EVMBlockGas,error){
+ raw:=ctx.KVStore(key).Get([]byte{3})
+ if len(raw)!=24{return monetary.EVMBlockGas{},fmt.Errorf("candidate block gas missing")}
+ b:=monetary.EVMBlockGas{Height:int64(binary.BigEndian.Uint64(raw[:8])),Limit:binary.BigEndian.Uint64(raw[8:16]),Used:binary.BigEndian.Uint64(raw[16:])}
+ if b.Height!=ctx.BlockHeight()||b.Height<1||b.Limit<2||b.Limit%2!=0||b.Used>b.Limit{return monetary.EVMBlockGas{},fmt.Errorf("candidate block gas identity")}
+ return b,nil
+}
+func writeCandidateBlockGas(ctx sdk.Context,key *storetypes.KVStoreKey,b monetary.EVMBlockGas){
+ raw:=binary.BigEndian.AppendUint64(nil,uint64(b.Height))
+ raw=binary.BigEndian.AppendUint64(raw,b.Limit)
+ raw=binary.BigEndian.AppendUint64(raw,b.Used)
+ ctx.KVStore(key).Set([]byte{3},raw)
+}
+func admitCandidateBlockGas(ctx sdk.Context,key *storetypes.KVStoreKey,sender sdk.AccAddress,limit uint64)(monetary.EVMBlockGas,error){
+ if ctx.KVStore(key).Has(candidateContractKey(1,common.BytesToAddress(sender))){return monetary.EVMBlockGas{},fmt.Errorf("candidate contract cannot sign")}
+ b,e:=readCandidateBlockGas(ctx,key);if e!=nil{return b,e}
+ return b,b.Admit(ctx.BlockHeight(),limit)
+}
+// Test-only block boundary uses actual recorded candidate gas, not
+// CometBFT's total gas across SDK and EVM messages. No BeginBlock hook.
+func advanceCandidateGasBlock(ctx sdk.Context,key *storetypes.KVStoreKey)(sdk.Context,error){
+ b,e:=readCandidateBlockGas(ctx,key);if e!=nil{return ctx,e}
+ base,e:=candidateStoredBaseFee(ctx,key);if e!=nil{return ctx,e}
+ n,e:=strconv.ParseUint(base,10,64);if e!=nil||b.Height==int64(1<<63-1){return ctx,fmt.Errorf("candidate next block bound")}
+ raw:=binary.BigEndian.AppendUint64(nil,uint64(b.Height))
+ for _,v:=range []uint64{n,b.Used,b.Limit}{raw=binary.BigEndian.AppendUint64(raw,v)}
+ child,write:=ctx.CacheContext()
+ child.KVStore(key).Set([]byte{0},raw)
+ next:=child.WithBlockHeight(b.Height+1)
+ writeCandidateBlockGas(next,key,monetary.EVMBlockGas{Height:b.Height+1,Limit:b.Limit})
+ if _,e=candidateStoredBaseFee(next,key);e!=nil{return ctx,e}
+ write();return ctx.WithBlockHeight(b.Height+1),nil
 }

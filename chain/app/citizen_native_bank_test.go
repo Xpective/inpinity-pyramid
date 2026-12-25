@@ -52,11 +52,11 @@ func TestNativeCitizenCustodyBankFixture(t *testing.T){
  runNativeCitizenCustodyBankFixture(t,nil)
 }
 
-func runNativeCitizenCustodyBankFixture(t *testing.T, candidate func(*testing.T,*App,sdk.Context,sdk.AccAddress,*storetypes.KVStoreKey)){
+func runNativeCitizenCustodyBankFixture(t *testing.T, candidate func(*testing.T,*App,sdk.Context,sdk.AccAddress,*storetypes.KVStoreKey), recovery ...func(*testing.T,*App,dbm.DB,sdk.Context,sdk.AccAddress,*storetypes.KVStoreKey,[]byte)){
  db:=dbm.NewMemDB();defer db.Close()
  key:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
  contractKey:=storetypes.NewKVStoreKey("evm_contract_candidate_fixture")
- a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key);if candidate!=nil{b.MountStores(contractKey)}})
+ a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key);if candidate!=nil||len(recovery)>0{b.MountStores(contractKey)}})
  cfg:=simtestutil.DefaultStartUpConfig();defer cfg.DB.Close()
  vals,e:=cfg.ValidatorSet();require.NoError(t,e)
  pk,peerKey:=secp256k1.GenPrivKey(),secp256k1.GenPrivKey()
@@ -209,4 +209,10 @@ func runNativeCitizenCustodyBankFixture(t *testing.T, candidate func(*testing.T,
  committed:=a.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:1,Time:start})
  require.False(t,committed.KVStore(key).Has(owner))
  require.Equal(t,funds,a.BankKeeper.GetBalance(committed,owner,lock.NativeDenom))
+ if len(recovery)>0{
+  require.Len(t,recovery,1)
+  root:=a.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:2,Time:start.Add(time.Second)})
+  require.NoError(t,k.InitNativeFixture(root))
+  recovery[0](t,a,db,root,owner,contractKey,vals.Hash())
+ }
 }

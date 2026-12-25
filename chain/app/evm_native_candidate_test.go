@@ -51,18 +51,23 @@ func authenticateEVMCandidateProfile(a *App,ctx sdk.Context,raw []byte,expected 
  }
  account:=a.AuthKeeper.GetAccount(ctx,expected)
  if account==nil||account.GetSequence()!=tx.Nonce()||tx.Nonce()==^uint64(0){return nil,fmt.Errorf("candidate nonce")}
+ // Ordinary Cosmos pubkeys use a different address derivation. Do not
+ // implicitly migrate an existing key binding in this fixture profile.
+ if account.GetPubKey()!=nil{return nil,fmt.Errorf("candidate SDK key binding requires explicit mapping")}
  return &tx,nil
 }
 
 func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress,code []byte,stores ...*storetypes.KVStoreKey)(bool,uint64,error){
  tx,e:=authenticateEVMCandidate(a,ctx,raw,sender);if e!=nil{return false,0,e}
  var initialSlot common.Hash
+ var budget monetary.EVMBlockGas
  base:="1"
  if len(stores)>1{return false,0,fmt.Errorf("candidate store scope")}
  if len(stores)==1{
   if stores[0]==nil||code!=nil{return false,0,fmt.Errorf("stored candidate requires authoritative code")}
   code,initialSlot,e=readCandidateContract(ctx,stores[0],*tx.To());if e!=nil{return false,0,e}
   base,e=candidateStoredBaseFee(ctx,stores[0]);if e!=nil{return false,0,e}
+  budget,e=admitCandidateBlockGas(ctx,stores[0],sender,tx.Gas());if e!=nil{return false,0,e}
  }
  basePrice,_:=new(big.Int).SetString(base,10)
  // Explicit test-only code allowlist, not contract deployment. Both
@@ -118,7 +123,11 @@ func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress
  if account==nil||account.GetSequence()!=tx.Nonce(){return false,0,fmt.Errorf("candidate changed nonce")}
  if e=account.SetSequence(tx.Nonce()+1);e!=nil{return false,0,e}
  a.AuthKeeper.SetAccount(cache,account)
- if len(stores)==1&&!reverted{cache.KVStore(stores[0]).Set(candidateContractKey(2,contract),slot.Bytes())}
+ if len(stores)==1{
+  if !reverted{cache.KVStore(stores[0]).Set(candidateContractKey(2,contract),slot.Bytes())}
+  next,e:=budget.Record(ctx.BlockHeight(),tx.Gas(),used);if e!=nil{return false,0,e}
+  writeCandidateBlockGas(cache,stores[0],next)
+ }
  if a.BankKeeper.GetBalance(cache,sender,lock.NativeDenom).Amount.String()!=finalOwner.String()||
   a.BankKeeper.GetBalance(cache,sdk.AccAddress(contract.Bytes()),lock.NativeDenom).Amount.String()!=finalContract.String(){return false,0,fmt.Errorf("candidate final balance")}
  write();return reverted,used,nil
