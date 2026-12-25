@@ -13,6 +13,7 @@ import (
 	"github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
 	"github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
 	"github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
+	"github.com/xpective/inpinity-pyramid/chain/x/monetary/liquidityproof"
 )
 
 // Test-only adapter for final, independently authorized VM effects. It is not
@@ -21,6 +22,39 @@ import (
 type evmFixtureTarget struct {
 	address sdk.AccAddress
 	final   string
+}
+
+// Read existing configured and observed account identities, not a second
+// custody store. This resolver is ONLY for the disposable no-fee EVM review.
+// Fixed LP addresses are review fixtures, not production vaults. Unknown
+// 20-byte dynamic custody accounts cannot be identified by this resolver.
+func evmFixtureProtection(a *App, ctx sdk.Context, addr sdk.AccAddress) string {
+	if len(addr) != 20 {
+		return "non-EVM-address"
+	}
+	if addr.Equals(liquidityproof.PoolAddress()) || addr.Equals(liquidityproof.LPCustodyAddress()) {
+		return "liquidity-review-custody"
+	}
+	if a.nativeRelease != nil {
+		for _, p := range a.nativeRelease.permissions {
+			if addr.Equals(authtypes.NewModuleAddress(p.Account)) {
+				return "configured-module"
+			}
+		}
+	} else {
+		for name := range GetMaccPerms() {
+			if addr.Equals(authtypes.NewModuleAddress(name)) {
+				return "configured-module"
+			}
+		}
+	}
+	if _, ok := a.AuthKeeper.GetAccount(ctx, addr).(sdk.ModuleAccountI); ok {
+		return "observed-module"
+	}
+	if a.BankKeeper.BlockedAddr(addr) {
+		return "blocked-recipient"
+	}
+	return ""
 }
 
 func applyEVMFixtureBalances(a *App, ctx sdk.Context, bank escrow.NativeBank, targets []evmFixtureTarget) error {
@@ -39,14 +73,9 @@ func applyEVMFixtureBalances(a *App, ctx sdk.Context, bank escrow.NativeBank, ta
 		return out
 	}
 	before := inventory()
-	protected := map[string]bool{}
-	for name := range GetMaccPerms() {
-		protected[string(authtypes.NewModuleAddress(name))] = true
-	}
 	changes := make([]monetary.EVMNativeBalanceChange, 0, len(targets))
 	for _, r := range targets {
-		_, module := a.AuthKeeper.GetAccount(cache, r.address).(sdk.ModuleAccountI)
-		changes = append(changes, monetary.EVMNativeBalanceChange{Address: hex.EncodeToString(r.address), Before: a.BankKeeper.GetBalance(cache, r.address, lock.NativeDenom).Amount.String(), After: r.final, Locked: a.BankKeeper.LockedCoins(cache, r.address).AmountOf(lock.NativeDenom).String(), Protected: module || protected[string(r.address)] || a.BankKeeper.BlockedAddr(r.address)})
+		changes = append(changes, monetary.EVMNativeBalanceChange{Address: hex.EncodeToString(r.address), Before: a.BankKeeper.GetBalance(cache, r.address, lock.NativeDenom).Amount.String(), After: r.final, Locked: a.BankKeeper.LockedCoins(cache, r.address).AmountOf(lock.NativeDenom).String(), Protected: evmFixtureProtection(a, cache, r.address) != ""})
 	}
 	plan, e := monetary.PlanEVMNativeBalanceChanges(changes)
 	if e != nil {
@@ -132,6 +161,35 @@ func checkEVMFixtureBalances(t *testing.T, a *App, ctx sdk.Context, owner, peer,
 		{{owner, o.Amount.SubRaw(1).String()}, {fee, feeBefore.Amount.AddRaw(1).String()}},
 	} {
 		require.Error(t, applyEVMFixtureBalances(a, ctx, a.BankKeeper, bad))
+	}
+	// Test the policy matrix against actual fixture account identities.
+	require.Empty(t, evmFixtureProtection(a, ctx, owner))
+	require.Empty(t, evmFixtureProtection(a, ctx, peer))
+	require.Equal(t, "configured-module", evmFixtureProtection(a, ctx, fee))
+	require.Equal(t, "configured-module", evmFixtureProtection(a, ctx, authtypes.NewModuleAddress("gov")))
+	require.NotEmpty(t, evmFixtureProtection(a, ctx, vault))
+	// Unlike the 32-byte Citizen vault, the LP addresses are 20-byte
+	// accounts. A generic EVM net-balance transfer must not touch either.
+	// Seed synthetic native balances only inside a discarded child cache.
+	for _, protected := range []sdk.AccAddress{liquidityproof.PoolAddress(), liquidityproof.LPCustodyAddress()} {
+		require.Len(t, protected, 20)
+		require.Equal(t, "liquidity-review-custody", evmFixtureProtection(a, ctx, protected))
+		trial, _ := ctx.CacheContext()
+		require.NoError(t, a.BankKeeper.SendCoins(trial, owner, protected, sdk.NewCoins(sdk.NewInt64Coin(lock.NativeDenom, 1))))
+		startOwner, startPeer, startHeld := balance(trial, owner), balance(trial, peer), balance(trial, protected)
+		require.ErrorContains(t, applyEVMFixtureBalances(a, trial, a.BankKeeper, []evmFixtureTarget{
+			{protected, startHeld.Amount.SubRaw(1).String()}, {peer, startPeer.Amount.AddRaw(1).String()},
+		}), "protected native account change")
+		require.ErrorContains(t, applyEVMFixtureBalances(a, trial, a.BankKeeper, []evmFixtureTarget{
+			{owner, startOwner.Amount.SubRaw(1).String()}, {protected, startHeld.Amount.AddRaw(1).String()},
+		}), "protected native account change")
+		require.NoError(t, applyEVMFixtureBalances(a, trial, a.BankKeeper, []evmFixtureTarget{
+			{protected, startHeld.Amount.String()},
+		}))
+		require.Equal(t, startOwner, balance(trial, owner))
+		require.Equal(t, startPeer, balance(trial, peer))
+		require.Equal(t, startHeld, balance(trial, protected))
+		require.Equal(t, supply, a.BankKeeper.GetSupply(trial, lock.NativeDenom))
 	}
 	require.Error(t, applyEVMFixtureBalances(a, ctx, nativeCitizenFaultBank{a.BankKeeper}, targets))
 	// Require two successful raw transfers before injecting a late error.
