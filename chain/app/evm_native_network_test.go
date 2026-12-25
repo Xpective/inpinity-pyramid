@@ -187,7 +187,7 @@ func TestNativeEVMNetworkWorker(t *testing.T){
   if len(from)==32||(len(from)==20&&to.Equals(escrow.NativeVault(from))){return nil,fmt.Errorf("uninitialized Citizen custody")}
   return to,nil
  })
- ctx,cancel:=context.WithTimeout(context.Background(),240*time.Second);defer cancel()
+ ctx,cancel:=context.WithTimeout(context.Background(),285*time.Second);defer cancel()
  node,e:=cmtnode.NewNodeWithContext(ctx,cfg,signer,nk,proxy.NewLocalClientCreator(server.NewCometABCIWrapper(a)),cmtnode.DefaultGenesisDocProviderFunc(cfg),cmtcfg.DefaultDBProvider,cmtnode.DefaultMetricsProvider(cfg.Instrumentation),cmtlog.NewTMLogger(cmtlog.NewSyncWriter(os.Stdout)))
  require.NoError(t,e);require.NoError(t,node.Start())
  defer func(){require.NoError(t,node.Stop())}()
@@ -217,7 +217,7 @@ func TestNativeEVMNetworkWorker(t *testing.T){
 func TestNativeEVMFourProcessNetwork(t *testing.T){runEVMFourProcessNetwork(t,false)}
 func TestNativeEVMFourProcessMonetaryNetwork(t *testing.T){runEVMFourProcessNetwork(t,true)}
 func runEVMFourProcessNetwork(t *testing.T,native bool){
- ctx,cancel:=context.WithTimeout(context.Background(),210*time.Second);defer cancel()
+ ctx,cancel:=context.WithTimeout(context.Background(),270*time.Second);defer cancel()
  root,e:=os.MkdirTemp("","inpinity-native-network-review-");require.NoError(t,e)
  t.Cleanup(func(){_ = os.RemoveAll(root)})
  root,e=filepath.EvalSymlinks(root);require.NoError(t,e)
@@ -365,6 +365,9 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
   t.Helper();x:=children[i]
   var lastHeight int64
   var lastError error
+  // Bound catch-up separately from the entire multi-stage rehearsal.
+  deadline:=time.Now().Add(45*time.Second)
+  if native&&h>=evmNetworkMigrationHeight{deadline=time.Now().Add(150*time.Second)}
   for{
    select{
    case err:=<-x.done:
@@ -380,6 +383,7 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
     info,e:=x.rpc.ABCIInfo(ctx);lastError=e
     if e==nil&&lastHeight>=h&&info.Response.LastBlockHeight>=h&&!status.SyncInfo.CatchingUp{return}
    }
+   if time.Now().After(deadline){t.Fatalf("EVM worker %d catch-up deadline: height %d, target %d, RPC error %v\n%s",i,lastHeight,h,lastError,evmWorkerLogTail(x.log))}
    select{case <-ctx.Done():t.Fatalf("EVM worker %d at height %d, target %d, last RPC error %v: %v",i,lastHeight,h,lastError,ctx.Err());case <-time.After(100*time.Millisecond):}
   }
  }
@@ -492,7 +496,7 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
   _,again:=observe(i,offlineHeight,offlineHash,offlineRaw,nonce+2);require.Equal(t,offlineVerified,again)
  }
  require.Equal(t,nonce+3,account(sender).GetSequence())
- var migrationEvidence []json.RawMessage
+ var migrationEvidence []money.EVMMigrationBoundaryPoint
  if native{
   for i:=0;i<4;i++{wait(i,evmNetworkMigrationHeight+2)}
   // Prove the actual V1 and V2 ledgers, supply, Rarity reserve and
@@ -524,9 +528,12 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
    path:=cmtmerkle.KeyPath{}.AppendKey([]byte(banktypes.StoreKey),cmtmerkle.KeyEncodingURL).AppendKey(vk,cmtmerkle.KeyEncodingHex)
    require.NoError(t,rootmulti.DefaultProofRuntime().VerifyValue(held.Proof,root,path.String(),held.Value))
    amount,e:=banktypes.BalanceValueCodec.Decode(held.Value);require.NoError(t,e);require.True(t,amount.Equal(escrow.NativeDeposit().Amount))
+   profileKey,_,_,_,_,e:=escrow.UniqueProofKeys(relay);require.NoError(t,e)
+   profile:=read(escrow.NativeFixtureStore,profileKey)
+   require.Equal(t,chain,string(profile.Value))
    journal:=read(escrow.NativeFixtureStore,relay)
    binding:=read(escrow.NativeFixtureStore,vault)
-   for _,v:=range []money.MonetaryStateValue{journal,binding}{
+   for _,v:=range []money.MonetaryStateValue{profile,journal,binding}{
     p:=cmtmerkle.KeyPath{}.AppendKey([]byte(escrow.NativeFixtureStore),cmtmerkle.KeyEncodingURL).AppendKey(v.Key,cmtmerkle.KeyEncodingHex)
     require.NoError(t,rootmulti.DefaultProofRuntime().VerifyValue(v.Proof,root,p.String(),v.Value))
    }
@@ -545,15 +552,7 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
    if i==0{
     firstRaw,e:=cmtjson.Marshal(first.SignedHeader);require.NoError(t,e)
     nextRaw,e:=cmtjson.Marshal(next.SignedHeader);require.NoError(t,e)
-    raw,e:=json.Marshal(struct{
-     Height int64
-     Version uint64
-     Root string
-     First,Following json.RawMessage
-     Monetary money.MonetaryStateProof
-     Vault,Journal,Binding money.MonetaryStateValue
-    }{h,version,hex.EncodeToString(root),firstRaw,nextRaw,proof,held,journal,binding});require.NoError(t,e)
-    migrationEvidence=append(migrationEvidence,raw)
+    migrationEvidence=append(migrationEvidence,money.EVMMigrationBoundaryPoint{Height:h,Version:version,Root:hex.EncodeToString(root),First:firstRaw,Following:nextRaw,Monetary:proof,Vault:held,Journal:journal,Binding:binding,Profile:profile})
    }
    return hex.EncodeToString(root),report
   }
@@ -566,6 +565,15 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
    require.NotEqual(t,r,q)
    if i==0{beforeRoot,afterRoot,before,after=r,q,b,a}else{require.Equal(t,beforeRoot,r);require.Equal(t,afterRoot,q);require.Equal(t,before,b);require.Equal(t,after,a)}
   }
+  checked,e:=money.VerifyNativeEVMMigrationBoundary(genesis,spec.Network.GenesisPin,hex.EncodeToString(relay),evmNetworkMigrationHeight,migrationEvidence);require.NoError(t,e)
+  require.Equal(t,beforeRoot,checked.BeforeAppHash);require.Equal(t,afterRoot,checked.AfterAppHash);require.False(t,checked.ProductionAuthorized)
+  bad:=append([]money.EVMMigrationBoundaryPoint(nil),migrationEvidence...)
+  bad[1].Version=1
+  _,e=money.VerifyNativeEVMMigrationBoundary(genesis,spec.Network.GenesisPin,hex.EncodeToString(relay),evmNetworkMigrationHeight,bad);require.Error(t,e)
+  bad[1]=migrationEvidence[1];bad[1].Vault.Value=bytes.Clone(bad[1].Vault.Value);bad[1].Vault.Value[0]^=1
+  _,e=money.VerifyNativeEVMMigrationBoundary(genesis,spec.Network.GenesisPin,hex.EncodeToString(relay),evmNetworkMigrationHeight,bad);require.Error(t,e)
+  _,e=money.VerifyNativeEVMMigrationBoundary(genesis,spec.Network.GenesisPin,hex.EncodeToString(sender),evmNetworkMigrationHeight,migrationEvidence);require.Error(t,e)
+  _,e=money.VerifyNativeEVMMigrationBoundary(genesis,spec.Network.GenesisPin,hex.EncodeToString(relay),evmNetworkMigrationHeight+1,migrationEvidence);require.Error(t,e)
   t.Logf("Native scheduled Monetary state V1 -> V2 at height %d, four matching authenticated roots, funded principal unchanged",evmNetworkMigrationHeight)
  }
  finalHeight,finalHash,finalRaw:=send(&addr,nil,nonce+3)

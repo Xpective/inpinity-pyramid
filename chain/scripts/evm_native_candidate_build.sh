@@ -102,6 +102,20 @@ assert old["Receipt"]["TxHash"]!=new["Receipt"]["TxHash"]
 assert old["AppHash"]!=new["AppHash"]
 PY
 done
+# Independently verify the two adjacent state roots and selected funded
+# Citizen claim with the ordinary binary; derive owner from the already
+# verified signed receipt, not from the untrusted migration archive.
+native="$out/network/native-monetary"
+owner="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["Receipt"]["Relayer"])' "$native/receipt-cli-verified.json")"
+"$scratch/checkpointverify" --evm-migration-boundary "$native/genesis.json" "$(cat "$native/genesis.sha256")" "$owner" 90 < "$native/migration-boundary.json" > "$native/migration-cli-verified.json"
+python3 - "$native/migration-cli-verified.json" <<'PY'
+import json,sys
+v=json.load(open(sys.argv[1]))
+assert v["UpgradeHeight"]==90 and v["BeforeVersion"]==1 and v["AfterVersion"]==2
+assert v["PrincipalUnits"]=="1000000000000000000000"
+assert all(v[k] is True for k in ("FixedGenesisQuorumVerified","MonetaryMembershipsVerified","CitizenPrincipalPreserved"))
+assert not v["ProductionAuthorized"] and not v["IndependentOperatorsAuthenticated"]
+PY
 # Run the existing scheduled SDK migration with two actual EVM-linked
 # test binaries. The SDK-only path remains available without the VM.
 python3 scripts/p0_sdk_overlay.py --migration-binaries --evm-executable | tee "$out/evm-binary-migration.log"

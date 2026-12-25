@@ -107,18 +107,42 @@ type listedPackage struct {
  ImportMap map[string]string
 }
 
+// Resolve the review root once, including macOS /var -> /private/var.
+func canonicalReviewRoot(root string)(string,error){
+ abs,e:=filepath.Abs(root);if e!=nil{return "",e}
+ return filepath.EvalSymlinks(abs)
+}
+func reviewRelative(root,path string)(string,error){
+ rel,e:=filepath.Rel(root,path)
+ if e!=nil||rel==".."||strings.HasPrefix(rel,".."+string(filepath.Separator)){return "",fmt.Errorf("source outside review root")}
+ return rel,nil
+}
+// Go list may return a physical directory while the caller supplied an
+// alias. Check resolved containment and reject symlinked source entries.
+func canonicalReviewSource(root,dir,name string)(string,error){
+ if !filepath.IsLocal(name)||filepath.Base(name)!=name{return "",fmt.Errorf("invalid review source filename")}
+ abs,e:=filepath.Abs(dir);if e!=nil{return "",e}
+ real,e:=filepath.EvalSymlinks(abs);if e!=nil{return "",e}
+ if _,e=reviewRelative(root,real);e!=nil{return "",e}
+ if _,e=reviewRelative(root,abs);e==nil&&abs!=real{return "",fmt.Errorf("symlinked review source directory")}
+ path:=filepath.Join(real,name)
+ info,e:=os.Lstat(path);if e!=nil{return "",e}
+ if !info.Mode().IsRegular(){return "",fmt.Errorf("nonregular review source")}
+ return path,nil
+}
+
 // typedInventory uses the local pinned toolchain and its export data. It
 // examines active non-test source, not dynamic dispatch or DI reachability.
 // Missing dependencies/type errors fail the report, never silently downgrade.
 func typedInventory(root string) ([]typedSite,error) {
- root,err:=filepath.Abs(root);if err!=nil{return nil,err}
+ root,err:=canonicalReviewRoot(root);if err!=nil{return nil,err}
  cmd:=exec.Command("go","list","-mod=readonly","-deps","-export","-json","./app/...","./offchain/...","./x/...")
  cmd.Dir=root
  for _,v:=range os.Environ(){
   if !strings.HasPrefix(v,"GOPROXY=")&&!strings.HasPrefix(v,"GOSUMDB=")&&!strings.HasPrefix(v,"GOTOOLCHAIN=")&&!strings.HasPrefix(v,"GOWORK=")&&!strings.HasPrefix(v,"GO111MODULE=") {cmd.Env=append(cmd.Env,v)}
  }
  cmd.Env=append(cmd.Env,"GOPROXY=off","GOSUMDB=off","GOTOOLCHAIN=local","GOWORK=off","GO111MODULE=on")
- raw,err:=cmd.Output();if err!=nil{return nil,fmt.Errorf("go list export data unavailable: %w",err)}
+ raw,err:=cmd.Output();if err!=nil{if exit,ok:=err.(*exec.ExitError);ok{return nil,fmt.Errorf("go list export data unavailable: %w: %s",err,exit.Stderr)};return nil,fmt.Errorf("go list export data unavailable: %w",err)}
  dec:=json.NewDecoder(strings.NewReader(string(raw)))
  exports:=map[string]string{};targets:=[]listedPackage{}
  for {var p listedPackage;err=dec.Decode(&p);if err==io.EOF{break};if err!=nil{return nil,err};if p.Export!=""{exports[p.ImportPath]=p.Export};if !p.DepOnly{targets=append(targets,p)}}
@@ -128,8 +152,7 @@ func typedInventory(root string) ([]typedSite,error) {
   if len(p.CgoFiles)!=0{return nil,fmt.Errorf("cgo target unsupported: %s",p.ImportPath)}
   fset:=token.NewFileSet();files:=[]*ast.File{}
   for _,name:=range p.GoFiles{
-   path:=filepath.Join(p.Dir,name);rel,e:=filepath.Rel(root,path)
-   if e!=nil||rel==".."||strings.HasPrefix(rel,".."+string(filepath.Separator)){return nil,fmt.Errorf("source outside review root")}
+   path,e:=canonicalReviewSource(root,p.Dir,name);if e!=nil{return nil,fmt.Errorf("%s: %w",p.ImportPath,e)}
    file,e:=parser.ParseFile(fset,path,nil,parser.SkipObjectResolution);if e!=nil{return nil,e};files=append(files,file)
   }
   lookup:=func(path string)(io.ReadCloser,error){if mapped:=p.ImportMap[path];mapped!=""{path=mapped};if file:=exports[path];file!=""{return os.Open(file)};return nil,fmt.Errorf("missing export for %s",path)}

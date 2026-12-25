@@ -34,6 +34,7 @@ on:
       - 'chain/offchain/monetary/evm_runtime_budget*.go'
       - 'chain/app/native_network_review_test.go'
       - 'chain/x/monetary/keeper/evm_candidate_proof.go'
+      - 'chain/x/monetary/keeper/evm_migration_boundary.go'
       - 'chain/cmd/checkpointverify/**'
       - 'chain/explorer/evm_candidate_observation.py'
       - 'chain/offchain/monetary/evm_receipt_review*.go'

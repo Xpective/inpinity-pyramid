@@ -160,14 +160,19 @@ func runNativeMonetarySnapshotCandidate(t *testing.T,upgrade bool){
   expectedNonce=nonce()
   // Direct fixture writes are committed with the next empty ABCI block.
   // Normal emission/distribution still runs at height 3.
+  if upgrade{
+   require.NoError(t,registerPrivateMonetaryMigration(a,ledger,upgradeHeight,upgradePlan,true))
+   require.False(t,a.UpgradeKeeper.HasHandler(upgradePlan),"early successor must not register handler")
+  }
   step(3)
   if upgrade{
    pre:=a.NewUncachedContext(false,header(3))
    prior,e:=ledger.VerifyBlockSettlement(pre);require.NoError(t,e)
    require.Error(t,ledger.RequireStateV2(pre))
    versions,e:=a.UpgradeKeeper.GetModuleVersionMap(pre);require.NoError(t,e);require.Equal(t,uint64(1),versions[money.ModuleName])
-   require.NoError(t,installPrivateMonetaryMigration(a,ledger,upgradeHeight,upgradePlan))
+   require.False(t,a.UpgradeKeeper.HasHandler(upgradePlan),"V1 replay must not register handler")
    step(upgradeHeight)
+   require.True(t,a.UpgradeKeeper.HasHandler(upgradePlan),"activate only at scheduled height")
    migrated:=a.NewUncachedContext(false,header(upgradeHeight))
    require.NoError(t,ledger.RequireStateV2(migrated))
    next,e:=ledger.VerifyBlockSettlement(migrated);require.NoError(t,e)

@@ -60,12 +60,30 @@ func verifyEVMReceiptProofProfile(genesis []byte,pin,expectedTx,chain string,p E
  if len(genesis)==0||len(genesis)>64*1024*1024||pin!=hex.EncodeToString(digest[:])||p.GenesisSHA256!=pin||p.Schema!="inpinity.evm-candidate-proof.v1"{return out,fmt.Errorf("EVM proof genesis pin")}
  hash,e:=hex.DecodeString(expectedTx)
  if e!=nil||len(hash)!=32||hex.EncodeToString(hash)!=expectedTx||bytes.Equal(hash,make([]byte,32)){return out,fmt.Errorf("EVM proof transaction pin")}
- doc,e:=cmttypes.GenesisDocFromJSON(genesis);if e!=nil{return out,e}
- if doc.ChainID!=chain||doc.InitialHeight!=1||len(doc.Validators)!=4{return out,fmt.Errorf("EVM fixed four-validator genesis required")}
+ h,next,e:=verifyFixedEVMHeaderPair(genesis,chain,p.First,p.Following);if e!=nil{return out,e}
+ key:=append([]byte{4},hash...)
+ if !bytes.Equal(p.Key,key){return out,fmt.Errorf("EVM receipt key")}
+ if e=VerifyEVMFixtureMembership(next.AppHash,EVMReceiptFixtureStore,key,p.Value,p.Proof);e!=nil{return out,e}
+ r,e:=monetary.DecodeEVMReceipt(p.Value);if e!=nil{return out,e}
+ if r.TxHash!=expectedTx||r.ChainID!=chain||r.Height!=h.Height{return out,fmt.Errorf("EVM receipt identity mismatch")}
+ var tx cmttypes.TxProof
+ if len(p.EnvelopeProof)==0||len(p.EnvelopeProof)>128*1024{return out,fmt.Errorf("EVM envelope proof size")}
+ if e=cmtjson.Unmarshal(p.EnvelopeProof,&tx);e!=nil{return out,e}
+ if len(tx.Data)==0||len(tx.Data)>65536||tx.Proof.Index!=int64(r.TxIndex)||hex.EncodeToString(tx.Data.Hash())!=r.EnvelopeHash{return out,fmt.Errorf("EVM envelope binding")}
+ if e=tx.Validate(h.DataHash);e!=nil{return out,e}
+ return EVMReceiptVerified{Schema:"inpinity.evm-candidate-verified.v1",GenesisSHA256:pin,BlockHash:hex.EncodeToString(h.Hash()),FollowingBlockHash:hex.EncodeToString(next.Hash()),AppHash:hex.EncodeToString(next.AppHash),Receipt:r,ReceiptMembershipVerified:true,EnvelopeInclusionVerified:true,FixedGenesisQuorumVerified:true},nil
+}
+
+// Caller must authenticate the bounded Genesis bytes against an external pin
+// before invoking this shared fixed-set verifier.
+func verifyFixedEVMHeaderPair(genesis []byte,chain string,first,following json.RawMessage)(cmttypes.SignedHeader,cmttypes.SignedHeader,error){
+ var empty cmttypes.SignedHeader
+ doc,e:=cmttypes.GenesisDocFromJSON(genesis);if e!=nil{return empty,empty,e}
+ if doc.ChainID!=chain||doc.InitialHeight!=1||len(doc.Validators)!=4{return empty,empty,fmt.Errorf("EVM fixed four-validator genesis required")}
  vals:=[]*cmttypes.Validator{}
  seen:=map[string]bool{}
  for _,v:=range doc.Validators{
-  if v.PubKey==nil||v.Power!=1||!bytes.Equal(v.Address,v.PubKey.Address())||seen[string(v.Address)]{return out,fmt.Errorf("EVM genesis validator identity")}
+  if v.PubKey==nil||v.Power!=1||!bytes.Equal(v.Address,v.PubKey.Address())||seen[string(v.Address)]{return empty,empty,fmt.Errorf("EVM genesis validator identity")}
   seen[string(v.Address)]=true;vals=append(vals,cmttypes.NewValidator(v.PubKey,1))
  }
  set:=cmttypes.NewValidatorSet(vals)
@@ -77,18 +95,8 @@ func verifyEVMReceiptProofProfile(genesis []byte,pin,expectedTx,chain string,p E
   if !bytes.Equal(h.ValidatorsHash,set.Hash())||!bytes.Equal(h.NextValidatorsHash,set.Hash())||!bytes.Equal(h.Hash(),h.Commit.BlockID.Hash){return h,fmt.Errorf("EVM validator set mismatch")}
   return h,set.VerifyCommit(doc.ChainID,h.Commit.BlockID,h.Height,h.Commit)
  }
- h,e:=decode(p.First);if e!=nil{return out,e}
- next,e:=decode(p.Following);if e!=nil{return out,e}
- if h.Height<2||h.Height==int64(1<<63-1)||next.Height!=h.Height+1||!next.LastBlockID.Equals(h.Commit.BlockID)||!bytes.Equal(next.LastCommitHash,h.Commit.Hash())||!next.Time.After(h.Time)||len(next.AppHash)!=32{return out,fmt.Errorf("EVM adjacent header linkage")}
- key:=append([]byte{4},hash...)
- if !bytes.Equal(p.Key,key){return out,fmt.Errorf("EVM receipt key")}
- if e=VerifyEVMFixtureMembership(next.AppHash,EVMReceiptFixtureStore,key,p.Value,p.Proof);e!=nil{return out,e}
- r,e:=monetary.DecodeEVMReceipt(p.Value);if e!=nil{return out,e}
- if r.TxHash!=expectedTx||r.ChainID!=doc.ChainID||r.Height!=h.Height{return out,fmt.Errorf("EVM receipt identity mismatch")}
- var tx cmttypes.TxProof
- if len(p.EnvelopeProof)==0||len(p.EnvelopeProof)>128*1024{return out,fmt.Errorf("EVM envelope proof size")}
- if e=cmtjson.Unmarshal(p.EnvelopeProof,&tx);e!=nil{return out,e}
- if len(tx.Data)==0||len(tx.Data)>65536||tx.Proof.Index!=int64(r.TxIndex)||hex.EncodeToString(tx.Data.Hash())!=r.EnvelopeHash{return out,fmt.Errorf("EVM envelope binding")}
- if e=tx.Validate(h.DataHash);e!=nil{return out,e}
- return EVMReceiptVerified{Schema:"inpinity.evm-candidate-verified.v1",GenesisSHA256:pin,BlockHash:hex.EncodeToString(h.Hash()),FollowingBlockHash:hex.EncodeToString(next.Hash()),AppHash:hex.EncodeToString(next.AppHash),Receipt:r,ReceiptMembershipVerified:true,EnvelopeInclusionVerified:true,FixedGenesisQuorumVerified:true},nil
+ h,e:=decode(first);if e!=nil{return empty,empty,e}
+ next,e:=decode(following);if e!=nil{return empty,empty,e}
+ if h.Height<2||h.Height==int64(1<<63-1)||next.Height!=h.Height+1||!next.LastBlockID.Equals(h.Commit.BlockID)||!bytes.Equal(next.LastCommitHash,h.Commit.Hash())||!next.Time.After(h.Time)||len(next.AppHash)!=32{return empty,empty,fmt.Errorf("EVM adjacent header linkage")}
+ return h,next,nil
 }

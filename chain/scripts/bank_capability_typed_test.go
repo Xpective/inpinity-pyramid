@@ -22,6 +22,8 @@ func TestTypedCapabilityInventory(t *testing.T){
  if !reflect.DeepEqual(got,want){t.Fatal(rows)}
  if rows[1].Receiver!="example.test/chain/x/bank.Port"{t.Fatal(rows[1])}
  again,e:=typedInventory(root);if e!=nil||!reflect.DeepEqual(rows,again){t.Fatal("nondeterministic",e)}
+ alias:=filepath.Join(t.TempDir(),"alias");if e=os.Symlink(root,alias);e!=nil{t.Fatal(e)}
+ aliased,e:=typedInventory(alias);if e!=nil||!reflect.DeepEqual(rows,aliased){t.Fatal("alias inventory mismatch",e)}
  write("offchain/o.go","package offchain\nvar _ = missing\n")
  if _,e=typedInventory(root);e==nil{t.Fatal("accepted broken package")}
 }
@@ -47,4 +49,19 @@ func TestCapabilityFingerprintDrift(t *testing.T){
  if pin==capabilityFingerprint(groupCapabilities([]typedSite{a,a})){t.Fatal("count drift not detected")}
  if pin==capabilityFingerprint(groupCapabilities(nil)){t.Fatal("removal not detected")}
  if capabilityFingerprint(groupCapabilities([]typedSite{a,b}))!=capabilityFingerprint(groupCapabilities([]typedSite{b,a})){t.Fatal("order drift")}
+}
+
+func TestCanonicalReviewSource(t *testing.T){
+ parent:=t.TempDir();real:=filepath.Join(parent,"real");if e:=os.MkdirAll(filepath.Join(real,"app"),0700);e!=nil{t.Fatal(e)}
+ file:=filepath.Join(real,"app","a.go");if e:=os.WriteFile(file,[]byte("package app\n"),0600);e!=nil{t.Fatal(e)}
+ alias:=filepath.Join(parent,"alias");if e:=os.Symlink(real,alias);e!=nil{t.Fatal(e)}
+ root,e:=canonicalReviewRoot(alias);if e!=nil{t.Fatal(e)}
+ for _,dir:=range []string{filepath.Join(root,"app"),filepath.Join(alias,"app")}{p,e:=canonicalReviewSource(root,dir,"a.go");if e!=nil||p!=filepath.Join(root,"app","a.go"){t.Fatal(p,e)}}
+ outside:=filepath.Join(parent,"outside");if e=os.Mkdir(outside,0700);e!=nil{t.Fatal(e)}
+ if _,e=canonicalReviewSource(root,outside,"a.go");e==nil{t.Fatal("outside directory accepted")}
+ if _,e=canonicalReviewSource(root,filepath.Join(root,"app"),"../a.go");e==nil{t.Fatal("traversal accepted")}
+ if e=os.Symlink(file,filepath.Join(root,"app","link.go"));e!=nil{t.Fatal(e)}
+ if _,e=canonicalReviewSource(root,filepath.Join(root,"app"),"link.go");e==nil{t.Fatal("source symlink accepted")}
+ if e=os.Symlink(filepath.Join(root,"app"),filepath.Join(root,"nested"));e!=nil{t.Fatal(e)}
+ if _,e=canonicalReviewSource(root,filepath.Join(root,"nested"),"a.go");e==nil{t.Fatal("directory symlink accepted")}
 }
