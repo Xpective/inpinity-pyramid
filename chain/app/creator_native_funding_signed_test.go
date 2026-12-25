@@ -433,6 +433,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  // Compare real committed BankKeeper inventories and all Citizen
  // liabilities across signed Creator transactions. The digest covers
  // this selected owner's escrow history, not the entire Creator store.
+ var principalWindow principalWindowFixture
  captureCustody:=func()(monetary.NativeCheckpointReview,string){
   t.Helper()
   ctx:=view()
@@ -462,6 +463,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
    _,err=deposits.ReviewEconomicCustody(ctx,id,inventory,reports,state.ModuleStateHash,alteredPin)
    require.ErrorContains(t,err,"Citizen claim differs from keeper")
   }
+  if id.StateHeight>=25{principalWindow.capture(point,digest,ctx.BlockTime().Unix())}
   return point,digest
  }
  who:=hex.EncodeToString(owner)
@@ -480,7 +482,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  require.ErrorContains(t,monetary.ReviewNativeCustodyCoverage(short,lockedPoint.State.Claims),"combined custody underfunded")
  matureAt:=last.Add(time.Duration(lock.Year)*time.Second)
  shift=time.Duration(lock.Year)*time.Second-2*time.Second
- denyCitizen(26,nova);require.Equal(t,matureAt.Add(-time.Second),last)
+ denyCitizen(26,nova);captureCustody();require.Equal(t,matureAt.Add(-time.Second),last)
  checkCitizen(true,1);absent(novaIntent)
  signedNova:=tx(nova)
  success(27,signedNova);require.Equal(t,matureAt,last);checkCitizen(true,2)
@@ -514,19 +516,21 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  require.NoError(t,monetary.ReviewNativePrincipalStep(rolledBack,refunded,rollbackPin,refundPin,obligation,-1))
  require.Error(t,monetary.ReviewNativePrincipalStep(priorFailure,refunded,priorFailurePin,refundPin,obligation,-1))
  t.Log("Committed Citizen custody reconciled across signed lock, failed refund-plus-launch and refund")
- denyCitizen(30,orbit);checkCitizen(false,2);absent(orbitIntent)
+ denyCitizen(30,orbit);captureCustody();checkCitizen(false,2);absent(orbitIntent)
  require.NoError(t,reviewBank.audit(view(),refundHead))
  relockTx:=tx(deposit)
  success(31,relockTx);checkCitizen(true,2)
  relocked,_:=captureCustody()
  relockHead:=checkReviewSend(t,reviewBank,view(),refundHead,relockTx,"citizen",lockMove,refunded.State.Bank,relocked.State.Bank)
  denyCitizen(32,orbit);checkCitizen(true,2);absent(orbitIntent)
+ captureCustody();principalWindow.verify(t,a,owner,peer)
  // Restart with the new lock still immature. Neither the old mature
  // history nor two historical registrations grants a third launch.
  multiImage:=recoveryImage(t,finalDB)
  multiDB,e:=restoreImage(multiImage,sha256.Sum256(multiImage));require.NoError(t,e)
  a,claims,tokens,deposits=open(multiDB)
  require.EqualValues(t,32,a.LastBlockHeight());checkCitizen(true,2)
+ principalWindow.verify(t,a,owner,peer)
  require.NoError(t,reviewBank.audit(view(),relockHead))
  require.Error(t,reviewBank.audit(view(),refundHead))
  damagedReview,_:=view().CacheContext()
