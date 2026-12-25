@@ -65,7 +65,12 @@ func bindCandidateDelivery(a *App,k escrow.Keeper,key *storetypes.KVStoreKey)(fi
 }
 
 func deliverCandidateEVM(a *App,k escrow.Keeper,key *storetypes.KVStoreKey,ctx sdk.Context,relay sdk.AccAddress,encoded string)error{
- if ctx.ChainID()!=restoreChain||ctx.ExecMode()!=sdk.ExecModeFinalize||len(encoded)==0||len(encoded)>8192||evmFixtureProtection(a,ctx,relay)!=""{return fmt.Errorf("candidate delivery scope")}
+ if a==nil||a.nativeRelease!=nil{return fmt.Errorf("ordinary candidate scope")}
+ return deliverCandidateEVMProfile(a,k,key,ctx,relay,encoded)
+}
+
+func deliverCandidateEVMProfile(a *App,k escrow.Keeper,key *storetypes.KVStoreKey,ctx sdk.Context,relay sdk.AccAddress,encoded string)error{
+ if !evmFixtureChain(a,ctx)||ctx.ExecMode()!=sdk.ExecModeFinalize||len(encoded)==0||len(encoded)>8192||evmFixtureProtection(a,ctx,relay)!=""{return fmt.Errorf("candidate delivery scope")}
  raw,e:=hex.DecodeString(encoded);if e!=nil||hex.EncodeToString(raw)!=encoded{return fmt.Errorf("candidate canonical envelope")}
  var tx ethtypes.Transaction
  if e=tx.UnmarshalBinary(raw);e!=nil{return e}
@@ -98,6 +103,9 @@ func deliverCandidateEVM(a *App,k escrow.Keeper,key *storetypes.KVStoreKey,ctx s
   if reverted{r.Status="reverted"}
  }
  code,slot,e:=readCandidateContract(cache,key,addr);if e!=nil{return e}
+ // The existing receipt schema describes one slot only. Never expose a
+ // two-slot deployment/call under an incomplete signed receipt.
+ if candidateMultiCode(code){return fmt.Errorf("candidate receipt requires single-slot code")}
  r.Contract=hex.EncodeToString(addr.Bytes());r.CodeHash=hex.EncodeToString(crypto.Keccak256(code))
  r.SlotBefore=hex.EncodeToString(previous.Bytes());r.SlotAfter=hex.EncodeToString(slot.Bytes())
  gasAfter,e:=readCandidateBlockGas(cache,key);if e!=nil{return e}

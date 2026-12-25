@@ -42,7 +42,7 @@ cp go.sum "$out/candidate.go.sum"
 sha256sum go.mod go.sum > "$out/candidate-module-pins.sha256"
 go build -mod=readonly -trimpath -o "$scratch/chaind" ./cmd/chaind
 go version -m "$scratch/chaind" > "$out/candidate-daemon-build.txt"
-INPINITY_EVM_NETWORK_ARTIFACT_DIR="$out/network" go test -mod=readonly -tags=inpinity_evm_candidate,native_network_review -count=1 -timeout 10m -v -run '^TestNativeEVM(BuildCandidate|StoredContractCandidate|StoredContractRecovery|ConsensusDeliveryCandidate|MonetarySnapshotCandidate|NestedJournalCandidate|PersistentJournalCandidate|ReadPrecompileCandidate|FourProcessNetwork)$' ./app | tee "$out/candidate-test.log"
+INPINITY_EVM_NETWORK_ARTIFACT_DIR="$out/network" go test -mod=readonly -tags=inpinity_evm_candidate,native_network_review -count=1 -timeout 10m -v -run '^TestNativeEVM(BuildCandidate|StoredContractCandidate|StoredContractRecovery|ConsensusDeliveryCandidate|MonetarySnapshotCandidate|NestedJournalCandidate|PersistentJournalCandidate|ReadPrecompileCandidate|MonetaryDeliveryCandidate|FourProcessNetwork)$' ./app | tee "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMBuildCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMStoredContractCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMStoredContractRecovery (' "$out/candidate-test.log"
@@ -50,13 +50,15 @@ grep -Fq -- '--- PASS: TestNativeEVMConsensusDeliveryCandidate (' "$out/candidat
 grep -Fq -- '--- PASS: TestNativeEVMNestedJournalCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMPersistentJournalCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMReadPrecompileCandidate (' "$out/candidate-test.log"
+grep -Fq -- '--- PASS: TestNativeEVMMonetaryDeliveryCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMMonetarySnapshotCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMFourProcessNetwork (' "$out/candidate-test.log"
 # The ordinary read-only verifier, without candidate build tags, must
 # independently recheck the archived signed proof. No private keys copied.
 go build -mod=readonly -trimpath -o "$scratch/checkpointverify" ./cmd/checkpointverify
-"$scratch/checkpointverify" --evm-candidate-receipt "$out/network/genesis.json" "$(cat "$out/network/genesis.sha256")" "$(cat "$out/network/transaction.hash")" < "$out/network/receipt-proof.json" > "$out/network/receipt-cli-verified.json"
-python3 - "$out/network" <<'PY'
+for proof_dir in "$out/network" "$out/network/after-restarts"; do
+  "$scratch/checkpointverify" --evm-candidate-receipt "$proof_dir/genesis.json" "$(cat "$proof_dir/genesis.sha256")" "$(cat "$proof_dir/transaction.hash")" < "$proof_dir/receipt-proof.json" > "$proof_dir/receipt-cli-verified.json"
+  python3 - "$proof_dir" <<'PY'
 import json,sys
 from pathlib import Path
 p=Path(sys.argv[1])
@@ -65,6 +67,22 @@ b=json.loads((p/"receipt-cli-verified.json").read_text())
 assert a==b
 assert all(b[k] is True for k in ("ReceiptMembershipVerified","EnvelopeInclusionVerified","FixedGenesisQuorumVerified"))
 assert b["IndependentOperatorsAuthenticated"] is False and b["ProductionAuthorized"] is False
+PY
+done
+python3 - "$out/network" <<'PY'
+import json,sys
+from pathlib import Path
+p=Path(sys.argv[1])
+old=json.loads((p/"receipt-cli-verified.json").read_text())
+new=json.loads((p/"after-restarts"/"receipt-cli-verified.json").read_text())
+assert old["GenesisSHA256"]==new["GenesisSHA256"]
+assert old["Receipt"]["Contract"]==new["Receipt"]["Contract"]
+assert old["Receipt"]["CodeHash"]==new["Receipt"]["CodeHash"]
+assert old["Receipt"]["SlotAfter"]==new["Receipt"]["SlotAfter"]
+assert old["Receipt"]["Nonce"]+2==new["Receipt"]["Nonce"]
+assert old["Receipt"]["Height"]<new["Receipt"]["Height"]
+assert old["Receipt"]["TxHash"]!=new["Receipt"]["TxHash"]
+assert old["AppHash"]!=new["AppHash"]
 PY
 # Run the existing scheduled SDK migration with two actual EVM-linked
 # test binaries. The SDK-only path remains available without the VM.

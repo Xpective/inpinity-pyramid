@@ -21,6 +21,7 @@ on:
       - 'chain/app/evm_native_delivery_test.go'
       - 'chain/app/evm_native_network_test.go'
       - 'chain/app/evm_native_monetary_snapshot_test.go'
+      - 'chain/app/evm_native_monetary_delivery_test.go'
       - 'chain/app/evm_native_journal_test.go'
       - 'chain/app/evm_native_precompile_test.go'
       - 'chain/app/p0_migration_*test.go'

@@ -342,7 +342,7 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
  h,txHash,txRaw:=send(&addr,nil,nonce+1)
  var chosen money.EVMReceiptProof
  var verified money.EVMReceiptVerified
- observe:=func(i int)(money.EVMReceiptProof,money.EVMReceiptVerified){
+ observe:=func(i int,h int64,txHash string,txRaw []byte,expectedNonce uint64)(money.EVMReceiptProof,money.EVMReceiptVerified){
   t.Helper();wait(i,h+2);rpc:=children[i].rpc
   first,e:=rpc.Commit(ctx,&h);require.NoError(t,e);require.True(t,first.CanonicalCommit)
   nextHeight:=h+1;next,e:=rpc.Commit(ctx,&nextHeight);require.NoError(t,e);require.True(t,next.CanonicalCommit)
@@ -355,7 +355,7 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
   query,e:=rpc.ABCIQueryWithOptions(ctx,"/store/"+money.EVMReceiptFixtureStore+"/key",append([]byte{4},hash...),cmtclient.ABCIQueryOptions{Height:h,Prove:true});require.NoError(t,e);q:=query.Response;require.Zero(t,q.Code,q.Log);require.Equal(t,h,q.Height)
   proof:=money.EVMReceiptProof{Schema:"inpinity.evm-candidate-proof.v1",GenesisSHA256:spec.Network.GenesisPin,First:firstRaw,Following:nextRaw,EnvelopeProof:txProof,Key:q.Key,Value:q.Value,Proof:q.ProofOps}
   v,e:=money.VerifyEVMReceiptProof(genesis,spec.Network.GenesisPin,txHash,proof);require.NoError(t,e)
-  require.Equal(t,"success",v.Receipt.Status);require.Equal(t,nonce+1,v.Receipt.Nonce);require.Equal(t,hex.EncodeToString(addr.Bytes()),v.Receipt.Contract)
+  require.Equal(t,"success",v.Receipt.Status);require.Equal(t,expectedNonce,v.Receipt.Nonce);require.Equal(t,hex.EncodeToString(addr.Bytes()),v.Receipt.Contract)
   require.Equal(t,hex.EncodeToString(common.BytesToHash([]byte{42}).Bytes()),v.Receipt.SlotAfter)
   slotKey:=candidateContractKey(2,addr)
   slot,e:=rpc.ABCIQueryWithOptions(ctx,"/store/"+money.EVMReceiptFixtureStore+"/key",slotKey,cmtclient.ABCIQueryOptions{Height:h,Prove:true});require.NoError(t,e);require.Zero(t,slot.Response.Code,slot.Response.Log);require.Equal(t,slotKey,slot.Response.Key)
@@ -364,7 +364,7 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
   return proof,v
  }
  for i:=0;i<4;i++{
-  proof,v:=observe(i)
+  proof,v:=observe(i,h,txHash,txRaw,nonce+1)
   if i==0{chosen,verified=proof,v}else{require.Equal(t,verified,v)}
  }
  bad:=chosen;bad.Value=bytes.Clone(chosen.Value);bad.Value[0]^=1
@@ -376,19 +376,54 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
  _,e=money.VerifyEVMReceiptProof(genesis,wrongPin,txHash,chosen);require.Error(t,e)
  wrongTx:="0"+txHash[1:];if wrongTx==txHash{wrongTx="1"+wrongTx[1:]}
  _,e=money.VerifyEVMReceiptProof(genesis,spec.Network.GenesisPin,wrongTx,chosen);require.Error(t,e)
+ // New signed execution under the remaining three-validator quorum.
+ // Rejoin the stopped node from its own untouched consensus home,
+ // then roll the other three. This is same-binary recovery, not an
+ // upgrade handler or a production validator replacement.
  stop(children[3]);require.False(t,t.Failed())
- status,e:=children[0].rpc.Status(ctx);require.NoError(t,e)
- advanced:=status.SyncInfo.LatestBlockHeight+2
- wait(0,advanced)
+ offlineHeight,offlineHash,offlineRaw:=send(&addr,nil,nonce+2)
+ require.Greater(t,offlineHeight,h)
+ _,offlineVerified:=observe(0,offlineHeight,offlineHash,offlineRaw,nonce+2)
+ for i:=1;i<3;i++{_,v:=observe(i,offlineHeight,offlineHash,offlineRaw,nonce+2);require.Equal(t,offlineVerified,v)}
  start(3,true)
- _,after:=observe(3);require.Equal(t,verified,after)
- wait(3,advanced)
+ _,after:=observe(3,h,txHash,txRaw,nonce+1);require.Equal(t,verified,after)
+ _,after=observe(3,offlineHeight,offlineHash,offlineRaw,nonce+2);require.Equal(t,offlineVerified,after)
+ wait(3,offlineHeight+2)
+ for i:=0;i<3;i++{
+  stop(children[i]);require.False(t,t.Failed())
+  healthy:=(i+1)%4
+  status,e:=children[healthy].rpc.Status(ctx);require.NoError(t,e)
+  advanced:=status.SyncInfo.LatestBlockHeight+2
+  wait(healthy,advanced)
+  start(i,true)
+  wait(i,advanced)
+  _,again:=observe(i,offlineHeight,offlineHash,offlineRaw,nonce+2);require.Equal(t,offlineVerified,again)
+ }
+ require.Equal(t,nonce+3,account(sender).GetSequence())
+ finalHeight,finalHash,finalRaw:=send(&addr,nil,nonce+3)
+ require.Greater(t,finalHeight,offlineHeight)
+ finalProof,finalVerified:=observe(0,finalHeight,finalHash,finalRaw,nonce+3)
+ for i:=0;i<4;i++{
+  _,old:=observe(i,h,txHash,txRaw,nonce+1);require.Equal(t,verified,old)
+  _,mid:=observe(i,offlineHeight,offlineHash,offlineRaw,nonce+2);require.Equal(t,offlineVerified,mid)
+  _,last:=observe(i,finalHeight,finalHash,finalRaw,nonce+3);require.Equal(t,finalVerified,last)
+ }
+ require.Equal(t,nonce+4,account(sender).GetSequence())
+ require.NotEqual(t,verified.BlockHash,finalVerified.BlockHash)
+ require.NotEqual(t,verified.AppHash,finalVerified.AppHash)
+ t.Log("EVM receipt continuity: signed call under three-validator quorum and after all four same-binary restarts")
  if out:=os.Getenv("INPINITY_EVM_NETWORK_ARTIFACT_DIR");out!=""{
   require.NoError(t,os.MkdirAll(out,0700))
   proof,e:=json.Marshal(chosen);require.NoError(t,e)
   result,e:=json.Marshal(verified);require.NoError(t,e)
   for name,raw:=range map[string][]byte{"genesis.json":genesis,"receipt-proof.json":proof,"receipt-verified.json":result,"genesis.sha256":[]byte(spec.Network.GenesisPin+"\n"),"transaction.hash":[]byte(txHash+"\n")}{
    require.NoError(t,localExclusive(filepath.Join(out,name),raw))
+  }
+  post:=filepath.Join(out,"after-restarts");require.NoError(t,os.Mkdir(post,0700))
+  proof,e=json.Marshal(finalProof);require.NoError(t,e)
+  result,e=json.Marshal(finalVerified);require.NoError(t,e)
+  for name,raw:=range map[string][]byte{"genesis.json":genesis,"receipt-proof.json":proof,"receipt-verified.json":result,"genesis.sha256":[]byte(spec.Network.GenesisPin+"\n"),"transaction.hash":[]byte(finalHash+"\n")}{
+   require.NoError(t,localExclusive(filepath.Join(post,name),raw))
   }
  }
 }
