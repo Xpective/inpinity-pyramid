@@ -87,6 +87,24 @@ func (b evmFixtureRedirectBank) SendCoins(ctx context.Context, from, to sdk.AccA
 	return b.NativeBank.SendCoins(ctx, from, b.recipient, coins)
 }
 
+// Inject a failure only after both SDK bank writes have succeeded in the
+// unpublished cache. The parent must not retain the first or second write.
+type evmFixtureLateFaultBank struct {
+	escrow.NativeBank
+	calls int
+}
+
+func (b *evmFixtureLateFaultBank) SendCoins(ctx context.Context, from, to sdk.AccAddress, coins sdk.Coins) error {
+	if err := b.NativeBank.SendCoins(ctx, from, to, coins); err != nil {
+		return err
+	}
+	b.calls++
+	if b.calls == 2 {
+		return fmt.Errorf("injected late EVM fixture fault")
+	}
+	return nil
+}
+
 // Exercise the real SDK bank while the Citizen principal is locked. All
 // changes remain in the existing disposable test cache.
 func checkEVMFixtureBalances(t *testing.T, a *App, ctx sdk.Context, owner, peer, vault sdk.AccAddress) {
@@ -116,6 +134,25 @@ func checkEVMFixtureBalances(t *testing.T, a *App, ctx sdk.Context, owner, peer,
 		require.Error(t, applyEVMFixtureBalances(a, ctx, a.BankKeeper, bad))
 	}
 	require.Error(t, applyEVMFixtureBalances(a, ctx, nativeCitizenFaultBank{a.BankKeeper}, targets))
+	// Require two successful raw transfers before injecting a late error.
+	// Also observe AuthKeeper: a newly funded account must not survive.
+	receiver := sdk.AccAddress([]byte("evm-fixture-receiver"))
+	require.Len(t, receiver, 20)
+	require.NotEqual(t, owner, receiver)
+	require.NotEqual(t, peer, receiver)
+	receiverBefore := balance(ctx, receiver)
+	accountBefore := a.AuthKeeper.GetAccount(ctx, receiver)
+	require.True(t, o.Amount.GT(sdkmath.NewInt(3)))
+	late := &evmFixtureLateFaultBank{NativeBank: a.BankKeeper}
+	lateTargets := []evmFixtureTarget{
+		{owner, o.Amount.SubRaw(3).String()},
+		{peer, p.Amount.AddRaw(1).String()},
+		{receiver, receiverBefore.Amount.AddRaw(2).String()},
+	}
+	require.Error(t, applyEVMFixtureBalances(a, ctx, late, lateTargets))
+	require.Equal(t, 2, late.calls)
+	require.Equal(t, receiverBefore, balance(ctx, receiver))
+	require.Equal(t, accountBefore, a.AuthKeeper.GetAccount(ctx, receiver))
 	// Redirect a debit back to its sender instead of the expected recipient.
 	// Even if this bank operation succeeds, the expected final balances fail.
 	require.Error(t, applyEVMFixtureBalances(a, ctx, evmFixtureRedirectBank{a.BankKeeper, owner}, targets))
