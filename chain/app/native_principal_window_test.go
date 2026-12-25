@@ -145,6 +145,13 @@ func verifyPrincipalCycleSegments(t *testing.T, owner sdk.AccAddress, anchors []
 				require.Error(t,monetary.VerifyNativeClaimOpeningLink(before,after,startPin,endPin,entry,active,keeperCycles[0],pin,link))
 				altered:=link;altered.JournalCycle=keeperCycles[0]
 				require.Error(t,monetary.VerifyNativeClaimOpeningLink(before,after,startPin,endPin,entry,active,keeperCycles[i],pin,altered))
+				reg:=monetary.NativeEconomicRegistryReview{CheckpointPin:endPin,Links:map[string]monetary.NativeClaimOccurrenceLink{claim.ID:link}}
+				keeperIDs,journalIDs:=map[string]string{claim.ID:keeperCycles[i]},map[string]string{claim.ID:cycle}
+				regPin,err:=monetary.NativeEconomicRegistryPin(reg,after,endPin,keeperIDs,journalIDs);require.NoError(t,err)
+				regPath:=filepath.Join(dir,"opening-registry.json")
+				require.NoError(t,monetary.SaveNativeEconomicRegistry(regPath,reg,after,endPin,regPin,keeperIDs,journalIDs))
+				restored,err:=monetary.OpenNativeEconomicRegistry(regPath,after,endPin,regPin,keeperIDs,journalIDs);require.NoError(t,err)
+				require.Equal(t,reg,restored)
 			}
 		}
 		path:=filepath.Join(dir,anchors[i].Identity.AppHash+".json")

@@ -36,7 +36,8 @@ func ComposeNativeCustodyReview(bank EVMNativeSnapshot, expected NativeCheckpoin
 // NativeCustodyReviewIndex is a private in-memory diagnostic, initialized
 // from a complete inventory and fixed claims. It cannot authenticate an
 // observation or discover omitted writes. It is not safe for concurrent
-// use. No mint/burn, claim changes or production authority are supported.
+// use. Explicit claim and supply transitions are reviewed separately; no
+// consensus write or production authority is supported.
 type NativeCustodyReviewIndex struct {
  supply string
  balances map[string]*big.Int

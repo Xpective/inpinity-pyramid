@@ -38,6 +38,7 @@ func recoverNativeInvariantSegments(anchors []NativeSegmentAnchor, ends []Native
 	}
 	var index *NativeCustodyReviewIndex
 	cycles := seed
+	supplySources := map[string]bool{}
 	for i, a := range anchors {
 		if a.Start.ChainID != a.End.ChainID || a.Start.GenesisHash != a.End.GenesisHash ||
 			a.End.StateHeight < 2 || a.Start.StateHeight != a.End.StateHeight-1 ||
@@ -54,6 +55,13 @@ func recoverNativeInvariantSegments(anchors []NativeSegmentAnchor, ends []Native
 		journal, err := readNativeInvariantJournal(a.Path)
 		if err != nil {
 			return nil, nil, fmt.Errorf("invariant segment %d: archive: %w", i, err)
+		}
+		for _, entry := range journal.Entries {
+			if entry.SupplyChange != nil {
+				p := entry.SupplyChange.SourcePin
+				if supplySources[p] {return nil,nil,fmt.Errorf("repeated supply evidence across segments")}
+				supplySources[p]=true
+			}
 		}
 		if !carry {
 			for _, entry := range journal.Entries {

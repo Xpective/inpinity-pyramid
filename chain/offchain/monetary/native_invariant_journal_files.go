@@ -30,7 +30,11 @@ func SaveNativeInvariantJournalWithCycles(path string,j NativeInvariantJournal,i
 
 func persistNativeInvariantJournal(path string,j NativeInvariantJournal)error{
  raw,e:=json.Marshal(j);if e!=nil{return e}
- if len(raw)>NativeInvariantJournalBytes{return fmt.Errorf("invariant archive size")}
+ return persistNativeReviewBytes(path,raw)
+}
+
+func persistNativeReviewBytes(path string,raw []byte)error{
+ if len(raw)==0||len(raw)>NativeInvariantJournalBytes{return fmt.Errorf("invariant archive size")}
  dir:=filepath.Dir(path)
  info,e:=os.Lstat(dir);if e!=nil{return e}
  if !info.IsDir()||info.Mode().Perm()&0077!=0{return fmt.Errorf("private invariant directory required")}
@@ -57,6 +61,14 @@ func OpenNativeInvariantJournalWithCycles(path string,identity NativeCheckpointI
 }
 
 func readNativeInvariantJournal(path string)(*NativeInvariantJournal,error){
+ raw,e:=readNativeReviewBytes(path);if e!=nil{return nil,e}
+ var j NativeInvariantJournal
+ if e=json.Unmarshal(raw,&j);e!=nil{return nil,e}
+ canonical,e:=json.Marshal(j);if e!=nil||!bytes.Equal(raw,canonical){return nil,fmt.Errorf("noncanonical invariant archive")}
+ return &j,nil
+}
+
+func readNativeReviewBytes(path string)([]byte,error){
  dir,e:=os.Lstat(filepath.Dir(path));if e!=nil{return nil,e}
  if !dir.IsDir()||dir.Mode().Perm()&0077!=0{return nil,fmt.Errorf("private invariant directory required")}
  info,e:=os.Lstat(path);if e!=nil{return nil,e}
@@ -66,8 +78,5 @@ func readNativeInvariantJournal(path string)(*NativeInvariantJournal,error){
  if !os.SameFile(info,actual)||!actual.Mode().IsRegular()||actual.Mode().Perm()&0077!=0{return nil,fmt.Errorf("invariant archive changed")}
  raw,e:=io.ReadAll(io.LimitReader(f,NativeInvariantJournalBytes+1));if e!=nil{return nil,e}
  if len(raw)>NativeInvariantJournalBytes||int64(len(raw))!=info.Size(){return nil,fmt.Errorf("invariant archive size")}
- var j NativeInvariantJournal
- if e=json.Unmarshal(raw,&j);e!=nil{return nil,e}
- canonical,e:=json.Marshal(j);if e!=nil||!bytes.Equal(raw,canonical){return nil,fmt.Errorf("noncanonical invariant archive")}
- return &j,nil
+ return raw,nil
 }

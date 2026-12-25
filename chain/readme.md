@@ -233,3 +233,6 @@ Produktions-Genesis Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore, u
 
 
 > **25.12.2026 — Custody-Teilstand:** Combined positive Citizen/Rarity test, explicit keeper/journal opening links and Rarity reserve/expiry replay authored. No gate/score promotion. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-25--combined-positive-custody-occurrence-links-and-rarity-entitlement-transitions).
+
+
+> **25.12.2026 — Custody-Teilstand:** Supply delta/counter review, immutable active occurrence-link recovery and conservative funded-vault coverage authored; exact CI and actual additional owning-source adapters pending. No gate/score promotion. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-25--supply-transition-review-durable-active-provenance-and-backed-vault-classification).

@@ -17,6 +17,7 @@ type NativeInvariantEntry struct {
  Transfers []EVMNativeTransfer
  Observed map[string]string
  Claim *NativeInvariantClaimChange `json:",omitempty"`
+ SupplyChange *NativeSupplyChange `json:",omitempty"`
 }
 type NativeInvariantJournal struct {
  Initial NativeCheckpointReview
@@ -28,7 +29,12 @@ type NativeInvariantJournal struct {
 func NativeInvariantEntryPin(e NativeInvariantEntry)(string,error){
  if e.Sequence==0||!validCheckpointHash(e.Previous)||len(e.Transfers)>4096||len(e.Observed)>8192{return "",fmt.Errorf("invariant entry scope")}
  if _,err:=evmNativeInt(e.Supply);err!=nil{return "",err}
- if e.Claim==nil&&len(e.Transfers)==0{return "",fmt.Errorf("empty invariant entry")}
+ if e.Claim==nil&&e.SupplyChange==nil&&len(e.Transfers)==0{return "",fmt.Errorf("empty invariant entry")}
+ if e.SupplyChange!=nil{
+  if e.Claim!=nil||len(e.Transfers)!=0||len(e.Observed)!=1{return "",fmt.Errorf("supply entry scope")}
+  if err:=validateNativeSupplyChange(*e.SupplyChange);err!=nil{return "",err}
+  if _,ok:=e.Observed[e.SupplyChange.Account];!ok{return "",fmt.Errorf("missing supply observation")}
+ }
  if err:=validateNativeInvariantClaim(e);err!=nil{return "",err}
  for _,t:=range e.Transfers{if !evmNativeAddress.MatchString(t.From)||!evmNativeAddress.MatchString(t.To){return "",fmt.Errorf("invariant transfer address")};if _,err:=evmNativeInt(t.Amount);err!=nil{return "",err}}
  for a,v:=range e.Observed{if !evmNativeAddress.MatchString(a){return "",fmt.Errorf("invariant observation address")};if _,err:=evmNativeInt(v);err!=nil{return "",err}}
@@ -72,6 +78,7 @@ func replayNativeInvariantJournal(j NativeInvariantJournal,identity NativeCheckp
   used[cycle]=true
  }
  prev:=initialPin
+ supplySources:=map[string]bool{}
  for i,e:=range j.Entries{
   if e.Sequence!=uint64(i+1)||e.Previous!=prev{return nil,nil,fmt.Errorf("invariant journal order")}
   pin,err:=NativeInvariantEntryPin(e);if err!=nil{return nil,nil,err}
@@ -79,7 +86,11 @@ func replayNativeInvariantJournal(j NativeInvariantJournal,identity NativeCheckp
    if used[e.Claim.Cycle]{return nil,nil,fmt.Errorf("reused claim cycle")}
    used[e.Claim.Cycle]=true
   }
-  if err=applyNativeInvariantEntry(x,cycles,e);err!=nil{return nil,nil,err}
+  if e.SupplyChange!=nil{
+   if supplySources[e.SupplyChange.SourcePin]{return nil,nil,fmt.Errorf("duplicate supply evidence")}
+   supplySources[e.SupplyChange.SourcePin]=true
+   if err=x.ApplySupplyChange(e.Supply,*e.SupplyChange,e.Observed);err!=nil{return nil,nil,err}
+  }else if err=applyNativeInvariantEntry(x,cycles,e);err!=nil{return nil,nil,err}
   prev=pin
  }
  if prev!=head{return nil,nil,fmt.Errorf("invariant journal head mismatch")}

@@ -28,7 +28,7 @@ func TestCustodySegmentRotation(t *testing.T) {
 	write := func(name string, start, end NativeCheckpointReview) NativeSegmentAnchor {
 		path := filepath.Join(dir, name)
 		prev := pin(start)
-		e := NativeInvariantEntry{1, prev, "100", []EVMNativeTransfer{{a, b, "1"}}, end.State.Bank.Balances, nil}
+		e := NativeInvariantEntry{1, prev, "100", []EVMNativeTransfer{{a, b, "1"}}, end.State.Bank.Balances, nil, nil}
 		head, err := NativeInvariantEntryPin(e)
 		if err != nil {
 			t.Fatal(err)
