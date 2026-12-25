@@ -291,6 +291,37 @@ func TestNativeLiquidityConsensusReview(t *testing.T){
  oe:=liquidityproof.OrderEvidence{Order:read("liquidity/order/"+orderID),Signature:read("liquidity/order-signature/"+orderID),
   Receipt:read("liquidity/receipt/"+orderID),NextNonce:read("liquidity/order-nonce/"+order.Identity.Owner)}
  verified,err:=liquidityproof.VerifyOrder(root,order.Identity,registered,orderID,1,ordinal,oe);require.NoError(t,err);require.Equal(t,receipt,verified)
+ // The H header authenticates state H-1. The H+1 header authenticates
+ // state H. Both signatures and the single successful TX were checked above.
+ readHybrid:=func(host *App,height int64)liquidityproof.HybridPoint{
+  t.Helper()
+  readAt:=func(store string,key []byte)liquidityproof.Value{
+   r,e:=host.Query(context.Background(),&abci.RequestQuery{Path:"/store/"+store+"/key",Data:key,Height:height,Prove:true})
+   require.NoError(t,e);require.Zero(t,r.Code,r.Log);require.Equal(t,height,r.Height)
+   return liquidityproof.Value{Key:r.Key,Value:r.Value,Proof:r.ProofOps}
+  }
+  vk,e:=liquidityproof.HybridVaultKey();require.NoError(t,e)
+  bk,e:=liquidityproof.BankKey(liquidityproof.Base);require.NoError(t,e)
+  qk,e:=liquidityproof.BankKey(liquidityproof.Quote);require.NoError(t,e)
+  return liquidityproof.HybridPoint{Budget:readAt(liquidityproof.Store,[]byte("liquidity/budget")),Vault:readAt(banktypes.StoreKey,vk),
+   PoolBase:readAt(banktypes.StoreKey,bk),PoolQuote:readAt(banktypes.StoreKey,qk)}
+ }
+ verifyHybrid:=func(prior,current liquidityproof.HybridPoint,pol monetary.LiquidityBudgetPolicy)error{
+  return liquidityproof.VerifyHybridStep(first.SignedHeader.AppHash,root,prior,current,pol,order.Identity,registered,orderID,1,ordinal,oe)
+ }
+ priorPoint,currentPoint:=readHybrid(a,hgt-1),readHybrid(a,hgt)
+ require.NoError(t,verifyHybrid(priorPoint,currentPoint,policy))
+ require.Error(t,verifyHybrid(currentPoint,priorPoint,policy))
+ changedPolicy:=policy;changedPolicy.PerTx="1"
+ require.Error(t,verifyHybrid(priorPoint,currentPoint,changedPolicy))
+ wrong:=currentPoint;wrong.Vault=priorPoint.Vault
+ require.Error(t,verifyHybrid(priorPoint,wrong,policy))
+ wrong=currentPoint;wrong.Budget=priorPoint.Budget
+ require.Error(t,verifyHybrid(priorPoint,wrong,policy))
+ wrong=currentPoint;wrong.PoolBase=currentPoint.Vault
+ require.Error(t,verifyHybrid(priorPoint,wrong,policy))
+ wrong=currentPoint;wrong.PoolQuote.Value=[]byte("1")
+ require.Error(t,verifyHybrid(priorPoint,wrong,policy))
  // Actual signed successor directly anchors the next risk observation.
  // The prior warmup and external market hash remain synthetic.
  priorPin:=fixtureLiquidityHash(t,"inpinity.liquidity.prior-risk.review.v1",risk)
@@ -356,6 +387,8 @@ func TestNativeLiquidityConsensusReview(t *testing.T){
  var nonce uint64
  require.NoError(t,nativeFixtureRead(rq,restoredKey,[]byte("liquidity/order-nonce/"+order.Identity.Owner),&nonce));require.Equal(t,uint64(2),nonce)
  require.Equal(t,actual,verifyLiquidityFixtureProofs(t,restored,root,id))
+ require.NoError(t,verifyHybrid(readHybrid(restored,hgt-1),readHybrid(restored,hgt),policy))
+ t.Log("Hybrid vault and pool deltas reverified against adjacent signed roots after database restore")
  var savedReceipt monetary.LiquidityBuyReview
  require.NoError(t,nativeFixtureRead(rq,restoredKey,[]byte("liquidity/receipt/"+orderID),&savedReceipt));require.Equal(t,receipt,savedReceipt)
 }
