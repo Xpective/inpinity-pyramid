@@ -1,5 +1,9 @@
 # INPinity Pyramid — Implementierungs-Blueprint
 
+
+> **Aktueller Produktionsaudit 25.12.2026:** [Arbeitsfolge, Risiko- und Evidenzmatrix](PRODUCTION_HARMONIZATION.md#25122026--aktueller-produktionsaudit-und-verbindliche-arbeitsfolge). Basis `3be342b`; vorheriger Referenzlauf grün, native EVM bleibt offen. Technisch 70/100, produktive SC 25/100, Mainnet 35/100 (qualitativ). Keine neue Freigabe oder Gate-Schließung. Historische Angaben unten behalten ihren jeweiligen Prüfstand.
+
+
 > [Stand 20.12.2026 · Ideen](PROJECT_STATUS_2026-12-20.md#ideen)
 
 - **Stand:** 17.12.2026

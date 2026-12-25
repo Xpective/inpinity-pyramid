@@ -155,3 +155,71 @@ Pyramid/Rarity epochs. Exact denomination, row-boundary formula and SDK
 activation remain open. Mainnet is a separately approved Genesis, not
 an automatic migration of test-stake. The master review references the
 new plan and does not mark its P0 acceptance boxes complete.
+
+## 25.12.2026 — Aktueller Produktionsaudit und verbindliche Arbeitsfolge
+
+Prüfbasis: [3be342b](https://github.com/Xpective/inpinity-pyramid/commit/3be342be612d43ffe6e3dea1335b4d5167183435), 08:37 UTC; 1.981 Git-Baumeinträge (Dateien und Verzeichnisse), 603 Go-Dateien, 279 Markdown-Dateien, acht Custom-Modulverzeichnisse. Selektive Quell-, Dokument- und GitHub-Actions-Prüfung; kein vollständiges Zeilen-Audit, kein eigener SDK-Build, kein Live-State-Zugriff. Historische Nachweise bleiben unverändert.
+
+### Evidenz und Bewertung
+
+- [x] Repository-checks für 3be342b als erfolgreich beobachtet ([Run 51756554627](https://github.com/Xpective/inpinity-pyramid/actions/runs/51756554627)).
+- [x] Vorgänger 66a9188: sechs Go-Jobs und isolierter Cosmos-EVM-v0.8.0-Referenzjob direkt als erfolgreich beobachtet ([Go](https://github.com/Xpective/inpinity-pyramid/actions/runs/51753315229), [EVM](https://github.com/Xpective/inpinity-pyramid/actions/runs/51753315077)); elf Jobs insgesamt laut bestehendem Masterplan.
+- [x] Quellprüfung des no-mint/no-burn Planners, Conservation Oracle und SDK-Testadapters: geschützt/locked, deterministische Delta-Sortierung, Cache und unabhängiger Bestandsvergleich. Der Testadapter ist keine VM-Autorisierung, kein produktiver BankKeeper, kein Ersatz für Gas-/Fee-/Precompile-Semantik.
+- [ ] Vollständige Go-CI des geprüften Heads: zum Abruf noch laufend ([Run 51756554701](https://github.com/Xpective/inpinity-pyramid/actions/runs/51756554701)); aktuelle Ergebnisse vor nächstem Batch abrufen.
+- [ ] Native Smart-Contract-Integration, unabhängige Produktionsabnahme, öffentliche Netzwerk-/Mainnet-Freigabe. Kein F/H/SC/K-Gate wird durch diesen Dokumentationsaudit geschlossen.
+
+Qualitative Vergleichswerte bleiben technisch 70/100, produktive SC 25/100, Mainnet 35/100; keine künstliche Erhöhung durch Studien, Dateianzahl oder Referenztests. Detailwerte sind vorläufige Risikoeinschätzungen: Pyramide 93, Genesis/Merkle 88, Subbatch 84, SDK/CometBFT 83, CI 82, Recovery 81, Upgrade 79, Modularität 78, Validator 76, Dokumentation 73, Explorer 72, INPI 70, Rarity 69, Citizen/Creator 65, TokenFactory 64, Synchronisation 63, IBC 62, AI 61, Governance 55, Produktökosystem 53, Vault/Liquidität/Kredit 49, native EVM 25, öffentliche Infrastruktur 25. Keine unabhängige Zertifizierung; Detailwerte nicht als arithmetischen Gesamtscore behandeln. Ziel technisch und SC jeweils >95 vor breiter Optimierung; Mainnet nur nach allen relevanten formalen Freigaben.
+
+### Schwachstellen und fünf konkrete Verbesserungen pro Bereich
+
+Diese Maßnahmen verfeinern vorhandene F/H/K/SC-Gates; keine neuen Gate- oder Ideen-IDs, keine neue State-Wahrheit, keine automatische Aktivierung.
+
+| Priorität / Bereich | Befund / Risiko | Fünf Verbesserungen |
+|---|---|---|
+| P0 SC.1–8 / VM | Referenz-VM grün, native Autorisierung, Gas, Aufrufreihenfolge und Rollback fehlen als End-to-End-Abnahme | 1. Pinned SDK/EVM-Kompatibilitätsmatrix; 2. vollständiges Bank/Auth-Capability-Inventar inkl. virtual fees und direkte Balancewrites; 3. authentifizierter Journal-/Cache-Pfad statt Net-Deltas als Autorisierung; 4. signierte Deployment/CALL/REVERT/CREATE2/SELFDESTRUCT/Fee/Replay-Testmatrix; 5. Fork-pinned Differentialtests und Gas-/DoS-Budgets. |
+| P0 F6/H1/H2 / Geld | Oracle ist offline; 256 Ziele und 100.000 Inventarpositionen sind Diagnosegrenzen, nicht Runtime-Design; supply-/custody-Pfade müssen gemeinsam abgenommen werden | 1. Ein kanonischer Bankbestand, Wide-Integer; 2. vollständige autorisierte mint/burn/fee/IBC-Pfadmatrix; 3. geschützte Modul-, Citizen-, Release-, Reward- und Vault-Konten per verbindlicher Registry; 4. atomare Soll/Haben-/Fehlerprüfung an realen Ausführungspunkten; 5. unabhängiger Supply-Certificate-Nachweis inkl. escrow/voucher getrennt. |
+| P0 F1/F3/F4/H3/H5/H7 / Pyramide | Root-/Slot-/Reward-Ordinal-/Epoch-Semantik muss für denselben Release feststehen | 1. kanonisches Genesis-Zertifikat; 2. normative Höhen-/Ordinal-Verknüpfung ohne Claim-Gleichsetzung; 3. Go/Python-Golden-Vektoren und Randfälle; 4. Epochenübergänge und Reward-Fairness am echten Blockpfad; 5. unabhängige Proof-/AppHash-/Archiv-Verifikation. |
+| P0 F2/F5/H8 / Netzwerk | Disposable CI erfolgreich, keine unabhängige öffentliche Betriebsabnahme | 1. getrennte Betreiber/Regionen und Voting-Power-Kontrolle; 2. unabhängige Trust-Anker für State Sync; 3. Signer-/WAL-/Cold-Restore-Matrix ohne Doppelsignatur; 4. Netzpartition, Ausfall, Catch-up und Lasttest; 5. gemessene Betriebs-SLOs, Alarme, Runbooks. |
+| P0 H9 / Upgrade | Rehearsals belegen nicht jede Altzustands-/VM-/IBC-Kombination | 1. gepinnte Quell-/Nachfolge-Binaries; 2. Store-/Proto-/ModuleVersionMap-Diff; 3. Migration bei offenen Escrows/IBC/Rewards/Contracts; 4. deterministische Fortsetzung und AppHash-Abgleich, kein Rollback finalisierter Blöcke; 5. Freigabemanifest mit Backup/Restore- und Halt-Plan. |
+| P0/P1 K3/K4/K5 H10 / Creator, TokenFactory, Produkt | Review-/Fixture-Pfade nicht als öffentliche Settlement- oder Namespace-Autorität behandeln | 1. eindeutige Namespace- und Eigentümerregeln; 2. native signierte Creator/TokenFactory-Lifecycle-Tests; 3. direkter keyed State-Zugriff ohne Vollhistorien-Scan; 4. idempotente receipts und Konflikt-/Restart-/Upgrade-Tests; 5. abgesicherter Product-to-Chain-Finality-/Fee-/Reward-Pfad. |
+| P0/P1 H1/H4/H5 / Vault und Ökonomie | Langfristige Verbindlichkeiten, Kredit-/Reward- und Liquiditätsregeln benötigen finanzierte, genehmigte Grenzen | 1. exakte getrennte Reserve-/Verbindlichkeitskonten; 2. 365-Tage-Kreditvoraussetzung und 7 Prozentpunkte aus 13, verbleibende 6, gegen Originalentscheidung validieren; 3. 10-Jahres-Bundle-Vergütung statt ewiger Auszahlung als genehmigungs-/implementierungsbedürftigen Entscheidungsabgleich; 4. Stresssimulation für Ausfälle/Preis-/Liquiditätsrisiko ohne Preisgarantie; 5. genehmigte Limits, Pausen und nachvollziehbare Abrechnung ohne offene Mint-Rechte. |
+| P0/P1 H2/H6 / IBC | Loopback- und isolierte Nachweise nicht mit externem Relayer oder öffentlicher Bridge gleichsetzen | 1. ICS-20 source/sink- und Denom-Trace-Tests; 2. realer Relayer im isolierten Mehrkettennetz; 3. timeout/ack/replay/packet failure; 4. Rate-Limits, Escrow und Supply-Abgleich; 5. Trust-/Client-Upgrade-/Recovery-Prüfung. |
+| P1 AI/Governance | AI- und Produktstudien dürfen keine impliziten Konsens- oder Geldrechte erhalten | 1. deterministische on-chain Commitments, Lernen off-chain; 2. Rollen- und Rechtegrenzen inkl. separater BFT-Grenze; 3. menschliche Freigabe und unabhängige Evidence-Prüfung; 4. Budget-/Reward-/Missbrauchsgrenzen; 5. isolierte Aktivierung erst nach K-/SC-/F/H-Gates und Testnet-Abnahme. |
+| P0/P1 CI/Dokumente/Explorer | README-Stand veraltet; main laut Branch-API nicht geschützt; 279 MD strukturell erfassbar, fachlicher Status nicht vollständig synchron | 1. exakt commitgebundene Evidence-Matrix; 2. dokumentierte Baseline-CI vor direktem Fast-forward, fehlende/übersprungene Jobs fail-closed; 3. signierte Build-Provenance, gepinnte Actions, minimale Rechte und geschützter Release-Tag (Repo-Policy nur mit Inhaberfreigabe); 4. alle MD semantisch nach Zuständigkeit abgleichen, historische und hashgebundene Referenzen erhalten; 5. Explorer aus kanonischen Readiness-/RPC-Berichten speisen, Test/Referenz/Runtime/Live klar trennen. |
+
+### Arbeitsbatches direkt auf main — je drei Verbesserungen
+
+Die Liste ist eine Reihenfolge, kein Ersatz für die 94 bestehenden F/H-Einzelprüfungen, K3/K4/K5 und SC.1–SC.8. Pro Batch nur ein kohärenter vertikaler Schnitt; alle betroffenen bestehenden Tests erhalten. P0 vor P1. Stop bei roten oder fehlenden Pflichtjobs; nur gezielte CI-Reparatur ist Ausnahme, keine Feature-Erweiterung.
+
+| Reihenfolge | Zielpfade / Gate | Genau drei Verbesserungen im Batch | Nachweis |
+|---|---|---|---|
+| 0 | .github/workflows/, chain/scripts/, Docs | 1. Head und alle Pflichtjobs abgleichen; 2. source-bound Artefakte inventarisieren; 3. README/Matrix/Masterplan synchronisieren | exakter SHA, Jobs/Logs, Dokumentationsaudit |
+| 1 | chain/offchain/monetary/, chain/app/, SC.1b/F6/H1 | 1. Bank/Auth-Interface-Capability-Matrix; 2. vollständige geschützte Konten aus autoritativer Registry; 3. Fault-/Fee-/Lock- und Skalierungsgrenzentests | real SDK test, keine neuen öffentlichen Msg-Rechte |
+| 2 | chain/app/, chain/go.mod nur nach Kompatibilitätsprüfung, SC.1–3 | 1. gepinnte native VM-Komposition im isolierten Profil; 2. eingeschränkter Bank/Auth-Adapter ohne unkontrolliertes Mint/Burn; 3. signierte Deployment/CALL/REVERT samt Fees/Nonce | tatsächlich ausgeführte native VM, Commit und Supply-Nachweis |
+| 3 | chain/app/, chain/x/monetary/, SC.4–8 | 1. Precompile-/SELFDESTRUCT-/Replay-/Gas-Randfälle; 2. Ethereum-Fork-Differentialtests; 3. native RPC/Receipt/Wallet-Abgleich | EVM + SDK State-/Gas-/AppHash-Invarianten |
+| 4 | chain/x/monetary/, chain/x/citizen/, chain/x/creator/, chain/x/tokenfactory/, K3/K4/K5 | 1. native signierte Namespace-/Lifecycle-Integration; 2. atomare Custody-/Receipt-Pfade; 3. doppelte/fehlgeschlagene/Restart-/Upgrade-Operationen | echte SDK-TX, kein doppelter Reward, vollständige Bilanz |
+| 5 | chain/x/pyramid/, chain/x/subbatch/, chain/cmd/checkpointverify/, F1/F3/F4/H3/H5/H7 | 1. Genesis-/Slot-/Epoch-Vertrag; 2. Golden Vectors und unabhängige Proofs; 3. Reward-/Range-Übergänge | signiertes Release-Manifest, Go/Python parity, reale Blocktests |
+| 6 | chain/x/monetary/, chain/app/, chain/scripts/, F6/H1/H2/H4/H5 | 1. monetäre Autoritätsmatrix und Versorgungssalden; 2. finanzierte Vault-/Reward-Verbindlichkeiten; 3. IBC-Ack/Timeout-/Escrow-Abgleich | supply certificate, Stress-/Faulttests; offene Parameter nicht aktivieren |
+| 7 | chain/app/, chain/scripts/, chain/x/validator/, F2/F5/H8/H9 | 1. unabhängiger Mehrknotenbetrieb; 2. Restore/State Sync/Partition-Drills; 3. zwei Binary-Upgrade mit vollständigem State | signed checkpoints, H/H+1, Recovery-SLO |
+| 8 | chain/explorer/, chain/scripts/, docs/, H6/H10 | 1. kanonische API-/Explorer-Daten; 2. attestierte Release-Artefakte/Monitoring; 3. externe Sicherheitsabnahme und öffentliche Testnet-Checkliste | keine Aktivierung ohne separate Freigabe |
+| 9 | bestehende AI-/Governance-/Produktpfade | 1. deterministische Evidence-Anbindung; 2. explizite Rollen und Budgetgrenzen; 3. kontrollierte Aktivierungs-/Migrationstests | erst nach betroffenen Kern-Gates; breite Optimierung erst technisch und SC >95 |
+
+### Synchronisierung und Definition of Done
+
+Canonical Genesis → Pyramid/Block/Slot → Subbatch/Rarity → autorisierte Monetary/Bank-Buchung → Citizen/Creator/TokenFactory/Vault → verifizierte Receipts/Explorer. EVM ist ein weiterer authentifizierter Ausführungspfad derselben Bank-Wahrheit; IBC trennt natives Escrow und Voucher; AI bleibt off-chain, bis explizit autorisierte on-chain Commitments geprüft sind. Bei Fehlschlag keine Teilbuchung; Fee-Semantik der jeweiligen TX separat beachten. Keine externe Zeit, Zufall, Netzwerkzugriffe oder Float-Arithmetik in Konsenspfaden.
+
+Vor jedem Batch: main-Head lesen, CI aller betroffenen Gates prüfen, Originalideen/IDs, ADR/DEC/F/H/K/SC, existierende Codepfade und Tests lesen. Keine neuen Versionsordner oder künstliche Release-Tags; erster Mainnet-Release 1.0.0. Direkt auf main per nicht-erzwungenem Fast-forward; keine fremden Änderungen überschreiben. Drei konkrete Verbesserungen, Implementierung plus negative Regressionen, kleiner nachvollziehbarer Commit. Status in Matrix und zuständigen MD nur auf tatsächlicher Evidenzstufe aktualisieren (geplant, Code vorhanden, Unit, SDK/Integration, CI, unabhängige Abnahme, freigegeben). Belege mit SHA, Pfad, Testname, Run/Artifact, Grenzen. Ein [x] gilt nur für die nachgewiesene Teilanforderung, niemals für eine ganze Idee oder ein Release-Gate aufgrund eines Fixtures. Fehlende / unlesbare Nachweise bleiben offen.
+
+Dokumentationsabnahme: alle 279 MD inventarisieren, betroffene Texte fachlich gegen Code und Originalideen prüfen, README und chain/readme aktualisieren, historische/hashgebundene Prüftexte nicht umschreiben. python3 -B chain/scripts/documentation_audit.py --json, --backlog und --tasks; bestehende Repository-Checks. Vollständiger SDK-Build/Tests/Vet aus chain/ mit gepinnter Go-Toolchain; relevante network/SC jobs aus .github/workflows/. Keine vorgetäuschten lokalen Tests. Kein Zugriff auf produktive Schlüssel, keine Live-Migration, keine Emission, kein Payout, keine Mainnet-Freigabe.
+
+### Externe technische Referenzen
+
+- [Cosmos SDK bank](https://github.com/cosmos/cosmos-sdk/blob/main/x/bank/README.md): Least-privilege Keeper und Modulaccounts; gegen konkret gepinnte SDK-Version abgleichen.
+- [Cosmos EVM](https://github.com/cosmos/evm): native VM-/RPC-/Fee-Integration; bestehenden gepinnten Referenzstand nicht blind upgraden.
+- [Ethereum Execution Specs](https://github.com/ethereum/execution-specs): Fork-spezifische Differential- und State-Tests; altes execution-spec-tests-Repo ist archiviert.
+- [CometBFT ABCI requirements](https://github.com/cometbft/cometbft/blob/main/spec/abci%2B%2B_app_requirements.md), [production operations](https://github.com/cometbft/cometbft/blob/main/docs/core/running-in-production.md), [signing](https://github.com/cometbft/cometbft/blob/main/spec/consensus/signing.md): FinalizeBlock, Commit, Trust, Signer und Recovery.
+- [ICS-20](https://github.com/cosmos/ibc/blob/main/spec/app/ics-020-fungible-token-transfer/README.md): Denom-Trace, Escrow, Voucher und Supply.
+- [OWASP Smart Contract Security Checklist](https://scs.owasp.org/checklists/): unabhängige Contract- und Integrationsprüfung; kein Ersatz für Chain-Konsensaudit.
+- [SLSA Build Provenance](https://slsa.dev/spec/v1.2/build-provenance): signierte Herkunft und Verifikation von Release-Binaries und Nachweisen.
+
+Nächster Chat beginnt mit Batch 0, anschließend Batch 1. Nicht behaupten, dass alle Markdown-Inhalte, sämtliche Ideen oder alle 603 Go-Dateien bereits einzeln auditiert sind. Der hier dokumentierte Audit ändert keine Runtime und keine formale Abnahme.

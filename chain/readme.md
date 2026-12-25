@@ -1,5 +1,13 @@
 # INPinity Cosmos-SDK-Chain
 
+## Aktueller Produktionsstand — 25.12.2026
+
+[Audit und Arbeitsbatches](../docs/PRODUCTION_HARMONIZATION.md#25122026--aktueller-produktionsaudit-und-verbindliche-arbeitsfolge) · [Masterplan](../docs/CRITICAL_PRODUCTION_MASTERPLAN_V1.md) · [CI](https://github.com/Xpective/inpinity-pyramid/actions)
+
+Quellbasis `3be342b`: reguläre SDK-App und private native `uinpi`-Review-Profile unterscheiden. `app/native_release.go` baut ein privates 18-Dezimalstellen-Review-Profil, keine öffentliche Produktionsaktivierung. Native Balanceprüfung in `offchain/monetary/` und `app/evm_native_balance_fixture_test.go`; kein registrierter EVM-Runtime-Pfad. Vorgänger-CI: Mehrvalidatoren, P2P, SDK-Snapshot und isolierte EVM-Referenz erfolgreich. Head-Go-CI zum Abruf noch laufend. Die nachfolgenden historischen lokalen Node-Daten und Gates beziehen sich auf ihren jeweiligen Prüfstand; aktuelle Mac-Laufzeit nicht inspiziert.
+
+Direkt auf `main` arbeiten, erst CI/Baseline, dann eingeschränkte native Bank/Auth-Integration, signierte VM-Tests, F/H/K/SC-Abnahmen. Keine produktive Denom-Migration, kein Reset, keine Aktivierung. Vor einer neuen Runde bestehende Dokumentations- und Mainnet-Readiness-Skripte ausführen.
+
 > [Stand 20.12.2026 · Testchain](../docs/PROJECT_STATUS_2026-12-20.md#testchain)
 
 Der kanonische Cosmos-SDK-Anwendungsquellbaum liegt in diesem Verzeichnis. Das Repository wird auf dem Branch `main` entwickelt. Das Modul `x/pyramid` ist in der App registriert; das generische `x/chain`-Modul bleibt bis zu einer gesonderten Ablösungsentscheidung bestehen.

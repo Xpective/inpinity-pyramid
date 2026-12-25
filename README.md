@@ -1,5 +1,13 @@
 # Inpinity Pyramid Chain
 
+## Aktueller Produktionsstand — 25. Dezember 2026
+
+[Produktionsaudit und Arbeitsfolge](docs/PRODUCTION_HARMONIZATION.md#25122026--aktueller-produktionsaudit-und-verbindliche-arbeitsfolge) · [Critical Production Masterplan](docs/CRITICAL_PRODUCTION_MASTERPLAN_V1.md) · [Einzelmatrix](docs/IDEA_TRACEABILITY_MATRIX.md) · [GitHub Actions](https://github.com/Xpective/inpinity-pyramid/actions)
+
+Prüfbasis `3be342b`: acht Custom-Modulverzeichnisse, 279 Markdown-Dokumente; repository-checks erfolgreich, Go-CI zum Abruf noch laufend. Vorgänger `66a9188` mit erfolgreichem Go-CI und isoliertem Cosmos-EVM-v0.8.0-Referenztest. Der neue native Balance-/Custody-Test ist kein produktiver EVM-Pfad. Das native 18-Dezimalstellen-`uinpi`-Review-Profil ist in der App vorhanden, nicht zur Live-Aktivierung freigegeben. Technische Gesamtqualität 70/100, produktive SC 25/100, Mainnet 35/100 (vorläufige qualitative Werte). F1–F6, H1–H10, K3/K4/K5 und SC.1–SC.8 bleiben maßgeblich; keine Gate-Schließung durch diesen Audit.
+
+Entwicklung direkt auf `main` unter `chain/`, je Batch drei Verbesserungen, Tests und aktualisierte betroffene MD/Ideenbelege. Keine neuen Release-Versionen vor Mainnet 1.0.0; keine Live-Migration oder Aktivierung ohne gesonderte Freigabe. Die folgenden datierten Abschnitte sind historische Nachweise, nicht der aktuelle Stand.
+
 ## Stand vom 20. Dezember 2026
 
 [Projektbericht](docs/PROJECT_STATUS_2026-12-20.md) · [Ideen und Abnahmen](docs/PROJECT_STATUS_2026-12-20.md#ideen) · [Node anhalten](docs/PROJECT_STATUS_2026-12-20.md#betrieb) · [Dokumentationsverzeichnis](docs/DOCUMENTATION_INDEX.md)
