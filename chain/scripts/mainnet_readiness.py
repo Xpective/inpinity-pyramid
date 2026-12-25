@@ -78,7 +78,42 @@ def checkout(root):
     clean=not git(root,"status","--porcelain","--untracked-files=no").strip()
     require(re.fullmatch(r"[a-f0-9]{40}",revision),"checkout revision")
     return revision,clean
-def build(masterplan,revision,clean,files,ci,ai_review,compiled=None):
+# Attach supplied artifact references to EXISTING production gates only.
+# An independently retained manifest pin checks integrity, not origin,
+# execution, coverage or approval. CI remains the existing observation field.
+EVIDENCE_KINDS={
+    "capability":("H2","H9"),
+    "state-proof":("F4","H6"),
+    "migration":("F2","H9"),
+    "ci":tuple(AREAS),
+}
+
+def evidence_review(manifest,pin,revision,gates):
+    if manifest is None:
+        require(pin is None,"evidence pin without manifest")
+        return {"entries":[],"manifest_sha256":None,"source_authenticated":False,"formal_acceptance_verified":False}
+    require(type(manifest) is dict and set(manifest)=={"revision","entries"} and manifest["revision"]==revision,
+            "evidence revision mismatch")
+    require(type(pin) is str and re.fullmatch(r"[a-f0-9]{64}",pin) and digest(manifest)==pin,"evidence pin mismatch")
+    rows=manifest["entries"]
+    require(type(rows) is list and len(rows)<=500,"evidence inventory bound")
+    known={g["id"] for g in gates}
+    seen=set();out=[]
+    for row in rows:
+        require(type(row) is dict and set(row)=={"gate_id","kind","artifact_sha256","reference","result"},"evidence fields")
+        gate,kind,sha,ref,result=(row[k] for k in ("gate_id","kind","artifact_sha256","reference","result"))
+        require(type(gate) is str and gate in known and type(kind) is str and kind in EVIDENCE_KINDS
+                and gate.split(".")[0] in EVIDENCE_KINDS[kind],"evidence gate/kind mismatch")
+        require(type(sha) is str and re.fullmatch(r"[a-f0-9]{64}",sha) and sha!="0"*64
+                and type(ref) is str and 0<len(ref)<=512 and type(result) is str
+                and result in ("pass","fail","pending"),"invalid evidence reference")
+        key=(gate,kind,sha)
+        require(key not in seen,"duplicate evidence")
+        seen.add(key);out.append(dict(row))
+    return {"entries":sorted(out,key=lambda r:(r["gate_id"],r["kind"],r["artifact_sha256"])),
+            "manifest_sha256":pin,"source_authenticated":False,"formal_acceptance_verified":False}
+
+def build(masterplan,revision,clean,files,ci,ai_review,compiled=None,evidence=None,evidence_pin=None):
     require(type(revision) is str and re.fullmatch(r"[a-f0-9]{40}",revision) and type(clean) is bool,"checkout identity")
     gates=production_gates(masterplan)
     require(len(files)==len(set(files)) and len(files)<=50000,"tracked source inventory")
@@ -107,25 +142,28 @@ def build(masterplan,revision,clean,files,ci,ai_review,compiled=None):
           "gate_count":len(gates),"document_checked":sum(x["document_checked"] for x in gates),"formal_acceptance_verified":0,
           "groups":groups,"review_priorities":priority_review(gates,files),"tracked_module_directories":module_names,"compiled_legacy_profile":profile,
           "ci":observations,"reported_successful_workflows":success,"ci_source_authenticated":False,
+          "evidence_registry":evidence_review(evidence,evidence_pin,revision,gates),
           "ai_source_review_sha256":digest(ai_review),"ai_gates":ai_rows,
           "status":"REVIEW_REQUIRED","public_testnet_authorized":False,"mainnet_authorized":False,
           "migration_authorized":False,"production_authorized":False,"live_state_inspected":False,
           "formal_gate_closure_inferred":False}
     return {"body":body,"report_sha256":digest(body)}
-def inspect(root=ROOT_DIR,ci=None,compiled=None):
+def inspect(root=ROOT_DIR,ci=None,compiled=None,evidence=None,evidence_pin=None):
     root=Path(root).resolve()
     revision,clean=checkout(root)
     path=root/PRODUCTION_MASTER
     require(path.is_file() and not path.is_symlink() and path.resolve().is_relative_to(root),"masterplan file")
     raw=path.read_bytes();require(len(raw)<=4*1024*1024,"masterplan size")
     files=sorted(filter(None,git(root,"ls-files","-z","chain","explorer","artifacts/genesis").decode("utf-8").split(chr(0))))
-    result=build(raw.decode("utf-8"),revision,clean,files,[] if ci is None else ci,ai.inspect(root),compiled)
+    result=build(raw.decode("utf-8"),revision,clean,files,[] if ci is None else ci,ai.inspect(root),compiled,evidence,evidence_pin)
     require(checkout(root)==(revision,clean) and path.read_bytes()==raw,"checkout changed during review")
     return result
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ci",type=Path,help="optional exact-revision CI observations; not authenticated")
     parser.add_argument("--compiled",type=Path,help="optional legacy compiled architecture report")
+    parser.add_argument("--evidence",type=Path,help="optional exact-revision supplied evidence manifest")
+    parser.add_argument("--expect-evidence",help="independently retained evidence manifest SHA256")
     a=parser.parse_args()
-    print(json.dumps(inspect(ci=None if a.ci is None else load(a.ci),compiled=None if a.compiled is None else load(a.compiled)),indent=2,sort_keys=True))
+    print(json.dumps(inspect(ci=None if a.ci is None else load(a.ci),compiled=None if a.compiled is None else load(a.compiled),evidence=None if a.evidence is None else load(a.evidence),evidence_pin=a.expect_evidence),indent=2,sort_keys=True))
 if __name__=="__main__":main()

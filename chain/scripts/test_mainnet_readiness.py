@@ -47,3 +47,21 @@ class MainnetReadinessTest(unittest.TestCase):
         from unittest.mock import patch
         with patch.object(m,"REVIEW_PRIORITIES",broken):
             with self.assertRaises(ValueError):m.inspect()
+
+    def test_evidence_registry_is_not_acceptance(self):
+        rev="a"*40
+        gates=[{"id":"H2.1"},{"id":"H6.1"},{"id":"H9.1"}]
+        rows=[{"gate_id":"H2.1","kind":"capability","artifact_sha256":"b"*64,"reference":"typed inventory fixture","result":"pass"},
+              {"gate_id":"H6.1","kind":"state-proof","artifact_sha256":"c"*64,"reference":"proof fixture","result":"pass"},
+              {"gate_id":"H9.1","kind":"migration","artifact_sha256":"d"*64,"reference":"migration fixture","result":"pending"}]
+        manifest={"revision":rev,"entries":rows}
+        report=m.evidence_review(manifest,digest(manifest),rev,gates)
+        self.assertEqual(len(report["entries"]),3)
+        self.assertFalse(report["source_authenticated"])
+        self.assertFalse(report["formal_acceptance_verified"])
+        with self.assertRaises(ValueError):m.evidence_review(manifest,"0"*64,rev,gates)
+        with self.assertRaises(ValueError):m.evidence_review(manifest,digest(manifest),"e"*40,gates)
+        wrong=copy.deepcopy(manifest);wrong["entries"][0]["gate_id"]="H6.1"
+        with self.assertRaises(ValueError):m.evidence_review(wrong,digest(wrong),rev,gates)
+        wrong=copy.deepcopy(manifest);wrong["entries"].append(rows[0])
+        with self.assertRaises(ValueError):m.evidence_review(wrong,digest(wrong),rev,gates)

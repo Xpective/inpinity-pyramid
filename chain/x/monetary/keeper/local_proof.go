@@ -11,6 +11,8 @@ import (
 
  cmtjson "github.com/cometbft/cometbft/libs/json"
  cmttypes "github.com/cometbft/cometbft/types"
+ authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+ "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
 )
 
 // A portable proof, not a trust root. The exact local Genesis file and
@@ -85,4 +87,16 @@ func verifyFixedNativeProof(genesis []byte,pin string,b LocalNativeProof,four bo
    "RarityReserve":s.RarityReserve.String()},MembershipsVerified:3}
  if four{out.Schema="inpinity.four-native-verified.v1"}
  return out,nil
+}
+
+// VerifyFixedNativeCheckpoint reuses the actual fixed-validator signed
+// header and monetary membership verifier before comparing a separately
+// pinned common observation. Only supply and rarity balance are bound
+// by this bridge; it does not prove complete inventory or claims.
+func VerifyFixedNativeCheckpoint(genesis []byte,genesisPin string,b LocalNativeProof,four bool,s monetary.NativeCheckpointReview,checkpointPin string)(LocalNativeVerified,error){
+ v,err:=verifyFixedNativeProof(genesis,genesisPin,b,four);if err!=nil{return LocalNativeVerified{},err}
+ id:=monetary.NativeCheckpointIdentity{ChainID:v.Network,GenesisHash:v.GenesisSHA256,AppHash:v.AppHash,StateHeight:v.Height}
+ rarity:=hex.EncodeToString(authtypes.NewModuleAddress(ModuleName+"_rarity"))
+ if err=monetary.ReviewNativeCheckpointMonetary(s,id,checkpointPin,v.Amounts["ActualSupply"],rarity,v.Amounts["RarityReserve"]);err!=nil{return LocalNativeVerified{},err}
+ return v,nil
 }

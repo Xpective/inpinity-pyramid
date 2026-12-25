@@ -26,6 +26,7 @@ import (
  dbm "github.com/cosmos/cosmos-db"
  "github.com/cosmos/cosmos-sdk/server"
  sdk "github.com/cosmos/cosmos-sdk/types"
+ authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
  upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
  "github.com/stretchr/testify/require"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
@@ -157,6 +158,18 @@ func TestRegularNativeDaemonUpgradeBoundary(t *testing.T){
    require.Equal(t,prior.Point,p,"old signed checkpoint changed after binary switch")
   }
   point,err:=daemonPoint(ctx,a,rpc,target-1,vals);if err!=nil{return err}
+  // daemonPoint already verifies both signed headers and three monetary
+  // memberships. Bind the historical observation to that exact state.
+  historical,err:=a.CreateQueryContext(point.Height,false);require.NoError(t,err)
+  historical=historical.WithChainID(nativeReleaseNetwork)
+  signed,err:=checkpoint(historical,point.Height,point.AppHash);require.NoError(t,err)
+  signedPin,err:=monetary.NativeCheckpointPin(signed);require.NoError(t,err)
+  identity:=monetary.NativeCheckpointIdentity{ChainID:nativeReleaseNetwork,GenesisHash:pin,StateHeight:point.Height,AppHash:point.AppHash}
+  rarityAddr:=hex.EncodeToString(authtypes.NewModuleAddress(money.ModuleName+"_rarity"))
+  require.NoError(t,monetary.ReviewNativeCheckpointMonetary(signed,identity,signedPin,point.Settlement.ActualSupply.String(),rarityAddr,point.Settlement.RarityReserve.String()))
+  wrongIdentity:=identity;wrongIdentity.StateHeight++
+  require.Error(t,monetary.ReviewNativeCheckpointMonetary(signed,wrongIdentity,signedPin,point.Settlement.ActualSupply.String(),rarityAddr,point.Settlement.RarityReserve.String()))
+
   if err=node.Stop();err!=nil{return err};stopped=true
   height:=a.LastBlockHeight()
   require.GreaterOrEqual(t,height,target)
@@ -179,6 +192,12 @@ func TestRegularNativeDaemonUpgradeBoundary(t *testing.T){
    require.Equal(t,unit.MulRaw(10*delta),settlement.RegularBurned.Sub(prior.Settlement.RegularBurned))
    require.Equal(t,unit.MulRaw(2*delta),settlement.RarityReserve.Sub(prior.Settlement.RarityReserve))
    require.Equal(t,prior.Settlement.ExternalBurned,settlement.ExternalBurned)
+   counters:=func(s money.BlockSettlement)monetary.NativeMonetaryCounters{
+    return monetary.NativeMonetaryCounters{Gross:s.Gross.String(),RegularBurned:s.RegularBurned.String(),ExternalBurned:s.ExternalBurned.String(),Supply:s.ActualSupply.String(),RarityReserve:s.RarityReserve.String()}
+   }
+   expectedDelta:=monetary.NativeMonetaryCounters{Gross:unit.MulRaw(100*delta).String(),RegularBurned:unit.MulRaw(10*delta).String(),ExternalBurned:"0",Supply:unit.MulRaw(90*delta).String(),RarityReserve:unit.MulRaw(2*delta).String()}
+   require.NoError(t,monetary.ReviewNativeMigrationDelta(counters(prior.Settlement),counters(settlement),expectedDelta))
+
   }
   require.Equal(t,money.GenesisRoot,point.GenesisRoot)
   require.Equal(t,3,point.MonetaryMembershipsVerified)
