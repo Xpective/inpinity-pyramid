@@ -214,3 +214,6 @@ brach zuvor an der zu strengen Modulgleichheit ab. Neue CI ausstehend.
 
 
 > **26.12.2026 — Custody-Teilstand:** Actual SDK cache supply rehearsal, immutable closed claim receipts and owning-store reserve/payment observations authored; exact CI and remaining liability sources pending. No gate/score promotion. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--actual-sdk-economic-rehearsal-closed-claim-receipts-and-source-observations).
+
+
+> **26.12.2026 — Custody-Teilstand:** Committed SDK supply proof test, cumulative replay archive and scoped funded-vault transition review authored. Exact CI pending; no gate/score promotion. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--committed-supply-proof-replay-archive-and-scoped-vault-lifecycle).

@@ -53,6 +53,13 @@ func TestNativeEconomicRegistryRecoveryAndMigration(t *testing.T){
  if _,_,err=ReviewNativeClaimClosure(successor,end,pin(successor),pin(end),next,np,keeper,journal,badClosure);err==nil{t.Fatal("stale closure identity")}
  badChange=*closure.Claim;badChange.Units="9";badClosure.Claim=&badChange
  if _,_,err=ReviewNativeClaimClosure(successor,end,pin(successor),pin(end),next,np,keeper,journal,badClosure);err==nil{t.Fatal("partial closure accepted")}
+ records,err:=NativeClosedClaimReplayRecords(closed,cp);if err!=nil||len(records)!=2{t.Fatal("closed replay keys",err)}
+ history:=NativeEconomicReplayReview{Identity:successor.BankIdentity,CheckpointPin:pin(successor)}
+ hp,err:=NativeEconomicReplayPin(history);if err!=nil{t.Fatal(err)}
+ nextHistory,nh,err:=AdvanceNativeEconomicReplay(history,hp,successor,end,pin(successor),pin(end),records)
+ if err!=nil||len(nextHistory.Records)!=2{t.Fatal("closed identity retention",err)}
+ later:=makePoint(11,"e",end.State.Bank,nil)
+ if _,_,err=AdvanceNativeEconomicReplay(nextHistory,nh,end,later,pin(end),pin(later),records);err==nil{t.Fatal("replayed closure")}
  // A new opening on the same stable claim key is a distinct occurrence.
  relock,err:=NativeClaimCycleID(pin(end),1,claim);if err!=nil||relock==closed.Opening.JournalCycle{t.Fatal("relock occurrence",err)}
 

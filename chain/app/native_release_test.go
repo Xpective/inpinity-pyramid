@@ -111,7 +111,7 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
   db,err:=dbm.NewGoLevelDB("native-review",dir,nil);require.NoError(t,err);defer db.Close()
   require.NoError(t,withNativeReviewDB(filepath.Join(dir,"home"),db,fn))
  }
- var initial,first,third snapshot
+ var initial,first,third,fourth snapshot
  open(home,func(a *App)error{
   state,err:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),vals,
    []authtypes.GenesisAccount{authtypes.NewBaseAccount(owner,priv.PubKey(),0,0),authtypes.NewBaseAccount(peer,peerKey.PubKey(),1,0)},
@@ -287,6 +287,10 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
   k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
   roster,err:=k.CompleteRarityReceipts(view(a),first.Receipt.Receipt.Fund,unit.QuoRaw(100));require.NoError(t,err)
   require.Equal(t,[]eligibility.Receipt{first.Receipt.Receipt},roster)
+  proofStart:=captureCommittedSupply(t,a,view(a),reviewSHA(initReq.AppStateBytes))
+  fourth=step(a,4)
+  proofEnd:=captureCommittedSupply(t,a,view(a),reviewSHA(initReq.AppStateBytes))
+  reviewCommittedNativeEmission(t,a.nativeRelease.monetaryConfig(),proofStart,proofEnd)
   return nil
  })
  open(replayHome,func(a *App)error{
@@ -295,6 +299,7 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
   require.Equal(t,initial,step(a,1),"fresh replay genesis")
   require.Equal(t,first,step(a,2,tx),"fresh replay signed receipt")
   require.Equal(t,third,step(a,3),"fresh replay after restart boundary")
+  require.Equal(t,fourth,step(a,4),"fresh replay committed supply boundary")
   return nil
  })
 }
