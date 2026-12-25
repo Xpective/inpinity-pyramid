@@ -69,6 +69,7 @@ func TestNativeCitizenCustodyBankFixture(t *testing.T){
  require.NoError(t,k.LockNative(ctx,owner))
  require.Error(t,k.LockNative(ctx,owner))
  require.Equal(t,principal.Amount.AddRaw(7),a.BankKeeper.GetBalance(ctx,vault,lock.NativeDenom).Amount)
+ checkEVMFixtureBalances(t,a,ctx,owner,peer,vault)
  require.Error(t,a.BankKeeper.SendCoins(ctx,vault,peer,sdk.NewCoins(extra)))
  mature:=ctx.WithBlockTime(start.Add(time.Duration(lock.Year)*time.Second))
  require.Error(t,k.Release(mature.WithBlockTime(mature.BlockTime().Add(-time.Second)),owner))
