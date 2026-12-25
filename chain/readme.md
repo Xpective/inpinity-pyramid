@@ -8,6 +8,8 @@ Quellbasis `3be342b`: reguläre SDK-App und private native `uinpi`-Review-Profil
 
 Direkt auf `main` arbeiten, erst CI/Baseline, dann eingeschränkte native Bank/Auth-Integration, signierte VM-Tests, F/H/K/SC-Abnahmen. Keine produktive Denom-Migration, kein Reset, keine Aktivierung. Vor einer neuen Runde bestehende Dokumentations- und Mainnet-Readiness-Skripte ausführen.
 
+Batch-00-Nachprüfung (25.12.2026), geprüfter Head `0af18a6d89795eeaec22f5f363260c1aaf00cbdf`: sechs Commits seit b676e39, keine neuen Produktionsfreigaben. Repository-Checks 51757706390: 4/4 Jobs erfolgreich, Go-CI 51757706406: 4/6 erfolgreich, zwei laufend beim Abruf. LP-Code-Revision 1e4f6fc: Repository-Checks 51758073332 4/4, Go-CI 51758073339 3/6 erfolgreich. Head 51758274752: 3/4 erfolgreich, 51758274709: alle sechs noch offen beim letzten Abruf. Kein fehlgeschlagener Job in diesen Stichproben, keine vollständige Head-Abnahme. LP-Proof und Reward-Review sind Diagnosepfade, keine produktive Custody-Sperre oder Finanzierung. Batch 01: bestehende geschützte Konten, eingeschränkte Bank/Auth-Rechte und atomare Negativtests gemeinsam prüfen.
+
 > [Stand 20.12.2026 · Testchain](../docs/PROJECT_STATUS_2026-12-20.md#testchain)
 
 Der kanonische Cosmos-SDK-Anwendungsquellbaum liegt in diesem Verzeichnis. Das Repository wird auf dem Branch `main` entwickelt. Das Modul `x/pyramid` ist in der App registriert; das generische `x/chain`-Modul bleibt bis zu einer gesonderten Ablösungsentscheidung bestehen.
