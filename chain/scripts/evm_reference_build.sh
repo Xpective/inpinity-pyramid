@@ -62,11 +62,7 @@ done
   "$scratch/evmd" version --long
   run_named ./tests/integration '^Test(KeeperTestSuite|NestedEVMExtensionCallSuite|MsgEthereumTxDispatchedByAnotherMsg)$' 20m "$scratch/suites.log" TestKeeperTestSuite TestNestedEVMExtensionCallSuite TestMsgEthereumTxDispatchedByAnotherMsg
   run_named ./tests/integration/balance_handler '^TestBalanceHandlerTestSuite$' 10m "$scratch/balance.log" TestBalanceHandlerTestSuite
-  run_named ./tests/integration '^TestInpinity(SignedBytecodeReference|OrderedRuntimeBoundary)
-)
-git -C "$repo" diff --exit-code -- go.mod go.sum evmd/go.mod evmd/go.sum
-printf '%s\n' 'SC.1b upstream reference only; INPINITY runtime and production readiness not verified.'
- 10m "$scratch/signed.log" TestInpinitySignedBytecodeReference TestInpinityOrderedRuntimeBoundary
+  run_named ./tests/integration '^TestInpinity(SignedBytecodeReference|OrderedRuntimeBoundary)$' 10m "$scratch/signed.log" TestInpinitySignedBytecodeReference TestInpinityOrderedRuntimeBoundary
 )
 git -C "$repo" diff --exit-code -- go.mod go.sum evmd/go.mod evmd/go.sum
 printf '%s\n' 'SC.1b upstream reference only; INPINITY runtime and production readiness not verified.'
