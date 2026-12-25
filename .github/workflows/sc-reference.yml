@@ -11,6 +11,7 @@ on:
       - 'chain/go.mod'
       - 'chain/go.sum'
       - 'chain/scripts/evm_native_candidate_build.sh'
+      - 'chain/scripts/evm_archive_replay.py'
       - 'chain/scripts/evm_candidate_graph.py'
       - 'chain/scripts/test_evm_candidate_graph.py'
       - 'chain/app/evm_native_candidate_test.go'
@@ -100,3 +101,79 @@ jobs:
           path: ${{ runner.temp }}/native-evm-candidate/
           if-no-files-found: error
           retention-days: 14
+
+  archive-replay:
+    needs: native-source-candidate
+    env:
+      SOURCE: ${{ github.sha }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Build ordinary checkpointverify from the unmodified SDK graph
+        working-directory: chain
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: go build -mod=readonly -trimpath -o "$RUNNER_TEMP/checkpointverify" ./cmd/checkpointverify
+      - uses: actions/download-artifact@v4
+        with:
+          name: native-evm-candidate-review
+          path: ${{ runner.temp }}/archive
+      - name: Recheck receipt, migration and four negative controls
+        run: |
+          python3 chain/scripts/evm_archive_replay.py "$RUNNER_TEMP/archive" "$SOURCE" "$RUNNER_TEMP/checkpointverify" > "$RUNNER_TEMP/replay.json"
+          cat "$RUNNER_TEMP/replay.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: migration-replay-${{ github.job }}
+          path: ${{ runner.temp }}/replay.json
+          if-no-files-found: error
+
+  # One-time independent acceptance of the original Batch 00 evidence.
+  historical-replay:
+    if: github.event.before == 'b038ad7ca08c622c2837a82595b0a8278e1df56e'
+    permissions:
+      contents: read
+      actions: read
+    env:
+      SOURCE: de5dc6ad0f6011cf0de693c199c17ff306993e7c
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.12'
+          cache: false
+      - name: Build ordinary checkpointverify from the unmodified SDK graph
+        working-directory: chain
+        env:
+          GOWORK: 'off'
+          GOTOOLCHAIN: local
+        run: go build -mod=readonly -trimpath -o "$RUNNER_TEMP/checkpointverify" ./cmd/checkpointverify
+      - name: Fetch and authenticate the pinned archive from run 51817481173
+        env:
+          GH_TOKEN: ${{ github.token }}
+        working-directory: ${{ runner.temp }}
+        run: |
+          gh api "/repos/$GITHUB_REPOSITORY/actions/artifacts/17860039908/zip" > candidate.zip
+          echo "8dc5977ce22b9dd77cf96f3d4ecd47b58045c708cb219aa367d27947ec9690ab  candidate.zip" | sha256sum -c -
+          unzip -q candidate.zip -d archive
+      - name: Recheck receipt, migration and four negative controls
+        run: |
+          python3 chain/scripts/evm_archive_replay.py "$RUNNER_TEMP/archive" "$SOURCE" "$RUNNER_TEMP/checkpointverify" > "$RUNNER_TEMP/replay.json"
+          cat "$RUNNER_TEMP/replay.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: migration-replay-${{ github.job }}
+          path: ${{ runner.temp }}/replay.json
+          if-no-files-found: error
