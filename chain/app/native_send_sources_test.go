@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/stretchr/testify/require"
+	"github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
 	"github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
 	"github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
 	access "github.com/xpective/inpinity-pyramid/chain/x/creator/policy"
@@ -45,12 +47,19 @@ func reconcileSendSources(cfg creator.DraftFundingConfig, owner sdk.AccAddress, 
 	}
 	event := 0
 	seen := map[position]bool{}
-	for _, row := range rows {
+	var last position
+	var lastUnix int64
+	for i, row := range rows {
 		key := position{uint64(row.Height), uint64(row.TxIndex), uint64(row.MsgIndex)}
 		if row.Height <= 0 || row.TxIndex < 0 || row.MsgIndex < 0 || seen[key] ||
-			row.Supply != supply || row.Chain != cfg.ChainID {
+			row.Sequence != uint64(i+1) || row.Unix < lastUnix || row.Supply != supply || row.Chain != cfg.ChainID {
 			return fmt.Errorf("invalid bank position")
 		}
+		if i > 0 && (key.height < last.height ||
+			(key.height == last.height && (key.tx < last.tx || (key.tx == last.tx && key.msg <= last.msg)))) {
+			return fmt.Errorf("noncanonical source order")
+		}
+		last, lastUnix = key, row.Unix
 		seen[key] = true
 		switch row.Purpose {
 		case "creator":
@@ -84,7 +93,7 @@ func reconcileSendSources(cfg creator.DraftFundingConfig, owner sdk.AccAddress, 
 }
 
 func (w principalWindowFixture) verifySources(t *testing.T, a *App, ctx sdk.Context, owner sdk.AccAddress,
-	cfg creator.DraftFundingConfig, projects creator.Store, expected sendReviewHead) {
+	cfg creator.DraftFundingConfig, projects creator.Store, expected sendReviewHead, before monetary.NativeCheckpointReview, beforePin string) {
 	t.Helper()
 	last := w.anchors[len(w.anchors)-1]
 	root, err := hex.DecodeString(last.Identity.AppHash)
@@ -141,6 +150,25 @@ func (w principalWindowFixture) verifySources(t *testing.T, a *App, ctx sdk.Cont
 		return reconcileSendSources(cfg, owner, r, f, history.Value, last.Unix, supply)
 	}
 	require.NoError(t, check(rows, g.DraftFunding))
+	// The committed Creator transfers are settled payments, not debts.
+	// Bridge only the later principal window; ordinary transfers outside
+	// that window are not captured by this dedicated send store.
+	id, finalBank, _ := provenFixtureInventory(t, a, ctx, cfg.GenesisHash)
+	require.Equal(t, last.Identity, id)
+	digest := sha256.Sum256(history.Value)
+	_, balance, err := lock.NativeHistory(hex.EncodeToString(owner), history.Value, last.Unix)
+	require.NoError(t, err)
+	require.EqualValues(t, lock.Minimum, balance.Citizen)
+	claim := monetary.NativeCustodyClaim{ID: "citizen/"+hex.EncodeToString(owner), Module:"citizen",
+		Owner:hex.EncodeToString(owner), Custody:hex.EncodeToString(escrow.NativeVault(owner)), Units:lock.NativeDepositUnits}
+	final := monetary.NativeCheckpointReview{BankIdentity:id, ClaimsIdentity:id,
+		State:monetary.NativePrecompileSnapshot{Bank:finalBank, Claims:[]monetary.NativeCustodyClaim{claim}, ModuleStateHash:hex.EncodeToString(digest[:])}}
+	require.NoError(t, monetary.VerifyNativeCheckpoint(final, id, last.Pin))
+	verifyClaimSendReplay(t, before, beforePin, final, last.Pin, rows, history.Value, last.Unix, claim)
+	reordered := append([]sendReviewRow(nil), rows...)
+	reordered[0], reordered[1] = reordered[1], reordered[0]
+	reordered[0].Sequence, reordered[1].Sequence = 1, 2
+	require.Error(t, check(reordered, g.DraftFunding))
 	require.Error(t, check(rows, g.DraftFunding[:2]))
 	bad := append([]sendReviewRow(nil), rows...)
 	bad[1] = bad[0]

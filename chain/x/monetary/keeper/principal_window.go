@@ -116,3 +116,28 @@ func VerifyPrincipalWindow(owner sdk.AccAddress, anchors []PrincipalAnchor, fram
 	}
 	return nil
 }
+
+// VerifyPrincipalCycleWindow derives the active opening provenance at
+// each fully verified frame. Empty strings mean released principal.
+// No ID is returned if any membership, checkpoint or transition fails.
+// Upstream finality and the trusted anchor sequence are still required.
+func VerifyPrincipalCycleWindow(owner sdk.AccAddress, anchors []PrincipalAnchor, frames []PrincipalEvidence) ([]string, error) {
+	if err := VerifyPrincipalWindow(owner, anchors, frames); err != nil {
+		return nil, err
+	}
+	out := make([]string, len(frames))
+	who := hex.EncodeToString(owner)
+	for i, frame := range frames {
+		a := anchors[i]
+		n := len(frame.History.Value)/8
+		if n%2 == 0 {
+			continue
+		}
+		pin, err := lock.NativeClaimCycleProvenance(a.Identity.ChainID, a.Identity.GenesisHash, who, frame.History.Value, a.Unix, n)
+		if err != nil {
+			return nil, err
+		}
+		out[i] = pin
+	}
+	return out, nil
+}

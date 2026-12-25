@@ -57,7 +57,18 @@ func (w principalWindowFixture) verify(t *testing.T, a *App, owner, other sdk.Ac
 		frames[i] = money.PrincipalEvidence{Bank: bank, Profile: read(escrow.NativeFixtureStore, profile),
 			History: read(escrow.NativeFixtureStore, history), Binding: read(escrow.NativeFixtureStore, binding)}
 	}
-	require.NoError(t, money.VerifyPrincipalWindow(owner, w.anchors, frames))
+	cycles, err := money.VerifyPrincipalCycleWindow(owner, w.anchors, frames)
+	require.NoError(t, err)
+	require.Len(t, cycles, 8)
+	require.NotEmpty(t, cycles[0])
+	for i := 1; i < 4; i++ {
+		require.Equal(t, cycles[0], cycles[i])
+	}
+	require.Empty(t, cycles[4])
+	require.Empty(t, cycles[5])
+	require.NotEmpty(t, cycles[6])
+	require.NotEqual(t, cycles[0], cycles[6])
+	require.Equal(t, cycles[6], cycles[7])
 	require.Error(t, money.VerifyPrincipalWindow(other, w.anchors, frames))
 	require.Error(t, money.VerifyPrincipalWindow(owner, w.anchors, frames[:7]))
 	skipped := append([]money.PrincipalAnchor(nil), w.anchors...)
@@ -68,7 +79,9 @@ func (w principalWindowFixture) verify(t *testing.T, a *App, owner, other sdk.Ac
 	require.ErrorContains(t, money.VerifyPrincipalWindow(owner, wrongTime, frames), "event time")
 	bad := append([]money.PrincipalEvidence(nil), frames...)
 	bad[4].History = frames[3].History
-	require.Error(t, money.VerifyPrincipalWindow(owner, w.anchors, bad))
+	partial, err := money.VerifyPrincipalCycleWindow(owner, w.anchors, bad)
+	require.Error(t, err)
+	require.Nil(t, partial)
 	bad[4] = frames[4]
 	bad[6].Binding.Value = other
 	require.Error(t, money.VerifyPrincipalWindow(owner, w.anchors, bad))

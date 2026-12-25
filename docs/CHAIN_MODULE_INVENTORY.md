@@ -199,3 +199,6 @@ brach zuvor an der zu strengen Modulgleichheit ab. Neue CI ausstehend.
 
 
 > **25.12.2026 — Custody-Teilstand:** Claim cycle DNA and dynamic diagnostic journal plus actual Citizen/Rarity keeper cross-check authored; exact CI and remaining authenticated sources pending. No gate/score promotion. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-25--claim-cycle-dna-dynamic-invariant-journal-and-keeper-cross-check).
+
+
+> **25.12.2026 — Custody-Teilstand:** Keeper-history-derived Citizen occurrence provenance, ordered source matching and compact SDK-to-dynamic-journal replay authored. Isolated provenance test passed; exact CI and remaining authenticated liability sources pending. No gate/score promotion. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-25--verified-citizen-cycle-provenance-and-compact-sdk-journal-bridge).
