@@ -242,3 +242,6 @@ Produktions-Genesis Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore, u
 
 
 > **26.12.2026 — Custody-Teilstand:** Committed SDK supply proof test, cumulative replay archive and scoped funded-vault transition review authored. Exact CI pending; no gate/score promotion. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-26--committed-supply-proof-replay-archive-and-scoped-vault-lifecycle).
+
+
+> **26.12.2026 — Pflicht-CI-Reparatur:** committed supply fixture inventory failure; explicit previous-block fee sweep and full transfer/bank diagnostics added. Exact CI pending; no gate promotion. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-26--required-ci-repair-committed-supply-transition-inventory).

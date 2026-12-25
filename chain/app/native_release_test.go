@@ -68,6 +68,7 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
  owner:=sdk.AccAddress(priv.PubKey().Address());peer:=sdk.AccAddress(peerKey.PubKey().Address())
  var initReq abci.RequestInitChain
  var tx []byte
+ var blockEvents []abci.Event
  type snapshot struct{
   AppHash,ArchivePin,GenesisRoot string
   Height int64
@@ -101,6 +102,7 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
    Validator:abci.Validator{Address:vals.Validators[0].Address,Power:1},BlockIdFlag:cmtproto.BlockIDFlagCommit,
   }}}}
   res,err:=a.FinalizeBlock(req);require.NoError(t,err)
+  blockEvents=append([]abci.Event(nil),res.Events...)
   require.Len(t,res.TxResults,len(txs))
   for _,r:=range res.TxResults{require.Zero(t,r.Code,r.Log)}
   _,err=a.Commit();require.NoError(t,err)
@@ -281,7 +283,12 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
  })
  open(home,func(a *App)error{
   require.Equal(t,first,capture(a),"persistent restart mismatch")
+  feeStart:=captureCommittedSupply(t,a,view(a),reviewSHA(initReq.AppStateBytes))
+  feeAccount:=hex.EncodeToString(authtypes.NewModuleAddress(authtypes.FeeCollectorName))
+  require.Equal(t,unit.QuoRaw(100).String(),feeStart.Point.State.Bank.Balances[feeAccount],"signed H2 fee available for next-block sweep")
   third=step(a,3)
+  feeEnd:=captureCommittedSupply(t,a,view(a),reviewSHA(initReq.AppStateBytes))
+  reviewCommittedNativeEmission(t,a.nativeRelease.monetaryConfig(),feeStart,feeEnd,blockEvents)
   require.Equal(t,first.Receipt,third.Receipt)
   require.Equal(t,first.Settlement.Net.Add(unit.MulRaw(90)),third.Settlement.Net)
   k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
@@ -290,7 +297,7 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
   proofStart:=captureCommittedSupply(t,a,view(a),reviewSHA(initReq.AppStateBytes))
   fourth=step(a,4)
   proofEnd:=captureCommittedSupply(t,a,view(a),reviewSHA(initReq.AppStateBytes))
-  reviewCommittedNativeEmission(t,a.nativeRelease.monetaryConfig(),proofStart,proofEnd)
+  reviewCommittedNativeEmission(t,a.nativeRelease.monetaryConfig(),proofStart,proofEnd,blockEvents)
   return nil
  })
  open(replayHome,func(a *App)error{
