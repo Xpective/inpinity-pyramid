@@ -1,6 +1,6 @@
 # Dokumentationsverzeichnis · 21.12.2026
 
-> **Abend-Audit 25.12.2026:** [Aktuelle Evidenz, 50 Verbesserungen und Arbeitsbatches](PRODUCTION_HARMONIZATION.md#25122026--abend-audit-und-priorisierte-mainnet-konsolidierung). Basis `de5dc6a`, Vorgänger `4f6f9ba` 11/12 native Kandidatentests; Hash-Typfehler im neuen main korrigiert, vollständige exakte CI noch offen. Originalmatrix 106 Teilziele / 267 Teilstände / 18 ohne Abnahme. Scores 70/25/35 bleiben qualitative Produktionsbasis; keine Gate-Schließung.
+> **Abend-Audit 25.12.2026:** [Aktuelle Evidenz, 50 Verbesserungen und Arbeitsbatches](PRODUCTION_HARMONIZATION.md#25122026--abend-audit-und-priorisierte-mainnet-konsolidierung). [`de5dc6a`](https://github.com/Xpective/inpinity-pyramid/actions/runs/51817481173/job/160196456332) bestand alle 12 nativen Kandidatentests einschließlich der Vier-Prozess-Migration bei H=90. [Der getrennte Replay von `79c9df8`](https://github.com/Xpective/inpinity-pyramid/actions/runs/51818868252/job/160200878207) bestätigte das Originalarchiv und lehnte alle vier Negativfälle ab. Originalmatrix 106 Teilziele / 267 Teilstände / 18 ohne Abnahme. Scores 70/25/35 bleiben qualitative Produktionsbasis; keine Gate-Schließung.
 
 
 

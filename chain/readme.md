@@ -4,7 +4,7 @@
 
 [Abend-Audit](../docs/PRODUCTION_HARMONIZATION.md#25122026--abend-audit-und-priorisierte-mainnet-konsolidierung) · [Module Health](explorer/module-health.html) · [CI](https://github.com/Xpective/inpinity-pyramid/actions)
 
-Basis `de5dc6a`. Native signed EVM, persistent journals, SDK custody und migration snapshots sind im isolierten tagged Kandidaten nachgewiesen (11/12 Tests des Vorgängers 4f6f9ba). Geplante Vier-Prozess-Monetary-Migration bei H=90 erreichte H>=92, Boundary-Test scheiterte am Go-Hash-Typvergleich; neuer Commit enthält Korrektur, CI noch offen. Neue Module Health und incremental custody review sind Beobachtungs-/Diagnosepfade. Kein regulärer chaind mit öffentlicher VM, kein Live-Migrationsauftrag. Nächster Schritt: vollständige CI und unabhängige CLI-Boundary-Verifikation, dann weitere authentifizierte Custody-Quellen und persistentes Shadow-Journal. Die frühere Mac-Beobachtung ist operator-reported, nicht aktueller Live-Zugriff.
+[`de5dc6a`](https://github.com/Xpective/inpinity-pyramid/actions/runs/51817481173/job/160196456332) bestand alle 12 nativen Kandidatentests einschließlich der Vier-Prozess-Migration bei H=90. [Der getrennte Replay von `79c9df8`](https://github.com/Xpective/inpinity-pyramid/actions/runs/51818868252/job/160200878207) bestätigte das Originalarchiv und lehnte alle vier Negativfälle ab. `4824371` ergänzt Rarity und das diagnostische Journal. Die Go-Gesamtläufe und die CI dieses Folgestands waren beim Nachtrag noch offen. Nächster Schritt ist der Abgleich der Custody-Quellen. Die native VM bleibt ein isolierter Testkandidat. Scores 70/25/35 bleiben unverändert. Keine Freigabe für Mainnet oder produktive Migration.
 
 
 ## Aktueller Produktionsstand — 25.12.2026
