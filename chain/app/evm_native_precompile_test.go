@@ -97,7 +97,8 @@ func nativeReadRegistry(a *App,k escrow.Keeper,ctx sdk.Context,caller common.Add
  report,e:=ledger.VerifyBlockSettlement(ctx);if e!=nil{return nil,e}
  pyramid,e:=a.PyramidKeeper.ReadSlotSnapshot(ctx);if e!=nil{return nil,e}
  claims,e:=k.ReviewNativeLiabilities(ctx,nil);if e!=nil{return nil,e}
- if e=monetary.ReviewNativeCustodyCoverage(candidateDeliveryInventory(a,ctx),claims);e!=nil{return nil,e}
+ inventory,e:=candidateDeliveryInventoryBounded(a,ctx);if e!=nil{return nil,e}
+ if e=monetary.ReviewNativeCustodyCoverage(inventory,claims);e!=nil{return nil,e}
  integers:=[]*big.Int{report.ActualSupply.BigInt(),report.Net.BigInt(),report.RarityReserve.BigInt(),new(big.Int).SetUint64(uint64(len(claims)))}
  var words [5][32]byte
  for i,n:=range integers{if n.Sign()<0||n.BitLen()>256{return nil,fmt.Errorf("native registry uint256")};n.FillBytes(words[i][:])}

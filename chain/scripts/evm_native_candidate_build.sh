@@ -42,15 +42,16 @@ cp go.sum "$out/candidate.go.sum"
 sha256sum go.mod go.sum > "$out/candidate-module-pins.sha256"
 go build -mod=readonly -trimpath -o "$scratch/chaind" ./cmd/chaind
 go version -m "$scratch/chaind" > "$out/candidate-daemon-build.txt"
-go test -mod=readonly -count=1 -v -run '^TestEVMUpgradePlanReview$' ./offchain/monetary | tee "$out/upgrade-plan-review.log"
+go test -mod=readonly -count=1 -v -run '^Test(EVMUpgradePlanReview|EVMCombinedGasAdmission)$' ./offchain/monetary | tee "$out/upgrade-plan-review.log"
 grep -Fq -- '--- PASS: TestEVMUpgradePlanReview (' "$out/upgrade-plan-review.log"
+grep -Fq -- '--- PASS: TestEVMCombinedGasAdmission (' "$out/upgrade-plan-review.log"
 # A distinct role-tagged executable uses the identical reviewed state
 # semantics. It is not a new protocol version or a migration handler.
 go test -mod=readonly -tags=inpinity_evm_candidate,native_network_review,evm_network_successor -c -o "$scratch/evm-network-successor.test" ./app
 export INPINITY_EVM_SUCCESSOR_BINARY="$scratch/evm-network-successor.test"
 export INPINITY_EVM_SUCCESSOR_SHA256="$(sha256sum "$INPINITY_EVM_SUCCESSOR_BINARY" | cut -d' ' -f1)"
 export INPINITY_EVM_SUCCESSOR_GRAPH_SHA256="$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["sha256"])' "$out/candidate-graph-review.json")"
-INPINITY_EVM_NETWORK_ARTIFACT_DIR="$out/network" go test -mod=readonly -tags=inpinity_evm_candidate,native_network_review -count=1 -timeout 10m -v -run '^TestNativeEVM(BuildCandidate|StoredContractCandidate|StoredContractRecovery|ConsensusDeliveryCandidate|MonetarySnapshotCandidate|NestedJournalCandidate|PersistentJournalCandidate|ReadPrecompileCandidate|MonetaryDeliveryCandidate|FourProcessNetwork|FourProcessMonetaryNetwork)$' ./app | tee "$out/candidate-test.log"
+INPINITY_EVM_NETWORK_ARTIFACT_DIR="$out/network" go test -mod=readonly -tags=inpinity_evm_candidate,native_network_review -count=1 -timeout 10m -v -run '^TestNativeEVM(BuildCandidate|StoredContractCandidate|StoredContractRecovery|ConsensusDeliveryCandidate|MonetarySnapshotCandidate|FundedMigrationSnapshotCandidate|NestedJournalCandidate|PersistentJournalCandidate|ReadPrecompileCandidate|MonetaryDeliveryCandidate|FourProcessNetwork|FourProcessMonetaryNetwork)$' ./app | tee "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMBuildCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMStoredContractCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMStoredContractRecovery (' "$out/candidate-test.log"
@@ -60,6 +61,7 @@ grep -Fq -- '--- PASS: TestNativeEVMPersistentJournalCandidate (' "$out/candidat
 grep -Fq -- '--- PASS: TestNativeEVMReadPrecompileCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMMonetaryDeliveryCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMMonetarySnapshotCandidate (' "$out/candidate-test.log"
+grep -Fq -- '--- PASS: TestNativeEVMFundedMigrationSnapshotCandidate (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMFourProcessNetwork (' "$out/candidate-test.log"
 grep -Fq -- '--- PASS: TestNativeEVMFourProcessMonetaryNetwork (' "$out/candidate-test.log"
 # The ordinary read-only verifier, without candidate build tags, must

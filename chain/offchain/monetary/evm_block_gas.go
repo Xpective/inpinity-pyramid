@@ -27,3 +27,13 @@ func (b EVMBlockGas) Record(height int64, limit, used uint64) (EVMBlockGas, erro
 	b.Used += used
 	return b, nil
 }
+
+// AdmitCombined checks declared VM gas against both the existing
+// block budget and the remaining SDK transaction gas. SDK storage
+// operations still consume their own gas and final settlement rechecks
+// the measured VM amount. Not a complete consensus resource meter.
+func (b EVMBlockGas) AdmitCombined(height int64, limit, sdkRemaining uint64) error {
+ if err:=b.Admit(height,limit);err!=nil{return err}
+ if limit>sdkRemaining{return fmt.Errorf("EVM SDK gas admission budget")}
+ return nil
+}

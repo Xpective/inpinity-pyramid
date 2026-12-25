@@ -23,6 +23,8 @@ import (
  simtestutil "github.com/cosmos/cosmos-sdk/testutil/sims"
  sdk "github.com/cosmos/cosmos-sdk/types"
  authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+ upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
+ "github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
  "github.com/ethereum/go-ethereum/common"
  ethtypes "github.com/ethereum/go-ethereum/core/types"
  "github.com/ethereum/go-ethereum/crypto"
@@ -36,7 +38,12 @@ import (
 // No native message registration or production EVM dependency is changed.
 // Transfer a real SDK snapshot into a fresh application DB, not a DB copy.
 // The root is local committed evidence, not independent validator trust.
-func TestNativeEVMMonetarySnapshotCandidate(t *testing.T){
+func TestNativeEVMMonetarySnapshotCandidate(t *testing.T){runNativeMonetarySnapshotCandidate(t,false)}
+func TestNativeEVMFundedMigrationSnapshotCandidate(t *testing.T){runNativeMonetarySnapshotCandidate(t,true)}
+func runNativeMonetarySnapshotCandidate(t *testing.T,upgrade bool){
+ const upgradeHeight int64=4
+ const upgradePlan="private-evm-funded-monetary-schema"
+ snapshotHeight:=int64(3);if upgrade{snapshotHeight=5}
  cfg:=simtestutil.DefaultStartUpConfig();defer cfg.DB.Close()
  vals,e:=cfg.ValidatorSet();require.NoError(t,e);require.Len(t,vals.Validators,1)
  v:=vals.Validators[0]
@@ -49,6 +56,7 @@ func TestNativeEVMMonetarySnapshotCandidate(t *testing.T){
  genesis,e:=nativeDaemonGenesisWithAccounts(validators,productionGenesisArtifactsDir(t),[]authtypes.GenesisAccount{
   authtypes.NewBaseAccount(owner,ownerKey.PubKey(),0,0),authtypes.NewBaseAccount(sender,nil,1,0),
  },nil);require.NoError(t,e)
+ if upgrade{genesis,e=fundedNativeEVMGenesis(genesis,owner,validators);require.NoError(t,e)}
  at:=time.Unix(1700000000,0).UTC()
  header:=func(h int64)cmtproto.Header{return cmtproto.Header{ChainID:nativeReleaseNetwork,Height:h,Time:at.Add(time.Duration(h)*time.Second)}}
  sign:=func(to *common.Address,data []byte,nonce uint64)[]byte{
@@ -57,12 +65,14 @@ func TestNativeEVMMonetarySnapshotCandidate(t *testing.T){
   signed,e:=ethtypes.SignTx(tx,ethtypes.LatestSignerForChainID(id),secret);require.NoError(t,e)
   raw,e:=signed.MarshalBinary();require.NoError(t,e);return raw
  }
+ var citizen *storetypes.KVStoreKey
  open:=func(home string,withSnapshot bool,fn func(*App,*storetypes.KVStoreKey)error){
   t.Helper()
   db,e:=dbm.NewGoLevelDB("application",home,nil);require.NoError(t,e);defer db.Close()
   n,e:=newNativeReleaseOptions(home);require.NoError(t,e);n.genesisPin=reviewSHA(genesis)
   key:=storetypes.NewKVStoreKey("evm_contract_candidate_fixture")
-  options:=[]func(*baseapp.BaseApp){func(b *baseapp.BaseApp){b.MountStores(key)}}
+  citizen=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
+  options:=[]func(*baseapp.BaseApp){func(b *baseapp.BaseApp){b.MountStores(key);if upgrade{b.MountStores(citizen)}}}
   if withSnapshot{
    dir:=filepath.Join(home,"evm-snapshot");require.NoError(t,os.MkdirAll(dir,0700))
    meta,e:=dbm.NewGoLevelDB("metadata",dir,nil);require.NoError(t,e)
@@ -82,6 +92,8 @@ func TestNativeEVMMonetarySnapshotCandidate(t *testing.T){
  var expectedLedger money.BlockSettlement
  var expectedBank monetary.EVMNativeSnapshot
  var expectedNonce uint64
+ gasHeight:=int64(2)
+ var expectedClaims []monetary.NativeCustodyClaim
  source,target:=t.TempDir(),t.TempDir()
  open(source,true,func(a *App,key *storetypes.KVStoreKey)error{
   params:=*simtestutil.DefaultConsensusParams
@@ -94,6 +106,15 @@ func TestNativeEVMMonetarySnapshotCandidate(t *testing.T){
   step(1);step(2)
   ctx:=a.NewUncachedContext(false,header(2))
   ledger,e:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,e)
+  if upgrade{
+   k,e:=escrow.NewNativeFixture(citizen,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,e)
+   require.NoError(t,k.InitNativeFixture(ctx));a.BankKeeper.AppendSendRestriction(k.Observe)
+   require.NoError(t,k.LockNative(ctx,owner))
+   expectedClaims,e=k.ReviewNativeLiabilities(ctx,nil);require.NoError(t,e);require.Len(t,expectedClaims,1)
+   require.Equal(t,escrow.NativeDeposit(),a.BankKeeper.GetBalance(ctx,escrow.NativeVault(owner),lock.NativeDenom))
+   require.NoError(t,monetary.ReviewNativeCustodyCoverage(candidateDeliveryInventory(a,ctx),expectedClaims))
+   require.NoError(t,a.UpgradeKeeper.ScheduleUpgrade(ctx,upgradetypes.Plan{Name:upgradePlan,Height:upgradeHeight}))
+  }
   before,e:=ledger.VerifyBlockSettlement(ctx);require.NoError(t,e)
   archiveBefore,pinBefore,e:=ledger.ExportStore(ctx);require.NoError(t,e)
   initial:=candidateDeliveryInventory(a,ctx)
@@ -139,14 +160,52 @@ func TestNativeEVMMonetarySnapshotCandidate(t *testing.T){
   expectedNonce=nonce()
   // Direct fixture writes are committed with the next empty ABCI block.
   // Normal emission/distribution still runs at height 3.
-  step(3);root=bytes.Clone(a.LastCommitID().Hash)
-  committed:=a.NewUncachedContext(false,header(3))
+  step(3)
+  if upgrade{
+   pre:=a.NewUncachedContext(false,header(3))
+   prior,e:=ledger.VerifyBlockSettlement(pre);require.NoError(t,e)
+   require.Error(t,ledger.RequireStateV2(pre))
+   versions,e:=a.UpgradeKeeper.GetModuleVersionMap(pre);require.NoError(t,e);require.Equal(t,uint64(1),versions[money.ModuleName])
+   require.NoError(t,installPrivateMonetaryMigration(a,ledger,upgradeHeight,upgradePlan))
+   step(upgradeHeight)
+   migrated:=a.NewUncachedContext(false,header(upgradeHeight))
+   require.NoError(t,ledger.RequireStateV2(migrated))
+   next,e:=ledger.VerifyBlockSettlement(migrated);require.NoError(t,e)
+   require.Equal(t,prior.Ordinal+1,next.Ordinal)
+   require.Equal(t,prior.ExternalBurned,next.ExternalBurned)
+   afterVersions,e:=a.UpgradeKeeper.GetModuleVersionMap(migrated);require.NoError(t,e)
+   require.Len(t,afterVersions,len(versions))
+   for name,v:=range versions{if name==money.ModuleName{require.Equal(t,uint64(2),afterVersions[name])}else{require.Equal(t,v,afterVersions[name])}}
+   done,e:=a.UpgradeKeeper.GetDoneHeight(migrated,upgradePlan);require.NoError(t,e);require.Equal(t,upgradeHeight,done)
+   require.Equal(t,expectedNonce,a.AuthKeeper.GetAccount(migrated,sender).GetSequence())
+   k,e:=escrow.NewNativeFixture(citizen,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,e)
+   claims,e:=k.ReviewNativeLiabilities(migrated,nil);require.NoError(t,e);require.Equal(t,expectedClaims,claims)
+   require.NoError(t,monetary.ReviewNativeCustodyCoverage(candidateDeliveryInventory(a,migrated),claims))
+   require.Equal(t,escrow.NativeDeposit(),a.BankKeeper.GetBalance(migrated,escrow.NativeVault(owner),lock.NativeDenom))
+   require.NoError(t,prepareEVMNetworkBlock(migrated,key))
+   bankBefore:=candidateDeliveryInventory(a,migrated)
+   chargeBefore:=a.BankKeeper.GetBalance(migrated,fee,lock.NativeDenom).Amount
+   for i,addr:=range contracts{
+    code,first,e:=readCandidateContract(migrated,key,addr);require.NoError(t,e);require.Equal(t,candidateMultiRuntime(i==1),code)
+    second,e:=readCandidateSecondSlot(migrated,key,addr,code);require.NoError(t,e)
+    if i==0{require.Equal(t,common.BytesToHash([]byte{42}),first);require.Equal(t,common.BytesToHash([]byte{7}),second)}else{require.Equal(t,common.Hash{},first);require.Equal(t,common.Hash{},second)}
+    reverted,used,e:=executeEVMCandidate(a,migrated,sign(&addr,nil,expectedNonce),sender,nil,key);require.NoError(t,e);require.Equal(t,i==1,reverted);require.Positive(t,used)
+    expectedNonce++
+   }
+   charge:=a.BankKeeper.GetBalance(migrated,fee,lock.NativeDenom).Amount.Sub(chargeBefore).String()
+   require.NoError(t,monetary.ReviewEVMNativeConservation(bankBefore,candidateDeliveryInventory(a,migrated),[]monetary.EVMNativeTransfer{{From:common.Bytes2Hex(sender),To:common.Bytes2Hex(fee),Amount:charge}}))
+   require.Equal(t,escrow.NativeDeposit(),a.BankKeeper.GetBalance(migrated,escrow.NativeVault(owner),lock.NativeDenom))
+   expectedGas,e=readCandidateBlockGas(migrated,key);require.NoError(t,e);gasHeight=upgradeHeight
+   step(snapshotHeight)
+  }
+  root=bytes.Clone(a.LastCommitID().Hash)
+  committed:=a.NewUncachedContext(false,header(snapshotHeight))
   expectedLedger,e=ledger.VerifyBlockSettlement(committed);require.NoError(t,e)
   expectedBank=candidateDeliveryInventory(a,committed)
   require.Equal(t,expectedNonce,a.AuthKeeper.GetAccount(committed,sender).GetSequence())
-  _,e=a.SnapshotManager().Create(3);require.NoError(t,e)
+  _,e=a.SnapshotManager().Create(uint64(snapshotHeight));require.NoError(t,e)
   list,e:=a.ListSnapshots(&abci.RequestListSnapshots{});require.NoError(t,e);require.Len(t,list.Snapshots,1)
-  descriptor=list.Snapshots[0];require.Equal(t,uint64(3),descriptor.Height);require.Positive(t,descriptor.Chunks);require.LessOrEqual(t,descriptor.Chunks,uint32(64))
+  descriptor=list.Snapshots[0];require.Equal(t,uint64(snapshotHeight),descriptor.Height);require.Positive(t,descriptor.Chunks);require.LessOrEqual(t,descriptor.Chunks,uint32(64))
   total:=0
   for i:=uint32(0);i<descriptor.Chunks;i++{
    r,e:=a.LoadSnapshotChunk(&abci.RequestLoadSnapshotChunk{Height:descriptor.Height,Format:descriptor.Format,Chunk:i});require.NoError(t,e)
@@ -156,13 +215,22 @@ func TestNativeEVMMonetarySnapshotCandidate(t *testing.T){
  })
  verify:=func(a *App,key *storetypes.KVStoreKey){
   t.Helper()
-  info,e:=a.Info(&abci.RequestInfo{});require.NoError(t,e);require.Equal(t,int64(3),info.LastBlockHeight);require.Equal(t,root,info.LastBlockAppHash)
-  ctx:=a.NewUncachedContext(false,header(3))
+  info,e:=a.Info(&abci.RequestInfo{});require.NoError(t,e);require.Equal(t,snapshotHeight,info.LastBlockHeight);require.Equal(t,root,info.LastBlockAppHash)
+  ctx:=a.NewUncachedContext(false,header(snapshotHeight))
   ledger,e:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,e)
   report,e:=ledger.VerifyBlockSettlement(ctx);require.NoError(t,e);require.Equal(t,expectedLedger,report)
   require.NoError(t,monetary.ReviewEVMNativeConservation(expectedBank,candidateDeliveryInventory(a,ctx),nil))
   require.Equal(t,expectedNonce,a.AuthKeeper.GetAccount(ctx,sender).GetSequence())
-  gas,e:=readCandidateBlockGas(ctx.WithBlockHeight(2),key);require.NoError(t,e);require.Equal(t,expectedGas,gas)
+  gas,e:=readCandidateBlockGas(ctx.WithBlockHeight(gasHeight),key);require.NoError(t,e);require.Equal(t,expectedGas,gas)
+  if upgrade{
+   require.NoError(t,ledger.RequireStateV2(ctx))
+   versions,e:=a.UpgradeKeeper.GetModuleVersionMap(ctx);require.NoError(t,e);require.Equal(t,uint64(2),versions[money.ModuleName])
+   done,e:=a.UpgradeKeeper.GetDoneHeight(ctx,upgradePlan);require.NoError(t,e);require.Equal(t,upgradeHeight,done)
+   k,e:=escrow.NewNativeFixture(citizen,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,e)
+   claims,e:=k.ReviewNativeLiabilities(ctx,nil);require.NoError(t,e);require.Equal(t,expectedClaims,claims)
+   require.Equal(t,escrow.NativeDeposit(),a.BankKeeper.GetBalance(ctx,escrow.NativeVault(owner),lock.NativeDenom))
+   require.NoError(t,monetary.ReviewNativeCustodyCoverage(candidateDeliveryInventory(a,ctx),claims))
+  }
   for i,addr:=range contracts{
    code,first,e:=readCandidateContract(ctx,key,addr);require.NoError(t,e);require.Equal(t,candidateMultiRuntime(i==1),code)
    second,e:=readCandidateSecondSlot(ctx,key,addr,code);require.NoError(t,e)

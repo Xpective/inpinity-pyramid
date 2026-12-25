@@ -7,6 +7,7 @@ import(
  "crypto/sha256"
  "encoding/binary"
  "encoding/hex"
+ "encoding/json"
  "fmt"
  "math/big"
  "math/rand"
@@ -76,6 +77,38 @@ func registerNativeEVMReview(a *App,citizen,key *storetypes.KVStoreKey)(escrow.K
  return k,nil
 }
 
+// Increase only the disposable Genesis owner's test funding. Reconcile
+// the actual declared bank supply and run the existing native Genesis
+// validation again. Never mint at runtime or edit production Genesis.
+func fundedNativeEVMGenesis(raw []byte,owner sdk.AccAddress,validators []cmttypes.GenesisValidator)([]byte,error){
+ var out []byte
+ err:=withNativeRelease(func(a *App)error{
+  var state GenesisState
+  if e:=json.Unmarshal(raw,&state);e!=nil{return e}
+  var bank banktypes.GenesisState
+  if e:=a.AppCodec().UnmarshalJSON(state[banktypes.ModuleName],&bank);e!=nil{return e}
+  found:=false
+  total:=sdk.NewCoins()
+  for i:=range bank.Balances{
+   row:=&bank.Balances[i]
+   if row.Address==owner.String(){
+    if found{return fmt.Errorf("duplicate funded fixture owner")}
+    row.Coins=sdk.NewCoins(sdk.NewCoin(lock.NativeDenom,escrow.NativeDeposit().Amount.MulRaw(2)))
+    found=true
+   }
+   total=total.Add(row.Coins...)
+  }
+  if !found{return fmt.Errorf("missing funded fixture owner")}
+  bank.Supply=total
+  state[banktypes.ModuleName]=a.AppCodec().MustMarshalJSON(&bank)
+  if _,e:=a.nativeGenesisAccounts(state,validators);e!=nil{return e}
+  b,e:=json.Marshal(state);if e!=nil{return e}
+  if e=a.validateNativeReviewGenesis(&abci.RequestInitChain{ChainId:nativeReleaseNetwork,InitialHeight:1,AppStateBytes:b});e!=nil{return e}
+  out=b;return nil
+ })
+ return out,err
+}
+
 // Real signed SDK messages on the private native Monetary profile,
 // serial independent applications because the SDK uses process globals.
 // No native network worker, public EVM endpoint or new supply policy.
@@ -87,9 +120,11 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
  secret,e:=crypto.GenerateKey();require.NoError(t,e)
  eth:=crypto.PubkeyToAddress(secret.PublicKey);sender:=sdk.AccAddress(eth.Bytes())
  require.NotEqual(t,relay,sender)
- raw,e:=nativeDaemonGenesisWithAccounts([]cmttypes.GenesisValidator{{Address:v.Address,PubKey:v.PubKey,Power:v.VotingPower}},productionGenesisArtifactsDir(t),[]authtypes.GenesisAccount{
+ validators:=[]cmttypes.GenesisValidator{{Address:v.Address,PubKey:v.PubKey,Power:v.VotingPower}}
+ raw,e:=nativeDaemonGenesisWithAccounts(validators,productionGenesisArtifactsDir(t),[]authtypes.GenesisAccount{
   authtypes.NewBaseAccount(relay,relayKey.PubKey(),0,0),authtypes.NewBaseAccount(sender,nil,1,0),
  },nil);require.NoError(t,e)
+ raw,e=fundedNativeEVMGenesis(raw,relay,validators);require.NoError(t,e)
  at:=time.Unix(1700000000,0).UTC()
  header:=func(h int64)cmtproto.Header{return cmtproto.Header{ChainID:nativeReleaseNetwork,Height:h,Time:at.Add(time.Duration(h)*time.Second)}}
  sign:=func(to *common.Address,data []byte,nonce uint64)*MsgEVMDeliveryFixture{
@@ -125,7 +160,7 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
     req:=&abci.RequestFinalizeBlock{Height:h,Time:header(h).Time,Hash:digest[:],NextValidatorsHash:vals.Hash(),ProposerAddress:v.Address,Txs:transactions}
     if h>1{req.DecidedLastCommit.Votes=[]abci.VoteInfo{{Validator:abci.Validator{Address:v.Address,Power:v.VotingPower},BlockIdFlag:cmtproto.BlockIDFlagCommit}}}
     res,e:=a.FinalizeBlock(req);require.NoError(t,e);require.Len(t,res.TxResults,len(expected))
-    for j,r:=range res.TxResults{if expected[j]{require.Zero(t,r.Code,r.Log)}else{require.NotZero(t,r.Code);if j==9{require.Contains(t,r.Log,"candidate receipt replay")};if j==10{require.Contains(t,r.Log,"insufficient funds")}}}
+    for j,r:=range res.TxResults{if expected[j]{require.Zero(t,r.Code,r.Log)}else{require.NotZero(t,r.Code);if j==9{require.Contains(t,r.Log,"candidate receipt replay")};if j==10{require.Contains(t,r.Log,"insufficient funds")};if j==12{require.Contains(t,r.Log,"candidate receipt replay")}}}
     _,e=a.Commit();require.NoError(t,e);require.Equal(t,res.AppHash,a.LastCommitID().Hash)
    }
    step(1,nil,nil)
@@ -153,8 +188,14 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
    payment:=func(n int64)sdk.Msg{return banktypes.NewMsgSend(relay,recipient,sdk.NewCoins(sdk.NewInt64Coin(lock.NativeDenom,n)))}
    // Native SDK writes and the EVM message use the same signed envelope
    // and message cache. SDK ante fee/sequence effects remain separate.
+   fundedCall:=sign(&addr,nil,nonce+5)
+   revertCreate:=sign(nil,candidateInit(candidateRuntime(true)),nonce+6)
+   revertAddr:=crypto.CreateAddress(eth,nonce+6)
+   revertCall:=sign(&revertAddr,nil,nonce+7)
+   lockMsg:=&MsgLockNativeCitizen{Owner:relay.String()}
    batches:=[][]sdk.Msg{{create},{call},{create},{forbidden},{incomplete},{ordinary},{readCreate},{readCall},{readCall},
-    {payment(3),readCall},{fresh,banktypes.NewMsgSend(relay,recipient,sdk.NewCoins(escrow.NativeDeposit()))},{payment(1),fresh}}
+    {payment(3),readCall},{fresh,banktypes.NewMsgSend(relay,recipient,sdk.NewCoins(sdk.NewCoin(lock.NativeDenom,escrow.NativeDeposit().Amount.MulRaw(3))))},{payment(1),fresh},
+    {lockMsg,readCall},{lockMsg,fundedCall},{revertCreate},{revertCall}}
    if i==0{
     acc:=a.AuthKeeper.GetAccount(ctx,relay)
     for j,batch:=range batches{
@@ -162,21 +203,25 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
      b,e:=a.TxConfig().TxEncoder()(tx);require.NoError(t,e);txs=append(txs,b)
     }
    }
-   step(2,txs,[]bool{true,true,false,false,false,true,true,true,false,false,false,true})
+   step(2,txs,[]bool{true,true,false,false,false,true,true,true,false,false,false,true,false,true,true,true})
    view:=a.NewUncachedContext(false,header(2))
    ledger,e:=money.New(n.key,a.BankKeeper,n.monetaryConfig());require.NoError(t,e)
    report,e:=ledger.VerifyBlockSettlement(view);require.NoError(t,e);require.Equal(t,uint64(1),report.Ordinal)
    observed,e:=eligibility.ReadObserved(view,n.key,2,5);require.NoError(t,e);require.Equal(t,hex.EncodeToString(relay),observed.Receipt.Owner)
-   require.Equal(t,nonce+5,a.AuthKeeper.GetAccount(view,sender).GetSequence())
+   require.Equal(t,nonce+8,a.AuthKeeper.GetAccount(view,sender).GetSequence())
+   claims,e:=k.ReviewNativeLiabilities(view,nil);require.NoError(t,e);require.Len(t,claims,1)
+   require.Equal(t,hex.EncodeToString(relay),claims[0].Owner);require.Equal(t,escrow.NativeDeposit().Amount.String(),claims[0].Units)
+   require.Equal(t,escrow.NativeDeposit(),a.BankKeeper.GetBalance(view,escrow.NativeVault(relay),lock.NativeDenom))
+   require.NoError(t,monetary.ReviewNativeCustodyCoverage(candidateDeliveryInventory(a,view),claims))
    require.Equal(t,"1",a.BankKeeper.GetBalance(view,recipient,lock.NativeDenom).Amount.String())
-   for _,index:=range []uint64{9,10,11}{_,e=eligibility.ReadObserved(view,n.key,2,index);require.Error(t,e,"multi-message envelopes are not single-transfer rarity observations")}
+   for _,index:=range []uint64{9,10,11,12,13}{_,e=eligibility.ReadObserved(view,n.key,2,index);require.Error(t,e,"multi-message envelopes are not single-transfer rarity observations")}
    require.False(t,view.KVStore(key).Has(candidateContractKey(5,readAddress)))
    for _,m:=range []*MsgEVMDeliveryFixture{forbidden,incomplete}{require.False(t,view.KVStore(key).Has(candidateReceiptKey(hashOf(m))))}
    var receipts []monetary.EVMReceiptReview
-   for j,m:=range []*MsgEVMDeliveryFixture{create,call,readCreate,readCall,fresh}{
+   for j,m:=range []*MsgEVMDeliveryFixture{create,call,readCreate,readCall,fresh,fundedCall,revertCreate,revertCall}{
     value:=checkCandidateStoreMembership(t,a,key,candidateReceiptKey(hashOf(m)),2)
     r,e:=monetary.DecodeEVMReceipt(value);require.NoError(t,e)
-    require.Equal(t,nativeReleaseNetwork,r.ChainID);require.Equal(t,[]int{0,1,6,7,11}[j],r.TxIndex);require.Equal(t,nonce+uint64(j),r.Nonce)
+    require.Equal(t,nativeReleaseNetwork,r.ChainID);require.Equal(t,[]int{0,1,6,7,11,13,14,15}[j],r.TxIndex);require.Equal(t,nonce+uint64(j),r.Nonce)
     require.Equal(t,hex.EncodeToString(hashOf(m).Bytes()),r.TxHash)
     receipts=append(receipts,r)
    }
@@ -187,10 +232,16 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
    require.Equal(t,hex.EncodeToString(crypto.Keccak256(candidateNativeReadProgram())),receipts[3].CodeHash)
    gas,e:=readCandidateBlockGas(view,key);require.NoError(t,e)
    finalEnvelope:=sha256.Sum256(txs[11]);require.Equal(t,hex.EncodeToString(finalEnvelope[:]),receipts[4].EnvelopeHash)
+   require.Equal(t,"success",receipts[5].Status);require.Equal(t,"reverted",receipts[7].Status)
+   require.Equal(t,common.Hash{}.Hex()[2:],receipts[7].SlotAfter)
    var used uint64
    for _,r:=range receipts{used+=r.GasUsed}
    require.Equal(t,used,gas.Used)
    inventory:=candidateDeliveryInventory(a,view)
+   bounded,e:=candidateDeliveryInventoryBounded(a,view);require.NoError(t,e);require.Equal(t,inventory,bounded)
+   partial,e:=candidateDeliveryInventoryWithLimit(a,view,1);require.ErrorContains(t,e,"candidate bank inventory row budget");require.Equal(t,monetary.EVMNativeSnapshot{},partial)
+   _,e=candidateDeliveryInventoryWithLimit(a,view,0);require.Error(t,e)
+   _,e=candidateDeliveryInventoryWithLimit(a,view,candidateMaxBankRows+1);require.Error(t,e)
    if i==0{firstHash=bytes.Clone(a.LastCommitID().Hash);firstInventory=inventory;firstGas=gas;firstReceipts=receipts}else{
     require.Equal(t,firstHash,a.LastCommitID().Hash);require.Equal(t,firstInventory,inventory);require.Equal(t,firstGas,gas);require.Equal(t,firstReceipts,receipts)
    }

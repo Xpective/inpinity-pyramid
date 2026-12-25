@@ -22,6 +22,8 @@ on:
       - 'chain/app/evm_native_network_test.go'
       - 'chain/app/evm_network_role_*test.go'
       - 'chain/app/evm_native_monetary_snapshot_test.go'
+      - 'chain/app/native_upgrade_registration_test.go'
+      - 'chain/app/native_upgrade_successor_test.go'
       - 'chain/app/evm_native_monetary_delivery_test.go'
       - 'chain/app/evm_native_journal_test.go'
       - 'chain/app/evm_native_precompile_test.go'

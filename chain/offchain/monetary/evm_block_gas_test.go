@@ -37,3 +37,14 @@ func TestEVMBlockGasBudget(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
+
+func TestEVMCombinedGasAdmission(t *testing.T) {
+ b:=EVMBlockGas{Height:8,Limit:1000000,Used:850000}
+ for _,r:=range []struct{height int64;limit,remaining uint64;ok bool}{
+  {8,150000,150000,true},{8,150000,149999,false},
+  {8,150001,1000000,false},{9,1,1000000,false},
+  {8,0,1000000,false},{8,1,0,false},
+  {8,1,^uint64(0),true},
+ }{if (b.AdmitCombined(r.height,r.limit,r.remaining)==nil)!=r.ok{t.Fatal(r)}}
+ if b.Used!=850000{t.Fatal("admission mutated budget")}
+}
