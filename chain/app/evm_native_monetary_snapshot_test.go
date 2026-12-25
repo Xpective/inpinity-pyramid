@@ -296,6 +296,20 @@ func runNativeMonetarySnapshotCandidate(t *testing.T,upgrade bool){
    wrongPin,e:=monetary.NativeCheckpointPin(wrongPinned);require.NoError(t,e)
    _,e=ledger.ReviewEconomicCustodyWithRarity(ctx,k,identity,candidateDeliveryInventory(a,ctx),wrong,identity.AppHash,wrongPin)
    require.ErrorContains(t,e,"Rarity claim roster")
+   // Empty placeholders are explicitly UNKNOWN, not proof of no debt.
+   known,e:=ledger.ReviewKnownEconomicCustody(ctx,k,identity,candidateDeliveryInventory(a,ctx),sources,identity.AppHash,pin)
+   require.NoError(t,e);require.Equal(t,expectedClaims,known.Checkpoint.State.Claims)
+   require.Equal(t,[]string{"citizen","rarity"},known.VerifiedModules)
+   require.Equal(t,[]string{"creator","liquidity","vault"},known.UnverifiedModules)
+   for i:=2;i<len(sources);i++{
+    unknown:=append([]monetary.NativeCustodySource(nil),sources...)
+    row:=fabricated;row.Module=sources[i].Module;row.ID=row.Module+"/fabricated"
+    unknown[i].Claims=[]monetary.NativeCustodyClaim{row}
+    forged:=pinned;forged.State.Claims=append(append([]monetary.NativeCustodyClaim(nil),expectedClaims...),row)
+    forgedPin,e:=monetary.NativeCheckpointPin(forged);require.NoError(t,e)
+    rejected,e:=ledger.ReviewKnownEconomicCustody(ctx,k,identity,candidateDeliveryInventory(a,ctx),unknown,identity.AppHash,forgedPin)
+    require.ErrorContains(t,e,"unverified native liability source");require.Empty(t,rejected)
+   }
 
   }
   for i,addr:=range contracts{

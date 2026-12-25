@@ -39,22 +39,48 @@ func NativeInvariantEntryPin(e NativeInvariantEntry)(string,error){
 // Replay reconstructs an index from a bounded segment. A hash chain is
 // not an authenticated chain checkpoint or proof of complete writes.
 // The caller must independently retain both pins and reconcile final state.
-func ReplayNativeInvariantJournal(j NativeInvariantJournal,identity NativeCheckpointIdentity,initialPin,head string)(*NativeCustodyReviewIndex,error){
- if len(j.Entries)>NativeInvariantJournalLimit||!validCheckpointHash(head){return nil,fmt.Errorf("invariant journal scope")}
- if err:=VerifyNativeCheckpoint(j.Initial,identity,initialPin);err!=nil{return nil,err}
- x,err:=NewNativeCustodyReviewIndex(j.Initial.State.Bank,j.Initial.State.Claims);if err!=nil{return nil,err}
+func ReplayNativeInvariantJournal(j NativeInvariantJournal, identity NativeCheckpointIdentity, initialPin, head string) (*NativeCustodyReviewIndex, error) {
+ x,_,err:=replayNativeInvariantJournal(j,identity,initialPin,head,nil,false)
+ return x,err
+}
+
+// ReplayNativeInvariantJournalWithCycles carries externally authenticated
+// active occurrence IDs through a segment. The input must match the initial
+// claim roster exactly. The caller retains the seed independently of the
+// archive; this function does not authenticate historical keeper provenance.
+// Newly funded cycles still use the existing journal-derived occurrence ID.
+// The returned map contains only active cycles, with no alias to the seed.
+func ReplayNativeInvariantJournalWithCycles(j NativeInvariantJournal, identity NativeCheckpointIdentity, initialPin, head string, seed map[string]string) (*NativeCustodyReviewIndex, map[string]string, error) {
+ return replayNativeInvariantJournal(j,identity,initialPin,head,seed,true)
+}
+
+func replayNativeInvariantJournal(j NativeInvariantJournal,identity NativeCheckpointIdentity,initialPin,head string,seed map[string]string,carry bool)(*NativeCustodyReviewIndex,map[string]string,error){
+ if len(j.Entries)>NativeInvariantJournalLimit||!validCheckpointHash(head){return nil,nil,fmt.Errorf("invariant journal scope")}
+ if err:=VerifyNativeCheckpoint(j.Initial,identity,initialPin);err!=nil{return nil,nil,err}
+ x,err:=NewNativeCustodyReviewIndex(j.Initial.State.Bank,j.Initial.State.Claims);if err!=nil{return nil,nil,err}
+ if carry&&len(seed)!=len(j.Initial.State.Claims){return nil,nil,fmt.Errorf("initial claim cycle roster")}
  cycles:=make(map[string]string,len(j.Initial.State.Claims))
+ used:=make(map[string]bool,len(j.Initial.State.Claims))
  for _,claim:=range j.Initial.State.Claims{
-  cycle,err:=NativeClaimCycleID(initialPin,0,claim);if err!=nil{return nil,err}
+  cycle:=seed[claim.ID]
+  if !carry{
+   cycle,err=NativeClaimCycleID(initialPin,0,claim);if err!=nil{return nil,nil,err}
+  }
+  if !validCheckpointHash(cycle)||used[cycle]{return nil,nil,fmt.Errorf("initial claim cycle identity")}
   cycles[claim.ID]=cycle
+  used[cycle]=true
  }
  prev:=initialPin
  for i,e:=range j.Entries{
-  if e.Sequence!=uint64(i+1)||e.Previous!=prev{return nil,fmt.Errorf("invariant journal order")}
-  pin,err:=NativeInvariantEntryPin(e);if err!=nil{return nil,err}
-  if err=applyNativeInvariantEntry(x,cycles,e);err!=nil{return nil,err}
+  if e.Sequence!=uint64(i+1)||e.Previous!=prev{return nil,nil,fmt.Errorf("invariant journal order")}
+  pin,err:=NativeInvariantEntryPin(e);if err!=nil{return nil,nil,err}
+  if e.Claim!=nil&&e.Claim.Kind=="fund"{
+   if used[e.Claim.Cycle]{return nil,nil,fmt.Errorf("reused claim cycle")}
+   used[e.Claim.Cycle]=true
+  }
+  if err=applyNativeInvariantEntry(x,cycles,e);err!=nil{return nil,nil,err}
   prev=pin
  }
- if prev!=head{return nil,fmt.Errorf("invariant journal head mismatch")}
- return x,nil
+ if prev!=head{return nil,nil,fmt.Errorf("invariant journal head mismatch")}
+ return x,cycles,nil
 }

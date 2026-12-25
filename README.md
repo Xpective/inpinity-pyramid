@@ -187,3 +187,6 @@ Die [AI Citizen Roadmap](docs/AI_CITIZEN_PRODUCTION_ROADMAP.md) ist die ergänze
 
 
 > **25.12.2026 — P0 CI-Reparatur:** Validator restart full-mesh gate repair and regression tests authored; exact CI pending. Feature work paused, scores unchanged. [Evidence boundary](docs/PRODUCTION_HARMONIZATION.md#2026-12-25--p0-validator-restart-ci-repair-feature-work-paused).
+
+
+> **25.12.2026 — Custody-Teilstand:** Positive signed Rarity and expiry roster checks, explicit carried journal cycles and known/unverified source classification authored; exact CI and remaining authenticated owning sources pending. No gate/score promotion. [Evidence boundary](docs/PRODUCTION_HARMONIZATION.md#2026-12-25--positive-rarity-explicit-liability-evidence-and-carried-claim-cycles).

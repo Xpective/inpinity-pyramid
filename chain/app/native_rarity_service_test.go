@@ -25,6 +25,7 @@ import (
  govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
  govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
  "github.com/stretchr/testify/require"
+ "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
  "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
  msg "github.com/xpective/inpinity-pyramid/chain/x/monetary/msgserver"
@@ -90,6 +91,34 @@ func TestRegularNativeRarityService(t *testing.T){
    []uint64{acc.GetAccountNumber()},[]uint64{acc.GetSequence()},key);require.NoError(t,err)
   raw,err:=a.TxConfig().TxEncoder()(tx);require.NoError(t,err);return raw
  }
+ // Expected owners and amounts are derived from the signed registration
+ // fixture, not from the keeper roster being checked. Bank memberships
+ // and the local committed root are collected independently.
+ verifyRarity:=func(a *App,k money.Keeper,owners ...sdk.AccAddress){
+  t.Helper()
+  ctx:=view(a)
+  id,bank,_:=provenFixtureInventory(t,a,ctx,pin)
+  _,moduleHash,err:=k.ExportStore(ctx);require.NoError(t,err)
+  custody:=hex.EncodeToString(authtypes.NewModuleAddress(money.ModuleName+"_rarity"))
+  expected:=[]monetary.NativeCustodyClaim{}
+  for _,addr:=range owners{
+   who:=hex.EncodeToString(addr)
+   expected=append(expected,monetary.NativeCustodyClaim{ID:"rarity/108/"+who,Module:"rarity",Custody:custody,Owner:who,Units:unit.String()})
+  }
+  point:=monetary.NativeCheckpointReview{BankIdentity:id,ClaimsIdentity:id,State:monetary.NativePrecompileSnapshot{Bank:bank,Claims:expected,ModuleStateHash:moduleHash}}
+  digest,err:=monetary.NativeCheckpointPin(point);require.NoError(t,err)
+  require.NoError(t,k.VerifyRarityCustodyAt(ctx,id,point,digest))
+  actual,err:=k.ReviewRarityLiabilities(ctx);require.NoError(t,err);require.ElementsMatch(t,expected,actual)
+  if len(expected)>0{
+   missing:=point;missing.State.Claims=nil
+   missingPin,err:=monetary.NativeCheckpointPin(missing);require.NoError(t,err)
+   require.ErrorContains(t,k.VerifyRarityCustodyAt(ctx,id,missing,missingPin),"incomplete Rarity")
+   altered:=point;altered.State.Claims=append([]monetary.NativeCustodyClaim(nil),expected...)
+   altered.State.Claims[0].Units="1"
+   alteredPin,err:=monetary.NativeCheckpointPin(altered);require.NoError(t,err)
+   require.ErrorContains(t,k.VerifyRarityCustodyAt(ctx,id,altered,alteredPin),"differs from keeper")
+  }
+ }
  require.NoError(t,withPinnedNativeReviewDB(dir,pin,owner,func(a *App)error{
   require.NotNil(t,a.MsgServiceRouter().Handler(&msg.MsgClaimRarity{}))
   bad:=initReq;bad.AppStateBytes=append(append([]byte(nil),initReq.AppStateBytes...),' ')
@@ -116,6 +145,7 @@ func TestRegularNativeRarityService(t *testing.T){
   k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
   f,err:=k.RarityFund(view(a),108);require.NoError(t,err);require.Len(t,f.Claims,2)
   require.Equal(t,unit,f.Claims[0].Amount);require.Equal(t,unit,f.Claims[1].Amount)
+  verifyRarity(a,k,owner,peer)
   committedHash=hex.EncodeToString(a.LastCommitID().Hash)
   _,archivePin,err=k.ExportStore(view(a));require.NoError(t,err)
   return nil
@@ -129,14 +159,17 @@ func TestRegularNativeRarityService(t *testing.T){
   require.Equal(t,committedHash,hex.EncodeToString(a.LastCommitID().Hash))
   k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
   _,p,err:=k.ExportStore(view(a));require.NoError(t,err);require.Equal(t,archivePin,p)
+  verifyRarity(a,k,owner,peer)
   for i,key:=range []*secp256k1.PrivKey{peerKey,priv}{
    addr:=sdk.AccAddress(key.PubKey().Address());before:=a.BankKeeper.GetBalance(view(a),addr,"uinpi").Amount
    paid:=step(a,113+int64(i),sign(a,key,&msg.MsgClaimRarity{Owner:addr.String(),Slot:108}))[0]
    require.Zero(t,paid.Code,paid.Log)
    require.Equal(t,before.Add(unit).Sub(fee),a.BankKeeper.GetBalance(view(a),addr,"uinpi").Amount)
+   if i==0{verifyRarity(a,k,owner)}else{verifyRarity(a,k)}
   }
   require.NotZero(t,step(a,115,sign(a,priv,&msg.MsgClaimRarity{Owner:owner.String(),Slot:108}))[0].Code)
   f,err:=k.RarityFund(view(a),108);require.NoError(t,err);require.True(t,f.Closed)
+  verifyRarity(a,k)
   _,err=k.VerifyBlockSettlement(view(a));require.NoError(t,err);assertBankSupply(t,a)
   return nil
  }))

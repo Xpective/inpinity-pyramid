@@ -15,6 +15,20 @@ import(
 func SaveNativeInvariantJournal(path string,j NativeInvariantJournal,identity NativeCheckpointIdentity,initialPin,head string,final EVMNativeSnapshot,claims []NativeCustodyClaim)error{
  x,e:=ReplayNativeInvariantJournal(j,identity,initialPin,head);if e!=nil{return e}
  if e=x.Reconcile(final,claims);e!=nil{return e}
+ return persistNativeInvariantJournal(path,j)
+}
+
+// SaveNativeInvariantJournalWithCycles uses an independently retained
+// active cycle seed. The seed is deliberately not trusted from the file.
+// Archive encoding and immutable publication are unchanged.
+func SaveNativeInvariantJournalWithCycles(path string,j NativeInvariantJournal,identity NativeCheckpointIdentity,initialPin,head string,final EVMNativeSnapshot,claims []NativeCustodyClaim,seed map[string]string)(map[string]string,error){
+ x,cycles,e:=ReplayNativeInvariantJournalWithCycles(j,identity,initialPin,head,seed);if e!=nil{return nil,e}
+ if e=x.Reconcile(final,claims);e!=nil{return nil,e}
+ if e=persistNativeInvariantJournal(path,j);e!=nil{return nil,e}
+ return cycles,nil
+}
+
+func persistNativeInvariantJournal(path string,j NativeInvariantJournal)error{
  raw,e:=json.Marshal(j);if e!=nil{return e}
  if len(raw)>NativeInvariantJournalBytes{return fmt.Errorf("invariant archive size")}
  dir:=filepath.Dir(path)
@@ -33,6 +47,16 @@ func SaveNativeInvariantJournal(path string,j NativeInvariantJournal,identity Na
 // or incomplete segments. Protected local directory and external pins are
 // required; this is not protection against a malicious local administrator.
 func OpenNativeInvariantJournal(path string,identity NativeCheckpointIdentity,initialPin,head string)(*NativeCustodyReviewIndex,error){
+ j,e:=readNativeInvariantJournal(path);if e!=nil{return nil,e}
+ return ReplayNativeInvariantJournal(*j,identity,initialPin,head)
+}
+
+func OpenNativeInvariantJournalWithCycles(path string,identity NativeCheckpointIdentity,initialPin,head string,seed map[string]string)(*NativeCustodyReviewIndex,map[string]string,error){
+ j,e:=readNativeInvariantJournal(path);if e!=nil{return nil,nil,e}
+ return ReplayNativeInvariantJournalWithCycles(*j,identity,initialPin,head,seed)
+}
+
+func readNativeInvariantJournal(path string)(*NativeInvariantJournal,error){
  dir,e:=os.Lstat(filepath.Dir(path));if e!=nil{return nil,e}
  if !dir.IsDir()||dir.Mode().Perm()&0077!=0{return nil,fmt.Errorf("private invariant directory required")}
  info,e:=os.Lstat(path);if e!=nil{return nil,e}
@@ -45,5 +69,5 @@ func OpenNativeInvariantJournal(path string,identity NativeCheckpointIdentity,in
  var j NativeInvariantJournal
  if e=json.Unmarshal(raw,&j);e!=nil{return nil,e}
  canonical,e:=json.Marshal(j);if e!=nil||!bytes.Equal(raw,canonical){return nil,fmt.Errorf("noncanonical invariant archive")}
- return ReplayNativeInvariantJournal(j,identity,initialPin,head)
+ return &j,nil
 }

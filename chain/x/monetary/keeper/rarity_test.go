@@ -130,10 +130,12 @@ func TestIndexedExpiryBacklogAndLegacyRebuild(t *testing.T){
   require.NoError(t,k.ReserveRarity(ctx,resolver,f,sdkmath.OneInt(),sdkmath.NewInt(11),expiry,[]eligibility.Signed{{Receipt:rec,PublicKey:key.PubKey().Bytes(),Signature:sig}}))
  }
  makeFund(1,5);makeFund(2,5);makeFund(3,6)
+ liabilities,err:=k.ReviewRarityLiabilities(ctx);require.NoError(t,err);require.Len(t,liabilities,3)
+ for _,claim:=range liabilities{require.Equal(t,"11",claim.Units)}
  // Simulate a pre-index store, no changes to fund or admission records.
  store:=ctx.KVStore(k.key);store.Delete([]byte(expiryVersion))
  for _,pair:=range [][2]uint64{{5,1},{5,2},{6,3}}{store.Delete(expiryKey(pair[0],pair[1]))}
- _,err:=k.ProcessRarityExpiries(ctx,1);require.ErrorContains(t,err,"explicit migration")
+ _,err=k.ProcessRarityExpiries(ctx,1);require.ErrorContains(t,err,"explicit migration")
  require.ErrorContains(t,k.RebuildRarityExpiryIndex(ctx,2),"incomplete")
  require.False(t,store.Has([]byte(expiryVersion)))
  require.NoError(t,k.RebuildRarityExpiryIndex(ctx,3))
@@ -146,18 +148,23 @@ func TestIndexedExpiryBacklogAndLegacyRebuild(t *testing.T){
  _,err=k.ProcessRarityExpiries(ctx,2);require.Error(t,err)
  f,err:=k.RarityFund(ctx,1);require.NoError(t,err);require.False(t,f.Closed)
  store.Set(expiryKey(5,2),[]byte("1"))
+ // Failed expiry batch has not discharged the held obligations.
+ liabilities,err=k.ReviewRarityLiabilities(ctx);require.NoError(t,err);require.Len(t,liabilities,3)
  supply:=b.GetSupply(ctx,"uinpi").Amount
  reserve:=k.balance(ctx,ModuleName+"_rarity")
  result,err:=k.ProcessRarityExpiries(ctx,1);require.NoError(t,err)
  require.Equal(t,[]uint64{1},result.Slots);require.Equal(t,sdkmath.NewInt(11),result.Released);require.True(t,result.MoreDue)
+ liabilities,err=k.ReviewRarityLiabilities(ctx);require.NoError(t,err);require.Len(t,liabilities,2)
  f,err=k.RarityFund(ctx,2);require.NoError(t,err)
  require.Error(t,k.ClaimRarity(ctx,2,f.Claims[0].Owner),"expired backlog cannot pay")
  result,err=k.ProcessRarityExpiries(ctx,1);require.NoError(t,err)
  require.Equal(t,[]uint64{2},result.Slots);require.False(t,result.MoreDue)
+ liabilities,err=k.ReviewRarityLiabilities(ctx);require.NoError(t,err);require.Len(t,liabilities,1)
  require.Equal(t,reserve,k.balance(ctx,ModuleName+"_rarity"));require.Equal(t,supply,b.GetSupply(ctx,"uinpi").Amount)
  held,err:=k.rarityHeld(ctx);require.NoError(t,err);require.Equal(t,sdkmath.NewInt(11),held)
  ctx=ctx.WithBlockHeight(7);require.NoError(t,k.EmitBlock(ctx))
  result,err=k.ProcessRarityExpiries(ctx,1);require.NoError(t,err);require.Equal(t,[]uint64{3},result.Slots)
+ liabilities,err=k.ReviewRarityLiabilities(ctx);require.NoError(t,err);require.Empty(t,liabilities)
  held,err=k.rarityHeld(ctx);require.NoError(t,err);require.True(t,held.IsZero())
  result,err=k.ProcessRarityExpiries(ctx,1);require.NoError(t,err);require.Empty(t,result.Slots)
  require.False(t,result.MoreDue)

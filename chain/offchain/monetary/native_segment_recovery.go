@@ -3,7 +3,7 @@ package monetary
 import "fmt"
 
 // NativeSegmentAnchor is retained outside the archive. Each segment
-// covers one committed height transition with fixed claims. The upstream
+// covers one committed height transition. The upstream
 // observer must authenticate both state pins and retain the expected head.
 type NativeSegmentAnchor struct {
 	Path string
@@ -16,34 +16,66 @@ type NativeSegmentAnchor struct {
 // Never return a partially replayed index. Equal net balances cannot
 // establish that no unreported intermediate movements occurred.
 func RecoverNativeInvariantSegments(anchors []NativeSegmentAnchor, ends []NativeCheckpointReview, expectedStartPin, expectedEndPin string) (*NativeCustodyReviewIndex, error) {
+	index, _, err := recoverNativeInvariantSegments(anchors, ends, expectedStartPin, expectedEndPin, nil, false)
+	return index, err
+}
+
+// RecoverNativeInvariantSegmentsWithCycles is the strict dynamic rotation
+// path. The independently authenticated opening seed is retained across
+// every adjacent segment; a new local checkpoint must not replace an
+// outstanding occurrence. Empty segments retain the same active cycles.
+// No partial index or cycle roster escapes a failed recovery.
+func RecoverNativeInvariantSegmentsWithCycles(anchors []NativeSegmentAnchor, ends []NativeCheckpointReview, expectedStartPin, expectedEndPin string, seed map[string]string) (*NativeCustodyReviewIndex, map[string]string, error) {
+	return recoverNativeInvariantSegments(anchors, ends, expectedStartPin, expectedEndPin, seed, true)
+}
+
+func recoverNativeInvariantSegments(anchors []NativeSegmentAnchor, ends []NativeCheckpointReview, expectedStartPin, expectedEndPin string, seed map[string]string, carry bool) (*NativeCustodyReviewIndex, map[string]string, error) {
 	if len(anchors) == 0 || len(anchors) > 16 || len(anchors) != len(ends) {
-		return nil, fmt.Errorf("invariant segment count")
+		return nil, nil, fmt.Errorf("invariant segment count")
 	}
 	if anchors[0].StartPin != expectedStartPin || anchors[len(anchors)-1].EndPin != expectedEndPin {
-		return nil, fmt.Errorf("invariant segment range")
+		return nil, nil, fmt.Errorf("invariant segment range")
 	}
 	var index *NativeCustodyReviewIndex
+	cycles := seed
 	for i, a := range anchors {
 		if a.Start.ChainID != a.End.ChainID || a.Start.GenesisHash != a.End.GenesisHash ||
 			a.End.StateHeight < 2 || a.Start.StateHeight != a.End.StateHeight-1 ||
 			a.Start.AppHash == a.End.AppHash {
-			return nil, fmt.Errorf("invariant segment %d: checkpoint continuity", i)
+			return nil, nil, fmt.Errorf("invariant segment %d: checkpoint continuity", i)
 		}
 		if i > 0 && (anchors[i-1].End != a.Start || anchors[i-1].EndPin != a.StartPin) {
-			return nil, fmt.Errorf("invariant segment %d: broken rotation", i)
+			return nil, nil, fmt.Errorf("invariant segment %d: broken rotation", i)
 		}
 		end := ends[i]
 		if err := VerifyNativeCheckpoint(end, a.End, a.EndPin); err != nil {
-			return nil, fmt.Errorf("invariant segment %d: ending checkpoint: %w", i, err)
+			return nil, nil, fmt.Errorf("invariant segment %d: ending checkpoint: %w", i, err)
 		}
-		next, err := OpenNativeInvariantJournal(a.Path, a.Start, a.StartPin, a.Head)
+		journal, err := readNativeInvariantJournal(a.Path)
 		if err != nil {
-			return nil, fmt.Errorf("invariant segment %d: replay: %w", i, err)
+			return nil, nil, fmt.Errorf("invariant segment %d: archive: %w", i, err)
+		}
+		if !carry {
+			for _, entry := range journal.Entries {
+				if entry.Claim != nil {
+					return nil, nil, fmt.Errorf("dynamic segment requires explicit claim cycles")
+				}
+			}
+		}
+		next, active, err := replayNativeInvariantJournal(*journal, a.Start, a.StartPin, a.Head, cycles, carry)
+		if err != nil {
+			return nil, nil, fmt.Errorf("invariant segment %d: replay: %w", i, err)
 		}
 		if err = next.Reconcile(end.State.Bank, end.State.Claims); err != nil {
-			return nil, fmt.Errorf("invariant segment %d: reconciliation: %w", i, err)
+			return nil, nil, fmt.Errorf("invariant segment %d: reconciliation: %w", i, err)
 		}
 		index = next
+		if carry {
+			cycles = active
+		}
 	}
-	return index, nil
+	if !carry {
+		cycles = nil
+	}
+	return index, cycles, nil
 }
