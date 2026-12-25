@@ -154,3 +154,17 @@ func(k Keeper) nativeMove(ctx sdk.Context,owner sdk.AccAddress,refund bool)error
  if _,_,_,e=k.nativeHistory(c,owner);e!=nil{return e}
  write();return nil
 }
+
+// ReviewNativeLifecycle exposes the existing journal-derived retention
+// status. No extension transaction, new journal event or new lock term.
+// Fail closed for an active but underfunded fixture vault.
+func(k Keeper) ReviewNativeLifecycle(ctx sdk.Context,owner sdk.AccAddress)(lock.NativeLifecycle,error){
+ _,_,raw,e:=k.nativeHistory(ctx,owner);if e!=nil{return lock.NativeLifecycle{},e}
+ view,e:=lock.ReviewNativeLifecycle(hex.EncodeToString(owner),raw,ctx.BlockTime().Unix());if e!=nil{return lock.NativeLifecycle{},e}
+ if view.Status!="unlocked"{
+  snapshot,e:=k.nativeSnapshot(ctx,owner);if e!=nil{return lock.NativeLifecycle{},e}
+  held,ok:=sdkmath.NewIntFromString(snapshot.Vault)
+  if !ok||held.LT(NativeDeposit().Amount){return lock.NativeLifecycle{},fmt.Errorf("native citizen retention underfunded")}
+ }
+ return view,nil
+}

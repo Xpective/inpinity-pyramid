@@ -81,6 +81,9 @@ func applyEVMFixtureBalances(a *App, ctx sdk.Context, bank escrow.NativeBank, ta
 	if e != nil {
 		return e
 	}
+	if e = monetary.ReviewEVMExecutionBoundary(before, changes, plan); e != nil {
+		return e
+	}
 	for _, r := range plan {
 		from, e := hex.DecodeString(r.From)
 		if e != nil {

@@ -446,6 +446,28 @@ jobs:
             ${{ runner.temp }}/native-ibc-process-review.json
           if-no-files-found: error
           retention-days: 14
+      - name: Collect exact-revision typed capability and production evidence references
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test -z "$(git status --porcelain)"
+          go run -mod=readonly ./scripts/bank_capability_inventory.go -root . -typed > "$RUNNER_TEMP/native-capabilities.json"
+          python -B scripts/production_evidence_collect.py "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_RUN_ATTEMPT" "$RUNNER_TEMP"
+          python -B scripts/mainnet_readiness.py --evidence "$RUNNER_TEMP/production-evidence-manifest.json" --expect-evidence "$(cat "$RUNNER_TEMP/production-evidence-manifest.sha256")" > "$RUNNER_TEMP/production-evidence-readiness.json"
+        timeout-minutes: 8
+      - name: Retain limited production evidence references
+        uses: actions/upload-artifact@v4
+        with:
+          name: production-evidence-review
+          path: |
+            ${{ runner.temp }}/native-capabilities.json
+            ${{ runner.temp }}/native-range-history/summary.json
+            ${{ runner.temp }}/native-upgrade-review.json
+            ${{ runner.temp }}/production-ci-observation.json
+            ${{ runner.temp }}/production-evidence-manifest.json
+            ${{ runner.temp }}/production-evidence-manifest.sha256
+            ${{ runner.temp }}/production-evidence-readiness.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Native runtime scoped bank DI and signed governance cancellation
         run: python -B scripts/p0_sdk_overlay.py --burn-runtime
         timeout-minutes: 8
