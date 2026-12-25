@@ -1,4 +1,4 @@
-// Read-only source review. No chain state, network, or dependency loading.
+// Read-only source review. Typed mode uses local cached Go dependencies.
 package main
 
 import (
@@ -6,6 +6,12 @@ import (
  "flag"
  "fmt"
  "go/ast"
+ "go/importer"
+ "go/types"
+ "io"
+ "os/exec"
+ "runtime"
+ "sort"
  "go/parser"
  "go/token"
  "io/fs"
@@ -62,7 +68,13 @@ func inventory(root string) ([]capabilitySite, error) {
 
 func main(){
  root:=flag.String("root",".","chain source directory")
+ typed:=flag.Bool("typed",false,"resolve active non-test selectors using local Go export data")
  flag.Parse()
+ if *typed{
+  rows,err:=typedInventory(*root);if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
+  report:=struct{Status string `json:"status"`;ProductionAuthorized bool `json:"production_authorized"`;Sites []typedSite `json:"sites"`}{"TYPED_SELECTOR_REVIEW_ONLY",false,rows}
+  enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ");if err=enc.Encode(report);err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)};return
+ }
  rows,err:=inventory(*root);if err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
  report:=struct{
   Status string `json:"status"`
@@ -71,4 +83,61 @@ func main(){
  }{"SYNTACTIC_REVIEW_ONLY",false,rows}
  enc:=json.NewEncoder(os.Stdout);enc.SetIndent("","  ")
  if err=enc.Encode(report);err!=nil{fmt.Fprintln(os.Stderr,err);os.Exit(1)}
+}
+
+type typedSite struct {
+ capabilitySite
+ Consumer string `json:"consumer"`
+ Receiver string `json:"receiver"`
+ DeclaringPackage string `json:"declaring_package"`
+ Selection string `json:"selection"`
+}
+
+type listedPackage struct {
+ Dir, ImportPath, Export string
+ GoFiles, CgoFiles []string
+ DepOnly bool
+ ImportMap map[string]string
+}
+
+// typedInventory uses the local pinned toolchain and its export data. It
+// examines active non-test source, not dynamic dispatch or DI reachability.
+// Missing dependencies/type errors fail the report, never silently downgrade.
+func typedInventory(root string) ([]typedSite,error) {
+ root,err:=filepath.Abs(root);if err!=nil{return nil,err}
+ cmd:=exec.Command("go","list","-mod=readonly","-deps","-export","-json","./app/...","./offchain/...","./x/...")
+ cmd.Dir=root
+ for _,v:=range os.Environ(){
+  if !strings.HasPrefix(v,"GOPROXY=")&&!strings.HasPrefix(v,"GOSUMDB=")&&!strings.HasPrefix(v,"GOTOOLCHAIN=")&&!strings.HasPrefix(v,"GOWORK=")&&!strings.HasPrefix(v,"GO111MODULE=") {cmd.Env=append(cmd.Env,v)}
+ }
+ cmd.Env=append(cmd.Env,"GOPROXY=off","GOSUMDB=off","GOTOOLCHAIN=local","GOWORK=off","GO111MODULE=on")
+ raw,err:=cmd.Output();if err!=nil{return nil,fmt.Errorf("go list export data unavailable: %w",err)}
+ dec:=json.NewDecoder(strings.NewReader(string(raw)))
+ exports:=map[string]string{};targets:=[]listedPackage{}
+ for {var p listedPackage;err=dec.Decode(&p);if err==io.EOF{break};if err!=nil{return nil,err};if p.Export!=""{exports[p.ImportPath]=p.Export};if !p.DepOnly{targets=append(targets,p)}}
+ if len(targets)==0{return nil,fmt.Errorf("no active target packages")}
+ rows:=make([]typedSite,0)
+ for _,p:=range targets {
+  if len(p.CgoFiles)!=0{return nil,fmt.Errorf("cgo target unsupported: %s",p.ImportPath)}
+  fset:=token.NewFileSet();files:=[]*ast.File{}
+  for _,name:=range p.GoFiles{
+   path:=filepath.Join(p.Dir,name);rel,e:=filepath.Rel(root,path)
+   if e!=nil||rel==".."||strings.HasPrefix(rel,".."+string(filepath.Separator)){return nil,fmt.Errorf("source outside review root")}
+   file,e:=parser.ParseFile(fset,path,nil,parser.SkipObjectResolution);if e!=nil{return nil,e};files=append(files,file)
+  }
+  lookup:=func(path string)(io.ReadCloser,error){if mapped:=p.ImportMap[path];mapped!=""{path=mapped};if file:=exports[path];file!=""{return os.Open(file)};return nil,fmt.Errorf("missing export for %s",path)}
+  info:=types.Info{Selections:map[*ast.SelectorExpr]*types.Selection{},Uses:map[*ast.Ident]types.Object{}}
+  cfg:=types.Config{Importer:importer.ForCompiler(fset,"gc",lookup),Sizes:types.SizesFor("gc",runtime.GOARCH)}
+  if _,e:=cfg.Check(p.ImportPath,fset,files,&info);e!=nil{return nil,e}
+  for _,file:=range files{ast.Inspect(file,func(n ast.Node)bool{
+   s,ok:=n.(*ast.SelectorExpr);if !ok{return true};kind,ok:=selectors[s.Sel.Name];if !ok{return true}
+   pos:=fset.PositionFor(s.Sel.Pos(),false);rel,_:=filepath.Rel(root,pos.Filename)
+   r:=typedSite{capabilitySite:capabilitySite{filepath.ToSlash(rel),pos.Line,pos.Column,s.Sel.Name,kind,false},Consumer:p.ImportPath}
+   obj:=info.Uses[s.Sel];r.Selection="package-selector"
+   if sel:=info.Selections[s];sel!=nil{obj=sel.Obj();r.Receiver=types.TypeString(sel.Recv(),func(p *types.Package)string{return p.Path()});switch sel.Kind(){case types.FieldVal:r.Selection="field";case types.MethodVal:r.Selection="method-value";case types.MethodExpr:r.Selection="method-expression"}}
+   if obj!=nil&&obj.Pkg()!=nil{r.DeclaringPackage=obj.Pkg().Path()};rows=append(rows,r);return true
+  })}
+ }
+ sort.Slice(rows,func(i,j int)bool{a,b:=rows[i],rows[j];if a.Path!=b.Path{return a.Path<b.Path};if a.Line!=b.Line{return a.Line<b.Line};return a.Column<b.Column})
+ return rows,nil
 }

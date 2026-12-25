@@ -31,6 +31,15 @@ func(b nativeCitizenFaultBank) SendCoins(c context.Context,from,to sdk.AccAddres
  return fmt.Errorf("injected post-transfer error")
 }
 
+// Replay the same private permit after a successful bank send. The second
+// attempt must be denied before a second debit, and the outer cache discarded.
+type nativeCitizenReplayBank struct{escrow.NativeBank; firstOK bool}
+func(b *nativeCitizenReplayBank) SendCoins(c context.Context,from,to sdk.AccAddress,coins sdk.Coins)error{
+ if e:=b.NativeBank.SendCoins(c,from,to,coins);e!=nil{return e}
+ b.firstOK=true
+ return b.NativeBank.SendCoins(c,from,to,coins)
+}
+
 func TestNativeCitizenCustodyBankFixture(t *testing.T){
  db:=dbm.NewMemDB();defer db.Close()
  key:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
@@ -56,6 +65,7 @@ func TestNativeCitizenCustodyBankFixture(t *testing.T){
  a.BankKeeper.AppendSendRestriction(k.Observe)
  vault:=escrow.NativeVault(owner);require.NotEqual(t,escrow.Vault(owner),vault)
  supply:=a.BankKeeper.GetSupply(ctx,lock.NativeDenom)
+ _,found,e:=k.ReviewNativeVaultOwner(ctx,vault);require.NoError(t,e);require.False(t,found)
  require.NoError(t,a.BankKeeper.SendCoins(ctx,peer,vault,sdk.NewCoins(extra)))
  _,e=k.Eligible(ctx.WithBlockTime(start.Add(time.Duration(lock.Year)*time.Second)),owner);require.Error(t,e)
  require.Error(t,a.BankKeeper.SendCoins(ctx,owner,vault,sdk.NewCoins(principal)))
@@ -69,6 +79,8 @@ func TestNativeCitizenCustodyBankFixture(t *testing.T){
  require.NoError(t,k.LockNative(ctx,owner))
  require.Error(t,k.LockNative(ctx,owner))
  require.Equal(t,principal.Amount.AddRaw(7),a.BankKeeper.GetBalance(ctx,vault,lock.NativeDenom).Amount)
+ resolved,found,e:=k.ReviewNativeVaultOwner(ctx,vault);require.NoError(t,e);require.True(t,found);require.Equal(t,owner,resolved)
+ _,found,e=k.ReviewNativeVaultOwner(ctx,escrow.NativeVault(peer));require.NoError(t,e);require.False(t,found)
  checkEVMFixtureBalances(t,a,ctx,owner,peer,vault)
  require.Error(t,a.BankKeeper.SendCoins(ctx,vault,peer,sdk.NewCoins(extra)))
  mature:=ctx.WithBlockTime(start.Add(time.Duration(lock.Year)*time.Second))
@@ -76,11 +88,26 @@ func TestNativeCitizenCustodyBankFixture(t *testing.T){
  _,e=k.Eligible(mature,owner);require.NoError(t,e)
  broken,_:=mature.CacheContext();broken.KVStore(key).Set(vault,peer)
  _,e=k.Eligible(broken,owner);require.Error(t,e);require.Error(t,k.Release(broken,owner))
+ _,_,e=k.ReviewNativeVaultOwner(broken,vault);require.Error(t,e)
+ // Seed enough surplus for two refunds in a discarded trial so insufficient
+ // balance cannot explain the second rejection.
+ trial,_:=mature.CacheContext()
+ require.NoError(t,a.BankKeeper.SendCoins(trial,owner,peer,sdk.NewCoins(principal)))
+ require.NoError(t,a.BankKeeper.SendCoins(trial,peer,vault,sdk.NewCoins(principal)))
+ held:=a.BankKeeper.GetBalance(trial,vault,lock.NativeDenom)
+ history,e:=k.ReviewNativeHistory(trial,owner);require.NoError(t,e)
+ replay:=&nativeCitizenReplayBank{NativeBank:a.BankKeeper}; attempt:=k;attempt.Bank=replay
+ require.ErrorContains(t,attempt.Release(trial,owner),"native citizen transfer permit mismatch")
+ require.True(t,replay.firstOK)
+ require.Equal(t,held,a.BankKeeper.GetBalance(trial,vault,lock.NativeDenom))
+ require.Equal(t,supply,a.BankKeeper.GetSupply(trial,lock.NativeDenom))
+ after,e:=k.ReviewNativeHistory(trial,owner);require.NoError(t,e);require.Equal(t,history,after)
  require.Error(t,damaged.Release(mature,owner))
  _,e=k.Eligible(mature,owner);require.NoError(t,e)
  require.NoError(t,k.Release(mature,owner));require.Error(t,k.Release(mature,owner))
  require.Equal(t,funds,a.BankKeeper.GetBalance(mature,owner,lock.NativeDenom))
  require.Equal(t,extra,a.BankKeeper.GetBalance(mature,vault,lock.NativeDenom))
+ resolved,found,e=k.ReviewNativeVaultOwner(mature,vault);require.NoError(t,e);require.True(t,found);require.Equal(t,owner,resolved)
  require.Equal(t,supply,a.BankKeeper.GetSupply(mature,lock.NativeDenom))
  require.NoError(t,k.LockNative(mature,owner))
  _,e=k.Eligible(mature,owner);require.Error(t,e)

@@ -5,6 +5,7 @@ import (
  "encoding/binary"
  "encoding/hex"
  "fmt"
+ "sync/atomic"
 
  sdkmath "cosmossdk.io/math"
  storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
@@ -50,7 +51,7 @@ func(k Keeper) nativeCheck(ctx sdk.Context)error{
 }
 
 type nativePermitKey struct{}
-type nativePermit struct{ From,To string }
+type nativePermit struct{ From,To string; used atomic.Bool }
 
 // Only explicit nativeMove calls can deposit or debit the vault. The
 // conservative test-only restriction denies unrelated 32-byte senders too;
@@ -58,8 +59,8 @@ type nativePermit struct{ From,To string }
 func(k Keeper) nativeObserve(c context.Context,from,to sdk.AccAddress,coins sdk.Coins)(sdk.AccAddress,error){
  ctx:=sdk.UnwrapSDKContext(c)
  if e:=k.nativeCheck(ctx);e!=nil{return nil,e}
- if p,ok:=ctx.Value(nativePermitKey{}).(nativePermit);ok{
-  if p.From==string(from)&&p.To==string(to)&&coins.Equal(sdk.NewCoins(NativeDeposit())){return to,nil}
+ if p,ok:=ctx.Value(nativePermitKey{}).(*nativePermit);ok{
+  if p!=nil&&p.From==string(from)&&p.To==string(to)&&coins.Equal(sdk.NewCoins(NativeDeposit()))&&p.used.CompareAndSwap(false,true){return to,nil}
   return nil,fmt.Errorf("native citizen transfer permit mismatch")
  }
  if len(from)==32||ctx.KVStore(k.Key).Has(from)||(len(from)==20&&to.Equals(NativeVault(from))){
@@ -76,6 +77,20 @@ func(k Keeper) nativeHistory(ctx sdk.Context,owner sdk.AccAddress)(lock.History,
  h,b,e:=lock.NativeHistory(hex.EncodeToString(owner),raw,ctx.BlockTime().Unix())
  return h,b,raw,e
 }
+// ReviewNativeVaultOwner resolves an existing fixture vault from its
+// canonical reverse binding and owner journal. No new state or authority.
+// Unregistered addresses are not evidence of absence of other custody roles.
+func(k Keeper) ReviewNativeVaultOwner(ctx sdk.Context,vault sdk.AccAddress)(sdk.AccAddress,bool,error){
+ if e:=k.nativeCheck(ctx);e!=nil{return nil,false,e}
+ if len(vault)!=32{return nil,false,fmt.Errorf("invalid native vault address")}
+ raw:=ctx.KVStore(k.Key).Get(vault)
+ if raw==nil{return nil,false,nil}
+ owner:=sdk.AccAddress(append([]byte(nil),raw...))
+ if len(owner)!=20||!vault.Equals(NativeVault(owner)){return nil,false,fmt.Errorf("native vault reverse binding mismatch")}
+ if _,_,_,e:=k.nativeHistory(ctx,owner);e!=nil{return nil,false,e}
+ return owner,true,nil
+}
+
 // ReviewNativeHistory returns the validated existing append-only journal,
 // without requiring current maturity or a currently funded vault. Used
 // only to reconcile historical admission receipts; no authority granted.
@@ -108,7 +123,7 @@ func(k Keeper) nativeMove(ctx sdk.Context,owner sdk.AccAddress,refund bool)error
  before,e:=k.nativeSnapshot(c,owner);if e!=nil{return e}
  vault:=NativeVault(owner);from,to:=owner,vault
  if refund{from,to=vault,owner}
- if e=k.Bank.SendCoins(c.WithValue(nativePermitKey{},nativePermit{string(from),string(to)}),from,to,sdk.NewCoins(NativeDeposit()));e!=nil{return e}
+ if e=k.Bank.SendCoins(c.WithValue(nativePermitKey{},&nativePermit{From:string(from),To:string(to)}),from,to,sdk.NewCoins(NativeDeposit()));e!=nil{return e}
  after,e:=k.nativeSnapshot(c,owner);if e!=nil{return e}
  if e=lock.CheckNativeDelta(before,after,refund);e!=nil{return e}
  kv:=c.KVStore(k.Key);kv.Set(vault,owner);kv.Set(owner,binary.BigEndian.AppendUint64(append([]byte(nil),raw...),uint64(c.BlockTime().Unix())))
