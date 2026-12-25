@@ -1,5 +1,12 @@
 # Inpinity Pyramid Chain
 
+## Aktueller Produktionsstand — 25.12.2026, 22:09 EET
+
+[Deep Mainnet Audit](docs/PRODUCTION_HARMONIZATION.md#25122026--deep-mainnet-audit-und-superierung) · [Modul-Inventur](docs/CHAIN_MODULE_INVENTORY.md) · [CI](https://github.com/Xpective/inpinity-pyramid/actions)
+
+Prüfbasis `580413c`: 675 Go-Dateien, 279 MD, acht Fachmodule plus x/chain Scaffold. Alle drei CI-Workflows erfolgreich, 13 Jobs PASS und ein Skip; zwölf native EVM-Kandidatentests und separater Monetary-V1→V2-Boundary-Replay PASS. Journal-Codec-Test spart im synthetischen Vergleich rund 63.35% Wert-/Sealbytes. Reguläre produktive EVM, vollständige Custody- und Write-Coverage, externe Betreiber und Mainnet-Freigabe fehlen. Produktionsbasis 70/25/35 bleibt qualitativ; neue getrennte Modulscores, 50 Verbesserungen und Mermaid im Audit. DEC-022 Scope explizit klären. Historische Nachweise unten unverändert.
+
+
 ## Aktueller Abendstand — 25. Dezember 2026
 
 [Abend-Audit und Arbeitsbatches](docs/PRODUCTION_HARMONIZATION.md#25122026--abend-audit-und-priorisierte-mainnet-konsolidierung) · [Masterplan](docs/CRITICAL_PRODUCTION_MASTERPLAN_V1.md) · [CI](https://github.com/Xpective/inpinity-pyramid/actions)

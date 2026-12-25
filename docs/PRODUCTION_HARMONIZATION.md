@@ -580,3 +580,167 @@ Stand 25. Dezember 2026. Die folgenden Teilnachweise stammen aus `TestSignedNati
 3. [x] Die Prüfung weist einen fehlenden Beleg, doppelte Zuordnung, falschen Transaktionshash, umgekehrte Rückzahlung, fremden Schlüssel und veraltete Wurzel zurück. Sie läuft auch nach der Wiederherstellung.
 
 **Abnahmegrenzen.** Das Journal umfasst die eingebundenen Creator- und Citizen-Aufrufe. Die gewöhnliche Überweisung an H9 gehört zum separaten Ereignisabgleich. Direkte Store-Zugriffe und weitere Bankpfade sind nicht vollständig erfasst. Der historische Prüfer akzeptiert zwei bis 16 Höhen, einen Eigentümer und gebührenfreie Zustandswechsel ohne weitere Bankbewegungen. Das Testjournal ist auf 4.096 Einträge begrenzt. Es gibt keine produktive Rotation. Der Vertrauensanker ist der lokale SDK-Commit. Die gemeinsame produktive Abnahme mit Rarity, Vault und Liquidity sowie dynamischen Validatoren bleibt offen. Keine Änderung der Produktionsbewertungen oder der Freigaben.
+
+## 25.12.2026 — Deep Mainnet Audit und Superierung
+
+Prüfbasis [580413c](https://github.com/Xpective/inpinity-pyramid/commit/580413c33fe738358b17f5241f983ea9594d5174), 21:20 EET; 17 Commits nach b038ad7, 2068 Git-Baumeinträge, 675 Go-Dateien, 279 Markdown, acht Custom-Quellverzeichnisse. Selektive Diff-, Quellen-, App-Wiring-, Matrix- und CI-Logprüfung, kein vollständiges Einzelcodeaudit, kein eigener SDK-Build oder Live-Zugriff. Main laut Branch-API nicht geschützt; keine Settings-Änderung.
+
+### Neu belegte Teilziele
+
+- [x] Drei Workflows für den exakten SHA erfolgreich: [Go 51835618726](https://github.com/Xpective/inpinity-pyramid/actions/runs/51835618726), [Repository 51835618717](https://github.com/Xpective/inpinity-pyramid/actions/runs/51835618717), [SC 51835618730](https://github.com/Xpective/inpinity-pyramid/actions/runs/51835618730). 13 Jobs erfolgreich, historical-replay übersprungen (Bedingung nur ursprünglicher Audit-Push), kein FAIL.
+- [x] [Native EVM candidate job 160254289115](https://github.com/Xpective/inpinity-pyramid/actions/runs/51835618730/job/160254289115): 12/12 benannte Tests PASS, inkl. FourProcessMonetaryNetwork, H=90 V1→V2, vier passende authentifizierte Wurzeln, ausgewählter Citizen-Principal unverändert.
+- [x] [Archiv-Replay job 160259112918](https://github.com/Xpective/inpinity-pyramid/actions/runs/51835618730/job/160259112918): ungetaggter separater CLI-Verifier, 10^21 Basiseinheiten, falsche Höhe, Owner, Signatur, Membership abgelehnt. Boundary SHA256 21a3cdb512b98af99d6de123d22a02c0dd84407f0574787edc3f5e8c7f0894f8. Fixed Genesis quorum, keine unabhängig betriebenen Validatoren und keine Produktionsfreigabe.
+- [x] [Go job 160254286197](https://github.com/Xpective/inpinity-pyramid/actions/runs/51835618726/job/160254286197): TestSignedNativeDraftFundingRecovery PASS (4.40 s), TestNativeLiquidityConsensusReview PASS (5.23 s); synthetischer 4096-Neueinträge-Test mit Legacy-JSON-Lesbarkeit, Seals alle 256, manipulierte/trunkierte/überzählige Daten abgelehnt. 2,295,645 JSON-Wertbytes vs 839,427 kompakte Wertbytes + 1,901 Sealbytes = 841,328, rund 63.35% Einsparung in diesem Vergleich, keine gesamte DB/Produktionsmessung.
+- [x] BenchmarkNativeInvariantReview im selben SC-Job (ns/op, full/incremental): 1000 Konten 2659530/2273; 10000 27260602/2291; 100000 294910974/2304. Full B/op 543782, 4781776, 42571840; incremental 344. Synthetischer Zwei-Konten-Transfer, ohne inkrementelle Initialisierung/Schluss-Reconciliation, 100k Full nur eine Iteration. Kein TPS-/Gas-Nachweis.
+- [x] Originalmatrix 1–391: 106 Teilziele, 267 Teilstände, 18 ohne Abnahmevermerk. 95.4% mit irgendeinem Teilnachweis, nicht 95.4% fertig. Keine neue formale F/H/SC/K-Gate-Freigabe.
+
+### Score-Konvention und Modul-Inventur
+
+Historische qualitative Produktionsbasis 70/25/35 (technisch / produktive SC / Mainnet) bleibt bis formaler Neubeurteilung. Die folgenden getrennten, heuristischen Scores 0–100 bewerten Entwicklungsreife und Mainnet-Einsatzreife des jeweiligen **Umfangs**, nicht Wahrscheinlichkeit, Audit-Zertifikat oder arithmetischen Gesamtscore. 0–19 kaum/kein produktiver Nachweis, 20–39 Architektur/Fixture, 40–59 implementierte Teile, 60–79 integrierte kontrollierte Nachweise, 80–94 fortgeschritten mit offenen Abnahmen, 95–100 nur vollständiger Scope/Abnahme und unabhängige Reproduktion. Ziel >95 für technischen Kern und produktive SC vor breiter Optimierung.
+
+| Eigenes Quellmodul | Entwicklung / Mainnet | Befund / nächste Grenze |
+|---|---:|---|
+| x/pyramid | 93 / 79 | Regulär registriert, Genesis, Merkle, Geometrie, Queries; DEC-002/003, Merkle-Freeze, Range und unabhängige Abnahme |
+| x/chain | 76 / 65 | Reguläres Scaffold, DEC-005 Ablöse-/State-Migration, nicht löschen |
+| x/monetary | 86 / 42 | Privates natives Review-Profil, reale signierte Testpfade, Rarity, Supply, Custody, V1→V2; reguläre native Freigabe und vollständige Geldpfade fehlen |
+| x/subbatch | 84 / 52 | Proof-/Archivbibliothek; produktive State-/DA-/Index- und Proof-Abnahme, kein zweiter Konsens |
+| x/citizen | 82 / 38 | Escrow/Lock, signierte Test-Fixtures, dynamische Principal-Historie; allgemeine produktive Msg-/Keeper-/Lifecycle-Integration fehlt |
+| x/creator | 78 / 35 | Registry/Claim/Funding/Media/Policy/Store; signierte Zahlungen kein allgemeiner Anspruch; native Namespace und Lifecycle fehlen |
+| x/tokenfactory | 68 / 28 | Keeper/Policy-Kandidat; produktive Denom-Autorität, Lifecycle/IBC, Mint/Burn-Grenzen |
+| x/validator | 80 / 42 | Study und Netzwerkdrills; bestehendes SDK-Staking/Slashing wiederverwenden; unabhängige Betreiber, Schlüsselrotation, Governance/Power |
+| x/ai | 73 / 20 | Tagged/isoliertes Lernen/Commitments/Proofs; keine produktive on-chain AI-Freigabe |
+
+Korrektur zur Zählweise: Die acht projektspezifischen **Fachmodule** sind Pyramid, Monetary, Subbatch, Citizen, Creator, TokenFactory, Validator, AI; zusammen mit x/chain Scaffold sind es **neun Verzeichnisse unter chain/x/**. Nicht mit registrierten SDK-Modulen gleichsetzen.
+
+| Plattformbereich | Entwicklung / Mainnet |
+|---|---:|
+| SDK/CometBFT core | 86 / 69 |
+| Auth/Bank/Staking/Distribution/Slashing | 85 / 58 |
+| Gov/Authz/Feegrant/Vesting | 78 / 54 |
+| Epochs/Upgrade | 87 / 60 |
+| IBC/Transfer/ICA/Light Clients | 76 / 48 |
+| Genesis/Merkle | 91 / 76 |
+| Native EVM | 84 / 25 |
+| Custody & Journal | 85 / 38 |
+| Recovery/Snapshot/State Sync | 87 / 60 |
+| Proof/Checkpoint/Light Client | 84 / 45 |
+| CI & Evidence | 89 / 72 |
+| Explorer/Module Health | 79 / 51 |
+| Vault/LP/Credit | 66 / 24 |
+| Produktstudio/Ökosystem | 60 / 20 |
+| Öffentliche Infrastruktur | 48 / 25 |
+| Dokumentation/Traceability | 80 / 60 |
+
+App-Wiring: app/app_config.go enthält runtime, auth, vesting, bank, staking, slashing, genutil, authz, upgrade, distribution, evidence, mint, feegrant, gov, consensus, epochs, pyramid, chain; app/ibc.go ergänzt IBC/Transfer/ICA/Tendermint/SoloMachine. Keine Behauptung, dass jede Registrierungs-/Version-Entry einen Store oder getestete fachliche Funktion bedeutet. production_readiness.py lehnt unerwartet aktivierte Kandidaten ab; native_release.go ist private Review-Wiring, nativenode ist lokaler Dev-Node. Regulärer chain/go.mod enthält keine produktive Cosmos-EVM-Abhängigkeit. DEC-022 und ursprüngliche Idee 174 sagen EVM optional/nicht v1.0; jüngere Entwicklungspriorität erfordert explizite Scope-Entscheidung, nicht stilles Umschreiben.
+
+### Fehlende Mainnet-Fähigkeiten (nicht automatisch neue x/-Module)
+
+| Bedarf | Entscheidung/Verantwortung | Priorität |
+|---|---|---|
+| reguläre VM, FeeMarket und Ethereum-TX/Ante | bestehende Cosmos-EVM-Module für exakt kompatiblen SDK-Graph prüfen, DEC-022; kein eigenes VM-Protokoll | P0 falls EVM im Launch-Scope |
+| Ethereum JSON-RPC, Logs, Index, Wallet | RPC-Dienst mit API limits und Verifier; read/write getrennt | P0 falls EVM |
+| kanonisches native Monetary Wiring/Genesis | bestehende x/monetary + SDK Bank; vollständige Migration und Rechte | P0 |
+| vollständige Custody & Liability-Registry | bestehende Monetary/Citizen/Creator Keeper, keine zweite Ledger-Wahrheit | P0 |
+| persistenter kompletter Write-Journal-/Invariant-Pfad | existierende Keeper-/Cache-Mechanik, authentifizierte Vollständigkeit; nicht blind x/crisis/x/circuit (SDK 0.55 deprecations) | P0 |
+| Fee/MEV/Spam/Admission/Supply-Policy | SDK Ante + vorhandenes FeeMarket/Monetary, genehmigte Limits | P0 |
+| dynamischer Proof-/Light-Client | vorhandenen CometBFT/IBC-Client wiederverwenden, checkpointverify erweitern | P0 |
+| Release/Supply/Genesis-Certificate | CI/CLI, externe Trust-Anker, signierte Artefakte | P0 |
+| unabhängige Validator/Sentry/RPC/Archive/Snapshot-Infrastruktur | Off-chain Dienste, keine zusätzlichen Konsensmodule | P0 |
+| Incident Response, Security Release, Monitoring/SLO | Runbooks, Alerting, signierte Binaries, externe Audit-/Fuzz-Nachweise | P0 |
+| Interchain Relayer und Channel Lifecycle | IBC-Go plus externer Relayer; keine eigene Bridge für bereits unterstütztes IBC | P1 oder P0 bei Launch-Scope |
+| Native Creator/TokenFactory/Citizen/Claims und Vault-Lifecycle | vorhandene Fachmodule, DEC-Freigaben, echte Ansprüche nicht mit Zahlung/LP-Beleg verwechseln | P1 oder P0 bei Launch-Scope |
+| DEX/Oracle/Kredit/NFT/Account Abstraction | bestehende standardisierte Module/Contracts prüfen, getrennte wirtschaftliche Freigabe; nicht Pflicht für Basis-Mainnet | P2 |
+| AI Citizenship/Proof of Wisdom/Product/Governance Extensions | isoliert, off-chain bis autorisierte Commitments, 63/37 Projektkontrolle nicht BFT-Sicherheitsgrenze | P2 |
+
+### 50+ Verbesserungen in zehn kohärenten Schwachstellenbereichen
+
+| Bereich / bestehendes Gate | Fünf priorisierte Verbesserungen |
+|---|---|
+| SC.1–8 / VM | 1. DEC-022 Scope-Freigabe; 2. gepinnte EVM/SDK/IBC-Kompatibilitäts- und Advisory-Matrix; 3. reguläres isoliertes Binary mit VM/Ante/FeeMarket; 4. EELS/Fork/Gas/Revert/Nonce/CREATE2/SELFDESTRUCT-Differentialtests; 5. RPC-/Wallet-/Receipt-/Log-End-to-End und Grenzen von Precompiles. |
+| F6/H1/H2 / Geld & Custody | 1. echte alle fünf Keeper-Quellen an einem authentifizierten Checkpoint; 2. vollständiges Claim-Lifecycle-Register und Kontenschutz; 3. Bank/Auth-/Mint/Burn-/Fee-/IBC-Capability-Matrix mit vollständig erfassten Writes; 4. atomare MultiMsg-/Fee-/Rollback-/Vesting-Tests; 5. unabhängiges Supply-Zertifikat, Bilanz und Sperren. |
+| H1/H9 / Journal & Skalierung | 1. existierende kompakte Codec-Versionen und Seals erhalten; 2. persistent commit-gekoppelte Journal-/Segment-Rotation und extern gepinnter Head; 3. atomare dynamische Claims/Mint/Burn statt nur feste Claims; 4. vollständige Erfassung sämtlicher SDK/VM-Writes inkl. direkter Store-Pfade; 5. Last/Gas/DB/Pruning/Snapshot-Benchmarks mit p95/p99 und vollständiger Reconciliation. |
+| F1/F3/F4/H3/H5/H7 / Pyramide | 1. genehmigter Genesis-/Slot-/Ordinal-Vertrag; 2. kanonische Go/Python Encoding-/Golden-Vectors; 3. Range-/Epochen-/Rarity-Grenztests; 4. Subbatch DA, archivierte Proofs und bounded Index; 5. Million-Slot-Reproduktion und Migration mit stabiler Genesis-ID. |
+| H6/F4/F5 / Trust | 1. dynamische Validatoren statt ausschließlich fixed genesis quorum; 2. Trusting Period, Bisection, Key Rotation; 3. H/H+1 State-/Receipt-/Tx- und History-Proofs; 4. bösartige/veraltete RPC-/Proof-Provider negativ testen; 5. unabhängige Trust-Anker mit Explorer/Wallet-Status. |
+| F2/H8/H9 / Betrieb und Upgrade | 1. unabhängige WAN-Validatoren/Sentry; 2. Signer/WAL/Double-sign-Schutz; 3. produktionsnahe Upgrade-Matrix mit EVM/IBC/Claims/Rewards; 4. State Sync/Cold Restore/Partition/Crash/Backup-Drills; 5. gemessene RTO/RPO/Alarm-SLO und unabhängige Reproduktion. |
+| H2/H6 / Interoperabilität | 1. echter Relayer und zweite Chain; 2. Denom Trace/Source Sink/IBC-Voucher-Invarianten; 3. Ack/Timeout/Replay/Close; 4. Rate-Limits, Escrow und EVM-Precompile-Capabilities; 5. Client-Expiry-/Upgrade-/Trust-Recovery. |
+| H1/H4/H10/K3/K4/K5 / Citizen Creator TokenFactory Vault | 1. signierte native Namespace-/Lifecycle-Routen; 2. finanzierte Ansprüche und LP-/Vault-Entnahmesperre; 3. 365-Tage-Kredit/7 aus 13 Prozentpunkten/10-Jahres-Bundle gegen DEC/Originale validieren; 4. idempotente Settlement-/Refund-/Reward-/Migrationspfade; 5. Stress-/Langfristtests, Limits, keine Preis-/Renditegarantien. |
+| CI/Security/Release | 1. exact SHA, sämtliche erforderlichen Workflows und explizite Skip-Semantik; 2. govulncheck/SBOM/SLSA/pinned Actions; 3. Fuzz/Differential/Property-/Fault-Injection für Encoding/Money/VM/Upgrade; 4. unabhängiges Security-Audit und Meldungsprozess; 5. Review-/Release-Schutz ohne unautorisierte GitHub-Settings-Änderung. |
+| Explorer/AI/Produkte/Dokumente | 1. Observed/Verified/Approved strikt getrennt, Höhe/Root/Source anzeigen; 2. RPC-/Index-Rebuild und Datenverfügbarkeit; 3. 279 MD nach Zuständigkeit semantisch abgleichen, keine historischen Prüfreferenzen umschreiben; 4. getrennte AI-/Governance-/Product-Rechte und budgetierte Rewards; 5. Wallet/SDK/Dokumente/Monitoring als zusammenhängende Benutzer- und Betriebsabnahme. |
+
+### Mermaid: Zielarchitektur und Abhängigkeiten
+
+```mermaid
+flowchart TD
+  G[Canonical Genesis] --> P[Pyramid and Merkle]
+  P --> S[Slot and epoch contract]
+  S --> R[Subbatch and Rarity]
+  C[CometBFT consensus] --> A[SDK ABCI and Ante]
+  A --> N[Native SDK messages]
+  A --> V[Isolated EVM then approved runtime]
+  N --> B[Canonical native Bank]
+  V --> B
+  R --> M[Monetary settlement]
+  B --> M
+  M --> L[Custody and liability lifecycle]
+  L --> J[Atomic journal and invariant checks]
+  J --> Q[Authenticated checkpoint and receipt]
+  Q --> E[Explorer wallet and APIs]
+  M --> I[IBC escrow and vouchers]
+  Q --> T[Dynamic light client]
+  T --> I
+```
+
+```mermaid
+flowchart TD
+  X[Signed transaction] --> A[Ante signature nonce and gas]
+  A --> K[Authorized keeper or VM]
+  K --> C[Unpublished SDK cache]
+  C --> W[Bank and claim writes]
+  W --> J[Journal and exact invariant check]
+  J --> D{All checks valid?}
+  D -->|Yes| M[Commit execution state]
+  D -->|No| R[Discard execution state]
+  M --> P[Receipt and proof]
+  R --> F[Protocol-defined fee and failure receipt]
+```
+
+```mermaid
+flowchart LR
+  A[CI and scope approval] --> B[Custody and write completeness]
+  B --> C[Regular native VM]
+  C --> D[RPC wallet and differential tests]
+  A --> E[Genesis and Monetary freeze]
+  E --> F[Independent validators and recovery]
+  D --> G[Private release rehearsal]
+  F --> G
+  G --> H[Public testnet after approval]
+  H --> I[Independent security audit]
+  I --> J[Mainnet 1.0.0 after approval]
+```
+
+### Arbeitsbatches: jeweils drei Verbesserungen
+
+| Batch | Drei Aufgaben | Abnahme |
+|---|---|---|
+| 00 Evidence (Teilziel bereits belegt) | 1. exakten Head/CI erneut prüfen; 2. 12/12 und Archiv-/Negativnachweis erhalten; 3. DEC-022 Launch-Scope und Gate-Owner explizit klären | keine Wiederholung bereits belegter Hashkorrektur |
+| 01 Custody | 1. fünf echte Keeper-Quellen und offene Ansprüche; 2. vollständiges gemeinsames Checkpoint-Roster; 3. atomare Claim-/Transfer-/Refund-/Fee-Fehlerfälle | gemeinsame signierte Zustände, keine doppelten Ansprüche |
+| 02 Journal | 1. Codec/Seals in persistentes vollständiges Review-Journal; 2. dynamische Claims und bank write coverage; 3. Restart/Rotation/Crash/Last/Full-Reconcile | O(touched) nachgewiesen ohne Auslassungen, keine synthetischen TPS-Claims |
+| 03 VM | 1. Compatibility/Security-Pin; 2. regulärer isolierter Release-Binary VM/Ante/FeeMarket; 3. restricted Bank/Auth/Precompiles mit signierten Tests | nicht nur tagged Test-Runtime |
+| 04 RPC & Proof | 1. EELS/RPC-Conformance; 2. Wallet/Receipt/Log und Index-Rebuild; 3. dynamische Light-Client- und Trust-Tests | echte Ethereum-TX und verifizierbare Historie |
+| 05 Pyramid & Monetary | 1. Genesis/Slot/Epoch/Range-Vertrag; 2. Supply/Reward/Rarity-/Fee-Invarianten; 3. full Genesis/Proof/Migration-Zertifikate | F/H-Scope und DEC-Freigaben |
+| 06 IBC & Ecosystem | 1. realer Relayer und Escrow; 2. native Citizen/Creator/TokenFactory-Lifecycle; 3. finanzierte Vault/LP-/Reward-Budgets und atomare Abrechnung | nur genehmigter Launch-Scope |
+| 07 Operations | 1. unabhängige Validatoren/Sentry/Signer; 2. Snapshot/Restore/Upgrade/Partition unter Last; 3. Monitoring und externe Evidence | private Release-Rehearsal, dokumentierte SLO |
+| 08 Release | 1. SBOM/attestierter Build; 2. öffentliches Testnet nur nach Freigabe; 3. externer Audit, Fix-Replay, signierte Genesis und Go/No-Go | alle relevanten formalen Gates, keine Score-Automatik |
+| 09 spätere Superierung | 1. Produkt-/AI-Rechte; 2. Oracle/DEX/Kredit nach Freigabe; 3. datenbasierte Performance und UX-Optimierung | erst Kern und SC >95, kein Scope Creep |
+
+Nächste Umsetzung: nicht erneut Batch 00-Code erfinden; seine geprüften Teilziele erhalten, CI prüfen und DEC-022 klären. Dann Batch 01/02 bis vollständige reale Claim-/Write-Coverage; erst danach reguläre native EVM. Main direkt, nicht-erzwungene Fast-forwards, keine Versionkopien; erster Mainnet-Release 1.0.0. Nachweis je Original-ID mit Code/Test/Commit/Run/Scope; nur belegtes Teilziel abhaken. Alle 279 MD inventarisieren, betroffene aktualisieren, Prüfreferenzen bytegleich lassen. Keine Live-Keys, Migration, Emission, Payout oder Produktivstart. Bei roter CI nur Reparatur.
+
+### Referenzen (konkrete gepinnte Versionen separat abgleichen)
+
+- [Cosmos EVM overview](https://docs.cosmos.network/evm/latest/documentation/overview) und [reference](https://github.com/cosmos/evm): VM, FeeMarket, RPC, Wallet, Precompiles. [Security advisories](https://github.com/cosmos/evm/security/advisories).
+- [Cosmos SDK upgrading](https://github.com/cosmos/cosmos-sdk/blob/main/UPGRADING.md): Version map, Store migrations, deprecations x/crisis/x/circuit/x/nft; keine ungeprüfte Wiedereinführung.
+- [CometBFT production operations](https://github.com/cometbft/cometbft/blob/main/docs/core/running-in-production.md): WAL, state sync, RPC-Isolation.
+- [Ethereum execution specifications](https://github.com/ethereum/execution-specs) / [execution APIs](https://ethereum.github.io/execution-apis/docs/quickstart/): Fork/State-/JSON-RPC-Konformität.
+- [IBC ICS-20](https://github.com/cosmos/ibc/blob/main/spec/app/ics-020-fungible-token-transfer/README.md), [SLSA](https://slsa.dev/spec/v1.2/), [govulncheck](https://go.dev/security/vuln/): Supply/escrow, Build-Herkunft, dependency scanning.
+
+Keine Änderung des Runtime-Codes oder der bestehenden Entscheidungen durch diesen Audit. 279 MD erfasst, kein fachlicher Vollabgleich aller Dokumente; neue CI nach Docs-Commit gesondert prüfen.

@@ -1,5 +1,12 @@
 # Chain module inventory
 
+## Aktueller Modulabgleich — 25.12.2026
+
+> **Deep Mainnet Audit 25.12.2026:** [Modul-Scores, fehlende Fähigkeiten, Mermaid, 50 Verbesserungen und Arbeitsbatches](PRODUCTION_HARMONIZATION.md#25122026--deep-mainnet-audit-und-superierung). Basis `580413c`: alle drei Workflows erfolgreich, 13 Jobs PASS/1 übersprungen, 12/12 EVM-Kandidatentests und separater H=90-Boundary-Replay PASS. Keine Produktionsfreigabe. DEC-022 Scope explizit entscheiden.
+
+Quellverzeichnisse: x/pyramid und x/chain sind regulär registriert. Acht Fachmodule einschließlich x/pyramid, x/monetary, x/subbatch, x/citizen, x/creator, x/tokenfactory, x/validator und x/ai; mit Scaffold x/chain insgesamt neun. x/monetary privates natives Review-Profil, die übrigen projektspezifischen Kandidaten sind nicht als reguläre Produktivmodule abgenommen. SDK auth/bank/staking/distribution/slashing/gov/upgrade/authz/feegrant/vesting/epochs/evidence/consensus und IBC/Transfer/ICA/Tendermint/SoloMachine bereits wired; keine parallelen Implementierungen erfinden. Native EVM/FeeMarket/RPC, vollständige Custody-/Write-Journal-Kontrolle, dynamischer Proof-Trust und unabhängige Betreiber fehlen als Produktionsfähigkeit. Die detaillierte Modul- und Missing-Capability-Matrix steht im Audit. Frühere Abschnitte behalten ihre historische Prüfbasis.
+
+
 > [Stand 20.12.2026 · Testchain](PROJECT_STATUS_2026-12-20.md#testchain)
 
 - **Status:** read-only architecture inventory

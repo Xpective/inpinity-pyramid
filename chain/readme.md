@@ -1,5 +1,12 @@
 # INPinity Cosmos-SDK-Chain
 
+## Aktueller Produktionsstand — 25.12.2026, 22:09 EET
+
+[Deep Audit](../docs/PRODUCTION_HARMONIZATION.md#25122026--deep-mainnet-audit-und-superierung) · [Modul-Inventur](../docs/CHAIN_MODULE_INVENTORY.md)
+
+Basis `580413c`: 12/12 tagged native EVM-Kandidatentests, vier authentifizierte Wurzeln am H=90-Monetary-Upgrade, separater Archiv-Replay und Go-CI PASS. SDK-Send-Journal im Test umfasst Legacy-JSON, compact rows und 256er-Seals; 4096 synthetische neue Werte. Kein vollständiger produktiver Write-Pfad oder reguläre VM. Batch 01/02: fünf authentifizierte Claim-Quellen, vollständige Write-Coverage, persistente Rotation und Lasttests; DEC-022 und native Release-Wiring danach genehmigen. Keine Live-Migration oder Node-Reset.
+
+
 ## Aktueller Abendstand — 25.12.2026
 
 [Abend-Audit](../docs/PRODUCTION_HARMONIZATION.md#25122026--abend-audit-und-priorisierte-mainnet-konsolidierung) · [Module Health](explorer/module-health.html) · [CI](https://github.com/Xpective/inpinity-pyramid/actions)

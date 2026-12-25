@@ -5400,3 +5400,8 @@ Three approved scoped improvements: (1) NativeInvariantJournal bounded to 256 or
 ### 25.12.2026 · Gemeinsame Prüfung bei H32
 
 [Abnahmeprotokoll für c1f5814, 691347a und 3a68013](PRODUCTION_HARMONIZATION.md#sdk-journal-und-wechselnde-citizen-ansprüche). Der SDK-Test prüft drei Creator-Finanzierungen und drei Citizen-Bewegungen unter einer Wurzel vor und nach dem Neustart. Nächste Prioritäten sind die Abdeckung weiterer Bankpfade, die Integration der echten Rarity-Verpflichtungen und die Trennung von Testliquidität und nativer Deckung. Die 94 F/H-Gates sowie SC.1–SC.8 und K3/K4/K5 behalten ihre eigenen Abnahmekriterien.
+
+### 2026-12-25 — Deep Mainnet Audit
+
+> **Deep Mainnet Audit 25.12.2026:** [Modul-Scores, fehlende Fähigkeiten, Mermaid, 50 Verbesserungen und Arbeitsbatches](PRODUCTION_HARMONIZATION.md#25122026--deep-mainnet-audit-und-superierung). Basis `580413c`: alle drei Workflows erfolgreich, 13 Jobs PASS/1 übersprungen, 12/12 EVM-Kandidatentests und separater H=90-Boundary-Replay PASS. Keine Produktionsfreigabe. DEC-022 Scope explizit entscheiden.
+Nächste P0: vollständige Custody-Quellen und Write-Journal; reguläre VM erst nach Scope und Kompatibilitätsabnahme. Keine Gate-Promotion.

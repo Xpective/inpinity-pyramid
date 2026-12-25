@@ -184,3 +184,8 @@ state-sync, networking and production hardening require separate checks.
 Container candidate downloads pinned Go module dependencies before
 verification and build. Base-image digest references require independent
 review; no build or runtime compatibility asserted yet.
+
+### 2026-12-25 — Deep Mainnet Audit
+
+> **Deep Mainnet Audit 25.12.2026:** [Modul-Scores, fehlende Fähigkeiten, Mermaid, 50 Verbesserungen und Arbeitsbatches](PRODUCTION_HARMONIZATION.md#25122026--deep-mainnet-audit-und-superierung). Basis `580413c`: alle drei Workflows erfolgreich, 13 Jobs PASS/1 übersprungen, 12/12 EVM-Kandidatentests und separater H=90-Boundary-Replay PASS. Keine Produktionsfreigabe. DEC-022 Scope explizit entscheiden.
+Nächste P0: vollständige Custody-Quellen und Write-Journal; reguläre VM erst nach Scope und Kompatibilitätsabnahme. Keine Gate-Promotion.
