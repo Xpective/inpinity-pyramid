@@ -244,6 +244,17 @@ func daemonPoint(ctx context.Context,a *App,rpc *cmtlocal.Local,h int64,vals *cm
  p,err:=a.PyramidKeeper.ReadSlotSnapshot(q);if err!=nil{return out,err}
  wrongVersion:=uint64(1);if version==1{wrongVersion=2}
  if _,err=money.VerifyNativeMonetaryMembershipsVersion(following.AppHash,a.nativeRelease.monetaryConfig(),h,wrongVersion,proofs);err==nil{return out,fmt.Errorf("wrong monetary proof version accepted")}
+ // Read-only reward proof parity at the actual signed historical height.
+ // Capacity values are diagnostic inputs, not an activated funding policy.
+ for _,capacity:=range []sdkmath.Int{sdkmath.ZeroInt(),sdkmath.NewInt(11),sdkmath.NewInt(3000000000000000000)}{
+  direct,e:=k.ReviewLiquidityReward(q,capacity);if e!=nil{return out,e}
+  proven,e:=money.ReviewLiquidityRewardProof(following.AppHash,a.nativeRelease.monetaryConfig(),h,version,proofs,capacity);if e!=nil{return out,e}
+  aJSON,e:=json.Marshal(direct);if e!=nil{return out,e}
+  bJSON,e:=json.Marshal(proven);if e!=nil{return out,e}
+  if !bytes.Equal(aJSON,bJSON){return out,fmt.Errorf("reward proof and SDK review disagree")}
+  if _,e=money.ReviewLiquidityRewardProof(wrongRoot,a.nativeRelease.monetaryConfig(),h,version,proofs,capacity);e==nil{return out,fmt.Errorf("reward proof accepted foreign root")}
+  if _,e=money.ReviewLiquidityRewardProof(following.AppHash,a.nativeRelease.monetaryConfig(),h,wrongVersion,proofs,capacity);e==nil{return out,fmt.Errorf("reward proof accepted wrong schema")}
+ }
  ibc,err:=verifyNativeDaemonIBC(a,q,first,following,vals,proofs);if err!=nil{return out,err}
  if len(export)>1{return out,fmt.Errorf("one proof export allowed")}
  if len(export)==1&&export[0]!=nil{
