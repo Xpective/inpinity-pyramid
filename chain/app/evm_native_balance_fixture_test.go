@@ -36,6 +36,9 @@ func evmFixtureProtection(a *App, ctx sdk.Context, addr sdk.AccAddress) string {
 		return "liquidity-review-custody"
 	}
 	if a.nativeRelease != nil {
+        for _, name := range genesisReviewReserveNames() {
+            if addr.Equals(authtypes.NewModuleAddress(name)) { return "detached-genesis-custody" }
+        }
 		for _, p := range a.nativeRelease.permissions {
 			if addr.Equals(authtypes.NewModuleAddress(p.Account)) {
 				return "configured-module"
@@ -57,8 +60,16 @@ func evmFixtureProtection(a *App, ctx sdk.Context, addr sdk.AccAddress) string {
 	return ""
 }
 
+// Allow only the two existing private review profiles. The native
+// release message router remains disabled; this is a direct test adapter.
+func evmFixtureChain(a *App,ctx sdk.Context)bool{
+ if a==nil{return false}
+ if a.nativeRelease==nil{return ctx.ChainID()==restoreChain}
+ return a.nativeRelease.network==nativeReleaseNetwork&&ctx.ChainID()==nativeReleaseNetwork
+}
+
 func applyEVMFixtureBalances(a *App, ctx sdk.Context, bank escrow.NativeBank, targets []evmFixtureTarget, ordered ...[]monetary.EVMNativeTransfer) error {
-	if ctx.ChainID() != restoreChain || ctx.BlockHeight() < 1 || len(targets) > 256 {
+	if !evmFixtureChain(a,ctx) || ctx.BlockHeight() < 1 || len(targets) > 256 {
 		return fmt.Errorf("EVM balance fixture scope")
 	}
 	cache, write := ctx.CacheContext()
@@ -286,7 +297,7 @@ func applyEVMFixtureFeeTransaction(a *App, ctx sdk.Context, payer sdk.AccAddress
 
 // Test-only common settlement boundary for independently calculated quotes.
 func applyEVMFixtureQuotedTransaction(a *App,ctx sdk.Context,payer sdk.AccAddress,maximum,charge string,targets []evmFixtureTarget,trace []monetary.EVMNativeTransfer,reverted bool)error{
- if ctx.ChainID()!=restoreChain||ctx.BlockHeight()<1||evmFixtureProtection(a,ctx,payer)!=""{return fmt.Errorf("fee fixture scope")}
+ if !evmFixtureChain(a,ctx)||ctx.BlockHeight()<1||evmFixtureProtection(a,ctx,payer)!=""{return fmt.Errorf("fee fixture scope")}
  max,ok:=sdkmath.NewIntFromString(maximum);if !ok{return fmt.Errorf("fee bound")}
  charged,ok:=sdkmath.NewIntFromString(charge);if !ok||!charged.IsPositive()||max.LT(charged){return fmt.Errorf("fee charge")}
  var e error

@@ -37,6 +37,26 @@ func candidateRuntime(revert bool)[]byte{
  return []byte{0x60,42,0x60,0,0x55,0}
 }
 
+// A second explicitly allowed storage slot. Existing single-slot records
+// and receipt schema are unchanged. No general StateDB or nested calls.
+func candidateMultiRuntime(revert bool)[]byte{
+ code:=[]byte{0x60,42,0x60,0,0x55,0x60,7,0x60,1,0x55}
+ if revert{return append(code,0x60,0,0x60,0,0xfd)}
+ return append(code,0)
+}
+func candidateMultiCode(code []byte)bool{
+ return bytes.Equal(code,candidateMultiRuntime(false))||bytes.Equal(code,candidateMultiRuntime(true))
+}
+func readCandidateSecondSlot(ctx sdk.Context,key *storetypes.KVStoreKey,addr common.Address,code []byte)(common.Hash,error){
+ raw:=ctx.KVStore(key).Get(candidateContractKey(5,addr))
+ if !candidateMultiCode(code){
+  if raw!=nil{return common.Hash{},fmt.Errorf("unexpected candidate second slot")}
+  return common.Hash{},nil
+ }
+ if len(raw)!=32{return common.Hash{},fmt.Errorf("candidate second slot missing")}
+ return common.BytesToHash(raw),nil
+}
+
 func candidateInit(code []byte)[]byte{
  return append([]byte{0x60,byte(len(code)),0x60,12,0x60,0,0x39,0x60,byte(len(code)),0x60,0,0xf3},code...)
 }
@@ -46,11 +66,12 @@ func readCandidateContract(ctx sdk.Context,key *storetypes.KVStoreKey,addr commo
  raw:=kv.Get(candidateContractKey(1,addr))
  if len(raw)<33||len(raw)>64{return nil,common.Hash{},fmt.Errorf("candidate code unavailable")}
  code:=append([]byte(nil),raw[32:]...)
- if !bytes.Equal(raw[:32],crypto.Keccak256(code))||(!bytes.Equal(code,candidateRuntime(false))&&!bytes.Equal(code,candidateRuntime(true))){
+ if !bytes.Equal(raw[:32],crypto.Keccak256(code))||(!bytes.Equal(code,candidateRuntime(false))&&!bytes.Equal(code,candidateRuntime(true))&&!candidateMultiCode(code)){
   return nil,common.Hash{},fmt.Errorf("candidate code hash or profile")
  }
  slot:=kv.Get(candidateContractKey(2,addr))
  if len(slot)!=32{return nil,common.Hash{},fmt.Errorf("candidate storage missing")}
+ if _,e:=readCandidateSecondSlot(ctx,key,addr,code);e!=nil{return nil,common.Hash{},e}
  return code,common.BytesToHash(slot),nil
 }
 
@@ -73,8 +94,8 @@ func deployCandidateContract(a *App,ctx sdk.Context,key *storetypes.KVStoreKey,r
  if e!=nil{return common.Address{},e}
  init:=tx.Data()
  expected:=candidateRuntime(false)
- if bytes.Equal(init,candidateInit(candidateRuntime(true))){expected=candidateRuntime(true)}
- if !bytes.Equal(init,candidateInit(expected))||tx.Value().Sign()!=0{return common.Address{},fmt.Errorf("candidate creation profile")}
+ for _,code:=range [][]byte{candidateRuntime(true),candidateMultiRuntime(false),candidateMultiRuntime(true)}{if bytes.Equal(init,candidateInit(code)){expected=code}}
+ if (candidateMultiCode(expected)&&a.nativeRelease==nil)||!bytes.Equal(init,candidateInit(expected))||tx.Value().Sign()!=0{return common.Address{},fmt.Errorf("candidate creation profile")}
  // EIP-3860 word charge and EIP-2028 calldata costs for the fixed init.
  intrinsic:=uint64(53000+2*((len(init)+31)/32))
  for _,b:=range init{if b==0{intrinsic+=4}else{intrinsic+=16}}
@@ -83,7 +104,7 @@ func deployCandidateContract(a *App,ctx sdk.Context,key *storetypes.KVStoreKey,r
  addr:=crypto.CreateAddress(owner,tx.Nonce())
  if addr==owner||evmFixtureProtection(a,ctx,sdk.AccAddress(addr.Bytes()))!=""||a.AuthKeeper.GetAccount(ctx,sdk.AccAddress(addr.Bytes()))!=nil||
   !a.BankKeeper.GetBalance(ctx,sdk.AccAddress(addr.Bytes()),lock.NativeDenom).Amount.IsZero()||
-  ctx.KVStore(key).Has(candidateContractKey(1,addr))||ctx.KVStore(key).Has(candidateContractKey(2,addr)){
+  ctx.KVStore(key).Has(candidateContractKey(1,addr))||ctx.KVStore(key).Has(candidateContractKey(2,addr))||ctx.KVStore(key).Has(candidateContractKey(5,addr)){
   return common.Address{},fmt.Errorf("candidate creation collision")
  }
  base,e:=candidateStoredBaseFee(ctx,key);if e!=nil{return common.Address{},e}
@@ -113,6 +134,7 @@ func deployCandidateContract(a *App,ctx sdk.Context,key *storetypes.KVStoreKey,r
  a.AuthKeeper.SetAccount(cache,account)
  cache.KVStore(key).Set(candidateContractKey(1,addr),append(crypto.Keccak256(code),code...))
  cache.KVStore(key).Set(candidateContractKey(2,addr),make([]byte,32))
+ if candidateMultiCode(code){cache.KVStore(key).Set(candidateContractKey(5,addr),make([]byte,32))}
  if _,_,e=readCandidateContract(cache,key,addr);e!=nil{return common.Address{},e}
  next,e:=budget.Record(ctx.BlockHeight(),tx.Gas(),tx.Gas()-left);if e!=nil{return common.Address{},e}
  writeCandidateBlockGas(cache,key,next)

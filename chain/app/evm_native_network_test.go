@@ -21,6 +21,8 @@ import (
  "time"
 
  "cosmossdk.io/log/v2"
+ abci "github.com/cometbft/cometbft/abci/types"
+ cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
  cmtcfg "github.com/cometbft/cometbft/config"
  cmtjson "github.com/cometbft/cometbft/libs/json"
  cmtlog "github.com/cometbft/cometbft/libs/log"
@@ -42,6 +44,8 @@ import (
  authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
  banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
  stakingtypes "github.com/cosmos/cosmos-sdk/x/staking/types"
+ slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
+ minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
  "github.com/ethereum/go-ethereum/common"
  ethtypes "github.com/ethereum/go-ethereum/core/types"
  "github.com/ethereum/go-ethereum/crypto"
@@ -154,7 +158,7 @@ func TestNativeEVMNetworkWorker(t *testing.T){
   return to,nil
  })
  ctx,cancel:=context.WithTimeout(context.Background(),240*time.Second);defer cancel()
- node,e:=cmtnode.NewNodeWithContext(ctx,cfg,signer,nk,proxy.NewLocalClientCreator(server.NewCometABCIWrapper(a)),cmtnode.DefaultGenesisDocProviderFunc(cfg),cmtcfg.DefaultDBProvider,cmtnode.DefaultMetricsProvider(cfg.Instrumentation),cmtlog.NewNopLogger())
+ node,e:=cmtnode.NewNodeWithContext(ctx,cfg,signer,nk,proxy.NewLocalClientCreator(server.NewCometABCIWrapper(a)),cmtnode.DefaultGenesisDocProviderFunc(cfg),cmtcfg.DefaultDBProvider,cmtnode.DefaultMetricsProvider(cfg.Instrumentation),cmtlog.NewTMLogger(cmtlog.NewSyncWriter(os.Stdout)))
  require.NoError(t,e);require.NoError(t,node.Start())
  defer func(){require.NoError(t,node.Stop())}()
  ticker:=time.NewTicker(100*time.Millisecond);defer ticker.Stop()
@@ -214,10 +218,37 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
   bank.Balances[i].Coins=sdk.NewCoins(sdk.NewCoin(sdk.DefaultBondDenom,sdk.DefaultPowerReduction.MulRaw(4)));found=true
  }}
  require.True(t,found);state[banktypes.ModuleName]=cdc.MustMarshalJSON(&bank)
+ // Match the native review Genesis builder: imported bonded validators
+ // require signing information before the real slashing BeginBlocker.
+ var slash slashingtypes.GenesisState
+ require.NoError(t,cdc.UnmarshalJSON(state[slashingtypes.ModuleName],&slash))
+ slash.SigningInfos=nil
+ for _,v:=range vals.Validators{
+  cons:=sdk.ConsAddress(v.Address)
+  slash.SigningInfos=append(slash.SigningInfos,slashingtypes.SigningInfo{Address:cons.String(),
+   ValidatorSigningInfo:slashingtypes.NewValidatorSigningInfo(cons,1,0,time.Unix(0,0).UTC(),false,0)})
+ }
+ state[slashingtypes.ModuleName]=cdc.MustMarshalJSON(&slash)
+ var mint minttypes.GenesisState
+ require.NoError(t,cdc.UnmarshalJSON(state[minttypes.ModuleName],&mint))
+ mint.Params.MintDenom=sdk.DefaultBondDenom
+ state[minttypes.ModuleName]=cdc.MustMarshalJSON(&mint)
  g,_:=loadProductionGenesis(t);state["pyramid"]=cdc.MustMarshalJSON(g)
  appState,e:=json.Marshal(state);require.NoError(t,e)
  doc:=cmttypes.GenesisDoc{GenesisTime:time.Now().UTC(),ChainID:restoreChain,InitialHeight:1,ConsensusParams:cmttypes.DefaultConsensusParams(),Validators:validators,AppState:appState}
  require.NoError(t,doc.ValidateAndComplete())
+ // Exercise the same Genesis with actual decided votes before spawning
+ // workers. The coordinator is disposable and never joins consensus.
+ params:=doc.ConsensusParams.ToProto()
+ _,e=codec.InitChain(&abci.RequestInitChain{ChainId:restoreChain,InitialHeight:1,Time:doc.GenesisTime,AppStateBytes:appState,ConsensusParams:&params})
+ require.NoError(t,e)
+ for h:=int64(1);h<=2;h++{
+  req:=&abci.RequestFinalizeBlock{Height:h,Time:doc.GenesisTime.Add(time.Duration(h)*time.Second),NextValidatorsHash:vals.Hash(),ProposerAddress:vals.Validators[0].Address}
+  if h==2{for _,v:=range vals.Validators{req.DecidedLastCommit.Votes=append(req.DecidedLastCommit.Votes,abci.VoteInfo{Validator:abci.Validator{Address:v.Address,Power:1},BlockIdFlag:cmtproto.BlockIDFlagCommit})}}
+  _,e=codec.FinalizeBlock(req);require.NoError(t,e)
+  _,e=codec.Commit();require.NoError(t,e)
+ }
+ t.Log("EVM network Genesis and decided-vote BeginBlock preflight passed")
  var genesis []byte
  for i:=0;i<4;i++{
   cfg:=reviewNodeConfig(filepath.Join(root,fmt.Sprintf("node%d",i)));require.NoError(t,doc.SaveAs(cfg.GenesisFile()))
@@ -237,7 +268,10 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
   case <-time.After(15*time.Second):_ = x.cmd.Process.Kill();<-x.done;t.Errorf("EVM worker shutdown timeout")
   }
  }
- defer func(){for _,x:=range children{stop(x)}}()
+ defer func(){
+  for _,x:=range children{stop(x)}
+  if t.Failed(){for i,x:=range children{if x!=nil{t.Logf("worker %d final log tail:\n%s",i,evmWorkerLogTail(x.log))}}}
+ }()
  start:=func(i int,restart bool)*child{
   t.Helper()
   sub:=spec;sub.Network.Index=i;sub.Restart=restart
@@ -262,14 +296,24 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
  for i:=0;i<4;i++{start(i,false)}
  wait:=func(i int,h int64){
   t.Helper();x:=children[i]
+  var lastHeight int64
+  var lastError error
   for{
+   select{
+   case err:=<-x.done:
+    x.active=false
+    t.Fatalf("EVM worker %d exited before height %d: %v\n%s",i,h,err,evmWorkerLogTail(x.log))
+   default:
+   }
    status,e:=x.rpc.Status(ctx)
+   lastError=e
    if e==nil{
     require.Equal(t,restoreChain,status.NodeInfo.Network);require.Equal(t,spec.Network.IDs[i],string(status.NodeInfo.ID()))
-    info,e:=x.rpc.ABCIInfo(ctx)
-    if e==nil&&status.SyncInfo.LatestBlockHeight>=h&&info.Response.LastBlockHeight>=h&&!status.SyncInfo.CatchingUp{return}
+    lastHeight=status.SyncInfo.LatestBlockHeight
+    info,e:=x.rpc.ABCIInfo(ctx);lastError=e
+    if e==nil&&lastHeight>=h&&info.Response.LastBlockHeight>=h&&!status.SyncInfo.CatchingUp{return}
    }
-   select{case <-ctx.Done():t.Fatal(ctx.Err());case <-time.After(100*time.Millisecond):}
+   select{case <-ctx.Done():t.Fatalf("EVM worker %d at height %d, target %d, last RPC error %v: %v",i,lastHeight,h,lastError,ctx.Err());case <-time.After(100*time.Millisecond):}
   }
  }
  for i:=0;i<4;i++{wait(i,3)}
@@ -347,4 +391,13 @@ func TestNativeEVMFourProcessNetwork(t *testing.T){
    require.NoError(t,localExclusive(filepath.Join(out,name),raw))
   }
  }
+}
+
+func evmWorkerLogTail(path string)string{
+ f,e:=os.Open(path);if e!=nil{return e.Error()};defer f.Close()
+ info,e:=f.Stat();if e!=nil{return e.Error()}
+ offset:=info.Size()-32768;if offset<0{offset=0}
+ if _,e=f.Seek(offset,io.SeekStart);e!=nil{return e.Error()}
+ raw,e:=io.ReadAll(io.LimitReader(f,32768));if e!=nil{return e.Error()}
+ return string(raw)
 }

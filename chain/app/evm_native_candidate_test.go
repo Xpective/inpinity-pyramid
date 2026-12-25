@@ -36,7 +36,7 @@ func authenticateEVMCandidate(a *App,ctx sdk.Context,raw []byte,expected sdk.Acc
 }
 
 func authenticateEVMCandidateProfile(a *App,ctx sdk.Context,raw []byte,expected sdk.AccAddress,creation bool)(*ethtypes.Transaction,error){
- if ctx.ChainID()!=restoreChain||ctx.BlockHeight()<1||len(raw)==0||len(raw)>4096||len(expected)!=20||evmFixtureProtection(a,ctx,expected)!=""{return nil,fmt.Errorf("candidate scope")}
+ if !evmFixtureChain(a,ctx)||ctx.BlockHeight()<1||len(raw)==0||len(raw)>4096||len(expected)!=20||evmFixtureProtection(a,ctx,expected)!=""{return nil,fmt.Errorf("candidate scope")}
  var tx ethtypes.Transaction
  if e:=tx.UnmarshalBinary(raw);e!=nil{return nil,e}
  encoded,e:=tx.MarshalBinary()
@@ -59,13 +59,14 @@ func authenticateEVMCandidateProfile(a *App,ctx sdk.Context,raw []byte,expected 
 
 func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress,code []byte,stores ...*storetypes.KVStoreKey)(bool,uint64,error){
  tx,e:=authenticateEVMCandidate(a,ctx,raw,sender);if e!=nil{return false,0,e}
- var initialSlot common.Hash
+ var initialSlot,initialSecond common.Hash
  var budget monetary.EVMBlockGas
  base:="1"
  if len(stores)>1{return false,0,fmt.Errorf("candidate store scope")}
  if len(stores)==1{
   if stores[0]==nil||code!=nil{return false,0,fmt.Errorf("stored candidate requires authoritative code")}
   code,initialSlot,e=readCandidateContract(ctx,stores[0],*tx.To());if e!=nil{return false,0,e}
+  initialSecond,e=readCandidateSecondSlot(ctx,stores[0],*tx.To(),code);if e!=nil{return false,0,e}
   base,e=candidateStoredBaseFee(ctx,stores[0]);if e!=nil{return false,0,e}
   budget,e=admitCandidateBlockGas(ctx,stores[0],sender,tx.Gas());if e!=nil{return false,0,e}
  }
@@ -74,7 +75,7 @@ func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress
  // programs store 42, then STOP or REVERT.
  successCode:=[]byte{0x60,42,0x60,0,0x55,0}
  revertCode:=[]byte{0x60,42,0x60,0,0x55,0x60,0,0x60,0,0xfd}
- if !bytes.Equal(code,successCode)&&!bytes.Equal(code,revertCode){return false,0,fmt.Errorf("candidate bytecode scope")}
+ if !bytes.Equal(code,successCode)&&!bytes.Equal(code,revertCode)&&!(a.nativeRelease!=nil&&len(stores)==1&&candidateMultiCode(code)){return false,0,fmt.Errorf("candidate bytecode scope")}
  q,e:=monetary.ReviewEVMDynamicFee(tx.Gas(),tx.Gas(),tx.GasFeeCap().String(),tx.GasTipCap().String(),base);if e!=nil{return false,0,e}
  max,_:=new(big.Int).SetString(q.Maximum,10)
  price,_:=new(big.Int).SetString(q.EffectivePrice,10)
@@ -89,6 +90,8 @@ func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress
  db.SetBalance(contract,uint256.MustFromBig(held),tracing.BalanceChangeUnspecified)
  db.SetCode(contract,code,tracing.CodeChangeUnspecified)
  if initialSlot!=(common.Hash{}){db.SetState(contract,common.Hash{},initialSlot)}
+ secondKey:=common.BytesToHash([]byte{1})
+ if initialSecond!=(common.Hash{}){db.SetState(contract,secondKey,initialSecond)}
  config:=*params.AllDevChainProtocolChanges
  config.ChainID=big.NewInt(nativeEVMCandidateChainID)
  trace:=[]monetary.EVMNativeTransfer{}
@@ -110,6 +113,10 @@ func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress
  // Check the actual VM storage change in memory. Persisting contract
  // code/storage and authenticating general VM traces remain separate.
  slot:=db.GetState(contract,common.Hash{})
+ second:=db.GetState(contract,secondKey)
+ if candidateMultiCode(code){
+  if reverted&&second!=initialSecond||!reverted&&second!=common.BytesToHash([]byte{7}){return false,0,fmt.Errorf("candidate second slot effect")}
+ }else if second!=(common.Hash{}){return false,0,fmt.Errorf("unexpected second slot")}
  if reverted{
   if slot!=initialSlot{return false,0,fmt.Errorf("candidate storage revert")}
   trace=nil
@@ -124,7 +131,10 @@ func executeEVMCandidate(a *App,ctx sdk.Context,raw []byte,sender sdk.AccAddress
  if e=account.SetSequence(tx.Nonce()+1);e!=nil{return false,0,e}
  a.AuthKeeper.SetAccount(cache,account)
  if len(stores)==1{
-  if !reverted{cache.KVStore(stores[0]).Set(candidateContractKey(2,contract),slot.Bytes())}
+  if !reverted{
+   cache.KVStore(stores[0]).Set(candidateContractKey(2,contract),slot.Bytes())
+   if candidateMultiCode(code){cache.KVStore(stores[0]).Set(candidateContractKey(5,contract),second.Bytes())}
+  }
   next,e:=budget.Record(ctx.BlockHeight(),tx.Gas(),used);if e!=nil{return false,0,e}
   writeCandidateBlockGas(cache,stores[0],next)
  }
