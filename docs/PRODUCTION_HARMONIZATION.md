@@ -500,3 +500,45 @@ Der Beleg gilt für das feste Genesis-Set des Testnetzes. Die Genesis im Archiv 
 | 100.000 | 214.375.289 | 1.442 | 42.571.856 | 344 |
 
 Gemessen wurde ein synthetischer Transfer zwischen zwei Konten. Der inkrementelle Zeitwert schließt Initialisierung und Schlussprüfung aus. Bei 100.000 Konten lief die Vollprüfung nur einmal. Keine Aussage über Gas, Validatorleistung oder Produktionskapazität. Gleichbleibende Endbestände beweisen keine lückenlose Erfassung zwischenzeitlicher Bewegungen. Die tatsächliche Schreibfolge, Claim-Wechsel, Migrationen und externe Pin-Aufbewahrung bleiben gesonderte Abnahmepunkte. Keine Freigabe für Batch 03 oder Mainnet.
+
+## Banknachweise und Zahlungsjournal am 25.12.2026
+
+### Batch 01 · Native Bestände und Creator
+
+[065cd13 · signierter SDK-Test](https://github.com/Xpective/inpinity-pyramid/actions/runs/51825157355/job/160220928163) · `TestSignedNativeDraftFundingRecovery`
+
+1. [x] `chain/x/monetary/keeper/native_custody_bank.go` prüft die positive Geldmenge und jedes angegebene positive `uinpi`-Guthaben gegen denselben AppHash. Schlüssel werden aus der vollständigen Adresse abgeleitet. Konten mit 20 und 32 Bytes bleiben getrennt. Höchstens 4.096 Konten und 16 MiB Proof-Daten pro Bestand.
+2. [x] `chain/x/creator/fundingproof/bank.go` verbindet den gespeicherten Finanzierungsbeleg mit der signierten Transaktion und der exakten Bestandsänderung H6 → H7. Der Prüfer lehnt falsche Transaktionsbytes, vertauschte Zustände, geänderte Beträge und erneute Verwendung bei H8 ab.
+3. [x] `chain/app/native_custody_bank_test.go` vergleicht den SDK-Bankscan mit ABCI-Nachweisen bei Creator-Finanzierung, Citizen-Lock, Rückzahlung und Rollback. Die Negativtests verändern Höhe, Wurzel, Supply-Wert und Schlüssel oder lassen ein Konto aus.
+
+Gültig für die isolierte gebührenfreie Testtransaktion. Der lokale Commit liefert den Vertrauensanker. Die Summenprüfung setzt voraus, dass die SDK-Geldmenge korrekt ist. Ein Finanzierungsbeleg dokumentiert eine ausgeführte Zahlung. Er gewährt keinen Auszahlungsanspruch.
+
+### Batch 01 · Hybrid-Vault und Pool
+
+[7c0da7c · Konsenstest](https://github.com/Xpective/inpinity-pyramid/actions/runs/51825585281/job/160222309666) · `TestNativeLiquidityConsensusReview`
+
+1. [x] `chain/x/monetary/liquidityproof/hybrid.go` prüft Budget, Vault-Guthaben und beide Poolbestände jeweils an H−1 und H. Der Test authentifiziert beide Wurzeln über die aufeinanderfolgenden signierten Header H und H+1.
+2. [x] Der Prüfer berechnet das neue Budget aus der bisherigen Deckung und dem belegten Vault-Anteil. Er vergleicht Poolabgang, Quote-Zugang und Gebühr mit dem signierten Auftrag und dessen Beleg.
+3. [x] Die Prüfung wiederholt sich nach Wiederherstellung der Datenbank. Die Gegenproben vertauschen Höhen, ändern die Policy, verwenden alte Budget- und Vault-Daten, ersetzen den Poolschlüssel oder verändern den Quote-Wert.
+
+Der Test verwendet `nativefixture` und `liquidityquote`. Diese Guthaben und LP-Anteile zählen nicht zur nativen INPI-Deckung. Der Nachweis erfordert positive Restbestände. Die Prüfung deckt keine produktiven LP-Sperren oder individuellen Auszahlungsrechte ab.
+
+### Batch 02 · Reihenfolge und Wiederherstellung
+
+[ccc53da · Journaltest](https://github.com/Xpective/inpinity-pyramid/actions/runs/51825794113/job/160222967080) · `TestSignedNativeDraftFundingRecovery`
+
+1. [x] `chain/x/monetary/keeper/native_send_review.go` vergleicht die Reihenfolge aller SDK-Transferereignisse mit dem separat vorgegebenen Zahlungsplan. Fehlende, zusätzliche oder abweichende Transfers führen zum Abbruch.
+2. [x] H6 → H9 umfasst die Zahlung von 100 Basiseinheiten, den abgewiesenen Replay und eine gewöhnliche Überweisung von 10 Basiseinheiten. Der Test schreibt drei Segmente, öffnet sie erneut und vergleicht jeden Endbestand mit den bewiesenen Bankdaten.
+3. [x] Eine zusätzliche Hin- und Rücküberweisung ergibt denselben Endsaldo. Der Ereignisabgleich erkennt die Abweichung vom tatsächlichen Ablauf. Weitere Tests decken doppelte Ereignisse und eine fälschlich erwartete Zahlung beim Replay ab.
+
+**Verbleibende Grenzen.** Fehlende Ereignisse und zugleich verschwiegene Zwischenbewegungen mit unverändertem Endsaldo können unentdeckt bleiben. Als Nächstes direkte Schreibvorgänge im SDK-Cache mit Commit und Rollback abgleichen, offene Ansprüche aller fünf Module am selben authentifizierten Checkpoint ableiten und die Wiederherstellung über Änderungen der Ansprüche hinweg prüfen. F/H, SC.1–SC.8 und K3/K4/K5 bleiben offen, soweit ihre vollständige Abnahme fehlt. Produktionsscores 70/25/35 bleiben unverändert.
+
+### Batch 01 · Schutz registrierter Citizen-Vaults
+
+[b4882e4 · Keeper-Abgleich](https://github.com/Xpective/inpinity-pyramid/actions/runs/51826494535/job/160225176912) · `TestEconomicCustodyRoster` und `TestSignedNativeDraftFundingRecovery`
+
+1. [x] Die wirtschaftliche Sammelprüfung verlangt bei aktiven Citizen-Ansprüchen eine ID aus der Eigentümeradresse und einen eigenen 32-Byte-Vault. Eine zusätzliche Reservierung desselben Vaults durch ein anderes Modul scheitert auch bei rechnerischer Überdeckung.
+2. [x] `chain/x/citizen/escrow/economic_custody.go` vergleicht die gemeldeten Ansprüche mit dem Bestand des Citizen-Keepers und berücksichtigt die gespeicherten Zuordnungen auch nach einer Rückzahlung.
+3. [x] Der signierte SDK-Test entfernt einen Anspruch und verkleinert ihn in einer weiteren Gegenprobe auf eine Basiseinheit. Auch wenn der Prüfwert jeweils neu aus dem geänderten Bericht berechnet wird, lehnt der Keeper beide Abweichungen ab.
+
+Die vier anderen Meldungen in diesem Test sind ausdrücklich leere Kontrollmeldungen. Die Prüfung leitet keine Produktionsansprüche aus diesen Meldungen ab. Für einen integrierten Nachweis müssen alle fünf Keeper denselben authentifizierten Zustand belegen.
