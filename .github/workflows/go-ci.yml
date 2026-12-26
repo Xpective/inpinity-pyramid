@@ -426,6 +426,11 @@ jobs:
           INPINITY_NATIVE_UPGRADE_REPORT: ${{ runner.temp }}/native-upgrade-review.json
         run: python -B scripts/native_daemon_upgrade_drill.py
         timeout-minutes: 12
+      - name: Four-validator economic archive upgrade
+        env:
+          INPINITY_FOUR_UPGRADE_REPORT: ${{ runner.temp }}/native-four-upgrade-review.json
+        run: python -B scripts/native_four_upgrade_drill.py
+        timeout-minutes: 12
       - name: Assemble source-bound supply evidence candidate
         run: |
           test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
@@ -450,6 +455,7 @@ jobs:
             ${{ runner.temp }}/inpinity-supply-paths.json
             ${{ runner.temp }}/native-ibc-review.json
             ${{ runner.temp }}/native-upgrade-review.json
+            ${{ runner.temp }}/native-four-upgrade-review.json
             ${{ runner.temp }}/native-ibc-process-review.json
           if-no-files-found: error
           retention-days: 14
@@ -469,6 +475,7 @@ jobs:
             ${{ runner.temp }}/native-capabilities.json
             ${{ runner.temp }}/native-range-history/summary.json
             ${{ runner.temp }}/native-upgrade-review.json
+            ${{ runner.temp }}/native-four-upgrade-review.json
             ${{ runner.temp }}/production-ci-observation.json
             ${{ runner.temp }}/production-evidence-manifest.json
             ${{ runner.temp }}/production-evidence-manifest.sha256

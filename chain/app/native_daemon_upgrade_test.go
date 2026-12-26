@@ -103,7 +103,7 @@ func TestRegularNativeDaemonUpgradeBoundary(t *testing.T){
  n,err:=newNativeReleaseOptions(home);require.NoError(t,err);n.genesisPin=reviewSHA(doc.AppState)
  var snapshot nativeUpgradeSnapshot
  historyKey:=storetypes.NewKVStoreKey(upgradeOwnerArchiveStore)
- history:=prepareUpgradeOwnerHistory(t,home,pin,phase=="source",prior.OwnerHistory)
+ history:=prepareUpgradeOwnerHistory(t,home,pin,nativeReleaseNetwork,phase=="source",prior.OwnerHistory)
  historyRaw,err:=json.Marshal(history);require.NoError(t,err)
  // The hook must be attached before New seals BaseApp. The closure
  // receives the keeper after construction, before CometBFT InitChain.

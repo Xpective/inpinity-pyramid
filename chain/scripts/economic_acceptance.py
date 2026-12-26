@@ -12,6 +12,7 @@ REQUIRED = {
     for package, test in (
         ("app", "TestNativeHybridUINPIAtomicWriter"),
         ("app", "TestRegularNativeReleaseBlockLifecycle"),
+        ("app", "TestRegularNativeReleaseBlockLifecycle/committed-vault-route"),
         ("app", "TestSignedNativeDraftFundingRecovery"),
         ("offchain/monetary", "TestNativeHybridEntitlementLifecycle"),
         ("x/monetary/keeper", "TestDynamicHeaderRotationReview"),

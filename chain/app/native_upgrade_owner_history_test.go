@@ -1,5 +1,3 @@
-//go:build native_upgrade_review
-
 package app
 
 import(
@@ -32,10 +30,10 @@ type upgradeOwnerHistory struct{
 // an immutable genesis-scoped commitment in a dedicated fixture store,
 // separate from the Monetary archive keyspace. Reopen the full archived
 // bytes against the retained source anchor in both successor processes.
-func prepareUpgradeOwnerHistory(t *testing.T,home,pin string,fresh bool,prior upgradeOwnerHistory)upgradeOwnerHistory{
+func prepareUpgradeOwnerHistory(t *testing.T,home,pin,chain string,fresh bool,prior upgradeOwnerHistory)upgradeOwnerHistory{
  t.Helper()
  g,e:=hex.DecodeString(pin);require.NoError(t,e);require.Len(t,g,32)
- scope:=replay.OwnerHistoryScope{Chain:nativeReleaseNetwork,Custody:nativeFixtureAddress("upgrade-history-only")}
+ scope:=replay.OwnerHistoryScope{Chain:chain,Custody:nativeFixtureAddress("upgrade-history-only")}
  copy(scope.Genesis[:],g)
  dir:=filepath.Join(home,"owner-history")
  if fresh{

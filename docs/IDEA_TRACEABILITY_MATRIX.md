@@ -1455,3 +1455,6 @@ Three approved scoped improvements: (1) NativeInvariantJournal bounded to 256 or
 
 
 > **26.12.2026 — Scoped firewall and upgrade continuity:** 6d252a9 fully CI-confirmed, f40edfd published on main. Scoped vault send permit and single-validator two-binary synthetic archive commitment tests authored; clustered 64-identity stress locally passed with 8 conflicting batches rejected. Fifteen-test acceptance prepared, no production activation. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--scoped-vault-send-firewall-clustered-congestion-review-and-real-two-binary-archive-continuity).
+
+
+> **26.12.2026 — Persistent vault and four-validator upgrade candidate:** f40edfd fully CI-confirmed, 1c1c2ca published and 15-test Go stage passed. Actual committed H2/H3 vault fixture, membership-backed liquidity/Creator reconstruction and scheduled H30 four-validator two-binary owner archive drill authored. Sixteen named acceptance executions and new tagged CI step prepared; no new tests claimed passed, productive source coverage remains 2/5. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--persistent-native-vault-settlement-owner-proof-reconstruction-and-four-validator-scheduled-upgrade).

@@ -159,8 +159,14 @@ func(s Store) ReviewNativeFundingPayments(ctx sdk.Context,cfg DraftFundingConfig
  var empty NativeFundingPaymentReview
  if s.Key==nil||s.Key.Name()!=ModuleName||ctx.ChainID()!=cfg.ChainID||ctx.BlockHeight()<1||
   len(cfg.Destination)!=20||!validLaunchEvidenceDigest(cfg.GenesisHash){return empty,fmt.Errorf("funding roster context")}
- min,err:=fundingUnits(cfg.Minimum);if err!=nil{return empty,err}
  g,err:=s.load(ctx);if err!=nil{return empty,err}
+ return reviewNativeFundingPayments(ctx,cfg,g)
+}
+
+func reviewNativeFundingPayments(ctx sdk.Context,cfg DraftFundingConfig,g Genesis)(NativeFundingPaymentReview,error){
+ var empty NativeFundingPaymentReview
+ if ctx.ChainID()!=cfg.ChainID||ctx.BlockHeight()<1||len(cfg.Destination)!=20||!validLaunchEvidenceDigest(cfg.GenesisHash){return empty,fmt.Errorf("funding roster context")}
+ min,err:=fundingUnits(cfg.Minimum);if err!=nil{return empty,err}
  total:=sdkmath.ZeroInt()
  out:=NativeFundingPaymentReview{IDs:[]string{}}
  for _,row:=range g.DraftFunding{

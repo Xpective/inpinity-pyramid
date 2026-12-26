@@ -33,11 +33,7 @@ import (
  "github.com/xpective/inpinity-pyramid/chain/x/monetary/replay"
 )
 
-type nativeHybridWriterState struct{
- Book monetary.HybridOwnerBook
- Funding monetary.LiquidityFundingState
- Nonce uint64
-}
+type nativeHybridWriterState = money.NativeHybridOwnerState
 
 // Disposable normal SDK app with actual uinpi bank balances funded by a
 // genesis account, NOT the native Monetary emission/validator profile.
@@ -49,7 +45,7 @@ func TestNativeHybridUINPIAtomicWriter(t *testing.T){
  vals,err:=cfg.ValidatorSet();require.NoError(t,err)
  owner:=cfg.GenesisAccounts[0]
  db:=dbm.NewMemDB();defer db.Close()
- key:=storetypes.NewKVStoreKey("native_hybrid_writer_review")
+ key:=storetypes.NewKVStoreKey(money.NativeHybridOwnerReviewStore)
  a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:t.TempDir()},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key)})
  state,err:=simtestutil.GenesisStateWithValSet(a.AppCodec(),a.DefaultGenesis(),vals,[]authtypes.GenesisAccount{owner.GenesisAccount},
   banktypes.Balance{Address:owner.GetAddress().String(),Coins:owner.Coins.Add(sdk.NewCoins(sdk.NewCoin("uinpi",sdkmath.NewInt(2100)))...)})
@@ -69,7 +65,7 @@ func TestNativeHybridUINPIAtomicWriter(t *testing.T){
  policy,err:=monetary.BuildLiquidityPolicyManifest(identity,monetary.LiquidityBudgetPolicy{Burst:"12",PerTx:"10"},"100");require.NoError(t,err)
  pp,err:=monetary.LiquidityPolicyManifestPin(policy);require.NoError(t,err)
  funding,err:=monetary.NewLiquidityFundingState("100");require.NoError(t,err)
- rowKey:=[]byte("owner-state")
+ rowKey:=money.NativeHybridOwnerReviewKey()
  initial:=nativeHybridWriterState{Book:monetary.NewHybridOwnerBook(pp,accounts.Hybrid),Funding:funding,Nonce:1}
  transfer:=func(ctx sdk.Context,from,to sdk.AccAddress,n string)error{return a.BankKeeper.SendCoins(ctx,from,to,reviewCoin("uinpi",reviewAmount(n)))}
  require.NoError(t,transfer(view(),owner.GetAddress(),validators,"2000"))
@@ -77,7 +73,7 @@ func TestNativeHybridUINPIAtomicWriter(t *testing.T){
  // Independently query every positive bank account and the exact owning
  // state key at the committed local AppHash. Not a signed remote header.
  point:=func()(monetary.NativeCheckpointReview,string,nativeHybridWriterState){
-  t.Helper();ctx:=view();id,bank,_:=provenFixtureInventory(t,a,ctx,genesisPin)
+  t.Helper();ctx:=view();id,bank,bankEvidence:=provenFixtureInventory(t,a,ctx,genesisPin)
   var s nativeHybridWriterState
   require.NoError(t,nativeFixtureRead(ctx,key,rowKey,&s))
   q,e:=a.Query(context.Background(),&abci.RequestQuery{Path:"/store/"+key.Name()+"/key",Data:rowKey,Height:id.StateHeight,Prove:true});require.NoError(t,e);require.Zero(t,q.Code,q.Log);require.Equal(t,id.StateHeight,q.Height)
@@ -88,7 +84,19 @@ func TestNativeHybridUINPIAtomicWriter(t *testing.T){
   claims,e:=monetary.ReviewHybridOwnerBook(s.Book,pp,accounts.Hybrid,policy.Budget,s.Funding.Budget,balance);require.NoError(t,e)
   h:=sha256.Sum256(q.Value)
   p:=monetary.NativeCheckpointReview{BankIdentity:id,ClaimsIdentity:id,State:monetary.NativePrecompileSnapshot{Bank:bank,Claims:claims,ModuleStateHash:hex.EncodeToString(h[:])}}
-  pin,e:=monetary.NativeCheckpointPin(p);require.NoError(t,e);return p,pin,s
+  pin,e:=monetary.NativeCheckpointPin(p);require.NoError(t,e)
+  // Reconstruct the exact owning source from independently authenticated
+  // bank and complete owning-state memberships, not a caller roster.
+  row:=money.MonetaryStateValue{Key:q.Key,Value:q.Value,Proof:q.ProofOps}
+  review,e:=money.VerifyNativeHybridOwnerMembership(id,bankEvidence,row,policy,pp,accounts,s.Funding.Budget.Ordinal);require.NoError(t,e)
+  require.Equal(t,s,review.State);require.Equal(t,p,review.Checkpoint);require.Equal(t,pin,review.Pin)
+  require.Equal(t,monetary.NativeCustodySource{Identity:id,Module:"liquidity",Claims:claims},review.Liquidity)
+  bad:=row;bad.Value=append(bytes.Clone(row.Value),' ')
+  failed,e:=money.VerifyNativeHybridOwnerMembership(id,bankEvidence,bad,policy,pp,accounts,s.Funding.Budget.Ordinal);require.Error(t,e);require.Empty(t,failed)
+  _,e=money.VerifyNativeHybridOwnerMembership(id,bankEvidence,row,policy,pp,accounts,s.Funding.Budget.Ordinal+1);require.Error(t,e)
+  wrongAccounts:=accounts;wrongAccounts.Hybrid=accounts.LongTerm
+  _,e=money.VerifyNativeHybridOwnerMembership(id,bankEvidence,row,policy,pp,wrongAccounts,s.Funding.Budget.Ordinal);require.Error(t,e)
+  return p,pin,s
  }
  before,beforePin,_:=point()
  // Simulate the existing approved funding split from real fixture coins;

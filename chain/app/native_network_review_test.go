@@ -5,6 +5,7 @@ package app
 import (
  "bytes"
  "context"
+ "crypto/sha256"
  "encoding/hex"
  "encoding/json"
  "fmt"
@@ -32,6 +33,8 @@ import (
  dbm "github.com/cosmos/cosmos-db"
  "github.com/cosmos/cosmos-sdk/server"
  "github.com/cosmos/cosmos-sdk/baseapp"
+ storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
+ upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
  "github.com/stretchr/testify/require"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
@@ -47,12 +50,19 @@ type networkReviewSpec struct{
  Prior *nativeDaemonPoint
  SnapshotHeight int64
  SyncRPCPorts []int
+ UpgradeHeight int64 `json:",omitempty"`
+ UpgradeBinarySHA string `json:",omitempty"`
+ PriorOwnerHistory *upgradeOwnerHistory `json:",omitempty"`
 }
 type networkReviewObservation struct{
  NodeID,ValidatorAddress,GenesisPin string
  PID,Phase int
  Point nativeDaemonPoint
  PriorReverified bool
+ OwnerHistory *upgradeOwnerHistory `json:",omitempty"`
+ UpgradeVersion uint64 `json:",omitempty"`
+ UpgradeDoneHeight int64 `json:",omitempty"`
+ BinarySHA, BinaryRole string `json:",omitempty"`
 }
 type networkReviewExit struct{ Height int64 }
 type networkReviewHeartbeat struct{ Height,Tick int64 }
@@ -73,6 +83,11 @@ func workerConfig(s networkReviewSpec)(*cmtcfg.Config,error){
   (s.Phase==1&&s.Prior!=nil)||(s.Phase>1&&(s.Prior==nil||s.Prior.Height>=s.Target)){
   return nil,fmt.Errorf("invalid network review inventory")
  }
+ if s.UpgradeHeight!=0{
+  if s.UpgradeHeight!=30||s.Network==""||s.SnapshotHeight!=0||!localPinPattern.MatchString(s.UpgradeBinarySHA)||
+   (s.Phase==1&&(s.PriorOwnerHistory!=nil||s.Target>=s.UpgradeHeight-2||networkUpgradeRole!="source-v1"))||
+   (s.Phase>1&&(s.PriorOwnerHistory==nil||s.Target<=s.UpgradeHeight||networkUpgradeRole!="successor-v2")){return nil,fmt.Errorf("private economic upgrade inventory")}
+ }else if s.UpgradeBinarySHA!=""||s.PriorOwnerHistory!=nil{return nil,fmt.Errorf("unexpected upgrade inputs")}
  seenID,seenAddr,seenPort:=map[string]bool{},map[string]bool{},map[int]bool{}
  for i,id:=range s.IDs{
   raw,e:=hex.DecodeString(id);addr,e2:=hex.DecodeString(s.Addresses[i])
@@ -138,11 +153,44 @@ func TestNativeNetworkReviewWorker(t *testing.T){
  db,err:=dbm.NewGoLevelDB("application",filepath.Join(cfg.RootDir,"data"),nil);require.NoError(t,err);defer db.Close()
  n,err:=newNativeReleaseOptions(cfg.RootDir);require.NoError(t,err);n.genesisPin=reviewSHA(doc.AppState);n.network=doc.ChainID
  var options []func(*baseapp.BaseApp)
+ const upgradePlan="native-four-owner-monetary-v2-review"
+ var history upgradeOwnerHistory
+ var binary string
+ var schedule func(sdk.Context)error
+ if s.UpgradeHeight!=0{
+  binary,err=executablePin();require.NoError(t,err);require.Equal(t,s.UpgradeBinarySHA,binary)
+  var prior upgradeOwnerHistory
+  if s.PriorOwnerHistory!=nil{prior=*s.PriorOwnerHistory}
+  history=prepareUpgradeOwnerHistory(t,cfg.RootDir,s.GenesisPin,doc.ChainID,s.Phase==1,prior)
+  key:=storetypes.NewKVStoreKey(upgradeOwnerArchiveStore)
+  options=append(options,func(b *baseapp.BaseApp){b.MountStores(key)})
+  if s.Phase==1{
+   encoded,e:=json.Marshal(history);require.NoError(t,e)
+   // Bind the keeper after construction, but before InitChain.
+   n.reviewInitHook=func(ctx sdk.Context)error{
+    if schedule==nil{return fmt.Errorf("four-validator schedule unbound")}
+    ctx.KVStore(key).Set(upgradeOwnerArchiveKey,encoded)
+    return schedule(ctx)
+   }
+  }
+ }
  if s.SnapshotHeight!=0{options=append(options,networkSnapshotOption(t,cfg.RootDir))}
  require.NoError(t,withNativeReviewOptions(n,db,func(a *App)(retErr error){
   if s.SnapshotHeight!=0{defer a.SnapshotManager().Close()}
   if s.Phase==1&&a.LastBlockHeight()!=0||s.Phase>1&&a.LastBlockHeight()<s.Prior.Height{
    return fmt.Errorf("unexpected worker database height")
+  }
+  if s.UpgradeHeight!=0{
+   k,e:=money.New(n.key,a.BankKeeper,n.monetaryConfig());require.NoError(t,e)
+   if s.Phase==1{
+    schedule=func(ctx sdk.Context)error{return a.UpgradeKeeper.ScheduleUpgrade(ctx,upgradetypes.Plan{Name:upgradePlan,Height:s.UpgradeHeight})}
+   }else{
+    q,e:=a.CreateQueryContext(a.LastBlockHeight(),false);require.NoError(t,e);q=q.WithChainID(doc.ChainID)
+    if a.LastBlockHeight()<s.UpgradeHeight{
+     plan,e:=a.UpgradeKeeper.GetUpgradePlan(q);require.NoError(t,e);require.Equal(t,upgradePlan,plan.Name);require.Equal(t,s.UpgradeHeight,plan.Height);require.Error(t,k.RequireStateV2(q))
+    }else{require.NoError(t,k.RequireStateV2(q))}
+    require.NoError(t,installNetworkEconomicUpgrade(a,k,s.UpgradeHeight,upgradePlan))
+   }
   }
   budget:=100*time.Second;if s.SnapshotHeight!=0{budget=150*time.Second}
   ctx,cancel:=context.WithTimeout(context.Background(),budget);defer cancel()
@@ -158,9 +206,18 @@ func TestNativeNetworkReviewWorker(t *testing.T){
   if s.Prior!=nil{
    prior,err:=daemonPoint(ctx,a,rpc,s.Prior.Height,vals);if err!=nil{return err}
    require.Equal(t,*s.Prior,prior,"historical state changed on process restart")
+   if s.UpgradeHeight!=0{verifyUpgradeOwnerHistory(t,ctx,a,prior,history)}
   }
   point,err:=daemonPoint(ctx,a,rpc,s.Target,vals);if err!=nil{return err}
-  observation:=networkReviewObservation{s.IDs[s.Index],s.Addresses[s.Index],s.GenesisPin,os.Getpid(),s.Phase,point,s.Prior!=nil}
+  observation:=networkReviewObservation{NodeID:s.IDs[s.Index],ValidatorAddress:s.Addresses[s.Index],GenesisPin:s.GenesisPin,PID:os.Getpid(),Phase:s.Phase,Point:point,PriorReverified:s.Prior!=nil}
+  if s.UpgradeHeight!=0{
+   verifyUpgradeOwnerHistory(t,ctx,a,point,history)
+   q,e:=a.CreateQueryContext(point.Height,false);require.NoError(t,e);q=q.WithChainID(doc.ChainID)
+   versions,e:=a.UpgradeKeeper.GetModuleVersionMap(q);require.NoError(t,e)
+   done,e:=a.UpgradeKeeper.GetDoneHeight(q,upgradePlan);require.NoError(t,e)
+   observation.OwnerHistory=&history;observation.UpgradeVersion=versions[money.ModuleName];observation.UpgradeDoneHeight=done;observation.BinarySHA=binary;observation.BinaryRole=networkUpgradeRole
+   if s.Phase==1{require.EqualValues(t,1,observation.UpgradeVersion);require.Zero(t,done)}else{require.EqualValues(t,2,observation.UpgradeVersion);require.Equal(t,s.UpgradeHeight,done)}
+  }
   // Export the actual signed successor, not a reported AppHash alone.
   following:=s.Target+1
   commit,err:=rpc.Commit(ctx,&following);if err!=nil{return err}
@@ -227,6 +284,24 @@ func TestRegularNativeFourProcessNetwork(t *testing.T){
  }
  for _,l:=range listeners{require.NoError(t,l.Close())}
  exe,err:=os.Executable();require.NoError(t,err)
+ // Only an explicitly tagged source binary with a private freshly
+ // built successor may select this mode. Ordinary network/snapshot
+ // fixtures never mount the archive store or schedule an upgrade.
+ successor:=os.Getenv("INPINITY_FOUR_UPGRADE_SUCCESSOR")
+ var sourceSHA,successorSHA string
+ if successor!=""{
+  require.Equal(t,"source-v1",networkUpgradeRole)
+  real,e:=filepath.EvalSymlinks(successor);require.NoError(t,e);require.Equal(t,real,successor)
+  temp,e:=filepath.EvalSymlinks(os.TempDir());require.NoError(t,e)
+  require.Equal(t,temp,filepath.Dir(filepath.Dir(real)));require.True(t,strings.HasPrefix(filepath.Base(filepath.Dir(real)),"inpinity-four-upgrade-build-"))
+  info,e:=os.Lstat(real);require.NoError(t,e);require.True(t,info.Mode().IsRegular())
+  require.Equal(t,filepath.Dir(real),filepath.Dir(exe))
+  sourceSHA,e=executablePin();require.NoError(t,e)
+  f,e:=os.Open(real);require.NoError(t,e)
+  digest:=sha256.New();_,e=io.Copy(digest,f);closeErr:=f.Close();require.NoError(t,e);require.NoError(t,closeErr)
+  successorSHA=hex.EncodeToString(digest.Sum(nil));require.NotEqual(t,sourceSHA,successorSHA)
+  specs.UpgradeHeight=30;specs.UpgradeBinarySHA=sourceSHA
+ }
  var threeProgress,twoHalt int64
  // A full stop and fresh process for every validator between phases.
  // Waiting for all reports before stopping avoids premature quorum loss.
@@ -239,7 +314,8 @@ func TestRegularNativeFourProcessNetwork(t *testing.T){
    sub:=s;sub.Index=i
    raw,err:=json.Marshal(sub);require.NoError(t,err)
    logPath:=reviewFile(sub,"worker.log");f,err:=os.Create(logPath);require.NoError(t,err)
-   cmd:=exec.CommandContext(ctx,exe,"-test.run=^TestNativeNetworkReviewWorker$","-test.v","-test.timeout=105s")
+   workerBinary:=exe;if s.UpgradeHeight!=0&&s.Phase>1{workerBinary=successor}
+   cmd:=exec.CommandContext(ctx,workerBinary,"-test.run=^TestNativeNetworkReviewWorker$","-test.v","-test.timeout=105s")
    cmd.Env=append(os.Environ(),networkWorkerEnv+"=1","GOMAXPROCS=2")
    cmd.Stdin=bytes.NewReader(raw);cmd.Stdout=f;cmd.Stderr=f
    err=cmd.Start();f.Close();require.NoError(t,err)
@@ -274,6 +350,11 @@ func TestRegularNativeFourProcessNetwork(t *testing.T){
     proof.WrongPathRejected&&proof.WrongValueRejected)
    require.False(t,proof.IndependentDestinationChain||proof.ProductionAuthorized)
    require.Equal(t,observations[0].Point,o.Point,"four peer historical observations diverged")
+   if s.UpgradeHeight!=0{
+    require.NotNil(t,o.OwnerHistory);require.Equal(t,observations[0].OwnerHistory,o.OwnerHistory)
+    require.Equal(t,s.UpgradeBinarySHA,o.BinarySHA)
+    if s.Phase==1{require.Equal(t,"source-v1",o.BinaryRole);require.EqualValues(t,1,o.UpgradeVersion);require.Zero(t,o.UpgradeDoneHeight)}else{require.Equal(t,"successor-v2",o.BinaryRole);require.EqualValues(t,2,o.UpgradeVersion);require.Equal(t,s.UpgradeHeight,o.UpgradeDoneHeight);require.Equal(t,s.PriorOwnerHistory,o.OwnerHistory)}
+   }
   }
   maxHeight:=int64(0)
   signal:=func(c child){require.NoError(t,os.WriteFile(reviewFile(c.spec,"stop"),[]byte("stop"),0600))}
@@ -319,8 +400,10 @@ func TestRegularNativeFourProcessNetwork(t *testing.T){
  }
  before,last:=phase(specs)
  specs.Phase=2;specs.Target=last+3;specs.Prior=&before[0].Point
+ if specs.UpgradeHeight!=0{require.Less(t,last,specs.UpgradeHeight);specs.Target=specs.UpgradeHeight+2;specs.UpgradeBinarySHA=successorSHA;specs.PriorOwnerHistory=before[0].OwnerHistory}
  after,outageLast:=phase(specs)
  specs.Phase=3;specs.Target=outageLast+3;specs.Prior=&after[0].Point
+ if specs.UpgradeHeight!=0{specs.PriorOwnerHistory=after[0].OwnerHistory}
  recovered,_:=phase(specs)
  require.Positive(t,threeProgress);require.Positive(t,twoHalt)
  unit:=sdkmath.NewInt(1000000000000000000)
@@ -360,6 +443,7 @@ func TestRegularNativeFourProcessNetwork(t *testing.T){
   "before":before,"outage_start":after,"after":recovered,"all_peers_agree":true,"all_processes_restarted":true,"public_spec_reproduced_exact_genesis":true,"genesis_account_review":accounts,"review_network":specs.Network,
   "three_validator_progress_blocks":threeProgress,"two_validator_halt_height":twoHalt,"halt_observation_seconds":5,
   "independent_operators_authenticated":false,"public_daemon_started":false,"production_authorized":false}
+ if specs.UpgradeHeight!=0{report["owner_archive_upgrade_height"]=specs.UpgradeHeight;report["source_binary_sha256"]=sourceSHA;report["successor_binary_sha256"]=successorSHA;report["owner_archive_verified_all_phases"]=true}
  raw,err:=json.Marshal(report);require.NoError(t,err);t.Log(string(raw))
  if path:=os.Getenv("INPINITY_NATIVE_REVIEW_REPORT");path!=""{
   f,err:=os.OpenFile(path,os.O_CREATE|os.O_EXCL|os.O_WRONLY,0600);require.NoError(t,err)

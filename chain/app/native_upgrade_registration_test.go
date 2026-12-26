@@ -60,7 +60,7 @@ func(m privateScheduledUpgradePreBlock) PreBlock(c context.Context)(appmodule.Re
  return m.AppModule.PreBlock(c)
 }
 func registerPrivateMonetaryMigration(a *App,k money.Keeper,height int64,plan string,early bool)error{
- if a==nil||height<=1||plan==""||a.nativeRelease==nil||a.nativeRelease.network!=nativeReleaseNetwork||(!early&&a.LastBlockHeight()<height-1)||(early&&(a.LastBlockHeight()<1||a.LastBlockHeight()>=height)){
+ if a==nil||height<=1||plan==""||a.nativeRelease==nil||(a.nativeRelease.network!=nativeReleaseNetwork&&!(plan=="native-four-owner-monetary-v2-review"&&nativeTestnetReviewPattern.MatchString(a.nativeRelease.network)))||(!early&&a.LastBlockHeight()<height-1)||(early&&(a.LastBlockHeight()<1||a.LastBlockHeight()>=height)){
   return fmt.Errorf("invalid successor activation boundary")
  }
  base,ok:=a.ModuleManager.Modules[money.ModuleName].(moneymodule.AppModule)

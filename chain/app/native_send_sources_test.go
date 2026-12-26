@@ -152,6 +152,15 @@ func (w principalWindowFixture) verifySources(t *testing.T, a *App, ctx sdk.Cont
 	}
 	require.NoError(t, check(rows, g.DraftFunding))
 	payments,err:=projects.ReviewNativeFundingPayments(ctx,cfg);require.NoError(t,err)
+	// The independently authenticated owning rows must reconstruct the
+	// same settled-payment roster without consulting the local Store.
+	evidenceRow:=read(creator.ModuleName,[]byte("evidence"))
+	claimsRow:=read(creator.ModuleName,[]byte("claims"))
+	markerRow:=read(creator.ModuleName,[]byte("draft-funding-version"))
+	fromRows,err:=creator.ReviewNativeFundingPaymentRows(ctx,cfg,evidenceRow.Value,proven.Value,claimsRow.Value,markerRow.Value);require.NoError(t,err)
+	require.Equal(t,payments,fromRows)
+	_,err=creator.ReviewNativeFundingPaymentRows(ctx,cfg,evidenceRow.Value,append(append([]byte(nil),proven.Value...),' '),claimsRow.Value,markerRow.Value);require.Error(t,err)
+	_,err=creator.ReviewNativeFundingPaymentRows(ctx,cfg,evidenceRow.Value,proven.Value,claimsRow.Value,nil);require.Error(t,err)
 	var ids []string
 	paid:=new(big.Int)
 	for _,record:=range decoded.DraftFunding{ids=append(ids,record.ID);n,ok:=new(big.Int).SetString(record.Allocation.Units,10);require.True(t,ok);paid.Add(paid,n)}

@@ -318,4 +318,5 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
   require.Equal(t,fourth,step(a,4),"fresh replay committed supply boundary")
   return nil
  })
+ t.Run("committed-vault-route",func(t *testing.T){reviewCommittedVaultLifecycle(t,initReq,vals.Hash(),vals.Validators[0].Address)})
 }
