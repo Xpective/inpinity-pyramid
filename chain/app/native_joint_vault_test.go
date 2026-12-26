@@ -45,14 +45,10 @@ func newJointVaultFixture() jointVaultFixture {
 	}
 }
 
-type jointVaultJournal struct {
-	Deposit monetary.NativeCustodyClaim
-	Opening string
-	Withdrawals []monetary.NativeVaultWithdrawal
-}
+type jointVaultJournal = money.NativeDepositJournal
 
 func (v jointVaultFixture) journal(count int) ([]byte, error) {
-	return json.Marshal(jointVaultJournal{v.deposit, v.opening, v.returns[:count]})
+	return json.Marshal(jointVaultJournal{Deposit: v.deposit, Opening: v.opening, Withdrawals: v.returns[:count]})
 }
 
 // A private SDK cache owns both movements and journal writes. The initial
@@ -208,9 +204,49 @@ func (v jointVaultFixture) check(t *testing.T, a *App, ctx sdk.Context, k money.
 	verified, err := check(five, pin, owners)
 	require.NoError(t, err)
 	require.NoError(t, monetary.VerifyNativeCheckpoint(verified, id, pin))
+	// Cross-check the regular keeper against the independent fixture readers.
+	bindings := money.NativeCustodyBindings{
+		CreatorStore: creator.key, VaultStore: v.key,
+		CreatorCustody: hex.EncodeToString(creator.custody), CreatorFunding: "20",
+		Deposit: v.deposit, Opening: v.opening,
+	}
+	evidence := money.NativeJournalEvidence{Creator: cr.row, Vault: vr.row, Liquidity: liquidity}
+	regular, err := k.ReviewNativeJournalCustody(ctx, citizen, id, five, pin, bindings, evidence)
+	require.NoError(t, err)
+	require.Equal(t, verified, regular)
+	reject := func(b money.NativeCustodyBindings, p money.NativeJournalEvidence, reason string) {
+		t.Helper()
+		got, err := k.ReviewNativeJournalCustody(ctx, citizen, id, five, pin, b, p)
+		require.ErrorContains(t, err, reason)
+		require.Empty(t, got)
+	}
+	wrong := bindings
+	wrong.VaultStore = bindings.CreatorStore
+	reject(wrong, evidence, "distinct mounted custody stores")
+	wrong = bindings
+	wrong.CreatorCustody = liquidity.Accounts.LongTerm
+	reject(wrong, evidence, "dedicated custody account")
+	wrong.CreatorCustody = v.deposit.Custody
+	reject(wrong, evidence, "dedicated custody account")
+	wrong = bindings
+	wrong.Opening = strings.Repeat("d", 64)
+	reject(wrong, evidence, "vault opening mismatch")
+	wrong = bindings
+	wrong.CreatorFunding = "21"
+	reject(wrong, evidence, "creator bank mismatch")
+	mixed := evidence
+	mixed.Creator.Proof = vr.row.Proof
+	reject(bindings, mixed, "creator journal")
+	mixed = evidence
+	mixed.Vault.Proof = cr.row.Proof
+	reject(bindings, mixed, "vault journal")
+	t.Logf("regular five-source keeper matched fixture H%d", id.StateHeight)
 	if claim.Units != "0" {
 		// Even a self-consistent re-pin must not conceal a missing liability.
-		bad, err := check(four, pin4, owners)
+		bad, err := k.ReviewNativeJournalCustody(ctx, citizen, id, four, pin4, bindings, evidence)
+		require.ErrorContains(t, err, "incomplete owning liability roster: vault")
+		require.Empty(t, bad)
+		bad, err = check(four, pin4, owners)
 		require.ErrorContains(t, err, "incomplete owning liability roster: vault")
 		require.Empty(t, bad)
 		wrong := claim

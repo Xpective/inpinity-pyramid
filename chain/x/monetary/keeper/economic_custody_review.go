@@ -132,16 +132,31 @@ func(k Keeper) ReviewAllNativeOwningCustody(ctx sdk.Context,citizen CitizenEcono
  review,err:=k.ReviewEconomicCustodyWithRarity(ctx,citizen,id,bank,sources,moduleHash,pin);if err!=nil{return empty,err}
  for _,source:=range expected{
   actual,err:=source.reader.ReviewNativeOwningSource(ctx,id);if err!=nil{return empty,err}
-  if actual.Identity!=id||actual.Module!=source.name||len(actual.Claims)>100000{return empty,fmt.Errorf("owning liability scope: %s",source.name)}
-  reported:=map[string]monetary.NativeCustodyClaim{}
-  for _,c:=range review.State.Claims{if c.Module==source.name{reported[c.ID]=c}}
-  if len(actual.Claims)!=len(reported){return empty,fmt.Errorf("incomplete owning liability roster: %s",source.name)}
-  for _,c:=range actual.Claims{
-   if v,ok:=reported[c.ID];!ok||v!=c{return empty,fmt.Errorf("owning liability mismatch: %s",source.name)}
-   delete(reported,c.ID)
-  }
+  if err:=matchNativeOwningClaims(review,id,source.name,actual);err!=nil{return empty,err}
  }
  return review,nil
+}
+
+func matchNativeOwningClaims(review monetary.NativeCheckpointReview, id monetary.NativeCheckpointIdentity, name string, actual monetary.NativeCustodySource) error {
+	if actual.Identity != id || actual.Module != name || len(actual.Claims) > 100000 {
+		return fmt.Errorf("owning liability scope: %s", name)
+	}
+	reported := make(map[string]monetary.NativeCustodyClaim)
+	for _, c := range review.State.Claims {
+		if c.Module == name {
+			reported[c.ID] = c
+		}
+	}
+	if len(actual.Claims) != len(reported) {
+		return fmt.Errorf("incomplete owning liability roster: %s", name)
+	}
+	for _, c := range actual.Claims {
+		if v, ok := reported[c.ID]; !ok || v != c {
+			return fmt.Errorf("owning liability mismatch: %s", name)
+		}
+		delete(reported, c.ID)
+	}
+	return nil
 }
 
 // NativeHybridOwningReader re-derives the complete private liquidity book
