@@ -89,19 +89,30 @@ func reconcileNativeFlow(before, after money.BlockSettlement, old, current map[s
 	if new(big.Int).Sub(net, external).Cmp(new(big.Int).Sub(after.ActualSupply.BigInt(), before.ActualSupply.BigInt())) != 0 {
 		return fmt.Errorf("bank flow supply mismatch")
 	}
-	delta := make(map[string]*big.Int)
+	delta := make(map[string]*big.Int, len(old))
 	account := func(addr string) *big.Int {
 		if delta[addr] == nil {
 			delta[addr] = new(big.Int)
 		}
 		return delta[addr]
 	}
+	// Consume each parsed amount before the next call. Account balances
+	// own their words via Set/Add/Sub and never retain this scratch value.
+	var scratch big.Int
 	amount := func(raw string) (*big.Int, error) {
 		if len(raw) == 0 || len(raw) > 78 {
 			return nil, fmt.Errorf("bank flow amount length")
 		}
-		n, ok := new(big.Int).SetString(raw, 10)
-		if !ok || n.Sign() <= 0 || n.String() != raw {
+		if raw[0] == '0' {
+			return nil, fmt.Errorf("bank flow amount")
+		}
+		for i := 0; i < len(raw); i++ {
+			if raw[i] < '0' || raw[i] > '9' {
+				return nil, fmt.Errorf("bank flow amount")
+			}
+		}
+		n, ok := scratch.SetString(raw, 10)
+		if !ok || n.BitLen() > 256 {
 			return nil, fmt.Errorf("bank flow amount")
 		}
 		return n, nil

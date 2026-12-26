@@ -89,45 +89,7 @@ func (a *App) ReviewCommittedNativeCustody(ctx context.Context, header cmtproto.
 		return empty, err
 	}
 	budget := custodyCollectionBudget{remaining: nativeReviewPayloadLimit}
-	read := func(store string, key []byte) (money.MonetaryStateValue, error) {
-		var zero money.MonetaryStateValue
-		if err := ctx.Err(); err != nil {
-			return zero, err
-		}
-		if !current() {
-			return zero, fmt.Errorf("native custody commit changed")
-		}
-		q, err := a.Query(ctx, &abci.RequestQuery{Path: "/store/"+store+"/key",
-			Data: key, Height: id.StateHeight, Prove: true})
-		if err != nil {
-			return zero, err
-		}
-		if q == nil || q.Code != 0 || q.Height != id.StateHeight || !bytes.Equal(q.Key, key) || q.ProofOps == nil || len(q.ProofOps.Ops) != 2 {
-			return zero, fmt.Errorf("missing committed custody proof for %s", store)
-		}
-		// Check before retaining the response. Query itself may allocate
-		// transient buffers, so this is not a process memory guarantee.
-		if err := budget.charge(len(q.Key)); err != nil {
-			return zero, err
-		}
-		if err := budget.charge(len(q.Value)); err != nil {
-			return zero, err
-		}
-		for _, op := range q.ProofOps.Ops {
-			if err := budget.charge(len(op.Data)); err != nil {
-				return zero, err
-			}
-			if len(op.Key) > 256 || len(op.Type) > 256 {
-				return zero, fmt.Errorf("native custody proof metadata limit")
-			}
-			if n := len(op.Key)+len(op.Type); n != 0 {
-				if err := budget.charge(n); err != nil {
-					return zero, err
-				}
-			}
-		}
-		return money.MonetaryStateValue{Key: q.Key, Value: q.Value, Proof: q.ProofOps}, nil
-	}
+	read := a.nativeProofReader(ctx, id, &budget, current)
 	var proof money.NativeJournalEvidence
 	if proof.Creator, err = read(b.CreatorStore.Name(), []byte("journal")); err != nil {
 		return empty, err
@@ -230,4 +192,47 @@ func (a *App) ReviewSignedNativeCustody(ctx context.Context, anchor money.Dynami
 	h := steps[len(steps)-2].Header
 	header := cmtproto.Header{Height: h.Height, ChainID: h.ChainID, Time: h.Time}
 	return a.ReviewCommittedNativeCustody(ctx, header, id, sources, pin, profile)
+}
+
+func (a *App) nativeProofReader(ctx context.Context, id monetary.NativeCheckpointIdentity,
+	budget *custodyCollectionBudget, current func() bool) func(string, []byte) (money.MonetaryStateValue, error) {
+	return func(store string, key []byte) (money.MonetaryStateValue, error) {
+		var zero money.MonetaryStateValue
+		if err := ctx.Err(); err != nil {
+			return zero, err
+		}
+		if !current() {
+			return zero, fmt.Errorf("native custody commit changed")
+		}
+		q, err := a.Query(ctx, &abci.RequestQuery{Path: "/store/"+store+"/key",
+			Data: key, Height: id.StateHeight, Prove: true})
+		if err != nil {
+			return zero, err
+		}
+		if q == nil || q.Code != 0 || q.Height != id.StateHeight || !bytes.Equal(q.Key, key) || q.ProofOps == nil || len(q.ProofOps.Ops) != 2 {
+			return zero, fmt.Errorf("missing committed custody proof for %s", store)
+		}
+		// Check before retaining the response. Query itself may allocate
+		// transient buffers, so this is not a process memory guarantee.
+		if err := budget.charge(len(q.Key)); err != nil {
+			return zero, err
+		}
+		if err := budget.charge(len(q.Value)); err != nil {
+			return zero, err
+		}
+		for _, op := range q.ProofOps.Ops {
+			if err := budget.charge(len(op.Data)); err != nil {
+				return zero, err
+			}
+			if len(op.Key) > 256 || len(op.Type) > 256 {
+				return zero, fmt.Errorf("native custody proof metadata limit")
+			}
+			if n := len(op.Key)+len(op.Type); n != 0 {
+				if err := budget.charge(n); err != nil {
+					return zero, err
+				}
+			}
+		}
+		return money.MonetaryStateValue{Key: q.Key, Value: q.Value, Proof: q.ProofOps}, nil
+	}
 }

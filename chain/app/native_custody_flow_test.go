@@ -71,7 +71,24 @@ func (f *jointFlowAudit) check(t *testing.T, a *App, ctx sdk.Context, balances m
 			}
 		}
 		require.Equal(t, fees, receipts)
-		segment := monetary.NativeFlowSegment{Start: f.head, End: id, Cursor: end, Rows: rows}
+		segment, err := a.CollectCommittedNativeFlow(context.Background(), f.head, id)
+		require.NoError(t, err)
+		require.Equal(t, monetary.NativeFlowSegment{Start: f.head, End: id, Cursor: end, Rows: rows}, segment)
+		cancelled, cancel := context.WithCancel(context.Background())
+		cancel()
+		partial, err := a.CollectCommittedNativeFlow(cancelled, f.head, id)
+		require.ErrorIs(t, err, context.Canceled)
+		require.Empty(t, partial)
+		stale := f.head
+		stale.State.StateHeight--
+		partial, err = a.CollectCommittedNativeFlow(context.Background(), stale, id)
+		require.Error(t, err)
+		require.Empty(t, partial)
+		stale = f.head
+		stale.Cursor = end + 1
+		partial, err = a.CollectCommittedNativeFlow(context.Background(), stale, id)
+		require.Error(t, err)
+		require.Empty(t, partial)
 		var proofs NativeFlowBurnProofs
 		if now.Height == 118 {
 			burn, evidence := jointBurnProof(t, a, ctx, segment, f.last, now)
@@ -88,6 +105,11 @@ func (f *jointFlowAudit) check(t *testing.T, a *App, ctx sdk.Context, balances m
 		require.NotEmpty(t, rows)
 		require.ErrorContains(t, check(rows[1:]), "incomplete bank flow window")
 		bad := append([]nativeFlowRow(nil), rows...)
+		for _, units := range []string{"0", "01", "+1", "-1", "1_0", "1.0", " 1", "115792089237316195423570985008687907853269984665640564039457584007913129639936"} {
+			bad[0].Units = units
+			require.ErrorContains(t, check(bad), "bank flow amount")
+		}
+		bad[0] = rows[0]
 		bad[0].Sequence++
 		require.ErrorContains(t, check(bad), "bank flow position")
 		bad[0] = rows[0]
