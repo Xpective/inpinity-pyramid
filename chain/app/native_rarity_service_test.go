@@ -28,6 +28,7 @@ import (
  banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
  minttypes "github.com/cosmos/cosmos-sdk/x/mint/types"
  slashingtypes "github.com/cosmos/cosmos-sdk/x/slashing/types"
+ distrtypes "github.com/cosmos/cosmos-sdk/x/distribution/types"
  govtypes "github.com/cosmos/cosmos-sdk/x/gov/types"
  govv1 "github.com/cosmos/cosmos-sdk/x/gov/types/v1"
  "github.com/stretchr/testify/require"
@@ -153,6 +154,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
  var previousHeight int64
  var previousPin string
  var jointHeights []int64
+ fees := jointFeeAudit{signers: make(map[string]string), expected: make(map[int64][]jointFeeReceipt)}
  view:=func(a *App)sdk.Context{return a.NewUncachedContext(false,cmtproto.Header{
   ChainID:nativeReleaseNetwork,Height:a.LastBlockHeight(),Time:start.Add(time.Duration(a.LastBlockHeight())*time.Second)})}
  step:=func(a *App,h int64,txs ...[]byte)[]*abci.ExecTxResult{
@@ -162,9 +164,13 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   if h>1{req.DecidedLastCommit=abci.CommitInfo{Votes:[]abci.VoteInfo{{
    Validator:abci.Validator{Address:vals.Validators[0].Address,Power:1},BlockIdFlag:cmtproto.BlockIDFlagCommit,
   }}}}
+  if joint && h >= 109 {
+   fees.before = a.BankKeeper.GetBalance(view(a),authtypes.NewModuleAddress(distrtypes.ModuleName),"uinpi").Amount
+  }
   result,err:=a.FinalizeBlock(req);require.NoError(t,err)
   _,err=a.Commit();require.NoError(t,err)
   require.Len(t,result.TxResults,len(txs))
+  if joint && h >= 109 { fees.check(t,a,view(a),pin,fee,txs,result.TxResults,result.Events) }
   if joint { movements.recordResults(h,txs,result.TxResults) }
   return result.TxResults
  }
@@ -173,7 +179,9 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   tx,err:=simtestutil.GenSignedMockTx(rand.New(rand.NewSource(42)),a.TxConfig(),[]sdk.Msg{m},
    sdk.NewCoins(sdk.NewCoin("uinpi",fee)),30000000,nativeReleaseNetwork,
    []uint64{acc.GetAccountNumber()},[]uint64{acc.GetSequence()},key);require.NoError(t,err)
-  raw,err:=a.TxConfig().TxEncoder()(tx);require.NoError(t,err);return raw
+  raw,err:=a.TxConfig().TxEncoder()(tx);require.NoError(t,err)
+  if joint { fees.signers[vaultTxPin(raw)] = hex.EncodeToString(key.PubKey().Address()) }
+  return raw
  }
  creatorStep := func(a *App, h int64, txs ...[]byte) []*abci.ExecTxResult {
   if joint { return creatorClaims.paymentBlock(t,a,h,txs,fee,sign,step,view) }
@@ -251,6 +259,9 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
     if previousHeight == id.StateHeight { require.Equal(t, vaultPin, pin5) }
     vaultPin = pin5
     movements.verify(t,a,id)
+    if previousHeight == id.StateHeight {
+     for h:=int64(109);h<=id.StateHeight;h++ { fees.prove(t,a,h) }
+    }
     if len(four[2].Claims) > 0 {
      require.NotEqual(t, combinedPin, pin4)
      _, e = k.ReviewEconomicCustodyWithRarity(ctx, citizen, id, bank, joined, moduleHash, pin4)
@@ -326,7 +337,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   for h:=int64(1);h<=108;h++{step(a,h)}
   if combined{
    citizen,err:=escrow.NewNativeFixture(citizenKey,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,err)
-   if joint{movements.install(a);seedLiquidity(a,view(a)); creatorClaims.setup(t,a,view(a),owner,fee,true)
+   if joint{movements.install(a);movements.installFeeAudit(a);seedLiquidity(a,view(a)); creatorClaims.setup(t,a,view(a),owner,fee,true)
     creatorClaims.install(a,fee)
     // Fund the two test signers from existing coins before installing the observer.
     require.NoError(t,a.BankKeeper.SendCoins(view(a),owner,vaultClaims.depositor,vaultCoins(fee.AddRaw(11))))
@@ -389,7 +400,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
   _,p,err:=k.ExportStore(view(a));require.NoError(t,err);require.Equal(t,archivePin,p)
   verifyRarity(a,k,owner,peer)
-  if joint { movements.install(a); vaultClaims.install(a,fee); creatorClaims.install(a,fee) }
+  if joint { movements.install(a);movements.installFeeAudit(a); vaultClaims.install(a,fee); creatorClaims.install(a,fee) }
   runPayment := func(h int64, tx []byte) *abci.ExecTxResult {
    if joint { return vaultClaims.paymentBlock(t,a,view(a),h,fee,tx,sign,creatorStep,view) }
    return step(a,h,tx)[0]
@@ -440,6 +451,11 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
    require.True(t,a.BankKeeper.GetBalance(view(a),creatorClaims.sponsor,"uinpi").Amount.IsZero())
    require.EqualValues(t,3,a.AuthKeeper.GetAccount(view(a),vaultClaims.account).GetSequence())
    require.True(t,a.BankKeeper.GetBalance(view(a),vaultClaims.sponsor,"uinpi").Amount.IsZero())
+   // Drain the final collector balance after the second restart.
+   step(a,116)
+   require.Equal(t,23,fees.paid)
+   require.Equal(t,6,fees.failed)
+   require.Equal(t,2,fees.replayed)
    assertBankSupply(t, a)
    return nil
   }))
