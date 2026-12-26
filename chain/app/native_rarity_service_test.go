@@ -452,6 +452,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
    require.EqualValues(t,3,a.AuthKeeper.GetAccount(view(a),vaultClaims.account).GetSequence())
    require.True(t,a.BankKeeper.GetBalance(view(a),vaultClaims.sponsor,"uinpi").Amount.IsZero())
    // Drain the final collector balance after the second restart.
+   movements.stressRotation(t,view(a))
    step(a,116)
    require.Equal(t,23,fees.paid)
    require.Equal(t,6,fees.failed)

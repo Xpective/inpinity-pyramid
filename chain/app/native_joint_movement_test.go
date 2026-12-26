@@ -6,7 +6,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
 	"testing"
 
@@ -21,7 +20,7 @@ import (
 	money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
 
-// One bounded proof for the short rehearsal. Covers selected principal
+// Independently proven head and pages. Covers selected principal
 // ports and sponsor credits, not arbitrary bank writes or fee distribution.
 const jointMovementStore = "joint_movement_review"
 
@@ -39,6 +38,8 @@ type jointMovements struct {
 	success map[int64]map[int]string
 	lastHeight int64
 	lastValue []byte
+	archive string
+	lastRows []jointMovement
 }
 
 func (j *jointMovements) recordResults(height int64, txs [][]byte, results []*abci.ExecTxResult) {
@@ -89,23 +90,9 @@ func (j *jointMovements) install(a *App) {
 		if len(ctx.TxBytes()) > 0 {
 			row.Tx = vaultTxPin(ctx.TxBytes())
 		}
-		key := []byte("movements")
-		store := ctx.KVStore(j.key)
-		var rows []jointMovement
-		if raw := store.Get(key); raw != nil {
-			if len(raw) > 32768 || json.Unmarshal(raw, &rows) != nil || len(rows) == 0 || len(rows) >= 64 {
-				return nil, fmt.Errorf("invalid joint movement prefix")
-			}
-			canonical, err := json.Marshal(rows)
-			if err != nil || !bytes.Equal(raw, canonical) || rows[len(rows)-1].Height > row.Height {
-				return nil, fmt.Errorf("noncanonical joint movement prefix")
-			}
+		if err := j.appendMovement(ctx, row); err != nil {
+			return nil, err
 		}
-		raw, err := json.Marshal(append(rows, row))
-		if err != nil || len(raw) > 32768 {
-			return nil, fmt.Errorf("joint movement bound")
-		}
-		store.Set(key, raw)
 		return to, nil
 	})
 }
@@ -147,27 +134,26 @@ func (j *jointMovements) verify(t *testing.T, a *App, id monetary.NativeCheckpoi
 	add(115, 3, "vault", v.account, v.depositor, "7")
 	add(115, 4, "creator-fee-credit", c.sponsor, c.custody, j.fee)
 
-	key := []byte("movements")
-	q, err := a.Query(context.Background(), &abci.RequestQuery{Path: "/store/"+jointMovementStore+"/key",
-		Height: id.StateHeight, Data: key, Prove: true})
-	require.NoError(t, err)
-	require.Zero(t, q.Code, q.Log)
-	require.Equal(t, id.StateHeight, q.Height)
 	root, err := hex.DecodeString(id.AppHash)
 	require.NoError(t, err)
-	row := money.MonetaryStateValue{Key: q.Key, Value: q.Value, Proof: q.ProofOps}
-	require.NoError(t, money.VerifyReviewMembership(root, jointMovementStore, key, row))
-	var got []jointMovement
-	require.NoError(t, json.Unmarshal(q.Value, &got))
-	require.Equal(t, expected, got)
-	raw, err := json.Marshal(expected)
-	require.NoError(t, err)
-	require.Equal(t, raw, q.Value)
-	if j.lastHeight == id.StateHeight {
-		require.Equal(t, j.lastValue, q.Value)
+	proven := func(key []byte) []byte {
+		t.Helper()
+		q, err := a.Query(context.Background(), &abci.RequestQuery{Path: "/store/"+jointMovementStore+"/key",
+			Height: id.StateHeight, Data: key, Prove: true})
+		require.NoError(t, err)
+		require.Zero(t, q.Code, q.Log)
+		require.Equal(t, id.StateHeight, q.Height)
+		row := money.MonetaryStateValue{Key: q.Key, Value: q.Value, Proof: q.ProofOps}
+		require.NoError(t, money.VerifyReviewMembership(root, jointMovementStore, key, row))
+		row.Value = append(bytes.Clone(q.Value), ' ')
+		require.Error(t, money.VerifyReviewMembership(root, jointMovementStore, key, row))
+		return q.Value
 	}
-	j.lastHeight, j.lastValue = id.StateHeight, bytes.Clone(q.Value)
-	row.Value = append(bytes.Clone(q.Value), ' ')
-	require.Error(t, money.VerifyReviewMembership(root, jointMovementStore, key, row))
-	t.Logf("joint bank journal H%d: %d committed movements", id.StateHeight, len(got))
+	head := proven([]byte("movements"))
+	if j.lastHeight == id.StateHeight {
+		require.Equal(t, j.lastValue, head)
+	}
+	j.checkArchive(t, id.StateHeight, head, expected, proven)
+	j.lastHeight, j.lastValue, j.lastRows = id.StateHeight, bytes.Clone(head), expected
+	t.Logf("joint bank journal H%d: %d committed movements, %d pages", id.StateHeight, len(expected), (len(expected)+jointPageSize-1)/jointPageSize)
 }
