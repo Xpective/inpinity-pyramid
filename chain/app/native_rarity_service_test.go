@@ -340,6 +340,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
    if joint{movements.install(a);movements.installFeeAudit(a);seedLiquidity(a,view(a)); creatorClaims.setup(t,a,view(a),owner,fee,true)
     creatorClaims.install(a,fee)
     // Fund the two test signers from existing coins before installing the observer.
+    require.NoError(t,a.BankKeeper.SendCoins(view(a),owner,vaultClaims.secondOwner,vaultCoins(fee.AddRaw(13))))
     require.NoError(t,a.BankKeeper.SendCoins(view(a),owner,vaultClaims.depositor,vaultCoins(fee.AddRaw(11))))
     require.NoError(t,a.BankKeeper.SendCoins(view(a),owner,vaultClaims.sponsor,vaultCoins(fee.MulRaw(6))))
     vaultClaims.install(a,fee)
@@ -376,7 +377,18 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
    require.True(t,a.BankKeeper.GetBalance(view(a),vaultClaims.depositor,"uinpi").Amount.IsZero())
    require.Equal(t,"11",a.BankKeeper.GetBalance(view(a),vaultClaims.account,"uinpi").Amount.String())
   }
-  require.NotZero(t,step(a,111,sign(a,peerKey,register(peer,signatures)))[0].Code)
+  secondTxs := [][]byte{sign(a,peerKey,register(peer,signatures))}
+  if joint {
+   raw := sign(a,vaultClaims.secondKey,banktypes.NewMsgSend(vaultClaims.secondOwner,vaultClaims.secondAccount,vaultCoins(sdkmath.NewInt(13))))
+   vaultClaims.second.Opening = vaultTxPin(raw)
+   secondTxs = append(secondTxs,raw)
+  }
+  secondResults := step(a,111,secondTxs...)
+  require.NotZero(t,secondResults[0].Code)
+  if joint {
+   require.Zero(t,secondResults[1].Code,secondResults[1].Log)
+   require.True(t,a.BankKeeper.GetBalance(view(a),vaultClaims.secondOwner,"uinpi").Amount.IsZero())
+  }
   ok:=creatorStep(a,112,sign(a,priv,register(owner,[]*msg.ReceiptSignature{signatures[1],signatures[0]})))[0]
   require.Zero(t,ok.Code,ok.Log)
   k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
@@ -454,7 +466,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
    // Drain the final collector balance after the second restart.
    movements.stressRotation(t,view(a))
    step(a,116)
-   require.Equal(t,23,fees.paid)
+   require.Equal(t,24,fees.paid)
    require.Equal(t,6,fees.failed)
    require.Equal(t,2,fees.replayed)
    assertBankSupply(t, a)

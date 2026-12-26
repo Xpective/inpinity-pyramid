@@ -32,6 +32,9 @@ type jointVaultFixture struct {
 	account, depositor, sponsor sdk.AccAddress
 	vaultKey, depositKey, sponsorKey *secp256k1.PrivKey
 	firstPayment []byte
+	secondAccount, secondOwner sdk.AccAddress
+	secondKey *secp256k1.PrivKey
+	second money.NativeDepositBinding
 	deposit monetary.NativeCustodyClaim
 	opening string
 	returns []monetary.NativeVaultWithdrawal
@@ -42,7 +45,13 @@ func newJointVaultFixture() jointVaultFixture {
 	account := sdk.AccAddress(vaultKey.PubKey().Address())
 	depositor := sdk.AccAddress(depositKey.PubKey().Address())
 	owner := hex.EncodeToString(depositor)
+	secondKey := secp256k1.GenPrivKey()
+	secondOwner := sdk.AccAddress(secondKey.PubKey().Address())
+	secondAccount := nativeFixtureAddress("joint-vault-second")
 	return jointVaultFixture{
+		secondAccount: secondAccount, secondOwner: secondOwner, secondKey: secondKey,
+		second: money.NativeDepositBinding{Deposit: monetary.NativeCustodyClaim{ID: "vault/second", Module: "vault",
+			Owner: hex.EncodeToString(secondOwner), Custody: hex.EncodeToString(secondAccount), Units: "13"}},
 		account: account, depositor: depositor, sponsor: sdk.AccAddress(sponsorKey.PubKey().Address()),
 		vaultKey: vaultKey, depositKey: depositKey, sponsorKey: sponsorKey,
 		deposit: monetary.NativeCustodyClaim{ID: "vault/joint", Module: "vault", Owner: owner, Custody: hex.EncodeToString(account), Units: "11"},
@@ -56,7 +65,11 @@ func newJointVaultFixture() jointVaultFixture {
 type jointVaultJournal = money.NativeDepositJournal
 
 func (v jointVaultFixture) journal(count int) ([]byte, error) {
-	return json.Marshal(jointVaultJournal{Deposit: v.deposit, Opening: v.opening, Withdrawals: v.returns[:count]})
+	journal := jointVaultJournal{Deposit: v.deposit, Opening: v.opening, Withdrawals: v.returns[:count]}
+	if v.second.Opening != "" {
+		journal.Additional = []money.NativeDepositEntry{{Deposit: v.second.Deposit, Opening: v.second.Opening, Withdrawals: []monetary.NativeVaultWithdrawal{}}}
+	}
+	return json.Marshal(journal)
 }
 
 func vaultTxPin(raw []byte) string {
@@ -73,7 +86,7 @@ func vaultCoins(n sdkmath.Int) sdk.Coins {
 // It is not a public withdrawal policy or a module account signer.
 func (v *jointVaultFixture) install(a *App, fee sdkmath.Int) {
 	a.BankKeeper.AppendSendRestriction(func(c context.Context, from, to sdk.AccAddress, amount sdk.Coins) (sdk.AccAddress, error) {
-		if !from.Equals(v.account) && !to.Equals(v.account) {
+		if !from.Equals(v.account) && !to.Equals(v.account) && !from.Equals(v.secondAccount) && !to.Equals(v.secondAccount) {
 			return to, nil
 		}
 		if amount.String() == fee.String()+"uinpi" && ((from.Equals(v.sponsor) && to.Equals(v.account)) ||
@@ -89,6 +102,13 @@ func (v *jointVaultFixture) install(a *App, fee sdkmath.Int) {
 		count := 0
 		pin := vaultTxPin(ctx.TxBytes())
 		switch {
+		case from.Equals(v.secondOwner) && to.Equals(v.secondAccount):
+			firstOnly := *v
+			firstOnly.second.Opening = ""
+			prior, err := firstOnly.journal(0)
+			if err != nil || !bytes.Equal(store.Get(key), prior) || pin != v.second.Opening || amount.String() != "13uinpi" {
+				return nil, fmt.Errorf("second vault opening mismatch")
+			}
 		case from.Equals(v.depositor) && to.Equals(v.account):
 			if store.Has(key) || pin != v.opening || amount.String() != "11uinpi" {
 				return nil, fmt.Errorf("vault opening mismatch")
@@ -226,6 +246,15 @@ func (r jointJournalReader) ReviewNativeOwningSource(ctx sdk.Context, id monetar
 		}
 		source.Module = "vault"
 		source.Claims, err = monetary.ReplayNativeVaultDeposit(v.deposit, v.opening, balance(v.deposit.Custody), events.Withdrawals)
+		if err != nil || len(events.Additional) != 1 {
+			return empty, fmt.Errorf("vault fixture roster")
+		}
+		second := events.Additional[0]
+		if second.Deposit != v.second.Deposit || second.Opening != v.second.Opening ||
+			len(second.Withdrawals) != 0 || balance(second.Deposit.Custody) != "13" {
+			return empty, fmt.Errorf("independent second vault mismatch")
+		}
+		source.Claims = append(source.Claims, second.Deposit)
 	default:
 		return empty, fmt.Errorf("wrong owning store")
 	}
@@ -264,6 +293,9 @@ func (v jointVaultFixture) check(t *testing.T, a *App, ctx sdk.Context, k money.
 	if claim.Units != "0" {
 		five[3].Claims = []monetary.NativeCustodyClaim{claim}
 	}
+	five[3].Claims = append(five[3].Claims, v.second.Deposit)
+	require.Equal(t, "13", bank.Balances[v.second.Deposit.Custody])
+	require.NotEqual(t, v.deposit.Owner, v.second.Deposit.Owner)
 	modules := []string{"citizen", "rarity", "creator", "vault", "liquidity"}
 	pinFor := func(sources []monetary.NativeCustodySource) string {
 		rows, err := monetary.ComposeNativeCustodyReview(bank, id, modules, sources)
@@ -285,7 +317,7 @@ func (v jointVaultFixture) check(t *testing.T, a *App, ctx sdk.Context, k money.
 	bindings := money.NativeCustodyBindings{
 		CreatorStore: creator.key, VaultStore: v.key,
 		CreatorCustody: hex.EncodeToString(creator.custody), CreatorFunding: "20",
-		Deposit: v.deposit, Opening: v.opening,
+		Deposit: v.deposit, Opening: v.opening, Additional: []money.NativeDepositBinding{v.second},
 	}
 	evidence := money.NativeJournalEvidence{Creator: cr.row, Vault: vr.row, Liquidity: liquidity}
 	regular, err := k.ReviewNativeJournalCustody(ctx, citizen, id, five, pin, bindings, evidence)
@@ -330,6 +362,15 @@ func (v jointVaultFixture) check(t *testing.T, a *App, ctx sdk.Context, k money.
 		require.ErrorContains(t, err, reason)
 		require.Empty(t, got)
 	}
+	incomplete := bindings
+	incomplete.Additional = nil
+	reject(incomplete, evidence, "vault opening roster")
+	// Re-pin the remaining report after dropping only the second owner.
+	partial := append([]monetary.NativeCustodySource(nil), five...)
+	partial[3].Claims = five[3].Claims[:len(five[3].Claims)-1]
+	omitted, omitErr := k.ReviewNativeJournalCustody(ctx, citizen, id, partial, pinFor(partial), bindings, evidence)
+	require.ErrorContains(t, omitErr, "incomplete owning liability roster: vault")
+	require.Empty(t, omitted)
 	wrong := bindings
 	wrong.VaultStore = bindings.CreatorStore
 	reject(wrong, evidence, "distinct mounted custody stores")
@@ -362,7 +403,7 @@ func (v jointVaultFixture) check(t *testing.T, a *App, ctx sdk.Context, k money.
 		wrong := claim
 		wrong.Units = "1"
 		altered := append([]monetary.NativeCustodySource(nil), five...)
-		altered[3].Claims = []monetary.NativeCustodyClaim{wrong}
+		altered[3].Claims = []monetary.NativeCustodyClaim{wrong, v.second.Deposit}
 		bad, err = check(altered, pinFor(altered), owners)
 		require.ErrorContains(t, err, "owning liability mismatch: vault")
 		require.Empty(t, bad)
@@ -380,6 +421,6 @@ func (v jointVaultFixture) check(t *testing.T, a *App, ctx sdk.Context, k money.
 	bad, err = check(five, pin, missing)
 	require.Error(t, err)
 	require.Empty(t, bad)
-	t.Logf("five private custody sources H%d: vault remaining=%s returned=%s", id.StateHeight, claim.Units, paid)
+	t.Logf("five private custody sources H%d: first vault remaining=%s returned=%s second vault=13", id.StateHeight, claim.Units, paid)
 	return pin
 }

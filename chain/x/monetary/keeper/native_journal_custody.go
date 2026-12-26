@@ -13,12 +13,24 @@ import (
 
 // NativeCustodyBindings must come from the trusted host, never from the
 // proof provider. Both keys must already be mounted on the committed view.
-// This profile covers one prefunded Creator account and one dedicated deposit.
+// This profile covers one prefunded Creator account and dedicated deposits.
 type NativeCustodyBindings struct {
 	CreatorStore, VaultStore *storetypes.KVStoreKey
 	CreatorCustody, CreatorFunding string
 	Deposit monetary.NativeCustodyClaim
 	Opening string
+	Additional []NativeDepositBinding
+}
+
+type NativeDepositBinding struct {
+	Deposit monetary.NativeCustodyClaim
+	Opening string
+}
+
+type NativeDepositEntry struct {
+	Deposit monetary.NativeCustodyClaim
+	Opening string
+	Withdrawals []monetary.NativeVaultWithdrawal
 }
 
 // NativeDepositJournal preserves the existing private store encoding.
@@ -26,6 +38,53 @@ type NativeDepositJournal struct {
 	Deposit monetary.NativeCustodyClaim
 	Opening string
 	Withdrawals []monetary.NativeVaultWithdrawal
+	Additional []NativeDepositEntry `json:",omitempty"`
+}
+
+const NativeDepositReviewLimit = 64
+
+// Match every journal to an independently configured opening, including
+// closed deposits. Account balances cannot be pooled across claim IDs.
+func replayBoundDeposits(b NativeCustodyBindings, j NativeDepositJournal, reserved map[string]bool,
+	balance func(string) string) ([]monetary.NativeCustodyClaim, error) {
+	if len(b.Additional) >= NativeDepositReviewLimit || len(j.Additional) != len(b.Additional) {
+		return nil, fmt.Errorf("vault opening roster")
+	}
+	accounts := map[string]bool{b.CreatorCustody: true}
+	ids, pins := make(map[string]bool), make(map[string]bool)
+	out := []monetary.NativeCustodyClaim{}
+	remaining := 4096
+	for i := 0; i <= len(b.Additional); i++ {
+		binding := NativeDepositBinding{b.Deposit, b.Opening}
+		entry := NativeDepositEntry{j.Deposit, j.Opening, j.Withdrawals}
+		if i > 0 {
+			binding, entry = b.Additional[i-1], j.Additional[i-1]
+		}
+		d := binding.Deposit
+		if entry.Deposit != d || entry.Opening != binding.Opening {
+			return nil, fmt.Errorf("vault opening mismatch")
+		}
+		if accounts[d.Custody] || reserved[d.Custody] || ids[d.ID] || pins[entry.Opening] {
+			return nil, fmt.Errorf("duplicate or reserved vault identity")
+		}
+		accounts[d.Custody], ids[d.ID], pins[entry.Opening] = true, true, true
+		if len(entry.Withdrawals) > remaining {
+			return nil, fmt.Errorf("vault withdrawal budget")
+		}
+		remaining -= len(entry.Withdrawals)
+		for _, w := range entry.Withdrawals {
+			if pins[w.Pin] {
+				return nil, fmt.Errorf("reused vault operation")
+			}
+			pins[w.Pin] = true
+		}
+		rows, err := monetary.ReplayNativeVaultDeposit(d, entry.Opening, balance(d.Custody), entry.Withdrawals)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, rows...)
+	}
+	return out, nil
 }
 
 type NativeJournalEvidence struct {
@@ -102,14 +161,11 @@ func (k Keeper) ReviewNativeJournalCustody(ctx sdk.Context, citizen CitizenEcono
 	if err := readCustodyJournal(ctx, root, b.VaultStore, proof.Vault, &journal); err != nil {
 		return empty, fmt.Errorf("vault journal: %w", err)
 	}
-	if journal.Deposit != b.Deposit || journal.Opening != b.Opening {
-		return empty, fmt.Errorf("vault opening mismatch")
-	}
 	creator, err := monetary.ReplayCreatorClaims(b.CreatorCustody, b.CreatorFunding, balance(b.CreatorCustody), events)
 	if err != nil {
 		return empty, err
 	}
-	vault, err := monetary.ReplayNativeVaultDeposit(b.Deposit, b.Opening, balance(b.Deposit.Custody), journal.Withdrawals)
+	vault, err := replayBoundDeposits(b, journal, reserved, balance)
 	if err != nil {
 		return empty, err
 	}
