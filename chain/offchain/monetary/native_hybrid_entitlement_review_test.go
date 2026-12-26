@@ -1,6 +1,6 @@
 package monetary
 
-import("strings";"testing")
+import("strings";"testing";"crypto/ed25519";"encoding/hex";"reflect")
 
 func TestNativeHybridEntitlementLifecycle(t *testing.T){
  a,b,c,d,owner,lp,other:=strings.Repeat("a",40),strings.Repeat("b",40),strings.Repeat("c",40),strings.Repeat("d",40),strings.Repeat("e",40),strings.Repeat("f",40),strings.Repeat("7",40)
@@ -49,4 +49,38 @@ func TestNativeHybridEntitlementLifecycle(t *testing.T){
  stale:=final;stale.BankIdentity.StateHeight++;stale.ClaimsIdentity=stale.BankIdentity
  if _,err=run(partial,stale,next,action("settle",remaining,"3"));err==nil{t.Fatal("checkpoint gap")}
  if _,err=ReviewNativeHybridEntitlementTransition(partial,final,pin(partial),pin(final),policy,pp,accounts,next,action("settle",remaining,"3"),snapshot,"100000","99999");err==nil{t.Fatal("LP mismatch")}
+ // Reuse the independently constructed complete bank transitions with
+ // detached authorization, permanent owner book and strict nonce state.
+ book:=NewHybridOwnerBook(pp,c)
+ admission:=ed25519.NewKeyFromSeed([]byte(strings.Repeat("a",32)))
+ ownerKey:=ed25519.NewKeyFromSeed([]byte(strings.Repeat("b",32)))
+ sourcePin:=strings.Repeat("6",64)
+ nonce:=uint64(1)
+ signed:=func(x NativeCheckpointReview,kind string,claim NativeCustodyClaim,units string)(HybridOwnerIntent,string,string){
+  role,key:="owner",ownerKey
+  if kind=="reserve"{role,key="admission",admission}
+  o:=HybridOwnerIntent{ChainID:x.BankIdentity.ChainID,GenesisHash:x.BankIdentity.GenesisHash,PolicyPin:pp,BeforePin:pin(x),SourcePin:sourcePin,Role:role,Nonce:nonce,Ordinal:1,Kind:kind,Claim:claim,Units:units}
+  raw,e:=HybridOwnerIntentBytes(o);if e!=nil{t.Fatal(e)}
+  return o,hex.EncodeToString(ed25519.Sign(key,raw)),hex.EncodeToString(key.Public().(ed25519.PublicKey))
+ }
+ apply:=func(x,y NativeCheckpointReview,s LiquidityFundingState,o HybridOwnerIntent,sig,key,source string)(HybridOwnerBook,LiquidityFundingState,uint64,error){
+  return ReviewAuthorizedHybridOwnerTransition(book,s,x,y,pin(x),pin(y),policy,pp,accounts,o,sig,key,source,nonce,snapshot,"100000","100000")
+ }
+ o,sig,key:=signed(funded,"reserve",claim,"7")
+ book,_,nonce,err=apply(funded,reserve,state,o,sig,key,sourcePin);if err!=nil||nonce!=2{t.Fatal("authorized reserve",err)}
+ o,sig,key=signed(reserve,"reserve",another,"5")
+ book,_,nonce,err=apply(reserve,both,state,o,sig,key,sourcePin);if err!=nil||nonce!=3{t.Fatal("authorized second reserve",err)}
+ o,sig,key=signed(both,"release",another,"5")
+ book,_,nonce,err=apply(both,released,state,o,sig,key,sourcePin);if err!=nil||nonce!=4{t.Fatal("authorized release",err)}
+ o,sig,key=signed(released,"settle",claim,"4")
+ if b,s,n,e:=apply(released,partial,state,o,sig,hex.EncodeToString(admission.Public().(ed25519.PublicKey)),sourcePin);e==nil||!reflect.DeepEqual(b,book)||s!=state||n!=nonce{t.Fatal("wrong owner key")}
+ if _,_,_,e:=apply(released,partial,state,o,sig,key,strings.Repeat("7",64));e==nil{t.Fatal("wrong source evidence")}
+ if _,_,_,e:=apply(released,final,state,o,sig,key,sourcePin);e==nil{t.Fatal("wrong checkpoint")}
+ changed:=o;changed.Units="3"
+ if _,_,_,e:=apply(released,partial,state,changed,sig,key,sourcePin);e==nil{t.Fatal("altered intent")}
+ book,updated,nonce,err:=apply(released,partial,state,o,sig,key,sourcePin);if err!=nil||updated!=next||nonce!=5{t.Fatal("authorized partial",err)}
+ if _,_,_,e:=apply(released,partial,state,o,sig,key,sourcePin);e==nil{t.Fatal("replayed nonce")}
+ o,sig,key=signed(partial,"settle",remaining,"3")
+ book,updated,nonce,err=apply(partial,final,updated,o,sig,key,sourcePin);if err!=nil||updated!=done||nonce!=6{t.Fatal("authorized full settlement",err)}
+ if len(book.Rows)!=2||book.Rows[0].Status!="paid"||book.Rows[1].Status!="released"{t.Fatal("closure history")}
 }

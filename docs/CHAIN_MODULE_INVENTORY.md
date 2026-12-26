@@ -238,3 +238,12 @@ brach zuvor an der zu strengen Modulgleichheit ab. Neue CI ausstehend.
 
 
 > **26.12.2026 — Dynamic trust and economic owner candidate:** bounded upstream adjacent validator verification, retained Hybrid owner lifecycle, and compact logical work guard authored; 21 isolated replay tests passed. Actual SDK/validator acceptance and three native owning sources pending. No gate/score promotion. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--sequential-validator-trust-persistent-hybrid-owner-book-and-compact-work-guard).
+
+
+> **26.12.2026 — Trust and settlement candidate:** immutable trust cursor and conflicting-header freeze, checkpoint-bound owner intent and adaptive aggregate replay budget authored. 22 isolated replay tests passed; new SDK/Comet/owner acceptance pending. Sequential CI required. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--persistent-trust-cursor-authorized-hybrid-settlement-review-aggregate-execution-budget).
+
+
+> **26.12.2026 — Sequential integration and owner memory:** a74ee45 published; single successor consolidated with native uinpi writer rehearsal and paged owner-history identity archive (12,288 → 12,290 synthetic identities tested). SDK acceptance and complete row retention remain open. No gate/score promotion. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--sequential-acceptance-native-uinpi-writer-rehearsal-and-retained-owner-identity-archive).
+
+
+> **26.12.2026 — Recovery and acceptance consolidation:** full closed-row payload recovery locally tested at 4,096 synthetic rows, proof-bound validator allocation planning (NOT funding authority), explicit eight-test Go acceptance gate authored. Single replacement successor, actual SDK CI pending. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--full-closed-owner-payload-recovery-authenticated-validator-allocation-ceiling-explicit-economic-acceptance).

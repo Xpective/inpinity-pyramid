@@ -50,7 +50,13 @@ jobs:
           go test -mod=readonly -count=1 -timeout 4m -v -run '^TestLaunchPoint(GasScaling|MigrationAndAtomicAppend)$' ./x/tokenfactory/keeper
 
       - name: Run Go tests
-        run: go test -mod=readonly -count=1 -timeout 30m ./...
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s scripts -p test_economic_acceptance.py -v
+          LOG="$RUNNER_TEMP/go-economic-acceptance.jsonl"
+          go test -mod=readonly -count=1 -timeout 30m -json ./... > "$LOG" || { cat "$LOG"; exit 1; }
+          python3 -B scripts/economic_acceptance.py "$LOG"
+          grep -F 'SDK compact KV gas:' "$LOG"
 
       - name: Run go vet
         run: go vet -mod=readonly ./...

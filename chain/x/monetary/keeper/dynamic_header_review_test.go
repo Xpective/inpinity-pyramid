@@ -4,6 +4,7 @@ import(
  "crypto/sha256"
  "encoding/hex"
  "testing"
+ "path/filepath"
  "time"
 
  cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
@@ -11,6 +12,7 @@ import(
  cmttypes "github.com/cometbft/cometbft/types"
  "github.com/cometbft/cometbft/version"
  "github.com/stretchr/testify/require"
+ "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
 )
 
 func TestDynamicHeaderRotationReview(t *testing.T){
@@ -59,4 +61,24 @@ func TestDynamicHeaderRotationReview(t *testing.T){
  evil:=makeStep(11,stamp.Add(time.Second),rogue,rogue,a.Header)
  evilNext:=makeStep(12,stamp.Add(2*time.Second),rogue,rogue,evil.Header)
  _,err=VerifyDynamicHeaderWindow(anchor,policy,11,[]DynamicHeaderStep{a,evil,evilNext});require.Error(t,err)
+ // Retain the independently selected state H9 / header H10 anchor.
+ current:=monetary.NativeTrustCursor{Identity:monetary.NativeCheckpointIdentity{ChainID:chain,GenesisHash:anchor.GenesisHash,AppHash:hex.EncodeToString(a.Header.AppHash),StateHeight:9},HeaderHash:anchor.HeaderHash,ObservedUnixNano:stamp.UnixNano()}
+ pin,err:=monetary.NativeTrustCursorPin(current);require.NoError(t,err)
+ nextCursor,nextPin,err:=AdvanceDynamicTrustCursor(current,pin,policy,11,steps,steps);require.NoError(t,err)
+ require.Equal(t,got,nextCursor.Identity);require.Equal(t,pin,nextCursor.PreviousPin);require.False(t,nextCursor.Frozen)
+ require.Equal(t,uint64(1),nextCursor.Sequence)
+ // A valid but conflicting fork signed by the same synthetic keys.
+ fork:=makeStep(11,stamp.Add(1500*time.Millisecond),next,next,a.Header)
+ forkNext:=makeStep(12,stamp.Add(2500*time.Millisecond),next,next,fork.Header)
+ frozen,frozenPin,err:=AdvanceDynamicTrustCursor(current,pin,policy,11,steps,[]DynamicHeaderStep{a,fork,forkNext});require.NoError(t,err)
+ require.True(t,frozen.Frozen);require.Equal(t,int64(11),frozen.ConflictHeight);require.Equal(t,current.Identity,frozen.Identity)
+ reversed,reversedPin,err:=AdvanceDynamicTrustCursor(current,pin,policy,11,[]DynamicHeaderStep{a,fork,forkNext},steps);require.NoError(t,err);require.Equal(t,frozen,reversed);require.Equal(t,frozenPin,reversedPin)
+ path:=filepath.Join(t.TempDir(),"frozen.json")
+ require.NoError(t,monetary.SaveNativeTrustCursor(path,frozen,frozenPin))
+ restored,err:=monetary.OpenNativeTrustCursor(path,frozenPin);require.NoError(t,err);require.Equal(t,frozen,restored)
+ require.Error(t,monetary.SaveNativeTrustCursor(path,frozen,frozenPin))
+ _,err=monetary.OpenNativeTrustCursor(path,pin);require.Error(t,err)
+ _,_,err=AdvanceDynamicTrustCursor(restored,frozenPin,policy,11,steps,steps);require.Error(t,err)
+ _,_,err=AdvanceDynamicTrustCursor(nextCursor,nextPin,policy,11,steps,steps);require.Error(t,err)
+ same,samePin,err:=AdvanceDynamicTrustCursor(current,pin,policy,11,steps,[]DynamicHeaderStep{a,evil,evilNext});require.Error(t,err);require.Equal(t,current,same);require.Equal(t,pin,samePin)
 }

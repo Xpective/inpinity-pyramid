@@ -114,6 +114,17 @@ func reviewCommittedNativeEmission(t *testing.T,c money.Config,start,end committ
  root,err:=hex.DecodeString(end.Point.BankIdentity.AppHash);require.NoError(t,err)
  require.NoError(t,money.VerifyReviewMembership(root,money.ModuleName,allocationKey,end.ValidatorAllocation))
  require.Equal(t,reward.String(),string(end.ValidatorAllocation.Value),"allocated current ordinal validator share")
+ // The owning allocation marker records the completed SDK distribution,
+ // not a retained reserve. Reuse its authenticated amount for a
+ // hypothetical 5% / 70-20-10 ceiling, without crediting a vault.
+ review,e:=money.VerifyNativeValidatorVaultAllocation(c,start.Point.BankIdentity,end.Point.BankIdentity,1,1,start.Proof,end.Proof,end.ValidatorAllocation,"100000000000000000000")
+ require.NoError(t,e);require.False(t,review.FundingAuthorized);require.Equal(t,reward.String(),review.Distributed);require.Equal(t,end.Ordinal,review.Ordinal)
+ require.Equal(t,reward.MulRaw(5).QuoRaw(100).String(),review.Plan.Vault)
+ require.Equal(t,reward.MulRaw(5).QuoRaw(100).MulRaw(20).QuoRaw(100).String(),review.Plan.Hybrid)
+ require.Equal(t,"0",review.Plan.SeedIntent)
+ _,e=money.VerifyNativeValidatorVaultAllocation(c,start.Point.BankIdentity,end.Point.BankIdentity,1,1,start.Proof,end.Proof,start.ValidatorAllocation,"100000000000000000000");require.Error(t,e)
+ _,e=money.VerifyNativeValidatorVaultAllocation(c,start.Point.BankIdentity,end.Point.BankIdentity,1,1,start.Proof,start.Proof,end.ValidatorAllocation,"100000000000000000000");require.Error(t,e)
+ limited,e:=money.VerifyNativeValidatorVaultAllocation(c,start.Point.BankIdentity,end.Point.BankIdentity,1,1,start.Proof,end.Proof,end.ValidatorAllocation,"0");require.NoError(t,e);require.Equal(t,"0",limited.Plan.Vault);require.Equal(t,review.SourceID,limited.SourceID);require.False(t,limited.FundingAuthorized)
  // A prior ordinal or altered allocation cannot substitute for this proof.
  require.Error(t,money.VerifyReviewMembership(root,money.ModuleName,allocationKey,start.ValidatorAllocation))
  wrong:=end.ValidatorAllocation;wrong.Value=[]byte(reward.AddRaw(1).String())

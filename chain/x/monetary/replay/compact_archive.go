@@ -167,7 +167,7 @@ func (t *CompactArchive) Prove(r Record) (Proof, error) {
 // internal nodes are persisted in this archive format. Recovery reconstructs
 // the tree and compares it with an independently retained root/count.
 // Append-only private review codec: existing kind indexes never change.
-var compactKinds = []string{"burn", "creator-funding", "claim-keeper-close", "claim-journal-close", "evm-receipt"}
+var compactKinds = []string{"burn", "creator-funding", "claim-keeper-close", "claim-journal-close", "evm-receipt", "hybrid-owner-close", "hybrid-owner-operation"}
 
 func (t *CompactArchive) Page(index int) ([]byte, error) {
 	if index < 0 || index >= t.PageCount() {

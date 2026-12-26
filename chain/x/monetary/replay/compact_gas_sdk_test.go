@@ -36,5 +36,12 @@ func TestCompactSDKGasReview(t *testing.T){
  cache=cache.WithGasMeter(storetypes.NewGasMeter(10000000))
  _,_,_,err:=StageCompactInsertBounded(cache.KVStore(key),root,n,records[128],CompactWork{Reads:260,ReadBytes:1<<20,Writes:1,WriteBytes:1<<20});require.Error(t,err)
  got,count,err:=CompactStoreRoot(cache.KVStore(key));require.NoError(t,err);require.Equal(t,root,got);require.Equal(t,n,count)
+ // Deliberately tiny gas allowance inside a discarded SDK cache. No
+ // publication on gas exhaustion; this is not a full BaseApp tx test.
+ exhausted,_:=ctx.CacheContext()
+ exhausted=exhausted.WithGasMeter(storetypes.NewGasMeter(1))
+ require.Panics(t,func(){_,_,_,_=StageCompactInsertBounded(exhausted.KVStore(key),root,n,records[128],CompactStructuralLimit())})
+ require.True(t,exhausted.GasMeter().IsOutOfGas())
+ actual,actualCount,err:=CompactStoreRoot(ctx.KVStore(key));require.NoError(t,err);require.Equal(t,root,actual);require.Equal(t,n,actualCount)
  t.Logf("SDK compact KV gas: n=%d total=%d mean=%d max=%d",n,total,total/n,max)
 }
