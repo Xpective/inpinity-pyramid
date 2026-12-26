@@ -144,6 +144,10 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   })
  }
  var committedHash,archivePin string
+ var previousReader money.NativeHybridOwningReader
+ var previousHeight int64
+ var previousPin string
+ var jointHeights []int64
  view:=func(a *App)sdk.Context{return a.NewUncachedContext(false,cmtproto.Header{
   ChainID:nativeReleaseNetwork,Height:a.LastBlockHeight(),Time:start.Add(time.Duration(a.LastBlockHeight())*time.Second)})}
  step:=func(a *App,h int64,txs ...[]byte)[]*abci.ExecTxResult{
@@ -218,6 +222,34 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
     require.Equal(t,[]string{"citizen","rarity","liquidity"},result.VerifiedModules)
     require.Equal(t,[]string{"creator","vault"},result.UnverifiedModules)
     require.ElementsMatch(t,rows,result.Checkpoint.State.Claims)
+    // On either database reopen, independently rebuild the full checkpoint.
+    // Across commits, an unchanged liquidity balance must not make an old
+    // membership proof interchangeable with one from the current root.
+    if previousHeight == id.StateHeight {
+     require.Equal(t, previousPin, combinedPin, "checkpoint changed on reopen")
+    } else if previousHeight != 0 {
+     require.Equal(t, previousHeight+1, id.StateHeight)
+     require.NotEqual(t, previousPin, combinedPin)
+     staleBank, staleRow := r, r
+     staleBank.Bank = previousReader.Bank
+     staleRow.Row = previousReader.Row
+     for _, tc := range []struct {
+      label string
+      input money.NativeHybridOwningReader
+      digest string
+     }{
+      {"previous bank", staleBank, combinedPin},
+      {"previous liquidity", staleRow, combinedPin},
+      {"previous checkpoint", r, previousPin},
+     } {
+      rejected, err := k.ReviewEconomicCustodyWithLiquidity(ctx, citizen, id, joined, moduleHash, tc.digest, tc.input)
+      require.Error(t, err, tc.label)
+      require.Empty(t, rejected, tc.label)
+     }
+     t.Logf("joint custody rejected stale bank, liquidity and pin at H%d", id.StateHeight)
+    }
+    previousReader, previousHeight, previousPin = r, id.StateHeight, combinedPin
+    jointHeights = append(jointHeights, id.StateHeight)
     broken:=r;broken.Row.Value=append(append([]byte(nil),r.Row.Value...),' ')
     rejected,e:=k.ReviewEconomicCustodyWithLiquidity(ctx,citizen,id,joined,moduleHash,combinedPin,broken)
     require.Error(t,e);require.Empty(t,rejected)
@@ -336,4 +368,19 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   _,err=k.VerifyBlockSettlement(view(a));require.NoError(t,err);assertBankSupply(t,a)
   return nil
  }))
+ if joint {
+  // Reopen after both settlements and the rejected duplicate claim.
+  require.NoError(t, open(func(a *App) error {
+   require.Equal(t, int64(115), a.LastBlockHeight())
+   k, err := money.New(a.nativeRelease.key, a.BankKeeper, a.nativeRelease.monetaryConfig())
+   require.NoError(t, err)
+   fund, err := k.RarityFund(view(a), 108)
+   require.NoError(t, err)
+   require.True(t, fund.Closed)
+   verifyRarity(a, k)
+   assertBankSupply(t, a)
+   return nil
+  }))
+  require.Equal(t, []int64{112, 112, 113, 114, 115, 115}, jointHeights)
+ }
 }
