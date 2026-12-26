@@ -85,14 +85,8 @@ func(g BurnGateway) BurnCoins(c context.Context,module string,coins sdk.Coins)er
  if seq==^uint64(0){return fmt.Errorf("burn gateway sequence exhausted")}
  seq++
  n:=coins[0].Amount
- identity,err:=json.Marshal(struct{
-  Domain,Chain,Root,Module,Denom,Amount string
-  Height int64
-  Ordinal,Sequence uint64
- }{gatewayDomain,g.ledger.config.ChainID,g.ledger.config.Root,module,g.ledger.config.Denom,n.String(),cache.BlockHeight(),state.Ordinal,seq})
+ id,err:=gatewayOperationID(g.ledger.config,module,n.String(),cache.BlockHeight(),state.Ordinal,seq)
  if err!=nil{return err}
- sum:=sha256.Sum256(identity)
- id:=hex.EncodeToString(sum[:])
  _,err=g.ledger.applyBurn(cache,kind,id,func(inner sdk.Context)(sdkmath.Int,error){
   before:=g.ledger.balance(inner,module)
   if before.LT(n){return sdkmath.ZeroInt(),fmt.Errorf("unfunded module burn")}
@@ -126,4 +120,30 @@ func(p stakingPort) BurnCoins(ctx context.Context,module string,coins sdk.Coins)
 func(p governancePort) BurnCoins(ctx context.Context,module string,coins sdk.Coins)error{
  if module!=govtypes.ModuleName{return fmt.Errorf("governance burn source not allowed")}
  return p.governanceBankPort.BurnCoins(ctx,module,coins)
+}
+
+func gatewayOperationID(cfg Config,module,units string,height int64,ordinal,seq uint64)(string,error){
+ identity,err:=json.Marshal(struct{
+  Domain,Chain,Root,Module,Denom,Amount string
+  Height int64
+  Ordinal,Sequence uint64
+ }{gatewayDomain,cfg.ChainID,cfg.Root,module,cfg.Denom,units,height,ordinal,seq})
+ if err!=nil{return "",err}
+ sum:=sha256.Sum256(identity)
+ return hex.EncodeToString(sum[:]),nil
+}
+
+// VerifyGatewayBurnSource re-derives the exact module and sequence binding
+// of a proven passport. It does not authorize the upstream action.
+func VerifyGatewayBurnSource(c Config,p BurnPassport,module string,sequence uint64)error{
+ kind:=""
+ switch module{
+ case govtypes.ModuleName:kind=govtypes.ModuleName
+ case stakingtypes.BondedPoolName,stakingtypes.NotBondedPoolName,stakingtypes.KeyRotationFeePoolName:kind="staking-bank"
+ default:return fmt.Errorf("unknown gateway source")
+ }
+ if sequence==0||p.Kind!=kind||p.Amount.IsNil()||!p.Amount.IsPositive(){return fmt.Errorf("gateway burn scope")}
+ id,err:=gatewayOperationID(c,module,p.Amount.String(),p.Height,p.Ordinal,sequence)
+ if err!=nil||id!=p.OperationID{return fmt.Errorf("gateway burn identity")}
+ return nil
 }

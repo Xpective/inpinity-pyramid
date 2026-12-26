@@ -27,11 +27,18 @@ type NativeFlowAnchor struct {
 	Head string
 }
 
+// A receipt references an independently proven gateway passport at End.
+type NativeFlowBurn struct {
+	OperationID, Module, Units string
+	Sequence uint64
+}
+
 type NativeFlowSegment struct {
 	Start NativeFlowAnchor
 	End NativeCheckpointIdentity
 	Cursor uint64
 	Rows []NativeFlowRow
+	Burns []NativeFlowBurn `json:",omitempty"`
 }
 
 func flowSegmentPath(dir string, height int64) string {
@@ -65,6 +72,22 @@ func (s NativeFlowSegment) encode() ([]byte, NativeFlowAnchor, error) {
 		if !ok || n.Sign() <= 0 || n.BitLen() > 256 || n.String() != r.Units {
 			return nil, zero, fmt.Errorf("bank flow segment units")
 		}
+	}
+	if len(s.Burns) > 64 {
+		return nil, zero, fmt.Errorf("bank flow burn limit")
+	}
+	seen := map[string]bool{}
+	for i, burn := range s.Burns {
+		if !validCheckpointHash(burn.OperationID) || seen[burn.OperationID] || burn.Sequence == 0 ||
+			(i > 0 && burn.Sequence != s.Burns[i-1].Sequence+1) ||
+			len(burn.Module) == 0 || len(burn.Module) > 128 || len(burn.Units) > 78 {
+			return nil, zero, fmt.Errorf("bank flow burn identity")
+		}
+		n, ok := new(big.Int).SetString(burn.Units, 10)
+		if !ok || n.Sign() <= 0 || n.BitLen() > 256 || n.String() != burn.Units {
+			return nil, zero, fmt.Errorf("bank flow burn units")
+		}
+		seen[burn.OperationID] = true
 	}
 	raw, err := json.Marshal(s)
 	if err != nil {

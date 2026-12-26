@@ -71,21 +71,22 @@ func (s *nativeCustodyStores) observeFlow(call context.Context, from, to sdk.Acc
 
 // Compare complete proven inventories at adjacent commits. Mint and
 // regular burn bypass sends and are independently checked by Monetary.
-// External burns need their own source attribution, so reject them here.
+// External debits must come from the verified gateway passport interval.
 // Matching net deltas cannot rule out compensating unobserved writes.
 func reconcileNativeFlow(before, after money.BlockSettlement, old, current map[string]string,
-	start, end uint64, rows []nativeFlowRow) error {
+	start, end uint64, rows []nativeFlowRow, burns ...monetary.NativeFlowBurn) error {
 	if after.Height != before.Height+1 || after.Ordinal != before.Ordinal+1 ||
 		end < start || end-start > nativeFlowWindow || end-start != uint64(len(rows)) {
 		return fmt.Errorf("incomplete bank flow window")
 	}
-	if !before.ExternalBurned.Equal(after.ExternalBurned) || after.Gross.LT(before.Gross) ||
+	if after.ExternalBurned.LT(before.ExternalBurned) || after.Gross.LT(before.Gross) ||
 		after.RegularBurned.LT(before.RegularBurned) {
 		return fmt.Errorf("unsupported bank flow issuance transition")
 	}
 	net := new(big.Int).Sub(after.Gross.BigInt(), before.Gross.BigInt())
 	net.Sub(net, new(big.Int).Sub(after.RegularBurned.BigInt(), before.RegularBurned.BigInt()))
-	if net.Cmp(new(big.Int).Sub(after.ActualSupply.BigInt(), before.ActualSupply.BigInt())) != 0 {
+	external := new(big.Int).Sub(after.ExternalBurned.BigInt(), before.ExternalBurned.BigInt())
+	if new(big.Int).Sub(net, external).Cmp(new(big.Int).Sub(after.ActualSupply.BigInt(), before.ActualSupply.BigInt())) != 0 {
 		return fmt.Errorf("bank flow supply mismatch")
 	}
 	delta := make(map[string]*big.Int)
@@ -114,6 +115,18 @@ func reconcileNativeFlow(before, after money.BlockSettlement, old, current map[s
 	}
 	module := account(hex.EncodeToString(authtypes.NewModuleAddress(money.ModuleName)))
 	module.Add(module, net)
+	for _, burn := range burns {
+		n, err := amount(burn.Units)
+		if err != nil {
+			return err
+		}
+		src := account(hex.EncodeToString(authtypes.NewModuleAddress(burn.Module)))
+		src.Sub(src, n)
+		external.Sub(external, n)
+	}
+	if external.Sign() != 0 {
+		return fmt.Errorf("unattributed bank flow burn")
+	}
 	for i, row := range rows {
 		if row.Sequence != start+uint64(i)+1 || row.Height < before.Height || row.Height > after.Height ||
 			(row.Height != after.Height && row.Tx != "") || row.From == "" || row.To == "" {
@@ -149,10 +162,18 @@ func reconcileNativeFlow(before, after money.BlockSettlement, old, current map[s
 // anchor separately. Return no new head if reconciliation or storage fails.
 func ArchiveNativeFlow(dir string, segment monetary.NativeFlowSegment, before, after money.BlockSettlement,
 	old, current map[string]string) (monetary.NativeFlowAnchor, error) {
+	if len(segment.Burns) != 0 {
+		return monetary.NativeFlowAnchor{}, fmt.Errorf("bank flow burn proofs required")
+	}
+	return archiveCheckedFlow(dir, segment, before, after, old, current)
+}
+
+func archiveCheckedFlow(dir string, segment monetary.NativeFlowSegment, before, after money.BlockSettlement,
+	old, current map[string]string) (monetary.NativeFlowAnchor, error) {
 	if before.Height != segment.Start.State.StateHeight || after.Height != segment.End.StateHeight {
 		return monetary.NativeFlowAnchor{}, fmt.Errorf("bank flow settlement height")
 	}
-	if err := reconcileNativeFlow(before, after, old, current, segment.Start.Cursor, segment.Cursor, segment.Rows); err != nil {
+	if err := reconcileNativeFlow(before, after, old, current, segment.Start.Cursor, segment.Cursor, segment.Rows, segment.Burns...); err != nil {
 		return monetary.NativeFlowAnchor{}, err
 	}
 	return monetary.SaveNativeFlowSegment(dir, segment)

@@ -53,6 +53,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
  vals,err:=cfg.ValidatorSet();require.NoError(t,err)
  priv,peerKey:=secp256k1.GenPrivKey(),secp256k1.GenPrivKey()
  owner,peer:=sdk.AccAddress(priv.PubKey().Address()),sdk.AccAddress(peerKey.PubKey().Address())
+ var proposalID uint64
  var initReq abci.RequestInitChain
  ownerUnits:=int64(10);if combined{ownerUnits+=1000}
  require.NoError(t,withNativeRelease(func(a *App)error{
@@ -67,6 +68,12 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   var gg govv1.GenesisState
   a.AppCodec().MustUnmarshalJSON(state[govtypes.ModuleName],&gg)
   gg.Params.MinDeposit=coins(1);gg.Params.ExpeditedMinDeposit=coins(4)
+  if joint {
+   proposalID=gg.StartingProposalId
+   gg.Params.MinInitialDepositRatio="0";gg.Params.MinDepositRatio="0"
+   gg.Params.ProposalCancelRatio="0.5";gg.Params.ProposalCancelDest=""
+   require.NoError(t,gg.Params.ValidateBasic())
+  }
   state[govtypes.ModuleName]=a.AppCodec().MustMarshalJSON(&gg)
   var sg slashingtypes.GenesisState
   a.AppCodec().MustUnmarshalJSON(state[slashingtypes.ModuleName],&sg)
@@ -499,6 +506,20 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
    movements.stressRotation(t,view(a))
    step(a,116)
    require.Equal(t,26,fees.paid)
+   fees.flow.checkDirectSwap(t,a,view(a),owner,peer)
+   movements.installFeeAudit(a)
+   action:=&banktypes.MsgUpdateParams{Authority:a.GovKeeper.GetAuthority(),Params:a.BankKeeper.GetParams(view(a))}
+   proposal,err:=govv1.NewMsgSubmitProposal([]sdk.Msg{action},coins(2),owner.String(),"",
+    "Private flow accounting","Exercise governance cancellation and burn reconciliation",false)
+   require.NoError(t,err)
+   submitted:=step(a,117,sign(a,priv,proposal))[0]
+   require.Zero(t,submitted.Code,submitted.Log)
+   canceled:=step(a,118,sign(a,priv,govv1.NewMsgCancelProposal(proposalID,owner.String())))[0]
+   require.Zero(t,canceled.Code,canceled.Log)
+   require.Equal(t,unit,fees.flow.last.ExternalBurned)
+   step(a,119)
+   require.Equal(t,28,fees.paid)
+   require.Equal(t,unit,fees.flow.last.ExternalBurned)
    require.Equal(t,6,fees.failed)
    require.Equal(t,2,fees.replayed)
    assertBankSupply(t, a)

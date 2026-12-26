@@ -22,7 +22,8 @@ import (
 type jointFlowAudit struct {
 	dir string
 	start, head monetary.NativeFlowAnchor
-	last money.BlockSettlement
+	prior, last money.BlockSettlement
+	priorBalances map[string]string
 	balances map[string]string
 	cursor uint64
 }
@@ -70,8 +71,18 @@ func (f *jointFlowAudit) check(t *testing.T, a *App, ctx sdk.Context, balances m
 			}
 		}
 		require.Equal(t, fees, receipts)
+		segment := monetary.NativeFlowSegment{Start: f.head, End: id, Cursor: end, Rows: rows}
+		var proofs NativeFlowBurnProofs
+		if now.Height == 118 {
+			burn, evidence := jointBurnProof(t, a, ctx, segment, f.last, now)
+			proofs = evidence
+			segment.Burns = []monetary.NativeFlowBurn{burn}
+			_, err := ArchiveNativeFlow(f.dir, segment, f.last, now, f.balances, balances)
+			require.ErrorContains(t, err, "burn proofs required")
+			require.ErrorContains(t, reconcileNativeFlow(f.last, now, f.balances, balances, f.cursor, end, rows), "unattributed")
+		}
 		check := func(r []nativeFlowRow) error {
-			return reconcileNativeFlow(f.last, now, f.balances, balances, f.cursor, end, r)
+			return reconcileNativeFlow(f.last, now, f.balances, balances, f.cursor, end, r, segment.Burns...)
 		}
 		require.NoError(t, check(rows), "bank flow H%d", now.Height)
 		require.NotEmpty(t, rows)
@@ -82,17 +93,22 @@ func (f *jointFlowAudit) check(t *testing.T, a *App, ctx sdk.Context, balances m
 		bad[0] = rows[0]
 		bad[0].To = "0000000000000000000000000000000000000000"
 		require.ErrorContains(t, check(bad), "balance mismatch")
-		segment := monetary.NativeFlowSegment{Start: f.head, End: id, Cursor: end, Rows: rows}
+		save := func(s monetary.NativeFlowSegment) (monetary.NativeFlowAnchor, error) {
+			if len(s.Burns) > 0 {
+				return ArchiveNativeFlowWithBurns(f.dir, s, f.last, now, f.balances, balances, proofs)
+			}
+			return ArchiveNativeFlow(f.dir, s, f.last, now, f.balances, balances)
+		}
 		rejected := segment
 		rejected.Rows = bad
-		empty, err := ArchiveNativeFlow(f.dir, rejected, f.last, now, f.balances, balances)
+		empty, err := save(rejected)
 		require.ErrorContains(t, err, "balance mismatch")
 		require.Empty(t, empty)
 		started := time.Now()
-		next, err := ArchiveNativeFlow(f.dir, segment, f.last, now, f.balances, balances)
+		next, err := save(segment)
 		require.NoError(t, err)
 		saveTime := time.Since(started)
-		_, err = ArchiveNativeFlow(f.dir, segment, f.last, now, f.balances, balances)
+		_, err = save(segment)
 		require.Error(t, err, "immutable segment")
 		reopened, err := monetary.OpenNativeFlowSegment(f.dir, next)
 		require.NoError(t, err)
@@ -114,5 +130,6 @@ func (f *jointFlowAudit) check(t *testing.T, a *App, ctx sdk.Context, balances m
 			now.Height, len(rows), len(balances), bench.N, bench.NsPerOp(), bench.AllocedBytesPerOp(), bench.AllocsPerOp(), saveTime.Microseconds())
 		t.Logf("bank flow H%d: %d sends, %d fees, %d positive balances", now.Height, len(rows), len(receipts), len(balances))
 	}
+	f.prior, f.priorBalances = f.last, f.balances
 	f.last, f.balances, f.cursor = now, balances, end
 }
