@@ -236,7 +236,11 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
     require.NoError(t,e);require.Zero(t,q.Code,q.Log);require.Equal(t,id.StateHeight,q.Height)
     r:=reader;r.Bank=bankProof;r.Row=money.MonetaryStateValue{Key:q.Key,Value:q.Value,Proof:q.ProofOps}
     observed,e:=r.ReviewNativeOwningSource(ctx,id);require.NoError(t,e)
-    require.Equal(t,[]monetary.NativeCustodyClaim{obligation,otherObligation},observed.Claims)
+    first,second:=obligation,otherObligation
+    if id.StateHeight>=113 { first.Units="5" }
+    if id.StateHeight>=114 { second.Units="2" }
+    require.Equal(t,[]monetary.NativeCustodyClaim{first,second},observed.Claims)
+    require.Equal(t,[]string{"20","18","17","17"}[id.StateHeight-112],bank.Balances[reader.Accounts.Hybrid])
     // The independently pinned two-source view must fail when the third
     // reader is supplied, even though its own reduced hash is consistent.
     missing,e:=k.ReviewEconomicCustodyWithLiquidity(ctx,citizen,id,reports,moduleHash,fullPin,r)
@@ -278,7 +282,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
      require.Error(t, e)
     }
     // On either database reopen, independently rebuild the full checkpoint.
-    // Across commits, an unchanged liquidity balance must not make an old
+    // Even when liquidity is unchanged, reject an old
     // membership proof interchangeable with one from the current root.
     if previousHeight == id.StateHeight {
      require.Equal(t, previousPin, combinedPin, "checkpoint changed on reopen")
@@ -313,7 +317,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
     _,e=k.ReviewEconomicCustodyWithLiquidity(ctx,citizen,id,joined,moduleHash,combinedPin,r)
     require.ErrorContains(t,e,"liquidity claim mismatch")
     _,e=r.ReviewNativeOwningSource(ctx.WithBlockHeight(id.StateHeight+1),id);require.Error(t,e)
-    t.Logf("liquidity-only extension height=%d verified=3 unresolved=2 liquidity_units=10 owners=2",id.StateHeight)
+    t.Logf("liquidity-only extension height=%d verified=3 unresolved=2 remaining=%s/%s owners=2",id.StateHeight,first.Units,second.Units)
    }
    // Empty placeholders are explicitly not a complete owning roster.
    incomplete,err:=k.ReviewAllNativeOwningCustody(ctx,citizen,id,bank,reports,moduleHash,fullPin,money.AdditionalNativeOwningSources{})
@@ -435,6 +439,12 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
    return id,money.MonetaryStateValue{Key:q.Key,Value:q.Value,Proof:q.ProofOps}
   }
   for i,key:=range []*secp256k1.PrivKey{peerKey,priv}{
+   if joint {
+    next:=view(a).WithBlockHeight(113+int64(i))
+    if i==0 { movements.settleHybrid(t,a,next,hybridKey,reader,obligation,owner,2) } else {
+     movements.settleHybrid(t,a,next,hybridKey,reader,otherObligation,peer,1)
+    }
+   }
    addr:=sdk.AccAddress(key.PubKey().Address());before:=a.BankKeeper.GetBalance(view(a),addr,"uinpi").Amount
    priorID,prior:=fundProof()
    paid:=runPayment(113+int64(i),sign(a,key,&msg.MsgClaimRarity{Owner:addr.String(),Slot:108}))

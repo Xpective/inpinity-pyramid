@@ -169,7 +169,7 @@ func (j *jointMovements) stressRotation(t *testing.T, ctx sdk.Context) {
 	headKey := []byte("movements")
 	original := bytes.Clone(store.Get(headKey))
 	rows := append([]jointMovement(nil), j.lastRows...)
-	require.Len(t, rows, 20)
+	require.Len(t, rows, 22)
 	first := bytes.Clone(store.Get(jointPageKey(1)))
 	for len(rows) < 129 {
 		row := jointMovement{Height: ctx.BlockHeight(), Source: "synthetic-rotation", Units: fmt.Sprint(len(rows)+1)}
@@ -183,6 +183,6 @@ func (j *jointMovements) stressRotation(t *testing.T, ctx sdk.Context) {
 	store.Delete(jointPageKey(33))
 	require.Error(t, j.appendMovement(cache, rows[len(rows)-1]))
 	require.Equal(t, original, ctx.KVStore(j.key).Get(headKey))
-	require.False(t, ctx.KVStore(j.key).Has(jointPageKey(6)))
+	require.False(t, ctx.KVStore(j.key).Has(jointPageKey(7)))
 	t.Log("129 rows across 33 pages in discarded SDK cache, committed journal unchanged")
 }
