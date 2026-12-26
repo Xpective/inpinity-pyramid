@@ -1446,3 +1446,6 @@ Three approved scoped improvements: (1) NativeInvariantJournal bounded to 256 or
 
 
 > **26.12.2026 — Native F1, batch gas and complete archive chain:** discarded actual SDK F1 route and committed-baseline batch gas tests authored; three-generation recovery passed locally, typed checkpoint/migration rehearsal pending. Single consolidated successor, 12-test acceptance, no new funding permissions or pruning. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--native-f1-rehearsal-measured-sdk-batch-guard-and-complete-archive-migration-review).
+
+
+> **26.12.2026 — SDK batch visitor repair:** 11/12 economic tests passed on 636a521, including actual discarded F1 route and archive recovery; SDK iterator exhaustion semantics corrected in fixture, full keyspace check retained. Repair CI pending. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--sdk-batch-recovery-iterator-repair).

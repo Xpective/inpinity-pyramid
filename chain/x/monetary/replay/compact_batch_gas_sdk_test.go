@@ -51,10 +51,17 @@ func TestCompactSDKBatchGasReview(t *testing.T){
   unchanged,unchangedCount,e:=CompactStoreRoot(inspection.KVStore(key));require.NoError(t,e);require.Equal(t,root,unchanged);require.Equal(t,count,unchangedCount)
   require.Nil(t,inspection.KVStore(key).Get(activeKey))
   // Check all stored KV bytes, not just the head, after failed batch.
-  visit:=func(emit func([]byte,[]byte)error)error{
-   it:=inspection.KVStore(key).Iterator(nil,nil);defer it.Close()
-   for ;it.Valid();it.Next(){if err:=emit(it.Key(),it.Value());err!=nil{return err}}
-   return it.Error()
+  visit:=func(emit func([]byte,[]byte)error)(err error){
+   it:=inspection.KVStore(key).Iterator(nil,nil)
+   defer func(){if e:=it.Close();err==nil{err=e}}()
+   // SDK v0.55 cacheMergeIterator.Error reports invalidity even at
+   // normal exhaustion. Check while valid; ReviewCompactStore separately
+   // requires the exact full expected keyspace (no missing/extra nodes).
+   for ;it.Valid();it.Next(){
+    if e:=it.Error();e!=nil{return e}
+    if e:=emit(it.Key(),it.Value());e!=nil{return e}
+   }
+   return nil
   }
   require.NoError(t,ReviewCompactStore(inspection.KVStore(key),root,records[:256],visit))
   t.Logf("SDK batch KV gas: size=%d baseline=%d gas=%d per_record=%d reads=%d writes=%d",size,count,gas,gas/uint64(size),work.Reads,work.Writes)
