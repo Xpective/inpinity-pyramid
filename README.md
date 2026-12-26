@@ -235,3 +235,9 @@ Die [AI Citizen Roadmap](docs/AI_CITIZEN_PRODUCTION_ROADMAP.md) ist die ergänze
 
 
 > **26.12.2026 — Trust fixture repair:** seven of eight named economic Go tests passed on 920bb47; private directory profile corrected without weakening archive security. Actual SDK gas: 128 inserts, 9,156,733 total, 71,536 integer mean, 109,930 max. Repair acceptance pending. [Evidence boundary](docs/PRODUCTION_HARMONIZATION.md#2026-12-26--economic-acceptance-repair-private-trust-archive-fixture).
+
+
+> **26.12.2026 — Routed funding and sealed archive candidate:** targeted trust-fixture repair published on main; atomic pre-distribution fixture and signed owner archive generation manager prepared. Exact new archive source locally tested; 10-test acceptance and SDK extensions pending. No new monetary rights or pruning. [Evidence boundary](docs/PRODUCTION_HARMONIZATION.md#2026-12-26--atomic-validator-routing-rehearsal-and-sealed-owner-archive-generations).
+
+
+> **26.12.2026 — Native F1, batch gas and complete archive chain:** discarded actual SDK F1 route and committed-baseline batch gas tests authored; three-generation recovery passed locally, typed checkpoint/migration rehearsal pending. Single consolidated successor, 12-test acceptance, no new funding permissions or pruning. [Evidence boundary](docs/PRODUCTION_HARMONIZATION.md#2026-12-26--native-f1-rehearsal-measured-sdk-batch-guard-and-complete-archive-migration-review).

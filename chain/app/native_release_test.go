@@ -189,6 +189,7 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
   require.Equal(t,unit.MulRaw(2),first.Settlement.RarityReserve)
   require.True(t,first.Settlement.ExternalBurned.IsZero())
   reviewNativeSupplySDKCache(t,a,view(a),owner,reviewSHA(initReq.AppStateBytes))
+  reviewNativeF1VaultRoute(t,a,view(a),sdk.ConsAddress(vals.Validators[0].Address))
   // Exercise actual SDK account permissions, not just DI metadata.
   // Cache is never committed, including the deliberate raw-bank bypass.
   ctx:=view(a);cache,_:=ctx.CacheContext()

@@ -2,6 +2,8 @@ package app
 
 import (
  "context"
+ "bytes"
+ "sort"
  "crypto/ed25519"
  "crypto/sha256"
  "encoding/hex"
@@ -103,6 +105,7 @@ func TestNativeHybridUINPIAtomicWriter(t *testing.T){
  sourcePin:=strings.Repeat("6",64)
  lp:=monetary.LiquidityPoolSnapshot{BaseReserve:"40000000000000000000000000",QuoteReserve:"20000000000",Shares:"100000",LockedShares:"100000"}
  claim:=monetary.NativeCustodyClaim{ID:"liquidity/native-writer-fixture",Module:"liquidity",Custody:accounts.Hybrid,Owner:addr(owner.GetAddress()),Units:"7"}
+ var accepted []replay.OwnerSignedOperation
  run:=func(kind string,c monetary.NativeCustodyClaim,units string){
   t.Helper()
   role,signer:="owner",ownerKey;if kind=="reserve"{role,signer="admission",admission}
@@ -139,15 +142,20 @@ func TestNativeHybridUINPIAtomicWriter(t *testing.T){
   next,nextPin,actual:=point()
   book,f,n,e:=monetary.ReviewAuthorizedHybridOwnerTransition(s.Book,s.Funding,after,next,afterPin,nextPin,policy,pp,accounts,o,sig,registered,sourcePin,s.Nonce,lp,"100000","100000");require.NoError(t,e)
   require.Equal(t,nativeHybridWriterState{Book:book,Funding:f,Nonce:n},actual)
+  accepted=append(accepted,replay.OwnerSignedOperation{Raw:bytes.Clone(msg),PublicKey:bytes.Clone(signer.Public().(ed25519.PublicKey)),Signature:ed25519.Sign(signer,msg)})
   after,afterPin,s=next,nextPin,actual
  }
+ scope:=replay.OwnerHistoryScope{Chain:restoreChain,Genesis:sum,Custody:hybrid}
+ generationDir:=t.TempDir();require.NoError(t,os.Chmod(generationDir,0700))
  run("reserve",claim,"7")
  openHistory,e:=replay.ExportHybridOwnerHistory(replay.OwnerHistoryScope{Chain:restoreChain,Genesis:sum,Custody:hybrid},s.Book,pp,policy.Budget,s.Funding.Budget,s.Funding.Budget.Balance);require.NoError(t,e);require.Len(t,openHistory,1);require.Equal(t,"hybrid-owner-operation",openHistory[0].Kind)
+ initialRecords,initialRows,e:=replay.ExportHybridOwnerPayloads(scope,s.Book,pp,policy.Budget,s.Funding.Budget,s.Funding.Budget.Balance);require.NoError(t,e);require.Empty(t,initialRows);require.Equal(t,openHistory,initialRecords)
+ initialArchive,e:=replay.BuildCompactArchive(initialRecords);require.NoError(t,e)
+ generation,e:=replay.PublishOwnerGeneration(generationDir,scope,replay.OwnerGenerationAnchor{},initialArchive,initialRows,accepted);require.NoError(t,e)
  run("settle",claim,"4")
  claim.Units="3";run("settle",claim,"3")
  require.Equal(t,"paid",s.Book.Rows[0].Status);require.Equal(t,"7",s.Funding.Budget.Spent);require.Equal(t,"13",s.Funding.Budget.Balance);require.EqualValues(t,4,s.Nonce)
  require.Empty(t,after.State.Claims)
- scope:=replay.OwnerHistoryScope{Chain:restoreChain,Genesis:sum,Custody:hybrid}
  records,e:=replay.ExportHybridOwnerHistory(scope,s.Book,pp,policy.Budget,s.Funding.Budget,s.Funding.Budget.Balance);require.NoError(t,e);require.Len(t,records,4)
  history,e:=replay.BuildCompactArchive(records);require.NoError(t,e)
  for _,record:=range records{proof,e:=history.Prove(record);require.NoError(t,e);require.True(t,replay.Verify(history.Root(),record,proof))}
@@ -157,4 +165,31 @@ func TestNativeHybridUINPIAtomicWriter(t *testing.T){
  require.NoError(t,replay.SaveOwnerPayloads(dir,scope,history,history.Root(),payloads))
  restored,e:=replay.OpenOwnerPayloads(dir,scope,history,history.Root());require.NoError(t,e)
  recovered,e:=replay.RestoreClosedHybridOwnerHistory(scope,history,history.Root(),restored,pp,policy.Budget,s.Funding.Budget,s.Funding.Budget.Balance);require.NoError(t,e);require.Equal(t,s.Book,recovered)
+ sort.Slice(accepted,func(i,j int)bool{x,y:=sha256.Sum256(accepted[i].Raw),sha256.Sum256(accepted[j].Raw);return bytes.Compare(x[:],y[:])<0})
+ nextGeneration,e:=replay.PublishOwnerGeneration(generationDir,scope,generation,history,payloads,accepted);require.NoError(t,e)
+ sealed,reopened,completeRows,e:=replay.RecoverOwnerGenerationChain(generationDir,scope,[]replay.OwnerGenerationAnchor{generation,nextGeneration},generation,nextGeneration);require.NoError(t,e)
+ require.Equal(t,generation,sealed.Previous);require.Equal(t,accepted,sealed.Operations)
+ complete,e:=replay.RestoreClosedHybridOwnerHistory(scope,reopened,nextGeneration.Root,completeRows,pp,policy.Budget,s.Funding.Budget,s.Funding.Budget.Balance);require.NoError(t,e);require.Equal(t,s.Book,complete)
+ // Recreate both generations in a different private directory from
+ // authenticated retained bytes. The SDK checkpoint below is a synthetic
+ // same-height upgrade expectation, NOT an executed application upgrade.
+ migratedDir:=t.TempDir();require.NoError(t,os.Chmod(migratedDir,0700))
+ oldSeal,oldArchive,oldRows,e:=replay.OpenOwnerGeneration(generationDir,scope,generation);require.NoError(t,e)
+ copiedFirst,e:=replay.PublishOwnerGeneration(migratedDir,scope,replay.OwnerGenerationAnchor{},oldArchive,oldRows,oldSeal.Operations);require.NoError(t,e);require.Equal(t,generation,copiedFirst)
+ copiedLatest,e:=replay.PublishOwnerGeneration(migratedDir,scope,copiedFirst,reopened,completeRows,sealed.Operations);require.NoError(t,e);require.Equal(t,nextGeneration,copiedLatest)
+ successor:=after
+ successor.BankIdentity.AppHash=reviewSHA([]byte(after.BankIdentity.AppHash+"/synthetic-migration"))
+ successor.ClaimsIdentity=successor.BankIdentity
+ successor.State.ModuleStateHash=reviewSHA([]byte(after.State.ModuleStateHash+"/synthetic-migration"))
+ successorPin,e:=monetary.NativeCheckpointPin(successor);require.NoError(t,e)
+ oldCaps,newCaps:=reviewSHA([]byte("old-review-capabilities")),reviewSHA([]byte("new-review-capabilities"))
+ expected:=monetary.NativeUpgradeExpectation{Source:after.BankIdentity,Successor:successor.BankIdentity,SourcePin:afterPin,SuccessorPin:successorPin,SourceCapabilities:oldCaps,SuccessorCapabilities:newCaps}
+ sourceBinding:=replay.OwnerArchiveCheckpoint{CheckpointPin:afterPin,Scope:scope,First:generation,Latest:nextGeneration}
+ successorBinding:=sourceBinding;successorBinding.CheckpointPin=successorPin
+ sourceSeal,e:=replay.OwnerArchiveCheckpointPin(after,sourceBinding);require.NoError(t,e)
+ successorSeal,e:=replay.OwnerArchiveCheckpointPin(successor,successorBinding);require.NoError(t,e)
+ anchors:=[]replay.OwnerGenerationAnchor{generation,nextGeneration}
+ require.NoError(t,replay.ReviewOwnerArchiveMigration(generationDir,migratedDir,after,successor,expected,oldCaps,newCaps,sourceBinding,successorBinding,sourceSeal,successorSeal,anchors))
+ require.Error(t,replay.ReviewOwnerArchiveMigration(generationDir,migratedDir,after,successor,expected,oldCaps,newCaps,sourceBinding,successorBinding,sourceSeal,sourceSeal,anchors))
+ require.Error(t,replay.ReviewOwnerArchiveMigration(generationDir,migratedDir,after,successor,expected,oldCaps,newCaps,sourceBinding,successorBinding,sourceSeal,successorSeal,anchors[1:]))
 }

@@ -18,6 +18,10 @@ REQUIRED = {
         ("x/monetary/replay", "TestCompactSDKGasReview"),
         ("x/monetary/replay", "TestCompactBatchAggregateBudget"),
         ("x/monetary/replay", "TestOwnerFullPayloadRecovery"),
+        ("x/monetary/replay", "TestOwnerGenerationRecovery"),
+        ("x/monetary/replay", "TestOwnerGenerationChainRecovery"),
+        ("x/monetary/replay", "TestCompactSDKBatchGasReview"),
+        ("x/monetary/keeper", "TestValidatorVaultAtomicRouteFixture"),
     )
 }
 
