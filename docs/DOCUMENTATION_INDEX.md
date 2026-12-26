@@ -345,3 +345,5 @@ Der automatische [Coverage-Check](PRODUCTION_HARMONIZATION.md) prüft den aktuel
 - [docs/PRODUCT_TECHNICAL_FOCUS_V26.md](PRODUCT_TECHNICAL_FOCUS_V26.md)
 
 [Release-Umfang und Protocol DNA](PRODUCTION_HARMONIZATION.md#release-umfang-und-protocol-dna) · Der Explorer prüft drei CI-Meldungen. Das Testnet-Profil verbindet Genesis, Supply, Binary, Modulversionen und den H2.1-Nachweis. DEC-022 bleibt für 1.0 deaktiviert. Alle Freigaben bleiben gesperrt.
+
+[Custody-Nachweis f9f8b89](PRODUCTION_HARMONIZATION.md#gemeinsame-prüfung-mit-dem-privaten-liquiditätsbuch) · 3/5 Quellen im gemeinsamen privaten SDK-Test bei H112–115 einschließlich Neustart. Citizen, Rarity und Liquidity sind dort geprüft. Creator, Vault und der reguläre Betrieb bleiben offen.

@@ -231,3 +231,5 @@ Die [AI Citizen Production Roadmap](AI_CITIZEN_PRODUCTION_ROADMAP.md) ordnet die
 P0 candidate code: native_row_economy.py, pyramid_range_study.py,
 monetary_shadow.py, offchain/monetary. Unit/negative tests and Go/Python
 vectors added; P0 production acceptance remains open. See masterplan.
+
+[Custody-Nachweis f9f8b89](PRODUCTION_HARMONIZATION.md#gemeinsame-prüfung-mit-dem-privaten-liquiditätsbuch) · 3/5 Quellen im gemeinsamen privaten SDK-Test bei H112–115 einschließlich Neustart. Citizen, Rarity und Liquidity sind dort geprüft. Creator, Vault und der reguläre Betrieb bleiben offen.
