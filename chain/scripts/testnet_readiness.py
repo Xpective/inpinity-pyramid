@@ -59,6 +59,8 @@ def release_pair(reports,pin,binaries,genesis,network,revision):
                 and all(type(v) is int and v>=0 for v in c["modules"].values()),"invalid compiled profile")
         require(b["denom"]==genesis_doc["app_state"]["staking"]["params"]["bond_denom"]
                 ==genesis_doc["app_state"]["mint"]["params"]["mint_denom"],"denomination mismatch")
+        require(type(genesis_doc["app_state"].get("bank")) is dict and type(b.get("bank")) is dict,
+                "missing bank data in Genesis or release report")
         bank=bank_summary(genesis_doc["app_state"]["bank"],b["denom"])
         require(digest(bank)==digest(b["bank"]), "Genesis supply mismatch")
         sha,n=binary_hash(binary)

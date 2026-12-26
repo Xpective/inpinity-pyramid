@@ -130,13 +130,17 @@ class ArchiveDeploymentTest(unittest.TestCase):
             a,b,g=[directory/name for name in ("build-a","build-b","genesis.json")]
             a.write_bytes(b"synthetic executable bytes");b.write_bytes(a.read_bytes())
             network="inpinity-testnet-review-1";revision="a"*40
-            g.write_text(json.dumps({"chain_id":network,"app_state":{"staking":{"params":{"bond_denom":"stake"}},
+            def bank(denom):
+                coins=[{"denom":denom,"amount":"17"}]
+                return {"balances":[{"address":"fixture","coins":coins}],"supply":coins}
+            g.write_text(json.dumps({"chain_id":network,"app_state":{"bank":bank("stake"),"staking":{"params":{"bond_denom":"stake"}},
                                   "mint":{"params":{"mint_denom":"stake"}}}}))
             import hashlib
             sha=lambda p:hashlib.sha256(p.read_bytes()).hexdigest()
             body={"schema":"inpinity.release-check.v1","identity":{"chain_id":network,"genesis_slot_root":ROOT},
                   "source":{"checkout":revision},"compiled":{"schema":"inpinity.compiled.v1","block":11,
                   "vcs.revision":revision,"vcs.modified":"false","modules":{"pyramid":1}},
+                  "bank":{"owners":1,"declared":True,"supply":{"stake":"17"}},
                   "denom":"stake","genesis_sha256":sha(g),"genesis_bytes":g.stat().st_size,
                   "binary_sha256":sha(a),"binary_bytes":a.stat().st_size}
             pin=digest(body);reports=[{"release":body,"fingerprint":pin}]*2
@@ -145,11 +149,20 @@ class ArchiveDeploymentTest(unittest.TestCase):
             self.assertFalse(release["regular_native_profile_observed"])
             self.assertFalse(release["native_module_and_denom_reported"])
             native=json.loads(g.read_text())
+            original=g.read_bytes()
+            missing=deepcopy(native)
+            del missing["app_state"]["bank"]
+            g.write_text(json.dumps(missing))
+            invalid=dict(body,genesis_sha256=sha(g),genesis_bytes=g.stat().st_size)
+            with self.assertRaisesRegex(ValueError,"missing bank"):
+                r.release_pair([{"release":invalid,"fingerprint":digest(invalid)}]*2,digest(invalid),[a,b],g,network,revision)
+            native["app_state"]["bank"]=bank("uinpi")
             native["app_state"]["staking"]["params"]["bond_denom"]="uinpi"
             native["app_state"]["mint"]["params"]["mint_denom"]="uinpi"
             g.write_text(json.dumps(native))
             candidate=deepcopy(body)
             candidate["denom"]="uinpi"
+            candidate["bank"]["supply"]={"uinpi":"17"}
             candidate["compiled"]["modules"]["inpinity_monetary"]=1
             candidate["genesis_sha256"]=sha(g);candidate["genesis_bytes"]=g.stat().st_size
             native_pin=digest(candidate)
@@ -157,9 +170,8 @@ class ArchiveDeploymentTest(unittest.TestCase):
             self.assertTrue(native_result["native_module_and_denom_reported"])
             self.assertFalse(native_result["regular_native_profile_observed"])
             self.assertFalse(native_result["native_policy_authorized"])
-            native["app_state"]["staking"]["params"]["bond_denom"]="stake"
-            native["app_state"]["mint"]["params"]["mint_denom"]="stake"
-            g.write_text(json.dumps(native))
+            g.write_bytes(original)
+            self.assertEqual(release,r.release_pair(reports,pin,[a,b],g,network,revision))
             with self.assertRaises(ValueError):r.release_pair(reports,pin,[a,a],g,network,revision)
             b.write_bytes(b"changed")
             with self.assertRaises(ValueError):r.release_pair(reports,pin,[a,b],g,network,revision)

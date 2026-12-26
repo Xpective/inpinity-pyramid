@@ -3,8 +3,11 @@ const MainnetReadiness=(()=>{
  const hash=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
  const workflows=["repository-checks","go-ci","sc-reference"];
  const ids=[...Array.from({length:6},(_,i)=>"F"+(i+1)),...Array.from({length:10},(_,i)=>"H"+(i+1))];
+ // Python block_evidence.digest uses ensure_ascii=True. Escape UTF-16
+ // code units separately, including surrogate pairs and DEL.
+ const ascii=x=>JSON.stringify(x).replace(/[\x7f-\uffff]/g,ch=>"\\u"+ch.charCodeAt(0).toString(16).padStart(4,"0"));
  function canonical(x){
-  if(x===null||typeof x==="boolean"||typeof x==="string")return JSON.stringify(x);
+  if(x===null||typeof x==="boolean"||typeof x==="string")return ascii(x);
   if(typeof x==="number"){if(!Number.isSafeInteger(x))throw Error("integer field");return JSON.stringify(x);}
   if(Array.isArray(x))return "["+x.map(canonical).join(",")+"]";
   return "{"+Object.keys(x).sort().map(k=>canonical(k)+":"+canonical(x[k])).join(",")+"}";

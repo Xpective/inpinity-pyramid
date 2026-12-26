@@ -1,6 +1,7 @@
 "use strict";
 const assert=require("node:assert/strict"),c=require("./mainnet-readiness.js"),crypto=require("node:crypto");
 const v=JSON.parse(require("node:fs").readFileSync(0,"utf8"));
+assert.equal(c.canonical({"ä":"später — ∞ 🚀\x7f"}),'{"\\u00e4":"sp\\u00e4ter \\u2014 \\u221e \\ud83d\\ude80\\u007f"}');
 const b=c.inspect(v);
 assert.equal(crypto.createHash("sha256").update(c.canonical(b)).digest("hex"),v.report_sha256);
 assert.equal(b.gate_count,94);
