@@ -524,7 +524,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  relocked,_:=captureCustody()
  relockHead:=checkReviewSend(t,reviewBank,view(),refundHead,relockTx,"citizen",lockMove,refunded.State.Bank,relocked.State.Bank)
  denyCitizen(32,orbit);checkCitizen(true,2);absent(orbitIntent)
- captureCustody();principalWindow.verify(t,a,owner,peer)
+ captureCustody();principalWindow.verify(t,a,owner,peer,beforeLock,lockPin)
  principalWindow.verifySources(t,a,view(),owner,cfg,claims.Store,relockHead,beforeLock,lockPin)
  // Restart with the new lock still immature. Neither the old mature
  // history nor two historical registrations grants a third launch.
@@ -532,7 +532,7 @@ func TestSignedNativeDraftFundingRecovery(t *testing.T){
  multiDB,e:=restoreImage(multiImage,sha256.Sum256(multiImage));require.NoError(t,e)
  a,claims,tokens,deposits=open(multiDB)
  require.EqualValues(t,32,a.LastBlockHeight());checkCitizen(true,2)
- principalWindow.verify(t,a,owner,peer)
+ principalWindow.verify(t,a,owner,peer,beforeLock,lockPin)
  principalWindow.verifySources(t,a,view(),owner,cfg,claims.Store,relockHead,beforeLock,lockPin)
  require.NoError(t,reviewBank.audit(view(),relockHead))
  require.Error(t,reviewBank.audit(view(),refundHead))

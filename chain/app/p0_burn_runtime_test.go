@@ -3,7 +3,11 @@
 package app
 
 import(
+ "context"
+ "crypto/sha256"
+ "encoding/hex"
  "encoding/json"
+ "strings"
  "math/rand"
  "testing"
  "time"
@@ -28,6 +32,7 @@ import(
  transfertypes "github.com/cosmos/ibc-go/v11/modules/apps/transfer/types"
  "github.com/stretchr/testify/require"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+ "github.com/xpective/inpinity-pyramid/chain/x/monetary/replay"
 )
 
 func TestP0NativeBurnRuntime(t *testing.T){
@@ -121,11 +126,48 @@ func TestP0NativeBurnRuntime(t *testing.T){
  deposits,err:=a.GovKeeper.GetDeposits(ctx,id);require.NoError(t,err);require.Empty(t,deposits)
  seq,err=gateway.Sequence(ctx);require.NoError(t,err);require.Equal(t,uint64(1),seq)
  audit,err:=k.AuditBurns(ctx,100);require.NoError(t,err);require.Equal(t,uint64(1),audit.PassportRecords)
+ // Exact owning key selected from the complete one-passport fixture.
+ // The actual ABCI proofs below are independently queried at H4/H5.
+ prefix:=[]byte("external-burn/v1/")
+ endPrefix:=append([]byte(nil),prefix...);endPrefix[len(endPrefix)-1]++
+ it:=ctx.KVStore(key).Iterator(prefix,endPrefix)
+ require.True(t,it.Valid());op:=strings.TrimPrefix(string(it.Key()),string(prefix))
+ it.Next();require.False(t,it.Valid());require.NoError(t,it.Close())
+ genesisHash:=sha256.Sum256(raw)
+ proofAt:=func()(replay.SourceCheckpoint,money.MonetaryStateProof,money.MonetaryStateValue){
+  t.Helper()
+  commit:=a.LastCommitID()
+  var root replay.Hash;require.Len(t,commit.Hash,32);copy(root[:],commit.Hash)
+  source:=replay.SourceCheckpoint{Chain:restoreChain,Genesis:genesisHash,AppHash:root,Height:commit.Version}
+  read:=func(store string,key []byte)money.MonetaryStateValue{
+   r,e:=a.Query(context.Background(),&abci.RequestQuery{Path:"/store/"+store+"/key",Data:key,Height:commit.Version,Prove:true})
+   require.NoError(t,e);require.Zero(t,r.Code,r.Log);require.Equal(t,commit.Version,r.Height)
+   return money.MonetaryStateValue{Key:r.Key,Value:r.Value,Proof:r.ProofOps}
+  }
+  lk,sk,rk,e:=money.NativeMonetaryProofKeysVersion(1);require.NoError(t,e)
+  return source,money.MonetaryStateProof{Ledger:read(key.Name(),lk),Supply:read(banktypes.StoreKey,sk),Rarity:read(banktypes.StoreKey,rk)},read(key.Name(),[]byte("external-burn/v1/"+op))
+ }
+ anchor,ledger,passport:=proofAt()
+ record,err:=replay.VerifyBurnSource(anchor,key.Name(),cfg,1,ledger,op,passport);require.NoError(t,err)
+ require.Equal(t,op,hex.EncodeToString(record.ID[:]))
+ booked,err:=money.VerifyBurnPassportMembership(anchor.AppHash[:],key.Name(),cfg,anchor.Height,1,ledger,op,passport)
+ require.NoError(t,err);require.Equal(t,p0Amount(t,"1"),booked.Amount);require.Equal(t,govtypes.ModuleName,booked.Kind)
+ wrong:=passport;wrong.Value=append([]byte(nil),passport.Value...);wrong.Value[0]^=1
+ _,err=replay.VerifyBurnSource(anchor,key.Name(),cfg,1,ledger,op,wrong);require.Error(t,err)
+ _,err=replay.VerifyBurnSource(anchor,key.Name(),cfg,2,ledger,op,passport);require.Error(t,err)
+ _,err=replay.VerifyBurnSource(anchor,key.Name(),cfg,1,ledger,strings.Repeat("a",64),passport);require.Error(t,err)
+ replayTree:=replay.New();require.NoError(t,replayTree.Add(record))
  // Retry after cancellation must not generate another burn.
  repeated:=step(5,sign(priv,govv1.NewMsgCancelProposal(id,owner.String())))
  require.Len(t,repeated,1);require.NotZero(t,repeated[0].Code)
  ctx=view();seq,err=gateway.Sequence(ctx);require.NoError(t,err);require.Equal(t,uint64(1),seq)
  preSlash,err:=k.VerifyBlockSettlement(ctx);require.NoError(t,err);require.Equal(t,after.ExternalBurned,preSlash.ExternalBurned)
+ later,laterLedger,laterPassport:=proofAt()
+ renewed,err:=replay.VerifyBurnSource(later,key.Name(),cfg,1,laterLedger,op,laterPassport);require.NoError(t,err)
+ require.Equal(t,record.ID,renewed.ID);require.NotEqual(t,record.Evidence,renewed.Evidence)
+ require.Error(t,replayTree.Add(renewed),"same burn at a later root is still a replay")
+ _,err=replay.VerifyBurnSource(later,key.Name(),cfg,1,ledger,op,passport);require.Error(t,err)
+ t.Log("Committed signed governance burn passport and historical monetary memberships verified; later root cannot reuse the operation ID")
  // Also test the actual runtime-injected staking keeper (not a manually
  // constructed replacement). No evidence authorization is asserted by
  // this direct privileged call, and its cache is deliberately discarded.

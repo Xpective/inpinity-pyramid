@@ -16,6 +16,7 @@ import (
 	"github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
 	"github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
 	money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+ "github.com/xpective/inpinity-pyramid/chain/x/monetary/replay"
 )
 
 // Keep the local commit anchors and account names separately. Query all
@@ -34,7 +35,7 @@ func (w *principalWindowFixture) capture(point monetary.NativeCheckpointReview, 
 	w.accounts = append(w.accounts, names)
 }
 
-func (w principalWindowFixture) verify(t *testing.T, a *App, owner, other sdk.AccAddress) {
+func (w principalWindowFixture) verify(t *testing.T, a *App, owner, other sdk.AccAddress, beforeLock monetary.NativeCheckpointReview, lockPin string) {
 	t.Helper()
 	require.Len(t, w.anchors, 8)
 	profile, history, binding, _, _, err := escrow.UniqueProofKeys(owner)
@@ -74,7 +75,7 @@ func (w principalWindowFixture) verify(t *testing.T, a *App, owner, other sdk.Ac
 	require.NotEmpty(t, cycles[6])
 	require.NotEqual(t, cycles[0], cycles[6])
 	require.Equal(t, cycles[6], cycles[7])
-	verifyPrincipalCycleSegments(t,owner,w.anchors,frames,cycles)
+	verifyPrincipalCycleSegments(t,owner,w.anchors,frames,cycles,beforeLock,lockPin)
 	require.Error(t, money.VerifyPrincipalWindow(other, w.anchors, frames))
 	require.Error(t, money.VerifyPrincipalWindow(owner, w.anchors, frames[:7]))
 	skipped := append([]money.PrincipalAnchor(nil), w.anchors...)
@@ -99,7 +100,7 @@ func (w principalWindowFixture) verify(t *testing.T, a *App, owner, other sdk.Ac
 // proof window, not a local segment re-anchor. New journal openings use
 // their own IDs; the independently verified history identifies which
 // keeper occurrence they represent. No production authorization.
-func verifyPrincipalCycleSegments(t *testing.T, owner sdk.AccAddress, anchors []money.PrincipalAnchor, frames []money.PrincipalEvidence, keeperCycles []string) {
+func verifyPrincipalCycleSegments(t *testing.T, owner sdk.AccAddress, anchors []money.PrincipalAnchor, frames []money.PrincipalEvidence, keeperCycles []string, beforeLock monetary.NativeCheckpointReview, lockPin string) {
 	t.Helper()
 	who := hex.EncodeToString(owner)
 	claim := monetary.NativeCustodyClaim{ID:"citizen/"+who,Module:"citizen",Owner:who,Custody:hex.EncodeToString(escrow.NativeVault(owner)),Units:lock.NativeDepositUnits}
@@ -113,7 +114,21 @@ func verifyPrincipalCycleSegments(t *testing.T, owner sdk.AccAddress, anchors []
 		require.NoError(t,monetary.VerifyNativeCheckpoint(points[i],a.Identity,a.Pin))
 	}
 	dir:=t.TempDir();require.NoError(t,os.Chmod(dir,0700))
-	seed:=map[string]string{claim.ID:keeperCycles[0]}
+	// H24 was independently captured with complete bank memberships
+ // before the signed H25 lock. Rebuild its real opening link; do not
+ // substitute the keeper cycle for the journal opening occurrence.
+ require.Empty(t,beforeLock.State.Claims)
+ require.NoError(t,monetary.VerifyNativeCheckpoint(beforeLock,beforeLock.BankIdentity,lockPin))
+ openingCycle,err:=monetary.NativeClaimCycleID(lockPin,1,claim);require.NoError(t,err)
+ openingEntry:=monetary.NativeInvariantEntry{Sequence:1,Previous:lockPin,Supply:points[0].State.Bank.Supply,
+  Transfers:[]monetary.EVMNativeTransfer{{From:claim.Owner,To:claim.Custody,Amount:claim.Units}},
+  Observed:map[string]string{claim.Owner:points[0].State.Bank.Balances[claim.Owner],claim.Custody:points[0].State.Bank.Balances[claim.Custody]},
+  Claim:&monetary.NativeInvariantClaimChange{Kind:"fund",Claim:claim,Units:claim.Units,Cycle:openingCycle}}
+ firstLink,firstPin,err:=monetary.ReviewNativeClaimOpeningLink(beforeLock,points[0],lockPin,anchors[0].Pin,openingEntry,nil,keeperCycles[0]);require.NoError(t,err)
+ require.NoError(t,monetary.VerifyNativeClaimOpeningLink(beforeLock,points[0],lockPin,anchors[0].Pin,openingEntry,nil,keeperCycles[0],firstPin,firstLink))
+ seed:=map[string]string{claim.ID:openingCycle}
+ var closedPair [2]replay.Record
+ closedCount:=0
 	active:=seed
 	var segments []monetary.NativeSegmentAnchor
 	for i:=1;i<len(points);i++ {
@@ -138,6 +153,22 @@ func verifyPrincipalCycleSegments(t *testing.T, owner sdk.AccAddress, anchors []
 				Claim:&monetary.NativeInvariantClaimChange{Kind:kind,Claim:claim,Units:claim.Units,Cycle:cycle}}
 			var err error;head,err=monetary.NativeInvariantEntryPin(entry);require.NoError(t,err)
 			j.Entries=[]monetary.NativeInvariantEntry{entry}
+   if kind=="settle"{
+    // The pinned opening is retained unchanged through H28, including
+    // the signed refund+launch transaction which rolled back.
+    reg:=monetary.NativeEconomicRegistryReview{CheckpointPin:startPin,Links:map[string]monetary.NativeClaimOccurrenceLink{claim.ID:firstLink}}
+    keeperIDs:=map[string]string{claim.ID:keeperCycles[i-1]}
+    regPin,e:=monetary.NativeEconomicRegistryPin(reg,before,startPin,keeperIDs,active);require.NoError(t,e)
+    closedPair,e=replay.VerifyClosureSource(before,after,startPin,endPin,reg,regPin,keeperIDs,active,entry);require.NoError(t,e)
+    require.Equal(t,keeperCycles[0],hex.EncodeToString(closedPair[0].ID[:]))
+    require.Equal(t,openingCycle,hex.EncodeToString(closedPair[1].ID[:]))
+    require.Equal(t,closedPair[0].Evidence,closedPair[1].Evidence)
+    stale:=map[string]string{claim.ID:keeperCycles[len(keeperCycles)-1]}
+    _,e=replay.VerifyClosureSource(before,after,startPin,endPin,reg,regPin,stale,active,entry);require.Error(t,e)
+    partial:=entry;change:=*entry.Claim;change.Units="1";partial.Claim=&change
+    _,e=replay.VerifyClosureSource(before,after,startPin,endPin,reg,regPin,keeperIDs,active,partial);require.Error(t,e)
+    closedCount++
+   }
 			if kind=="fund"{
 				link,pin,err:=monetary.ReviewNativeClaimOpeningLink(before,after,startPin,endPin,entry,active,keeperCycles[i]);require.NoError(t,err)
 				require.Equal(t,keeperCycles[i],link.KeeperCycle);require.Equal(t,cycle,link.JournalCycle)
@@ -168,5 +199,8 @@ func verifyPrincipalCycleSegments(t *testing.T, owner sdk.AccAddress, anchors []
 	wrongSeed:=map[string]string{claim.ID:keeperCycles[last]}
 	index,cycles,err=monetary.RecoverNativeInvariantSegmentsWithCycles(segments,points[1:],anchors[0].Pin,anchors[last].Pin,wrongSeed)
 	require.Error(t,err);require.Nil(t,index);require.Nil(t,cycles)
-	t.Log("Proof-derived Citizen opening retained through seven committed journal segments; stale opening seed rejected")
+	require.Equal(t,1,closedCount)
+ require.NotEqual(t,keeperCycles[last],hex.EncodeToString(closedPair[0].ID[:]))
+ reviewClosedCitizenCompact(t,closedPair)
+ t.Log("Proof-derived Citizen opening retained through seven committed journal segments; actual full closure admitted, later relock distinct")
 }

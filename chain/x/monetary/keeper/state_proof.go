@@ -47,10 +47,18 @@ func VerifyNativeMonetaryMemberships(root []byte,c Config,height int64,p Monetar
 }
 
 func VerifyNativeMonetaryMembershipsVersion(root []byte,c Config,height int64,version uint64,p MonetaryStateProof)(BlockSettlement,error){
+ return verifyNativeMonetaryMembershipsAtStore(root,ModuleName,c,height,version,p)
+}
+
+// The host selects an exact mounted monetary store. Ordinary native
+// verification above remains fixed to ModuleName; isolated SDK fixtures
+// may have a different mounted key. No proof chooses its own store.
+func verifyNativeMonetaryMembershipsAtStore(root []byte,store string,c Config,height int64,version uint64,p MonetaryStateProof)(BlockSettlement,error){
+ if len(store)==0||len(store)>128{return BlockSettlement{},fmt.Errorf("monetary proof store")}
  var out BlockSettlement
  if c.ChainID==""||c.Denom!="uinpi"||c.Root!=GenesisRoot||c.StartHeight!=2||height<2{return out,fmt.Errorf("native proof identity")}
  lk,sk,rk,err:=NativeMonetaryProofKeysVersion(version);if err!=nil{return out,err}
- if err=monetaryMembership(root,ModuleName,lk,p.Ledger,4096);err!=nil{return out,err}
+ if err=monetaryMembership(root,store,lk,p.Ledger,4096);err!=nil{return out,err}
  if err=monetaryMembership(root,banktypes.StoreKey,sk,p.Supply,1024);err!=nil{return out,err}
  if err=monetaryMembership(root,banktypes.StoreKey,rk,p.Rarity,1024);err!=nil{return out,err}
  var s State

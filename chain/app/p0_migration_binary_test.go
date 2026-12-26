@@ -3,6 +3,7 @@
 package app
 
 import (
+ "context"
  "crypto/sha256"
  "encoding/binary"
  "encoding/hex"
@@ -32,6 +33,7 @@ import (
  "github.com/ethereum/go-ethereum/crypto"
  "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+ "github.com/xpective/inpinity-pyramid/chain/x/monetary/replay"
  "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"
  "github.com/xpective/inpinity-pyramid/chain/x/pyramid/rarity"
 )
@@ -55,7 +57,8 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
  receipts:=storetypes.NewKVStoreKey("p0_receipt_fixture")
  evmStore:=storetypes.NewKVStoreKey("evm_contract_candidate_fixture")
  executableStore:=storetypes.NewKVStoreKey("evm_upgrade_execution_fixture")
- a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:filepath.Join(dir,"home"),"p0-monetary-key":key},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key,receipts,evmStore);if migrationExecutableEnabled{b.MountStores(executableStore)}})
+ replayStore:=storetypes.NewKVStoreKey("economic_replay_migration_fixture")
+ a:=New(log.NewNopLogger(),db,true,simtestutil.AppOptionsMap{flags.FlagHome:filepath.Join(dir,"home"),"p0-monetary-key":key},baseapp.SetChainID(restoreChain),func(b *baseapp.BaseApp){b.MountStores(key,receipts,evmStore,replayStore);if migrationExecutableEnabled{b.MountStores(executableStore)}})
  k,err:=money.New(key,a.BankKeeper,money.Config{ChainID:restoreChain,Denom:p0Denom,Root:money.GenesisRoot,StartHeight:2});require.NoError(t,err)
  start:=time.Unix(1700000000,0).UTC()
  view:=func()sdk.Context{return a.NewUncachedContext(false,cmtproto.Header{ChainID:restoreChain,Height:a.LastBlockHeight(),Time:start.Add(time.Duration(a.LastBlockHeight())*time.Second)})}
@@ -73,6 +76,8 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   OtherRowsSHA256 string
   EVMRowsSHA256 string
   EVMLiveSHA256 string
+  ReplayRoot string
+  ReplayCount uint64
  }
  capture:=func(valHash []byte)snapshot{
   t.Helper();ctx:=view()
@@ -87,7 +92,8 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   v,err:=a.UpgradeKeeper.GetModuleVersionMap(ctx);require.NoError(t,err)
   fund,err:=k.RarityFund(ctx,1);require.NoError(t,err)
   pyramid,err:=a.PyramidKeeper.ReadSlotSnapshot(ctx);require.NoError(t,err)
-  return snapshot{hex.EncodeToString(a.LastCommitID().Hash),pin,hex.EncodeToString(pyramid.Root[:]),hex.EncodeToString(valHash),a.LastBlockHeight(),s,v,fund,hex.EncodeToString(sum[:]),reviewMigrationEVMRows(t,ctx,evmStore),reviewExecutableMigrationEVM(t,a,ctx,executableStore)}
+  root,count:=reviewMigrationCompact(t,a,ctx,replayStore)
+  return snapshot{hex.EncodeToString(a.LastCommitID().Hash),pin,hex.EncodeToString(pyramid.Root[:]),hex.EncodeToString(valHash),a.LastBlockHeight(),s,v,fund,hex.EncodeToString(sum[:]),reviewMigrationEVMRows(t,ctx,evmStore),reviewExecutableMigrationEVM(t,a,ctx,executableStore),hex.EncodeToString(root[:]),count}
  }
  save:=func(name string,s snapshot){
   raw,err:=json.Marshal(s);require.NoError(t,err);require.NoError(t,os.WriteFile(filepath.Join(dir,name),raw,0600))
@@ -126,6 +132,7 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   require.NoError(t,a.UpgradeKeeper.SetModuleVersionMap(ctx,versions))
   require.NoError(t,a.UpgradeKeeper.ScheduleUpgrade(ctx,upgradetypes.Plan{Name:migrationBinaryPlan,Height:migrationBinaryHeight}))
   seedMigrationEVMRows(t,ctx,evmStore)
+  seedMigrationCompact(t,ctx,replayStore)
   prepareExecutableMigrationEVM(t,a,ctx,executableStore,owner)
   step(4,vals.Hash())
   pre:=capture(vals.Hash());require.Equal(t,int64(4),pre.Height);require.Equal(t,money.GenesisRoot,pre.GenesisRoot)
@@ -143,6 +150,7 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   require.Equal(t,pre.GenesisRoot,post.GenesisRoot);require.Equal(t,pre.Fund,post.Fund)
   require.Equal(t,pre.OtherRowsSHA256,post.OtherRowsSHA256)
   require.Equal(t,pre.EVMRowsSHA256,post.EVMRowsSHA256)
+  require.Equal(t,pre.ReplayRoot,post.ReplayRoot);require.Equal(t,pre.ReplayCount,post.ReplayCount)
   require.Equal(t,pre.EVMLiveSHA256,post.EVMLiveSHA256)
   require.Equal(t,pre.Settlement.Ordinal+1,post.Settlement.Ordinal)
   require.Equal(t,pre.Settlement.Gross.Add(p0Amount(t,"100")),post.Settlement.Gross)
@@ -159,6 +167,7 @@ func TestP0MigrationBinaryBoundary(t *testing.T){
   step(migrationBinaryHeight+1,valHash)
   final:=capture(valHash);require.Equal(t,post.GenesisRoot,final.GenesisRoot);require.Equal(t,post.Fund,final.Fund)
   require.Equal(t,post.EVMRowsSHA256,final.EVMRowsSHA256)
+  require.Equal(t,post.ReplayRoot,final.ReplayRoot);require.Equal(t,post.ReplayCount,final.ReplayCount)
   if migrationExecutableEnabled{require.NotEqual(t,post.EVMLiveSHA256,final.EVMLiveSHA256)}else{require.Equal(t,post.EVMLiveSHA256,final.EVMLiveSHA256)}
   require.Equal(t,post.OtherRowsSHA256,final.OtherRowsSHA256);require.Equal(t,post.Versions,final.Versions)
   require.Equal(t,post.Settlement.Net.Add(p0Amount(t,"90")),final.Settlement.Net)
@@ -215,4 +224,58 @@ func reviewMigrationEVMRows(t *testing.T,ctx sdk.Context,key *storetypes.KVStore
  }
  require.Equal(t,5,count)
  return hex.EncodeToString(h.Sum(nil))
+}
+
+
+// Synthetic historical identities for the actual two-binary scheduled SDK
+// migration. The separate signed source fixtures verify real payment and
+// burn evidence; these records test persistence, not source authorization.
+func migrationCompactRoster()[]replay.Record{
+ kinds:=[]string{"burn","creator-funding","claim-keeper-close","claim-journal-close"}
+ records:=make([]replay.Record,0,len(kinds))
+ for _,kind:=range kinds{
+  evidence:=sha256.Sum256([]byte("inpinity.migration.fixture/evidence/"+kind))
+  if strings.HasPrefix(kind,"claim-"){evidence=sha256.Sum256([]byte("inpinity.migration.fixture/closure-pair"))}
+  records=append(records,replay.Record{Kind:kind,ID:sha256.Sum256([]byte("inpinity.migration.fixture/identity/"+kind)),Evidence:evidence})
+ }
+ return records
+}
+func seedMigrationCompact(t *testing.T,ctx sdk.Context,key *storetypes.KVStoreKey){
+ t.Helper()
+ cache,write:=ctx.CacheContext()
+ require.NoError(t,replay.InitCompactStore(cache.KVStore(key)))
+ root,n:=replay.EmptyRoot(),uint64(0)
+ for _,record:=range migrationCompactRoster(){var err error;root,n,err=replay.StageCompactInsert(cache.KVStore(key),root,n,record);require.NoError(t,err)}
+ require.EqualValues(t,4,n);write()
+}
+func reviewMigrationCompact(t *testing.T,a *App,ctx sdk.Context,key *storetypes.KVStoreKey)(replay.Hash,uint64){
+ t.Helper()
+ roster:=migrationCompactRoster();reference,err:=replay.BuildCompactArchive(roster);require.NoError(t,err)
+ root,count,err:=replay.CompactStoreRoot(ctx.KVStore(key));require.NoError(t,err)
+ require.Equal(t,reference.Root(),root);require.EqualValues(t,len(roster),count)
+ visit:=func(f func([]byte,[]byte)error)error{
+  it:=ctx.KVStore(key).Iterator(nil,nil);defer it.Close()
+  for ;it.Valid();it.Next(){if err:=f(it.Key(),it.Value());err!=nil{return err}}
+  return nil
+ }
+ require.NoError(t,replay.ReviewCompactStore(ctx.KVStore(key),root,roster,visit))
+ commit:=a.LastCommitID();require.Equal(t,ctx.BlockHeight(),commit.Version)
+ proofKey:=replay.CompactRootProofKey()
+ response,err:=a.Query(context.Background(),&abci.RequestQuery{Path:"/store/"+key.Name()+"/key",Data:proofKey,Height:commit.Version,Prove:true})
+ require.NoError(t,err);require.Zero(t,response.Code,response.Log);require.Equal(t,commit.Version,response.Height)
+ row:=money.MonetaryStateValue{Key:response.Key,Value:response.Value,Proof:response.ProofOps}
+ require.NoError(t,replay.VerifyCompactRootMembership(commit.Hash,key.Name(),root,count,row))
+ require.Error(t,replay.VerifyCompactRootMembership(commit.Hash,key.Name(),root,count+1,row))
+ stale:=root;stale[0]^=1
+ require.Error(t,replay.VerifyCompactRootMembership(commit.Hash,key.Name(),stale,count,row))
+ wrongStore:="wrong_replay_fixture"
+ require.Error(t,replay.VerifyCompactRootMembership(commit.Hash,wrongStore,root,count,row))
+ for _,record:=range roster{
+  proof,err:=replay.CompactStoreProof(ctx.KVStore(key),root,record);require.NoError(t,err);require.True(t,replay.Verify(root,record,proof))
+  record.Evidence[0]^=1
+  child,_:=ctx.CacheContext()
+  _,_,err=replay.StageCompactInsert(child.KVStore(key),root,count,record);require.Error(t,err)
+ }
+ require.NoError(t,replay.ReviewCompactStore(ctx.KVStore(key),root,roster,visit))
+ return root,count
 }

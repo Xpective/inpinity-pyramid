@@ -229,3 +229,6 @@ brach zuvor an der zu strengen Modulgleichheit ab. Neue CI ausstehend.
 
 
 > **26.12.2026 — Authenticated Creator admission:** compact successor rebased onto exact validator distribution repair; signed source proof and four IAVL recovery acceptance authored. SDK CI and actual network drill pending. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--rebased-compact-replay-acceptance-and-authenticated-creator-source).
+
+
+> **26.12.2026 — Eternal economic consensus candidate:** compact replay core published; burn membership, actual Citizen closure and committed-head SDK migration tests prepared. Local 20 tests passed; new SDK/Comet acceptance pending. No gate/score promotion. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--authenticated-burn-memory-full-citizen-closure-and-committed-replay-migration).

@@ -123,8 +123,12 @@ func compactHead(s KV) (compactRef, uint64, Hash, error) {
 	if s == nil {
 		return r, 0, Hash{}, errors.New("nil compact store")
 	}
-	b := s.Get(compactRootKey)
-	if len(b) != 8 && len(b) != 8+compactRefSize {
+	return decodeCompactHead(s.Get(compactRootKey))
+}
+
+func decodeCompactHead(b []byte) (compactRef, uint64, Hash, error) {
+ var r compactRef
+ if len(b) != 8 && len(b) != 8+compactRefSize {
 		return r, 0, Hash{}, errors.New("compact head framing")
 	}
 	n := binary.BigEndian.Uint64(b)
