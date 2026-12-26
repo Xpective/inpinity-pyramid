@@ -165,7 +165,9 @@ func (v *jointVaultFixture) paymentBlock(t *testing.T, a *App, ctx sdk.Context, 
 	}
 	after := view(a)
 	require.Equal(t, seq+1, a.AuthKeeper.GetAccount(after, v.account).GetSequence())
-	require.Equal(t, sponsorBefore.Sub(fee.MulRaw(2)), a.BankKeeper.GetBalance(after, v.sponsor, "uinpi").Amount)
+	sponsorAfter := a.BankKeeper.GetBalance(after, v.sponsor, "uinpi").Amount
+	require.Equal(t, sponsorBefore.Sub(fee.MulRaw(2)).String(), sponsorAfter.String())
+	t.Logf("signed vault H%d: sequence=%d, sponsor debit=%s, remaining sponsor funds=%s", height, seq+1, sponsorBefore.Sub(sponsorAfter), sponsorAfter)
 	return results[0]
 }
 
