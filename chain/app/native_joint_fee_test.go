@@ -28,6 +28,7 @@ type jointFeeReceipt struct {
 }
 
 type jointFeeAudit struct {
+	flow jointFlowAudit
 	before sdkmath.Int
 	signers map[string]string
 	expected map[int64][]jointFeeReceipt
@@ -114,6 +115,7 @@ func (f *jointFeeAudit) check(t *testing.T, a *App, ctx sdk.Context, genesis str
 		f.prove(t, a, h)
 	}
 	id, bank, _ := provenFixtureInventory(t, a, ctx, genesis)
+	f.flow.check(t, a, ctx, bank.Balances, f.expected[h])
 	collector := authtypes.NewModuleAddress(authtypes.FeeCollectorName)
 	distribution := authtypes.NewModuleAddress(distrtypes.ModuleName)
 	balance := func(addr sdk.AccAddress) string {

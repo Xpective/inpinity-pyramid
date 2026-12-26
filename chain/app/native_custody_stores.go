@@ -54,6 +54,7 @@ func (a *App) installNativeCustodyStores() error {
 			return fmt.Errorf("register native custody store %s: %w", k.Name(), err)
 		}
 	}
+	a.BankKeeper.AppendSendRestriction(stores.observeFlow)
 	a.nativeCustody = stores
 	return nil
 }

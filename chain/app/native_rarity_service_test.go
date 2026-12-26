@@ -188,6 +188,10 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   result,err:=a.FinalizeBlock(req);require.NoError(t,err)
   _,err=a.Commit();require.NoError(t,err)
   require.Len(t,result.TxResults,len(txs))
+  if joint && h == 108 {
+   _,baseline,_:=provenFixtureInventory(t,a,view(a),pin)
+   fees.flow.check(t,a,view(a),baseline.Balances,nil)
+  }
   if joint && h >= 109 { fees.check(t,a,view(a),pin,fee,txs,result.TxResults,result.Events) }
   if joint { movements.recordResults(h,txs,result.TxResults) }
   return result.TxResults

@@ -1,0 +1,147 @@
+package app
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"math/big"
+
+	sdk "github.com/cosmos/cosmos-sdk/types"
+	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+
+	"github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
+	money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+)
+
+// A bounded diagnostic window in the existing private movement store.
+// The absolute sequence detects overwritten slots. A monitor must consume
+// the interval before wraparound. This is not a permanent archive.
+const nativeFlowWindow = 256
+const nativeFlowHead = "bank-flow/head"
+
+type nativeFlowRow struct {
+	Sequence uint64
+	Height int64
+	From, To, Units, Tx string
+}
+
+func nativeFlowKey(seq uint64) []byte {
+	return []byte(fmt.Sprintf("bank-flow/row/%03d", seq%nativeFlowWindow))
+}
+
+func nativeFlowCursor(raw []byte) (uint64, error) {
+	if len(raw) != 8 {
+		return 0, fmt.Errorf("invalid bank flow cursor")
+	}
+	return binary.BigEndian.Uint64(raw), nil
+}
+
+// Share the SDK cache of each send, including ante fees and module sends.
+// Failed delivery rolls back message writes independently of ante writes.
+func (s *nativeCustodyStores) observeFlow(call context.Context, from, to sdk.AccAddress, coins sdk.Coins) (sdk.AccAddress, error) {
+	n := coins.AmountOf(lock.NativeDenom)
+	if !n.IsPositive() {
+		return to, nil
+	}
+	ctx := sdk.UnwrapSDKContext(call)
+	store := ctx.KVStore(s.movements)
+	var seq uint64
+	if raw := store.Get([]byte(nativeFlowHead)); raw != nil {
+		var err error
+		seq, err = nativeFlowCursor(raw)
+		if err != nil || seq == ^uint64(0) {
+			return nil, fmt.Errorf("invalid bank flow sequence")
+		}
+	}
+	seq++
+	row := nativeFlowRow{Sequence: seq, Height: ctx.BlockHeight(), From: hex.EncodeToString(from),
+		To: hex.EncodeToString(to), Units: n.String()}
+	if tx := ctx.TxBytes(); len(tx) > 0 {
+		hash := sha256.Sum256(tx)
+		row.Tx = hex.EncodeToString(hash[:])
+	}
+	raw, err := json.Marshal(row)
+	if err != nil || len(raw) > 2048 {
+		return nil, fmt.Errorf("invalid bank flow row")
+	}
+	store.Set(nativeFlowKey(seq), raw)
+	store.Set([]byte(nativeFlowHead), binary.BigEndian.AppendUint64(nil, seq))
+	return to, nil
+}
+
+// Compare complete proven inventories at adjacent commits. Mint and
+// regular burn bypass sends and are independently checked by Monetary.
+// External burns need their own source attribution, so reject them here.
+// Matching net deltas cannot rule out compensating unobserved writes.
+func reconcileNativeFlow(before, after money.BlockSettlement, old, current map[string]string,
+	start, end uint64, rows []nativeFlowRow) error {
+	if after.Height != before.Height+1 || after.Ordinal != before.Ordinal+1 ||
+		end < start || end-start > nativeFlowWindow || end-start != uint64(len(rows)) {
+		return fmt.Errorf("incomplete bank flow window")
+	}
+	if !before.ExternalBurned.Equal(after.ExternalBurned) || after.Gross.LT(before.Gross) ||
+		after.RegularBurned.LT(before.RegularBurned) {
+		return fmt.Errorf("unsupported bank flow issuance transition")
+	}
+	net := new(big.Int).Sub(after.Gross.BigInt(), before.Gross.BigInt())
+	net.Sub(net, new(big.Int).Sub(after.RegularBurned.BigInt(), before.RegularBurned.BigInt()))
+	if net.Cmp(new(big.Int).Sub(after.ActualSupply.BigInt(), before.ActualSupply.BigInt())) != 0 {
+		return fmt.Errorf("bank flow supply mismatch")
+	}
+	delta := make(map[string]*big.Int)
+	account := func(addr string) *big.Int {
+		if delta[addr] == nil {
+			delta[addr] = new(big.Int)
+		}
+		return delta[addr]
+	}
+	amount := func(raw string) (*big.Int, error) {
+		if len(raw) == 0 || len(raw) > 78 {
+			return nil, fmt.Errorf("bank flow amount length")
+		}
+		n, ok := new(big.Int).SetString(raw, 10)
+		if !ok || n.Sign() <= 0 || n.String() != raw {
+			return nil, fmt.Errorf("bank flow amount")
+		}
+		return n, nil
+	}
+	for addr, raw := range old {
+		n, err := amount(raw)
+		if err != nil {
+			return err
+		}
+		account(addr).Set(n)
+	}
+	module := account(hex.EncodeToString(authtypes.NewModuleAddress(money.ModuleName)))
+	module.Add(module, net)
+	for i, row := range rows {
+		if row.Sequence != start+uint64(i)+1 || row.Height < before.Height || row.Height > after.Height ||
+			(row.Height != after.Height && row.Tx != "") || row.From == "" || row.To == "" {
+			return fmt.Errorf("bank flow position")
+		}
+		n, err := amount(row.Units)
+		if err != nil {
+			return err
+		}
+		src, dst := account(row.From), account(row.To)
+		src.Sub(src, n)
+		dst.Add(dst, n)
+	}
+	for addr, raw := range current {
+		n, err := amount(raw)
+		if err != nil {
+			return err
+		}
+		v := account(addr)
+		v.Sub(v, n)
+	}
+	for addr, v := range delta {
+		if v.Sign() != 0 {
+			return fmt.Errorf("bank flow balance mismatch at H%d for %s", after.Height, addr)
+		}
+	}
+	return nil
+}
