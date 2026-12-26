@@ -5,6 +5,7 @@ package app
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -15,7 +16,10 @@ import (
 	abci "github.com/cometbft/cometbft/abci/types"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
+	"github.com/cosmos/cosmos-sdk/crypto/keys/secp256k1"
 	sdk "github.com/cosmos/cosmos-sdk/types"
+	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 	"github.com/stretchr/testify/require"
 	"github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
 	money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
@@ -25,23 +29,26 @@ const vaultReviewStore = "vault-deposit-review"
 
 type jointVaultFixture struct {
 	key *storetypes.KVStoreKey
-	account, depositor sdk.AccAddress
+	account, depositor, sponsor sdk.AccAddress
+	vaultKey, depositKey, sponsorKey *secp256k1.PrivKey
+	firstPayment []byte
 	deposit monetary.NativeCustodyClaim
 	opening string
 	returns []monetary.NativeVaultWithdrawal
 }
 
 func newJointVaultFixture() jointVaultFixture {
-	account := nativeFixtureAddress("joint-vault-principal")
-	depositor := nativeFixtureAddress("joint-vault-depositor")
+	vaultKey, depositKey, sponsorKey := secp256k1.GenPrivKey(), secp256k1.GenPrivKey(), secp256k1.GenPrivKey()
+	account := sdk.AccAddress(vaultKey.PubKey().Address())
+	depositor := sdk.AccAddress(depositKey.PubKey().Address())
 	owner := hex.EncodeToString(depositor)
 	return jointVaultFixture{
-		account: account, depositor: depositor,
+		account: account, depositor: depositor, sponsor: sdk.AccAddress(sponsorKey.PubKey().Address()),
+		vaultKey: vaultKey, depositKey: depositKey, sponsorKey: sponsorKey,
 		deposit: monetary.NativeCustodyClaim{ID: "vault/joint", Module: "vault", Owner: owner, Custody: hex.EncodeToString(account), Units: "11"},
-		opening: strings.Repeat("a", 64),
 		returns: []monetary.NativeVaultWithdrawal{
-			{Pin: strings.Repeat("b", 64), Recipient: owner, Units: "4"},
-			{Pin: strings.Repeat("c", 64), Recipient: owner, Units: "7"},
+			{Recipient: owner, Units: "4"},
+			{Recipient: owner, Units: "7"},
 		},
 	}
 }
@@ -52,47 +59,114 @@ func (v jointVaultFixture) journal(count int) ([]byte, error) {
 	return json.Marshal(jointVaultJournal{Deposit: v.deposit, Opening: v.opening, Withdrawals: v.returns[:count]})
 }
 
-// A private SDK cache owns both movements and journal writes. The initial
-// deposit is funded with existing test coins. No public payout handler.
-func (v jointVaultFixture) stage(t *testing.T, a *App, ctx sdk.Context, payer sdk.AccAddress, count int, publish bool) {
+func vaultTxPin(raw []byte) string {
+	digest := sha256.Sum256(raw)
+	return hex.EncodeToString(digest[:])
+}
+
+func vaultCoins(n sdkmath.Int) sdk.Coins {
+	return sdk.NewCoins(sdk.NewCoin("uinpi", n))
+}
+
+// This restriction is installed only in the disposable signed fixture.
+// The bank executes MsgSend and this write in the same SDK message cache.
+// It is not a public withdrawal policy or a module account signer.
+func (v *jointVaultFixture) install(a *App, fee sdkmath.Int) {
+	a.BankKeeper.AppendSendRestriction(func(c context.Context, from, to sdk.AccAddress, amount sdk.Coins) (sdk.AccAddress, error) {
+		if !from.Equals(v.account) && !to.Equals(v.account) {
+			return to, nil
+		}
+		if amount.String() == fee.String()+"uinpi" && ((from.Equals(v.sponsor) && to.Equals(v.account)) ||
+			(from.Equals(v.account) && to.Equals(authtypes.NewModuleAddress(authtypes.FeeCollectorName)))) {
+			return to, nil
+		}
+		ctx := sdk.UnwrapSDKContext(c)
+		if len(ctx.TxBytes()) == 0 {
+			return nil, fmt.Errorf("vault requires signed fixture transaction")
+		}
+		store := ctx.KVStore(v.key)
+		key := []byte("journal")
+		count := 0
+		pin := vaultTxPin(ctx.TxBytes())
+		switch {
+		case from.Equals(v.depositor) && to.Equals(v.account):
+			if store.Has(key) || pin != v.opening || amount.String() != "11uinpi" {
+				return nil, fmt.Errorf("vault opening mismatch")
+			}
+		case from.Equals(v.account) && to.Equals(v.depositor):
+			var prior jointVaultJournal
+			if err := json.Unmarshal(store.Get(key), &prior); err != nil {
+				return nil, err
+			}
+			count = len(prior.Withdrawals) + 1
+			if count > len(v.returns) {
+				return nil, fmt.Errorf("vault already closed")
+			}
+			expected, err := v.journal(count-1)
+			if err != nil || !bytes.Equal(expected, store.Get(key)) {
+				return nil, fmt.Errorf("vault prior journal mismatch")
+			}
+			w := v.returns[count-1]
+			if pin != w.Pin || amount.String() != w.Units+"uinpi" {
+				return nil, fmt.Errorf("vault payment mismatch")
+			}
+		default:
+			return nil, fmt.Errorf("unexpected vault movement")
+		}
+		raw, err := v.journal(count)
+		if err != nil {
+			return nil, err
+		}
+		store.Set(key, raw)
+		if ctx.BlockHeight() == 114 {
+			return nil, fmt.Errorf("fixture rollback after vault journal write")
+		}
+		return to, nil
+	})
+}
+
+// The sponsor transfers exactly the upcoming fee. Its own transaction
+// also pays a fee. The vault principal therefore never subsidizes gas.
+func (v *jointVaultFixture) paymentBlock(t *testing.T, a *App, ctx sdk.Context, height int64,
+	fee sdkmath.Int, rarity []byte, sign func(*App, *secp256k1.PrivKey, sdk.Msg) []byte,
+	step func(*App, int64, ...[]byte) []*abci.ExecTxResult, view func(*App) sdk.Context) *abci.ExecTxResult {
 	t.Helper()
-	cache, commit := ctx.CacheContext()
-	key := []byte("journal")
-	store := cache.KVStore(v.key)
-	send := func(from, to sdk.AccAddress, units int64) {
-		require.NoError(t, a.BankKeeper.SendCoins(cache, from, to, sdk.NewCoins(sdk.NewCoin("uinpi", sdkmath.NewInt(units)))))
+	sponsorBefore := a.BankKeeper.GetBalance(ctx, v.sponsor, "uinpi").Amount
+	seq := a.AuthKeeper.GetAccount(ctx, v.account).GetSequence()
+	fund := sign(a, v.sponsorKey, banktypes.NewMsgSend(v.sponsor, v.account, vaultCoins(fee)))
+	index := 1
+	if height == 113 {
+		index = 0
 	}
-	balance := func(c sdk.Context, addr sdk.AccAddress) string {
-		return a.BankKeeper.GetBalance(c, addr, "uinpi").Amount.String()
+	n, ok := sdkmath.NewIntFromString(v.returns[index].Units)
+	require.True(t, ok)
+	raw := sign(a, v.vaultKey, banktypes.NewMsgSend(v.account, v.depositor, vaultCoins(n)))
+	v.returns[index].Pin = vaultTxPin(raw)
+	txs := [][]byte{rarity, fund}
+	if height == 113 {
+		v.firstPayment = bytes.Clone(raw)
 	}
-	if count == 0 {
-		require.False(t, store.Has(key))
-		send(payer, v.depositor, 11)
-		send(v.depositor, v.account, 11)
+	if height == 115 {
+		// Replay the original signed bytes while the vault can still pay.
+		txs = append(txs, v.firstPayment)
+	}
+	results := step(a, height, append(txs, raw)...)
+	require.Zero(t, results[1].Code, results[1].Log)
+	if height == 115 {
+		require.NotZero(t, results[2].Code)
+		require.Contains(t, results[2].Log, "sequence")
+	}
+	payment := results[len(results)-1]
+	if height == 114 {
+		require.NotZero(t, payment.Code)
+		require.Contains(t, payment.Log, "fixture rollback after vault journal write")
 	} else {
-		prior, err := v.journal(count-1)
-		require.NoError(t, err)
-		require.Equal(t, prior, store.Get(key))
-		n, ok := sdkmath.NewIntFromString(v.returns[count-1].Units)
-		require.True(t, ok)
-		send(v.account, v.depositor, n.Int64())
+		require.Zero(t, payment.Code, payment.Log)
 	}
-	_, err := monetary.ReplayNativeVaultDeposit(v.deposit, v.opening, balance(cache, v.account), v.returns[:count])
-	require.NoError(t, err)
-	raw, err := v.journal(count)
-	require.NoError(t, err)
-	store.Set(key, raw)
-	if publish {
-		commit()
-		return
-	}
-	require.Equal(t, "0", balance(cache, v.account))
-	require.Equal(t, "11", balance(cache, v.depositor))
-	require.Equal(t, "7", balance(ctx, v.account))
-	require.Equal(t, "4", balance(ctx, v.depositor))
-	prior, err := v.journal(1)
-	require.NoError(t, err)
-	require.Equal(t, prior, ctx.KVStore(v.key).Get(key))
+	after := view(a)
+	require.Equal(t, seq+1, a.AuthKeeper.GetAccount(after, v.account).GetSequence())
+	require.Equal(t, sponsorBefore.Sub(fee.MulRaw(2)), a.BankKeeper.GetBalance(after, v.sponsor, "uinpi").Amount)
+	return results[0]
 }
 
 // Read each owning journal independently of the reported claim lists.

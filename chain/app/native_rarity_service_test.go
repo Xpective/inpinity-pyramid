@@ -318,7 +318,12 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   for h:=int64(1);h<=108;h++{step(a,h)}
   if combined{
    citizen,err:=escrow.NewNativeFixture(citizenKey,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,err)
-   if joint{seedLiquidity(a,view(a)); creatorClaims.stage(t,a,view(a),owner,2,true); vaultClaims.stage(t,a,view(a),owner,0,true)}
+   if joint{seedLiquidity(a,view(a)); creatorClaims.stage(t,a,view(a),owner,2,true)
+    // Fund the two test signers from existing coins before installing the observer.
+    require.NoError(t,a.BankKeeper.SendCoins(view(a),owner,vaultClaims.depositor,vaultCoins(fee.AddRaw(11))))
+    require.NoError(t,a.BankKeeper.SendCoins(view(a),owner,vaultClaims.sponsor,vaultCoins(fee.MulRaw(6))))
+    vaultClaims.install(a,fee)
+   }
    require.NoError(t,citizen.InitNativeFixture(view(a)))
    a.BankKeeper.AppendSendRestriction(citizen.Observe)
    // Direct isolated keeper deposit, committed in H109; Rarity service
@@ -338,7 +343,19 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   register:=func(addr sdk.AccAddress,rows []*msg.ReceiptSignature)sdk.Msg{
    return &msg.MsgRegisterRarityFund{Authority:addr.String(),Slot:108,Receipts:rows}
   }
-  require.NotZero(t,step(a,110,sign(a,priv,register(owner,signatures[:1])))[0].Code)
+  openingTxs := [][]byte{sign(a,priv,register(owner,signatures[:1]))}
+  if joint {
+   raw := sign(a,vaultClaims.depositKey,banktypes.NewMsgSend(vaultClaims.depositor,vaultClaims.account,vaultCoins(sdkmath.NewInt(11))))
+   vaultClaims.opening = vaultTxPin(raw)
+   openingTxs = append(openingTxs,raw)
+  }
+  openingResults := step(a,110,openingTxs...)
+  require.NotZero(t,openingResults[0].Code)
+  if joint {
+   require.Zero(t,openingResults[1].Code,openingResults[1].Log)
+   require.True(t,a.BankKeeper.GetBalance(view(a),vaultClaims.depositor,"uinpi").Amount.IsZero())
+   require.Equal(t,"11",a.BankKeeper.GetBalance(view(a),vaultClaims.account,"uinpi").Amount.String())
+  }
   require.NotZero(t,step(a,111,sign(a,peerKey,register(peer,signatures)))[0].Code)
   ok:=step(a,112,sign(a,priv,register(owner,[]*msg.ReceiptSignature{signatures[1],signatures[0]})))[0]
   require.Zero(t,ok.Code,ok.Log)
@@ -363,6 +380,11 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
   _,p,err:=k.ExportStore(view(a));require.NoError(t,err);require.Equal(t,archivePin,p)
   verifyRarity(a,k,owner,peer)
+  if joint { vaultClaims.install(a,fee) }
+  runPayment := func(h int64, tx []byte) *abci.ExecTxResult {
+   if joint { return vaultClaims.paymentBlock(t,a,view(a),h,fee,tx,sign,step,view) }
+   return step(a,h,tx)[0]
+  }
   var cycles []string
   fundProof:=func()(monetary.NativeCheckpointIdentity,money.MonetaryStateValue){
    t.Helper();commit:=a.LastCommitID()
@@ -376,9 +398,8 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
    if joint {
     if i == 0 { creatorClaims.stage(t,a,view(a),owner,3,false) }
     creatorClaims.stage(t,a,view(a),owner,3+i,true)
-    vaultClaims.stage(t,a,view(a),owner,1+i,i==0)
    }
-   paid:=step(a,113+int64(i),sign(a,key,&msg.MsgClaimRarity{Owner:addr.String(),Slot:108}))[0]
+   paid:=runPayment(113+int64(i),sign(a,key,&msg.MsgClaimRarity{Owner:addr.String(),Slot:108}))
    require.Zero(t,paid.Code,paid.Log)
    require.Equal(t,before.Add(unit).Sub(fee),a.BankKeeper.GetBalance(view(a),addr,"uinpi").Amount)
    afterID,after:=fundProof();who:=hex.EncodeToString(addr)
@@ -391,8 +412,8 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   }
   require.Len(t,cycles,2);require.NotEqual(t,cycles[0],cycles[1])
   priorID,prior:=fundProof()
-  if joint { creatorClaims.stage(t,a,view(a),owner,5,true); vaultClaims.stage(t,a,view(a),owner,2,true) }
-  require.NotZero(t,step(a,115,sign(a,priv,&msg.MsgClaimRarity{Owner:owner.String(),Slot:108}))[0].Code)
+  if joint { creatorClaims.stage(t,a,view(a),owner,5,true) }
+  require.NotZero(t,runPayment(115,sign(a,priv,&msg.MsgClaimRarity{Owner:owner.String(),Slot:108})).Code)
   afterID,after:=fundProof()
   _,err=money.VerifyRarityDisposition(a.nativeRelease.monetaryConfig(),priorID,afterID,108,hex.EncodeToString(owner),"settle",prior,after);require.Error(t,err)
   f,err:=k.RarityFund(view(a),108);require.NoError(t,err);require.True(t,f.Closed)
@@ -410,6 +431,8 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
    require.NoError(t, err)
    require.True(t, fund.Closed)
    verifyRarity(a, k)
+   require.EqualValues(t,3,a.AuthKeeper.GetAccount(view(a),vaultClaims.account).GetSequence())
+   require.True(t,a.BankKeeper.GetBalance(view(a),vaultClaims.sponsor,"uinpi").Amount.IsZero())
    assertBankSupply(t, a)
    return nil
   }))
