@@ -74,8 +74,24 @@ func (f *jointFlowAudit) check(t *testing.T, a *App, ctx sdk.Context, balances m
 		segment, err := a.CollectCommittedNativeFlow(context.Background(), f.head, id)
 		require.NoError(t, err)
 		require.Equal(t, monetary.NativeFlowSegment{Start: f.head, End: id, Cursor: end, Rows: rows}, segment)
+		// Independently build the page from the already proven fixture rows.
+		wantPage, err := monetary.ReviewNativeFlowPages(f.head, id, end, func() (monetary.NativeFlowPage, error) {
+			return monetary.NativeFlowPage{Identity: id, Cursor: f.cursor, Rows: rows, Final: true}, nil
+		})
+		require.NoError(t, err)
+		gotPage, err := a.ReviewCommittedNativeFlowPages(context.Background(), f.head, id)
+		require.NoError(t, err)
+		require.Equal(t, wantPage, gotPage)
 		cancelled, cancel := context.WithCancel(context.Background())
 		cancel()
+		noPage, err := a.ReviewCommittedNativeFlowPages(cancelled, f.head, id)
+		require.ErrorIs(t, err, context.Canceled)
+		require.Empty(t, noPage)
+		wrongRoot := id
+		wrongRoot.AppHash = f.head.State.AppHash
+		noPage, err = a.ReviewCommittedNativeFlowPages(context.Background(), f.head, wrongRoot)
+		require.Error(t, err)
+		require.Empty(t, noPage)
 		partial, err := a.CollectCommittedNativeFlow(cancelled, f.head, id)
 		require.ErrorIs(t, err, context.Canceled)
 		require.Empty(t, partial)

@@ -11,11 +11,30 @@ import (
 	money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
 
-// CollectCommittedNativeFlow reads the latest local send window outside
+// CollectCommittedNativeFlow reads a bounded committed send interval outside
 // consensus. The caller authenticates the two anchors and serializes app
 // access. Burn receipts and the final balance review remain separate.
 func (a *App) CollectCommittedNativeFlow(ctx context.Context, start monetary.NativeFlowAnchor,
 	id monetary.NativeCheckpointIdentity) (monetary.NativeFlowSegment, error) {
+	return a.collectCommittedNativeFlow(ctx, start, id, nil)
+}
+
+// ReviewCommittedNativeFlowPages checks the entire pinned interval in bounded
+// pages. It returns a digest only after every row has a verified membership.
+// It is not a settlement, custody, burn, or complete bank-write proof.
+func (a *App) ReviewCommittedNativeFlowPages(ctx context.Context, start monetary.NativeFlowAnchor,
+	id monetary.NativeCheckpointIdentity) (monetary.NativeFlowPageReview, error) {
+	var empty monetary.NativeFlowPageReview
+	var review monetary.NativeFlowPageReview
+	_, err := a.collectCommittedNativeFlow(ctx, start, id, &review)
+	if err != nil {
+		return empty, err
+	}
+	return review, nil
+}
+
+func (a *App) collectCommittedNativeFlow(ctx context.Context, start monetary.NativeFlowAnchor,
+	id monetary.NativeCheckpointIdentity, paged *monetary.NativeFlowPageReview) (monetary.NativeFlowSegment, error) {
 	var empty monetary.NativeFlowSegment
 	if err := ctx.Err(); err != nil {
 		return empty, err
@@ -59,31 +78,67 @@ func (a *App) CollectCommittedNativeFlow(ctx context.Context, start monetary.Nat
 	if err != nil {
 		return empty, err
 	}
-	end, err := nativeFlowCursor(raw)
-	if err != nil || end < start.Cursor || end-start.Cursor > nativeFlowWindow {
+	head, err := parseNativeFlowHead(raw)
+	end := head.cursor
+	if err != nil || end < start.Cursor {
 		return empty, fmt.Errorf("bank flow cursor outside retained window")
 	}
-	out := monetary.NativeFlowSegment{Start: start, End: id, Cursor: end}
-	for i := start.Cursor; i < end; i++ {
-		raw, err := read(nativeFlowKey(i+1))
-		if err != nil {
-			return empty, err
-		}
+	readRow := func(seq uint64) (nativeFlowRow, error) {
 		var row nativeFlowRow
-		if json.Unmarshal(raw, &row) != nil || row.Sequence != i+1 {
-			return empty, fmt.Errorf("bank flow row sequence")
+		raw, err := read(head.key(seq))
+		if err != nil {
+			return row, err
+		}
+		if json.Unmarshal(raw, &row) != nil || row.Sequence != seq {
+			return nativeFlowRow{}, fmt.Errorf("bank flow row sequence")
 		}
 		canonical, err := json.Marshal(row)
 		if err != nil || !bytes.Equal(canonical, raw) {
-			return empty, fmt.Errorf("noncanonical bank flow row")
+			return nativeFlowRow{}, fmt.Errorf("noncanonical bank flow row")
 		}
-		out.Rows = append(out.Rows, row)
+		return row, nil
+	}
+	out := monetary.NativeFlowSegment{Start: start, End: id, Cursor: end}
+	var review monetary.NativeFlowPageReview
+	if paged == nil {
+		if end-start.Cursor > nativeFlowWindow {
+			return empty, fmt.Errorf("bank flow cursor outside retained window")
+		}
+		for i := start.Cursor; i < end; i++ {
+			row, err := readRow(i + 1)
+			if err != nil {
+				return empty, err
+			}
+			out.Rows = append(out.Rows, row)
+		}
+	} else {
+		offset := start.Cursor
+		review, err = monetary.ReviewNativeFlowPages(start, id, end, func() (monetary.NativeFlowPage, error) {
+			page := monetary.NativeFlowPage{Identity: id, Cursor: offset}
+			for offset < end && len(page.Rows) < nativeFlowWindow {
+				row, err := readRow(offset + 1)
+				if err != nil {
+					return monetary.NativeFlowPage{}, err
+				}
+				page.Rows = append(page.Rows, row)
+				offset++
+			}
+			page.Final = offset == end
+			return page, nil
+		})
+		if err != nil {
+			return empty, err
+		}
 	}
 	if err := ctx.Err(); err != nil {
 		return empty, err
 	}
 	if !current() {
 		return empty, fmt.Errorf("bank flow commit changed")
+	}
+	if paged != nil {
+		*paged = review
+		return empty, nil
 	}
 	return out, nil
 }

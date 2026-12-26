@@ -142,10 +142,20 @@ func SaveNativeFlowSegment(dir string, s NativeFlowSegment) (NativeFlowAnchor, e
 // OpenNativeFlowSegment reads backwards from an independently retained
 // anchor. Authenticate the bytes before decoding any peer-controlled rows.
 func OpenNativeFlowSegment(dir string, end NativeFlowAnchor) (NativeFlowSegment, error) {
-	var empty, s NativeFlowSegment
 	raw, err := readNativeReviewBytesLimited(flowSegmentPath(dir, end.State.StateHeight), nativeFlowSegmentBytes)
 	if err != nil {
-		return empty, err
+		return NativeFlowSegment{}, err
+	}
+	return VerifyNativeFlowSegmentBytes(raw, end)
+}
+
+// VerifyNativeFlowSegmentBytes is a read-only portable archive decoder.
+// The caller supplies an independently retained anchor. A matching digest
+// alone is not consensus finality, bank membership or economic validity.
+func VerifyNativeFlowSegmentBytes(raw []byte, end NativeFlowAnchor) (NativeFlowSegment, error) {
+	var empty, s NativeFlowSegment
+	if len(raw) == 0 || len(raw) > nativeFlowSegmentBytes {
+		return empty, fmt.Errorf("bank flow segment size")
 	}
 	if flowSegmentPin(raw) != end.Head || json.Unmarshal(raw, &s) != nil {
 		return empty, fmt.Errorf("bank flow segment integrity")

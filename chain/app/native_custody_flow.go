@@ -17,23 +17,57 @@ import (
 	money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
 
-// A bounded diagnostic window in the existing private movement store.
-// The absolute sequence detects overwritten slots. A monitor must consume
-// the interval before wraparound. This is not a permanent archive.
+// The review store retains new rows by absolute sequence. The existing
+// bounded window is still the maximum review interval, not a retention
+// limit. No external archive acknowledgement enters consensus.
 const nativeFlowWindow = monetary.NativeFlowWindow
 const nativeFlowHead = "bank-flow/head"
 
 type nativeFlowRow = monetary.NativeFlowRow
 
-func nativeFlowKey(seq uint64) []byte {
+// Legacy ring keys remain untouched after the first durable append.
+// A committed head identifies the exact cutover, without proof fallback.
+func nativeLegacyFlowKey(seq uint64) []byte {
 	return []byte(fmt.Sprintf("bank-flow/row/%03d", seq%nativeFlowWindow))
 }
 
-func nativeFlowCursor(raw []byte) (uint64, error) {
-	if len(raw) != 8 {
-		return 0, fmt.Errorf("invalid bank flow cursor")
+func nativeFlowKey(seq uint64) []byte {
+	return []byte(fmt.Sprintf("bank-flow/durable-row/%020d", seq))
+}
+
+type nativeFlowHeadState struct {
+	cursor, durableFrom uint64
+}
+
+func parseNativeFlowHead(raw []byte) (nativeFlowHeadState, error) {
+	var h nativeFlowHeadState
+	if len(raw) != 8 && len(raw) != 16 {
+		return h, fmt.Errorf("invalid bank flow cursor")
 	}
-	return binary.BigEndian.Uint64(raw), nil
+	h.cursor = binary.BigEndian.Uint64(raw)
+	if len(raw) == 16 {
+		h.durableFrom = binary.BigEndian.Uint64(raw[8:])
+		if h.durableFrom == 0 || h.durableFrom > h.cursor {
+			return nativeFlowHeadState{}, fmt.Errorf("invalid bank flow cutover")
+		}
+	}
+	return h, nil
+}
+
+func (h nativeFlowHeadState) key(seq uint64) []byte {
+	if h.durableFrom == 0 || seq < h.durableFrom {
+		return nativeLegacyFlowKey(seq)
+	}
+	return nativeFlowKey(seq)
+}
+
+func (h nativeFlowHeadState) bytes() []byte {
+	return binary.BigEndian.AppendUint64(binary.BigEndian.AppendUint64(nil, h.cursor), h.durableFrom)
+}
+
+func nativeFlowCursor(raw []byte) (uint64, error) {
+	h, err := parseNativeFlowHead(raw)
+	return h.cursor, err
 }
 
 // Share the SDK cache of each send, including ante fees and module sends.
@@ -45,16 +79,23 @@ func (s *nativeCustodyStores) observeFlow(call context.Context, from, to sdk.Acc
 	}
 	ctx := sdk.UnwrapSDKContext(call)
 	store := ctx.KVStore(s.movements)
-	var seq uint64
+	var head nativeFlowHeadState
 	if raw := store.Get([]byte(nativeFlowHead)); raw != nil {
 		var err error
-		seq, err = nativeFlowCursor(raw)
-		if err != nil || seq == ^uint64(0) {
+		head, err = parseNativeFlowHead(raw)
+		if err != nil || head.cursor == ^uint64(0) {
 			return nil, fmt.Errorf("invalid bank flow sequence")
 		}
 	}
-	seq++
-	row := nativeFlowRow{Sequence: seq, Height: ctx.BlockHeight(), From: hex.EncodeToString(from),
+	head.cursor++
+	if head.durableFrom == 0 {
+		head.durableFrom = head.cursor
+	}
+	key := head.key(head.cursor)
+	if store.Has(key) {
+		return nil, fmt.Errorf("bank flow durable row already exists")
+	}
+	row := nativeFlowRow{Sequence: head.cursor, Height: ctx.BlockHeight(), From: hex.EncodeToString(from),
 		To: hex.EncodeToString(to), Units: n.String()}
 	if tx := ctx.TxBytes(); len(tx) > 0 {
 		hash := sha256.Sum256(tx)
@@ -64,8 +105,8 @@ func (s *nativeCustodyStores) observeFlow(call context.Context, from, to sdk.Acc
 	if err != nil || len(raw) > 2048 {
 		return nil, fmt.Errorf("invalid bank flow row")
 	}
-	store.Set(nativeFlowKey(seq), raw)
-	store.Set([]byte(nativeFlowHead), binary.BigEndian.AppendUint64(nil, seq))
+	store.Set(key, raw)
+	store.Set([]byte(nativeFlowHead), head.bytes())
 	return to, nil
 }
 
