@@ -1,5 +1,8 @@
 # Protokoll-Roadmap und Abnahmekriterien
 
+> **Abend-Audit 26.12.2026:** [Fünf Custody-Quelltypen, Scores, 45 Korrekturen und native/EVM-Release-Lanes](PRODUCTION_HARMONIZATION.md#26122026--abend-audit-fünf-custody-quelltypen-und-regulärer-release-pfad). Basis 7b3053f; letzter bei Erstprüfung vollständig grüner Stand 1c29e8a, 5/5 private Quelltypen und 17 Bewegungen, keine produktive Freigabe. Testnet-Planungsindex 51.64 (heuristisch); DEC-022 EVM für 1.0 deaktiviert, SC-CI bleibt Pflicht. Head-CI gesondert prüfen.
+
+
 > **Production Testnet Master Audit 26.12.2026:** [Bewertung, Prioritäten, 66 Verbesserungen, Vergleiche und automatisierter Release-Pfad](PRODUCTION_HARMONIZATION.md#26122026--production-testnet-master-audit-und-automatisierter-release-pfad). Basis `5aeaafb`, 12/12 EVM-Kandidatentests, 16 Economic-Ausführungen und neuer H30-Upgrade-Schritt PASS; Custody 2/5, Testnet-Index 47.84 (heuristisch), keine formale Freigabe. Vollständigen Head-CI-Status gesondert prüfen.
 
 

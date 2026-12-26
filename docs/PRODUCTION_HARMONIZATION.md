@@ -1113,3 +1113,81 @@ Lokale Regression mit synthetischen Testdateien und den 94 Masterplan-Zeilen in 
 **CI-Nachweis für `f9f8b89c43acdbfbf0287355c4f3ccca5ac85797`.** [Go-CI, Job 160621115563](https://github.com/Xpective/inpinity-pyramid/actions/runs/51950503939/job/160621115563) meldet PASS für `TestRegularNativeRarityService/joint-liquidity-restart`. Das Log zeigt H112 vor und nach Wiederöffnung sowie H113, H114 und H115. An allen fünf Messpunkten blieben sieben Basiseinheiten als Liquiditätsanspruch erfasst. [Repository Checks](https://github.com/Xpective/inpinity-pyramid/actions/runs/51950503890), alle sechs Go-Jobs, [12/12 native EVM-Tests](https://github.com/Xpective/inpinity-pyramid/actions/runs/51950503894/job/160621114929) und [Archiv-Replay](https://github.com/Xpective/inpinity-pyramid/actions/runs/51950503894/job/160625277873) bestanden.
 
 Der neue private Prüfpfad deckt 3/5 Quelltypen ab (60 %, zuvor 2/5). Der bisherige Zweiquellenpfad bleibt unverändert. Die Quote zählt fachliche Quellen im Test. Der private Liquiditätsstore, der lokale AppHash und die direkte Testreservierung begrenzen die Aussage. Im regulären Betrieb fehlen die Anbindung, die vollständigen Creator- und Vault-Rechte sowie ein gemeinsamer signierter Lebenszyklus mit Gebühren, Rückabwicklung und Recovery. Keine Score- oder Freigabeänderung.
+
+## 26.12.2026 — Abend-Audit: fünf Custody-Quelltypen und regulärer Release-Pfad
+
+Prüfbeginn 17:45 EET, Basis [7b3053f](https://github.com/Xpective/inpinity-pyramid/commit/7b3053f2a810297da19d6e44fe92ff57f44aa1db), 17:42 EET. 17 Commits nach ea3e5df, 2190 Git-Baumeinträge, 792 Go-Dateien (+12), 279 MD, acht Fachmodule plus x/chain Scaffold. Selektive Diff-/Quell-/CI-/Scope-Prüfung, keine vollständige Einzelprüfung, kein eigener SDK-Build oder Live-Zugriff. Main laut API ungeschützt, keine Settings-Änderung.
+
+### Evidenz und Grenzen
+
+- Beim ersten Abruf 13/17 neue Commits vollständig grün, 2/17 mit Fehler, 2/17 laufend. ea3e5df Explorer-Schnittstelle durch ac8c82a korrigiert; ac370f2 fehlende Bankdaten/Unicode-Digest durch 3af393b korrigiert. 7832729 tagged Rarity/Vault-Test scheiterte beim math.Int-Vergleich (Go 51963149485/160660792278); 5d0f59b alle drei Workflows grün. Keine erneute Implementierung dieser Fixes.
+- Vollständig grüner Entwicklungsstand 1c29e8a: [Repository 51967039381](https://github.com/Xpective/inpinity-pyramid/actions/runs/51967039381), [Go 51967039372](https://github.com/Xpective/inpinity-pyramid/actions/runs/51967039372), [SC 51967039638](https://github.com/Xpective/inpinity-pyramid/actions/runs/51967039638). [Job 160673088644](https://github.com/Xpective/inpinity-pyramid/actions/runs/51967039372/job/160673088644) TestRegularNativeRarityService/joint-liquidity-restart PASS; H112/113/114/115 Creator open 2/2/1/0, paid 0/5/12/12, custody 20/15/8/8; Vault remaining 11/7/7/0, returned 0/4/4/11; joint movements 5/10/14/17. H112 und H115 nach Wiederöffnung erneut geprüft, stale bank/liquidity/pin abgelehnt. Alle Werte Basiseinheiten des privaten Fixtures. [EVM 160673088703](https://github.com/Xpective/inpinity-pyramid/actions/runs/51967039638/job/160673088703) 12/12; [Archiv 160677670025](https://github.com/Xpective/inpinity-pyramid/actions/runs/51967039638/job/160677670025) H90, vier negative Kontrollen, boundary SHA256 852c8b24668df3e007551c3a1a5e76d7b82b56322939993bf17e34505683e754. Festes Genesis-Quorum, keine unabhängigen Betreiber, keine Freigabe. H30 privates Vier-Validatoren-Archivupgrade ebenfalls im Go-Job 160673088656 PASS.
+- 2→3→5 private Custody-Quelltypen: f9f8b89, 96feecd, 4d420ca/93ec057/1c29e8a. ReviewCommittedNativeCustody und ReviewNativeJournalCustody sind regulär kompilierbare Read-only-Helfer, aber erfordern private nativeRelease, extern authentifizierten Checkpoint, Trusted Host Bindings, eine dedizierte Creator-Vorfinanzierung und Vault-Einlage, private Liquidity-Row. Fünf Quelltypen im privaten SDK-Pfad = 100% dieses begrenzten Quelltypenumfangs, nicht vollständige produktive Quellen oder sämtliche Geldpfade. Der frühere 2/5 KnownEconomicCustody-Pfad bleibt enger und unverändert. Historische Creator-Zahlung != neue Schuld; LP-Token != native Reserve.
+- c761e33 ergänzt private Ante-Payer-Receipts und getrennten Fee-Collector-Sweep/Validator-Allokation-Abgleich. 7b3053f ergänzt private verkettete 4er-Journalseiten, 129 synthetische Zeilen/33 Seiten im verworfenen Cache, externen lokalen Archiv-Replay mit fehlender/reordered/altered Seite. Bei späterem Audit-Abruf Go tests, build, regular compiled native Rarity review am Head auf Schritt-Ebene PASS, Gesamtworkflows noch nicht vollständig bestätigt. [Head Go 51969837454](https://github.com/Xpective/inpinity-pyramid/actions/runs/51969837454), [SC 51969837571](https://github.com/Xpective/inpinity-pyramid/actions/runs/51969837571), [Repository 51969837518](https://github.com/Xpective/inpinity-pyramid/actions/runs/51969837518).
+- Protocol DNA und Scope-Reports in 3af393b CI bestätigt; alle drei Workflows, explizite Gate-Owner-Vorschläge, 94 F/H-Gates, externe Pins. Detached evidence ist unauthentifiziert, keine Freigabe. DEC-022 ausdrücklich EVM für 1.0 deaktiviert, SC-CI bleibt Pflicht; Rarity economics disabled, IBC/Eureka deferred, DEC-002/007/008 required unresolved/partial. Keine Änderung der Entscheidungen. Zwei getrennte Arbeitsstränge: nativer Launch-Scope und spätere reguläre VM; Basis-Release nicht von aktivierter VM abhängig machen, es sei denn ausdrücklich genehmigt.
+- Originalmatrix 106 Teilziele, 267 Teilstände, 18 ohne Vermerk. 373/391 = 95.4% mit Teilvermerk; 0/94 formale Abnahmen laut Readiness. Keine neue formale F/H/SC/K-Freigabe.
+
+### Qualitative Score-Aktualisierung
+
+Historische Produktionsbasis technisch/SC/Mainnet 70/25/35 beibehalten, keine produktive Promotion. Entwicklungswerte Mittag→Abend / unveränderte Mainnet-Vergleichsbasis: Pyramid 93→93/79, Monetary 90→92/42, Citizen 86→87/38, Subbatch 84→84/52, Validator 84→84/42, Creator 82→86/35, Chain Scaffold 76→76/65, AI 73→73/20, TokenFactory 68→68/28. Mittel 81.78→82.56. Custody/Journal 90→93 (private Integration), Vault/LP/Credit 75→81, CI/Evidence 91→93, Protocol DNA scope review improved, EVM candidate 87 unverändert. Nicht als gemessene Sicherheitswahrscheinlichkeiten interpretieren.
+
+Testnet-Planungsindex mit unverändertem Gewichtsmodell: Scope 40→60 (5%), Genesis/Monetary 60→60 (12%), Custody 42→52 (13%), Journal/Replay 58→65 (10%), EVM/RPC 30→30 (12%), Konsens/Recovery 73→73 (12%), Trust/IBC 54→54 (8%), Security/CI 62→70 (10%), Infrastruktur 25→25 (10%), Last/Soak 25→25 (8%). 47.84→51.64 (+3.80 Punkte / +7.94% relativ). Rein rechnerisch ohne EVM-Gewicht 48.04/0.88=54.59; anderer Scope, kein vergleichbarer historischer Index, keine Mainnet-Freigabe. Kritische Blocker nicht durch Durchschnitt ausgleichen.
+
+### Priorisierte Schwachstellen und je drei Korrekturen
+
+| Rang | Bereich | Drei Korrekturen | Abnahme |
+|---:|---|---|---|
+| 1 P0 | Exakte CI und direkter main | (1) beide laufenden Nachfolger vollständig abnehmen; (2) compare-and-swap und fail-closed predecessor gate, keine parallelen feature pushes; (3) tagged Rarity/joint/SC tests ausdrücklich uncached und test-name-/artifact-bound wie economic_acceptance | aktuelle exakte drei Workflows, negative Tests, kein Skip-Pass |
+| 2 P0 | Scope/Protocol DNA | (1) DEC-002/007/008 owner-approved fixieren; (2) required/disabled/deferred vollständig inklusive neuer native routes und Gebühren; (3) unabhängige signierte Pins und Gate-Owner-Akzeptanz | klare reguläre Launch-Konfiguration, keine implizite EVM-Freigabe |
+| 3 P0 | Reguläres native Monetary/Custody Wiring | (1) private nativeRelease- und dedizierte Store-Bindings gegen genehmigtes reguläres chaind-Profil abgleichen; (2) echte owning Keeper/Msg/Lifecycle für Creator/Vault/Liquidity, mehrere Nutzer/Projekte/Konten; (3) signierte Transaktionen, query/restore und no-unapproved-authority im regulären Binary | keine test wrapper, kein zweiter Ledger, 5/5 Quellen im tatsächlichen approved Scope |
+| 4 P0 | Authentizität und Vollständigkeit | (1) unabhängig signierte H+1 Header/Trust-Cursor an exakt H-State und Zeit koppeln; (2) unabhängig authentifizierte Store-/opening-/policy bindings und vollständiger Claim-Roster; (3) fehlende Quelle, falscher/alter Root, doppelte Claims, abweichende Wallet/Membership testen | lokaler AppHash und eigener Pin allein nicht ausreichend |
+| 5 P0 | Skalierbarkeit des Bank-Proof-Collectors | (1) Iterator gezielt nach denom begrenzen, Gesamt-Work/Context/Time budgetieren; (2) 4096 positive Konten und 16 MiB Proof-Grenze nicht blind erhöhen, paged checkpoint/proven inventory + independent full reconciliation; (3) 4k/4k+1/100k Konten und fremde Denoms adversarial testen | bounded memory/IO, Fehler explizit, kein unvollständiges Resultat als vollständig |
+| 6 P0 | Creator/Vault Claim-Journal | (1) 4096-event und 8-MiB monolithische JSON-Replay-Grenze durch geprüftes paged lifecycle format mit stable head ersetzen; (2) abgeschlossene IDs/Pins und opening/recipient proof über Migration erhalten; (3) partial/release/reopen/duplicate/rollback/multi-depositor tests | vollständige historische und aktive Ansprüche, keine bloße Summe als Autorisierung |
+| 7 P0 | Write completeness und Gebühren | (1) ausgewählte fünf Ports plus sponsor credits, Ante payer, fee sweep, mint/burn/IBC, authz/multisend/direct stores vollständig inventarisieren; (2) tatsächliche writes und ExecTxResult/receipts verknüpfen, fees surviving failure von discarded message trennen; (3) no-net-change roundtrip/late failure/unauthorized transfer/failed Ante/duplicate regression | keine stillen ausgelassenen Writes, tatsächliche Supply/Liability Invarianten |
+| 8 P0 | Seitenrotation und Archiv | (1) bestehenden compact replay/segment codec mit neuen 4er Fixture-Seiten harmonisieren, kein neues paralleles Ledger; (2) unabhängig gepinnter head, bounded streaming ohne vollständige expected slice, extra/missing/reordered/torn files prüfen; (3) persistenter mehrblockiger Last-/Restart-/Upgrade-/Archive availability Test | keine pruning/rotation Freigabe aus verworfenem 129-row Cache |
+| 9 P0 | Geld/Genesis/Pyramid | (1) DEC-002/007/008, genesis/slot/ordinal/epoch freeze; (2) vollzählige uinpi supply, power reduction, F1 Distribution/Vault-Policy und capability tests; (3) million-slot golden vectors und schema/state migration | unveränderte Genesis-ID, keine Tokenomics-Änderung |
+| 10 P0 | Gas und Randomized Tests | (1) deterministische gas/memory budgets aller Port-/proof-/journal paths; (2) SDK simulation/property/fuzz mit seeds und multi-user work mix; (3) echte shared block gas, congestion, p95/p99 und failure-mode measurements | keine TPS aus microbench |
+| 11 P0 | Dynamischer Trust und Recovery | (1) unabhängige Witness-Dienste, trust anchor rotation/expiry, signed header H+1; (2) production-equivalent source/successor mit echten Claims/Journal/IBC soweit Scope; (3) outage, partition, WAL, state sync und cold restore | unabhängige Hosts und authentifizierte Roots |
+| 12 P0 | Release und Betrieb | (1) SLSA/SBOM, dependency security und zwei independent builds; (2) reproduzierbare Provisionierung Validator/Sentry/RPC/Archive/Snapshot plus signer isolation; (3) TLS/rate limit, telemetry, runbooks, alarms and incident drills | kein produktiver Key in CI, keine Administrationsänderung ohne Freigabe |
+| 13 P0 | Production Testnet | (1) separate Chain-ID, Genesis, keys, funded test faucet und genehmigter nativer Scope; (2) private digital twin mit gleichem regulären Binary und echten vertikalen TX-Lifecycles; (3) nach expliziter Freigabe öffentliche 30-Tage vorgeschlagene Soak/Load/Recovery/Security-Abnahme | 0 ungeklärte Supply-/Claim-Differenzen, kein Konflikt finalisierter Header |
+| 14 P1/P0 bei genehmigtem EVM-Scope | Native EVM | (1) bestehende 12/12 + archive und upstream version/advisory matrix erhalten; (2) isolierte reguläre VM/Ante/FeeMarket/Bank/Auth capability integration; (3) EELS/RPC/Wallet/Differentialtests und DEC-022 vor Aktivierung | keine Aktivierung durch CI; getrennte Lane |
+| 15 P1/P2 nach Scope | IBC, TokenFactory, AI/Produkte, weitere Economics | (1) echte Relayer/escrow/ack/timeout/expiry; (2) native Namespace/Claims/Budgets und genehmigte 365-Tage/7 von 13 Prozentpunkten/10-Jahres-Bundle-Entscheidungen; (3) AI off-chain und autorisierte deterministische Commitments, Explorer/Developer docs | kein Scope Creep vor Kern/SC >95 |
+
+### Harmonisierung und Zielarchitektur
+
+```mermaid
+flowchart TD
+  A[Authorized SDK messages] --> B[Canonical Bank and Monetary]
+  C[Future approved EVM] --> B
+  B --> D[Five actual owning keepers]
+  D --> E[Atomic claim and write journal]
+  E --> F[Compact segments and replay]
+  F --> G[Signed H plus 1 state anchor]
+  G --> H[Independent verifier and witnesses]
+  H --> I[Explorer and monitoring]
+```
+
+```mermaid
+flowchart LR
+  A[Exact green CI] --> B[Approved native scope]
+  B --> C[Regular native release and custody]
+  C --> D[Independent operators and recovery]
+  D --> E[Private digital twin]
+  E --> F[Approved production testnet]
+  F --> G[Load soak and external audit]
+  G --> H[Explicit mainnet 1.0 approval]
+  A --> V[Isolated EVM candidate CI]
+  V --> W[Future VM and RPC conformance]
+  W --> X[Explicit DEC-022 scope change]
+  X -.-> B
+```
+
+### Vergleiche und professionelle Standards
+
+- [Cosmos SDK transaction lifecycle](https://docs.cosmos.network/sdk/latest/learn/concepts/lifecycle) und [Simulation framework](https://pkg.go.dev/github.com/cosmos/cosmos-sdk/x/simulation): normale BaseApp/Ante/Msg-Semantik und randomisierte, reproduzierbare Zustandsprüfungen statt nur handgeschriebener Fixtures. Gegen SDK-Pin abgleichen.
+- [Ethereum Execution APIs conformance](https://github.com/ethereum/execution-apis/blob/main/docs-api/docs/tests.md): RPC-Kompatibilität für spätere VM-Lane; standardisierte Tests statt einzelner Wallet-Erfolge.
+- [Solana compute budget](https://solana.com/developers/docs/core/fees): Ressourcengrenzen und Kostenmodelle als methodische Referenz, keine Gebührenwerte übernehmen.
+- [SLSA verification](https://slsa.dev/spec/v1.2/verifying-artifacts): Prüfer verifiziert tatsächliche Artefakte und vertraute Herkunft, Hash/Datei allein ist keine Attestation.
+- [CometBFT](https://github.com/cometbft/cometbft): vorhandene Light Client, State Sync, WAL und Konsensverfahren wiederverwenden. Keine erfundenen Fremdchain-Scores oder TPS-Vergleiche.
+
+Astra-Handoff: zuerst neuesten Head/CI verifizieren, keine grüne Teilprüfung als Gesamtworkflow. Vorhandene 5/5 private Integration nicht erneut bauen. Nächste drei Änderungen: reguläres approved native composition profile (deaktivierte Fähigkeiten bleiben deaktiviert), vollständige owning source contracts für mehrere Konten, bank/claim/receipt proof an unabhängig authentifizierten H+1 Root binden. Danach bounded proof collector + paged lifecycle + vollständige write/fee coverage, je drei Änderungen pro Batch. Bestehende Tests und Historie erhalten; genaue CI, SHA, Test/Scope; direkt main ohne neue Branches, keine Veröffentlichung auf noch nicht akzeptiertem Vorgänger. Keine produktive Aktivierung/Schlüssel/Emission/Auszahlung/Migration. Mainnet 1.0.0 erst nach genehmigtem Testnet und formaler Abnahme. Audit 279 MD inventarisiert, nicht alle fachlich geprüft.

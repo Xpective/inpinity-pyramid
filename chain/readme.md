@@ -1,5 +1,12 @@
 # INPinity Cosmos-SDK-Chain
 
+## Aktueller Abendstand — 26.12.2026, 17:45 EET
+
+[Abend-Audit](../docs/PRODUCTION_HARMONIZATION.md#26122026--abend-audit-fünf-custody-quelltypen-und-regulärer-release-pfad)
+
+1c29e8a: private gemeinsame fünf Custody-Quelltypen, 17 Bewegungen an H112–115, Restart und stale-proof rejects PASS. 7b3053f ergänzt private Seitenrotation, neueste Gesamt-CI beim Abruf offen. native_committed_custody.go und native_journal_custody.go sind Read-only-Review, nicht öffentliches Runtime-Wiring. Nächster Fokus reguläre genehmigte native Integration, echte Multi-Owner-Quellen, vollständige Proof-/Write-Coverage; EVM bleibt für 1.0 deaktiviert laut DEC-022.
+
+
 ## Aktueller Produktionsstand — 26.12.2026, 13:01 EET
 
 [Production Testnet Master Audit](../docs/PRODUCTION_HARMONIZATION.md#26122026--production-testnet-master-audit-und-automatisierter-release-pfad)
