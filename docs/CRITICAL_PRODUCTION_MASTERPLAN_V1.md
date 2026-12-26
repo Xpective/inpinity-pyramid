@@ -5607,3 +5607,5 @@ No local full SDK test was run this turn; rely only on exact prior CI evidence. 
 
 > **Production Testnet Master Audit 26.12.2026:** [Bewertung, Prioritäten, 66 Verbesserungen, Vergleiche und automatisierter Release-Pfad](PRODUCTION_HARMONIZATION.md#26122026--production-testnet-master-audit-und-automatisierter-release-pfad). Basis `5aeaafb`, 12/12 EVM-Kandidatentests, 16 Economic-Ausführungen und neuer H30-Upgrade-Schritt PASS; Custody 2/5, Testnet-Index 47.84 (heuristisch), keine formale Freigabe. Vollständigen Head-CI-Status gesondert prüfen.
 P0 zuerst: exact CI, Scope/DEC, 5/5 owning sources, native Monetary, complete writes, reguläre VM. Kein Gate oder Runtime durch diesen Audit aktiviert.
+
+[Release-Umfang und Protocol DNA](PRODUCTION_HARMONIZATION.md#release-umfang-und-protocol-dna) · Der Explorer prüft drei CI-Meldungen. Das Testnet-Profil verbindet Genesis, Supply, Binary, Modulversionen und den H2.1-Nachweis. DEC-022 bleibt für 1.0 deaktiviert. Alle Freigaben bleiben gesperrt.

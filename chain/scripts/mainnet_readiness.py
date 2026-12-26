@@ -113,6 +113,54 @@ def evidence_review(manifest,pin,revision,gates):
     return {"entries":sorted(out,key=lambda r:(r["gate_id"],r["kind"],r["artifact_sha256"])),
             "manifest_sha256":pin,"source_authenticated":False,"formal_acceptance_verified":False}
 
+def release_scope(decisions):
+    """Project the decision register into a review queue. Never grant activation."""
+    policy = (
+        ("002", "block_slot", "OPEN", "required"),
+        ("003", "rarity_economics", "OPEN", "disabled"),
+        ("007", "emission_calendar", "OPEN", "required"),
+        ("008", "native_inpi", "TEILWEISE ACCEPTED", "required"),
+        ("021", "ibc_eureka", "später", "deferred"),
+        ("022", "evm", "optional, nicht v1.0", "disabled"),
+    )
+    rows = []
+    for number, feature, expected, scope in policy:
+        key = "DEC-" + number
+        sections = re.findall(r"^### " + key + r" [^\n]*\n(.*?)(?=^#{1,3} |\Z)", decisions, re.M | re.S)
+        require(len(sections) == 1, "missing or duplicate decision " + key)
+        status = re.findall(r"^\*\*Status:\*\* ([^\n]+)", sections[0], re.M)
+        require(len(status) == 1 and (status[0] == expected or
+                (number in ("002", "003", "007", "008") and status[0].startswith(expected + " "))),
+                "scope review required for " + key)
+        rows.append({"decision": key, "feature": feature, "scope": scope, "status": status[0]})
+    return {"decisions_sha256": hashlib.sha256(decisions.encode()).hexdigest(),
+            "matrix": rows, "unlisted": "disabled_pending_review",
+            "release_scope_approved": False, "automatic_activation": False}
+
+
+def gate_diagnostics(gates, registry, observations):
+    """Route evidence for review. A passing reference is still unauthenticated."""
+    roles = {"decision": "project_owner", "security": "independent_security_reviewer",
+             "runtime": "runtime_maintainer", "operator": "network_operator", "release": "release_manager"}
+    rows = []
+    for group in priority_review(gates, [])["queue"]:
+        for gate in group["gate_ids"]:
+            entries = [e for e in registry["entries"] if e["gate_id"] == gate]
+            results = {e["result"] for e in entries}
+            state = ("failed" if "fail" in results else "pending" if "pending" in results
+                     else "reported_only" if results else "missing")
+            rows.append({"id": gate, "review_role": roles[group["review_kind"]],
+                         "evidence": state, "required_review": group["next_acceptance"],
+                         "formal_acceptance_verified": False})
+    return {"gates": rows, "reported_ci_blockers": ci_blockers(observations),
+            "supplemental_review_required": [
+                {"id": key, "review_role": "runtime_maintainer" if key.startswith("SC.") else "project_owner",
+                 "required_review": "DEC-022 and runtime acceptance" if key.startswith("SC.") else "funded economic lifecycle",
+                 "evidence": "outside_registry", "formal_acceptance_verified": False}
+                for key in ["SC." + str(i) for i in range(1, 9)] + ["K3", "K4", "K5"]],
+            "roles_proposed_only": True, "formal_acceptance_verified": False}
+
+
 def build(masterplan,revision,clean,files,ci,ai_review,compiled=None,evidence=None,evidence_pin=None):
     require(type(revision) is str and re.fullmatch(r"[a-f0-9]{40}",revision) and type(clean) is bool,"checkout identity")
     gates=production_gates(masterplan)
@@ -137,13 +185,14 @@ def build(masterplan,revision,clean,files,ci,ai_review,compiled=None,evidence=No
                  "denom":p["default_bond_denom"],"scope":"supplied-legacy-compiled-report-not-reexecuted",
                  "live_verified":False}
     success=sum(x["reported"] is not None and x["reported"]["status"]=="completed" and x["reported"]["conclusion"]=="success" for x in observations)
+    registry=evidence_review(evidence,evidence_pin,revision,gates)
     body={"schema":SCHEMA,"genesis_root":ROOT,"revision":revision,"tracked_checkout_clean":clean,
           "masterplan_sha256":hashlib.sha256(masterplan.encode("utf-8")).hexdigest(),
           "gate_count":len(gates),"document_checked":sum(x["document_checked"] for x in gates),"formal_acceptance_verified":0,
           "groups":groups,"review_priorities":priority_review(gates,files),"tracked_module_directories":module_names,"compiled_legacy_profile":profile,
           "ci":observations,"reported_successful_workflows":success,"ci_source_authenticated":False,
           "reported_ci_blockers":ci_blockers(observations),
-          "evidence_registry":evidence_review(evidence,evidence_pin,revision,gates),
+          "evidence_registry":registry,"gate_diagnostics":gate_diagnostics(gates,registry,observations),
           "ai_source_review_sha256":digest(ai_review),"ai_gates":ai_rows,
           "status":"REVIEW_REQUIRED","public_testnet_authorized":False,"mainnet_authorized":False,
           "migration_authorized":False,"production_authorized":False,"live_state_inspected":False,
@@ -157,7 +206,12 @@ def inspect(root=ROOT_DIR,ci=None,compiled=None,evidence=None,evidence_pin=None)
     raw=path.read_bytes();require(len(raw)<=4*1024*1024,"masterplan size")
     files=sorted(filter(None,git(root,"ls-files","-z","chain","explorer","artifacts/genesis").decode("utf-8").split(chr(0))))
     result=build(raw.decode("utf-8"),revision,clean,files,[] if ci is None else ci,ai.inspect(root),compiled,evidence,evidence_pin)
-    require(checkout(root)==(revision,clean) and path.read_bytes()==raw,"checkout changed during review")
+    decisions=root/"docs/OPEN_DECISIONS.md"
+    require(decisions.is_file() and not decisions.is_symlink() and decisions.resolve().is_relative_to(root),"decision register")
+    decision_bytes=decisions.read_bytes()
+    result["body"]["release_scope"]=release_scope(decision_bytes.decode("utf-8"))
+    result["report_sha256"]=digest(result["body"])
+    require(decisions.read_bytes()==decision_bytes and checkout(root)==(revision,clean) and path.read_bytes()==raw,"checkout changed during review")
     return result
 def main():
     parser=argparse.ArgumentParser(description=__doc__)

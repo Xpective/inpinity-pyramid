@@ -300,3 +300,5 @@ Produktions-Genesis Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore, u
 
 
 > **26.12.2026 — Persistent vault and four-validator upgrade candidate:** f40edfd fully CI-confirmed, 1c1c2ca published and 15-test Go stage passed. Actual committed H2/H3 vault fixture, membership-backed liquidity/Creator reconstruction and scheduled H30 four-validator two-binary owner archive drill authored. Sixteen named acceptance executions and new tagged CI step prepared; no new tests claimed passed, productive source coverage remains 2/5. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-26--persistent-native-vault-settlement-owner-proof-reconstruction-and-four-validator-scheduled-upgrade).
+
+[Release-Umfang und Protocol DNA](../docs/PRODUCTION_HARMONIZATION.md#release-umfang-und-protocol-dna) · Der Explorer prüft drei CI-Meldungen. Das Testnet-Profil verbindet Genesis, Supply, Binary, Modulversionen und den H2.1-Nachweis. DEC-022 bleibt für 1.0 deaktiviert. Alle Freigaben bleiben gesperrt.

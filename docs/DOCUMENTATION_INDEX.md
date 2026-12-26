@@ -343,3 +343,5 @@ Der automatische [Coverage-Check](PRODUCTION_HARMONIZATION.md) prüft den aktuel
 ## Technical Production Focus · 1
 
 - [docs/PRODUCT_TECHNICAL_FOCUS_V26.md](PRODUCT_TECHNICAL_FOCUS_V26.md)
+
+[Release-Umfang und Protocol DNA](PRODUCTION_HARMONIZATION.md#release-umfang-und-protocol-dna) · Der Explorer prüft drei CI-Meldungen. Das Testnet-Profil verbindet Genesis, Supply, Binary, Modulversionen und den H2.1-Nachweis. DEC-022 bleibt für 1.0 deaktiviert. Alle Freigaben bleiben gesperrt.

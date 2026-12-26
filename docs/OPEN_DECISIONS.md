@@ -174,7 +174,9 @@ Konkrete Versionen, Light Clients, Asset-Quellen, Sicherheitsannahmen und Upgrad
 
 **Status:** optional, nicht v1.0
 
-EVM-Kompatibilität wäre eine eigenständige Architekturentscheidung, kein kleiner Zusatz.
+Die native EVM bleibt für den Startumfang von 1.0 deaktiviert. Isolierte Kandidatentests und der verpflichtende Workflow `sc-reference` gelten weiter. Eine Änderung erfordert eine ausdrückliche Entscheidung des Projektinhabers, dokumentierte Architekturentscheidung, aktualisierte Scope-Prüfung und SC.1–SC.8. Auch eine erfolgreiche CI aktiviert weder VM noch RPC.
+
+Die [Prüfmatrix für den Release-Umfang](PRODUCTION_HARMONIZATION.md#release-umfang-und-protocol-dna) führt offene Entscheidungen als Blocker. Sie ändert keine wirtschaftlichen Rechte.
 
 ### DEC-023 — DePIN / RWA / Oracles
 

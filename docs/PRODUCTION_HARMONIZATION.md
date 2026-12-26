@@ -1070,3 +1070,32 @@ flowchart TD
 Proposed initial testnet operating targets (not measurements or commitments): 30-day observation, >=99.9% public RPC availability, p95 finalized latency/throughput set from representative baseline and approved capacity, zero unexplained supply/claim mismatch, zero conflicting finalized headers, zero unresolved critical/high security findings, tested RTO <=30 min for designated failed service and RPO no loss of finalized state through authenticated recovery. No safety claims from synthetic TPS or an arbitrary time window. Stress beyond measured safe capacity before setting limits. Mainnet is a separate approved genesis, never automatic conversion of test funds.
 
 Astra 6.3 Medium handoff: read latest main and exact CI, never repeat completed test work, use one coherent batch of three changes, source/unit/integration/CI/evidence boundaries, preserve actual existing gates and IDs; prioritize table order; if pending predecessor, prepare and do not advance ref until required checks pass; no branches, no force push, no overwriting concurrent work, no scope/parameter/live-key changes. Work in chain/ and existing root workflows/docs. Existing documentation_audit and readiness scripts, verified output, exact SHA/Run/test/artifact, no promotion of unproven labels. First mainnet release 1.0.0.
+
+## Release-Umfang und Protocol DNA
+
+### CI-Reparatur am 26.12.2026
+
+[ea3e5df · python-checks](https://github.com/Xpective/inpinity-pyramid/actions/runs/51939430542/job/160586348451) scheiterte beim Übergang vom Python-Bericht zum Explorer. Der Browser erwartete zwei Workflows. [ac8c82a · python-checks](https://github.com/Xpective/inpinity-pyramid/actions/runs/51942468149/job/160595910297) bestand die Stufe `Millennium monetary projections and replay guard`. `mainnet_readiness.py | node chain/explorer/test_mainnet_readiness.js` prüft den echten Bericht mit 94 Gates, die drei Namen am selben Commit, getrennte Run-IDs und die Übereinstimmung von Erfolgszahl und Blockerliste. Alte Zweierberichte müssen neu erzeugt werden. Der Explorer authentifiziert keine GitHub-Quelle.
+
+Für `ac8c82a40d4ee167d29d163ba50c09331c293583` bestanden alle drei Workflows, darunter [Go-CI](https://github.com/Xpective/inpinity-pyramid/actions/runs/51942468180), [12 native EVM-Tests](https://github.com/Xpective/inpinity-pyramid/actions/runs/51942468151/job/160595910411) und [Archiv-Replay](https://github.com/Xpective/inpinity-pyramid/actions/runs/51942468151/job/160599540188).
+
+### Prüfmatrix aus OPEN_DECISIONS.md
+
+| Entscheidung | Gegenstand | Behandlung im Prüfer |
+|---|---|---|
+| DEC-002 | Block und Slot | Entscheidung vor Freigabe erforderlich |
+| DEC-003 | Wirtschaftliche Rarity | Deaktiviert, lesende Prüfung bleibt möglich |
+| DEC-007 | Emissionskalender | Entscheidung vor Freigabe erforderlich |
+| DEC-008 | Native INPI | 18 Dezimalstellen als Ziel, Aktivierung offen |
+| DEC-021 | IBC / Eureka | Zurückgestellt |
+| DEC-022 | EVM | Für 1.0 deaktiviert, Kandidaten-CI bleibt Pflicht |
+
+Weitere Funktionen bleiben bis zur Einzelprüfung zur Aktivierung gesperrt. Die Matrix klassifiziert den beantragten Umfang. Sie konfiguriert keinen Node. Eine abweichende DEC-022 oder ein doppelter Entscheidungseintrag stoppt die Prüfung.
+
+1. `mainnet_readiness.py` liest die Entscheidungen und ordnet jedem der 94 Gates anhand der bestehenden Review-Queue eine vorgeschlagene Prüfrolle und die nächste Gruppenanforderung zu. Gemeldete Fehlschläge haben Vorrang vor offenen und positiven Referenzen. Fehlende Einträge bleiben sichtbar. SC.1–SC.8 und K3/K4/K5 stehen separat außerhalb des F/H-Registers.
+2. `testnet_readiness.py` verwendet dieselbe Prüfung und verknüpft zwei bytegleiche Build-Ausgaben, Chain-ID, Revision, Genesis, Modulversionen und den neu berechneten Bankbestand aus `release_check.bank_summary`. Das bestehende H2.1-Artefakt aus `production_evidence_collect.py` muss bei Übergabe genau einem positiven Eintrag des gepinnten Registers entsprechen.
+3. Der Bericht enthält `body.protocol_dna.profile_sha256`. Ein unabhängiger Prüfer übergibt den auf getrenntem Weg gesicherten Wert bei Wiederholung mit `--expect-profile`. Ein veränderter Wert führt zum Abbruch. Fehlende Capability-Daten bleiben ein Blocker. Das Profil bindet die Eingaben, bestätigt aber weder deren Herkunft noch vollständige Schreibrechte, Power Reduction, unabhängige Builder oder Betreiberfreigaben.
+
+Die zusätzlichen Argumente zum bestehenden Testnet-Aufruf sind `--evidence production-evidence-manifest.json --expect-evidence "$EVIDENCE_PIN" --capabilities native-capabilities.json --expect-profile "$PROFILE_PIN"`. Für die erste Sichtung entfällt der letzte Parameter. Die beiden Pins dürfen zur unabhängigen Prüfung nicht aus der zu prüfenden Lieferung übernommen werden.
+
+Lokale Regression mit synthetischen Testdateien und den 94 Masterplan-Zeilen in `test_testnet_readiness.ProtocolReviewTest`. Die Tests prüfen Entscheidungsdrift, widersprüchliche Nachweise, veränderte Binary-, Bank-, Capability- und Profildaten und die Wiederholung nach Wiederherstellung. Formale Abnahme 0/94. Produktionsbasis 70/25/35 und Testnet-Planungsindex 47,84 bleiben unverändert.
