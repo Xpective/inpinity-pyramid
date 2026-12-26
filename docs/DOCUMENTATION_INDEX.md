@@ -25,7 +25,7 @@ Historische Lesepfade: 214 Markdown-Dateien des Ausgangsstands `47c776d`, nach L
 > [!IMPORTANT]
 > [**P0 / RELEASE BLOCKER — Critical Production Masterplan**](CRITICAL_PRODUCTION_MASTERPLAN_V1.md) — vor jedem Entwicklungsbatch zuerst prüfen.
 
-279 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
+281 Markdown-Dateien im Git-Bestand. Der Befehl `python3 -B chain/scripts/documentation_audit.py --tasks` listet Aufgaben mit Dateipfad, Zeile und Markierung auf. Er ignoriert Beispiele in eingezäunten Codeblöcken. Historische Listen können dieselbe Aufgabe mehrfach nennen. Für Abnahmen gilt die [Einzelmatrix](IDEA_TRACEABILITY_MATRIX.md). Zum aktuellen Paket gehören [Sub-Batches](SUBBATCH_PERFORMANCE_PLAN_V1.md), [Wiederherstellung](APP_RECOVERY_V1.md) und [Explorer](EXPLORER_LIVE_V1.md).
 
 ## Testchain · 26
 
@@ -355,3 +355,8 @@ Der automatische [Coverage-Check](PRODUCTION_HARMONIZATION.md) prüft den aktuel
 
 > **Nacht-Audit 26.12.2026:** [Native Flow, Proof-Skalierung und 45 Korrekturen](PRODUCTION_HARMONIZATION.md#26122026--nacht-audit-native-flow-integrität-proof-skalierung-und-produktionskomposition). Basis 9eb84d3, f930848 alle drei Workflows grün, 22 gemeinsame private Bewegungen, 147 sends in elf Performance-Übergängen, median −46.04% ns/op; Testnet-Planungsindex 54.36 (heuristisch). Private Runtime, 256-Flow-Window und 4096-Konten-Cap bleiben Blocker. Head-CI gesondert prüfen.
 Keine Runtime-, Parameter-, Scope- oder Gate-Aktivierung.
+
+## Adaptive Subbatch und Eternal Archive · 2
+
+- [chain/x/subbatch/ADAPTIVE_CAPACITY.md](../chain/x/subbatch/ADAPTIVE_CAPACITY.md)
+- [chain/offchain/monetary/ARCHIVE_SCALABILITY.md](../chain/offchain/monetary/ARCHIVE_SCALABILITY.md)
