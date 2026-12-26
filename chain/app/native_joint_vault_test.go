@@ -13,6 +13,7 @@ import (
 
 	sdkmath "cosmossdk.io/math"
 	abci "github.com/cometbft/cometbft/abci/types"
+	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
 	storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	"github.com/stretchr/testify/require"
@@ -214,6 +215,39 @@ func (v jointVaultFixture) check(t *testing.T, a *App, ctx sdk.Context, k money.
 	regular, err := k.ReviewNativeJournalCustody(ctx, citizen, id, five, pin, bindings, evidence)
 	require.NoError(t, err)
 	require.Equal(t, verified, regular)
+	// The host must collect all proofs again without accepting the test's
+	// bank map, keeper instance, journal rows or liquidity proof.
+	profile := NativeCustodyProfile{Citizen: citizen, Bindings: bindings, Policy: liquidity.Policy,
+		PolicyPin: liquidity.PolicyPin, Accounts: liquidity.Accounts, Ordinal: liquidity.Ordinal}
+	header := cmtproto.Header{Height: ctx.BlockHeight(), ChainID: ctx.ChainID(), Time: ctx.BlockTime()}
+	collected, err := a.ReviewCommittedNativeCustody(context.Background(), header, id, five, pin, profile)
+	require.NoError(t, err)
+	require.Equal(t, verified, collected)
+	rejectHost := func(call context.Context, h cmtproto.Header, expected monetary.NativeCheckpointIdentity, p NativeCustodyProfile, digest string) {
+		t.Helper()
+		got, err := a.ReviewCommittedNativeCustody(call, h, expected, five, digest, p)
+		require.Error(t, err)
+		require.Empty(t, got)
+	}
+	cancelled, cancel := context.WithCancel(context.Background())
+	cancel()
+	rejectHost(cancelled, header, id, profile, pin)
+	stale := id
+	stale.StateHeight--
+	staleHeader := header
+	staleHeader.Height--
+	rejectHost(context.Background(), staleHeader, stale, profile, pin)
+	stale = id
+	stale.AppHash = strings.Repeat("0", 64)
+	rejectHost(context.Background(), header, stale, profile, pin)
+	stale = id
+	stale.GenesisHash = strings.Repeat("0", 64)
+	rejectHost(context.Background(), header, stale, profile, pin)
+	swapped := profile
+	swapped.Bindings.CreatorStore, swapped.Bindings.VaultStore = v.key, creator.key
+	rejectHost(context.Background(), header, id, swapped, pin)
+	rejectHost(context.Background(), header, id, profile, strings.Repeat("0", 64))
+	t.Logf("app collected five-source evidence H%d, matched independent readers", id.StateHeight)
 	reject := func(b money.NativeCustodyBindings, p money.NativeJournalEvidence, reason string) {
 		t.Helper()
 		got, err := k.ReviewNativeJournalCustody(ctx, citizen, id, five, pin, b, p)

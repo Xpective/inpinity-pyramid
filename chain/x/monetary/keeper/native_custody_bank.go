@@ -13,6 +13,9 @@ import (
 	"github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
 )
 
+// NativeCustodyAccountLimit bounds both collection and verification.
+const NativeCustodyAccountLimit = 4096
+
 // NativeBankEvidence is a bounded diagnostic for positive uinpi supply.
 // The verifier takes the trusted committed identity separately. An RPC
 // server cannot choose the denomination, root, account key or total.
@@ -42,7 +45,7 @@ func NativeCustodyBankKey(address string) ([]byte, error) {
 func VerifyNativeCustodyBank(expected monetary.NativeCheckpointIdentity, evidence NativeBankEvidence) (monetary.EVMNativeSnapshot, error) {
 	var empty monetary.EVMNativeSnapshot
 	if evidence.Identity != expected || expected.StateHeight < 1 || expected.ChainID == "" ||
-		len(expected.ChainID) > 128 || len(evidence.Accounts) == 0 || len(evidence.Accounts) > 4096 {
+		len(expected.ChainID) > 128 || len(evidence.Accounts) == 0 || len(evidence.Accounts) > NativeCustodyAccountLimit {
 		return empty, fmt.Errorf("native bank proof scope")
 	}
 	for _, h := range []string{expected.GenesisHash, expected.AppHash} {
