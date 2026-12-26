@@ -8,6 +8,7 @@ import (
  "fmt"
  "math/big"
 
+ sdk "github.com/cosmos/cosmos-sdk/types"
  access "github.com/xpective/inpinity-pyramid/chain/x/creator/policy"
  creator "github.com/xpective/inpinity-pyramid/chain/x/creator/store"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
@@ -59,4 +60,42 @@ func VerifyCreatorFundingRecord(c SourceCheckpoint,cfg creator.DraftFundingConfi
  min,ok:=canonicalPositiveSourceAmount(cfg.Minimum);if !ok{return fail("minimum")}
  n,ok:=canonicalPositiveSourceAmount(a.Units);if !ok||n.Cmp(min)<0{return fail("amount")}
  return sourceRecord(c,"creator-funding",stable,sha256.Sum256(raw))
+}
+
+
+// CreatorPaymentProofs contains all four fixed Creator rows required to
+// reconstruct historical draft payments at one trusted checkpoint.
+type CreatorPaymentProofs struct {
+	Evidence, Projects, Claims, Version money.MonetaryStateValue
+}
+
+// VerifyCreatorPaymentRoster checks membership before decoding any row.
+// The caller authenticates c independently and reconciles the result with
+// bank movements. Even an empty payment history says nothing about open debt.
+func VerifyCreatorPaymentRoster(ctx sdk.Context, c SourceCheckpoint, cfg creator.DraftFundingConfig, proofs CreatorPaymentProofs) (creator.NativeFundingPaymentReview, error) {
+	var empty creator.NativeFundingPaymentReview
+	if !c.valid() || ctx.ChainID() != c.Chain || ctx.BlockHeight() != c.Height ||
+		cfg.ChainID != c.Chain || cfg.GenesisHash != hex.EncodeToString(c.Genesis[:]) ||
+		len(cfg.Destination) != 20 || bytes.Equal(cfg.Destination, make([]byte, 20)) {
+		return empty, fmt.Errorf("creator payment checkpoint mismatch")
+	}
+	for _, entry := range []struct {
+		key string
+		row money.MonetaryStateValue
+	}{
+		{"evidence", proofs.Evidence},
+		{"projects", proofs.Projects},
+		{"claims", proofs.Claims},
+		{"draft-funding-version", proofs.Version},
+	} {
+		if err := money.VerifyReviewMembership(c.AppHash[:], creator.ModuleName, []byte(entry.key), entry.row); err != nil {
+			return empty, fmt.Errorf("creator payment membership %s: %w", entry.key, err)
+		}
+	}
+	review, err := creator.ReviewNativeFundingPaymentRows(ctx, cfg, proofs.Evidence.Value,
+		proofs.Projects.Value, proofs.Claims.Value, proofs.Version.Value)
+	if err != nil {
+		return empty, err
+	}
+	return review, nil
 }

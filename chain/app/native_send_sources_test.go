@@ -19,6 +19,7 @@ import (
 	access "github.com/xpective/inpinity-pyramid/chain/x/creator/policy"
 	creator "github.com/xpective/inpinity-pyramid/chain/x/creator/store"
 	money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+	"github.com/xpective/inpinity-pyramid/chain/x/monetary/replay"
 )
 
 // Exact matching by SDK transaction and message position. Funding is
@@ -157,8 +158,55 @@ func (w principalWindowFixture) verifySources(t *testing.T, a *App, ctx sdk.Cont
 	evidenceRow:=read(creator.ModuleName,[]byte("evidence"))
 	claimsRow:=read(creator.ModuleName,[]byte("claims"))
 	markerRow:=read(creator.ModuleName,[]byte("draft-funding-version"))
-	fromRows,err:=creator.ReviewNativeFundingPaymentRows(ctx,cfg,evidenceRow.Value,proven.Value,claimsRow.Value,markerRow.Value);require.NoError(t,err)
-	require.Equal(t,payments,fromRows)
+	genesis, err := hex.DecodeString(last.Identity.GenesisHash)
+	require.NoError(t, err)
+	source := replay.SourceCheckpoint{Chain: last.Identity.ChainID, Height: last.Identity.StateHeight}
+	require.Len(t, genesis, len(source.Genesis))
+	require.Len(t, root, len(source.AppHash))
+	copy(source.Genesis[:], genesis)
+	copy(source.AppHash[:], root)
+	proofs := replay.CreatorPaymentProofs{
+		Evidence: evidenceRow, Projects: proven, Claims: claimsRow, Version: markerRow,
+	}
+	fromRows, err := replay.VerifyCreatorPaymentRoster(ctx, source, cfg, proofs)
+	require.NoError(t, err)
+	require.Equal(t, payments, fromRows)
+
+	// Keep every decoded value valid and replace only one proof at a time.
+	// An implementation that skips even one membership must fail this test.
+	for _, key := range []string{"evidence", "projects", "claims", "draft-funding-version"} {
+		mixed := proofs
+		switch key {
+		case "evidence":
+			mixed.Evidence.Proof = proven.Proof
+		case "projects":
+			mixed.Projects.Proof = claimsRow.Proof
+		case "claims":
+			mixed.Claims.Proof = markerRow.Proof
+		case "draft-funding-version":
+			mixed.Version.Proof = evidenceRow.Proof
+		}
+		refused, err := replay.VerifyCreatorPaymentRoster(ctx, source, cfg, mixed)
+		require.ErrorContains(t, err, "creator payment membership "+key)
+		require.Empty(t, refused)
+	}
+	for _, change := range []string{"height", "chain", "genesis", "root"} {
+		other := source
+		switch change {
+		case "height":
+			other.Height++
+		case "chain":
+			other.Chain += "-other"
+		case "genesis":
+			other.Genesis[0] ^= 1
+		case "root":
+			other.AppHash[0] ^= 1
+		}
+		refused, err := replay.VerifyCreatorPaymentRoster(ctx, other, cfg, proofs)
+		require.Error(t, err, change)
+		require.Empty(t, refused, change)
+	}
+	t.Logf("Creator payments verified at H%d: four memberships, %d receipts, eight rejected substitutions", source.Height, len(fromRows.IDs))
 	_,err=creator.ReviewNativeFundingPaymentRows(ctx,cfg,evidenceRow.Value,append(append([]byte(nil),proven.Value...),' '),claimsRow.Value,markerRow.Value);require.Error(t,err)
 	_,err=creator.ReviewNativeFundingPaymentRows(ctx,cfg,evidenceRow.Value,proven.Value,claimsRow.Value,nil);require.Error(t,err)
 	var ids []string
