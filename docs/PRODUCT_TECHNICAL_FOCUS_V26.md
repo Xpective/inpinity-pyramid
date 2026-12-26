@@ -96,3 +96,8 @@ P0 zuerst: exact CI, Scope/DEC, 5/5 owning sources, native Monetary, complete wr
 
 > **Abend-Audit 26.12.2026:** [Fünf Custody-Quelltypen, Scores, 45 Korrekturen und native/EVM-Release-Lanes](PRODUCTION_HARMONIZATION.md#26122026--abend-audit-fünf-custody-quelltypen-und-regulärer-release-pfad). Basis 7b3053f; letzter bei Erstprüfung vollständig grüner Stand 1c29e8a, 5/5 private Quelltypen und 17 Bewegungen, keine produktive Freigabe. Testnet-Planungsindex 51.64 (heuristisch); DEC-022 EVM für 1.0 deaktiviert, SC-CI bleibt Pflicht. Head-CI gesondert prüfen.
 5/5 private Quelltypen sind kein vollständiger produktiver Custody-Kern. P0: reguläres natives Wiring, authentifizierte vollständige Multi-Owner-Quellen, bounded Proof-Collector, Write- und Fee-Coverage. Keine Runtime-/Gate-/DEC-Aktivierung.
+
+### 2026-12-26 — Nacht-Audit
+
+> **Nacht-Audit 26.12.2026:** [Native Flow, Proof-Skalierung und 45 Korrekturen](PRODUCTION_HARMONIZATION.md#26122026--nacht-audit-native-flow-integrität-proof-skalierung-und-produktionskomposition). Basis 9eb84d3, f930848 alle drei Workflows grün, 22 gemeinsame private Bewegungen, 147 sends in elf Performance-Übergängen, median −46.04% ns/op; Testnet-Planungsindex 54.36 (heuristisch). Private Runtime, 256-Flow-Window und 4096-Konten-Cap bleiben Blocker. Head-CI gesondert prüfen.
+Keine Runtime-, Parameter-, Scope- oder Gate-Aktivierung.

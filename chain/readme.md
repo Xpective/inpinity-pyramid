@@ -1,5 +1,10 @@
 # INPinity Cosmos-SDK-Chain
 
+## Nacht-Audit — 26.12.2026, 22:28 EET
+
+[Production audit](../docs/PRODUCTION_HARMONIZATION.md#26122026--nacht-audit-native-flow-integrität-proof-skalierung-und-produktionskomposition). 9eb84d3: denomination index + paged proofs, existing 4096/16 MiB caps. Private Flow ring 256, separate streaming diagnostic, complete five-source map still retained. f930848 CI confirmed performance and restart. Preserve private scope and exact CI.
+
+
 ## Aktueller Abendstand — 26.12.2026, 17:45 EET
 
 [Abend-Audit](../docs/PRODUCTION_HARMONIZATION.md#26122026--abend-audit-fünf-custody-quelltypen-und-regulärer-release-pfad)

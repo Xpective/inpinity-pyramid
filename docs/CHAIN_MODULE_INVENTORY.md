@@ -285,3 +285,8 @@ P0 zuerst: exact CI, Scope/DEC, 5/5 owning sources, native Monetary, complete wr
 
 
 > **26.12.2026 — Bounded denomination proof pages:** f930848 fully CI-confirmed; denomination-index selection, streaming bank verifier and committed-page diagnostic authored with boundary/negative regressions. Existing 4096-account and 16 MiB proof limits retained. New CI pending; no productive scope promotion. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--bounded-native-denomination-inventory-and-streaming-bank-proof-pages).
+
+### 2026-12-26 — Nacht-Audit
+
+> **Nacht-Audit 26.12.2026:** [Native Flow, Proof-Skalierung und 45 Korrekturen](PRODUCTION_HARMONIZATION.md#26122026--nacht-audit-native-flow-integrität-proof-skalierung-und-produktionskomposition). Basis 9eb84d3, f930848 alle drei Workflows grün, 22 gemeinsame private Bewegungen, 147 sends in elf Performance-Übergängen, median −46.04% ns/op; Testnet-Planungsindex 54.36 (heuristisch). Private Runtime, 256-Flow-Window und 4096-Konten-Cap bleiben Blocker. Head-CI gesondert prüfen.
+Keine Runtime-, Parameter-, Scope- oder Gate-Aktivierung.
