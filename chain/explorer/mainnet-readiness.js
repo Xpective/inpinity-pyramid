@@ -1,6 +1,7 @@
 "use strict";
 const MainnetReadiness=(()=>{
  const hash=x=>typeof x==="string"&&/^[a-f0-9]{64}$/.test(x);
+ const workflows=["repository-checks","go-ci","sc-reference"];
  const ids=[...Array.from({length:6},(_,i)=>"F"+(i+1)),...Array.from({length:10},(_,i)=>"H"+(i+1))];
  function canonical(x){
   if(x===null||typeof x==="boolean"||typeof x==="string")return JSON.stringify(x);
@@ -14,7 +15,7 @@ const MainnetReadiness=(()=>{
     b.genesis_root!=="ffc2240bf069cfccb2304abdce61b30cce1a432f08771d5f19aba6667eb9d356"||!hash(b.masterplan_sha256)||!hash(b.ai_source_review_sha256)||
     typeof b.tracked_checkout_clean!=="boolean"||b.gate_count!==94||b.formal_acceptance_verified!==0||b.status!=="REVIEW_REQUIRED"||
     ["ci_source_authenticated","public_testnet_authorized","mainnet_authorized","migration_authorized","production_authorized","live_state_inspected","formal_gate_closure_inferred"].some(k=>b[k]!==false)||
-    !Array.isArray(b.groups)||b.groups.length!==ids.length||!Array.isArray(b.ci)||b.ci.length!==2||!Array.isArray(b.ai_gates)||b.ai_gates.length!==10||
+    !Array.isArray(b.groups)||b.groups.length!==ids.length||!Array.isArray(b.ci)||b.ci.length!==workflows.length||!Array.isArray(b.ai_gates)||b.ai_gates.length!==10||
     !Array.isArray(b.tracked_module_directories)||b.tracked_module_directories.length>128)throw Error("readiness scope");
   let checked=0;
   b.groups.forEach((g,i)=>{
@@ -38,14 +39,21 @@ const MainnetReadiness=(()=>{
     seen.add(q.group);
    }
   }
+  const runs=new Set(),blockers=[];
   let success=0;
   b.ci.forEach((r,i)=>{
-   const name=["repository-checks","go-ci"][i],c=r.reported;
-   if(r.name!==name||r.source_authenticated!==false||(c!==null&&(c.name!==name||c.head_sha!==b.revision||!Number.isSafeInteger(c.id)||c.id<=0||!["queued","in_progress","completed"].includes(c.status)||
+   const name=workflows[i],c=r.reported;
+   if(r.name!==name||r.source_authenticated!==false||(c!==null&&(Object.keys(c).sort().join()!=='conclusion,head_sha,id,name,status'||runs.has(c.id)||c.name!==name||c.head_sha!==b.revision||!Number.isSafeInteger(c.id)||c.id<=0||!["queued","in_progress","completed"].includes(c.status)||
       (c.status==="completed"?!["success","failure","cancelled","skipped","timed_out","neutral","action_required","stale","startup_failure"].includes(c.conclusion):c.conclusion!==null))))throw Error("CI scope");
-   if(c?.status==="completed"&&c.conclusion==="success")success++;
+   if(c===null){blockers.push(name+":missing");return;}
+   runs.add(c.id);
+   if(c.status!=="completed")blockers.push(name+":"+c.status);
+   else if(c.conclusion!=="success")blockers.push(name+":"+c.conclusion);
+   else success++;
   });
   if(success!==b.reported_successful_workflows)throw Error("CI counts");
+  if(!Array.isArray(b.reported_ci_blockers)||b.reported_ci_blockers.length!==blockers.length||
+     blockers.some((reason,i)=>b.reported_ci_blockers[i]!==reason))throw Error("CI blockers");
   b.ai_gates.forEach((g,i)=>{if(g.id!=="AI-P0-"+String(i+1).padStart(2,"0")||!["open","blocked"].includes(g.status))throw Error("AI gates");});
   if(b.compiled_legacy_profile!==null&&(b.compiled_legacy_profile?.denom!=="stake"||b.compiled_legacy_profile.live_verified!==false||b.compiled_legacy_profile.scope!=="supplied-legacy-compiled-report-not-reexecuted"))throw Error("compiled scope");
   return b;
@@ -75,10 +83,10 @@ if(typeof document!=="undefined")(()=>{
    else{const f=el("file").files[0];pin=el("pin").value.trim();if(!f||f.size>1048576||!(/^[a-f0-9]{64}$/).test(pin))throw Error("file and retained hash required");v=JSON.parse(await f.text());}
    const b=MainnetReadiness.inspect(v),sha=Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(MainnetReadiness.canonical(b)))),x=>x.toString(16).padStart(2,"0")).join("");
    if(sha!==v.report_sha256||(pin!==null&&sha!==pin))throw Error("report digest mismatch");
-   current=b;el("release").textContent=JSON.stringify({revision:b.revision,tracked_checkout_clean:b.tracked_checkout_clean,ci:b.ci,compiled_legacy_profile:b.compiled_legacy_profile,tracked_module_directories:b.tracked_module_directories},null,2);
+   current=b;el("release").textContent=JSON.stringify({revision:b.revision,tracked_checkout_clean:b.tracked_checkout_clean,ci:b.ci,reported_ci_blockers:b.reported_ci_blockers,compiled_legacy_profile:b.compiled_legacy_profile,tracked_module_directories:b.tracked_module_directories},null,2);
    b.groups.forEach((g,i)=>el("group").add(new Option(g.id+" · "+g.label,i)));el("group").disabled=false;render();
    for(const g of b.ai_gates)row(el("ai"),g.id+" · "+g.status+" · "+g.reason);
-   el("status").textContent="Review required · 0 / 94 formal acceptances verified · "+(local?"local checkout":"pinned imported report")+" · CI reports unauthenticated; no activation.";
+   el("status").textContent="Review required · 0 / 94 formal acceptances verified · "+(local?"local checkout":"pinned imported report")+" · "+b.reported_successful_workflows+"/"+b.ci.length+" CI successes reported · unauthenticated · no activation.";
   }catch(e){clear();el("status").textContent="Unavailable: "+e.message;}
   finally{busy=false;el("refresh").disabled=false;el("import").disabled=false;}
  }
