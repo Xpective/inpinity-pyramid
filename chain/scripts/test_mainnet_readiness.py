@@ -17,6 +17,14 @@ class MainnetReadinessTest(unittest.TestCase):
               for i,n in enumerate(("repository-checks","go-ci"))]
         report=m.inspect(ci=rows)["body"]
         self.assertEqual(report["reported_successful_workflows"],2)
+        self.assertEqual(report["reported_ci_blockers"],["sc-reference:missing"])
+        sc={"name":"sc-reference","head_sha":b["revision"],"id":3,"status":"completed","conclusion":"success"}
+        complete=m.inspect(ci=rows+[sc])["body"]
+        self.assertEqual(complete["reported_successful_workflows"],3)
+        self.assertEqual(complete["reported_ci_blockers"],[])
+        self.assertFalse(complete["ci_source_authenticated"])
+        self.assertFalse(complete["mainnet_authorized"])
+        self.assertEqual(m.inspect(ci=rows+[dict(sc,conclusion="failure")])["body"]["reported_ci_blockers"],["sc-reference:failure"])
         self.assertFalse(report["ci_source_authenticated"])
         self.assertEqual(report["formal_acceptance_verified"],0)
         self.assertFalse(report["mainnet_authorized"])

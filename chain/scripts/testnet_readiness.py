@@ -105,20 +105,24 @@ def audit_configs(config,app,role,release):
 def checklist(text):
     return production_gates(text)
 
+REQUIRED_CI_WORKFLOWS=("repository-checks","go-ci","sc-reference")
+
 def ci_observations(ci,revision):
-    require(type(ci) is list and len(ci)<=2,"CI inventory")
+    require(type(ci) is list and len(ci)<=len(REQUIRED_CI_WORKFLOWS),"CI inventory")
     rows={}
+    run_ids=set()
     for row in ci:
-        require(set(row)=={"name","head_sha","id","status","conclusion"} and
-                row["name"] in ("repository-checks","go-ci") and row["name"] not in rows
-                and row["head_sha"]==revision and type(row["id"]) is int and row["id"]>0,
-                "CI revision or run mismatch")
+        require(type(row) is dict and set(row)=={"name","head_sha","id","status","conclusion"} and
+                row["name"] in REQUIRED_CI_WORKFLOWS and row["name"] not in rows
+                and row["head_sha"]==revision and type(row["id"]) is int and row["id"]>0
+                and row["id"] not in run_ids,"CI revision or run mismatch")
         require(row["status"] in ("queued","in_progress","completed") and
                 (row["conclusion"] in ("success","failure","cancelled","skipped","timed_out","neutral","action_required","stale","startup_failure")
                  if row["status"]=="completed" else row["conclusion"] is None),"invalid CI status")
         rows[row["name"]]=dict(row)
+        run_ids.add(row["id"])
     return [{"name":name,"reported":rows.get(name),"source_authenticated":False}
-            for name in ("repository-checks","go-ci")]
+            for name in REQUIRED_CI_WORKFLOWS]
 
 
 def ci_blockers(observations):

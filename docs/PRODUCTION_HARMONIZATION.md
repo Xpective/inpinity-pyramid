@@ -941,3 +941,132 @@ Sequential publication: `f40edfd` passed repository 51931409342 and Go 519314092
 3. **Four-validator economic upgrade:** extend existing tagged four-process network drill with an explicit optional source/successor mode, fresh local testnet, upgrade H30 (fixture decision), immutable two-generation synthetic owner archive at genesis in dedicated mounted store, actual source/successor binary SHA-256, source phase stops before upgrade. Reuse existing private scheduled migration handler and its early replacement wrapper for pre-boundary replay; constrain newly permitted testnet scope to the exact private plan. Successor phase crosses H30, tests all four historical signed app roots and exact owner archive membership, verifies SDK version 2 and done-height; preserve existing three-validator progress, two-validator halt and catch-up/reopen phase. All processes recover full signed synthetic archive envelopes and reject old IDs; no user keys or public network, no actual funded owner histories or production upgrade. Existing ordinary and single-validator tests remain; new Python orchestrator builds separate tagged binaries and verifies per-process binary/anchor/version/height reports. Separate required CI step retains JSON evidence as an artifact. This is newly authored, not yet compiled/executed; four-validator scheduled upgrade must be accepted before claiming it works.
 
 No local full SDK test was run this turn; rely only on exact prior CI evidence. No score/gate change, new branch, force update, new rights, production activation or monetary policy change. Both READMEs and planning/audit docs kept in sync. One prepared successor on current main.
+
+## 26.12.2026 — Production Testnet Master Audit und automatisierter Release-Pfad
+
+Prüfbasis [5aeaafb](https://github.com/Xpective/inpinity-pyramid/commit/5aeaafb89c58f0e4dcaabce04abf47301940fe8c), 12:33 EET, Audit begonnen 13:01 EET. 22 Commits nach 6139d9d; 2178 Git-Baumeinträge, 780 Go-Dateien (+105 / +15.56%), 279 Markdown, acht Fachmodule plus x/chain Scaffold. Selektive Diff-/Quell-/App-Wiring-/CI-Prüfung, keine vollständige Einzelprüfung aller Dateien, kein eigener SDK-Build, keine live Betriebsinspektion. Main laut API ungeschützt; keine Administration geändert.
+
+### Tatsächliche Nachweise
+
+- [x] Vorgänger 1c1c2ca Repository 51934139335 und Go 51934139345 erfolgreich.
+- [x] [Head Repository 51936915427](https://github.com/Xpective/inpinity-pyramid/actions/runs/51936915427) und [SC 51936915394](https://github.com/Xpective/inpinity-pyramid/actions/runs/51936915394) erfolgreich. Historischer einmaliger Replay bedingt übersprungen; laufender Archiv-Replay erfolgreich.
+- [x] [EVM 160578464594](https://github.com/Xpective/inpinity-pyramid/actions/runs/51936915394/job/160578464594) 12/12 benannte tagged Tests PASS, H90 Monetary V1→V2, vier passende authentifizierte Wurzeln, ausgewählter Principal unverändert. [Archiv-Replay 160582539911](https://github.com/Xpective/inpinity-pyramid/actions/runs/51936915394/job/160582539911) falsche Höhe, Owner, Signatur und Membership abgelehnt; Boundary SHA256 dd362b6eb1ad259b0107fa442ac6789bfb84059366f6ea4ec6a4d1d8709a2e0c. Fixed Genesis quorum, keine unabhängigen Betreiber und keine ProductionAuthorized-Freigabe.
+- [x] [Go 160578465366](https://github.com/Xpective/inpinity-pyramid/actions/runs/51936915420/job/160578465366): Run Go tests inkl. 16 benannter uncached Economic-Ausführungen, vet, all-package build, echte IBC-Fixtures, einzelne und vier Validatoren im privaten Rehearsal, separate Source/Successor-Binaries und neuer Four-validator economic archive upgrade H30 erfolgreich auf Schritt-Ebene. H30 umfasst synthetisches Owner-Archiv und tagged private Migration, keine produktive Finanzierung/Operator-Unabhängigkeit. Committed Vault H2/H3 benutzt echte SDK-Commit-/Bankpfade, aber synthetische ABCI-Votes und private AppModule-Wrapping; normale Verteilung bleibt unverändert.
+- [x] Neue dynamische Header-/Trust-Cursor-Prüfung nutzt CometBFT VerifyAdjacent, zwei extern gewählte Pfade, bounded 256 Header/100 Validatoren, Konflikt-Freeze. Kein produktiver Witness-Netzwerkdienst, kein untrusted bootstrap oder Skipping-Verifier.
+- [x] Inkrementeller Benchmark bei 1000/10000/100000 Konten: full 2613040/27137864/327824210 ns/op, incremental 2244/2370/2254 ns/op. Synthetischer Zwei-Konten-Vergleich, nicht TPS/Gas, letzter Full-Wert eine Iteration, Initialisierung und Endabgleich nicht im incremental-Wert.
+- [x] Originalmatrix: 106 Teilziele, 267 Teilstände, 18 ohne Vermerk (373/391 = 95.4% mit Teilvermerk). 16/16 Economic-Testausführungen, 12/12 EVM-Testfälle, 4/4 negative Archive-Kontrollen. Owning-source coverage im bestehenden bekannten Keeper-Prüfpfad 2/5 (Citizen/Rarity); Creator/Liquidity/Vault zusätzliche Reader noch nicht installiert. Privater Liquidity owning row ist kein allgemeiner produktiver Anspruch. Keine formalen F/H/SC/K-Gates geschlossen, Readiness meldet weiterhin 0 formale Abnahmen.
+- [ ] Gesamte Go-CI 51936915420 beim Audit-Abruf noch laufend; genaue Folgeabnahme nach diesem Bericht gesondert prüfen. Kein Status aus Teilchecks ableiten.
+
+### Bewertungsmodell
+
+Historische qualitative Produktionsbasis 70/25/35 (technisch / produktive SC / Mainnet) bleibt bis formaler Neubewertung bestehen. Neue Entwicklungswerte sind heuristische, vergleichbare Einschätzungen, keine Sicherheitswahrscheinlichkeiten. Eigene Module (25.12 → 26.12 Entwicklung / bisherige Mainnet-Reife): Pyramid 93→93/79; Monetary 86→90/42; Citizen 82→86/38; Subbatch 84→84/52; Validator 80→84/42; Creator 78→82/35; Chain Scaffold 76→76/65; AI 73→73/20; TokenFactory 68→68/28. Mittel 80.0→81.8, nicht Gesamtreife. Plattform: Genesis/Merkle 91, CI/Evidence 91, Custody/Journal 90, Recovery 90, Upgrade 90, Trust/Proof 88, native EVM candidate 87, SDK/Comet 86, Auth/Bank 86, Explorer 79, IBC 76, Vault/LP/Credit 75, Infrastruktur 48. Keine produktive SC-Promotion durch private Tests.
+
+Neuer gewichteter **Testnet-Planungsindex 47.84/100** (heuristisch, keine automatische Freigabe):
+
+| Bereich | Gewicht % | Reife |
+|---|---:|---:|
+| Scope/DEC | 5 | 40 |
+| Genesis/Monetary | 12 | 60 |
+| Custody | 13 | 42 |
+| Journal/Replay | 10 | 58 |
+| EVM/RPC | 12 | 30 |
+| Konsens/Recovery/Upgrade | 12 | 73 |
+| Trust/IBC | 8 | 54 |
+| Security/CI/Release | 10 | 62 |
+| Unabhängige Infrastruktur | 10 | 25 |
+| Last/Soak | 8 | 25 |
+
+Kritische Blocker nicht durch Score kompensierbar. Testnet muss production-equivalent im ausdrücklich genehmigten Funktionsumfang sein; eigene Cosmos-/EVM-Chain-IDs, Keys, Genesis, Testbestände und config; keine Übertragung von Testguthaben, Testidentitäten oder Signer-Schlüsseln ins Mainnet. DEC-022 weiterhin EVM optional/nicht v1.0; Owner-Entscheidung erforderlich. Keine Wirtschaftsparameter oder 63/37-Governance-Regeln stillschweigend ändern.
+
+### Priorisierte Schwachstellen und genau drei Korrekturen je Arbeitspaket
+
+| Rang | Priorität / Bereich / Pfad | Drei Verbesserungen | Abnahme |
+|---:|---|---|---|
+| 1 | P0 CI-Gate, scripts/testnet_readiness.py, mainnet_readiness.py, sc-reference.yml | 1. alle drei Workflows am exakt selben SHA erfassen, fehlend/skip/rot blockiert; 2. SC-Trigger deckt Chain-Quellbaum und Workflows ab statt unvollständiger Pfadliste, docs-only Release-SHA ggf. dispatch; 3. Negativtests und einheitlicher blocker output | detached CI bleibt unauthentifiziert, keine Freigabe; vollständige neue CI |
+| 2 | P0 Scope und Protocol DNA, DEC-002/003/007/008/022, F/H | 1. explizite Launch-Scope-Matrix required/disabled/deferred; 2. Genesis-/Supply-/Module-/Capability-/Chain-ID-Manifest; 3. Gate-Owner und Acceptance-Evidence je Original-ID | signierte Entscheidungen, keine Fixture als Runtime |
+| 3 | P0 Custody H1/H2, keeper/economic_custody_review.go | 1. echte Creator/Vault/Liquidity owning readers, Null nur bewiesen; 2. gemeinsamer authentifizierter Root und exakte fünf Roster; 3. Claim create/partial/close/refund/rollback incl. fees, duplicate/reopen | 5/5 echte Quellen im approved Scope, keine doppelten/ungedeckten Ansprüche |
+| 4 | P0 Monetary F6/H1/H2, x/monetary, app | 1. reguläres isoliertes native uinpi wiring und Genesis/Power-Reduction; 2. vollständiges Mint/Burn/IBC/Fee/Distribution-Register; 3. signierte volle Supply- und Custody-Invarianten inkl. 20/32-byte identity | keine unautorisierten Supply-Änderungen |
+| 5 | P0 Write completeness H2/H9, replay/, native_send_journal* | 1. Capability-Graph für alle Bank/Store/VM-Schreiber; 2. commit-gekoppelte persistente Journale und dynamische Claims; 3. event/actual-write/full reconcile, omit/roundtrip/rollback/fault negatives | echte SDK/VM-Pfade, vollständige Beobachtung statt bloß gleicher Endsalden |
+| 6 | P0 Vault routing H1/H4, native_committed_vault_route_test.go | 1. genehmigte F1/Vault-Policy und Liability-Definition; 2. regulärer restricted sender plus echte signierte vote-info/bank/receipt route; 3. positive und verbotene Mint/Burn/withdraw/IBC/EVM paths | keine private test wrapper als Freigabe, korrekte Netto-/Reservebuchung |
+| 7 | P0 Replay/Archive H9, x/monetary/replay | 1. gemeinsame kanonische compact roots/codec und versionierte Migration; 2. vollständige Closed-ID/Owner-Payload-Verfügbarkeit, externe Pins; 3. reale signed tx contention, restart, snapshot, compaction/pruning tests | kein Verlust geschlossener IDs, keine doppelte Erfüllung |
+| 8 | P0 Gas/DoS SC/H2, replay/block_capacity.go, SDK Ante/VM | 1. gemessene read/write/gas upper limits mit block meter; 2. fee/reserve/admission/late failure korrekt; 3. adversarial hot accounts, clustered proofs, 1/8/32/64 batch, p95/p99 | keine TPS aus microbench; sichere Kapazitätsgrenze |
+| 9 | P0 EVM SC.1–8, app, go.mod | 1. SDK/IBC/EVM/Go Pin, security/license/SBOM review; 2. reguläre isolierte VM/Ante/FeeMarket mit restricted Bank/Auth; 3. EELS/Fork/Nonce/Revert/CREATE2/SELFDESTRUCT/gas diff | nicht nur tagged Kandidat; DEC-022 vor Aktivierung |
+| 10 | P0 RPC/Wallet SC.4–8, explorer/API | 1. standardisierte eth_sendRawTransaction/call/estimateGas/receipts/logs; 2. signierte Wallet/Foundry/Hardhat end-to-end, chain ID replay tests; 3. read/write limits, indexing/rebuild/freshness | reguläre Node-Binaries, kein Fake-RPC |
+| 11 | P0 Pyramid/Genesis F1/F3/F4/H3/H5/H7 | 1. canonical Genesis certificate und height/slot/ordinal/epoch freeze; 2. Go/Python golden vectors inkl. range boundaries; 3. million-slot reproducibility, rarity, claims, proofs and upgrade | unveränderliche Genesis-ID, keine unnötigen leeren State-Slots |
+| 12 | P0 Trust H6/F5, dynamic_header_review.go, checkpointverify | 1. persistenter Trust-Cursor und extern unabhängige Witnesses; 2. upstream Light-Client skipping/rotation/expiry/clock/fork policy; 3. live header + bank/receipt/archive proof with conflict alarm | keine Vertrauenserneuerung aus untrusted RPC |
+| 13 | P0 Recovery/Upgrade F2/H8/H9 | 1. production-equivalent reguläre source/successor daemons auf unabhängigen Hosts; 2. real funded owner/VM/IBC/claim/supply migrations; 3. restore, outage/partition, signer/WAL, fail/abort runbooks | exakt signierte vor/nach-Wurzeln, kein Rollback finalisierter Blöcke |
+| 14 | P0 Infrastructure H8/F5, ops/scripts | 1. vier unabhängige Validatoren mit getrennten Failure Domains/Keys, sentry; 2. mindestens zwei RPC-/Archiv-/Snapshot-Quellen, firewall/TLS/rate limit; 3. provision idempotent, backups/monitoring/failover/recovery drills | extern beobachtete Betriebsnachweise, keine produktiven Keys in CI |
+| 15 | P0 Security & release | 1. govulncheck/dependency pins/SBOM/license/advisories; 2. zwei reproduzierbare Builds und signed provenance, least privilege; 3. unabhängiger Audit/Fuzz/Disclosure/Incident workflow, Release-Review | keine offenen kritischen/hohen Findings, kein Settings-Änderung ohne Freigabe |
+| 16 | P0 Testnet launch | 1. getrennte Genesis/Chain-ID/Keys/testfund faucet, TLS/API; 2. approved release profile and end-to-end test scripts; 3. human Go/No-Go, public testnet observation period | formal keine Freigabe bei fehlendem Pflichtnachweis |
+| 17 | P0 Last/Soak | 1. reale TX-Mixe, p50/p95/p99 finality/throughput, CPU/RAM/Disk/DB; 2. adversarial network/transaction/restore and 30-day proposed soak; 3. baseline vs successor regressions, capacity/SLO report | vorgeschlagene SLOs erst nach Messung freigeben, zero unexplained supply mismatch |
+| 18 | P1 oder P0 bei Scope IBC | 1. echten externen Relayer und unabhängige zweite Chain; 2. ICS20 denom/escrow/voucher/ack/timeout/replay; 3. client expiry/upgrade/limits/precompile proofs | vorhandene bilaterale OS-Fixtures als Basis |
+| 19 | P1 oder P0 bei Scope Citizen/Creator/TokenFactory/LP | 1. reguläre native lifecycle/namespace/ownership; 2. finanzierte Liability-/Reward-/LP-Sperren und genehmigte economics; 3. end-to-end signed project/token/settlement/upgrade | frühere Zahlung ≠ neue Verbindlichkeit, LP ≠ native Reserve |
+| 20 | P1 Explorer/DX/docs | 1. observed/verified/approved Daten trennen, Root/Height/Scope; 2. RPC/index rebuild, Wallet/SDK docs, read-only AI separation; 3. alle 279 MD nach Zuständigkeit semantisch abgleichen, Traceability/CI auto-report | keine veralteten Status-Claims; Prüfreferenzen bytegleich |
+| 21 | P2 später AI/Gov/Product/DEX/Oracle/Credit | 1. off-chain AI und deterministische genehmigte Commitments; 2. genehmigte wirtschaftliche Risiko-/Budgetgrenzen, 365 Tage/7 von 13 Prozentpunkten/10-Jahres-Bundle gegen DEC; 3. standardisierte Contracts/Oracles, kontrollierte Feature-Aktivierung | erst Kern und SC >95, kein Scope Creep |
+| 22 | P0 Mainnet Go/No-Go nach Testnet | 1. vollständige F/H/SC/K-Scope-Abnahme und externes Audit/Fix-Replay; 2. signierte Mainnet Genesis, separate Schlüssel und unveränderte approved binary; 3. operator approval, monitoring, incident/upgrade policy | keine automatische Live-Migration oder Mainnet-Emission |
+
+### Automatisierung, Korrektur und Vergleiche
+
+Ziel: observe → verify → classify → build/test isolated → independent replay → source-bound evidence → proposed status → explicit approval. Bestehende scripts/release_check.py, testnet_readiness.py, mainnet_readiness.py, economic_acceptance.py, production_evidence_collect.py, documentation_audit.py, checkpointverify und validator drills orchestrieren, keine parallele Wahrheitsquelle. Automatisch fail closed für fehlende/falsche/abgelaufene/geskippte Belege; kein autonomes signieren produktiver TX, keine Mainnet-Freigabe, keine doppelten Validator-Signer. CI jobs sind von Workflow-Gesamtstatus zu unterscheiden. Neue Korrektur des Offline-Readiness-Reports nimmt sc-reference als dritte Pflichtbeobachtung auf, reject duplicate run IDs, Mainnet zeigt gleiche blockers; SC-Trigger umfasst chain/**, workflow/**, artifacts/genesis/** statt fragiler Dateiliste. Docs-only SHA ohne entsprechenden Trigger ist bei einem Release gesondert zu prüfen. Bewusst mehr CI-Kosten für vollständige Source-Abdeckung. Isolierter Python-Regressionstest der extrahierten Funktionslogik PASS; kein vollständiger Projektcheckout, vollständige Folge-CI nötig. Keine Runtime-/Auth-/Tokenomics-Änderung.
+
+| Referenznetz | Lehrpunkt | INPINITY-Anwendung |
+|---|---|---|
+| [Cosmos stack/EVM](https://docs.cosmos.network/evm/latest/documentation/overview) | native SDK-Module, CometBFT, IBC, standard EVM RPC | vorhandene Module und Standard-VM statt zweiter Ledger/VM |
+| [Ethereum networks](https://ethereum.org/developers/docs/networks/), [RPC conformance](https://github.com/ethereum/execution-apis/blob/main/docs-api/docs/tests.md) | getrennte Testnetze und standardisierte Client-Konformität | reguläre Release-Binaries, EELS/RPC tests, Upgrade-Rehearsal |
+| [Solana clusters](https://solana.com/developers/docs/references/clusters), [Fees](https://solana.com/developers/docs/core/fees) | Devnet vs Validator-Stress-Testnet; Ressourcenbudget | getrennte Dev/Integration/Testnet profiles, tatsächliche Meter und Stress-/Outage-Übungen |
+| [Avalanche L1](https://docs.avax.network/docs/avalanche-l1s) | modulare sovereign L1/VM und eigene Validator-/Fee-Policies | explizite Protocol DNA, capability und config freeze |
+| [CometBFT Operations](https://github.com/cometbft/cometbft/blob/main/docs/core/running-in-production.md) | WAL, state sync, RPC-Isolation | Sentry/Signer/Recovery und unabhängige Trust-Anker |
+| [SLSA](https://slsa.dev/spec/v1.2/build-provenance), [SDK Upgrade Guide](https://github.com/cosmos/cosmos-sdk/blob/main/UPGRADING.md) | verifizierbare Build-Herkunft; unterstützte Versionen und Migration | binary/genesis/commit manifest, two-build proof, dependency/security review |
+
+Keine erfundenen TPS, Dezentralisierungs- oder Sicherheits-Scores fremder Chains; Vergleiche Fähigkeiten und testbare Verfahren.
+
+```mermaid
+flowchart TD
+  C[main exact SHA] --> B[Build and static checks]
+  B --> T[Repository Go SC and negative tests]
+  T --> R[Independent replay and artifacts]
+  R --> E[Evidence registry and readiness]
+  E --> D{All required evidence valid?}
+  D -->|No| F[Fail closed and narrow repair]
+  F --> C
+  D -->|Yes| P[Reproducible private release]
+  P --> A{Explicit scope and operator approval?}
+  A -->|No| H[Hold]
+  A -->|Yes| N[Production-equivalent testnet]
+  N --> S[Soak load recovery and external audit]
+  S --> M{Formal release gates and approval?}
+  M -->|No| F
+  M -->|Yes| G[Separate approved mainnet genesis and release]
+```
+
+```mermaid
+flowchart LR
+  P[Pyramid Genesis and epochs] --> M[Native Monetary and Bank]
+  SDK[SDK signed tx] --> C[Restricted capabilities]
+  VM[Regular EVM after scope approval] --> C
+  C --> M
+  M --> O[Five owning custody sources]
+  O --> J[Atomic write journal and compact replay]
+  J --> T[Authenticated checkpoints]
+  T --> L[Dynamic witness and light client]
+  L --> I[IBC]
+  T --> X[Explorer wallet and monitoring]
+```
+
+```mermaid
+flowchart TD
+  A[CI and scope] --> B[Native monetary and custody]
+  B --> C[Write completeness and resource limits]
+  C --> D[Regular VM and RPC]
+  A --> E[Genesis certificate and operator network]
+  E --> F[Recovery and dynamic trust]
+  D --> G[Private release rehearsal]
+  F --> G
+  G --> H[Approved public testnet]
+  H --> I[Load soak and external audit]
+  I --> J[Explicit Mainnet Go or No-Go]
+```
+
+Proposed initial testnet operating targets (not measurements or commitments): 30-day observation, >=99.9% public RPC availability, p95 finalized latency/throughput set from representative baseline and approved capacity, zero unexplained supply/claim mismatch, zero conflicting finalized headers, zero unresolved critical/high security findings, tested RTO <=30 min for designated failed service and RPO no loss of finalized state through authenticated recovery. No safety claims from synthetic TPS or an arbitrary time window. Stress beyond measured safe capacity before setting limits. Mainnet is a separate approved genesis, never automatic conversion of test funds.
+
+Astra 6.3 Medium handoff: read latest main and exact CI, never repeat completed test work, use one coherent batch of three changes, source/unit/integration/CI/evidence boundaries, preserve actual existing gates and IDs; prioritize table order; if pending predecessor, prepare and do not advance ref until required checks pass; no branches, no force push, no overwriting concurrent work, no scope/parameter/live-key changes. Work in chain/ and existing root workflows/docs. Existing documentation_audit and readiness scripts, verified output, exact SHA/Run/test/artifact, no promotion of unproven labels. First mainnet release 1.0.0.

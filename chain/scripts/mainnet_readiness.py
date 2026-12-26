@@ -6,7 +6,7 @@ import argparse,hashlib,json,re,subprocess
 from pathlib import Path
 from block_evidence import ROOT,digest,require
 from documentation_audit import PRODUCTION_MASTER,production_gates
-from testnet_readiness import ci_observations,load
+from testnet_readiness import ci_observations,ci_blockers,load
 import production_readiness as legacy
 import ai_production_review as ai
 
@@ -142,6 +142,7 @@ def build(masterplan,revision,clean,files,ci,ai_review,compiled=None,evidence=No
           "gate_count":len(gates),"document_checked":sum(x["document_checked"] for x in gates),"formal_acceptance_verified":0,
           "groups":groups,"review_priorities":priority_review(gates,files),"tracked_module_directories":module_names,"compiled_legacy_profile":profile,
           "ci":observations,"reported_successful_workflows":success,"ci_source_authenticated":False,
+          "reported_ci_blockers":ci_blockers(observations),
           "evidence_registry":evidence_review(evidence,evidence_pin,revision,gates),
           "ai_source_review_sha256":digest(ai_review),"ai_gates":ai_rows,
           "status":"REVIEW_REQUIRED","public_testnet_authorized":False,"mainnet_authorized":False,
