@@ -23,6 +23,7 @@ REQUIRED = {
         ("x/monetary/replay", "TestCompactSDKBatchGasReview"),
         ("x/monetary/replay", "TestCompactBlockCapacity"),
         ("x/monetary/replay", "TestCompactBlockCapacitySDKReview"),
+        ("x/monetary/replay", "TestCompactClusteredCongestion"),
         ("x/monetary/keeper", "TestValidatorVaultAtomicRouteFixture"),
     )
 }

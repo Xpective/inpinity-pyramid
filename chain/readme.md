@@ -287,3 +287,6 @@ Produktions-Genesis Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore, u
 
 
 > **26.12.2026 — Protected vault and archive commitment candidate:** 11/12 economic tests passed on 636a521; iterator repair 6d252a9 passed full Go test stage. Protected F1 fixture, shared block-budget planner and signed archive commitment prepared; planner locally tested; new SDK acceptance pending. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-26--protected-vault-identities-shared-block-budget-review-and-signed-archive-commitment).
+
+
+> **26.12.2026 — Scoped firewall and upgrade continuity:** 6d252a9 fully CI-confirmed, f40edfd published on main. Scoped vault send permit and single-validator two-binary synthetic archive commitment tests authored; clustered 64-identity stress locally passed with 8 conflicting batches rejected. Fifteen-test acceptance prepared, no production activation. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-26--scoped-vault-send-firewall-clustered-congestion-review-and-real-two-binary-archive-continuity).

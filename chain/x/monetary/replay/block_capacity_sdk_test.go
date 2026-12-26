@@ -35,6 +35,20 @@ func TestCompactBlockCapacitySDKReview(t *testing.T){
   meter.ConsumeGas(used,"private economic batch")
   require.LessOrEqual(t,meter.GasConsumed(),limit-p.SafetyReserve)
   publish();root,count=next,total
+  if i==0{
+   // A conflicting candidate reaches a late duplicate after one staged
+   // insertion. Charge the real work even when its state is discarded.
+   n,budget,err:=PlanCompactBlockBatch(limit,meter.GasConsumed(),p,2);require.NoError(t,err);require.Equal(t,2,n)
+   failed,_:=ctx.CacheContext();failed=failed.WithGasMeter(storetypes.NewGasMeter(budget))
+   h,m,_,err:=RegisterCompactBatchBounded(func()(KV,func()){child,write:=failed.CacheContext();return child.KVStore(key),write},root,count,[]Record{records[191],records[0]},work)
+   require.Error(t,err);require.Equal(t,Hash{},h);require.Zero(t,m)
+   charged:=failed.GasMeter().GasConsumed();require.Positive(t,charged);require.LessOrEqual(t,charged,budget)
+   meter.ConsumeGas(charged,"rejected private economic batch")
+   require.LessOrEqual(t,meter.GasConsumed(),limit-p.SafetyReserve)
+   unchanged,unchangedCount,err:=CompactStoreRoot(ctx.KVStore(key));require.NoError(t,err);require.Equal(t,root,unchanged);require.Equal(t,count,unchangedCount)
+   require.Nil(t,ctx.KVStore(key).Get(activeKey))
+   t.Logf("shared meter rejected batch gas=%d cumulative=%d",charged,meter.GasConsumed())
+  }
   t.Logf("shared meter batch=%d records=%d actual=%d cumulative=%d",i+1,n,used,meter.GasConsumed())
  }
  archive,err:=BuildCompactArchive(records[:int(count)]);require.NoError(t,err);require.Equal(t,archive.Root(),root)

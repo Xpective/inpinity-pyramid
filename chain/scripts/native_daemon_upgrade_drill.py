@@ -30,6 +30,10 @@ def main():
         assert len({r["ValidatorAddress"] for r in reports})==1
         assert a["Height"]==5 and a["DoneHeight"]==0 and b["DoneHeight"]==c["DoneHeight"]==6
         assert a["Height"]<b["Height"]<c["Height"]
+        assert a["OwnerHistory"]==b["OwnerHistory"]==c["OwnerHistory"]
+        assert a["OwnerHistory"]["First"]["Count"]==2
+        assert a["OwnerHistory"]["Latest"]["Count"]==4
+        assert all(r["OwnerHistoryProofHeight"]==r["Point"]["Height"] for r in reports)
         report=json.dumps({"schema":"inpinity.regular-native-upgrade-review.v1","source_binary_sha256":source_pin,
             "successor_binary_sha256":target_pin,"reports":reports,"go_overlay_used":False,
             "actual_cometbft":True,"controlled_source_stop":True,"automatic_upgrade_authorized":False,

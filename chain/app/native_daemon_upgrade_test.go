@@ -25,6 +25,8 @@ import (
  cmttypes "github.com/cometbft/cometbft/types"
  dbm "github.com/cosmos/cosmos-db"
  "github.com/cosmos/cosmos-sdk/server"
+ "github.com/cosmos/cosmos-sdk/baseapp"
+ storetypes "github.com/cosmos/cosmos-sdk/store/v2/types"
  sdk "github.com/cosmos/cosmos-sdk/types"
  authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
  upgradetypes "github.com/cosmos/cosmos-sdk/x/upgrade/types"
@@ -45,6 +47,8 @@ type nativeUpgradeSnapshot struct{
  Versions map[string]uint64
  Point nativeDaemonPoint
  Settlement money.BlockSettlement
+ OwnerHistory upgradeOwnerHistory
+ OwnerHistoryProofHeight int64
 }
 
 func TestRegularNativeDaemonUpgradeBoundary(t *testing.T){
@@ -98,6 +102,9 @@ func TestRegularNativeDaemonUpgradeBoundary(t *testing.T){
  db,err:=dbm.NewGoLevelDB("application",filepath.Join(home,"data"),nil);require.NoError(t,err);defer db.Close()
  n,err:=newNativeReleaseOptions(home);require.NoError(t,err);n.genesisPin=reviewSHA(doc.AppState)
  var snapshot nativeUpgradeSnapshot
+ historyKey:=storetypes.NewKVStoreKey(upgradeOwnerArchiveStore)
+ history:=prepareUpgradeOwnerHistory(t,home,pin,phase=="source",prior.OwnerHistory)
+ historyRaw,err:=json.Marshal(history);require.NoError(t,err)
  // The hook must be attached before New seals BaseApp. The closure
  // receives the keeper after construction, before CometBFT InitChain.
  var schedule func(sdk.Context)error
@@ -124,6 +131,7 @@ func TestRegularNativeDaemonUpgradeBoundary(t *testing.T){
   if phase=="source"{
    require.Zero(t,a.LastBlockHeight())
    schedule=func(ctx sdk.Context)error{
+    ctx.KVStore(historyKey).Set(upgradeOwnerArchiveKey,historyRaw)
     return a.UpgradeKeeper.ScheduleUpgrade(ctx,upgradetypes.Plan{Name:nativeUpgradePlan,Height:nativeUpgradeHeight})
    }
   }else{
@@ -156,8 +164,10 @@ func TestRegularNativeDaemonUpgradeBoundary(t *testing.T){
   if phase!="source"{
    p,err:=daemonPoint(ctx,a,rpc,prior.Point.Height,vals);if err!=nil{return err}
    require.Equal(t,prior.Point,p,"old signed checkpoint changed after binary switch")
+   verifyUpgradeOwnerHistory(t,ctx,a,p,history)
   }
   point,err:=daemonPoint(ctx,a,rpc,target-1,vals);if err!=nil{return err}
+  verifyUpgradeOwnerHistory(t,ctx,a,point,history)
   // daemonPoint already verifies both signed headers and three monetary
   // memberships. Bind the historical observation to that exact state.
   historical,err:=a.CreateQueryContext(point.Height,false);require.NoError(t,err)
@@ -205,10 +215,10 @@ func TestRegularNativeDaemonUpgradeBoundary(t *testing.T){
   checkpointPin,err:=monetary.NativeCheckpointPin(observed);require.NoError(t,err)
   snapshot=nativeUpgradeSnapshot{pin,string(nk.ID()),hex.EncodeToString(pub.Address()),nativeUpgradeRole,binary,
    os.Getpid(),height,privval.LoadFilePV(cfg.PrivValidatorKeyFile(),cfg.PrivValidatorStateFile()).LastSignState.Height,done,
-   hex.EncodeToString(a.LastCommitID().Hash),checkpointPin,versions,point,settlement}
+   hex.EncodeToString(a.LastCommitID().Hash),checkpointPin,versions,point,settlement,history,point.Height}
   require.GreaterOrEqual(t,snapshot.SigningHeight,height)
   return nil
- }))
+ },func(b *baseapp.BaseApp){b.MountStores(historyKey)}))
  after,err:=boundedReviewRead(cfg.GenesisFile(),64*1024*1024);require.NoError(t,err);require.True(t,bytes.Equal(raw,after))
  encoded,err:=json.Marshal(snapshot);require.NoError(t,err)
  require.NoError(t,localExclusive(filepath.Join(home,phase+".json"),encoded))

@@ -11,6 +11,7 @@ import(
  cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
  sdk "github.com/cosmos/cosmos-sdk/types"
  authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
+ banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
  distrtypes "github.com/cosmos/cosmos-sdk/x/distribution/types"
  "github.com/stretchr/testify/require"
  "github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
@@ -83,6 +84,33 @@ func reviewNativeF1VaultRoute(t *testing.T,a *App,ctx sdk.Context,cons sdk.ConsA
   });return m
  }
  bankBefore:=inventory(trial)
+ // Attach only inside this serial private test app. Exercise the raw
+ // SDK sends that normally bypass the configured recipient blocklist.
+ a.BankKeeper.AppendSendRestriction(reviewVaultSendRestriction)
+ one:=sdk.NewCoins(sdk.NewInt64Coin("uinpi",1))
+ for _,name:=range money.ProtectedVaultModuleNames(){
+  target:=authtypes.NewModuleAddress(name)
+  denied,_:=trial.CacheContext()
+  require.ErrorContains(t,a.BankKeeper.SendCoinsFromModuleToModule(denied,source,name,one),"private vault transfer")
+  require.ErrorContains(t,a.BankKeeper.SendCoins(denied,sourceAddr,target,one),"private vault transfer")
+  require.ErrorContains(t,a.BankKeeper.SendCoinsFromAccountToModule(denied,sourceAddr,name,one),"private vault transfer")
+  require.ErrorContains(t,a.BankKeeper.InputOutputCoins(denied,banktypes.Input{Address:sourceAddr.String(),Coins:one},[]banktypes.Output{{Address:target.String(),Coins:one}}),"private vault transfer")
+  // Invoke the actual registered IBC keeper's escrow helper, not a
+  // second mock port. This is not a relayed packet or channel proof.
+  require.ErrorContains(t,a.TransferKeeper.EscrowCoin(denied,sourceAddr,target,one[0]),"private vault transfer")
+  require.ErrorContains(t,a.TransferKeeper.UnescrowCoin(denied,target,distribution,one[0]),"private vault transfer")
+  require.ErrorContains(t,a.BankKeeper.SendCoins(denied,target,distribution,one),"private vault transfer")
+  permit:=newReviewVaultPermit(denied,target,one)
+  approved:=denied.WithValue(vaultFundingPermitKey{},permit)
+  require.ErrorContains(t,a.BankKeeper.SendCoins(approved.WithBlockHeight(denied.BlockHeight()+1),sourceAddr,target,one),"private vault transfer")
+  require.ErrorContains(t,a.BankKeeper.SendCoins(approved,sourceAddr,target,sdk.NewCoins(sdk.NewInt64Coin("uinpi",2))),"private vault transfer")
+  require.ErrorContains(t,a.BankKeeper.SendCoins(approved,sourceAddr,distribution,one),"private vault transfer")
+  require.NoError(t,a.BankKeeper.SendCoinsFromModuleToModule(approved,source,name,one))
+  require.True(t,permit.used.Load())
+  require.ErrorContains(t,a.BankKeeper.SendCoinsFromModuleToModule(approved,source,name,one),"private vault transfer")
+  require.ErrorContains(t,a.BankKeeper.SendCoinsFromModuleToModule(denied,name,distrtypes.ModuleName,one),"private vault transfer")
+ }
+ require.Equal(t,bankBefore,inventory(trial))
  marker:=[]byte(fmt.Sprintf("validator-reward/v1/%020d",settlement.Ordinal))
  receiptKey:=[]byte(fmt.Sprintf("fixture/native-f1-route/v1/%020d",settlement.Ordinal))
  apply:=func(late bool)(nativeF1RouteReceipt,error){
@@ -95,7 +123,12 @@ func reviewNativeF1VaultRoute(t *testing.T,a *App,ctx sdk.Context,cons sdk.ConsA
    addr:=authtypes.NewModuleAddress(item.name)
    if e:=money.VerifyProtectedVaultAccount(item.name,a.AuthKeeper.GetModuleAccount(cache,item.name),a.BankKeeper.BlockedAddr(addr));e!=nil{return empty,e}
    n,ok:=sdkmath.NewIntFromString(item.units);if !ok{return empty,fmt.Errorf("invalid route units")}
-   if n.IsPositive(){if e:=a.BankKeeper.SendCoinsFromModuleToModule(cache,source,item.name,sdk.NewCoins(sdk.NewCoin("uinpi",n)));e!=nil{return empty,e}}
+   if n.IsPositive(){
+    coins:=sdk.NewCoins(sdk.NewCoin("uinpi",n))
+    permit:=newReviewVaultPermit(cache,addr,coins)
+    if e:=a.BankKeeper.SendCoinsFromModuleToModule(cache.WithValue(vaultFundingPermitKey{},permit),source,item.name,coins);e!=nil{return empty,e}
+    if !permit.used.Load(){return empty,fmt.Errorf("vault permit not consumed")}
+   }
   }
   net,ok:=sdkmath.NewIntFromString(plan.ValidatorNet);if !ok{return empty,fmt.Errorf("invalid net")}
   coins:=sdk.NewCoins(sdk.NewCoin("uinpi",net))
