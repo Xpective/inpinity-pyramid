@@ -14,6 +14,7 @@ REQUIRED = {
         ("app", "TestRegularNativeReleaseBlockLifecycle"),
         ("app", "TestRegularNativeReleaseBlockLifecycle/committed-vault-route"),
         ("app", "TestSignedNativeDraftFundingRecovery"),
+        ("app", "TestNativeDenomInventoryBounds"),
         ("offchain/monetary", "TestNativeHybridEntitlementLifecycle"),
         ("x/monetary/keeper", "TestDynamicHeaderRotationReview"),
         ("x/monetary/replay", "TestCompactSDKGasReview"),

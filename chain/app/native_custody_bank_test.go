@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/hex"
 	"strings"
+	"sort"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -56,6 +57,37 @@ func provenFixtureInventory(t *testing.T, a *App, ctx sdk.Context, genesis strin
 	bank, err := money.VerifyNativeCustodyBank(id, evidence)
 	require.NoError(t, err)
 	require.Equal(t, scan, bank)
+	// Exercise the streaming verifier with real SDK memberships, one row
+	// per page to force cross-page checks even on small fixtures.
+	var addresses []string
+	for address := range evidence.Accounts { addresses = append(addresses, address) }
+	sort.Strings(addresses)
+	pages := make([]money.NativeBankProofPage, 0, len(addresses))
+	for i, address := range addresses {
+		pages = append(pages, money.NativeBankProofPage{Identity:id, Offset:uint64(i), Final:i==len(addresses)-1,
+			Accounts:[]money.NativeBankProofAccount{{Address:address, Row:evidence.Accounts[address]}}})
+	}
+	verifyPages := func(input []money.NativeBankProofPage) (monetary.EVMNativeSnapshot,error) {
+		cursor:=0
+		return money.VerifyNativeCustodyBankPages(id,evidence.Supply,func()(money.NativeBankProofPage,error){
+			if cursor>=len(input){return money.NativeBankProofPage{},fmt.Errorf("missing page")}
+			p:=input[cursor];cursor++;return p,nil
+		})
+	}
+	paged,err:=verifyPages(pages);require.NoError(t,err);require.Equal(t,bank,paged)
+	require.GreaterOrEqual(t,len(pages),2)
+	for _,mutate:=range []func([]money.NativeBankProofPage){
+		func(p []money.NativeBankProofPage){p[0].Final=true},
+		func(p []money.NativeBankProofPage){p[1].Offset++},
+		func(p []money.NativeBankProofPage){p[1].Identity.StateHeight++},
+		func(p []money.NativeBankProofPage){p[1].Accounts=p[0].Accounts},
+		func(p []money.NativeBankProofPage){p[0].Accounts=nil},
+		func(p []money.NativeBankProofPage){p[0].Accounts=make([]money.NativeBankProofAccount,money.NativeBankProofPageLimit+1)},
+		func(p []money.NativeBankProofPage){p[len(p)-1].Final=false},
+	}{
+		bad:=append([]money.NativeBankProofPage(nil),pages...);mutate(bad)
+		result,e:=verifyPages(bad);require.Error(t,e);require.Empty(t,result)
+	}
 
 	reject := func(expected monetary.NativeCheckpointIdentity, bad money.NativeBankEvidence) {
 		t.Helper()

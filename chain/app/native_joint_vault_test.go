@@ -329,6 +329,16 @@ func (v jointVaultFixture) check(t *testing.T, a *App, ctx sdk.Context, k money.
 	collected, err := a.ReviewCommittedNativeCustody(context.Background(), header, id, five, pin, profile)
 	require.NoError(t, err)
 	require.Equal(t, verified, collected)
+	// Independently collect the bank again with bounded denomination
+	// pages. Do not retain the full proof roster in this alternate path.
+	paged, err := a.ReviewCommittedNativeBankPages(context.Background(), header, id)
+	require.NoError(t, err)
+	require.Equal(t, verified.State.Bank, paged)
+	wrongRoot := id
+	wrongRoot.AppHash = strings.Repeat("0", 64)
+	badBank, err := a.ReviewCommittedNativeBankPages(context.Background(), header, wrongRoot)
+	require.Error(t, err)
+	require.Empty(t, badBank)
 	checkSignedCustody(t, a, header.Time, id, five, pin, profile, verified)
 	// Same names from a different instance must fail before store access.
 	foreign := profile

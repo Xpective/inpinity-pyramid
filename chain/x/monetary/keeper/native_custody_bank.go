@@ -3,6 +3,7 @@ package keeper
 import (
 	"encoding/hex"
 	"fmt"
+	"sort"
 	"strings"
 
 	"cosmossdk.io/collections"
@@ -44,8 +45,51 @@ func NativeCustodyBankKey(address string) ([]byte, error) {
 // intermediate movements, operator independence or header finality.
 func VerifyNativeCustodyBank(expected monetary.NativeCheckpointIdentity, evidence NativeBankEvidence) (monetary.EVMNativeSnapshot, error) {
 	var empty monetary.EVMNativeSnapshot
-	if evidence.Identity != expected || expected.StateHeight < 1 || expected.ChainID == "" ||
-		len(expected.ChainID) > 128 || len(evidence.Accounts) == 0 || len(evidence.Accounts) > NativeCustodyAccountLimit {
+	if evidence.Identity != expected || len(evidence.Accounts) == 0 || len(evidence.Accounts) > NativeCustodyAccountLimit {
+		return empty, fmt.Errorf("native bank proof scope")
+	}
+	addresses := make([]string, 0, len(evidence.Accounts))
+	for address := range evidence.Accounts { addresses = append(addresses, address) }
+	sort.Strings(addresses)
+	cursor := 0
+	return VerifyNativeCustodyBankPages(expected, evidence.Supply, func() (NativeBankProofPage, error) {
+		page := NativeBankProofPage{Identity: expected, Offset: uint64(cursor)}
+		for cursor < len(addresses) && len(page.Accounts) < NativeBankProofPageLimit {
+			address := addresses[cursor]
+			page.Accounts = append(page.Accounts, NativeBankProofAccount{Address: address, Row: evidence.Accounts[address]})
+			cursor++
+		}
+		page.Final = cursor == len(addresses)
+		return page, nil
+	})
+}
+
+// NativeBankProofPageLimit bounds retained proof rows per callback. The
+// aggregate 4096-account and 16-MiB proof limits are intentionally unchanged.
+const NativeBankProofPageLimit = 128
+
+type NativeBankProofAccount struct {
+	Address string
+	Row MonetaryStateValue
+}
+
+type NativeBankProofPage struct {
+	Identity monetary.NativeCheckpointIdentity
+	Offset uint64
+	Accounts []NativeBankProofAccount
+	Final bool
+}
+
+// VerifyNativeCustodyBankPages reads one page at a time from a trusted host
+// callback. Pages need not be independently trusted: every positive balance
+// and supply is proven at the selected root, global ordering prevents reuse,
+// and the proven supply sum detects omitted positive accounts. No partial
+// result is returned. This bounds verifier-held proof rows, not allocations
+// by the callback, and still retains the complete balance inventory.
+func VerifyNativeCustodyBankPages(expected monetary.NativeCheckpointIdentity, supply MonetaryStateValue, next func() (NativeBankProofPage, error)) (monetary.EVMNativeSnapshot, error) {
+	var empty monetary.EVMNativeSnapshot
+	if expected.StateHeight < 1 || expected.ChainID == "" ||
+		len(expected.ChainID) > 128 || next == nil {
 		return empty, fmt.Errorf("native bank proof scope")
 	}
 	for _, h := range []string{expected.GenesisHash, expected.AppHash} {
@@ -75,27 +119,42 @@ func VerifyNativeCustodyBank(expected monetary.NativeCheckpointIdentity, evidenc
 	if err != nil {
 		return empty, err
 	}
-	if err = check(supplyKey, evidence.Supply); err != nil {
+	if err = check(supplyKey, supply); err != nil {
 		return empty, err
 	}
-	total, err := sdk.IntValue.Decode(evidence.Supply.Value)
+	total, err := sdk.IntValue.Decode(supply.Value)
 	if err != nil || total.IsNil() || !total.IsPositive() {
 		return empty, fmt.Errorf("native bank supply")
 	}
-	bank := monetary.EVMNativeSnapshot{Supply: total.String(), Balances: make(map[string]string, len(evidence.Accounts))}
-	for address, row := range evidence.Accounts {
-		key, err := NativeCustodyBankKey(address)
-		if err != nil {
-			return empty, err
+	bank := monetary.EVMNativeSnapshot{Supply: total.String(), Balances: make(map[string]string)}
+	last := ""
+	remaining := total
+	for {
+		page, err := next()
+		if err != nil { return empty, err }
+		if page.Identity != expected || page.Offset != uint64(len(bank.Balances)) ||
+			len(page.Accounts) == 0 || len(page.Accounts) > NativeBankProofPageLimit ||
+			len(page.Accounts) > NativeCustodyAccountLimit-len(bank.Balances) {
+			return empty, fmt.Errorf("native bank proof page scope")
 		}
-		if err = check(key, row); err != nil {
-			return empty, err
+		for _, account := range page.Accounts {
+			address, row := account.Address, account.Row
+			if address <= last { return empty, fmt.Errorf("native bank proof page order") }
+			key, err := NativeCustodyBankKey(address)
+			if err != nil { return empty, err }
+			if err = check(key, row); err != nil { return empty, err }
+			amount, err := banktypes.BalanceValueCodec.Decode(row.Value)
+			if err != nil || amount.IsNil() || !amount.IsPositive() || amount.GT(remaining) {
+				return empty, fmt.Errorf("native custody balance")
+			}
+			remaining = remaining.Sub(amount)
+			bank.Balances[address] = amount.String()
+			last = address
 		}
-		amount, err := banktypes.BalanceValueCodec.Decode(row.Value)
-		if err != nil || amount.IsNil() || !amount.IsPositive() {
-			return empty, fmt.Errorf("native custody balance")
+		if page.Final { break }
+		if remaining.IsZero() || len(bank.Balances) == NativeCustodyAccountLimit {
+			return empty, fmt.Errorf("native bank proof page terminal missing")
 		}
-		bank.Balances[address] = amount.String()
 	}
 	if err = monetary.ReviewNativeCustodyCoverage(bank, nil); err != nil {
 		return empty, err

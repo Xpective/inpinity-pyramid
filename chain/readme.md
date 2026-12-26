@@ -311,3 +311,6 @@ Produktions-Genesis Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore, u
 [Release-Umfang und Protocol DNA](../docs/PRODUCTION_HARMONIZATION.md#release-umfang-und-protocol-dna) · Der Explorer prüft drei CI-Meldungen. Das Testnet-Profil verbindet Genesis, Supply, Binary, Modulversionen und den H2.1-Nachweis. DEC-022 bleibt für 1.0 deaktiviert. Alle Freigaben bleiben gesperrt.
 
 [Custody-Nachweis f9f8b89](../docs/PRODUCTION_HARMONIZATION.md#gemeinsame-prüfung-mit-dem-privaten-liquiditätsbuch) · 3/5 Quellen im gemeinsamen privaten SDK-Test bei H112–115 einschließlich Neustart. Citizen, Rarity und Liquidity sind dort geprüft. Creator, Vault und der reguläre Betrieb bleiben offen.
+
+
+> **26.12.2026 — Bounded denomination proof pages:** f930848 fully CI-confirmed; denomination-index selection, streaming bank verifier and committed-page diagnostic authored with boundary/negative regressions. Existing 4096-account and 16 MiB proof limits retained. New CI pending; no productive scope promotion. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-26--bounded-native-denomination-inventory-and-streaming-bank-proof-pages).

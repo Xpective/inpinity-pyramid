@@ -5,20 +5,17 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
-	"sort"
 
 	abci "github.com/cometbft/cometbft/abci/types"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
-	sdk "github.com/cosmos/cosmos-sdk/types"
 	banktypes "github.com/cosmos/cosmos-sdk/x/bank/types"
 
 	"github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
-	"github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
 	money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
 
-// Local review limits, not consensus parameters. Count every scanned
-// coin, including other denominations, and bound retained proof payloads.
+// Local review limits, not consensus parameters. Bound scanned index
+// rows and retained proof payloads.
 const (
 	nativeReviewScanLimit = 65536
 	nativeReviewPayloadLimit = 32 << 20
@@ -110,30 +107,10 @@ func (a *App) ReviewCommittedNativeCustody(ctx context.Context, header cmtproto.
 	if hybrid.Bank.Supply, err = read(banktypes.StoreKey, supplyKey); err != nil {
 		return empty, err
 	}
-	// The scan selects keys only. The keeper verifies all amounts and the
-	// positive-balance sum against the independently proven supply.
-	var addresses []string
-	var truncated bool
-	a.BankKeeper.IterateAllBalances(view, func(addr sdk.AccAddress, coin sdk.Coin) bool {
-		if !budget.visit() {
-			truncated = true
-			return true
-		}
-		if coin.Denom == lock.NativeDenom && coin.Amount.IsPositive() {
-			addresses = append(addresses, hex.EncodeToString(addr))
-		}
-		return ctx.Err() != nil || len(addresses) > money.NativeCustodyAccountLimit
-	})
-	if err := ctx.Err(); err != nil {
-		return empty, err
-	}
-	if truncated {
-		return empty, fmt.Errorf("native custody balance scan limit")
-	}
-	if len(addresses) == 0 || len(addresses) > money.NativeCustodyAccountLimit {
-		return empty, fmt.Errorf("native custody bank inventory size")
-	}
-	sort.Strings(addresses)
+	// Use the SDK denomination index for candidate keys only; the
+	// independently verified bank memberships and supply remain authoritative.
+	addresses, err := a.nativeDenomAddresses(ctx, view, &budget)
+	if err != nil { return empty, err }
 	for i, addr := range addresses {
 		if i > 0 && addr == addresses[i-1] {
 			return empty, fmt.Errorf("duplicate native custody account")
