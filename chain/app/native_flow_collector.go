@@ -87,3 +87,37 @@ func (a *App) CollectCommittedNativeFlow(ctx context.Context, start monetary.Nat
 	}
 	return out, nil
 }
+
+// ResumeCommittedNativeFlow is a post-commit retry for a pinned, idle App.
+// Supply the independently retained previous anchor, verified inventories
+// and settlement results. Recollect the latest SDK rows even if the file
+// already exists. The caller advances its durable anchor only on success.
+func (a *App) ResumeCommittedNativeFlow(ctx context.Context, dir string, start monetary.NativeFlowAnchor,
+	id monetary.NativeCheckpointIdentity, before, after money.BlockSettlement,
+	old, current map[string]string, burns []monetary.NativeFlowBurn, proofs NativeFlowBurnProofs) (monetary.NativeFlowAnchor, error) {
+	var zero monetary.NativeFlowAnchor
+	if before.Height != start.State.StateHeight || after.Height != id.StateHeight {
+		return zero, fmt.Errorf("bank flow settlement height")
+	}
+	segment, err := a.CollectCommittedNativeFlow(ctx, start, id)
+	if err != nil {
+		return zero, err
+	}
+	if len(burns) != 0 || len(proofs.Passports) != 0 {
+		segment.Burns = burns
+		if err := verifyFlowBurns(segment, before, after, proofs); err != nil {
+			return zero, err
+		}
+	}
+	if err := reconcileNativeFlow(before, after, old, current, start.Cursor, segment.Cursor, segment.Rows, burns...); err != nil {
+		return zero, err
+	}
+	if err := ctx.Err(); err != nil {
+		return zero, err
+	}
+	commit := a.LastCommitID()
+	if commit.Version != id.StateHeight || hex.EncodeToString(commit.Hash) != id.AppHash {
+		return zero, fmt.Errorf("bank flow commit changed during recovery")
+	}
+	return monetary.ResumeNativeFlowSegment(dir, segment)
+}

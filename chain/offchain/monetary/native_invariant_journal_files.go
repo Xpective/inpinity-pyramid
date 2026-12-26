@@ -69,14 +69,19 @@ func readNativeInvariantJournal(path string)(*NativeInvariantJournal,error){
 }
 
 func readNativeReviewBytes(path string)([]byte,error){
+ return readNativeReviewBytesLimited(path,NativeInvariantJournalBytes)
+}
+
+func readNativeReviewBytesLimited(path string,limit int64)([]byte,error){
+ if limit<1||limit>NativeInvariantJournalBytes{return nil,fmt.Errorf("invalid invariant read limit")}
  dir,e:=os.Lstat(filepath.Dir(path));if e!=nil{return nil,e}
  if !dir.IsDir()||dir.Mode().Perm()&0077!=0{return nil,fmt.Errorf("private invariant directory required")}
  info,e:=os.Lstat(path);if e!=nil{return nil,e}
- if !info.Mode().IsRegular()||info.Mode().Perm()&0077!=0||info.Size()<1||info.Size()>NativeInvariantJournalBytes{return nil,fmt.Errorf("invariant archive profile")}
+ if !info.Mode().IsRegular()||info.Mode().Perm()&0077!=0||info.Size()<1||info.Size()>limit{return nil,fmt.Errorf("invariant archive profile")}
  f,e:=os.Open(path);if e!=nil{return nil,e};defer f.Close()
  actual,e:=f.Stat();if e!=nil{return nil,e}
  if !os.SameFile(info,actual)||!actual.Mode().IsRegular()||actual.Mode().Perm()&0077!=0{return nil,fmt.Errorf("invariant archive changed")}
- raw,e:=io.ReadAll(io.LimitReader(f,NativeInvariantJournalBytes+1));if e!=nil{return nil,e}
- if len(raw)>NativeInvariantJournalBytes||int64(len(raw))!=info.Size(){return nil,fmt.Errorf("invariant archive size")}
+ raw,e:=io.ReadAll(io.LimitReader(f,limit+1));if e!=nil{return nil,e}
+ if int64(len(raw))>limit||int64(len(raw))!=info.Size(){return nil,fmt.Errorf("invariant archive size")}
  return raw,nil
 }

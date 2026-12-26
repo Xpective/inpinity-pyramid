@@ -57,6 +57,8 @@ def compare(log, revision, baseline=None):
                               mean=round(sum(r[field] for r in rows) / len(rows), 2))
         if typical > limit:
             warnings.append(f"{field} median +{typical:.1f}% exceeds {limit}%")
+        elif field == "archive_us" and worst > limit and rows[changes.index(worst)][field] >= 2000:
+            warnings.append(f"archive_us H{height} +{worst:.1f}% exceeds {limit}% and reached 2 ms")
         elif worst > 2 * limit:
             warnings.append(f"{field} H{height} +{worst:.1f}% exceeds {2*limit}%")
     return dict(schema="inpinity.native-flow.performance", revision=revision,

@@ -441,6 +441,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
  require.NoError(t,open(func(a *App)error{
   require.Equal(t,int64(112),a.LastBlockHeight())
   require.Equal(t,committedHash,hex.EncodeToString(a.LastCommitID().Hash))
+  if joint { fees.flow.resumeReopened(t,a,view(a)) }
   if combined{citizen,err:=escrow.NewNativeFixture(citizenKey,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,err);a.BankKeeper.AppendSendRestriction(citizen.Observe)}
   k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
   _,p,err:=k.ExportStore(view(a));require.NoError(t,err);require.Equal(t,archivePin,p)
@@ -492,6 +493,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   // Reopen after both settlements and the rejected duplicate claim.
   require.NoError(t, open(func(a *App) error {
    require.Equal(t, int64(115), a.LastBlockHeight())
+   fees.flow.resumeReopened(t,a,view(a))
    k, err := money.New(a.nativeRelease.key, a.BankKeeper, a.nativeRelease.monetaryConfig())
    require.NoError(t, err)
    fund, err := k.RarityFund(view(a), 108)

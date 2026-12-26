@@ -21,7 +21,7 @@ import (
 
 type jointFlowAudit struct {
 	dir string
-	start, head monetary.NativeFlowAnchor
+	start, previous, head monetary.NativeFlowAnchor
 	prior, last money.BlockSettlement
 	priorBalances map[string]string
 	balances map[string]string
@@ -132,12 +132,24 @@ func (f *jointFlowAudit) check(t *testing.T, a *App, ctx sdk.Context, balances m
 		saveTime := time.Since(started)
 		_, err = save(segment)
 		require.Error(t, err, "immutable segment")
+		retry := func(evidence NativeFlowBurnProofs) (monetary.NativeFlowAnchor, error) {
+			return a.ResumeCommittedNativeFlow(context.Background(), f.dir, f.head, id, f.last, now,
+				f.balances, balances, segment.Burns, evidence)
+		}
+		if len(segment.Burns) != 0 {
+			missing, err := retry(NativeFlowBurnProofs{})
+			require.Error(t, err)
+			require.Empty(t, missing)
+		}
+		resumed, err := retry(proofs)
+		require.NoError(t, err)
+		require.Equal(t, next, resumed)
 		reopened, err := monetary.OpenNativeFlowSegment(f.dir, next)
 		require.NoError(t, err)
 		require.Equal(t, segment, reopened)
 		require.NoError(t, check(reopened.Rows))
 		require.NoError(t, monetary.VerifyNativeFlowHistory(f.dir, f.start, next))
-		f.head = next
+		f.previous, f.head = f.head, resumed
 		// Local diagnostic only. No timing or memory samples enter state.
 		bench := testing.Benchmark(func(b *testing.B) {
 			b.ReportAllocs()
@@ -154,4 +166,20 @@ func (f *jointFlowAudit) check(t *testing.T, a *App, ctx sdk.Context, balances m
 	}
 	f.prior, f.priorBalances = f.last, f.balances
 	f.last, f.balances, f.cursor = now, balances, end
+}
+
+// Simulate loss of the latest external head after segment publication.
+// These two reopen points have no external burns.
+func (f *jointFlowAudit) resumeReopened(t *testing.T, a *App, ctx sdk.Context) {
+	t.Helper()
+	id, bank, _ := provenFixtureInventory(t, a, ctx, a.nativeRelease.genesisPin)
+	k, err := money.New(a.nativeRelease.key, a.BankKeeper, a.nativeRelease.monetaryConfig())
+	require.NoError(t, err)
+	now, err := k.VerifyBlockSettlement(ctx)
+	require.NoError(t, err)
+	got, err := a.ResumeCommittedNativeFlow(context.Background(), f.dir, f.previous, id,
+		f.prior, now, f.priorBalances, bank.Balances, nil, NativeFlowBurnProofs{})
+	require.NoError(t, err)
+	require.Equal(t, f.head, got)
+	require.NoError(t, monetary.VerifyNativeFlowHistory(f.dir, f.start, got))
 }

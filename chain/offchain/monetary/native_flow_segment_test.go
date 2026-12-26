@@ -47,3 +47,69 @@ func TestNativeFlowHistoryIntegrity(t *testing.T) {
 	require.NoError(t, os.WriteFile(middle, raw, 0600))
 	require.NoError(t, VerifyNativeFlowHistory(dir, first, head))
 }
+
+func TestNativeFlowInterruptedPublication(t *testing.T) {
+	dir := t.TempDir()
+	require.NoError(t, os.Chmod(dir, 0700))
+	id := NativeCheckpointIdentity{ChainID: "review", GenesisHash: strings.Repeat("a", 64),
+		StateHeight: 10, AppHash: strings.Repeat("b", 64)}
+	s := NativeFlowSegment{Start: NativeFlowAnchor{State: id, Head: id.AppHash}, End: id, Cursor: 1,
+		Rows: []NativeFlowRow{{Sequence: 1, Height: 11, From: "ab", To: "cd", Units: "7"}}}
+	s.End.AppHash = strings.Repeat("c", 64)
+	s.End.StateHeight++
+	path := flowSegmentPath(dir, 11)
+	first, err := ResumeNativeFlowSegment(dir, s)
+	require.NoError(t, err)
+	info, err := os.Stat(path)
+	require.NoError(t, err)
+	raw, err := os.ReadFile(path)
+	require.NoError(t, err)
+	again, err := ResumeNativeFlowSegment(dir, s)
+	require.NoError(t, err)
+	require.Equal(t, first, again)
+	after, err := os.Stat(path)
+	require.NoError(t, err)
+	require.True(t, os.SameFile(info, after))
+	require.Equal(t, info.ModTime(), after.ModTime())
+	_, err = SaveNativeFlowSegment(dir, s)
+	require.Error(t, err)
+	reject := func(candidate NativeFlowSegment) {
+		t.Helper()
+		got, err := ResumeNativeFlowSegment(dir, candidate)
+		require.Error(t, err)
+		require.Empty(t, got)
+	}
+	fork := s
+	fork.Start.Head = strings.Repeat("f", 64)
+	reject(fork)
+	fork = s
+	fork.Rows = append([]NativeFlowRow(nil), s.Rows...)
+	fork.Rows[0].Units = "8"
+	reject(fork)
+	got, err := os.ReadFile(path)
+	require.NoError(t, err)
+	require.Equal(t, raw, got)
+	require.NoError(t, os.WriteFile(path, raw[:len(raw)-1], 0600))
+	reject(s)
+	require.NoError(t, os.Truncate(path, nativeFlowSegmentBytes+1))
+	reject(s)
+	_, err = OpenNativeFlowSegment(dir, first)
+	require.ErrorContains(t, err, "invariant archive profile")
+	require.NoError(t, os.Remove(path))
+	require.NoError(t, os.Mkdir(path, 0700))
+	reject(s)
+	require.NoError(t, os.Remove(path))
+	restored, err := ResumeNativeFlowSegment(dir, s)
+	require.NoError(t, err)
+	require.Equal(t, first, restored)
+	require.NoError(t, VerifyNativeFlowHistory(dir, s.Start, restored))
+}
+
+func TestNativeFlowDecimalBounds(t *testing.T) {
+	require.True(t, validFlowUnits("1"))
+	require.True(t, validFlowUnits("115792089237316195423570985008687907853269984665640564039457584007913129639935"))
+	for _, v := range []string{"", "0", "00", "01", "-1", "+1", "1_0", "1.1", "11 ", strings.Repeat("1", 79),
+		"115792089237316195423570985008687907853269984665640564039457584007913129639936"} {
+		require.False(t, validFlowUnits(v))
+	}
+}

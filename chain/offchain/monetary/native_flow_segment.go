@@ -6,7 +6,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"math/big"
+	"os"
 	"path/filepath"
 )
 
@@ -14,6 +14,22 @@ import (
 // cycles. The host checks monetary settlement and bank deltas before sealing.
 // Keep the terminal anchor outside this private, append-only directory.
 const NativeFlowWindow = 256
+const nativeFlowSegmentBytes = 512 * 1024
+
+// Canonical positive SDK integers fit in 256 bits. Compare equal-length
+// decimal strings directly to avoid a big.Int and two conversions per row.
+func validFlowUnits(v string) bool {
+	const max = "115792089237316195423570985008687907853269984665640564039457584007913129639935"
+	if len(v) == 0 || len(v) > len(max) || v[0] == '0' || (len(v) == len(max) && v > max) {
+		return false
+	}
+	for i := 0; i < len(v); i++ {
+		if v[i] < '0' || v[i] > '9' {
+			return false
+		}
+	}
+	return true
+}
 
 type NativeFlowRow struct {
 	Sequence uint64
@@ -59,8 +75,15 @@ func (s NativeFlowSegment) encode() ([]byte, NativeFlowAnchor, error) {
 		if len(v) == 0 || len(v) > 510 {
 			return false
 		}
-		raw, err := hex.DecodeString(v)
-		return err == nil && hex.EncodeToString(raw) == v
+		if len(v)%2 != 0 {
+			return false
+		}
+		for i := 0; i < len(v); i++ {
+			if !(v[i] >= '0' && v[i] <= '9' || v[i] >= 'a' && v[i] <= 'f') {
+				return false
+			}
+		}
+		return true
 	}
 	for i, r := range s.Rows {
 		if r.Sequence != s.Start.Cursor+uint64(i)+1 || r.Height < a.StateHeight || r.Height > b.StateHeight ||
@@ -68,8 +91,7 @@ func (s NativeFlowSegment) encode() ([]byte, NativeFlowAnchor, error) {
 			!address(r.From) || !address(r.To) || len(r.Units) > 78 {
 			return nil, zero, fmt.Errorf("bank flow segment row %d", i)
 		}
-		n, ok := new(big.Int).SetString(r.Units, 10)
-		if !ok || n.Sign() <= 0 || n.BitLen() > 256 || n.String() != r.Units {
+		if !validFlowUnits(r.Units) {
 			return nil, zero, fmt.Errorf("bank flow segment units")
 		}
 	}
@@ -83,8 +105,7 @@ func (s NativeFlowSegment) encode() ([]byte, NativeFlowAnchor, error) {
 			len(burn.Module) == 0 || len(burn.Module) > 128 || len(burn.Units) > 78 {
 			return nil, zero, fmt.Errorf("bank flow burn identity")
 		}
-		n, ok := new(big.Int).SetString(burn.Units, 10)
-		if !ok || n.Sign() <= 0 || n.BitLen() > 256 || n.String() != burn.Units {
+		if !validFlowUnits(burn.Units) {
 			return nil, zero, fmt.Errorf("bank flow burn units")
 		}
 		seen[burn.OperationID] = true
@@ -92,6 +113,9 @@ func (s NativeFlowSegment) encode() ([]byte, NativeFlowAnchor, error) {
 	raw, err := json.Marshal(s)
 	if err != nil {
 		return nil, zero, err
+	}
+	if len(raw) > nativeFlowSegmentBytes {
+		return nil, zero, fmt.Errorf("bank flow segment size")
 	}
 	return raw, NativeFlowAnchor{State: b, Cursor: s.Cursor, Head: flowSegmentPin(raw)}, nil
 }
@@ -119,11 +143,11 @@ func SaveNativeFlowSegment(dir string, s NativeFlowSegment) (NativeFlowAnchor, e
 // anchor. Authenticate the bytes before decoding any peer-controlled rows.
 func OpenNativeFlowSegment(dir string, end NativeFlowAnchor) (NativeFlowSegment, error) {
 	var empty, s NativeFlowSegment
-	raw, err := readNativeReviewBytes(flowSegmentPath(dir, end.State.StateHeight))
+	raw, err := readNativeReviewBytesLimited(flowSegmentPath(dir, end.State.StateHeight), nativeFlowSegmentBytes)
 	if err != nil {
 		return empty, err
 	}
-	if len(raw) > 512*1024 || flowSegmentPin(raw) != end.Head || json.Unmarshal(raw, &s) != nil {
+	if flowSegmentPin(raw) != end.Head || json.Unmarshal(raw, &s) != nil {
 		return empty, fmt.Errorf("bank flow segment integrity")
 	}
 	canonical, actual, err := s.encode()
@@ -151,4 +175,44 @@ func VerifyNativeFlowHistory(dir string, start, end NativeFlowAnchor) error {
 		return fmt.Errorf("bank flow history origin")
 	}
 	return nil
+}
+
+// ResumeNativeFlowSegment accepts only an exact replay of a locally
+// verified segment. A prior publication may have stopped between linking
+// the synced file and syncing the directory or retaining the new head.
+// Use a private, single-writer directory. Never infer the head from disk.
+func ResumeNativeFlowSegment(dir string, s NativeFlowSegment) (NativeFlowAnchor, error) {
+	var zero NativeFlowAnchor
+	raw, next, err := s.encode()
+	if err != nil {
+		return zero, err
+	}
+	path := flowSegmentPath(dir, s.End.StateHeight)
+	if _, err := os.Lstat(path); os.IsNotExist(err) {
+		err = persistNativeReviewBytes(path, raw)
+		if err == nil {
+			return next, nil
+		}
+		if !os.IsExist(err) {
+			return zero, err
+		}
+	} else if err != nil {
+		return zero, err
+	}
+	existing, err := readNativeReviewBytesLimited(path, int64(len(raw)))
+	if err != nil {
+		return zero, err
+	}
+	if !bytes.Equal(existing, raw) {
+		return zero, fmt.Errorf("bank flow archive conflict at H%d", s.End.StateHeight)
+	}
+	d, err := os.Open(dir)
+	if err != nil {
+		return zero, err
+	}
+	defer d.Close()
+	if err := d.Sync(); err != nil {
+		return zero, err
+	}
+	return next, nil
 }

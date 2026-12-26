@@ -32,6 +32,13 @@ class NativeFlowPerformance(unittest.TestCase):
             publish(result)
             self.assertEqual(sum("::warning" in c.args[0] for c in output.call_args_list), 2)
 
+    def test_archive_spike_despite_stable_median(self):
+        self.rows[2]["archive_us"] = 2125
+        report = compare(self.log(), "test", self.base)
+        self.assertEqual(report["metrics"]["archive_us"]["median_change_pct"], 0)
+        self.assertEqual(len(report["warnings"]), 1)
+        self.assertIn("archive_us H111", report["warnings"][0])
+
     def test_incomplete_or_corrupt(self):
         log = self.log()
         for bad in (log + "\n" + log, log.split("\n", 1)[1], log.replace("samples=", "samples=0 "),
