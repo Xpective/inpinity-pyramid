@@ -273,3 +273,5 @@ brach zuvor an der zu strengen Modulgleichheit ab. Neue CI ausstehend.
 
 > **Production Testnet Master Audit 26.12.2026:** [Bewertung, Prioritäten, 66 Verbesserungen, Vergleiche und automatisierter Release-Pfad](PRODUCTION_HARMONIZATION.md#26122026--production-testnet-master-audit-und-automatisierter-release-pfad). Basis `5aeaafb`, 12/12 EVM-Kandidatentests, 16 Economic-Ausführungen und neuer H30-Upgrade-Schritt PASS; Custody 2/5, Testnet-Index 47.84 (heuristisch), keine formale Freigabe. Vollständigen Head-CI-Status gesondert prüfen.
 P0 zuerst: exact CI, Scope/DEC, 5/5 owning sources, native Monetary, complete writes, reguläre VM. Kein Gate oder Runtime durch diesen Audit aktiviert.
+
+[Gemeinsame Prüfung mit dem privaten Liquiditätsbuch](PRODUCTION_HARMONIZATION.md#gemeinsame-prüfung-mit-dem-privaten-liquiditätsbuch) · Der neue Keeper-Prüfpfad verbindet Citizen, Rarity und die belegte Hybrid-Reservierung. Creator und Vault bleiben ungeprüft. Keine zusätzliche Bankberechtigung oder Modulregistrierung.

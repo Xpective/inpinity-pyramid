@@ -12,6 +12,7 @@ import (
  "os"
  "path/filepath"
  "testing"
+ "strings"
  "time"
 
  sdkmath "cosmossdk.io/math"
@@ -38,11 +39,12 @@ import (
 )
 
 func TestRegularNativeRarityService(t *testing.T){
- t.Run("rarity",func(t *testing.T){runRegularNativeRarityService(t,false)})
- t.Run("combined-citizen-rarity",func(t *testing.T){runRegularNativeRarityService(t,true)})
+ t.Run("rarity",func(t *testing.T){runRegularNativeRarityService(t,false,false)})
+ t.Run("combined-citizen-rarity",func(t *testing.T){runRegularNativeRarityService(t,true,false)})
+ t.Run("joint-liquidity-restart",func(t *testing.T){runRegularNativeRarityService(t,true,true)})
 }
 
-func runRegularNativeRarityService(t *testing.T,combined bool){
+func runRegularNativeRarityService(t *testing.T,combined,joint bool){
  start:=time.Unix(1700000000,0).UTC()
  unit:=sdkmath.NewInt(1000000000000000000);fee:=unit.QuoRaw(100)
  coins:=func(n int64)sdk.Coins{return sdk.NewCoins(sdk.NewCoin("uinpi",unit.MulRaw(n)))}
@@ -83,6 +85,51 @@ func runRegularNativeRarityService(t *testing.T,combined bool){
  dir:=filepath.Join(parent,"native-review")
  // The combined profile is a separate disposable test home, not a
  // change to the pinned Rarity-only DB format or production registration.
+ // Separate private store, never mounted in the regular daemon.
+ var hybridKey *storetypes.KVStoreKey
+ var reader money.NativeHybridOwningReader
+ var obligation monetary.NativeCustodyClaim
+ seedLiquidity:=func(a *App,ctx sdk.Context){
+  t.Helper()
+  cache,commit:=ctx.CacheContext()
+  validators,long,hybrid,matching:=nativeFixtureAddress("joint-validators"),nativeFixtureAddress("joint-long"),nativeFixtureAddress("joint-hybrid"),nativeFixtureAddress("joint-matching")
+  addr:=func(x sdk.AccAddress)string{return hex.EncodeToString(x)}
+  accounts:=monetary.NativeVaultAccounts{Validators:addr(validators),LongTerm:addr(long),Hybrid:addr(hybrid),Matching:addr(matching)}
+  identity:=monetary.LiquidityPolicyIdentity{ChainID:nativeReleaseNetwork,GenesisHash:pin,EngineHash:strings.Repeat("4",64),PoolID:"fixture-pool",BaseDenom:"uinpi",QuoteDenom:"quote",LPDenom:"lp",LPCustody:addr(nativeFixtureAddress("joint-lp")),RosterHash:strings.Repeat("5",64)}
+  policy,e:=monetary.BuildLiquidityPolicyManifest(identity,monetary.LiquidityBudgetPolicy{Burst:"12",PerTx:"10"},"100");require.NoError(t,e)
+  pp,e:=monetary.LiquidityPolicyManifestPin(policy);require.NoError(t,e)
+  funding,e:=monetary.NewLiquidityFundingState("100");require.NoError(t,e)
+  transfer:=func(from,to sdk.AccAddress,n int64){
+   require.NoError(t,a.BankKeeper.SendCoins(cache,from,to,sdk.NewCoins(sdk.NewCoin("uinpi",sdkmath.NewInt(n)))))
+  }
+  balances:=func()monetary.LiquidityFundingBalances{
+   get:=func(x sdk.AccAddress)string{return a.BankKeeper.GetBalance(cache,x,"uinpi").Amount.String()}
+   return monetary.LiquidityFundingBalances{Validators:get(validators),LongTerm:get(long),Hybrid:get(hybrid),Matching:get(matching),Supply:a.BankKeeper.GetSupply(cache,"uinpi").Amount.String()}
+  }
+  // Existing test coins, small base units, no validator reward attribution.
+  transfer(owner,validators,2000)
+  before:=balances()
+  transfer(validators,long,70);transfer(validators,hybrid,20);transfer(validators,matching,10)
+  after:=balances()
+  funding,e=monetary.ReconcileLiquidityFunding(policy.Budget,funding,1,"2000",before,after);require.NoError(t,e)
+  obligation=monetary.NativeCustodyClaim{ID:"liquidity/joint-fixture",Module:"liquidity",Custody:accounts.Hybrid,Owner:addr(owner),Units:"7"}
+  action:=monetary.NativeHybridEntitlementAction{Kind:"reserve",Claim:obligation,Units:"7",EvidencePin:strings.Repeat("6",64)}
+  book,budget,e:=monetary.PlanHybridOwnerAction(monetary.NewHybridOwnerBook(pp,accounts.Hybrid),pp,accounts.Hybrid,policy.Budget,funding.Budget,after.Hybrid,action);require.NoError(t,e)
+  funding.Budget=budget
+  state:=money.NativeHybridOwnerState{Book:book,Funding:funding,Nonce:2}
+  require.NoError(t,nativeFixtureWrite(cache,hybridKey,money.NativeHybridOwnerReviewKey(),state))
+  // Neither the reserved amount nor its owning record may escape the
+  // transaction cache before publication.
+  require.False(t,ctx.KVStore(hybridKey).Has(money.NativeHybridOwnerReviewKey()))
+  require.True(t,a.BankKeeper.GetBalance(ctx,hybrid,"uinpi").Amount.IsZero())
+  discarded,_:=cache.CacheContext()
+  discarded.KVStore(hybridKey).Delete(money.NativeHybridOwnerReviewKey())
+  require.NoError(t,a.BankKeeper.SendCoins(discarded,hybrid,owner,sdk.NewCoins(sdk.NewCoin("uinpi",sdkmath.NewInt(7)))))
+  require.True(t,cache.KVStore(hybridKey).Has(money.NativeHybridOwnerReviewKey()))
+  require.Equal(t,after,balances())
+  reader=money.NativeHybridOwningReader{Policy:policy,PolicyPin:pp,Accounts:accounts,Ordinal:1}
+  commit()
+ }
  var citizenKey *storetypes.KVStoreKey
  open:=func(fn func(*App)error)error{
   if !combined{return withPinnedNativeReviewDB(dir,pin,owner,fn)}
@@ -92,7 +139,9 @@ func runRegularNativeRarityService(t *testing.T,combined bool){
   n,err:=newNativeReleaseOptions(filepath.Join(home,"home"));if err!=nil{return err}
   n.genesisPin=pin;n.rarityAuthority=owner
   citizenKey=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
-  return withNativeReviewOptions(n,db,fn,func(b *baseapp.BaseApp){b.MountStores(citizenKey)})
+  return withNativeReviewOptions(n,db,fn,func(b *baseapp.BaseApp){b.MountStores(citizenKey)
+   if joint{hybridKey=storetypes.NewKVStoreKey(money.NativeHybridOwnerReviewStore);b.MountStores(hybridKey)}
+  })
  }
  var committedHash,archivePin string
  view:=func(a *App)sdk.Context{return a.NewUncachedContext(false,cmtproto.Header{
@@ -122,7 +171,7 @@ func runRegularNativeRarityService(t *testing.T,combined bool){
  verifyRarity:=func(a *App,k money.Keeper,owners ...sdk.AccAddress){
   t.Helper()
   ctx:=view(a)
-  id,bank,_:=provenFixtureInventory(t,a,ctx,pin)
+  id,bank,bankProof:=provenFixtureInventory(t,a,ctx,pin)
   _,moduleHash,err:=k.ExportStore(ctx);require.NoError(t,err)
   custody:=hex.EncodeToString(authtypes.NewModuleAddress(money.ModuleName+"_rarity"))
   expected:=[]monetary.NativeCustodyClaim{}
@@ -149,6 +198,36 @@ func runRegularNativeRarityService(t *testing.T,combined bool){
    got,err:=k.ReviewKnownEconomicCustody(ctx,citizen,id,bank,reports,moduleHash,fullPin);require.NoError(t,err);require.ElementsMatch(t,all,got.Checkpoint.State.Claims)
    require.Equal(t,[]string{"citizen","rarity"},got.VerifiedModules)
    require.Equal(t,[]string{"creator","liquidity","vault"},got.UnverifiedModules)
+   if joint{
+    key:=money.NativeHybridOwnerReviewKey()
+    q,e:=a.Query(context.Background(),&abci.RequestQuery{Path:"/store/"+money.NativeHybridOwnerReviewStore+"/key",Data:key,Height:id.StateHeight,Prove:true})
+    require.NoError(t,e);require.Zero(t,q.Code,q.Log);require.Equal(t,id.StateHeight,q.Height)
+    r:=reader;r.Bank=bankProof;r.Row=money.MonetaryStateValue{Key:q.Key,Value:q.Value,Proof:q.ProofOps}
+    observed,e:=r.ReviewNativeOwningSource(ctx,id);require.NoError(t,e)
+    require.Equal(t,[]monetary.NativeCustodyClaim{obligation},observed.Claims)
+    // The independently pinned two-source view must fail when the third
+    // reader is supplied, even though its own reduced hash is consistent.
+    missing,e:=k.ReviewEconomicCustodyWithLiquidity(ctx,citizen,id,reports,moduleHash,fullPin,r)
+    require.ErrorContains(t,e,"incomplete liquidity");require.Empty(t,missing)
+    joined:=append([]monetary.NativeCustodySource(nil),reports...)
+    joined[4]=observed
+    rows,e:=monetary.ComposeNativeCustodyReview(bank,id,[]string{"citizen","rarity","creator","vault","liquidity"},joined);require.NoError(t,e)
+    combinedPoint:=full;combinedPoint.State.Claims=rows
+    combinedPin,e:=monetary.NativeCheckpointPin(combinedPoint);require.NoError(t,e)
+    result,e:=k.ReviewEconomicCustodyWithLiquidity(ctx,citizen,id,joined,moduleHash,combinedPin,r);require.NoError(t,e)
+    require.Equal(t,[]string{"citizen","rarity","liquidity"},result.VerifiedModules)
+    require.Equal(t,[]string{"creator","vault"},result.UnverifiedModules)
+    require.ElementsMatch(t,rows,result.Checkpoint.State.Claims)
+    broken:=r;broken.Row.Value=append(append([]byte(nil),r.Row.Value...),' ')
+    rejected,e:=k.ReviewEconomicCustodyWithLiquidity(ctx,citizen,id,joined,moduleHash,combinedPin,broken)
+    require.Error(t,e);require.Empty(t,rejected)
+    wrong:=obligation;wrong.Units="6"
+    joined[4].Claims=[]monetary.NativeCustodyClaim{wrong}
+    _,e=k.ReviewEconomicCustodyWithLiquidity(ctx,citizen,id,joined,moduleHash,combinedPin,r)
+    require.ErrorContains(t,e,"liquidity claim mismatch")
+    _,e=r.ReviewNativeOwningSource(ctx.WithBlockHeight(id.StateHeight+1),id);require.Error(t,e)
+    t.Logf("joint custody height=%d verified=3 unresolved=2 liquidity_units=7",id.StateHeight)
+   }
    // Empty placeholders are explicitly not a complete owning roster.
    incomplete,err:=k.ReviewAllNativeOwningCustody(ctx,citizen,id,bank,reports,moduleHash,fullPin,money.AdditionalNativeOwningSources{})
    require.ErrorContains(t,err,"missing owning liability reader");require.Empty(t,incomplete)
@@ -181,6 +260,7 @@ func runRegularNativeRarityService(t *testing.T,combined bool){
   for h:=int64(1);h<=108;h++{step(a,h)}
   if combined{
    citizen,err:=escrow.NewNativeFixture(citizenKey,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,err)
+   if joint{seedLiquidity(a,view(a))}
    require.NoError(t,citizen.InitNativeFixture(view(a)))
    a.BankKeeper.AppendSendRestriction(citizen.Observe)
    // Direct isolated keeper deposit, committed in H109; Rarity service

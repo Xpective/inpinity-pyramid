@@ -143,3 +143,87 @@ func(k Keeper) ReviewAllNativeOwningCustody(ctx sdk.Context,citizen CitizenEcono
  }
  return review,nil
 }
+
+// NativeHybridOwningReader re-derives the complete private liquidity book
+// and bank inventory at the caller's independently authenticated root.
+// It cannot attest LP locks, Creator rights or Vault entitlements.
+type NativeHybridOwningReader struct {
+	Bank NativeBankEvidence
+	Row MonetaryStateValue
+	Policy monetary.LiquidityPolicyManifest
+	PolicyPin string
+	Accounts monetary.NativeVaultAccounts
+	Ordinal uint64
+}
+
+func (r NativeHybridOwningReader) read(ctx sdk.Context, id monetary.NativeCheckpointIdentity) (NativeHybridMembershipReview, error) {
+	if ctx.ChainID() != id.ChainID || ctx.BlockHeight() != id.StateHeight {
+		return NativeHybridMembershipReview{}, fmt.Errorf("liquidity owning context")
+	}
+	return VerifyNativeHybridOwnerMembership(id, r.Bank, r.Row, r.Policy, r.PolicyPin, r.Accounts, r.Ordinal)
+}
+
+func (r NativeHybridOwningReader) ReviewNativeOwningSource(ctx sdk.Context, id monetary.NativeCheckpointIdentity) (monetary.NativeCustodySource, error) {
+	review, err := r.read(ctx, id)
+	if err != nil {
+		return monetary.NativeCustodySource{}, err
+	}
+	return review.Liquidity, nil
+}
+
+var _ NativeOwningSourceReader = NativeHybridOwningReader{}
+
+// ReviewEconomicCustodyWithLiquidity uses the proven bank snapshot directly.
+// The host must supply Citizen and Rarity keepers from that same committed
+// SDK view. Unknown sources remain explicit even with empty placeholders.
+func (k Keeper) ReviewEconomicCustodyWithLiquidity(ctx sdk.Context, citizen CitizenEconomicReview,
+	id monetary.NativeCheckpointIdentity, sources []monetary.NativeCustodySource,
+	moduleHash, pin string, reader NativeHybridOwningReader) (KnownEconomicCustodyReview, error) {
+	var empty KnownEconomicCustodyReview
+	if len(sources) != 5 {
+		return empty, fmt.Errorf("liquidity custody roster")
+	}
+	for _, source := range sources {
+		if (source.Module == "creator" || source.Module == "vault") && len(source.Claims) != 0 {
+			return empty, fmt.Errorf("unverified native liability source: %s", source.Module)
+		}
+	}
+	owned, err := reader.read(ctx, id)
+	if err != nil {
+		return empty, err
+	}
+	bank := owned.Checkpoint.State.Bank
+	rows, err := monetary.ComposeNativeCustodyReview(bank, id,
+		[]string{"citizen", "rarity", "creator", "liquidity", "vault"}, sources)
+	if err != nil {
+		return empty, err
+	}
+	claims := make(map[string]monetary.NativeCustodyClaim)
+	for _, c := range rows {
+		if c.Module == "liquidity" {
+			claims[c.ID] = c
+		}
+	}
+	if len(claims) != len(owned.Liquidity.Claims) {
+		return empty, fmt.Errorf("incomplete liquidity claim roster")
+	}
+	for _, c := range owned.Liquidity.Claims {
+		if got, ok := claims[c.ID]; !ok || got != c {
+			return empty, fmt.Errorf("liquidity claim mismatch")
+		}
+		delete(claims, c.ID)
+	}
+	full := owned.Checkpoint
+	full.State.Claims, full.State.ModuleStateHash = rows, moduleHash
+	if _, err := monetary.ReviewNativeVaultCustody(full, pin, reader.Policy, reader.PolicyPin,
+		reader.Accounts, owned.State.Funding, reader.Ordinal); err != nil {
+		return empty, err
+	}
+	review, err := k.ReviewEconomicCustodyWithRarity(ctx, citizen, id, bank, sources, moduleHash, pin)
+	if err != nil {
+		return empty, err
+	}
+	return KnownEconomicCustodyReview{Checkpoint: review,
+		VerifiedModules: []string{"citizen", "rarity", "liquidity"},
+		UnverifiedModules: []string{"creator", "vault"}}, nil
+}
