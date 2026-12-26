@@ -89,6 +89,8 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
  creatorClaims := newCreatorClaimFixture()
  var creatorPin, vaultPin string
  vaultClaims := newJointVaultFixture()
+ movements := jointMovements{owner:owner, peer:peer, creator:&creatorClaims, vault:&vaultClaims,
+  unit:unit.String(), fee:fee.String(), success:make(map[int64]map[int]string)}
  var hybridKey *storetypes.KVStoreKey
  var reader money.NativeHybridOwningReader
  var obligation monetary.NativeCustodyClaim
@@ -143,7 +145,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   n.genesisPin=pin;n.rarityAuthority=owner
   citizenKey=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
   return withNativeReviewOptions(n,db,fn,func(b *baseapp.BaseApp){b.MountStores(citizenKey)
-   if joint{hybridKey=storetypes.NewKVStoreKey(money.NativeHybridOwnerReviewStore);creatorClaims.key=storetypes.NewKVStoreKey(creatorReviewStore);vaultClaims.key=storetypes.NewKVStoreKey(vaultReviewStore);b.MountStores(hybridKey,creatorClaims.key,vaultClaims.key)}
+   if joint{hybridKey=storetypes.NewKVStoreKey(money.NativeHybridOwnerReviewStore);creatorClaims.key=storetypes.NewKVStoreKey(creatorReviewStore);vaultClaims.key=storetypes.NewKVStoreKey(vaultReviewStore);movements.key=storetypes.NewKVStoreKey(jointMovementStore);b.MountStores(hybridKey,creatorClaims.key,vaultClaims.key,movements.key)}
   })
  }
  var committedHash,archivePin string
@@ -163,6 +165,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   result,err:=a.FinalizeBlock(req);require.NoError(t,err)
   _,err=a.Commit();require.NoError(t,err)
   require.Len(t,result.TxResults,len(txs))
+  if joint { movements.recordResults(h,txs,result.TxResults) }
   return result.TxResults
  }
  sign:=func(a *App,key *secp256k1.PrivKey,m sdk.Msg)[]byte{
@@ -247,6 +250,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
     pin5 := vaultClaims.check(t, a, ctx, k, citizen, id, bank, four, point4, pin4, creatorClaims, r)
     if previousHeight == id.StateHeight { require.Equal(t, vaultPin, pin5) }
     vaultPin = pin5
+    movements.verify(t,a,id)
     if len(four[2].Claims) > 0 {
      require.NotEqual(t, combinedPin, pin4)
      _, e = k.ReviewEconomicCustodyWithRarity(ctx, citizen, id, bank, joined, moduleHash, pin4)
@@ -322,7 +326,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   for h:=int64(1);h<=108;h++{step(a,h)}
   if combined{
    citizen,err:=escrow.NewNativeFixture(citizenKey,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,err)
-   if joint{seedLiquidity(a,view(a)); creatorClaims.setup(t,a,view(a),owner,fee,true)
+   if joint{movements.install(a);seedLiquidity(a,view(a)); creatorClaims.setup(t,a,view(a),owner,fee,true)
     creatorClaims.install(a,fee)
     // Fund the two test signers from existing coins before installing the observer.
     require.NoError(t,a.BankKeeper.SendCoins(view(a),owner,vaultClaims.depositor,vaultCoins(fee.AddRaw(11))))
@@ -385,7 +389,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
   _,p,err:=k.ExportStore(view(a));require.NoError(t,err);require.Equal(t,archivePin,p)
   verifyRarity(a,k,owner,peer)
-  if joint { vaultClaims.install(a,fee); creatorClaims.install(a,fee) }
+  if joint { movements.install(a); vaultClaims.install(a,fee); creatorClaims.install(a,fee) }
   runPayment := func(h int64, tx []byte) *abci.ExecTxResult {
    if joint { return vaultClaims.paymentBlock(t,a,view(a),h,fee,tx,sign,creatorStep,view) }
    return step(a,h,tx)[0]
