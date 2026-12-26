@@ -141,8 +141,11 @@ func (j *jointMovements) checkArchive(t *testing.T, h int64, head []byte, expect
 		return raw, nil
 	}))
 	// Reopening must read the previously exported files without rewriting.
-	read := func(n uint64) ([]byte, error) { return os.ReadFile(path(n)) }
+	read := func(n uint64) ([]byte, error) { return readJointArchivePage(path(n)) }
 	require.NoError(t, replayJointPages(head, expected, read))
+	if reopen {
+		checkJointRestore(t, h, head, expected, read)
+	}
 	for _, fault := range []string{"missing", "reordered", "altered"} {
 		err := replayJointPages(head, expected, func(n uint64) ([]byte, error) {
 			if n != 1 {
