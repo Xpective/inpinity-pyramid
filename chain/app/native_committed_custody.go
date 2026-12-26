@@ -200,3 +200,35 @@ func (a *App) ReviewCommittedNativeCustody(ctx context.Context, header cmtproto.
 	}
 	return review, nil
 }
+
+// ReviewSignedNativeCustody authenticates the latest local commit before
+// collecting proofs. The host supplies a retained anchor, clock policy,
+// expected checkpoint pin and local bindings independently of the peer.
+// As with ReviewCommittedNativeCustody, serialize access to the pinned app.
+// This read-only operation never advances the host's trust anchor.
+func (a *App) ReviewSignedNativeCustody(ctx context.Context, anchor money.DynamicHeaderAnchor,
+	policy money.DynamicHeaderPolicy, steps []money.DynamicHeaderStep,
+	sources []monetary.NativeCustodySource, pin string, profile NativeCustodyProfile) (monetary.NativeCheckpointReview, error) {
+	var empty monetary.NativeCheckpointReview
+	if err := ctx.Err(); err != nil {
+		return empty, err
+	}
+	n := a.nativeRelease
+	if n == nil || n.key == nil || n.genesisPin == "" || n.genesisPin != anchor.GenesisHash ||
+		n.network != anchor.ChainID || len(sources) != 5 {
+		return empty, fmt.Errorf("signed custody scope mismatch")
+	}
+	commit := a.LastCommitID()
+	id, err := money.VerifyDynamicHeaderWindow(anchor, policy, commit.Version, steps)
+	if err != nil {
+		return empty, fmt.Errorf("signed custody window: %w", err)
+	}
+	if id.AppHash != hex.EncodeToString(commit.Hash) {
+		return empty, fmt.Errorf("signed custody root mismatch")
+	}
+	// The verifier requires at least two consecutive headers. H+1 carries
+	// the post-H root, while the execution context must use H's timestamp.
+	h := steps[len(steps)-2].Header
+	header := cmtproto.Header{Height: h.Height, ChainID: h.ChainID, Time: h.Time}
+	return a.ReviewCommittedNativeCustody(ctx, header, id, sources, pin, profile)
+}

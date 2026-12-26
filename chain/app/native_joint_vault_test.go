@@ -331,6 +331,7 @@ func (v jointVaultFixture) check(t *testing.T, a *App, ctx sdk.Context, k money.
 	collected, err := a.ReviewCommittedNativeCustody(context.Background(), header, id, five, pin, profile)
 	require.NoError(t, err)
 	require.Equal(t, verified, collected)
+	checkSignedCustody(t, a, header.Time, id, five, pin, profile, verified)
 	// Recompute the checkpoint pin so rejection depends on independent
 	// ownership evidence even when custody totals are unchanged.
 	for _, i := range []int{2, 4} {
