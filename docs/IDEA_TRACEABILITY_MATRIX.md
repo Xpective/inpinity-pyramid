@@ -1449,3 +1449,6 @@ Three approved scoped improvements: (1) NativeInvariantJournal bounded to 256 or
 
 
 > **26.12.2026 — SDK batch visitor repair:** 11/12 economic tests passed on 636a521, including actual discarded F1 route and archive recovery; SDK iterator exhaustion semantics corrected in fixture, full keyspace check retained. Repair CI pending. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--sdk-batch-recovery-iterator-repair).
+
+
+> **26.12.2026 — Protected vault and archive commitment candidate:** 11/12 economic tests passed on 636a521; iterator repair 6d252a9 passed full Go test stage. Protected F1 fixture, shared block-budget planner and signed archive commitment prepared; planner locally tested; new SDK acceptance pending. [Evidence boundary](PRODUCTION_HARMONIZATION.md#2026-12-26--protected-vault-identities-shared-block-budget-review-and-signed-archive-commitment).

@@ -9,6 +9,7 @@ import (
  "testing"
  "time"
 
+ authmodulev1 "cosmossdk.io/api/cosmos/auth/module/v1"
  sdkmath "cosmossdk.io/math"
  dbm "github.com/cosmos/cosmos-db"
  abci "github.com/cometbft/cometbft/abci/types"
@@ -111,7 +112,14 @@ func TestRegularNativeReleaseBlockLifecycle(t *testing.T){
  open:=func(dir string,fn func(*App)error){
   t.Helper()
   db,err:=dbm.NewGoLevelDB("native-review",dir,nil);require.NoError(t,err);defer db.Close()
-  require.NoError(t,withNativeReviewDB(filepath.Join(dir,"home"),db,fn))
+  // Only this serial test selects the protected vault account candidate.
+  // Normal InspectNativeRelease / daemon permissions remain unchanged.
+  n,e:=newNativeReleaseOptions(filepath.Join(dir,"home"));require.NoError(t,e)
+  for _,name:=range money.ProtectedVaultModuleNames(){
+   n.permissions=append(n.permissions,&authmodulev1.ModuleAccountPermission{Account:name})
+   n.blocked=append(n.blocked,name)
+  }
+  require.NoError(t,withNativeReviewOptions(n,db,fn))
  }
  var initial,first,third,fourth snapshot
  open(home,func(a *App)error{

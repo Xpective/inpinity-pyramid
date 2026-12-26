@@ -21,6 +21,8 @@ REQUIRED = {
         ("x/monetary/replay", "TestOwnerGenerationRecovery"),
         ("x/monetary/replay", "TestOwnerGenerationChainRecovery"),
         ("x/monetary/replay", "TestCompactSDKBatchGasReview"),
+        ("x/monetary/replay", "TestCompactBlockCapacity"),
+        ("x/monetary/replay", "TestCompactBlockCapacitySDKReview"),
         ("x/monetary/keeper", "TestValidatorVaultAtomicRouteFixture"),
     )
 }

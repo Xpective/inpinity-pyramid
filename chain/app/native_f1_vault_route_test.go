@@ -29,7 +29,7 @@ type nativeF1RouteReceipt struct{
 // staking lookup, existing decided-commit splitter and F1 Distribution
 // keeper. Everything is discarded. The vote is a synthetic fixture
 // observation of the existing single bonded validator. The three
-// recipients are ordinary test addresses, NOT protected vault accounts.
+// recipients are protected module accounts installed only in this test.
 // No production hook, real payout, or allocation schema is installed.
 func reviewNativeF1VaultRoute(t *testing.T,a *App,ctx sdk.Context,cons sdk.ConsAddress){
  t.Helper()
@@ -43,7 +43,18 @@ func reviewNativeF1VaultRoute(t *testing.T,a *App,ctx sdk.Context,cons sdk.ConsA
  source:=money.ModuleName+"_validators"
  sourceAddr:=authtypes.NewModuleAddress(source)
  distribution:=authtypes.NewModuleAddress(distrtypes.ModuleName)
- long,hybrid,matching:=nativeFixtureAddress("f1-review-long"),nativeFixtureAddress("f1-review-hybrid"),nativeFixtureAddress("f1-review-matching")
+ long,hybrid,matching:=authtypes.NewModuleAddress(money.ProtectedVaultLongTerm),authtypes.NewModuleAddress(money.ProtectedVaultHybrid),authtypes.NewModuleAddress(money.ProtectedVaultMatching)
+ for _,name:=range money.ProtectedVaultModuleNames(){
+  addr:=authtypes.NewModuleAddress(name)
+  acc:=a.AuthKeeper.GetModuleAccount(trial,name)
+  require.NoError(t,money.VerifyProtectedVaultAccount(name,acc,a.BankKeeper.BlockedAddr(addr)))
+  require.Error(t,money.VerifyProtectedVaultAccount(name,acc,false))
+  require.Error(t,money.VerifyProtectedVaultAccount(name,authtypes.NewEmptyModuleAccount(name,"minter"),true))
+  require.Error(t,money.VerifyProtectedVaultAccount(name,authtypes.NewEmptyModuleAccount("foreign"),true))
+  denied,_:=trial.CacheContext()
+  // Ordinary module-to-user transfer must reject a blocked recipient.
+  require.Error(t,a.BankKeeper.SendCoinsFromModuleToAccount(denied,source,addr,sdk.NewCoins(sdk.NewInt64Coin("uinpi",1))))
+ }
  balance:=func(c sdk.Context,addr sdk.AccAddress)sdkmath.Int{return a.BankKeeper.GetBalance(c,addr,"uinpi").Amount}
  observe:=func(c sdk.Context)monetary.ValidatorVaultRouteBalances{
   return monetary.ValidatorVaultRouteBalances{Funding:monetary.LiquidityFundingBalances{Validators:balance(c,sourceAddr).String(),LongTerm:balance(c,long).String(),Hybrid:balance(c,hybrid).String(),Matching:balance(c,matching).String(),Supply:a.BankKeeper.GetSupply(c,"uinpi").Amount.String()},Distribution:balance(c,distribution).String()}
@@ -78,9 +89,13 @@ func reviewNativeF1VaultRoute(t *testing.T,a *App,ctx sdk.Context,cons sdk.ConsA
   var empty nativeF1RouteReceipt
   cache,write:=trial.CacheContext();store:=cache.KVStore(a.nativeRelease.key)
   if store.Has(marker)||store.Has(receiptKey){return empty,fmt.Errorf("private F1 route replay")}
-  for _,item:=range []struct{addr sdk.AccAddress;units string}{{long,plan.LongTerm},{hybrid,plan.Hybrid},{matching,plan.Matching}}{
+  // Fixed source, fixed recipients and exact amounts from the approved
+  // review calculation. This narrow adapter has no withdrawal method.
+  for _,item:=range []struct{name,units string}{{money.ProtectedVaultLongTerm,plan.LongTerm},{money.ProtectedVaultHybrid,plan.Hybrid},{money.ProtectedVaultMatching,plan.Matching}}{
+   addr:=authtypes.NewModuleAddress(item.name)
+   if e:=money.VerifyProtectedVaultAccount(item.name,a.AuthKeeper.GetModuleAccount(cache,item.name),a.BankKeeper.BlockedAddr(addr));e!=nil{return empty,e}
    n,ok:=sdkmath.NewIntFromString(item.units);if !ok{return empty,fmt.Errorf("invalid route units")}
-   if n.IsPositive(){if e:=a.BankKeeper.SendCoinsFromModuleToAccount(cache,source,item.addr,sdk.NewCoins(sdk.NewCoin("uinpi",n)));e!=nil{return empty,e}}
+   if n.IsPositive(){if e:=a.BankKeeper.SendCoinsFromModuleToModule(cache,source,item.name,sdk.NewCoins(sdk.NewCoin("uinpi",n)));e!=nil{return empty,e}}
   }
   net,ok:=sdkmath.NewIntFromString(plan.ValidatorNet);if !ok{return empty,fmt.Errorf("invalid net")}
   coins:=sdk.NewCoins(sdk.NewCoin("uinpi",net))

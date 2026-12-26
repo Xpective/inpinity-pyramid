@@ -192,4 +192,18 @@ func TestNativeHybridUINPIAtomicWriter(t *testing.T){
  require.NoError(t,replay.ReviewOwnerArchiveMigration(generationDir,migratedDir,after,successor,expected,oldCaps,newCaps,sourceBinding,successorBinding,sourceSeal,successorSeal,anchors))
  require.Error(t,replay.ReviewOwnerArchiveMigration(generationDir,migratedDir,after,successor,expected,oldCaps,newCaps,sourceBinding,successorBinding,sourceSeal,sourceSeal,anchors))
  require.Error(t,replay.ReviewOwnerArchiveMigration(generationDir,migratedDir,after,successor,expected,oldCaps,newCaps,sourceBinding,successorBinding,sourceSeal,successorSeal,anchors[1:]))
+ // Store a commitment to the PRIOR root, then authenticate its actual
+ // IAVL membership at the next committed SDK height. No circular hash.
+ commitment,e:=replay.OwnerArchiveCommitmentBytes(after,sourceBinding);require.NoError(t,e)
+ view().KVStore(key).Set(replay.OwnerArchiveCommitmentKey(),commitment);step()
+ nextPoint,_,unchanged:=point();require.Equal(t,s,unchanged)
+ q,e:=a.Query(context.Background(),&abci.RequestQuery{Path:"/store/"+key.Name()+"/key",Data:replay.OwnerArchiveCommitmentKey(),Height:nextPoint.BankIdentity.StateHeight,Prove:true});require.NoError(t,e);require.Zero(t,q.Code,q.Log);require.Equal(t,nextPoint.BankIdentity.StateHeight,q.Height)
+ row:=money.MonetaryStateValue{Key:q.Key,Value:q.Value,Proof:q.ProofOps}
+ require.NoError(t,replay.VerifyOwnerArchiveCommitmentAtState(after,sourceBinding,nextPoint.BankIdentity,row))
+ wrong:=sourceBinding;wrong.Latest=generation
+ require.Error(t,replay.VerifyOwnerArchiveCommitmentAtState(after,wrong,nextPoint.BankIdentity,row))
+ require.Error(t,replay.VerifyOwnerArchiveCommitmentAtState(after,sourceBinding,after.BankIdentity,row))
+ changed:=row;changed.Value=append(bytes.Clone(row.Value),' ')
+ require.Error(t,replay.VerifyOwnerArchiveCommitmentAtState(after,sourceBinding,nextPoint.BankIdentity,changed))
+ reviewSignedOwnerArchiveMembership(t,after,sourceBinding,nextPoint.BankIdentity,row)
 }
