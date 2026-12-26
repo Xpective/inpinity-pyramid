@@ -87,7 +87,8 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
  // change to the pinned Rarity-only DB format or production registration.
  // Separate private store, never mounted in the regular daemon.
  creatorClaims := newCreatorClaimFixture()
- var creatorPin string
+ var creatorPin, vaultPin string
+ vaultClaims := newJointVaultFixture()
  var hybridKey *storetypes.KVStoreKey
  var reader money.NativeHybridOwningReader
  var obligation monetary.NativeCustodyClaim
@@ -142,7 +143,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   n.genesisPin=pin;n.rarityAuthority=owner
   citizenKey=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
   return withNativeReviewOptions(n,db,fn,func(b *baseapp.BaseApp){b.MountStores(citizenKey)
-   if joint{hybridKey=storetypes.NewKVStoreKey(money.NativeHybridOwnerReviewStore);creatorClaims.key=storetypes.NewKVStoreKey(creatorReviewStore);b.MountStores(hybridKey,creatorClaims.key)}
+   if joint{hybridKey=storetypes.NewKVStoreKey(money.NativeHybridOwnerReviewStore);creatorClaims.key=storetypes.NewKVStoreKey(creatorReviewStore);vaultClaims.key=storetypes.NewKVStoreKey(vaultReviewStore);b.MountStores(hybridKey,creatorClaims.key,vaultClaims.key)}
   })
  }
  var committedHash,archivePin string
@@ -239,6 +240,9 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
     require.ElementsMatch(t, roster, checked.State.Claims)
     if previousHeight == id.StateHeight { require.Equal(t, creatorPin, pin4) }
     creatorPin = pin4
+    pin5 := vaultClaims.check(t, a, ctx, k, citizen, id, bank, four, point4, pin4, creatorClaims, r)
+    if previousHeight == id.StateHeight { require.Equal(t, vaultPin, pin5) }
+    vaultPin = pin5
     if len(four[2].Claims) > 0 {
      require.NotEqual(t, combinedPin, pin4)
      _, e = k.ReviewEconomicCustodyWithRarity(ctx, citizen, id, bank, joined, moduleHash, pin4)
@@ -280,7 +284,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
     _,e=k.ReviewEconomicCustodyWithLiquidity(ctx,citizen,id,joined,moduleHash,combinedPin,r)
     require.ErrorContains(t,e,"liquidity claim mismatch")
     _,e=r.ReviewNativeOwningSource(ctx.WithBlockHeight(id.StateHeight+1),id);require.Error(t,e)
-    t.Logf("joint custody height=%d verified=3 unresolved=2 liquidity_units=7",id.StateHeight)
+    t.Logf("liquidity-only extension height=%d verified=3 unresolved=2 liquidity_units=7",id.StateHeight)
    }
    // Empty placeholders are explicitly not a complete owning roster.
    incomplete,err:=k.ReviewAllNativeOwningCustody(ctx,citizen,id,bank,reports,moduleHash,fullPin,money.AdditionalNativeOwningSources{})
@@ -314,7 +318,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   for h:=int64(1);h<=108;h++{step(a,h)}
   if combined{
    citizen,err:=escrow.NewNativeFixture(citizenKey,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,err)
-   if joint{seedLiquidity(a,view(a)); creatorClaims.stage(t,a,view(a),owner,2,true)}
+   if joint{seedLiquidity(a,view(a)); creatorClaims.stage(t,a,view(a),owner,2,true); vaultClaims.stage(t,a,view(a),owner,0,true)}
    require.NoError(t,citizen.InitNativeFixture(view(a)))
    a.BankKeeper.AppendSendRestriction(citizen.Observe)
    // Direct isolated keeper deposit, committed in H109; Rarity service
@@ -372,6 +376,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
    if joint {
     if i == 0 { creatorClaims.stage(t,a,view(a),owner,3,false) }
     creatorClaims.stage(t,a,view(a),owner,3+i,true)
+    vaultClaims.stage(t,a,view(a),owner,1+i,i==0)
    }
    paid:=step(a,113+int64(i),sign(a,key,&msg.MsgClaimRarity{Owner:addr.String(),Slot:108}))[0]
    require.Zero(t,paid.Code,paid.Log)
@@ -386,7 +391,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   }
   require.Len(t,cycles,2);require.NotEqual(t,cycles[0],cycles[1])
   priorID,prior:=fundProof()
-  if joint { creatorClaims.stage(t,a,view(a),owner,5,true) }
+  if joint { creatorClaims.stage(t,a,view(a),owner,5,true); vaultClaims.stage(t,a,view(a),owner,2,true) }
   require.NotZero(t,step(a,115,sign(a,priv,&msg.MsgClaimRarity{Owner:owner.String(),Slot:108}))[0].Code)
   afterID,after:=fundProof()
   _,err=money.VerifyRarityDisposition(a.nativeRelease.monetaryConfig(),priorID,afterID,108,hex.EncodeToString(owner),"settle",prior,after);require.Error(t,err)
