@@ -272,3 +272,6 @@ Produktions-Genesis Export-/Import-Round-Trip, 100-Blöcke-/Neustart-/Restore, u
 
 
 > **26.12.2026 — Recovery and acceptance consolidation:** full closed-row payload recovery locally tested at 4,096 synthetic rows, proof-bound validator allocation planning (NOT funding authority), explicit eight-test Go acceptance gate authored. Single replacement successor, actual SDK CI pending. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-26--full-closed-owner-payload-recovery-authenticated-validator-allocation-ceiling-explicit-economic-acceptance).
+
+
+> **26.12.2026 — Trust fixture repair:** seven of eight named economic Go tests passed on 920bb47; private directory profile corrected without weakening archive security. Actual SDK gas: 128 inserts, 9,156,733 total, 71,536 integer mean, 109,930 max. Repair acceptance pending. [Evidence boundary](../docs/PRODUCTION_HARMONIZATION.md#2026-12-26--economic-acceptance-repair-private-trust-archive-fixture).

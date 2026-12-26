@@ -3,6 +3,7 @@ package keeper
 import(
  "crypto/sha256"
  "encoding/hex"
+ "os"
  "testing"
  "path/filepath"
  "time"
@@ -73,7 +74,13 @@ func TestDynamicHeaderRotationReview(t *testing.T){
  frozen,frozenPin,err:=AdvanceDynamicTrustCursor(current,pin,policy,11,steps,[]DynamicHeaderStep{a,fork,forkNext});require.NoError(t,err)
  require.True(t,frozen.Frozen);require.Equal(t,int64(11),frozen.ConflictHeight);require.Equal(t,current.Identity,frozen.Identity)
  reversed,reversedPin,err:=AdvanceDynamicTrustCursor(current,pin,policy,11,[]DynamicHeaderStep{a,fork,forkNext},steps);require.NoError(t,err);require.Equal(t,frozen,reversed);require.Equal(t,frozenPin,reversedPin)
- path:=filepath.Join(t.TempDir(),"frozen.json")
+ dir:=t.TempDir()
+ path:=filepath.Join(dir,"frozen.json")
+ // TempDir permissions depend on the Go runtime and runner umask.
+ // Explicitly test the insecure profile before using a private one.
+ require.NoError(t,os.Chmod(dir,0755))
+ require.ErrorContains(t,monetary.SaveNativeTrustCursor(path,frozen,frozenPin),"private invariant directory required")
+ require.NoError(t,os.Chmod(dir,0700))
  require.NoError(t,monetary.SaveNativeTrustCursor(path,frozen,frozenPin))
  restored,err:=monetary.OpenNativeTrustCursor(path,frozenPin);require.NoError(t,err);require.Equal(t,frozen,restored)
  require.Error(t,monetary.SaveNativeTrustCursor(path,frozen,frozenPin))
