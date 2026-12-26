@@ -6,17 +6,22 @@ import (
 	"context"
 	"encoding/hex"
 	"encoding/json"
+	"os"
 	"testing"
+	"time"
 
 	abci "github.com/cometbft/cometbft/abci/types"
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 	"github.com/stretchr/testify/require"
 
+	"github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
 	money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
 
 type jointFlowAudit struct {
+	dir string
+	start, head monetary.NativeFlowAnchor
 	last money.BlockSettlement
 	balances map[string]string
 	cursor uint64
@@ -41,9 +46,16 @@ func (f *jointFlowAudit) check(t *testing.T, a *App, ctx sdk.Context, balances m
 	require.NoError(t, err)
 	now, err := k.VerifyBlockSettlement(ctx)
 	require.NoError(t, err)
+	id := monetary.NativeCheckpointIdentity{ChainID: ctx.ChainID(), GenesisHash: a.nativeRelease.genesisPin,
+		StateHeight: commit.Version, AppHash: hex.EncodeToString(commit.Hash)}
 	end, err := nativeFlowCursor(read([]byte(nativeFlowHead)))
 	require.NoError(t, err)
-	if f.balances != nil {
+	if f.balances == nil {
+		f.dir = t.TempDir()
+		require.NoError(t, os.Chmod(f.dir, 0700))
+		f.start = monetary.NativeFlowAnchor{State: id, Cursor: end, Head: id.AppHash}
+		f.head = f.start
+	} else {
 		require.GreaterOrEqual(t, end, f.cursor)
 		require.LessOrEqual(t, end-f.cursor, uint64(nativeFlowWindow))
 		collector := hex.EncodeToString(authtypes.NewModuleAddress(authtypes.FeeCollectorName))
@@ -70,6 +82,36 @@ func (f *jointFlowAudit) check(t *testing.T, a *App, ctx sdk.Context, balances m
 		bad[0] = rows[0]
 		bad[0].To = "0000000000000000000000000000000000000000"
 		require.ErrorContains(t, check(bad), "balance mismatch")
+		segment := monetary.NativeFlowSegment{Start: f.head, End: id, Cursor: end, Rows: rows}
+		rejected := segment
+		rejected.Rows = bad
+		empty, err := ArchiveNativeFlow(f.dir, rejected, f.last, now, f.balances, balances)
+		require.ErrorContains(t, err, "balance mismatch")
+		require.Empty(t, empty)
+		started := time.Now()
+		next, err := ArchiveNativeFlow(f.dir, segment, f.last, now, f.balances, balances)
+		require.NoError(t, err)
+		saveTime := time.Since(started)
+		_, err = ArchiveNativeFlow(f.dir, segment, f.last, now, f.balances, balances)
+		require.Error(t, err, "immutable segment")
+		reopened, err := monetary.OpenNativeFlowSegment(f.dir, next)
+		require.NoError(t, err)
+		require.Equal(t, segment, reopened)
+		require.NoError(t, check(reopened.Rows))
+		require.NoError(t, monetary.VerifyNativeFlowHistory(f.dir, f.start, next))
+		f.head = next
+		// Local diagnostic only. No timing or memory samples enter state.
+		bench := testing.Benchmark(func(b *testing.B) {
+			b.ReportAllocs()
+			for i := 0; i < b.N; i++ {
+				if err := check(rows); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+		require.Positive(t, bench.N)
+		t.Logf("FLOW_PERF height=%d rows=%d accounts=%d samples=%d ns_per_op=%d bytes_per_op=%d allocs_per_op=%d archive_us=%d",
+			now.Height, len(rows), len(balances), bench.N, bench.NsPerOp(), bench.AllocedBytesPerOp(), bench.AllocsPerOp(), saveTime.Microseconds())
 		t.Logf("bank flow H%d: %d sends, %d fees, %d positive balances", now.Height, len(rows), len(receipts), len(balances))
 	}
 	f.last, f.balances, f.cursor = now, balances, end

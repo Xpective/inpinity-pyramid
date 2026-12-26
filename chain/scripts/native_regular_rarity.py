@@ -38,7 +38,7 @@ def run():
         if first!=second or first["profile"]["rarity_messages_enabled"] or first["profile"]["live_startup_enabled"]:
             raise ValueError("native inspection identity drift or unexpected activation")
         sp.run(["go","test","-mod=readonly","-tags=rarity_service","-count=1","-v",
-                "-run","^TestRegularNativeRarityService$","./app"],cwd=chain,check=True,timeout=300)
+                "-benchtime=100ms","-run","^TestRegularNativeRarityService$","./app"],cwd=chain,check=True,timeout=300)
         with binary.open("rb") as f: binary_pin=hashlib.file_digest(f,"sha256").hexdigest()
         print(json.dumps({"schema":"inpinity.regular-native-rarity-review.v1",
              "source_revision":sp.check_output(["git","rev-parse","HEAD"],cwd=ROOT,text=True).strip(),

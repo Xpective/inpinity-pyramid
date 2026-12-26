@@ -12,6 +12,7 @@ import (
 	sdk "github.com/cosmos/cosmos-sdk/types"
 	authtypes "github.com/cosmos/cosmos-sdk/x/auth/types"
 
+	"github.com/xpective/inpinity-pyramid/chain/offchain/monetary"
 	"github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
 	money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
@@ -19,14 +20,10 @@ import (
 // A bounded diagnostic window in the existing private movement store.
 // The absolute sequence detects overwritten slots. A monitor must consume
 // the interval before wraparound. This is not a permanent archive.
-const nativeFlowWindow = 256
+const nativeFlowWindow = monetary.NativeFlowWindow
 const nativeFlowHead = "bank-flow/head"
 
-type nativeFlowRow struct {
-	Sequence uint64
-	Height int64
-	From, To, Units, Tx string
-}
+type nativeFlowRow = monetary.NativeFlowRow
 
 func nativeFlowKey(seq uint64) []byte {
 	return []byte(fmt.Sprintf("bank-flow/row/%03d", seq%nativeFlowWindow))
@@ -144,4 +141,19 @@ func reconcileNativeFlow(before, after money.BlockSettlement, old, current map[s
 		}
 	}
 	return nil
+}
+
+// ArchiveNativeFlow is a post-commit host operation. Never invoke it from
+// consensus. The caller supplies verified inventories, journal memberships
+// and settlement results for the same two commits, then retains the new
+// anchor separately. Return no new head if reconciliation or storage fails.
+func ArchiveNativeFlow(dir string, segment monetary.NativeFlowSegment, before, after money.BlockSettlement,
+	old, current map[string]string) (monetary.NativeFlowAnchor, error) {
+	if before.Height != segment.Start.State.StateHeight || after.Height != segment.End.StateHeight {
+		return monetary.NativeFlowAnchor{}, fmt.Errorf("bank flow settlement height")
+	}
+	if err := reconcileNativeFlow(before, after, old, current, segment.Start.Cursor, segment.Cursor, segment.Rows); err != nil {
+		return monetary.NativeFlowAnchor{}, err
+	}
+	return monetary.SaveNativeFlowSegment(dir, segment)
 }
