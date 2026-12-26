@@ -34,7 +34,7 @@ func stageNativeEVMReplay(ctx sdk.Context,receiptKey,replayKey *storetypes.KVSto
   if err=replay.InitCompactStore(kv);err!=nil{return err}
  }
  root,count,err:=replay.CompactStoreRoot(kv);if err!=nil{return err}
- _,_,err=replay.StageCompactInsert(kv,root,count,record)
+ _,_,_,err=replay.StageCompactInsertBounded(kv,root,count,record,replay.CompactStructuralLimit())
  return err
 }
 func verifyNativeEVMReplayRoster(t *testing.T,ctx sdk.Context,key *storetypes.KVStoreKey,records []replay.Record){

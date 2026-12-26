@@ -2,7 +2,6 @@ package monetary
 
 import (
  "fmt"
- "math/big"
  "strings"
 )
 
@@ -45,13 +44,8 @@ func ReviewNativeHybridEntitlementTransition(before,after NativeCheckpointReview
  switch action.Kind{
  case "reserve":
   if exists||action.Units!=c.Units||state.Budget.Ordinal==0{return fail("duplicate or incomplete reservation")}
-  v,err:=state.Budget.validate(policy.Budget);if err!=nil{return state,err}
   owed,err:=budgetInt(old.HybridObligations);if err!=nil{return state,err}
-  // Aggregate reservation headroom. PerTx applies separately to the
-  // new claim; not every outstanding claim is the same transaction.
-  limit:=budgetMin(v[2],v[3])
-  for _,x:=range []*big.Int{budgetSub(v[4],v[5]),budgetSub(v[6],v[7])}{limit=budgetMin(limit,x)}
-  if n.Cmp(v[9])>0||budgetAdd(owed,n).Cmp(limit)>0{return fail("hybrid entitlement overcommits funded budget")}
+  if err=reviewHybridReservationCapacity(policy.Budget,state.Budget,owed,n);err!=nil{return state,err}
   expected[c.ID]=c
  case "release":
   if !exists||prior!=c||action.Units!=c.Units{return fail("hybrid release requires exact full prior claim")}

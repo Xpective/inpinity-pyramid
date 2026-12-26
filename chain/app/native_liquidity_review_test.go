@@ -169,6 +169,7 @@ func TestNativeLiquidityRealBankReview(t *testing.T){
  genesisHash:=sha256.Sum256(raw)
  policyBytes,err:=json.Marshal(p);require.NoError(t,err)
  policyHash:=sha256.Sum256(policyBytes)
+ ownerBook:=exerciseHybridOwnerBook(t,ctx,k,owner.GetAddress(),p,s,hex.EncodeToString(policyHash[:]))
  id:=liquidityproof.Identity{ChainID:restoreChain,GenesisHash:hex.EncodeToString(genesisHash[:]),PolicyHash:hex.EncodeToString(policyHash[:]),StateHeight:2,Ordinal:count}
  lp:=liquidityproof.Record{Identity:id,PoolID:liquidityproof.Pool,BaseDenom:nativeFixtureDenom,QuoteDenom:reviewQuoteDenom,Shares:"100000",LockedShares:"100000"}
  require.NoError(t,nativeFixtureWrite(ctx,k.Key,[]byte(liquidityproof.LPKey),lp))
@@ -222,6 +223,12 @@ func TestNativeLiquidityRealBankReview(t *testing.T){
  var receipt monetary.LiquidityBuyReview
  require.NoError(t,nativeFixtureRead(rc,rk.Key,[]byte("liquidity/receipt/trade-1"),&receipt))
  require.Equal(t,hybrid,receipt)
+ var restoredOwnerBook monetary.HybridOwnerBook
+ require.NoError(t,nativeFixtureRead(rc,rk.Key,[]byte(hybridOwnerFixtureKey),&restoredOwnerBook))
+ require.Equal(t,ownerBook,restoredOwnerBook)
+ claims,e:=monetary.ReviewHybridOwnerBook(restoredOwnerBook,hex.EncodeToString(policyHash[:]),hex.EncodeToString(nativeFixtureAddress("hybrid-vault")),p,hybrid.Budget,rk.balance(rc,"hybrid-vault").String());require.NoError(t,e);require.Empty(t,claims)
+ stale:=monetary.NativeHybridEntitlementAction{Kind:"reserve",Claim:restoredOwnerBook.Rows[0].Original,Units:restoredOwnerBook.Rows[0].Original.Units,EvidencePin:fmt.Sprintf("%064x",99)}
+ _,_,e=monetary.PlanHybridOwnerAction(restoredOwnerBook,hex.EncodeToString(policyHash[:]),hex.EncodeToString(nativeFixtureAddress("hybrid-vault")),p,hybrid.Budget,rk.balance(rc,"hybrid-vault").String(),stale);require.Error(t,e)
  require.Equal(t,snapshot,verifyLiquidityFixtureProofs(t,restored,root,id))
  // Exercise direct proof-bound admission in a discarded cache. The
  // AppHash comes from the independently retained fixture commit, not
