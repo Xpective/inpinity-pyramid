@@ -217,3 +217,6 @@ Die [AI Citizen Roadmap](docs/AI_CITIZEN_PRODUCTION_ROADMAP.md) ist die ergänze
 
 
 > **26.12.2026 — Eternal economic consensus candidate:** compact replay core published; burn membership, actual Citizen closure and committed-head SDK migration tests prepared. Local 20 tests passed; new SDK/Comet acceptance pending. No gate/score promotion. [Evidence boundary](docs/PRODUCTION_HARMONIZATION.md#2026-12-26--authenticated-burn-memory-full-citizen-closure-and-committed-replay-migration).
+
+
+> **26.12.2026 — Private EVM replay consensus candidate:** actual signed EVM cache/compact-root network and migration tests, Rarity disposition proof and strict missing-owner boundary authored; isolated kind compatibility passed. New SDK/network acceptance pending. No gate/score promotion. [Evidence boundary](docs/PRODUCTION_HARMONIZATION.md#2026-12-26--private-evm-replay-consensus-rarity-disposition-provenance-and-owning-source-boundary).

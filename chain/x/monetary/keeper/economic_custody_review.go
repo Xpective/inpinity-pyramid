@@ -103,3 +103,43 @@ func (k Keeper) ReviewKnownEconomicCustody(ctx sdk.Context, citizen CitizenEcono
 		VerifiedModules: []string{"citizen", "rarity"},
 		UnverifiedModules: []string{"creator", "liquidity", "vault"}}, nil
 }
+
+
+// NativeOwningSourceReader must be supplied by the actual owning module,
+// not an RPC collector or a stub that returns an empty list. The trusted
+// composition root is responsible for binding each owning keeper.
+type NativeOwningSourceReader interface {
+ ReviewNativeOwningSource(sdk.Context, monetary.NativeCheckpointIdentity) (monetary.NativeCustodySource,error)
+}
+
+type AdditionalNativeOwningSources struct{
+ Creator,Vault,Liquidity NativeOwningSourceReader
+}
+
+// ReviewAllNativeOwningCustody is a fail-closed composition boundary.
+// The additional three owning readers must exist and independently
+// enumerate exactly the claims in the pinned report. This API does not
+// install those readers, authenticate arbitrary implementations, infer
+// claims from historical funding, or grant any bank permissions.
+func(k Keeper) ReviewAllNativeOwningCustody(ctx sdk.Context,citizen CitizenEconomicReview,id monetary.NativeCheckpointIdentity,bank monetary.EVMNativeSnapshot,sources []monetary.NativeCustodySource,moduleHash,pin string,owners AdditionalNativeOwningSources)(monetary.NativeCheckpointReview,error){
+ var empty monetary.NativeCheckpointReview
+ if len(sources)!=5||ctx.ChainID()!=id.ChainID||ctx.BlockHeight()!=id.StateHeight{return empty,fmt.Errorf("full custody scope")}
+ expected:=[]struct{name string;reader NativeOwningSourceReader}{
+  {"creator",owners.Creator},{"vault",owners.Vault},{"liquidity",owners.Liquidity},
+ }
+ // Reject missing modules before performing any expensive reads.
+ for _,source:=range expected{if source.reader==nil{return empty,fmt.Errorf("missing owning liability reader: %s",source.name)}}
+ review,err:=k.ReviewEconomicCustodyWithRarity(ctx,citizen,id,bank,sources,moduleHash,pin);if err!=nil{return empty,err}
+ for _,source:=range expected{
+  actual,err:=source.reader.ReviewNativeOwningSource(ctx,id);if err!=nil{return empty,err}
+  if actual.Identity!=id||actual.Module!=source.name||len(actual.Claims)>100000{return empty,fmt.Errorf("owning liability scope: %s",source.name)}
+  reported:=map[string]monetary.NativeCustodyClaim{}
+  for _,c:=range review.State.Claims{if c.Module==source.name{reported[c.ID]=c}}
+  if len(actual.Claims)!=len(reported){return empty,fmt.Errorf("incomplete owning liability roster: %s",source.name)}
+  for _,c:=range actual.Claims{
+   if v,ok:=reported[c.ID];!ok||v!=c{return empty,fmt.Errorf("owning liability mismatch: %s",source.name)}
+   delete(reported,c.ID)
+  }
+ }
+ return review,nil
+}

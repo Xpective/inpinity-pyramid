@@ -166,7 +166,8 @@ func (t *CompactArchive) Prove(r Record) (Proof, error) {
 // Canonical ordered leaf pages preserve source IDs and evidence. No expanded
 // internal nodes are persisted in this archive format. Recovery reconstructs
 // the tree and compares it with an independently retained root/count.
-var compactKinds = []string{"burn", "creator-funding", "claim-keeper-close", "claim-journal-close"}
+// Append-only private review codec: existing kind indexes never change.
+var compactKinds = []string{"burn", "creator-funding", "claim-keeper-close", "claim-journal-close", "evm-receipt"}
 
 func (t *CompactArchive) Page(index int) ([]byte, error) {
 	if index < 0 || index >= t.PageCount() {

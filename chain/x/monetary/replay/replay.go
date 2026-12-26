@@ -31,7 +31,7 @@ func digest(domain byte, parts ...[]byte) Hash {
 }
 func key(r Record) (Hash, error) {
 	switch r.Kind {
-	case "burn", "creator-funding", "claim-keeper-close", "claim-journal-close":
+	case "burn", "creator-funding", "claim-keeper-close", "claim-journal-close", "evm-receipt":
 	default:
 		return Hash{}, errors.New("namespace")
 	}

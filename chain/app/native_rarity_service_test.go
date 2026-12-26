@@ -3,6 +3,7 @@
 package app
 
 import (
+ "context"
  "crypto/sha256"
  "encoding/hex"
  "encoding/json"
@@ -148,6 +149,9 @@ func runRegularNativeRarityService(t *testing.T,combined bool){
    got,err:=k.ReviewKnownEconomicCustody(ctx,citizen,id,bank,reports,moduleHash,fullPin);require.NoError(t,err);require.ElementsMatch(t,all,got.Checkpoint.State.Claims)
    require.Equal(t,[]string{"citizen","rarity"},got.VerifiedModules)
    require.Equal(t,[]string{"creator","liquidity","vault"},got.UnverifiedModules)
+   // Empty placeholders are explicitly not a complete owning roster.
+   incomplete,err:=k.ReviewAllNativeOwningCustody(ctx,citizen,id,bank,reports,moduleHash,fullPin,money.AdditionalNativeOwningSources{})
+   require.ErrorContains(t,err,"missing owning liability reader");require.Empty(t,incomplete)
    // Independently re-pin an omitted principal or Rarity roster: neither
    // a valid digest nor sufficient balances justify missing obligations.
    omitted:=append([]monetary.NativeCustodySource(nil),reports...);omitted[0].Claims=nil
@@ -221,14 +225,32 @@ func runRegularNativeRarityService(t *testing.T,combined bool){
   k,err:=money.New(a.nativeRelease.key,a.BankKeeper,a.nativeRelease.monetaryConfig());require.NoError(t,err)
   _,p,err:=k.ExportStore(view(a));require.NoError(t,err);require.Equal(t,archivePin,p)
   verifyRarity(a,k,owner,peer)
+  var cycles []string
+  fundProof:=func()(monetary.NativeCheckpointIdentity,money.MonetaryStateValue){
+   t.Helper();commit:=a.LastCommitID()
+   id:=monetary.NativeCheckpointIdentity{ChainID:nativeReleaseNetwork,GenesisHash:pin,StateHeight:commit.Version,AppHash:hex.EncodeToString(commit.Hash)}
+   q,e:=a.Query(context.Background(),&abci.RequestQuery{Path:"/store/"+money.ModuleName+"/key",Data:[]byte(fmt.Sprintf("rarity-fund/v1/%020d",108)),Height:commit.Version,Prove:true});require.NoError(t,e);require.Zero(t,q.Code,q.Log);require.Equal(t,commit.Version,q.Height)
+   return id,money.MonetaryStateValue{Key:q.Key,Value:q.Value,Proof:q.ProofOps}
+  }
   for i,key:=range []*secp256k1.PrivKey{peerKey,priv}{
    addr:=sdk.AccAddress(key.PubKey().Address());before:=a.BankKeeper.GetBalance(view(a),addr,"uinpi").Amount
+   priorID,prior:=fundProof()
    paid:=step(a,113+int64(i),sign(a,key,&msg.MsgClaimRarity{Owner:addr.String(),Slot:108}))[0]
    require.Zero(t,paid.Code,paid.Log)
    require.Equal(t,before.Add(unit).Sub(fee),a.BankKeeper.GetBalance(view(a),addr,"uinpi").Amount)
+   afterID,after:=fundProof();who:=hex.EncodeToString(addr)
+   review,e:=money.VerifyRarityDisposition(a.nativeRelease.monetaryConfig(),priorID,afterID,108,who,"settle",prior,after);require.NoError(t,e);require.Equal(t,unit.String(),review.Units);cycles=append(cycles,review.KeeperCycle)
+   _,e=money.VerifyRarityDisposition(a.nativeRelease.monetaryConfig(),priorID,afterID,108,who,"expire",prior,after);require.Error(t,e)
+   _,e=money.VerifyRarityDisposition(a.nativeRelease.monetaryConfig(),priorID,afterID,108,who,"settle",prior,prior);require.Error(t,e)
+   wrong:=after;wrong.Value=append([]byte(nil),after.Value...);wrong.Value[0]^=1
+   _,e=money.VerifyRarityDisposition(a.nativeRelease.monetaryConfig(),priorID,afterID,108,who,"settle",prior,wrong);require.Error(t,e)
    if i==0{verifyRarity(a,k,owner)}else{verifyRarity(a,k)}
   }
+  require.Len(t,cycles,2);require.NotEqual(t,cycles[0],cycles[1])
+  priorID,prior:=fundProof()
   require.NotZero(t,step(a,115,sign(a,priv,&msg.MsgClaimRarity{Owner:owner.String(),Slot:108}))[0].Code)
+  afterID,after:=fundProof()
+  _,err=money.VerifyRarityDisposition(a.nativeRelease.monetaryConfig(),priorID,afterID,108,hex.EncodeToString(owner),"settle",prior,after);require.Error(t,err)
   f,err:=k.RarityFund(view(a),108);require.NoError(t,err);require.True(t,f.Closed)
   verifyRarity(a,k)
   _,err=k.VerifyBlockSettlement(view(a));require.NoError(t,err);assertBankSupply(t,a)

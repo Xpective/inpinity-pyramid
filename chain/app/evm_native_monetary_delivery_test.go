@@ -33,6 +33,7 @@ import(
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+ "github.com/xpective/inpinity-pyramid/chain/x/monetary/replay"
  "github.com/xpective/inpinity-pyramid/chain/x/monetary/eligibility"
 )
 
@@ -61,7 +62,8 @@ func bindNativeCandidateDelivery(a *App,k escrow.Keeper,key *storetypes.KVStoreK
 // Shared private runtime assembly. Mounting the stores and selecting the
 // pinned native profile remain the responsibility of the disposable host.
 // No daemon or production CLI invokes this constructor.
-func registerNativeEVMReview(a *App,citizen,key *storetypes.KVStoreKey)(escrow.Keeper,error){
+func registerNativeEVMReview(a *App,citizen,key *storetypes.KVStoreKey,replayKeys ...*storetypes.KVStoreKey)(escrow.Keeper,error){
+ if len(replayKeys)>1||(len(replayKeys)==1&&(replayKeys[0]==nil||replayKeys[0].Name()!=replay.NativeEVMReplayFixtureStore)){return escrow.Keeper{},fmt.Errorf("native EVM replay fixture scope")}
  if a==nil||a.nativeRelease==nil||citizen==nil||key==nil||citizen.Name()!=escrow.NativeFixtureStore||key.Name()!=money.EVMReceiptFixtureStore{return escrow.Keeper{},fmt.Errorf("native runtime store scope")}
  k,e:=escrow.NewNativeFixture(citizen,a.BankKeeper,nativeReleaseNetwork);if e!=nil{return k,e}
  handler,e:=bindNativeCandidateDelivery(a,k,key);if e!=nil{return k,e}
@@ -72,6 +74,7 @@ func registerNativeEVMReview(a *App,citizen,key *storetypes.KVStoreKey)(escrow.K
   if empty{if e=k.InitNativeFixture(child);e!=nil{return e}}
   if e=prepareEVMNetworkBlock(child,key);e!=nil{return e}
   if e=handler(child,relay,raw);e!=nil{return e}
+  if len(replayKeys)==1{if e=stageNativeEVMReplay(child,key,replayKeys[0],a.nativeRelease.genesisPin,raw);e!=nil{return e}}
   write();return nil
  })
  return k,nil
@@ -148,11 +151,12 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
   n,e:=newNativeReleaseOptions(t.TempDir());require.NoError(t,e);n.genesisPin=reviewSHA(raw)
   key:=storetypes.NewKVStoreKey(money.EVMReceiptFixtureStore)
   citizen:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
+  replayKey:=storetypes.NewKVStoreKey(replay.NativeEVMReplayFixtureStore)
   require.NoError(t,withNativeReviewOptions(n,db,func(a *App)error{
    k,e:=escrow.NewNativeFixture(citizen,a.BankKeeper,nativeReleaseNetwork);require.NoError(t,e)
    _,e=bindCandidateDelivery(a,k,key);require.Error(t,e)
    _,e=bindNativeCandidateDelivery(a,k,storetypes.NewKVStoreKey("wrong"));require.Error(t,e)
-   k,e=registerNativeEVMReview(a,citizen,key);require.NoError(t,e)
+   k,e=registerNativeEVMReview(a,citizen,key,replayKey);require.NoError(t,e)
    params:=*simtestutil.DefaultConsensusParams
    _,e=a.InitChain(&abci.RequestInitChain{ChainId:nativeReleaseNetwork,InitialHeight:1,Time:at,AppStateBytes:raw,ConsensusParams:&params});require.NoError(t,e)
    step:=func(h int64,transactions [][]byte,expected []bool){
@@ -223,12 +227,14 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
    require.False(t,view.KVStore(key).Has(candidateContractKey(5,readAddress)))
    for _,m:=range []*MsgEVMDeliveryFixture{forbidden,incomplete}{require.False(t,view.KVStore(key).Has(candidateReceiptKey(hashOf(m))))}
    var receipts []monetary.EVMReceiptReview
+   var memoryRecords []replay.Record
    for j,m:=range []*MsgEVMDeliveryFixture{create,call,readCreate,readCall,fresh,fundedCall,revertCreate,revertCall}{
     value:=checkCandidateStoreMembership(t,a,key,candidateReceiptKey(hashOf(m)),2)
     r,e:=monetary.DecodeEVMReceipt(value);require.NoError(t,e)
     require.Equal(t,nativeReleaseNetwork,r.ChainID);require.Equal(t,[]int{0,1,6,7,11,13,14,15}[j],r.TxIndex);require.Equal(t,nonce+uint64(j),r.Nonce)
     require.Equal(t,hex.EncodeToString(hashOf(m).Bytes()),r.TxHash)
     receipts=append(receipts,r)
+    record,e:=replay.EVMReceiptRecord(nativeReleaseNetwork,n.genesisPin,value);require.NoError(t,e);memoryRecords=append(memoryRecords,record)
    }
    require.Equal(t,hex.EncodeToString(common.BytesToHash([]byte{42}).Bytes()),receipts[1].SlotAfter)
    supplyWord:=common.BigToHash(report.ActualSupply.BigInt())
@@ -250,9 +256,10 @@ func TestNativeEVMMonetaryDeliveryCandidate(t *testing.T){
    if i==0{firstHash=bytes.Clone(a.LastCommitID().Hash);firstInventory=inventory;firstGas=gas;firstReceipts=receipts}else{
     require.Equal(t,firstHash,a.LastCommitID().Hash);require.Equal(t,firstInventory,inventory);require.Equal(t,firstGas,gas);require.Equal(t,firstReceipts,receipts)
    }
+   verifyNativeEVMReplayRoster(t,view,replayKey,memoryRecords)
    checkNativeReadRegistry(t,a,k,view)
    return nil
-  },func(b *baseapp.BaseApp){b.MountStores(key,citizen)}))
+  },func(b *baseapp.BaseApp){b.MountStores(key,citizen,replayKey)}))
   require.NoError(t,db.Close())
  }
 }

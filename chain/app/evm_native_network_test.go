@@ -60,6 +60,7 @@ import (
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/escrow"
  "github.com/xpective/inpinity-pyramid/chain/x/citizen/lock"
  money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
+ "github.com/xpective/inpinity-pyramid/chain/x/monetary/replay"
 )
 
 // Fixed disposable schedule, comfortably after the expected rolling
@@ -151,6 +152,7 @@ func TestNativeEVMNetworkWorker(t *testing.T){
  db,e:=dbm.NewGoLevelDB("application",filepath.Join(cfg.RootDir,"data"),nil);require.NoError(t,e);defer db.Close()
  key:=storetypes.NewKVStoreKey(money.EVMReceiptFixtureStore)
  citizen:=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
+ replayKey:=storetypes.NewKVStoreKey(replay.NativeEVMReplayFixtureStore)
  serve:=func(a *App){
  if s.Restart{require.Positive(t,a.LastBlockHeight())}else{require.Zero(t,a.LastBlockHeight())}
  if evmNetworkSuccessor{
@@ -164,7 +166,7 @@ func TestNativeEVMNetworkWorker(t *testing.T){
  }
  var k escrow.Keeper
  if s.NativeMonetary{
-  k,e=registerNativeEVMReview(a,citizen,key);require.NoError(t,e)
+  k,e=registerNativeEVMReview(a,citizen,key,replayKey);require.NoError(t,e)
  }else{
  k,e=escrow.NewNativeFixture(citizen,a.BankKeeper,restoreChain);require.NoError(t,e)
  handler,e:=bindCandidateDelivery(a,k,key);require.NoError(t,e)
@@ -199,7 +201,7 @@ func TestNativeEVMNetworkWorker(t *testing.T){
   select{case <-ctx.Done():t.Fatal(ctx.Err());case <-ticker.C:}
  }
  }
- mount:=func(b *baseapp.BaseApp){b.MountStores(citizen,key)}
+ mount:=func(b *baseapp.BaseApp){b.MountStores(citizen,key);if s.NativeMonetary{b.MountStores(replayKey)}}
  if s.NativeMonetary{
   n,e:=newNativeReleaseOptions(cfg.RootDir);require.NoError(t,e);n.genesisPin=reviewSHA(doc.AppState)
   var host *App;scheduleEVMNetworkMigration(n,&host)
@@ -394,6 +396,8 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
   var response authtypes.QueryAccountResponse;require.NoError(t,cdc.Unmarshal(r.Response.Value,&response))
   var acc sdk.AccountI;require.NoError(t,cdc.UnpackAny(response.Account,&acc));require.NotNil(t,acc);require.Equal(t,addr,acc.GetAddress());return acc
  }
+ var sentHashes []string
+ replayRoots:=map[uint64]replay.Hash{}
  send:=func(to *common.Address,data []byte,nonce uint64)(int64,string,[]byte){
   t.Helper()
   id:=big.NewInt(nativeEVMCandidateChainID)
@@ -409,7 +413,8 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
   txRaw,e:=codec.TxConfig().TxEncoder()(envelope);require.NoError(t,e)
   result,e:=children[0].rpc.BroadcastTxCommit(ctx,cmttypes.Tx(txRaw));require.NoError(t,e);require.Zero(t,result.CheckTx.Code,result.CheckTx.Log);require.Zero(t,result.TxResult.Code,result.TxResult.Log);require.Equal(t,cmttypes.Tx(txRaw).Hash(),[]byte(result.Hash));require.Positive(t,result.Height)
   wait(0,result.Height+2)
-  return result.Height,hex.EncodeToString(signed.Hash().Bytes()),txRaw
+  hash:=hex.EncodeToString(signed.Hash().Bytes());sentHashes=append(sentHashes,hash)
+  return result.Height,hash,txRaw
  }
  nonce:=account(sender).GetSequence()
  addr:=crypto.CreateAddress(eth,nonce)
@@ -438,6 +443,42 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
   slot,e:=rpc.ABCIQueryWithOptions(ctx,"/store/"+money.EVMReceiptFixtureStore+"/key",slotKey,cmtclient.ABCIQueryOptions{Height:h,Prove:true});require.NoError(t,e);require.Zero(t,slot.Response.Code,slot.Response.Log);require.Equal(t,slotKey,slot.Response.Key)
   require.NoError(t,money.VerifyEVMFixtureMembership(next.SignedHeader.AppHash,money.EVMReceiptFixtureStore,slotKey,slot.Response.Value,slot.Response.ProofOps))
   require.Equal(t,v.Receipt.SlotAfter,hex.EncodeToString(slot.Response.Value))
+  if native{
+   // Coordinator knows the signed transaction roster from submissions.
+   // Authenticate every receipt at this exact H/H+1 pair, reconstruct
+   // the sparse root independently, then prove the committed head.
+   count:=expectedNonce-nonce+1
+   require.LessOrEqual(t,count,uint64(len(sentHashes)))
+   require.Equal(t,txHash,sentHashes[count-1])
+   records:=make([]replay.Record,0,count)
+   genesisDoc,e:=cmttypes.GenesisDocFromJSON(genesis);require.NoError(t,e)
+   for _,id:=range sentHashes[:count]{
+    hsh,e:=hex.DecodeString(id);require.NoError(t,e)
+    k:=append([]byte{4},hsh...)
+    response,e:=rpc.ABCIQueryWithOptions(ctx,"/store/"+money.EVMReceiptFixtureStore+"/key",k,cmtclient.ABCIQueryOptions{Height:h,Prove:true});require.NoError(t,e)
+    row:=response.Response;require.Zero(t,row.Code,row.Log);require.Equal(t,h,row.Height);require.Equal(t,k,row.Key)
+    require.NoError(t,money.VerifyEVMFixtureMembership(next.SignedHeader.AppHash,money.EVMReceiptFixtureStore,k,row.Value,row.ProofOps))
+    rr,e:=monetary.DecodeEVMReceipt(row.Value);require.NoError(t,e);require.Equal(t,id,rr.TxHash)
+    record,e:=replay.EVMReceiptRecord(chain,reviewSHA(genesisDoc.AppState),row.Value);require.NoError(t,e)
+    records=append(records,record)
+   }
+   archive,e:=replay.BuildCompactArchive(records);require.NoError(t,e)
+   expectedRoot:=archive.Root()
+   if old,ok:=replayRoots[count];ok{require.Equal(t,old,expectedRoot)}else{replayRoots[count]=expectedRoot}
+   key:=replay.CompactRootProofKey()
+   headResponse,e:=rpc.ABCIQueryWithOptions(ctx,"/store/"+replay.NativeEVMReplayFixtureStore+"/key",key,cmtclient.ABCIQueryOptions{Height:h,Prove:true});require.NoError(t,e)
+   row:=headResponse.Response;require.Zero(t,row.Code,row.Log);require.Equal(t,h,row.Height);require.Equal(t,key,row.Key)
+   head:=money.MonetaryStateValue{Key:row.Key,Value:row.Value,Proof:row.ProofOps}
+   sparse,e:=archive.Prove(records[count-1]);require.NoError(t,e)
+   admitted,e:=replay.VerifyNativeEVMReplayProof(genesis,spec.Network.GenesisPin,txHash,h,expectedRoot,count,proof,head,sparse);require.NoError(t,e);require.Equal(t,records[count-1],admitted)
+   if i==0{
+    _,e=replay.VerifyNativeEVMReplayProof(genesis,spec.Network.GenesisPin,txHash,h,expectedRoot,count+1,proof,head,sparse);require.Error(t,e)
+    wrong:=sparse;wrong[0][0]^=1
+    _,e=replay.VerifyNativeEVMReplayProof(genesis,spec.Network.GenesisPin,txHash,h,expectedRoot,count,proof,head,wrong);require.Error(t,e)
+    changed:=head;changed.Value=bytes.Clone(head.Value);changed.Value[0]^=1
+    _,e=replay.VerifyNativeEVMReplayProof(genesis,spec.Network.GenesisPin,txHash,h,expectedRoot,count,proof,changed,sparse);require.Error(t,e)
+   }
+  }
   return proof,v
  }
  for i:=0;i<4;i++{
@@ -498,6 +539,7 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
  require.Equal(t,nonce+3,account(sender).GetSequence())
  var migrationEvidence []money.EVMMigrationBoundaryPoint
  if native{
+  require.Less(t,offlineHeight,evmNetworkMigrationHeight,"offline receipt must precede upgrade")
   for i:=0;i<4;i++{wait(i,evmNetworkMigrationHeight+2)}
   // Prove the actual V1 and V2 ledgers, supply, Rarity reserve and
   // funded Citizen principal against independently verified quorum roots.
@@ -519,6 +561,8 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
     q,e:=rpc.ABCIQueryWithOptions(ctx,"/store/"+store+"/key",key,cmtclient.ABCIQueryOptions{Height:h,Prove:true});require.NoError(t,e);require.Zero(t,q.Response.Code,q.Response.Log);require.Equal(t,h,q.Response.Height);require.Equal(t,key,q.Response.Key)
     return money.MonetaryStateValue{Key:q.Response.Key,Value:q.Response.Value,Proof:q.Response.ProofOps}
    }
+   expectedReplay,ok:=replayRoots[3];require.True(t,ok)
+   require.NoError(t,replay.VerifyCompactRootMembership(root,replay.NativeEVMReplayFixtureStore,expectedReplay,3,read(replay.NativeEVMReplayFixtureStore,replay.CompactRootProofKey())))
    lk,sk,rk,e:=money.NativeMonetaryProofKeysVersion(version);require.NoError(t,e)
    proof:=money.MonetaryStateProof{Ledger:read(money.ModuleName,lk),Supply:read(banktypes.StoreKey,sk),Rarity:read(banktypes.StoreKey,rk)}
    report,e:=money.VerifyNativeMonetaryMembershipsVersion(root,money.Config{ChainID:chain,Denom:lock.NativeDenom,Root:money.GenesisRoot,StartHeight:2},h,version,proof);require.NoError(t,e)
@@ -587,7 +631,7 @@ func runEVMFourProcessNetwork(t *testing.T,native bool){
  require.Equal(t,nonce+4,account(sender).GetSequence())
  require.NotEqual(t,verified.BlockHash,finalVerified.BlockHash)
  require.NotEqual(t,verified.AppHash,finalVerified.AppHash)
- if native{t.Log("Native EVM receipt continuity after all four distinct-successor binary replacements")}else{t.Log("EVM receipt continuity: signed call under three-validator quorum and after all four same-binary restarts")}
+ if native{require.Len(t,replayRoots,3);t.Log("Native EVM receipt and compact replay head continuity after all four distinct-successor binary replacements")}else{t.Log("EVM receipt continuity: signed call under three-validator quorum and after all four same-binary restarts")}
  if out:=os.Getenv("INPINITY_EVM_NETWORK_ARTIFACT_DIR");out!=""{
   if native{out=filepath.Join(out,"native-monetary")}
   require.NoError(t,os.MkdirAll(out,0700))
