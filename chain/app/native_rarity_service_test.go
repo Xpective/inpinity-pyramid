@@ -154,10 +154,18 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   db,err:=dbm.NewGoLevelDB("application",home,nil);if err!=nil{return err};defer db.Close()
   n,err:=newNativeReleaseOptions(filepath.Join(home,"home"));if err!=nil{return err}
   n.genesisPin=pin;n.rarityAuthority=owner
+  if joint {
+   n.reviewCustody=true
+   return withNativeReviewOptions(n,db,func(a *App)error{
+    stores:=a.nativeCustody
+    require.NotNil(t,stores)
+    citizenKey=stores.citizen.Key
+    hybridKey,creatorClaims.key,vaultClaims.key,movements.key=stores.hybrid,stores.creator,stores.vault,stores.movements
+    return fn(a)
+   })
+  }
   citizenKey=storetypes.NewKVStoreKey(escrow.NativeFixtureStore)
-  return withNativeReviewOptions(n,db,fn,func(b *baseapp.BaseApp){b.MountStores(citizenKey)
-   if joint{hybridKey=storetypes.NewKVStoreKey(money.NativeHybridOwnerReviewStore);creatorClaims.key=storetypes.NewKVStoreKey(creatorReviewStore);vaultClaims.key=storetypes.NewKVStoreKey(vaultReviewStore);movements.key=storetypes.NewKVStoreKey(jointMovementStore);b.MountStores(hybridKey,creatorClaims.key,vaultClaims.key,movements.key)}
-  })
+  return withNativeReviewOptions(n,db,fn,func(b *baseapp.BaseApp){b.MountStores(citizenKey)})
  }
  var committedHash,archivePin string
  var previousReader money.NativeHybridOwningReader

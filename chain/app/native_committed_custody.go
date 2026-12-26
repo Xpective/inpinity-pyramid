@@ -46,9 +46,8 @@ func (b *custodyCollectionBudget) charge(size int) error {
 }
 
 // NativeCustodyProfile is trusted local wiring, never decoded from an RPC.
-// Supply mounted store keys and the Citizen keeper for this App instance.
+// The app owns the Citizen reader and verifies the exact journal keys.
 type NativeCustodyProfile struct {
-	Citizen money.CitizenEconomicReview
 	Bindings money.NativeCustodyBindings
 	Policy monetary.LiquidityPolicyManifest
 	PolicyPin string
@@ -70,11 +69,11 @@ func (a *App) ReviewCommittedNativeCustody(ctx context.Context, header cmtproto.
 	n := a.nativeRelease
 	if n == nil || n.key == nil || n.genesisPin == "" || n.genesisPin != id.GenesisHash ||
 		n.network != id.ChainID || header.ChainID != id.ChainID || header.Height != id.StateHeight ||
-		header.Time.IsZero() || id.StateHeight < 1 || len(sources) != 5 || profile.Citizen == nil {
+		header.Time.IsZero() || id.StateHeight < 1 || len(sources) != 5 || a.nativeCustody == nil {
 		return empty, fmt.Errorf("native custody profile or header mismatch")
 	}
 	b := profile.Bindings
-	if b.CreatorStore == nil || b.VaultStore == nil || b.CreatorStore.Name() == b.VaultStore.Name() {
+	if b.CreatorStore != a.nativeCustody.creator || b.VaultStore != a.nativeCustody.vault {
 		return empty, fmt.Errorf("native custody store bindings")
 	}
 	current := func() bool {
@@ -188,7 +187,7 @@ func (a *App) ReviewCommittedNativeCustody(ctx context.Context, header cmtproto.
 		hybrid.Bank.Accounts[addr] = row
 	}
 	proof.Liquidity = hybrid
-	review, err := k.ReviewNativeJournalCustody(view, profile.Citizen, id, sources, pin, b, proof)
+	review, err := k.ReviewNativeJournalCustody(view, a.nativeCustody.citizen, id, sources, pin, b, proof)
 	if err != nil {
 		return empty, err
 	}
@@ -215,7 +214,7 @@ func (a *App) ReviewSignedNativeCustody(ctx context.Context, anchor money.Dynami
 	}
 	n := a.nativeRelease
 	if n == nil || n.key == nil || n.genesisPin == "" || n.genesisPin != anchor.GenesisHash ||
-		n.network != anchor.ChainID || len(sources) != 5 {
+		n.network != anchor.ChainID || a.nativeCustody == nil || len(sources) != 5 {
 		return empty, fmt.Errorf("signed custody scope mismatch")
 	}
 	commit := a.LastCommitID()

@@ -23,8 +23,6 @@ import (
 	money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
 
-const creatorReviewStore = "creator-claim-review"
-
 // Independent of completed draft funding. The event schedule is a test
 // oracle, not a public transaction handler or Creator issuance policy.
 type creatorClaimFixture struct {

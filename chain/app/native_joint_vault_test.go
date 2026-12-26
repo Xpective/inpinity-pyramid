@@ -25,8 +25,6 @@ import (
 	money "github.com/xpective/inpinity-pyramid/chain/x/monetary/keeper"
 )
 
-const vaultReviewStore = "vault-deposit-review"
-
 type jointVaultFixture struct {
 	key *storetypes.KVStoreKey
 	account, depositor, sponsor sdk.AccAddress
@@ -325,13 +323,20 @@ func (v jointVaultFixture) check(t *testing.T, a *App, ctx sdk.Context, k money.
 	require.Equal(t, verified, regular)
 	// The host must collect all proofs again without accepting the test's
 	// bank map, keeper instance, journal rows or liquidity proof.
-	profile := NativeCustodyProfile{Citizen: citizen, Bindings: bindings, Policy: liquidity.Policy,
+	profile := NativeCustodyProfile{Bindings: bindings, Policy: liquidity.Policy,
 		PolicyPin: liquidity.PolicyPin, Accounts: liquidity.Accounts, Ordinal: liquidity.Ordinal}
 	header := cmtproto.Header{Height: ctx.BlockHeight(), ChainID: ctx.ChainID(), Time: ctx.BlockTime()}
 	collected, err := a.ReviewCommittedNativeCustody(context.Background(), header, id, five, pin, profile)
 	require.NoError(t, err)
 	require.Equal(t, verified, collected)
 	checkSignedCustody(t, a, header.Time, id, five, pin, profile, verified)
+	// Same names from a different instance must fail before store access.
+	foreign := profile
+	foreign.Bindings.CreatorStore = storetypes.NewKVStoreKey(creatorReviewStore)
+	foreign.Bindings.VaultStore = storetypes.NewKVStoreKey(vaultReviewStore)
+	emptyReview, bindingErr := a.ReviewCommittedNativeCustody(context.Background(), header, id, five, pin, foreign)
+	require.ErrorContains(t, bindingErr, "native custody store bindings")
+	require.Empty(t, emptyReview)
 	// Recompute the checkpoint pin so rejection depends on independent
 	// ownership evidence even when custody totals are unchanged.
 	for _, i := range []int{2, 4} {

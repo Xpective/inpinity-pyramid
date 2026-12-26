@@ -22,8 +22,6 @@ import (
 
 // Independently proven head and pages. Covers selected principal
 // ports and sponsor credits, not arbitrary bank writes or fee distribution.
-const jointMovementStore = "joint_movement_review"
-
 type jointMovement struct {
 	Height int64
 	Source, From, To, Units, Tx string

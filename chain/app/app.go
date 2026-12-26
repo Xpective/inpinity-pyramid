@@ -73,6 +73,7 @@ var (
 type App struct {
 	*runtime.App
 	nativeRelease *nativeReleaseOptions
+	nativeCustody *nativeCustodyStores
 	legacyAmino       *codec.LegacyAmino
 	appCodec          codec.Codec
 	txConfig          client.TxConfig
