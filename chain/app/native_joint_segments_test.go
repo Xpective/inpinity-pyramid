@@ -169,7 +169,7 @@ func (j *jointMovements) stressRotation(t *testing.T, ctx sdk.Context) {
 	headKey := []byte("movements")
 	original := bytes.Clone(store.Get(headKey))
 	rows := append([]jointMovement(nil), j.lastRows...)
-	require.Len(t, rows, 18)
+	require.Len(t, rows, 20)
 	first := bytes.Clone(store.Get(jointPageKey(1)))
 	for len(rows) < 129 {
 		row := jointMovement{Height: ctx.BlockHeight(), Source: "synthetic-rotation", Units: fmt.Sprint(len(rows)+1)}

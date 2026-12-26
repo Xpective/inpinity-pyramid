@@ -331,6 +331,26 @@ func (v jointVaultFixture) check(t *testing.T, a *App, ctx sdk.Context, k money.
 	collected, err := a.ReviewCommittedNativeCustody(context.Background(), header, id, five, pin, profile)
 	require.NoError(t, err)
 	require.Equal(t, verified, collected)
+	// Recompute the checkpoint pin so rejection depends on independent
+	// ownership evidence even when custody totals are unchanged.
+	for _, i := range []int{2, 4} {
+		claims := five[i].Claims
+		if len(claims) != 2 {
+			continue
+		}
+		require.NotEqual(t, claims[0].Owner, claims[1].Owner)
+		altered := append([]monetary.NativeCustodySource(nil), five...)
+		pair := append([]monetary.NativeCustodyClaim(nil), claims...)
+		pair[0].Owner, pair[1].Owner = pair[1].Owner, pair[0].Owner
+		altered[i].Claims = pair
+		bad, err := a.ReviewCommittedNativeCustody(context.Background(), header, id, altered, pinFor(altered), profile)
+		require.ErrorContains(t, err, "owning liability mismatch: "+five[i].Module)
+		require.Empty(t, bad)
+		altered[i].Claims = claims[:1]
+		bad, err = a.ReviewCommittedNativeCustody(context.Background(), header, id, altered, pinFor(altered), profile)
+		require.ErrorContains(t, err, "incomplete owning liability roster: "+five[i].Module)
+		require.Empty(t, bad)
+	}
 	rejectHost := func(call context.Context, h cmtproto.Header, expected monetary.NativeCheckpointIdentity, p NativeCustodyProfile, digest string) {
 		t.Helper()
 		got, err := a.ReviewCommittedNativeCustody(call, h, expected, five, digest, p)

@@ -29,7 +29,7 @@ const creatorReviewStore = "creator-claim-review"
 // oracle, not a public transaction handler or Creator issuance policy.
 type creatorClaimFixture struct {
 	key *storetypes.KVStoreKey
-	custody, recipient, sponsor sdk.AccAddress
+	custody, recipient, other, sponsor sdk.AccAddress
 	signer, sponsorKey *secp256k1.PrivKey
 	firstPayment []byte
 	events []monetary.CreatorClaimEvent
@@ -41,17 +41,22 @@ func newCreatorClaimFixture() creatorClaimFixture {
 	to := nativeFixtureAddress("creator-claim-recipient")
 	first := monetary.NativeCustodyClaim{ID: "creator/first", Module: "creator",
 		Custody: hex.EncodeToString(vault), Owner: hex.EncodeToString(to), Units: "12"}
+	other := nativeFixtureAddress("creator-claim-second-recipient")
 	second := first
+	second.Owner = hex.EncodeToString(other)
 	second.ID, second.Units = "creator/second", "3"
+	unpaid := second
+	unpaid.Units = "2"
 	remaining := first
 	remaining.Units = "7"
-	return creatorClaimFixture{custody: vault, recipient: to, signer: signer, sponsorKey: sponsorKey,
+	return creatorClaimFixture{custody: vault, recipient: to, other: other, signer: signer, sponsorKey: sponsorKey,
 		sponsor: sdk.AccAddress(sponsorKey.PubKey().Address()), events: []monetary.CreatorClaimEvent{
 		{Kind: "open", Claim: first, Units: "12", Pin: strings.Repeat("1", 64)},
 		{Kind: "open", Claim: second, Units: "3", Pin: strings.Repeat("2", 64)},
-		{Kind: "settle", Claim: first, Units: "5", Pin: strings.Repeat("3", 64)},
-		{Kind: "settle", Claim: remaining, Units: "7", Pin: strings.Repeat("4", 64)},
-		{Kind: "release", Claim: second, Units: "3", Pin: strings.Repeat("5", 64)},
+		{Kind: "settle", Claim: second, Units: "1"},
+		{Kind: "settle", Claim: first, Units: "5"},
+		{Kind: "settle", Claim: remaining, Units: "7"},
+		{Kind: "release", Claim: unpaid, Units: "2", Pin: strings.Repeat("5", 64)},
 	}}
 }
 
@@ -66,12 +71,12 @@ func (f creatorClaimFixture) setup(t *testing.T, a *App, ctx sdk.Context, payer 
 	if opening {
 		require.False(t, store.Has(key))
 		require.NoError(t, a.BankKeeper.SendCoins(cache, payer, f.custody, vaultCoins(sdkmath.NewInt(20))))
-		require.NoError(t, a.BankKeeper.SendCoins(cache, payer, f.sponsor, vaultCoins(fee.MulRaw(8))))
+		require.NoError(t, a.BankKeeper.SendCoins(cache, payer, f.sponsor, vaultCoins(fee.MulRaw(10))))
 	} else {
-		prior, err := json.Marshal(f.events[:4])
+		prior, err := json.Marshal(f.events[:5])
 		require.NoError(t, err)
 		require.Equal(t, prior, store.Get(key))
-		count = 5
+		count = 6
 	}
 	balance := a.BankKeeper.GetBalance(cache, f.custody, "uinpi").Amount.String()
 	_, err := monetary.ReplayCreatorClaims(hex.EncodeToString(f.custody), "20", balance, f.events[:count])
@@ -94,7 +99,7 @@ func (f *creatorClaimFixture) install(a *App, fee sdkmath.Int) {
 			return to, nil
 		}
 		ctx := sdk.UnwrapSDKContext(c)
-		if !from.Equals(f.custody) || !to.Equals(f.recipient) || len(ctx.TxBytes()) == 0 {
+		if !from.Equals(f.custody) || (!to.Equals(f.recipient) && !to.Equals(f.other)) || len(ctx.TxBytes()) == 0 {
 			return nil, fmt.Errorf("unexpected Creator movement")
 		}
 		store := ctx.KVStore(f.key)
@@ -109,25 +114,22 @@ func (f *creatorClaimFixture) install(a *App, fee sdkmath.Int) {
 			return nil, fmt.Errorf("Creator journal length")
 		}
 		prior, err := json.Marshal(f.events[:i])
-		event := f.events[2]
-		if i == 3 {
-			event = f.events[3]
-		}
-		if i >= 4 {
+		if i >= 5 {
 			// A fresh signature cannot reopen the first claim. Check the
 			// outstanding roster even when the account still holds funds.
-			open, err := monetary.ReplayCreatorClaims(hex.EncodeToString(f.custody), "20", "8", events)
+			open, err := monetary.ReplayCreatorClaims(hex.EncodeToString(f.custody), "20", "7", events)
 			if err != nil {
 				return nil, err
 			}
 			for _, claim := range open {
-				if claim.ID == event.Claim.ID {
+				if claim.ID == f.events[0].Claim.ID {
 					return nil, fmt.Errorf("unexpected outstanding Creator payment")
 				}
 			}
 			return nil, fmt.Errorf("Creator payment already closed")
 		}
-		if err != nil || !bytes.Equal(prior, raw) || event.Kind != "settle" ||
+		event := f.events[i]
+		if hex.EncodeToString(to) != event.Claim.Owner || err != nil || !bytes.Equal(prior, raw) || event.Kind != "settle" ||
 			event.Pin != vaultTxPin(ctx.TxBytes()) || amount.String() != event.Units+"uinpi" {
 			return nil, fmt.Errorf("Creator payment or journal mismatch")
 		}
@@ -154,20 +156,26 @@ func (f *creatorClaimFixture) paymentBlock(t *testing.T, a *App, height int64, t
 	before := a.BankKeeper.GetBalance(ctx, f.sponsor, "uinpi").Amount
 	fund := sign(a, f.sponsorKey, banktypes.NewMsgSend(f.sponsor, f.custody, vaultCoins(fee)))
 	units := int64(5)
+	recipient := f.recipient
+	if height == 111 {
+		units, recipient = 1, f.other
+	}
 	if height == 114 {
 		units = 7
 	}
-	raw := sign(a, f.signer, banktypes.NewMsgSend(f.custody, f.recipient, vaultCoins(sdkmath.NewInt(units))))
+	raw := sign(a, f.signer, banktypes.NewMsgSend(f.custody, recipient, vaultCoins(sdkmath.NewInt(units))))
 	offset := len(txs)
 	txs = append(txs, fund)
 	switch height {
-	case 112, 113:
+	case 111:
 		f.events[2].Pin = vaultTxPin(raw)
+	case 112, 113:
+		f.events[3].Pin = vaultTxPin(raw)
 		if height == 113 {
 			f.firstPayment = bytes.Clone(raw)
 		}
 	case 114:
-		f.events[3].Pin = vaultTxPin(raw)
+		f.events[4].Pin = vaultTxPin(raw)
 		txs = append(txs, f.firstPayment)
 	case 115:
 		require.NotEqual(t, f.firstPayment, raw)
@@ -212,7 +220,7 @@ func (f creatorClaimFixture) prove(t *testing.T, a *App, id monetary.NativeCheck
 	var events []monetary.CreatorClaimEvent
 	require.NoError(t, json.Unmarshal(row.Value, &events))
 	index := int(id.StateHeight - 112)
-	expected, err := json.Marshal(f.events[:2+index])
+	expected, err := json.Marshal(f.events[:3+index])
 	require.NoError(t, err)
 	require.Equal(t, expected, row.Value)
 	balance := bank.Balances[hex.EncodeToString(f.custody)]
@@ -221,6 +229,8 @@ func (f creatorClaimFixture) prove(t *testing.T, a *App, id monetary.NativeCheck
 		paid = "0"
 	}
 	require.Equal(t, []string{"0", "5", "12", "12"}[index], paid)
+	require.Equal(t, "1", bank.Balances[hex.EncodeToString(f.other)])
+	require.NotEqual(t, f.events[0].Claim.Owner, f.events[1].Claim.Owner)
 	claims, err := monetary.ReplayCreatorClaims(hex.EncodeToString(f.custody), "20", balance, events)
 	require.NoError(t, err)
 	require.Len(t, claims, []int{2, 2, 1, 0}[index])
@@ -228,8 +238,8 @@ func (f creatorClaimFixture) prove(t *testing.T, a *App, id monetary.NativeCheck
 		require.Equal(t, []string{"12", "7"}[index], claims[0].Units)
 	}
 	if index < 3 {
-		require.Equal(t, f.events[1].Claim, claims[len(claims)-1])
+		require.Equal(t, f.events[5].Claim, claims[len(claims)-1])
 	}
-	t.Logf("Creator H%d: open=%d paid=%s custody=%s", id.StateHeight, len(claims), paid, balance)
+	t.Logf("Creator H%d: open=%d first_paid=%s second_paid=1 custody=%s", id.StateHeight, len(claims), paid, balance)
 	return monetary.NativeCustodySource{Identity: id, Module: "creator", Claims: claims}
 }

@@ -94,7 +94,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   unit:unit.String(), fee:fee.String(), success:make(map[int64]map[int]string)}
  var hybridKey *storetypes.KVStoreKey
  var reader money.NativeHybridOwningReader
- var obligation monetary.NativeCustodyClaim
+ var obligation, otherObligation monetary.NativeCustodyClaim
  seedLiquidity:=func(a *App,ctx sdk.Context){
   t.Helper()
   cache,commit:=ctx.CacheContext()
@@ -121,8 +121,18 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
   obligation=monetary.NativeCustodyClaim{ID:"liquidity/joint-fixture",Module:"liquidity",Custody:accounts.Hybrid,Owner:addr(owner),Units:"7"}
   action:=monetary.NativeHybridEntitlementAction{Kind:"reserve",Claim:obligation,Units:"7",EvidencePin:strings.Repeat("6",64)}
   book,budget,e:=monetary.PlanHybridOwnerAction(monetary.NewHybridOwnerBook(pp,accounts.Hybrid),pp,accounts.Hybrid,policy.Budget,funding.Budget,after.Hybrid,action);require.NoError(t,e)
+  otherObligation=monetary.NativeCustodyClaim{ID:"liquidity/peer-fixture",Module:"liquidity",Custody:accounts.Hybrid,Owner:addr(peer),Units:"3"}
+  otherAction:=monetary.NativeHybridEntitlementAction{Kind:"reserve",Claim:otherObligation,Units:"3",EvidencePin:strings.Repeat("7",64)}
+  book,budget,e=monetary.PlanHybridOwnerAction(book,pp,accounts.Hybrid,policy.Budget,budget,after.Hybrid,otherAction);require.NoError(t,e)
+  // Each request fits individually, but 7+3+3 exceeds the shared burst of 12.
+  excess:=otherAction
+  excess.Claim.ID="liquidity/overflow"
+  excess.EvidencePin=strings.Repeat("8",64)
+  unchanged,unchangedBudget,rejectErr:=monetary.PlanHybridOwnerAction(book,pp,accounts.Hybrid,policy.Budget,budget,after.Hybrid,excess)
+  require.ErrorContains(t,rejectErr,"overcommits funded budget")
+  require.Equal(t,book,unchanged);require.Equal(t,budget,unchangedBudget)
   funding.Budget=budget
-  state:=money.NativeHybridOwnerState{Book:book,Funding:funding,Nonce:2}
+  state:=money.NativeHybridOwnerState{Book:book,Funding:funding,Nonce:3}
   require.NoError(t,nativeFixtureWrite(cache,hybridKey,money.NativeHybridOwnerReviewKey(),state))
   // Neither the reserved amount nor its owning record may escape the
   // transaction cache before publication.
@@ -226,7 +236,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
     require.NoError(t,e);require.Zero(t,q.Code,q.Log);require.Equal(t,id.StateHeight,q.Height)
     r:=reader;r.Bank=bankProof;r.Row=money.MonetaryStateValue{Key:q.Key,Value:q.Value,Proof:q.ProofOps}
     observed,e:=r.ReviewNativeOwningSource(ctx,id);require.NoError(t,e)
-    require.Equal(t,[]monetary.NativeCustodyClaim{obligation},observed.Claims)
+    require.Equal(t,[]monetary.NativeCustodyClaim{obligation,otherObligation},observed.Claims)
     // The independently pinned two-source view must fail when the third
     // reader is supplied, even though its own reduced hash is consistent.
     missing,e:=k.ReviewEconomicCustodyWithLiquidity(ctx,citizen,id,reports,moduleHash,fullPin,r)
@@ -299,11 +309,11 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
     rejected,e:=k.ReviewEconomicCustodyWithLiquidity(ctx,citizen,id,joined,moduleHash,combinedPin,broken)
     require.Error(t,e);require.Empty(t,rejected)
     wrong:=obligation;wrong.Units="6"
-    joined[4].Claims=[]monetary.NativeCustodyClaim{wrong}
+    joined[4].Claims=[]monetary.NativeCustodyClaim{wrong,otherObligation}
     _,e=k.ReviewEconomicCustodyWithLiquidity(ctx,citizen,id,joined,moduleHash,combinedPin,r)
     require.ErrorContains(t,e,"liquidity claim mismatch")
     _,e=r.ReviewNativeOwningSource(ctx.WithBlockHeight(id.StateHeight+1),id);require.Error(t,e)
-    t.Logf("liquidity-only extension height=%d verified=3 unresolved=2 liquidity_units=7",id.StateHeight)
+    t.Logf("liquidity-only extension height=%d verified=3 unresolved=2 liquidity_units=10 owners=2",id.StateHeight)
    }
    // Empty placeholders are explicitly not a complete owning roster.
    incomplete,err:=k.ReviewAllNativeOwningCustody(ctx,citizen,id,bank,reports,moduleHash,fullPin,money.AdditionalNativeOwningSources{})
@@ -383,7 +393,7 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
    vaultClaims.second.Opening = vaultTxPin(raw)
    secondTxs = append(secondTxs,raw)
   }
-  secondResults := step(a,111,secondTxs...)
+  secondResults := creatorStep(a,111,secondTxs...)
   require.NotZero(t,secondResults[0].Code)
   if joint {
    require.Zero(t,secondResults[1].Code,secondResults[1].Log)
@@ -459,14 +469,14 @@ func runRegularNativeRarityService(t *testing.T,combined,joint bool){
    require.NoError(t, err)
    require.True(t, fund.Closed)
    verifyRarity(a, k)
-   require.EqualValues(t,4,a.AuthKeeper.GetAccount(view(a),creatorClaims.custody).GetSequence())
+   require.EqualValues(t,5,a.AuthKeeper.GetAccount(view(a),creatorClaims.custody).GetSequence())
    require.True(t,a.BankKeeper.GetBalance(view(a),creatorClaims.sponsor,"uinpi").Amount.IsZero())
    require.EqualValues(t,3,a.AuthKeeper.GetAccount(view(a),vaultClaims.account).GetSequence())
    require.True(t,a.BankKeeper.GetBalance(view(a),vaultClaims.sponsor,"uinpi").Amount.IsZero())
    // Drain the final collector balance after the second restart.
    movements.stressRotation(t,view(a))
    step(a,116)
-   require.Equal(t,24,fees.paid)
+   require.Equal(t,26,fees.paid)
    require.Equal(t,6,fees.failed)
    require.Equal(t,2,fees.replayed)
    assertBankSupply(t, a)

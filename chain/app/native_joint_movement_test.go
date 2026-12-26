@@ -74,7 +74,7 @@ func (j *jointMovements) install(a *App) {
 			source = "creator-fee-credit"
 		case from.Equals(v.sponsor) && to.Equals(v.account):
 			source = "vault-fee-credit"
-		case to.Equals(c.custody) || (from.Equals(c.custody) && to.Equals(c.recipient)):
+		case to.Equals(c.custody) || (from.Equals(c.custody) && (to.Equals(c.recipient) || to.Equals(c.other))):
 			source = "creator"
 		case to.Equals(v.secondAccount) || from.Equals(v.secondAccount) || to.Equals(v.account) || (from.Equals(v.account) && to.Equals(v.depositor)):
 			source = "vault"
@@ -120,6 +120,8 @@ func (j *jointMovements) verify(t *testing.T, a *App, id monetary.NativeCheckpoi
 	add(108, -1, "citizen", j.owner, escrow.NativeVault(j.owner), escrow.NativeDeposit().Amount.String())
 	add(110, 1, "vault", v.depositor, v.account, "11")
 	add(111, 1, "vault", v.secondOwner, v.secondAccount, "13")
+	add(111, 2, "creator-fee-credit", c.sponsor, c.custody, j.fee)
+	add(111, 3, "creator", c.custody, c.other, "1")
 	add(112, 1, "creator-fee-credit", c.sponsor, c.custody, j.fee)
 	rarity := authtypes.NewModuleAddress(money.ModuleName + "_rarity")
 	add(113, 0, "rarity", rarity, j.peer, j.unit)
